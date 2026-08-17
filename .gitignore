@@ -1,0 +1,15 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Local reference audio/features and built indexes (not committed: licensing + size)
+data/features/
+data/reference_index*
+

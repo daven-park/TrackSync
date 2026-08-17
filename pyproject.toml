@@ -1,0 +1,60 @@
+[project]
+name = "setlister"
+version = "0.1.0"
+description = "Setlist extraction from music streamer VODs"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "librosa>=1.0.0",
+    "numpy>=1.26",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=2.3.1",
+    "pre-commit>=4.6.2",
+    "pytest>=8.0",
+    "ruff>=0.16.3",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "F",   # pyflakes
+    "I",   # import sorting
+    "UP",  # pyupgrade (modern syntax)
+    "B",   # bugbear (common bug patterns)
+    "SIM", # simplification
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["setlister"]
+
+[tool.mypy]
+python_version = "3.12"
+packages = ["setlister"]
+mypy_path = "src"
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+check_untyped_defs = true
+
+# Third-party audio libs ship no type stubs.
+[[tool.mypy.overrides]]
+module = ["librosa.*", "soundfile.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

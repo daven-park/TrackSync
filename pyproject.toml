@@ -5,12 +5,16 @@ description = "Setlist extraction from music streamer VODs"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi>=0.141.1",
     "librosa>=1.0.0",
     "numpy>=1.26",
+    "sqlalchemy>=2.0.52",
+    "uvicorn[standard]>=0.52.3",
 ]
 
 [dependency-groups]
 dev = [
+    "httpx>=0.28.1",
     "mypy>=2.3.1",
     "pre-commit>=4.6.2",
     "pytest>=8.0",
@@ -40,6 +44,10 @@ select = [
 
 [tool.ruff.lint.isort]
 known-first-party = ["setlister"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's `Depends(...)`-as-default-argument is the documented idiom, not a bug.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Path", "fastapi.Body"]
 
 [tool.mypy]
 python_version = "3.12"

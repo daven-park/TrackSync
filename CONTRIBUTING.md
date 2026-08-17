@@ -52,16 +52,35 @@ src/setlister/
   features/   # FeatureExtractor 구현체 (오디오/사전추출특징 -> 임베딩)
   index/      # 임베딩 저장 및 검색 (VectorStore)
   pipeline/   # 위 컴포넌트들을 엮는 CLI/오케스트레이션 스크립트
+  api/        # FastAPI 서버 (DB, 라우터, 스키마) -- 위 4개 계층을 웹으로 노출
+frontend/     # Next.js 앱 (App Router). api/ 서버를 서버 컴포넌트에서 fetch
 ```
 
-- 새 기능은 이 네 계층 중 어디에 속하는지 먼저 정하고 그 안에 추가한다. 계층을
-  넘나드는 의존성은 `pipeline/` 에서만 조립한다 (예: `features`가 `pipeline`을
-  import하지 않는다).
+- 새 기능은 이 계층 중 어디에 속하는지 먼저 정하고 그 안에 추가한다. 계층을
+  넘나드는 의존성은 `pipeline/`이나 `api/`에서만 조립한다 (예: `features`가
+  `pipeline`이나 `api`를 import하지 않는다).
 - 새 `FeatureExtractor` 구현체를 추가할 때는 `features/base.py`의 `FeatureExtractor`
   를 상속하고, docstring에 "무엇을 근사/대체하는 스텁인지, 실제 한계가 무엇인지"를
   명시한다 (합성 데이터 vs 실제 오디오 베이스라인 vs 프로덕션 모델을 항상 구분).
 - CLI 스크립트는 `argparse` + `main()` + `if __name__ == "__main__":` 패턴을
   따른다 (`pipeline/evaluate.py`, `pipeline/build_reference_db.py` 참고).
+- **`api/`는 지금 SQLite + FastAPI `BackgroundTasks` 수준으로 가볍게 유지한다.**
+  Postgres/Redis/Celery(DESIGN.md 원래 아키텍처)는 실제로 큐에 넣을 만한 무거운
+  비동기 작업(세그멘테이션/인식 파이프라인, Phase 1~3)이 연결되기 전까지는
+  들이지 않는다 -- 지금 들이면 검증할 실 작업 없이 인프라만 늘어난다.
+- 프론트엔드는 **서버 컴포넌트에서 백엔드를 직접 fetch**하는 걸 기본으로 한다
+  (`frontend/src/app/page.tsx` 참고). Next.js 서버 프로세스가 FastAPI에 직접
+  요청하므로 브라우저발 CORS 제약을 받지 않는다 -- 클라이언트 컴포넌트에서
+  브라우저가 직접 API를 호출해야 하는 상호작용(폼 제출 등)이 생기기 전까지는
+  `'use client'` + `useEffect`/SWR 같은 패턴을 앞당겨 도입하지 않는다.
+
+### 로컬 개발 서버 실행
+
+```bash
+uv run python -m setlister.api.seed          # 최초 1회: SQLite에 카탈로그 적재
+uv run uvicorn setlister.api.main:app --reload --port 8000
+pnpm --dir frontend dev                        # http://localhost:3000
+```
 
 ## 5. 테스트 컨벤션
 

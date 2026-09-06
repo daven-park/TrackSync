@@ -11,4 +11,4 @@ class FeatureExtractor(ABC):
     """Produces a fixed-size, L2-normalized embedding for one performance."""
 
     @abstractmethod
-    def extract(self, performance: Performance) -> np.ndarray: ...
+    def extract(self, performance: Performance) -> np.ndarray: ...  # pragma: no cover

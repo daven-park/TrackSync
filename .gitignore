@@ -9,6 +9,9 @@ wheels/
 # Virtual environments
 .venv
 
+# Coverage data
+.coverage
+
 # Local reference audio/features and built indexes (not committed: licensing + size)
 data/features/
 data/reference_index*

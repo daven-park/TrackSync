@@ -1,7 +1,14 @@
+import sys
+
 import numpy as np
+import pytest
 import soundfile as sf
 
-from setlister.pipeline.compare_audio import compare
+from setlister.catalog.models import Performance
+from setlister.features.chroma import ChromaFeatureExtractor
+from setlister.pipeline.compare_audio import compare, main
+
+pytestmark = pytest.mark.unit
 
 
 def _write_tone(path, freqs_hz, duration_s=2.0, sr=22050):
@@ -44,3 +51,30 @@ def test_different_pitch_classes_score_lower_than_identical(tmp_path):
     different = compare(path_a, path_b)
 
     assert different < same
+
+
+def test_silent_audio_yields_zero_vector_without_dividing_by_zero(tmp_path):
+    path = tmp_path / "silence.wav"
+    sf.write(path, np.zeros(22050 * 2), 22050)
+
+    vec = ChromaFeatureExtractor().extract(
+        Performance(performance_id="s", song_id="?", source_path=str(path))
+    )
+
+    assert np.linalg.norm(vec) == 0
+    assert not np.isnan(vec).any()
+
+
+def test_extract_without_source_path_raises_value_error():
+    with pytest.raises(ValueError, match="no source_path"):
+        ChromaFeatureExtractor().extract(Performance(performance_id="x", song_id="?"))
+
+
+def test_main_prints_similarity(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "tone.wav"
+    _write_tone(path, freqs_hz=[440.0])
+    monkeypatch.setattr(sys, "argv", ["compare_audio", str(path), str(path)])
+
+    main()
+
+    assert "cosine similarity" in capsys.readouterr().out

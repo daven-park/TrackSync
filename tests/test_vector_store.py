@@ -1,6 +1,40 @@
 import numpy as np
+import pytest
 
 from setlister.index.vector_store import VectorStore
+
+pytestmark = pytest.mark.unit
+
+
+def test_search_on_empty_store_returns_empty_list():
+    store = VectorStore(dim=3)
+
+    assert store.search(np.array([1, 0, 0])) == []
+
+
+def test_add_with_wrong_dimension_raises_value_error():
+    store = VectorStore(dim=3)
+
+    with pytest.raises(ValueError, match="expected dim 3"):
+        store.add("a", np.array([1, 0]))
+
+
+def test_add_zero_vector_does_not_divide_by_zero():
+    store = VectorStore(dim=2)
+
+    store.add("zero", np.array([0.0, 0.0]))
+
+    results = store.search(np.array([1.0, 0.0]))
+    assert results == [("zero", 0.0)]
+
+
+def test_search_with_zero_query_does_not_divide_by_zero():
+    store = VectorStore(dim=2)
+    store.add("a", np.array([1.0, 0.0]))
+
+    results = store.search(np.array([0.0, 0.0]))
+
+    assert results == [("a", 0.0)]
 
 
 def test_add_and_search_returns_nearest_first():

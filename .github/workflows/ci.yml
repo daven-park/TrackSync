@@ -28,8 +28,17 @@ jobs:
       - name: Type check (mypy)
         run: uv run mypy
 
-      - name: Test (pytest)
+      - name: Unit tests
+        run: uv run pytest -m unit --no-cov -v
+
+      - name: Integration tests
+        run: uv run pytest -m integration --no-cov -v
+
+      - name: Coverage gate (unit + integration, 100% line+branch required)
         run: uv run pytest -q
+
+      - name: E2E tests
+        run: uv run pytest -m e2e --no-cov -v
 
   frontend:
     runs-on: ubuntu-latest

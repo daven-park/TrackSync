@@ -9,3 +9,10 @@ class SongOut(BaseModel):
     song_id: str
     title: str
     artist: str
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    email: str

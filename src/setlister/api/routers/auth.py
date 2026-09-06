@@ -1,0 +1,64 @@
+from __future__ import annotations
+
+import os
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import JSONResponse, RedirectResponse
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from setlister.api.auth import (
+    SESSION_COOKIE_NAME,
+    SESSION_TTL,
+    get_current_user,
+    issue_session_token,
+    oauth,
+)
+from setlister.api.database import get_db
+from setlister.api.models import UserRecord
+from setlister.api.schemas import UserOut
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+
+FRONTEND_URL = os.environ.get("SETLISTER_FRONTEND_URL", "http://localhost:3000")
+
+
+@router.get("/google/login")
+async def google_login(request: Request) -> RedirectResponse:
+    redirect_uri = request.url_for("google_callback")
+    return await oauth.google.authorize_redirect(request, redirect_uri)
+
+
+@router.get("/google/callback", name="google_callback")
+async def google_callback(request: Request, db: Session = Depends(get_db)) -> RedirectResponse:
+    token = await oauth.google.authorize_access_token(request)
+    profile = token["userinfo"]
+
+    user = db.scalar(select(UserRecord).where(UserRecord.google_sub == profile["sub"]))
+    if user is None:
+        user = UserRecord(google_sub=profile["sub"], email=profile["email"])
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+
+    response = RedirectResponse(FRONTEND_URL)
+    response.set_cookie(
+        SESSION_COOKIE_NAME,
+        issue_session_token(user.id),
+        httponly=True,
+        samesite="lax",
+        max_age=int(SESSION_TTL.total_seconds()),
+    )
+    return response
+
+
+@router.get("/me", response_model=UserOut)
+def me(user: UserRecord = Depends(get_current_user)) -> UserRecord:
+    return user
+
+
+@router.post("/logout")
+def logout() -> JSONResponse:
+    response = JSONResponse({"status": "logged_out"})
+    response.delete_cookie(SESSION_COOKIE_NAME)
+    return response

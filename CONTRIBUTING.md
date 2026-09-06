@@ -20,10 +20,11 @@ uv run pre-commit install  # 커밋 전 자동 검증 훅 등록 (최초 1회)
 | `ruff format` | 코드 포매팅 | `uv run ruff format .` |
 | `ruff check` | 린팅 (import 정렬, pyflakes, pyupgrade, bugbear 등) | `uv run ruff check .` |
 | `mypy` | 정적 타입 검사 | `uv run mypy` |
-| `pytest` | 테스트 | `uv run pytest` |
+| `pytest` | 테스트 (unit+integration, 라인+브랜치 커버리지 100% 게이트 포함) | `uv run pytest` |
 
 네 가지 모두 `.github/workflows/ci.yml`에서 push/PR마다 자동 실행된다. 로컬에서
-pre-commit 훅을 통과했다면 CI도 통과해야 정상이다.
+pre-commit 훅을 통과했다면 CI도 통과해야 정상이다. `uv run pytest`는 기본으로
+100% 미만이면 실패한다 — 테스트 티어/커버리지 정책 전체는 5장 참고.
 
 ## 3. 코드 스타일
 
@@ -68,19 +69,30 @@ frontend/     # Next.js 앱 (App Router). api/ 서버를 서버 컴포넌트에�
   Postgres/Redis/Celery(DESIGN.md 원래 아키텍처)는 실제로 큐에 넣을 만한 무거운
   비동기 작업(세그멘테이션/인식 파이프라인, Phase 1~3)이 연결되기 전까지는
   들이지 않는다 -- 지금 들이면 검증할 실 작업 없이 인프라만 늘어난다.
-- 프론트엔드는 **서버 컴포넌트에서 백엔드를 직접 fetch**하는 걸 기본으로 한다
-  (`frontend/src/app/page.tsx` 참고). Next.js 서버 프로세스가 FastAPI에 직접
-  요청하므로 브라우저발 CORS 제약을 받지 않는다 -- 클라이언트 컴포넌트에서
-  브라우저가 직접 API를 호출해야 하는 상호작용(폼 제출 등)이 생기기 전까지는
-  `'use client'` + `useEffect`/SWR 같은 패턴을 앞당겨 도입하지 않는다.
+- 프론트엔드는 **인증이 필요 없는 공개 데이터는 서버 컴포넌트에서 백엔드를 직접
+  fetch**하는 걸 기본으로 한다 (`frontend/src/app/page.tsx` 참고). Next.js 서버
+  프로세스가 FastAPI에 직접 요청하므로 브라우저발 CORS 제약을 받지 않는다.
+  **로그인 이후의 인증된 요청은 클라이언트 컴포넌트에서 `fetch(..., { credentials:
+  "include" })`로 직접 호출**한다 (`frontend/src/app/login/page.tsx` 참고) --
+  세션이 브라우저 쿠키로 관리되므로 서버 컴포넌트의 서버-서버 fetch로는 쿠키가
+  전달되지 않는다. 이 경계(공개=서버 컴포넌트, 인증됨=클라이언트 컴포넌트)를
+  넘는 새 상호작용이 생기기 전까지는 그 외의 곳에 `'use client'`를 앞당겨
+  도입하지 않는다.
 
 ### 로컬 개발 서버 실행
 
 ```bash
+cp .env.example .env   # 최초 1회: GOOGLE_CLIENT_ID 등 채워넣기 (.env.example 참고)
+
 uv run python -m setlister.api.seed          # 최초 1회: SQLite에 카탈로그 적재
-uv run uvicorn setlister.api.main:app --reload --port 8000
+uv run uvicorn setlister.api.main:app --reload --port 8000 --env-file .env
 pnpm --dir frontend dev                        # http://localhost:3000
 ```
+
+Google 로그인을 로컬에서 실제로 테스트하려면 [Google Cloud Console](https://console.cloud.google.com/)에서
+OAuth 클라이언트를 만들고, 리다이렉트 URI로 `http://localhost:8000/auth/google/callback`을
+등록해야 한다. `.env`가 없어도 서버는 뜨지만(더미 시크릿으로 대체), Google 로그인 자체는
+동작하지 않는다.
 
 ## 5. 테스트 컨벤션
 
@@ -98,6 +110,72 @@ pnpm --dir frontend dev                        # http://localhost:3000
   2. 같은 대상을 비교하면 유사도가 높고, 명백히 다른 대상은 낮게 나오는가
      (`evaluate.py`의 top-1/top-5, `test_chroma.py`의 동일곡/이조/다른음 비교
      패턴을 따른다)
+
+### 5.1 TDD 워크플로우 — 기능 구현보다 테스트를 먼저 쓴다
+
+새 기능이나 버그 수정은 항상 이 순서로 진행한다.
+
+1. 실패하는 테스트를 먼저 작성한다 (대상 코드가 아직 없거나 의도한 대로 동작하지
+   않아 red 상태여야 한다).
+2. 그 테스트를 통과시키는 최소한의 구현을 한다.
+3. 필요하면 테스트를 그린으로 유지한 채 리팩터링한다.
+4. **클래스/모듈 하나를 마칠 때마다** — 전체 스위트가 아니라 최소한 해당 대상의
+   테스트를 실행해 통과를 확인하고(`uv run pytest tests/test_<모듈>.py -v`),
+   그 다음 클래스/모듈로 넘어간다. 여러 개를 한꺼번에 짜놓고 나중에 몰아서
+   돌리지 않는다.
+
+### 5.2 테스트 티어와 고정 실행 순서
+
+| 티어 | 마커 | 특징 | 예시 |
+|---|---|---|---|
+| Unit | `pytestmark = pytest.mark.unit` | 외부 I/O 없음(tmp 파일 제외) — DB/네트워크/서브프로세스 없음 | `test_vector_store.py` |
+| Integration | `pytestmark = pytest.mark.integration` | 여러 컴포넌트가 함께 동작 (FastAPI `TestClient` + 실제 SQLite 등) | `test_auth.py` |
+| E2E | `pytestmark = pytest.mark.e2e` | 실제로 띄운 프로세스/서버를 진짜 네트워크로 두드림 | `test_e2e_server.py` |
+
+세션이 바뀌어도 **항상 같은 순서**로 실행한다 (`test-pipeline` 스킬이 이 순서를 그대로 실행한다):
+
+```bash
+uv run ruff check .                        # 1. 린트
+uv run ruff format --check .               # 2. 포맷
+uv run mypy                                # 3. 타입 체크
+uv run pytest -m unit --no-cov -v          # 4. 유닛
+uv run pytest -m integration --no-cov -v   # 5. 통합
+uv run pytest -q                           # 6. 유닛+통합 전체, 100% 커버리지 게이트 (기본 pytest 실행)
+uv run pytest -m e2e --no-cov -v           # 7. e2e (느리고 실서버 필요 -- 항상 마지막)
+```
+
+### 5.3 커버리지 정책 — 라인 100% + 브랜치 100%
+
+- `pyproject.toml`의 `addopts`가 `--cov-fail-under=100`을 기본 `pytest` 실행에
+  강제한다. 브랜치 커버리지도 켜져 있으므로(`branch = true`) `if/else` 양쪽을
+  모두 테스트해야 한다.
+- 리포트는 파일(모듈) 단위로 라인/브랜치 수치가 나온다(`--cov-report=term-missing`).
+  이 프로젝트는 파일당 클래스/함수가 적어 사실상 클래스별 수치로 봐도 된다.
+- **100%를 숫자 맞추기로 채우지 않는다.** 트리비얼한 getter 테스트 대신, 실제
+  분기(에러 케이스, 0/None 같은 경계값)를 검증하는 테스트를 쓴다.
+- 예외적으로 제외 가능한 경우: `if __name__ == "__main__":` 가드 라인, 추상
+  메서드 스텁 본문(`# pragma: no cover` 명시) — 그 외에는 남용하지 않는다.
+
+### 5.4 외부 의존성(OAuth/네트워크/서브프로세스) 테스트 전략
+
+실제 네트워크 호출이나 서브프로세스 실행 자체는 목(mock)으로 대체하고, "그
+결과를 받아 우리 코드가 무엇을 하는가"를 검증한다. 실제 외부 서비스를 두드리는
+건 e2e 티어의 역할이지 unit/integration의 역할이 아니다.
+
+예: Google OAuth 콜백(`routers/auth.py`)은
+`unittest.mock.patch.object(oauth.google, "authorize_access_token", new=AsyncMock(return_value=...))`
+로 authlib의 실제 네트워크 호출을 대체하고, 그 뒤 로직(신규/기존 사용자 분기,
+세션 쿠키 발급)만 검증한다(`tests/test_auth.py` 참고). 나중에 ffmpeg/yt-dlp를
+붙일 때도 같은 패턴을 따른다 — `subprocess.run`을 패치해서 "우리가 올바른
+인자로 호출했는가, 실패를 올바르게 처리하는가"를 검증하고, 실제 바이너리
+동작 자체는 e2e에서만 검증한다.
+
+### 5.5 테스트 결과 보고 방식 (필수)
+
+테스트를 실행한 뒤 "100% 달성", "테스트 통과"처럼 요약 문장만 남기지 않는다.
+**항상 실제 실행 결과 — `N passed`, 파일별 `Stmts/Miss/Branch/BrPart/Cover`
+표 — 를 그대로 포함해서 보고한다.** 요약 문장은 표 뒤에 덧붙이는 건 괜찮지만
+표를 대체할 수는 없다.
 
 ## 6. Git 컨벤션
 
@@ -132,8 +210,8 @@ chore-<설명>
 
 ### 커밋 전 체크리스트
 
-- [ ] `uv run pytest` 통과
-- [ ] `uv run ruff check .` / `uv run ruff format --check .` 통과
-- [ ] `uv run mypy` 통과
+- [ ] 5.2의 순서대로 실행: ruff check → ruff format --check → mypy → unit → integration → `uv run pytest`(커버리지 게이트) → e2e
+- [ ] `uv run pytest`가 라인+브랜치 100%로 통과 (미달이면 커밋 불가)
+- [ ] 결과 보고 시 `N passed`와 파일별 커버리지 표를 그대로 포함 (요약 문장만 쓰지 않음, 5.5 참고)
 - [ ] 새 모듈/컴포넌트라면 `README.md`의 "구성" 목록 업데이트
 - [ ] 저작권 있는 실제 음원/가사를 커밋에 포함하지 않았는지 확인

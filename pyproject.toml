@@ -5,19 +5,23 @@ description = "Setlist extraction from music streamer VODs"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "authlib>=1.8.0",
     "fastapi>=0.141.1",
+    "httpx>=0.28.1",
+    "itsdangerous>=2.2.0",
     "librosa>=1.0.0",
     "numpy>=1.26",
+    "pyjwt[crypto]>=2.13.0",
     "sqlalchemy>=2.0.52",
     "uvicorn[standard]>=0.52.3",
 ]
 
 [dependency-groups]
 dev = [
-    "httpx>=0.28.1",
     "mypy>=2.3.1",
     "pre-commit>=4.6.2",
     "pytest>=8.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.16.3",
 ]
 
@@ -64,5 +68,26 @@ check_untyped_defs = true
 module = ["librosa.*", "soundfile.*"]
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+module = ["authlib.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "unit: isolated, no real I/O beyond tmp files -- no DB/network/subprocess",
+    "integration: multiple components together (e.g. FastAPI + real SQLite)",
+    "e2e: drives a really-running server/process over the network",
+]
+# Default run = everything except e2e (which needs real servers up), gated at 100% coverage.
+addopts = "-m 'not e2e' --cov=setlister --cov-report=term-missing --cov-fail-under=100"
+
+[tool.coverage.run]
+source = ["setlister"]
+branch = true
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+]

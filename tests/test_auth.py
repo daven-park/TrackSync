@@ -1,0 +1,160 @@
+from collections.abc import Generator
+from unittest.mock import AsyncMock, patch
+
+import pytest
+from fastapi.responses import RedirectResponse
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session, sessionmaker
+
+from setlister.api.auth import SESSION_COOKIE_NAME, issue_session_token, oauth
+from setlister.api.database import Base, get_db, make_engine
+from setlister.api.main import app
+from setlister.api.models import UserRecord
+
+pytestmark = pytest.mark.integration
+
+
+@pytest.fixture
+def client_and_user_id() -> Generator[tuple[TestClient, int]]:
+    engine = make_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    testing_session_local = sessionmaker(bind=engine)
+
+    def override_get_db() -> Generator[object]:
+        db = testing_session_local()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+
+    with testing_session_local() as session:
+        user = UserRecord(google_sub="sub-123", email="test@example.com")
+        session.add(user)
+        session.commit()
+        session.refresh(user)
+        user_id = user.id
+
+    yield TestClient(app), user_id
+
+    app.dependency_overrides.clear()
+
+
+def test_me_without_session_cookie_returns_401(client_and_user_id: tuple[TestClient, int]) -> None:
+    client, _ = client_and_user_id
+
+    response = client.get("/auth/me")
+
+    assert response.status_code == 401
+
+
+def test_me_with_valid_session_cookie_returns_user(client_and_user_id: tuple[TestClient, int]) -> None:
+    client, user_id = client_and_user_id
+    client.cookies.set(SESSION_COOKIE_NAME, issue_session_token(user_id))
+
+    response = client.get("/auth/me")
+
+    assert response.status_code == 200
+    assert response.json() == {"id": user_id, "email": "test@example.com"}
+
+
+def test_me_with_malformed_cookie_returns_401(client_and_user_id: tuple[TestClient, int]) -> None:
+    client, _ = client_and_user_id
+    client.cookies.set(SESSION_COOKIE_NAME, "not-a-real-token")
+
+    response = client.get("/auth/me")
+
+    assert response.status_code == 401
+
+
+def test_me_with_token_for_nonexistent_user_returns_401(client_and_user_id: tuple[TestClient, int]) -> None:
+    client, _ = client_and_user_id
+    client.cookies.set(SESSION_COOKIE_NAME, issue_session_token(999_999))
+
+    response = client.get("/auth/me")
+
+    assert response.status_code == 401
+
+
+def test_logout_instructs_client_to_clear_session_cookie(
+    client_and_user_id: tuple[TestClient, int],
+) -> None:
+    client, user_id = client_and_user_id
+    client.cookies.set(SESSION_COOKIE_NAME, issue_session_token(user_id))
+
+    response = client.post("/auth/logout")
+
+    assert response.status_code == 200
+    set_cookie = response.headers["set-cookie"]
+    assert SESSION_COOKIE_NAME in set_cookie
+    assert "Max-Age=0" in set_cookie
+
+
+@pytest.fixture
+def client_with_empty_db() -> Generator[tuple[TestClient, sessionmaker[Session]]]:
+    engine = make_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    testing_session_local = sessionmaker(bind=engine)
+
+    def override_get_db() -> Generator[object]:
+        db = testing_session_local()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+
+    yield TestClient(app), testing_session_local
+
+    app.dependency_overrides.clear()
+
+
+def test_google_login_delegates_to_oauth_client_and_redirects(
+    client_with_empty_db: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    client, _ = client_with_empty_db
+    fake_redirect = RedirectResponse("https://accounts.google.com/o/oauth2/auth")
+
+    with patch.object(
+        oauth.google, "authorize_redirect", new=AsyncMock(return_value=fake_redirect)
+    ) as mock_authorize_redirect:
+        response = client.get("/auth/google/login", follow_redirects=False)
+
+    assert response.status_code == 307
+    mock_authorize_redirect.assert_called_once()
+
+
+def test_google_callback_creates_new_user_and_sets_session_cookie(
+    client_with_empty_db: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    client, session_local = client_with_empty_db
+    fake_token = {"userinfo": {"sub": "google-sub-new", "email": "new@example.com"}}
+
+    with patch.object(oauth.google, "authorize_access_token", new=AsyncMock(return_value=fake_token)):
+        response = client.get("/auth/google/callback", follow_redirects=False)
+
+    assert response.status_code == 307
+    assert SESSION_COOKIE_NAME in response.cookies
+
+    with session_local() as session:
+        user = session.query(UserRecord).filter_by(google_sub="google-sub-new").one()
+        assert user.email == "new@example.com"
+
+
+def test_google_callback_reuses_existing_user_without_duplicating(
+    client_with_empty_db: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    client, session_local = client_with_empty_db
+    with session_local() as session:
+        session.add(UserRecord(google_sub="google-sub-existing", email="existing@example.com"))
+        session.commit()
+
+    fake_token = {"userinfo": {"sub": "google-sub-existing", "email": "existing@example.com"}}
+    with patch.object(oauth.google, "authorize_access_token", new=AsyncMock(return_value=fake_token)):
+        client.get("/auth/google/callback", follow_redirects=False)
+
+    with session_local() as session:
+        matches = session.query(UserRecord).filter_by(google_sub="google-sub-existing").count()
+        assert matches == 1

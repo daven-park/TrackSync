@@ -29,7 +29,7 @@ def seed(catalog_path: Path = DEFAULT_CATALOG) -> int:
 
 
 def main() -> None:
-    count = seed()
+    count = seed(DEFAULT_CATALOG)
     print(f"Seeded {count} songs into {engine.url}")
 
 

@@ -1,4 +1,16 @@
-from setlister.pipeline.evaluate import evaluate
+import pytest
+
+from setlister.pipeline.evaluate import evaluate, main
+
+pytestmark = pytest.mark.unit
+
+
+def test_main_prints_accuracy_report(capsys):
+    main()
+
+    output = capsys.readouterr().out
+    assert "Top-1 accuracy" in output
+    assert "Top-5 accuracy" in output
 
 
 def test_synthetic_retrieval_recovers_song_id_with_high_accuracy():

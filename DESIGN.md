@@ -92,6 +92,9 @@ YouTube URL 입력
 | `ReferenceEmbedding` | id, song_id, embedding_vector, source_audio_ref | 원곡 커버곡 임베딩 (매칭 대상 DB) |
 | `SetlistEntry` | id, segment_id, song_id, confidence, method(embedding/asr/chatlog/manual), rank | 세그먼트-곡 매칭 결과, Top-K 후보 포함 |
 | `UserCorrection` | id, setlist_entry_id, user_id, corrected_song_id, created_at | 사용자 피드백 (재학습용 라벨 데이터) |
+| `User` | id, google_sub, email, created_at | Google OAuth로 인증된 사용자 |
+| `Chunk` | source_id, chunk_index, status(pending/processing/done/failed), attempt_count, audio_path | 청크 단위 처리 상태 — 재개(resume) 지원의 근간 (7장 참고) |
+| `Payment` | id, user_id, source_id, stripe_session_id, status(pending/completed/failed), amount | 500MB 초과 영상의 건별 결제 기록 |
 
 `method`, `confidence`, `rank` 필드로 여러 인식 방법을 병행하고 신뢰도를 구분해 후처리(중복 제거, 검수 UI)에 활용한다.
 
@@ -128,14 +131,86 @@ YouTube URL 입력
 
 ---
 
-## 7. Twitch 확장 시 고려사항
+## 7. 수집(Ingestion) 파이프라인 상세 설계
+
+### 입력 경로
+
+두 가지 입력이 한 파이프라인으로 합류한다.
+
+- **YouTube URL 제출** → yt-dlp로 **오디오 스트림만** 다운로드(`-f bestaudio`). 비디오 트랙 자체는 받지 않아, 10시간짜리 영상도 수백MB~1GB 내외로 처리 가능
+- **직접 파일 업로드** (예: 카라오케 녹화본) → FastAPI `UploadFile`로 디스크에 스트리밍 저장 (전체를 메모리에 올리지 않음)
+
+### 처리 흐름
+
+```
+사용자 요청 (URL 제출 / 파일 업로드)
+        │
+        ▼
+[0] 인증 확인 (Google OAuth)
+        │
+        ▼
+[0.5] 용량 사전 확인
+   - YouTube: yt-dlp --dump-json으로 다운로드 없이 예상 용량 조회
+   - 업로드: Content-Length 헤더로 시작 전 확인
+   500MB 이하 → 통과 / 초과 → Stripe 건별 결제 유도, 결제 확인 후 통과
+        │
+        ▼
+[1] 오디오만 다운로드/저장
+        │
+        ▼
+[2] ffmpeg: 오디오 추출 + 청크 분할 (segment muxer, 1-pass)
+   모노/22050Hz 정규화, 10분 단위, 청크 간 10~15초 겹침
+   Chunk row를 모두 `pending`으로 미리 생성
+        │
+        ▼
+[3] ProcessPoolExecutor로 청크 병렬 처리 (노래/토크 분류 → 특징 추출)
+   done 상태 청크는 건너뜀(재개) / 청크 실패는 격리(그 청크만 skip)
+   일시적 실패(다운로드/업로드)는 제한된 횟수 자동 재시도
+        │
+        ▼
+[4] 청크 경계 겹침 구간 병합 → 전체 타임라인 재구성
+        │
+        ▼
+[5] 곡 인식 (3장 파이프라인) → SetlistEntry 저장
+        │
+        ▼
+[6] 임시 파일 정리 (원본/청크 오디오 삭제)
+```
+
+### 재개(resume) 설계
+
+`Source`의 상태를 청크 단위로 세분화해 영속화한다(`Chunk` 테이블, 4장 참고). 청크 처리는 순수 함수(같은 오디오 입력 → 같은 결과)라 재작업이 안전(멱등적)하므로, 서버/프로세스가 죽어도 `done`이 아닌 청크만 다시 처리하면 된다. FastAPI `startup` 이벤트에서 완료 안 된 `Source`를 찾아 남은 청크를 자동으로 재제출한다 — Celery 없이 "DB를 큐로 쓰는" 패턴으로 재개를 구현한다.
+
+`Source`는 성공/실패 이분법이 아니라 `done` / `partial`(일부 청크 실패, 나머지는 셋리스트 생성됨) / `failed`(전체 실패)를 표현할 수 있어야 한다.
+
+### 인증 (Google OAuth)
+
+비밀번호 저장·재설정·이메일 인증 같은 보안 민감 코드를 직접 구현하지 않기 위해 OAuth를 택한다. 로그인 후 세션/JWT로 이후 요청의 사용자를 식별하고(`Depends(get_current_user)`), 기존엔 익명이었던 `Source` 제출 기록에 `user_id`가 붙는다.
+
+### 결제 (Stripe, 건별 1회성)
+
+500MB 초과 영상 제출 시 Stripe Checkout(호스팅 결제 페이지)으로 리다이렉트한다 — 카드 정보는 우리 서버를 거치지 않는다. 결제 완료는 Stripe 웹훅(`checkout.session.completed`)으로 비동기 확인하고, 그 시점에 처리를 시작한다.
+
+### 실패/재시도 정책 요약
+
+| 실패 유형 | 처리 |
+|---|---|
+| 다운로드/업로드 네트워크 오류 | 제한된 횟수 자동 재시도 |
+| 손상된 파일 / 미지원 코덱 | 재시도 없이 즉시 실패 (재시도해도 동일하게 실패하는 유형) |
+| ffmpeg 청크 수 불일치 | 부분 실패로 간주 |
+| 개별 청크 처리 실패 | 그 청크만 건너뛰고 나머지로 부분 결과 생성 |
+| 서버/프로세스 중단 | 청크 단위 재개 (startup 시 자동 복구) |
+
+---
+
+## 8. Twitch 확장 시 고려사항
 
 - 다수의 음악 스트리머가 Nightbot/StreamElements 등으로 `!songrequest`, `!setlist` 커맨드를 운영 — 채팅 로그를 2차 소스로 활용하면 오디오 분석보다 신뢰도 높은 데이터 확보 가능
 - VOD 다운로드는 방송인의 다시보기 저장 기간/공개 설정에 따라 YouTube보다 접근성 제약이 큼
 
 ---
 
-## 8. 법적/ToS 고려사항
+## 9. 법적/ToS 고려사항
 
 - YouTube ToS는 영상 다운로드를 제한하므로, 서비스화 시 `yt-dlp` 기반 다운로드의 법적 리스크를 별도로 검토해야 함
 - 서비스가 제공하는 것은 오디오 자체가 아니라 **메타데이터(곡명, 아티스트, 타임스탬프)**이므로 Shazam과 유사한 포지션이나, 스케일이 커질수록 법률 검토가 필요
@@ -143,9 +218,12 @@ YouTube URL 입력
 
 ---
 
-## 9. 미해결 리스크 / 후속 결정 필요 사항
+## 10. 미해결 리스크 / 후속 결정 필요 사항
 
 - 레퍼런스 DB 구축 비용과 최초 커버 장르 범위
 - 커버곡 임베딩 모델을 처음부터 학습할지, 공개된 사전학습 모델(ByteCover 등)을 파인튜닝할지
 - GPU 인프라 비용과 사용자 수 증가에 따른 스케일링 전략
 - 저작권 대응 정책 (원곡 오디오 미보관, 메타데이터만 제공 원칙 확정)
+- Google OAuth 앱 등록 및 클라이언트 자격 증명 발급 (개발 착수 전 필요)
+- Stripe 계정 및 API 키(테스트/운영) 발급 (개발 착수 전 필요)
+- 청크 단위 재개 지원이 들어가면서 "Celery는 아직 이르다"는 판단을 재검토할 시점이 앞당겨졌음 — 사용자/트래픽이 늘어날 때 가장 먼저 재평가할 항목

@@ -18,6 +18,20 @@ export const metadata: Metadata = {
   description: "Setlist extraction from music streamer VODs",
 };
 
+export function Nav() {
+  return (
+    <nav className="border-b p-4 text-sm">
+      <Link href="/" className="mr-4">
+        Song Catalog
+      </Link>
+      <Link href="/login">계정</Link>
+    </nav>
+  );
+}
+
+/* v8 ignore start -- root <html>/<body> wrapper; RTL can't render this in
+   isolation without nesting inside the test document's own html/body.
+   `Nav` above carries the actual content and is unit tested directly. */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -25,14 +39,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <nav className="border-b p-4 text-sm">
-          <Link href="/" className="mr-4">
-            Song Catalog
-          </Link>
-          <Link href="/login">계정</Link>
-        </nav>
+        <Nav />
         {children}
       </body>
     </html>
   );
 }
+/* v8 ignore stop */

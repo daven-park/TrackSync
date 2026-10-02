@@ -48,6 +48,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # e2e (below) starts the real backend alongside the real frontend server.
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          python-version: "3.12"
+
+      - name: Install backend dependencies
+        working-directory: .
+        run: uv sync --all-groups
+
       - uses: pnpm/action-setup@v4
         with:
           version: 10
@@ -61,8 +71,20 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Install Playwright's Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
       - name: Lint
         run: pnpm lint
 
+      - name: Type check
+        run: pnpm typecheck
+
+      - name: Test (100% line+branch coverage gate)
+        run: pnpm test
+
       - name: Build
         run: pnpm build
+
+      - name: E2E tests
+        run: pnpm test:e2e

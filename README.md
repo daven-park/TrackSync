@@ -1,41 +1,54 @@
-# setlister
+# setlister (서비스명 TrackSync)
 
-라이브 다시보기 영상에서 부른 곡을 추출해 셋리스트를 생성하는 프로젝트. 전체 설계는 [DESIGN.md](DESIGN.md) 참고.
+노래방송 라이브 다시보기 영상에서 어느 시점에 어떤 곡을 불렀는지 찾아, 유튜브 댓글에 바로 붙여넣을
+수 있는 타임스탬프 목록으로 내보내는 프로젝트. 설계는 [DESIGN.md](DESIGN.md), 할 일과 진행 상황은
+[tasks/](tasks/README.md), 개발 규칙은 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## 현재 상태
 
-**ML 파이프라인 (Phase 0)**: "커버곡 임베딩 → 벡터 인덱스 → 최근접 이웃 검색으로
-song_id 복원"이라는 핵심 매칭 메커니즘과, 실제 오디오에서 크로마 특징을 뽑는
-베이스라인까지 구현됨. 진짜 커버곡 인식 정확도 검증(카라오케 녹음 + 레퍼런스
-원곡)은 보류 중.
-
-**서비스 스캐폴딩**: FastAPI 백엔드 + Next.js 프론트엔드로 곡 카탈로그를
-조회하는 화면까지 구축됨. "영상 제출 → 셋리스트 결과" 같은 실제 처리 흐름은
-ML 파이프라인이 준비된 뒤에 추가 예정.
+- **수집 파이프라인(M1, 진행 중)**: YouTube URL/파일 제출 → 용량 확인 → 오디오 다운로드(일시적 실패
+  재시도) → ffmpeg 청크 분할(겹침 포함) → 청크 상태 추적·재시작 복구, 작업 상태/타임라인 API.
+  청크 처리를 파이프라인에 연결하는 작업(ING-10)이 다음 차례.
+- **화면(M2, 대기)**: 와이어프레임([docs/design/](docs/design/))을 기반으로 업로드 → 결과 → 수동
+  트랙리스트 → 댓글 복사까지. 지금 프론트엔드에는 카탈로그·로그인 화면만 있다.
+- **곡 인식 골격(Phase 0)**: 커버곡 임베딩 → 벡터 인덱스 → 최근접 검색 메커니즘과 실오디오 chroma
+  베이스라인. 실제 노래 구간에 연결하는 건 M3~M4.
 
 ### 구성
 
-**ML 파이프라인** (`src/setlister/`)
+**수집** (`src/setlister/ingest/`)
+
+- `size_check.py` — yt-dlp `--dump-json`으로 다운로드 전 예상 용량 확인
+- `youtube.py` — yt-dlp 오디오 다운로드, 일시적/영구적 실패 분류
+- `ffmpeg.py` — ffprobe 길이 확인, 겹침 있는 청크 분할
+- `pipeline.py` — 작업 오케스트레이션 (`process_youtube_job`, `process_upload_job`)
+- `orchestrator.py` — 청크 병렬 처리 (처리기는 아직 스텁)
+- `resume.py` — 시작 시 미완료 작업 복구
+- `retry.py` — 일시적 실패 재시도
+
+**API** (`src/setlister/api/`) — FastAPI + SQLite
+
+- `POST /jobs/youtube`, `POST /jobs/video`, `GET /jobs/{jobId}`, `GET /timeline/{videoId}`
+- `GET /auth/google/login`, `GET /auth/me`, `POST /auth/logout` (Google OAuth)
+- `GET /songs`, `GET /songs/{song_id}` — 레퍼런스 카탈로그
+- `seed.py` — `data/catalog_seed.csv`를 SQLite에 적재하는 CLI
+
+**곡 인식 골격** (`src/setlister/`)
 
 - `catalog/` — `Song`/`Performance` 데이터 모델, CSV 카탈로그 로더
 - `features/` — `FeatureExtractor` 인터페이스
   - `synthetic.py` — 합성 커버곡 임베딩 생성기 (파이프라인 검증용, 실제 오디오 정보 없음)
   - `chroma.py` — 실제 오디오에서 크로마 특징을 뽑는 베이스라인 (조옮김엔 취약 — 한계는
     모듈 docstring 참고)
-  - `datacos_loader.py` — Da-TACOS류 사전 추출 특징(.npy)을 로드하는 실제 프로덕션 경로
+  - `datacos_loader.py` — Da-TACOS류 사전 추출 특징(.npy)을 로드하는 경로
 - `index/vector_store.py` — numpy 기반 코사인 유사도 브루트포스 검색
-  (카탈로그가 커지면 FAISS/pgvector로 교체 — DESIGN.md Phase 5 참고)
+  (카탈로그가 커지면 FAISS/pgvector로 교체 — DESIGN.md 5장 참고)
 - `pipeline/`
   - `evaluate.py` — 합성 데이터로 Top-1/Top-5 검색 정확도 측정
   - `compare_audio.py` — 오디오 두 개의 크로마 유사도를 비교하는 CLI
-  - `build_reference_db.py` — 사전 추출 특징으로 실제 인덱스를 빌드하는 CLI (특징 데이터 연결 후 사용)
+  - `build_reference_db.py` — 사전 추출 특징으로 실제 인덱스를 빌드하는 CLI
 
-**서비스** (`src/setlister/api/`, `frontend/`)
-
-- `api/` — FastAPI + SQLite. `GET /songs`, `GET /songs/{song_id}`
-- `api/seed.py` — `data/catalog_seed.csv`를 SQLite에 적재하는 CLI
-- `frontend/` — Next.js(App Router) 앱. 서버 컴포넌트에서 `api/`를 직접 fetch해
-  곡 카탈로그를 렌더링
+**프론트엔드** (`frontend/`) — Next.js(App Router). 디자인 토큰·와이어프레임은 `docs/design/`
 
 **데이터**
 
@@ -45,24 +58,15 @@ ML 파이프라인이 준비된 뒤에 추가 예정.
 ### 실행
 
 ```bash
-# 백엔드
+# 백엔드 (ffmpeg, yt-dlp 필요)
 uv sync
 uv run python -m setlister.api.seed
-uv run uvicorn setlister.api.main:app --reload --port 8000
+uv run uvicorn setlister.api.main:app --reload --port 8000 --env-file .env
 
 # 프론트엔드 (다른 터미널)
 pnpm --dir frontend dev   # http://localhost:3000
 
-# ML 파이프라인 검증
+# 테스트 (고정 순서는 .claude/skills/test-pipeline/SKILL.md)
 uv run pytest
-uv run python -m setlister.pipeline.evaluate
+pnpm --dir frontend test
 ```
-
-### 아직 열려 있는 것
-
-- 레퍼런스 오디오/특징 소스 확정: Da-TACOS 등 학술 데이터셋 다운로드 및 `PrecomputedFeatureLoader`
-  포맷에 맞게 적재, 또는 라이선스 확보된 음원으로 자체 특징 추출
-- 합성 임베딩을 실제 커버곡 임베딩 모델(ByteCover/CQTNet류)로 교체
-- `data/catalog_seed.csv`의 30곡을 실제 레퍼런스 특징과 연결
-- "영상 제출 → 처리 상태 → 셋리스트 결과" API/화면 (ML 파이프라인이 실제로 뭔가를
-  반환할 수 있게 된 뒤 추가)

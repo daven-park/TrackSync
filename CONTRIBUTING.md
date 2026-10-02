@@ -34,8 +34,17 @@ pre-commit 훅을 통과했다면 CI도 통과해야 정상이다. `uv run pytes
 - **`from __future__ import annotations`** 를 모든 모듈 상단에 둔다 (`str | None`
   같은 최신 타입 문법을 3.12 미만 런타임에서도 안전하게 쓰기 위함 — 지금은 3.12
   고정이라 필수는 아니지만 통일성을 위해 유지).
-- **dataclass로 데이터 모델을 표현**한다 (`catalog/models.py` 참고). 로직이 없는
-  순수 데이터는 dataclass, 동작이 필요하면 별도 클래스/함수로 분리한다.
+- **데이터 모델은 pydantic `BaseModel`로 표현**한다 (`catalog/models.py`,
+  `pipeline/evaluate.py`의 `EvalResult` 참고). `frozen=True` + `extra="forbid"`가
+  기본값 — 불변으로 두고, 모르는 필드가 섞여 들어오면 조용히 무시하지 않고
+  에러를 낸다. mypy는 코드가 *선언한* 타입만 정적으로 검사할 뿐, CSV/JSON처럼
+  외부에서 들어오는 *실제 값*이 그 타입과 맞는지는 런타임에 아무도 확인하지
+  않는다 — pydantic이 그 자리를 채운다. 외부 데이터(CSV row, JSON record, OAuth
+  응답 등)를 모델에 넣을 때는 필드를 하나씩 꺼내 옮기지 말고 `Model(**raw_dict)`
+  또는 `Model.model_validate(raw)`로 통째로 검증한다 (`catalog/seed_catalog.py`,
+  `api/auth.py`의 `parse_google_profile` 참고) — 그래야 어떤 필드가 왜 잘못됐는지
+  pydantic이 구체적으로 알려준다. 로직 없는 순수 내부 계산 결과처럼 외부 데이터와
+  무관한 경우에만 stdlib `@dataclass`를 써도 된다.
 - **인터페이스는 `abc.ABC` + 추상 메서드**로 정의한다 (`features/base.py`의
   `FeatureExtractor` 참고). 새로운 특징 추출기/저장소 백엔드를 추가할 때 이 패턴을
   따른다.
@@ -44,6 +53,21 @@ pre-commit 훅을 통과했다면 CI도 통과해야 정상이다. `uv run pytes
   (예: 합성 데이터인지 실제 오디오인지, 어떤 한계가 있는지)을 짚을 때만 작성한다 —
   `features/synthetic.py`, `features/chroma.py` 참고.
 - **줄 길이 110자**, 나머지 포맷은 `ruff format`이 강제하므로 수동으로 맞추지 않는다.
+- **테스트 프레임워크가 못 다루는 부분은 얇은 래퍼로 분리한다.** CLI
+  스크립트의 `main()`, 백그라운드 작업의 세션 배선, `async` 서버 컴포넌트처럼
+  "프레임워크 접착 코드"와 "실제 로직"이 섞이면 테스트가 힘들어진다 — 로직을
+  순수 함수/동기 컴포넌트로 뽑고, 얇게 남은 래퍼만 프레임워크 경계로 남긴다.
+  예: `pipeline/evaluate.py`의 `main()` vs `evaluate()`, `api/seed.py`의
+  `main()` vs `seed()`, `ingest/pipeline.py`의 `run_youtube_job`(세션 배선)
+  vs `process_youtube_job`(핵심 로직, `Session`을 인자로 받아 테스트 쉬움),
+  프론트엔드 `page.tsx`의 `Home`(async) vs `getSongs`/`SongsTable`(테스트함).
+- **에러 메시지는 구체적 식별자 + 이유를 담는다.** `"실패했습니다"`처럼 뭉뚱그리지
+  않고, 어떤 대상이 왜 실패했는지 f-string으로 박아 넣는다 — 로그만 보고
+  원인을 좁힐 수 있어야 한다. 예: `f"no source_path set for performance
+  {performance.performance_id!r}"`, `f"ffmpeg failed on chunk {index} of
+  {video_path!r}: {result.stderr.strip()}"`. 재시도 가능한 실패(네트워크 등)와
+  재시도해도 똑같이 실패하는 것(손상된 입력, 잘못된 인자)을 구분할 수 있게
+  메시지를 쓴다 — 5.4의 mock 테스트가 정확히 이 구분을 검증한다.
 
 ## 4. 프로젝트 구조 컨벤션
 
@@ -79,6 +103,37 @@ frontend/     # Next.js 앱 (App Router). api/ 서버를 서버 컴포넌트에�
   넘는 새 상호작용이 생기기 전까지는 그 외의 곳에 `'use client'`를 앞당겨
   도입하지 않는다.
 
+### 4.1 API 엔드포인트 컨벤션
+
+- **리소스 하나당 라우터 파일 하나**: `api/routers/<리소스>.py`에 만들고
+  `api/main.py`에서 `app.include_router(...)`로 등록한다 (`routers/songs.py`,
+  `routers/auth.py`, `routers/jobs.py` 참고). 새 리소스를 추가할 때마다
+  이 두 곳(라우터 파일 + main.py 등록)을 같이 고친다.
+- **응답은 항상 `api/schemas.py`의 pydantic 모델을 `response_model=`로
+  선언**한다 — 라우터 함수가 dict를 직접 반환하지 않는다. 외부 REST 계약이
+  camelCase를 요구하면(`jobId` 등) `Field(alias="jobId")` +
+  `model_config = ConfigDict(populate_by_name=True)`로 맞추고, 생성할 때는
+  **alias 쪽 키워드로 생성자를 호출**한다 (`JobCreatedOut(jobId=...)`) —
+  `populate_by_name=True`가 있어도 mypy는 alias 시그니처만 인정한다
+  (`routers/jobs.py`에서 실제로 이 반대로 했다가 mypy가 잡아낸 사례 있음).
+- **상태 코드는 의미로 고른다**: 새 리소스 생성(비동기 작업 포함) `202`,
+  인증 안 됨 `401`, 요청 자체는 맞지만 정책상 거부(용량 초과 등) `413`,
+  존재하지 않는 리소스 조회 `404`. 임의로 `200`/`400`으로 뭉뚱그리지 않는다.
+- **백그라운드 작업은 자기 세션을 직접 연다.** `BackgroundTasks`로 넘기는
+  함수는 요청이 끝난 뒤에 실행되므로 `Depends(get_db)`(요청 스코프)를 못
+  쓴다. 대신 두 계층으로 쪼갠다 — `Session`을 인자로 받는 테스트하기 쉬운
+  핵심 함수(예: `process_youtube_job`)와, `SessionLocal()`로 세션을 직접
+  열어 그 핵심 함수를 호출하는 얇은 래퍼(`run_youtube_job`). `BackgroundTasks.
+  add_task(...)`에는 후자를 넘긴다 (`ingest/pipeline.py` 참고).
+- **`Source`/`Chunk`의 상태값은 아래 목록이 유일한 정답이다.** 문자열
+  리터럴이라 mypy가 오타를 못 잡아주므로, 새 상태를 추가하거나 오타를
+  내지 않으려면 항상 이 표를 기준으로 삼는다 (DESIGN.md 7장 근거).
+
+  | 대상 | 값 |
+  |---|---|
+  | `Source.status` | `queued` → `downloading` → `extracting_audio` → `segmenting` → `done` \| `partial` \| `failed` |
+  | `Chunk.status` | `pending` → `processing` → `done` \| `failed` |
+
 ### 로컬 개발 서버 실행
 
 ```bash
@@ -113,24 +168,53 @@ OAuth 클라이언트를 만들고, 리다이렉트 URI로 `http://localhost:800
 
 ### 5.1 TDD 워크플로우 — 기능 구현보다 테스트를 먼저 쓴다
 
-새 기능이나 버그 수정은 항상 이 순서로 진행한다.
+새 기능이나 버그 수정은 항상 이 순서로 진행한다. 순서를 건너뛰지 않는다.
 
-1. 실패하는 테스트를 먼저 작성한다 (대상 코드가 아직 없거나 의도한 대로 동작하지
+1. **테스트 파일을 만들기 전에 5.2 표를 보고 티어(unit/integration/e2e)를
+   먼저 정한다.** 애매하면 표의 판단 기준(외부 I/O 유무, `TestClient` 사용
+   여부)으로 판단하고, 그래도 표와 실제로 하려는 것이 안 맞으면 **코드를
+   쓰기 전에 표부터 고친다** (문서와 실제 관행이 어긋난 채로 진행하지
+   않는다).
+2. 정한 티어를 파일 최상단에 `pytestmark = pytest.mark.<티어>`로 명시하고,
+   실패하는 테스트를 작성한다 (대상 코드가 아직 없거나 의도한 대로 동작하지
    않아 red 상태여야 한다).
-2. 그 테스트를 통과시키는 최소한의 구현을 한다.
-3. 필요하면 테스트를 그린으로 유지한 채 리팩터링한다.
-4. **클래스/모듈 하나를 마칠 때마다** — 전체 스위트가 아니라 최소한 해당 대상의
+3. 그 테스트를 통과시키는 최소한의 구현을 한다.
+4. 필요하면 테스트를 그린으로 유지한 채 리팩터링한다.
+5. **클래스/모듈 하나를 마칠 때마다** — 전체 스위트가 아니라 최소한 해당 대상의
    테스트를 실행해 통과를 확인하고(`uv run pytest tests/test_<모듈>.py -v`),
    그 다음 클래스/모듈로 넘어간다. 여러 개를 한꺼번에 짜놓고 나중에 몰아서
-   돌리지 않는다.
+   돌리지 않는다. 이 실행 시점에 `tests/conftest.py`의 수집 훅이 1번에서
+   정한 티어 표기가 실제로 있는지, `TestClient`를 쓰면서 `unit`으로만
+   마킹하지 않았는지 자동으로 검사한다 — 위반이면 이 단계에서 막히므로
+   6번으로 못 넘어간다.
+6. 통과했을 때만 다음 클래스/모듈 또는 다음 태스크로 넘어간다.
 
 ### 5.2 테스트 티어와 고정 실행 순서
 
 | 티어 | 마커 | 특징 | 예시 |
 |---|---|---|---|
-| Unit | `pytestmark = pytest.mark.unit` | 외부 I/O 없음(tmp 파일 제외) — DB/네트워크/서브프로세스 없음 | `test_vector_store.py` |
-| Integration | `pytestmark = pytest.mark.integration` | 여러 컴포넌트가 함께 동작 (FastAPI `TestClient` + 실제 SQLite 등) | `test_auth.py` |
+| Unit | `pytestmark = pytest.mark.unit` | 외부 I/O 없음(tmp 파일, in-memory SQLite 제외) — 실제 네트워크/서브프로세스/파일 기반 DB 없음 | `test_vector_store.py`, `test_ingestion_models.py`, `test_resume.py` |
+| Integration | `pytestmark = pytest.mark.integration` | FastAPI `TestClient`처럼 여러 컴포넌트(HTTP 라우팅+ORM+인증 등)가 함께 동작 | `test_auth.py`, `test_startup_recovery.py` |
 | E2E | `pytestmark = pytest.mark.e2e` | 실제로 띄운 프로세스/서버를 진짜 네트워크로 두드림 | `test_e2e_server.py` |
+
+**in-memory SQLite(`sqlite:///:memory:`)는 unit으로 친다.** 실제 파일 I/O나
+네트워크가 없는 순수 메모리 연산이기 때문 — `Session`을 직접 만들어 SQLAlchemy
+쿼리만 검증하는 테스트는 DB가 등장해도 unit이다. `TestClient`가 개입해서
+HTTP 라우팅·의존성 주입·인증까지 함께 검증하는 순간부터 integration으로
+분류한다. (이 구분이 tasks.md Task 6에서 한 번 어긋났었다 — Task 1에서 이미
+이 기준으로 분류해놓고 문서에는 안 적어서, Task 6 계획에 "integration"이라고
+잘못 적혀 있었다. 이제 여기 적었으니 다음부터는 이 표가 기준이다.)
+
+5.1의 5번이 이 표를 지키는지 실제로 검사하는 지점이다. 검사 자체는
+`tests/conftest.py`의 `pytest_collection_modifyitems` 훅이 하고, 그 훅이
+정말로 (1) 마커 없는 파일과 (2) `TestClient`를 쓰면서 `unit`으로만 마킹된
+파일을 막는지는 `tests/test_test_tier_enforcement.py`가 pytest의
+`pytester` 픽스처로 검증한다.
+
+이 훅이 필요했던 이유: `test_api_songs.py`가 티어 체계 도입 전에 만들어져
+새 규칙을 소급 적용받지 못하고 마커 없이 남아 있었다(이 문서를 쓰는
+도중 발견해 고쳤다). 새 검증 규칙을 도입할 때 "기존 파일에도 적용됐는지"를
+사람이 따로 기억해서 확인하는 대신, 5.1의 순서 안에 검사 지점을 박아둔다.
 
 세션이 바뀌어도 **항상 같은 순서**로 실행한다 (`test-pipeline` 스킬이 이 순서를 그대로 실행한다):
 
@@ -176,6 +260,54 @@ uv run pytest -m e2e --no-cov -v           # 7. e2e (느리고 실서버 필요 
 **항상 실제 실행 결과 — `N passed`, 파일별 `Stmts/Miss/Branch/BrPart/Cover`
 표 — 를 그대로 포함해서 보고한다.** 요약 문장은 표 뒤에 덧붙이는 건 괜찮지만
 표를 대체할 수는 없다.
+
+### 5.6 프론트엔드 테스트 (Vitest + React Testing Library)
+
+백엔드와 동일하게 프론트엔드도 100% 라인/브랜치/함수/구문 커버리지를
+강제한다 (`frontend/vitest.config.mts`의 `coverage.thresholds`). `pnpm test`
+가 이 게이트를 실행하고, `pnpm typecheck`(`tsc --noEmit`)가 타입 오류를
+따로 잡는다 — 둘 다 CI의 `frontend` 잡에 있다.
+
+- 테스트는 `*.test.tsx`로 대상 컴포넌트/함수와 같은 디렉터리에 둔다
+  (`src/app/page.test.tsx`, `src/app/login/page.test.tsx` 참고).
+- **`async` 서버 컴포넌트는 Vitest/RTL로 테스트하지 않는다** — Next.js 공식
+  문서가 명시적으로 미지원이라고 밝히고 있다 (`node_modules/next/dist/docs/
+  01-app/02-guides/testing/vitest.md`). 대신 그 컴포넌트에서 실제 로직(데이터
+  fetch, 렌더링할 마크업)을 동기 함수/컴포넌트로 뽑아내 그것만 테스트하고,
+  얇게 남은 `async` 래퍼는 `/* v8 ignore start */.../* v8 ignore stop */`로
+  커버리지에서 제외한다 (`src/app/page.tsx`의 `getSongs`/`SongsTable` vs
+  `Home` 참고). 마찬가지로 루트 `layout.tsx`의 `<html>/<body>` 래퍼도 RTL이
+  중첩 렌더링을 못 해서 제외 대상이다 — 실제 내용(`Nav`)만 분리해 테스트한다.
+- `next/font/google` 같은 Next.js 빌드 타임 로더는 Vitest 환경에서 실제
+  함수가 아니므로 `vi.mock("next/font/google", ...)`로 목 처리한다
+  (`src/app/layout.test.tsx` 참고).
+- `@testing-library/react`는 테스트 간 자동 DOM 정리를 보장하려면
+  `vitest.setup.ts`에 `afterEach(cleanup)`이 명시적으로 등록돼 있어야 한다
+  (안 하면 이전 테스트의 렌더 결과가 다음 테스트에 남아 있을 수 있음).
+- 외부 호출(fetch)은 `vi.stubGlobal("fetch", vi.fn()...)`로 목 처리한다 —
+  5.4의 mock 원칙과 동일하게, 실제 네트워크 대신 우리 컴포넌트가 응답을
+  받아 무엇을 하는지만 검증한다.
+
+### 5.7 프론트엔드 e2e (Playwright)
+
+`async` 서버 컴포넌트처럼 Vitest가 다루지 못하는 부분은 여기서 검증한다 —
+5.6에서 `v8 ignore`로 제외한 코드(`page.tsx`의 `Home`, `layout.tsx`의
+`RootLayout`)가 실제로 잘 동작하는지는 Vitest가 아니라 Playwright의 몫이다.
+백엔드의 e2e 티어(진짜 서버, 진짜 네트워크)와 같은 철학이다.
+
+- 테스트는 `frontend/e2e/*.spec.ts`에 둔다 (Vitest의 `src/**/*.test.tsx`와
+  분리 — 티어가 다르면 위치도 다르게 해서 한눈에 구분되게 한다).
+- `playwright.config.ts`의 `webServer`가 **백엔드와 프론트엔드를 둘 다
+  자동으로 띄운다**: `uv run python -m setlister.api.seed && uv run uvicorn
+  ...`(백엔드, 카탈로그 시드 포함)와 `pnpm build && pnpm start`(프론트엔드
+  프로덕션 빌드 — Next.js 공식 문서가 e2e는 프로덕션 코드로 돌리길 권장).
+  둘 다 준비될 때까지 기다린 뒤 테스트를 시작한다.
+- 실제 백엔드에 의존하므로, 정확한 시드 데이터 개수 같은 걸 단언하지 않고
+  구조("Song Catalog" 제목이 보이는가, 헤더 행 외에 데이터 행이 있는가)만
+  검증한다 — 카탈로그 내용이 나중에 바뀌어도 깨지지 않게.
+- 실행: `pnpm test:e2e` (Chromium만 설치돼 있음 — `pnpm exec playwright
+  install chromium`). CI에서는 `frontend` 잡이 `pnpm build` 뒤에 이 단계를
+  실행한다.
 
 ## 6. Git 컨벤션
 

@@ -158,8 +158,11 @@ YouTube URL 입력
 [1] 오디오만 다운로드/저장
         │
         ▼
-[2] ffmpeg: 오디오 추출 + 청크 분할 (segment muxer, 1-pass)
-   모노/22050Hz 정규화, 10분 단위, 청크 간 10~15초 겹침
+[2] ffmpeg: 오디오 추출 + 청크 분할 (청크별 `-ss/-t` 호출)
+   모노/22050Hz 정규화, 10분 단위, 청크 간 겹침(기본 15초)
+   ※ segment muxer는 겹치는 세그먼트를 만들 수 없어 청크마다 별도 호출로
+     구현함(`-ss`가 `-i` 앞이라 디코딩 없이 seek — 비용은 크지 않음).
+     src/setlister/ingest/ffmpeg.py 참고.
    Chunk row를 모두 `pending`으로 미리 생성
         │
         ▼

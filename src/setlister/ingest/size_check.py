@@ -1,5 +1,5 @@
 """
-Free-tier size gate (tasks.md Task 3). Checks expected size *before*
+Free-tier size gate (tasks/01-ingestion.md ING-3). Checks expected size *before*
 downloading/accepting, so an oversized submission is rejected without
 wasting bandwidth or disk. Payment to bypass this cap is out of scope --
 deferred to the very end per the user's own prioritization.

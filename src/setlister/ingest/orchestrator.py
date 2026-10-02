@@ -1,5 +1,5 @@
 """
-Chunk processing orchestration (tasks.md Task 7). Submits each chunk to a
+Chunk processing orchestration (tasks/01-ingestion.md ING-7). Submits each chunk to a
 pool and marks it `done`/`failed` based on the outcome -- one chunk raising
 doesn't stop the others (DESIGN.md 7's failure isolation).
 

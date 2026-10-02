@@ -91,7 +91,7 @@ frontend/     # Next.js 앱 (App Router). api/ 서버를 서버 컴포넌트에�
   따른다 (`pipeline/evaluate.py`, `pipeline/build_reference_db.py` 참고).
 - **`api/`는 지금 SQLite + FastAPI `BackgroundTasks` 수준으로 가볍게 유지한다.**
   Postgres/Redis/Celery(DESIGN.md 원래 아키텍처)는 실제로 큐에 넣을 만한 무거운
-  비동기 작업(세그멘테이션/인식 파이프라인, Phase 1~3)이 연결되기 전까지는
+  비동기 작업(구간 분류/곡 인식, DESIGN.md 6장 M3~M4)이 연결되기 전까지는
   들이지 않는다 -- 지금 들이면 검증할 실 작업 없이 인프라만 늘어난다.
 - 프론트엔드는 **인증이 필요 없는 공개 데이터는 서버 컴포넌트에서 백엔드를 직접
   fetch**하는 걸 기본으로 한다 (`frontend/src/app/page.tsx` 참고). Next.js 서버
@@ -102,6 +102,11 @@ frontend/     # Next.js 앱 (App Router). api/ 서버를 서버 컴포넌트에�
   전달되지 않는다. 이 경계(공개=서버 컴포넌트, 인증됨=클라이언트 컴포넌트)를
   넘는 새 상호작용이 생기기 전까지는 그 외의 곳에 `'use client'`를 앞당겨
   도입하지 않는다.
+- **화면은 [DESIGN.md 11장](DESIGN.md#11-ui-설계)과 [docs/design/](docs/design/)의 토큰을 따른다.**
+  색은 `globals.css`에 정의한 토큰(CSS 변수 / Tailwind 테마 클래스)으로만 쓰고 hex 값을 컴포넌트에
+  직접 쓰지 않는다 — 다크/라이트 전환이 토큰 값 교체만으로 되게 하기 위함. 타임스탬프와 수치는
+  JetBrains Mono + `tabular-nums`. 11장의 "MVP에 포함" 열에 없는 와이어프레임 요소는 만들지 않고,
+  와이어프레임의 예시 수치(정확도·사용자 수 등)는 화면에 쓰지 않는다.
 
 ### 4.1 API 엔드포인트 컨벤션
 
@@ -170,6 +175,10 @@ OAuth 클라이언트를 만들고, 리다이렉트 URI로 `http://localhost:800
 
 새 기능이나 버그 수정은 항상 이 순서로 진행한다. 순서를 건너뛰지 않는다.
 
+0. **[tasks/](tasks/README.md)에서 다음 마이크로 태스크 하나를 고른다.** 마이크로 태스크는 한 문장
+   동작 하나 = 테스트 함수 1~2개 = 소스 파일 1~2개 = 커밋 1개다. 진행 중에 선행 작업이 필요하다고
+   드러나면 **그 자리에서 멈추고** 새 마이크로 태스크를 현재 태스크 앞에 추가한 뒤, 그것부터
+   이 절차대로 끝내고(커밋까지) 돌아온다. 현재 태스크 안에서 범위를 넓히지 않는다.
 1. **테스트 파일을 만들기 전에 5.2 표를 보고 티어(unit/integration/e2e)를
    먼저 정한다.** 애매하면 표의 판단 기준(외부 I/O 유무, `TestClient` 사용
    여부)으로 판단하고, 그래도 표와 실제로 하려는 것이 안 맞으면 **코드를
@@ -201,8 +210,8 @@ OAuth 클라이언트를 만들고, 리다이렉트 URI로 `http://localhost:800
 네트워크가 없는 순수 메모리 연산이기 때문 — `Session`을 직접 만들어 SQLAlchemy
 쿼리만 검증하는 테스트는 DB가 등장해도 unit이다. `TestClient`가 개입해서
 HTTP 라우팅·의존성 주입·인증까지 함께 검증하는 순간부터 integration으로
-분류한다. (이 구분이 tasks.md Task 6에서 한 번 어긋났었다 — Task 1에서 이미
-이 기준으로 분류해놓고 문서에는 안 적어서, Task 6 계획에 "integration"이라고
+분류한다. (이 구분이 ING-6(옛 Task 6)에서 한 번 어긋났었다 — ING-1에서 이미
+이 기준으로 분류해놓고 문서에는 안 적어서, ING-6 계획에 "integration"이라고
 잘못 적혀 있었다. 이제 여기 적었으니 다음부터는 이 표가 기준이다.)
 
 5.1의 5번이 이 표를 지키는지 실제로 검사하는 지점이다. 검사 자체는
@@ -314,10 +323,14 @@ uv run pytest -m e2e --no-cov -v           # 7. e2e (느리고 실서버 필요 
 ### 커밋 메시지 — Conventional Commits
 
 ```
-<type>: <무엇을, 왜 했는지 한 줄 요약>
+<type>(<선택: scope>): <무엇을, 왜 했는지 한 줄 요약>
 
 [선택: 본문 - 배경/트레이드오프]
 ```
+
+**마이크로 태스크 하나 = 커밋 하나.** 메시지는 [tasks/](tasks/README.md)의 해당 태스크 "커밋" 줄을
+그대로 쓴다 (scope 예: `ingest`, `api`, `ui`, `e2e`). 여러 태스크를 한 커밋에 묶지 않고, 한 태스크를
+여러 커밋으로 쪼개지도 않는다. 커밋 후 태스크의 COMMIT 체크박스와 tasks/README.md 진행 현황을 갱신한다.
 
 `type`은 다음 중 하나:
 
@@ -335,7 +348,7 @@ uv run pytest -m e2e --no-cov -v           # 7. e2e (느리고 실서버 필요 
 ### 브랜치 네이밍
 
 ```
-phase-<n>-<설명>   # DESIGN.md 로드맵 단계 작업 (예: phase-1-segmentation)
+m<n>-<설명>       # DESIGN.md 6장 MVP 마일스톤 작업 (예: m3-segmentation)
 fix-<설명>
 chore-<설명>
 ```

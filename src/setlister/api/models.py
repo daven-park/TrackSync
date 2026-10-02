@@ -26,7 +26,7 @@ class UserRecord(Base):
 
 
 class SourceRecord(Base):
-    """A submitted video/upload and its overall processing status (tasks.md Task 1)."""
+    """A submitted video/upload and its overall processing status (tasks/01-ingestion.md ING-1)."""
 
     __tablename__ = "sources"
 
@@ -49,7 +49,7 @@ class ChunkRecord(Base):
     status: Mapped[str]
     attempt_count: Mapped[int] = mapped_column(default=0)
     audio_path: Mapped[str]
-    # Position in the original timeline (tasks.md Task 9) -- nullable because
+    # Position in the original timeline (tasks/01-ingestion.md ING-9) -- nullable because
     # older/test-fixture chunks may not carry it; real chunks from
     # ingest/pipeline.py always do (populated from ingest/ffmpeg.py's Chunk).
     start_time: Mapped[float | None] = mapped_column(default=None)

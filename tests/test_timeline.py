@@ -1,7 +1,7 @@
 """
-GET /timeline/{videoId} (tasks.md Task 9).
+GET /timeline/{videoId} (tasks/01-ingestion.md ING-9).
 
-Design decision (per tasks.md's explicit "결정해서 테스트에 명시" instruction):
+Design decision (per the task's explicit "결정해서 테스트에 명시" instruction):
 segments include *every* chunk, not just completed ones, distinguished by
 their own `status` field. Task 7/8's chunk processing hasn't landed a
 segment-by-segment UI yet, and hiding in-progress chunks would make it

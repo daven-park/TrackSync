@@ -1,0 +1,137 @@
+from __future__ import annotations
+
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
+from sqlalchemy.orm import Session
+
+from setlister.api.auth import get_current_user
+from setlister.api.database import get_db
+from setlister.api.models import ChunkRecord, SourceRecord, UserRecord
+from setlister.api.schemas import JobCreatedOut, JobStatusOut, StepOut, YoutubeJobIn
+from setlister.ingest.pipeline import DATA_ROOT, run_upload_job, run_youtube_job
+from setlister.ingest.size_check import FREE_TIER_MAX_BYTES, check_youtube_size
+
+router = APIRouter(prefix="/jobs", tags=["jobs"])
+
+UPLOAD_READ_CHUNK_SIZE = 1024 * 1024  # 1MB
+
+# Non-terminal Source.status values in pipeline order -- see CONTRIBUTING.md
+# 4.1 for the canonical status list. "done"/"partial"/"failed" are terminal
+# and handled separately in _steps below.
+_PIPELINE_STAGES = ("queued", "downloading", "extracting_audio", "segmenting")
+_STAGE_LABELS = {
+    "queued": "대기열 등록",
+    "downloading": "다운로드",
+    "extracting_audio": "오디오 추출",
+    "segmenting": "세그먼트 생성",
+}
+_STATUS_TEXT = {
+    "queued": "대기 중",
+    "downloading": "다운로드 중",
+    "extracting_audio": "오디오 추출 중",
+    "segmenting": "처리 중",
+    "done": "완료",
+    "partial": "부분 완료",
+    "failed": "실패",
+}
+
+
+def _progress_text(status: str, chunks: list[ChunkRecord]) -> str:
+    base = _STATUS_TEXT[status]
+    if not chunks:
+        return base
+    done_count = sum(1 for chunk in chunks if chunk.status == "done")
+    return f"{base} ({done_count}/{len(chunks)})"
+
+
+def _steps(status: str) -> list[StepOut]:
+    """
+    A fixed checklist of the non-terminal stages. `done`/`partial` mark every
+    stage complete; `failed` marks none, since a Source's status is
+    overwritten on failure and doesn't record which stage it got to.
+    """
+    if status in ("done", "partial"):
+        return [StepOut(label=_STAGE_LABELS[stage], done=True) for stage in _PIPELINE_STAGES]
+    if status == "failed":
+        return [StepOut(label=_STAGE_LABELS[stage], done=False) for stage in _PIPELINE_STAGES]
+    reached = _PIPELINE_STAGES.index(status)
+    return [
+        StepOut(label=_STAGE_LABELS[stage], done=index <= reached)
+        for index, stage in enumerate(_PIPELINE_STAGES)
+    ]
+
+
+@router.post("/youtube", response_model=JobCreatedOut, status_code=202)
+def submit_youtube_job(
+    body: YoutubeJobIn,
+    background_tasks: BackgroundTasks,
+    user: UserRecord = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> JobCreatedOut:
+    if not check_youtube_size(body.url):
+        raise HTTPException(status_code=413, detail="video exceeds the free tier size limit")
+
+    source = SourceRecord(user_id=user.id, status="queued")
+    db.add(source)
+    db.commit()
+    db.refresh(source)
+
+    background_tasks.add_task(run_youtube_job, source.id, body.url)
+
+    return JobCreatedOut(jobId=source.id, status=source.status)
+
+
+@router.post("/video", response_model=JobCreatedOut, status_code=202)
+async def submit_video_job(
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+    user: UserRecord = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> JobCreatedOut:
+    source = SourceRecord(user_id=user.id, status="queued")
+    db.add(source)
+    db.commit()
+    db.refresh(source)
+
+    upload_dir = DATA_ROOT / str(source.id) / "upload"
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    upload_path = upload_dir / (file.filename or "upload")
+
+    total_bytes = 0
+    oversized = False
+    with upload_path.open("wb") as out:
+        while chunk := await file.read(UPLOAD_READ_CHUNK_SIZE):
+            total_bytes += len(chunk)
+            if total_bytes > FREE_TIER_MAX_BYTES:
+                oversized = True
+                break
+            out.write(chunk)
+
+    if oversized:
+        upload_path.unlink(missing_ok=True)
+        db.delete(source)
+        db.commit()
+        raise HTTPException(status_code=413, detail="upload exceeds the free tier size limit")
+
+    background_tasks.add_task(run_upload_job, source.id, upload_path)
+
+    return JobCreatedOut(jobId=source.id, status=source.status)
+
+
+@router.get("/{job_id}", response_model=JobStatusOut)
+def get_job_status(
+    job_id: int,
+    user: UserRecord = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> JobStatusOut:
+    source = db.get(SourceRecord, job_id)
+    if source is None or source.user_id != user.id:
+        raise HTTPException(status_code=404, detail="no job with that id")
+
+    chunks = db.query(ChunkRecord).filter_by(source_id=source.id).order_by(ChunkRecord.chunk_index).all()
+
+    return JobStatusOut(
+        status=source.status,
+        progressText=_progress_text(source.status, chunks),
+        steps=_steps(source.status),
+        updatedAt=source.updated_at,
+    )

@@ -1,0 +1,100 @@
+import pytest
+from sqlalchemy.orm import sessionmaker
+
+from setlister.api.database import Base, make_engine
+from setlister.api.models import ChunkRecord, SourceRecord, UserRecord
+from setlister.ingest import resume as resume_module
+from setlister.ingest.resume import pending_chunks, recover_incomplete_sources, recover_on_startup
+
+pytestmark = pytest.mark.unit
+
+
+@pytest.fixture
+def session():
+    engine = make_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    session_local = sessionmaker(bind=engine)
+    with session_local() as session:
+        user = UserRecord(google_sub="sub-1", email="a@example.com")
+        session.add(user)
+        session.commit()
+        yield session, user.id
+
+
+def _make_source(session, user_id, status):
+    source = SourceRecord(user_id=user_id, status=status)
+    session.add(source)
+    session.commit()
+    session.refresh(source)
+    return source
+
+
+def _make_chunk(session, source_id, chunk_index, status):
+    chunk = ChunkRecord(
+        source_id=source_id,
+        chunk_index=chunk_index,
+        status=status,
+        attempt_count=0,
+        audio_path=f"{chunk_index}.wav",
+    )
+    session.add(chunk)
+    session.commit()
+    return chunk
+
+
+def test_pending_chunks_excludes_done_chunks(session):
+    db_session, user_id = session
+    source = _make_source(db_session, user_id, "segmenting")
+    _make_chunk(db_session, source.id, 0, "done")
+    _make_chunk(db_session, source.id, 1, "done")
+    _make_chunk(db_session, source.id, 2, "pending")
+
+    result = pending_chunks(db_session, source.id)
+
+    assert [c.chunk_index for c in result] == [2]
+
+
+def test_recover_incomplete_sources_resets_processing_chunks_to_pending(session):
+    db_session, user_id = session
+    source = _make_source(db_session, user_id, "segmenting")  # non-terminal
+    done_chunk = _make_chunk(db_session, source.id, 0, "done")
+    stuck_chunk = _make_chunk(db_session, source.id, 1, "processing")
+
+    recover_incomplete_sources(db_session)
+
+    db_session.refresh(done_chunk)
+    db_session.refresh(stuck_chunk)
+    assert done_chunk.status == "done"  # untouched
+    assert stuck_chunk.status == "pending"  # reset for retry
+
+
+def test_recover_incomplete_sources_ignores_terminal_sources(session):
+    db_session, user_id = session
+    source = _make_source(db_session, user_id, "done")  # already terminal
+    chunk = _make_chunk(db_session, source.id, 0, "processing")
+
+    recover_incomplete_sources(db_session)
+
+    db_session.refresh(chunk)
+    assert chunk.status == "processing"  # untouched -- its Source is already done
+
+
+def test_recover_on_startup_wires_its_own_session(monkeypatch):
+    engine = make_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    session_local = sessionmaker(bind=engine)
+    monkeypatch.setattr(resume_module, "SessionLocal", session_local)
+
+    with session_local() as setup_session:
+        user = UserRecord(google_sub="sub-2", email="b@example.com")
+        setup_session.add(user)
+        setup_session.commit()
+        source = _make_source(setup_session, user.id, "segmenting")
+        _make_chunk(setup_session, source.id, 0, "processing")
+        source_id = source.id
+
+    recover_on_startup()
+
+    with session_local() as check_session:
+        chunk = check_session.query(ChunkRecord).filter_by(source_id=source_id, chunk_index=0).one()
+        assert chunk.status == "pending"

@@ -6,6 +6,7 @@ import os
 import jwt
 from authlib.integrations.starlette_client import OAuth
 from fastapi import Depends, HTTPException, Request
+from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy.orm import Session
 
 from setlister.api.database import get_db
@@ -33,6 +34,28 @@ oauth.register(
     client_secret=os.environ.get("GOOGLE_CLIENT_SECRET", ""),
     client_kwargs={"scope": "openid email"},
 )
+
+
+class GoogleProfile(BaseModel):
+    """The subset of Google's OpenID Connect userinfo claims we rely on."""
+
+    model_config = ConfigDict(frozen=True)
+
+    sub: str
+    email: str
+
+
+def parse_google_profile(userinfo: object) -> GoogleProfile:
+    """
+    Validates Google's OAuth response before we trust it. A malformed or
+    unexpected payload (e.g. a Google API change, or a misconfigured scope
+    that omits email) raises a clear 502 instead of a bare KeyError deep
+    in the callback handler.
+    """
+    try:
+        return GoogleProfile.model_validate(userinfo)
+    except ValidationError as exc:
+        raise HTTPException(status_code=502, detail="invalid profile response from Google") from exc
 
 
 def issue_session_token(user_id: int) -> str:

@@ -14,7 +14,7 @@ Usage:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from pydantic import BaseModel, ConfigDict
 
 from setlister.catalog.models import Performance
 from setlister.features.synthetic import SyntheticCoverFeatureExtractor
@@ -36,8 +36,9 @@ def make_synthetic_performances(n_songs: int = 30, covers_per_song: int = 4) -> 
     return performances
 
 
-@dataclass
-class EvalResult:
+class EvalResult(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
     top1_accuracy: float
     top5_accuracy: float
     n_queries: int

@@ -13,10 +13,11 @@ from setlister.api.auth import (
     get_current_user,
     issue_session_token,
     oauth,
+    parse_google_profile,
 )
 from setlister.api.database import get_db
 from setlister.api.models import UserRecord
-from setlister.api.schemas import UserOut
+from setlister.api.schemas import StatusOut, UserOut
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -32,11 +33,11 @@ async def google_login(request: Request) -> RedirectResponse:
 @router.get("/google/callback", name="google_callback")
 async def google_callback(request: Request, db: Session = Depends(get_db)) -> RedirectResponse:
     token = await oauth.google.authorize_access_token(request)
-    profile = token["userinfo"]
+    profile = parse_google_profile(token.get("userinfo"))
 
-    user = db.scalar(select(UserRecord).where(UserRecord.google_sub == profile["sub"]))
+    user = db.scalar(select(UserRecord).where(UserRecord.google_sub == profile.sub))
     if user is None:
-        user = UserRecord(google_sub=profile["sub"], email=profile["email"])
+        user = UserRecord(google_sub=profile.sub, email=profile.email)
         db.add(user)
         db.commit()
         db.refresh(user)
@@ -57,8 +58,12 @@ def me(user: UserRecord = Depends(get_current_user)) -> UserRecord:
     return user
 
 
-@router.post("/logout")
+@router.post("/logout", response_model=StatusOut)
 def logout() -> JSONResponse:
-    response = JSONResponse({"status": "logged_out"})
+    # Returns a raw Response (not a StatusOut instance) because clearing the
+    # session cookie needs direct access to `delete_cookie` -- response_model
+    # here only documents the JSON shape for OpenAPI, FastAPI doesn't re-validate
+    # a Response subclass returned directly (see CONTRIBUTING.md 4.1).
+    response = JSONResponse(StatusOut(status="logged_out").model_dump())
     response.delete_cookie(SESSION_COOKIE_NAME)
     return response

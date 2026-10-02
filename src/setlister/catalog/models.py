@@ -1,21 +1,27 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from pydantic import BaseModel, ConfigDict, Field
 
 
-@dataclass(frozen=True)
-class Song:
+class Song(BaseModel):
+    """Frozen, validated -- reject unknown/malformed fields rather than silently ignore them."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
     song_id: str
     title: str
     artist: str
 
 
-@dataclass(frozen=True)
-class Performance:
+class Performance(BaseModel):
     """A single rendition of a Song -- the original recording or a cover."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
 
     performance_id: str
     song_id: str
     is_original: bool = False
-    source_path: str | None = None
-    """Path to a raw audio file or a precomputed feature file, depending on the FeatureExtractor."""
+    source_path: str | None = Field(
+        default=None,
+        description="Raw audio file or precomputed feature file, depending on the FeatureExtractor.",
+    )

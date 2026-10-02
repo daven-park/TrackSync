@@ -23,6 +23,10 @@ class PrecomputedFeatureLoader(FeatureExtractor):
         if performance.source_path is None:
             raise ValueError(f"no source_path set for performance {performance.performance_id!r}")
         arr = np.load(performance.source_path)
+        if arr.ndim not in (1, 2):
+            raise ValueError(
+                f"expected a 1D or 2D feature array at {performance.source_path!r}, got shape {arr.shape}"
+            )
         if arr.ndim == 2:
             arr = arr.mean(axis=0)
         norm = np.linalg.norm(arr)

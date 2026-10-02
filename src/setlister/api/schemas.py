@@ -1,6 +1,60 @@
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict
+import datetime
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class JobCreatedOut(BaseModel):
+    """Matches the SongTamLa-front REST contract's `{jobId, status}` shape."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    job_id: int = Field(alias="jobId")
+    status: str
+
+
+class YoutubeJobIn(BaseModel):
+    url: str
+
+
+class StatusOut(BaseModel):
+    status: str
+
+
+class StepOut(BaseModel):
+    label: str
+    done: bool
+
+
+class JobStatusOut(BaseModel):
+    """Matches the SongTamLa-front REST contract's job-status polling shape."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    status: str
+    progress_text: str = Field(alias="progressText")
+    steps: list[StepOut]
+    updated_at: datetime.datetime = Field(alias="updatedAt")
+
+
+class SegmentOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    start_time: float | None = Field(alias="startTime")
+    end_time: float | None = Field(alias="endTime")
+    status: str
+
+
+class TimelineOut(BaseModel):
+    """Matches the SongTamLa-front REST contract's timeline shape."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    segments: list[SegmentOut]
+    source_title: str | None = Field(default=None, alias="sourceTitle")
+    thumbnail_url: str | None = Field(default=None, alias="thumbnailUrl")
+    duration_seconds: float | None = Field(default=None, alias="durationSeconds")
 
 
 class SongOut(BaseModel):

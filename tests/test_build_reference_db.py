@@ -3,6 +3,7 @@ import sys
 
 import numpy as np
 import pytest
+from pydantic import ValidationError
 
 from setlister.catalog.models import Performance
 from setlister.index.vector_store import VectorStore
@@ -22,6 +23,14 @@ def test_load_performances_parses_json_records(tmp_path):
     assert len(performances) == 1
     assert performances[0].performance_id == "p1"
     assert performances[0].song_id == "s1"
+
+
+def test_load_performances_rejects_record_missing_required_field(tmp_path):
+    path = tmp_path / "performances.json"
+    path.write_text(json.dumps([{"performance_id": "p1"}]))  # missing song_id
+
+    with pytest.raises(ValidationError, match="song_id"):
+        load_performances(path)
 
 
 def test_build_index_extracts_and_adds_each_performance(tmp_path):

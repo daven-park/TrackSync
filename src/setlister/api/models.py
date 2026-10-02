@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import datetime
 
-from sqlalchemy import DateTime, func
+from sqlalchemy import DateTime, ForeignKey, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .database import Base
@@ -23,3 +23,34 @@ class UserRecord(Base):
     google_sub: Mapped[str] = mapped_column(unique=True, index=True)
     email: Mapped[str]
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SourceRecord(Base):
+    """A submitted video/upload and its overall processing status (tasks.md Task 1)."""
+
+    __tablename__ = "sources"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    status: Mapped[str]
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class ChunkRecord(Base):
+    """One audio chunk of a Source, tracked so processing can resume per-chunk."""
+
+    __tablename__ = "chunks"
+
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"), primary_key=True)
+    chunk_index: Mapped[int] = mapped_column(primary_key=True)
+    status: Mapped[str]
+    attempt_count: Mapped[int] = mapped_column(default=0)
+    audio_path: Mapped[str]
+    # Position in the original timeline (tasks.md Task 9) -- nullable because
+    # older/test-fixture chunks may not carry it; real chunks from
+    # ingest/pipeline.py always do (populated from ingest/ffmpeg.py's Chunk).
+    start_time: Mapped[float | None] = mapped_column(default=None)
+    end_time: Mapped[float | None] = mapped_column(default=None)

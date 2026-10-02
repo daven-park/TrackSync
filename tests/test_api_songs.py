@@ -8,6 +8,8 @@ from setlister.api.database import Base, get_db, make_engine
 from setlister.api.main import app
 from setlister.api.models import SongRecord
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.fixture
 def client() -> Generator[TestClient]:

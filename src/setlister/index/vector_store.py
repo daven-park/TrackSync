@@ -62,6 +62,12 @@ class VectorStore:
         path = Path(path)
         vectors = np.load(path.with_suffix(".vectors.npy"))
         ids = json.loads(path.with_suffix(".ids.json").read_text())
+        if not isinstance(ids, list) or not all(isinstance(vector_id, str) for vector_id in ids):
+            raise ValueError(f"expected {path.with_suffix('.ids.json')} to contain a JSON array of strings")
+        if len(ids) != vectors.shape[0]:
+            raise ValueError(
+                f"{len(ids)} ids but {vectors.shape[0]} vectors -- index files are inconsistent/corrupt"
+            )
         store = cls(dim=vectors.shape[1])
         store._vectors = vectors
         store._ids = ids

@@ -43,3 +43,13 @@ def test_extract_handles_zero_vector_without_dividing_by_zero(tmp_path):
     )
 
     assert np.array_equal(vec, [0.0, 0.0])
+
+
+def test_extract_rejects_unexpected_array_shape(tmp_path):
+    path = tmp_path / "feat.npy"
+    np.save(path, np.zeros((2, 2, 2)))  # 3D -- not a valid 1D/2D feature array
+
+    with pytest.raises(ValueError, match="expected a 1D or 2D"):
+        PrecomputedFeatureLoader().extract(
+            Performance(performance_id="p", song_id="s", source_path=str(path))
+        )

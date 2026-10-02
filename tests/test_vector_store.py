@@ -72,3 +72,25 @@ def test_save_and_load_round_trip(tmp_path):
     assert len(loaded) == 1
     results = loaded.search(np.array([1, 2, 3]), k=1)
     assert results[0][0] == "x"
+
+
+def test_load_rejects_ids_file_that_is_not_a_string_array(tmp_path):
+    store = VectorStore(dim=2)
+    store.add("x", np.array([1.0, 0.0]))
+    path = tmp_path / "index"
+    store.save(path)
+    path.with_suffix(".ids.json").write_text("[1, 2]")  # ints, not strings
+
+    with pytest.raises(ValueError, match="JSON array of strings"):
+        VectorStore.load(path)
+
+
+def test_load_rejects_mismatched_ids_and_vectors(tmp_path):
+    store = VectorStore(dim=2)
+    store.add("x", np.array([1.0, 0.0]))
+    path = tmp_path / "index"
+    store.save(path)
+    path.with_suffix(".ids.json").write_text('["x", "y"]')  # 2 ids, 1 vector
+
+    with pytest.raises(ValueError, match="inconsistent/corrupt"):
+        VectorStore.load(path)

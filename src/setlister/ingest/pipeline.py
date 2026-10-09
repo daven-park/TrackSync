@@ -1,16 +1,13 @@
 """
 Background orchestration for a submitted Source: get its audio onto disk
-(via download or a prior upload) -> chunk -> record chunks -> update Source
-status (specs/001 ING-4/5).
-
-Chunk-level processing/segmentation (Task 6/7) and retries (Task 8) aren't
-wired in yet -- this only gets a Source from `queued` to `segmenting`
-(chunks recorded and ready for that later work) or to `failed` if any step
-raises.
+(via download or a prior upload) -> chunk -> record chunks -> process chunks
+-> update Source status (specs/001 ING-4/5, specs/002).
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from concurrent.futures import Executor, ProcessPoolExecutor
 from pathlib import Path
 
 from sqlalchemy.orm import Session
@@ -18,12 +15,18 @@ from sqlalchemy.orm import Session
 from setlister.api.database import SessionLocal
 from setlister.api.models import ChunkRecord, SourceRecord
 from setlister.ingest.ffmpeg import extract_and_chunk
+from setlister.ingest.orchestrator import ChunkProcessor, process_chunks, stub_processor
 from setlister.ingest.retry import TransientError, retry_with_backoff
 from setlister.ingest.youtube import download_youtube_audio
 
 DOWNLOAD_MAX_ATTEMPTS = 3
 
 DATA_ROOT = Path("data/sources")
+
+# A module setting rather than an argument: the BackgroundTasks entry points
+# take no arguments, so tests swap this for a thread pool instead of
+# spawning real processes (specs/002 contract).
+CHUNK_EXECUTOR_FACTORY: Callable[[], Executor] = ProcessPoolExecutor
 
 
 def _get_source_or_raise(session: Session, source_id: int) -> SourceRecord:
@@ -33,12 +36,14 @@ def _get_source_or_raise(session: Session, source_id: int) -> SourceRecord:
     return source
 
 
-def _extract_chunks_and_finish(session: Session, source: SourceRecord, audio_path: Path) -> None:
+def _extract_chunks_and_finish(
+    session: Session, source: SourceRecord, audio_path: Path, processor: ChunkProcessor
+) -> None:
     """
     Shared tail of both job pipelines: ffprobe-validate + chunk the audio
     (via `extract_and_chunk`, which raises on a corrupt/invalid file -- that
     propagates up to the caller's `except Exception` and marks `failed`),
-    record the resulting chunks, and mark the Source ready for Phase 1.
+    record the resulting chunks, then process them.
     """
     source_dir = DATA_ROOT / str(source.id)
     source.status = "extracting_audio"
@@ -46,24 +51,29 @@ def _extract_chunks_and_finish(session: Session, source: SourceRecord, audio_pat
 
     chunks = extract_and_chunk(audio_path, source_dir / "chunks")
 
-    for index, chunk in enumerate(chunks):
-        session.add(
-            ChunkRecord(
-                source_id=source.id,
-                chunk_index=index,
-                status="pending",
-                attempt_count=0,
-                audio_path=str(chunk.path),
-                start_time=chunk.start_seconds,
-                end_time=chunk.end_seconds,
-            )
+    records = [
+        ChunkRecord(
+            source_id=source.id,
+            chunk_index=index,
+            status="pending",
+            attempt_count=0,
+            audio_path=str(chunk.path),
+            start_time=chunk.start_seconds,
+            end_time=chunk.end_seconds,
         )
+        for index, chunk in enumerate(chunks)
+    ]
+    session.add_all(records)
 
     source.status = "segmenting"
     session.commit()
 
+    process_chunks(session, records, processor=processor, executor_factory=CHUNK_EXECUTOR_FACTORY)
 
-def process_youtube_job(session: Session, source_id: int, url: str) -> None:
+
+def process_youtube_job(
+    session: Session, source_id: int, url: str, *, processor: ChunkProcessor = stub_processor
+) -> None:
     source = _get_source_or_raise(session, source_id)
 
     try:
@@ -77,7 +87,7 @@ def process_youtube_job(session: Session, source_id: int, url: str) -> None:
             retryable_exceptions=(TransientError,),
         )
 
-        _extract_chunks_and_finish(session, source, audio_path)
+        _extract_chunks_and_finish(session, source, audio_path, processor)
     except Exception:
         source.status = "failed"
         session.commit()
@@ -90,7 +100,9 @@ def run_youtube_job(source_id: int, url: str) -> None:
         process_youtube_job(session, source_id, url)
 
 
-def process_upload_job(session: Session, source_id: int, uploaded_path: str | Path) -> None:
+def process_upload_job(
+    session: Session, source_id: int, uploaded_path: str | Path, *, processor: ChunkProcessor = stub_processor
+) -> None:
     """
     Same as `process_youtube_job` but for a file the user already uploaded
     -- there's no download step, so this goes straight to chunking. A
@@ -100,7 +112,7 @@ def process_upload_job(session: Session, source_id: int, uploaded_path: str | Pa
     source = _get_source_or_raise(session, source_id)
 
     try:
-        _extract_chunks_and_finish(session, source, Path(uploaded_path))
+        _extract_chunks_and_finish(session, source, Path(uploaded_path), processor)
     except Exception:
         source.status = "failed"
         session.commit()

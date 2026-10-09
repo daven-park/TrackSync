@@ -24,6 +24,10 @@ from sqlalchemy.orm import Session
 
 from setlister.api.models import ChunkRecord
 
+# Runs in a worker process: must be a module-level function, and its return
+# value must be picklable.
+ChunkProcessor = Callable[[str], None]
+
 
 def stub_processor(audio_path: str) -> None:
     """Placeholder for real segmentation/classification (Phase 1)."""
@@ -33,7 +37,7 @@ def stub_processor(audio_path: str) -> None:
 def process_chunks(
     session: Session,
     chunks: list[ChunkRecord],
-    processor: Callable[[str], None] = stub_processor,
+    processor: ChunkProcessor = stub_processor,
     executor_factory: Callable[[], Executor] = ProcessPoolExecutor,
 ) -> None:
     with executor_factory() as executor:

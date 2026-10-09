@@ -1,4 +1,5 @@
-from unittest.mock import patch
+from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import Mock, patch
 
 import pytest
 from sqlalchemy.orm import sessionmaker
@@ -10,6 +11,11 @@ from setlister.ingest.ffmpeg import Chunk
 from setlister.ingest.pipeline import process_upload_job, run_upload_job
 
 pytestmark = pytest.mark.unit
+
+
+@pytest.fixture(autouse=True)
+def in_process_chunk_executor(monkeypatch):
+    monkeypatch.setattr(pipeline_module, "CHUNK_EXECUTOR_FACTORY", ThreadPoolExecutor)
 
 
 @pytest.fixture
@@ -93,3 +99,20 @@ def test_run_upload_job_wires_its_own_session(tmp_path, monkeypatch):
     with session_local() as check_session:
         source = check_session.get(SourceRecord, source_id)
         assert source.status == "segmenting"
+
+
+def test_process_upload_job_processes_recorded_chunks(session, tmp_path):
+    db_session, source_id = session
+    chunk_paths = [
+        Chunk(path=tmp_path / "chunk_0000.wav", start_seconds=0.0, end_seconds=615.0),
+        Chunk(path=tmp_path / "chunk_0001.wav", start_seconds=600.0, end_seconds=1215.0),
+    ]
+    processor = Mock(return_value=None)
+
+    with patch.object(pipeline_module, "extract_and_chunk", return_value=chunk_paths):
+        process_upload_job(db_session, source_id, tmp_path / "upload.mp4", processor=processor)
+
+    processed = sorted(call.args[0] for call in processor.call_args_list)
+    assert processed == sorted(str(c.path) for c in chunk_paths)
+    chunks = db_session.query(ChunkRecord).filter_by(source_id=source_id).all()
+    assert [c.status for c in chunks] == ["done", "done"]

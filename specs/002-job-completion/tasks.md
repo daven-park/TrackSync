@@ -5,6 +5,8 @@
 프로세스를 띄우지 않고, `Mock` 처리기는 프로세스 경계를 못 넘는다). T1에서 추가.
 
 기존 테스트 변경:
+- T1: `test_process_youtube_job_records_chunks_and_marks_segmenting`의 "청크가 `pending`" 단언을 `done`으로 바꾼다
+  (이제 기록 직후 처리까지 하므로).
 - T2: 작업이 이제 `done`까지 가므로 `segmenting`을 확인하던 기존 테스트 4개
   (`test_process_upload_job_records_chunks_and_marks_segmenting`, `test_run_upload_job_wires_its_own_session`,
   `test_process_youtube_job_records_chunks_and_marks_segmenting`, `test_run_youtube_job_wires_its_own_session`)와
@@ -30,7 +32,7 @@
 - 테스트: unit — tests/test_upload_pipeline.py::test_process_upload_job_processes_recorded_chunks
 - 수정 파일: src/setlister/ingest/pipeline.py
 - 커밋: feat(ingest): run chunk processing after chunks are recorded
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 모든 청크가 `done`이면 Source를 `done`으로 마무리한다
 - AC: AC-2

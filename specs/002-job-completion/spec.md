@@ -1,7 +1,7 @@
 ---
 id: "002"
 title: 작업 완료 처리 (청크 처리 연결 + 끝 상태 결정)
-status: Planned
+status: In Progress
 milestone: M1
 domains: [ING]
 prd: [FR-06]

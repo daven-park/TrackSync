@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
 import pytest
@@ -11,6 +12,11 @@ from setlister.ingest.pipeline import process_youtube_job, run_youtube_job
 from setlister.ingest.retry import TransientError
 
 pytestmark = pytest.mark.unit
+
+
+@pytest.fixture(autouse=True)
+def in_process_chunk_executor(monkeypatch):
+    monkeypatch.setattr(pipeline_module, "CHUNK_EXECUTOR_FACTORY", ThreadPoolExecutor)
 
 
 @pytest.fixture
@@ -51,7 +57,7 @@ def test_process_youtube_job_records_chunks_and_marks_segmenting(session, tmp_pa
     assert [c.audio_path for c in chunks] == [str(c.path) for c in chunk_paths]
     assert [c.start_time for c in chunks] == [c.start_seconds for c in chunk_paths]
     assert [c.end_time for c in chunks] == [c.end_seconds for c in chunk_paths]
-    assert all(c.status == "pending" for c in chunks)
+    assert all(c.status == "done" for c in chunks)
 
 
 def test_process_youtube_job_retries_transient_download_failures(session, tmp_path):

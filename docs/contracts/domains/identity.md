@@ -1,0 +1,64 @@
+# 도메인 계약 — IDN 인증·사용자
+
+**책임**: 누가 요청했는지 식별하고, 리소스가 그 사람 것인지 판단하는 규칙을 다른 도메인에 제공한다.
+**상태**: 구현됨 (`src/setlister/api/auth.py`, `api/routers/auth.py`).
+
+## 용어
+
+| 용어 | 뜻 |
+|---|---|
+| 사용자(User) | Google 계정 하나 = 사용자 하나 |
+| 세션 | 로그인 후 발급되는 쿠키 `setlister_session` (JWT) |
+| 소유자 | 리소스(작업 등)를 만든 사용자 |
+
+## 엔티티
+
+### User
+| 필드 | 규칙 |
+|---|---|
+| id | 정수, 내부 식별자 |
+| googleSub | Google OIDC `sub`. **계정 식별의 유일한 기준** (이메일은 바뀔 수 있음) |
+| email | 표시용 |
+
+불변식
+- `googleSub`는 유일하다. 같은 `googleSub`로 다시 로그인하면 새 사용자를 만들지 않는다.
+- 이메일·비밀번호 계정은 존재하지 않는다 (비밀번호를 저장하지 않는다).
+
+## 세션 규칙
+
+| 항목 | 값 |
+|---|---|
+| 형식 | JWT HS256, 페이로드 `{ "sub": "<userId>", "exp": <만료> }` |
+| 비밀키 | `SETLISTER_JWT_SECRET` (없으면 개발용 기본값 — 운영 금지) |
+| 쿠키 | 이름 `setlister_session`, httpOnly, SameSite=Lax, max-age 7일 |
+| 쿠키 없음 | 401 `{"detail": "not authenticated"}` |
+| 만료·위조 | 401 `{"detail": "invalid or expired session"}` |
+| 토큰의 사용자가 없음 | 401 `{"detail": "user not found"}` |
+
+## 포트 (다른 도메인이 쓰는 내부 인터페이스)
+
+```python
+def get_current_user(request: Request, db: Session = Depends(get_db)) -> UserRecord
+    # 세션 쿠키 → 사용자. 실패 시 HTTPException(401)
+def issue_session_token(user_id: int) -> str
+def parse_google_profile(userinfo: object) -> GoogleProfile  # 실패 시 HTTPException(502)
+```
+
+## 소유권 규칙 (모든 도메인이 지킴)
+
+- 사용자 소유 리소스(작업, 트랙, 정정 기록)를 조회·수정·삭제할 때, **없거나 남의 것이면 둘 다 404**를
+  돌려준다. 403으로 구분하지 않는다 — 존재 여부를 흘리지 않기 위해.
+- 인증이 필요한 엔드포인트는 `Depends(get_current_user)`를 먼저 걸어, 소유권 판단 전에 401이 나온다.
+
+## 외부 계약
+
+| Method | Path | 요청 | 응답 |
+|---|---|---|---|
+| GET | `/auth/google/login` | — | 302 → Google 동의 화면 |
+| GET | `/auth/google/callback` | Google이 붙이는 쿼리 | 302 → `SETLISTER_FRONTEND_URL`, 세션 쿠키 설정. 프로필 이상 시 502 |
+| GET | `/auth/me` | 쿠키 | 200 `{"id": 1, "email": "a@example.com"}` / 401 |
+| POST | `/auth/logout` | — | 200 `{"status": "logged_out"}`, 쿠키 삭제 |
+
+## 범위 밖
+
+이메일 로그인, 회원가입 폼, 프로필 이미지·닉네임(Post-MVP), 이용약관 동의(공개 출시 전 필요), 요금제.

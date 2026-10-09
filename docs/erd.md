@@ -1,0 +1,204 @@
+# ERD — 데이터 모델
+
+데이터 모델의 **단일 기준 문서**. 테이블·컬럼을 바꾸는 스펙은 이 문서를 같은 커밋에서 고친다.
+구현은 `src/setlister/api/models.py` (SQLAlchemy 2.0, SQLite). 마이그레이션 도구가 없으므로 앱 시작 시
+`Base.metadata.create_all`이 없는 테이블만 만든다 — **기존 테이블에 컬럼을 추가하는 스펙은 로컬 DB를
+지우고 다시 만들어야 한다** (`data/setlister.db` 삭제 후 `uv run python -m setlister.api.seed`).
+
+## 다이어그램
+
+```mermaid
+erDiagram
+    users ||--o{ sources : "제출한다"
+    sources ||--o{ chunks : "나뉜다"
+    sources ||--o{ tracks : "트랙리스트"
+    sources ||--o{ segments : "구간"
+    tracks |o--o{ track_corrections : "고친 기록"
+    users ||--o{ track_corrections : "고쳤다"
+    sources ||--o{ track_corrections : "작업 기준"
+    songs |o--o{ tracks : "인식 결과 (M4)"
+
+    users {
+        int id PK
+        text google_sub UK "Google OIDC sub"
+        text email
+        datetime created_at
+    }
+    sources {
+        int id PK "= jobId = videoId"
+        int user_id FK
+        text status "queued|downloading|extracting_audio|segmenting|done|partial|failed"
+        text title "005, nullable"
+        text platform "005, youtube|upload"
+        text source_url "005, nullable"
+        real duration_seconds "005, nullable"
+        datetime created_at
+        datetime updated_at
+    }
+    chunks {
+        int source_id PK,FK
+        int chunk_index PK
+        text status "pending|processing|done|failed"
+        int attempt_count
+        text audio_path
+        real start_time "nullable"
+        real end_time "nullable"
+    }
+    songs {
+        text song_id PK
+        text title
+        text artist
+    }
+    tracks {
+        int id PK
+        int source_id FK
+        real start_time
+        real end_time "nullable"
+        text title "nullable = 곡명 미정 후보"
+        text artist "nullable"
+        real confidence "nullable, 0..1"
+        text method "manual|segment|embedding"
+        text song_id FK "nullable, M4"
+        datetime created_at
+        datetime updated_at
+    }
+    segments {
+        int id PK
+        int source_id FK
+        real start_time
+        real end_time
+        text label "singing|humming|talk|bgm"
+        real confidence "nullable"
+    }
+    track_corrections {
+        int id PK
+        int track_id FK "nullable (삭제된 트랙)"
+        int source_id FK
+        int user_id FK
+        text action "update|delete"
+        text before_json
+        text after_json "nullable"
+        datetime created_at
+    }
+```
+
+## 테이블 정의
+
+상태 열: **구현됨** = 지금 코드에 있음, 숫자 = 그 스펙에서 추가, **ML** = 모델 결정 후, **Post** = Post-MVP.
+
+### users — 구현됨
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | INTEGER | PK | |
+| google_sub | TEXT | NOT NULL, UNIQUE, INDEX | Google OIDC `sub`. 계정 식별의 유일한 기준 |
+| email | TEXT | NOT NULL | 표시용. 바뀔 수 있으므로 식별에 쓰지 않는다 |
+| created_at | DATETIME(tz) | NOT NULL, default now | |
+
+### sources — 구현됨 (+005)
+
+작업(job) 하나 = 제출된 영상 하나. API에서 `jobId`와 `videoId`가 둘 다 `sources.id`다.
+
+| 컬럼 | 타입 | 제약 | 상태 | 설명 |
+|---|---|---|---|---|
+| id | INTEGER | PK | 구현됨 | |
+| user_id | INTEGER | NOT NULL, FK users.id | 구현됨 | 소유자 |
+| status | TEXT | NOT NULL | 구현됨 | 아래 상태 값 |
+| created_at | DATETIME(tz) | NOT NULL, default now | 구현됨 | 제출 시각 |
+| updated_at | DATETIME(tz) | NOT NULL, default now, onupdate now | 구현됨 | 마지막 상태 변경 |
+| title | TEXT | NULL | 005 | YouTube 제목 또는 업로드 파일명 |
+| platform | TEXT | NULL | 005 | `youtube` \| `upload` |
+| source_url | TEXT | NULL | 005 | YouTube 원본 URL (업로드는 NULL) |
+| duration_seconds | REAL | NULL | 005 | 영상 길이(초). yt-dlp `duration` 또는 ffprobe |
+
+### chunks — 구현됨
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| source_id | INTEGER | PK, FK sources.id | |
+| chunk_index | INTEGER | PK | 0부터 시간순 |
+| status | TEXT | NOT NULL | 아래 상태 값 |
+| attempt_count | INTEGER | NOT NULL, default 0 | 처리 시도 횟수 (현재 증가시키는 코드 없음 — 재시도 한도 도입 시 사용) |
+| audio_path | TEXT | NOT NULL | 청크 wav 경로. 004 이후 처리 끝나면 파일은 지워지고 값만 남는다 |
+| start_time | REAL | NULL | 원본 기준 시작(초). 실제 청크는 항상 채워짐 |
+| end_time | REAL | NULL | 원본 기준 끝(초), 다음 청크와 15초 겹침 |
+
+### songs — 구현됨 (레퍼런스 카탈로그)
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| song_id | TEXT | PK | 카탈로그 곡 ID |
+| title | TEXT | NOT NULL | |
+| artist | TEXT | NOT NULL | |
+
+### tracks — 012
+
+결과 화면의 트랙 한 줄 (DESIGN.md의 `SetlistEntry`).
+
+| 컬럼 | 타입 | 제약 | 상태 | 설명 |
+|---|---|---|---|---|
+| id | INTEGER | PK | 012 | |
+| source_id | INTEGER | NOT NULL, FK sources.id, INDEX(source_id, start_time) | 012 | |
+| start_time | REAL | NOT NULL, ≥ 0 | 012 | 곡 시작(초) |
+| end_time | REAL | NULL, > start_time | 012 | 곡 끝(초). 없으면 길이를 표시하지 않음 |
+| title | TEXT | NULL, 1~200자 | 012 | NULL = 곡명 미정 후보(015) |
+| artist | TEXT | NULL, 1~200자 | 012 | |
+| confidence | REAL | NULL, 0~1 | 012 | 수동 트랙은 NULL |
+| method | TEXT | NOT NULL | 012 | `manual` \| `segment` \| `embedding` |
+| song_id | TEXT | NULL, FK songs.song_id | ML | 인식으로 매칭된 카탈로그 곡 |
+| created_at | DATETIME(tz) | NOT NULL, default now | 012 | |
+| updated_at | DATETIME(tz) | NOT NULL, default now, onupdate now | 012 | |
+
+### segments — 015
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | INTEGER | PK | |
+| source_id | INTEGER | NOT NULL, FK sources.id, INDEX(source_id, start_time) | |
+| start_time | REAL | NOT NULL, ≥ 0 | 원본 기준(청크 오프셋 적용 후) |
+| end_time | REAL | NOT NULL, > start_time | |
+| label | TEXT | NOT NULL | 아래 구간 라벨 |
+| confidence | REAL | NULL, 0~1 | 분류기가 주는 경우만 |
+
+### track_corrections — 016
+
+기계가 만든 트랙(`method != manual`)을 사용자가 고치거나 지운 기록. 모델 개선용 라벨 데이터.
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | INTEGER | PK | |
+| track_id | INTEGER | NULL, FK tracks.id | 트랙이 지워지면 NULL로 둔다 (기록은 남김) |
+| source_id | INTEGER | NOT NULL, FK sources.id | 트랙이 지워져도 어느 영상인지 남김 |
+| user_id | INTEGER | NOT NULL, FK users.id | |
+| action | TEXT | NOT NULL | `update` \| `delete` |
+| before_json | TEXT | NOT NULL | 변경 전 트랙 (`start_time, end_time, title, artist, confidence, method`) |
+| after_json | TEXT | NULL | 변경 후 트랙. `delete`면 NULL |
+| created_at | DATETIME(tz) | NOT NULL, default now | |
+
+### reference_embeddings — ML
+
+지금은 DB가 아니라 파일 기반 인덱스(`index/vector_store.py`: `.npy` + id 목록 JSON)다. DB 테이블로 둘지는
+곡 인식 스펙(ML 보류 019·020)에서 정한다.
+
+### payments — Post
+
+DESIGN.md 7장 결제 설계 참고. MVP에서 만들지 않는다.
+
+## 열거 값
+
+| 대상 | 값 | 비고 |
+|---|---|---|
+| `sources.status` | `queued` → `downloading` → `extracting_audio` → `segmenting` → `done` \| `partial` \| `failed` | 업로드 작업은 `downloading`을 건너뜀. 끝 상태 3개 이후 변경 없음 |
+| `chunks.status` | `pending` → `processing` → `done` \| `failed` | 재시작 복구 시 `processing` → `pending` |
+| `sources.platform` | `youtube`, `upload` | |
+| `tracks.method` | `manual`(사용자 입력), `segment`(구간 분류 후보), `embedding`(곡 인식) | |
+| `segments.label` | `singing`(완곡 가창), `humming`(짧은 허밍·후렴), `talk`(대화·소통), `bgm`(원곡·배경음악 재생) | 와이어프레임 범례 기준 |
+| `track_corrections.action` | `update`, `delete` | |
+
+상태 전이 규칙은 [contracts/domains/ingestion.md](contracts/domains/ingestion.md).
+
+## 삭제 정책
+
+- 작업(sources) 삭제 기능은 MVP에 없다. 생기면 그때 tracks·segments·chunks·corrections의 삭제 규칙을 정한다.
+- 트랙 삭제 시 track_corrections는 남기고 `track_id`만 NULL로 둔다 (016). SQLite 외래 키 강제는 켜져 있지
+  않으므로 애플리케이션 코드가 이 규칙을 지킨다.

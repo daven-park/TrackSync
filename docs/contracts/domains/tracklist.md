@@ -1,0 +1,74 @@
+# 도메인 계약 — TRK 트랙리스트
+
+**책임**: 영상 하나의 트랙(시작 시각 + 곡) 목록을 보관하고, 사람과 기계가 같은 목록을 함께 고치게 한다.
+기계(SEG·REC)가 만든 트랙을 사람이 고친 내역은 정정 데이터로 남긴다.
+**상태**: 012(트랙 API), 013(편집 화면), 016(정정 기록)에서 구현.
+
+## 용어
+
+| 용어 | 뜻 |
+|---|---|
+| 트랙(Track) | 결과 화면의 한 줄. DESIGN.md의 `SetlistEntry` |
+| 후보 트랙 | 곡명이 비어 있는 트랙 (`title = null`). 구간 분류가 만든다 |
+| 출처(method) | 트랙을 누가 만들었나: `manual` 사람, `segment` 구간 분류, `embedding` 곡 인식 |
+| 정정(Correction) | 기계가 만든 트랙(`method != manual`)을 사람이 고치거나 지운 기록 |
+
+## 엔티티
+
+### Track
+필드는 [erd.md](../../erd.md#tracks--012).
+
+불변식 (API가 422로 강제)
+- `startTime ≥ 0`.
+- `endTime`이 있으면 `endTime > startTime`.
+- 영상 길이(`sources.duration_seconds`)를 알면 `startTime < 길이`, `endTime ≤ 길이`.
+- `title`, `artist`는 앞뒤 공백을 지운 뒤 1~200자. 빈 문자열은 받지 않는다(지우려면 `null`).
+- `confidence`는 0~1. 사람이 만들거나 고친 값에는 넣지 않는다.
+- 사람이 직접 추가한 트랙은 `method = manual`, `confidence = null`.
+- 사람이 기계 트랙을 고쳐도 `method`는 그대로 둔다 — 정정 기록이 "기계가 무엇을 냈고 사람이 무엇으로
+  고쳤는지"를 남긴다(016).
+
+정렬
+- 목록은 항상 `startTime` 오름차순, 같으면 `id` 오름차순.
+
+같은 시각 중복
+- 막지 않는다. 같은 구간에 후보와 수동 트랙이 함께 있을 수 있고, 사용자가 하나를 지운다.
+
+### TrackCorrection
+필드는 [erd.md](../../erd.md#track_corrections--016).
+- 기록 대상: `method != manual`인 트랙에 대한 **수정**(`update`)과 **삭제**(`delete`). 수동 트랙의 변경은 기록하지
+  않는다(라벨 가치가 없다).
+- `before`는 변경 전 값 전체, `after`는 변경 후 값 전체(`delete`는 null).
+- 트랙이 지워져도 기록은 남는다 (`trackId = null`, `sourceId` 유지).
+- 기록은 트랙 변경과 같은 트랜잭션에서 남긴다 — 하나만 성공하는 경우가 없다.
+
+## 포트
+
+```python
+def list_tracks(session, source_id: int) -> list[TrackRecord]                 # 정렬 규칙 적용
+def add_track(session, source: SourceRecord, data: TrackCreate) -> TrackRecord   # method=manual
+def update_track(session, track: TrackRecord, data: TrackUpdate, user: UserRecord) -> TrackRecord
+def delete_track(session, track: TrackRecord, user: UserRecord) -> None
+def add_candidate_tracks(session, source_id: int, spans: list[SegmentSpan]) -> None   # 015, method=segment
+```
+`TrackCreate`/`TrackUpdate`는 pydantic 모델로 위 불변식을 검증한다. `TrackUpdate`는 보낸 필드만 바꾼다(부분 수정).
+
+## 외부 계약
+
+| 기능 | 계약 |
+|---|---|
+| 트랙 조회(타임라인에 포함)·추가·수정·삭제 | [012](../../../specs/012-track-api/contract.md) |
+| 편집 화면 | [013](../../../specs/013-track-editor/contract.md) |
+| 정정 기록 | [016](../../../specs/016-correction-log/contract.md) |
+
+## 다른 도메인과의 관계
+
+- IDN: 트랙 API는 작업 소유자만, 아니면 404.
+- ING: 트랙은 `sources`에 매달린다. 작업 상태와 무관하게 편집할 수 있다(API 기준).
+- SEG: 끝 상태가 되면 `singing` 구간마다 후보 트랙을 만든다(015).
+- REC: 후보 트랙의 `title`·`artist`·`confidence`·`song_id`를 채운다(ML 보류). 채운 뒤 `method = embedding`.
+- EXP: 트랙 목록을 읽기만 한다.
+
+## 범위 밖
+
+챕터(곡 아닌 구간) 트랙, 트랙 메모, 장르·키 — Post-MVP 후보 ([wireframe-analysis.md](../../wireframe-analysis.md) W-71·W-75·W-76).

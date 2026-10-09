@@ -1,0 +1,111 @@
+# 도메인 계약 — ING 수집
+
+**책임**: 제출된 영상을 오디오 청크로 나눠 처리하고, 작업(job)의 상태를 끝까지 책임진다. 처리 결과의
+"내용"(구간·곡)은 SEG·REC 도메인이 채우고, ING는 그 처리기를 언제·어떻게 돌릴지만 안다.
+**상태**: 일부 구현 (`src/setlister/ingest/`, `api/routers/jobs.py`, `api/routers/timeline.py`).
+남은 것: 002 작업 완료 처리, 003 재시작 재처리, 004 오디오 정리, 005 메타데이터.
+
+## 용어
+
+| 용어 | 뜻 |
+|---|---|
+| 작업(Job) = Source | 제출 하나. `jobId` = `videoId` = `sources.id` |
+| 청크(Chunk) | 오디오를 10분씩 자른 조각 (다음 청크와 15초 겹침) |
+| 처리기(Chunk Processor) | 청크 하나를 받아 결과를 돌려주는 함수. SEG가 제공 (지금은 스텁) |
+| 끝 상태 | `done`, `partial`, `failed` — 이후 상태가 바뀌지 않는다 |
+
+## 엔티티
+
+### Source (집합 루트)
+필드는 [erd.md](../../erd.md#sources--구현됨-005).
+
+상태 전이:
+```mermaid
+stateDiagram-v2
+    [*] --> queued: 제출 (POST /jobs/*)
+    queued --> downloading: YouTube 작업만
+    queued --> extracting_audio: 업로드 작업
+    downloading --> extracting_audio: 다운로드 완료
+    extracting_audio --> segmenting: 청크 기록 완료
+    segmenting --> done: 모든 청크 done (002)
+    segmenting --> partial: 일부 청크 failed (002)
+    segmenting --> failed: 모든 청크 failed (002)
+    downloading --> failed: 영구 실패 / 재시도 소진
+    extracting_audio --> failed: ffprobe·ffmpeg 실패
+    done --> [*]
+    partial --> [*]
+    failed --> [*]
+```
+
+불변식
+- 상태는 위 화살표로만 바뀐다. 끝 상태에서는 바뀌지 않는다.
+- `segmenting`에 들어갈 때 청크 행이 전부 `pending`으로 존재한다.
+- 끝 상태가 되면 작업 디렉터리 `data/sources/<id>/`가 남지 않는다 (004).
+- 처리 도중 서버가 죽으면 디렉터리는 남겨 둔다 — 재시작 재처리(003)에 필요하다.
+
+### Chunk
+필드는 [erd.md](../../erd.md#chunks--구현됨). 상태: `pending → processing → done | failed`.
+- `(source_id, chunk_index)`는 유일하다.
+- `start_time`/`end_time`은 원본 영상 기준 초. 청크 *i*는 `[i·600, min(i·600 + 615, 길이))`.
+- 청크 하나의 실패는 그 청크만 `failed`로 만들고 다른 청크 처리를 막지 않는다.
+
+## 정책 (상수)
+
+| 정책 | 값 | 위치 |
+|---|---|---|
+| 최대 제출 용량 | 500MB (`FREE_TIER_MAX_BYTES`) | `ingest/size_check.py` |
+| 용량 추정 (크기 정보 없을 때) | 길이 × 16KB/s (~128kbps) | 같은 파일 |
+| 청크 길이 / 겹침 | 600초 / 15초 | `ingest/ffmpeg.py` |
+| 오디오 정규화 | 모노, 22050Hz wav | 같은 파일 |
+| 다운로드 재시도 | 최대 3회, 일시적 실패(`TransientError`)만 | `ingest/pipeline.py` |
+| 일시적 실패 판단 | yt-dlp stderr에 `timed out`, `timeout`, `connection`, `network`, `temporary failure`, `reset by peer` | `ingest/youtube.py` (휴리스틱) |
+| 업로드 수신 단위 | 1MB씩 스트리밍, 누적이 한도를 넘는 순간 중단 | `api/routers/jobs.py` |
+
+## 포트
+
+```python
+# 제출 (API 계층이 호출, 백그라운드 진입점은 자기 세션을 연다 — CONTRIBUTING.md 4.1)
+def run_youtube_job(source_id: int, url: str) -> None
+def run_upload_job(source_id: int, uploaded_path: str | Path) -> None
+def process_youtube_job(session: Session, source_id: int, url: str) -> None   # 테스트 가능한 핵심
+def process_upload_job(session: Session, source_id: int, uploaded_path: str | Path) -> None
+
+# 청크 처리 — SEG가 처리기를 공급한다 (015)
+ChunkProcessor = Callable[[str], ChunkResult]
+    # 인자: 청크 wav 경로. 프로세스 경계를 넘으므로 모듈 최상위 함수여야 하고,
+    # 반환값도 피클 가능해야 한다. 지금 ChunkResult = None (스텁), 015에서 list[SegmentSpan].
+def process_chunks(session, chunks, processor=stub_processor, executor_factory=ProcessPoolExecutor) -> None
+
+# 끝 상태 결정 (002)
+def finalize_source(session: Session, source: SourceRecord) -> None
+    # 청크 상태로 done/partial/failed 결정 + 정리(004)
+
+# 복구 (003)
+def recover_on_startup() -> None   # 미완료 작업의 pending 청크를 처리하고 끝 상태까지 진행
+```
+
+## 쿼리 (외부 계약은 기능 계약에)
+
+| 쿼리 | 기능 계약 |
+|---|---|
+| 작업 상태 `GET /jobs/{jobId}` | [001](../../../specs/001-ingestion-core/contract.md) |
+| 타임라인 `GET /timeline/{videoId}` | [001](../../../specs/001-ingestion-core/contract.md), [005](../../../specs/005-video-metadata/contract.md), [012](../../../specs/012-track-api/contract.md) |
+| 내 작업 목록 `GET /jobs` | [010](../../../specs/010-job-history/contract.md) |
+
+### 진행 표현 규칙 (화면이 의존)
+- `progressText` = 상태 문구 + 청크가 있으면 `(완료 청크 수/전체)`. 상태 문구: `queued` 대기 중, `downloading`
+  다운로드 중, `extracting_audio` 오디오 추출 중, `segmenting` 처리 중, `done` 완료, `partial` 부분 완료,
+  `failed` 실패.
+- `steps` = `대기열 등록 / 다운로드 / 오디오 추출 / 세그먼트 생성` 4단계, 현재 단계까지 `done: true`.
+  `done`·`partial`은 전부 true, `failed`는 전부 false.
+- 진행률(%) = 완료 청크 / 전체 청크. 청크가 없으면 진행률 없음(null).
+
+## 다른 도메인과의 관계
+
+- IDN: 모든 제출·조회는 로그인 필요, 소유권 404 규칙.
+- SEG: `ChunkProcessor`를 공급. ING는 결과를 저장소에 넘기는 시점만 책임진다.
+- TRK: 작업이 끝 상태가 될 때 SEG 결과로 트랙 후보를 만든다(015). 트랙 편집은 끝 상태 이후에만 의미 있음.
+
+## 범위 밖
+
+작업 삭제, 우선 처리, 대기열 순번, 처리 시간 예측, Twitch/치지직, 실시간 방송.

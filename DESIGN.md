@@ -92,27 +92,22 @@ MVP 진행 순서상 [1] → [4] → [5]가 먼저 완성되고(수동 트랙리
 ### 구간 분류기 선택
 
 노래/토크 구간 분류 모델은 아직 정하지 않았다. 휴리스틱(librosa 특징) vs inaSpeechSegmenter vs
-PANNs/YAMNet을 실제 라이브 클립으로 비교하는 스파이크(`tasks/03-segmentation.md` SEG-0)의 결과를
-이 절에 기록한다.
+PANNs/YAMNet을 실제 라이브 클립으로 비교하는 스파이크(ML 보류 017, [specs/README.md](specs/README.md#ml-보류))의
+결과를 이 절에 기록한다. 분류기가 붙을 자리와 결과 처리 규칙은 [segmentation.md](docs/contracts/domains/segmentation.md)에 이미 정해져 있다.
 
 ---
 
 ## 4. 데이터 모델
 
-| 테이블 | 주요 필드 | 상태 | 설명 |
-|---|---|---|---|
-| `User` | id, google_sub, email, created_at | 구현됨 | Google OAuth로 인증된 사용자 |
-| `Source` | id, user_id, status, created_at, updated_at | 구현됨 | 제출된 영상/업로드와 처리 상태 |
-| `Source` (확장) | title, platform(youtube/upload), duration | MVP 예정 | 결과 화면 헤더·작업 목록 표시용 |
-| `Chunk` | source_id, chunk_index, status, attempt_count, audio_path, start_time, end_time | 구현됨 | 청크 단위 처리 상태 — 재개(resume)의 근간 (7장) |
-| `Song` | song_id, title, artist | 구현됨 | 레퍼런스 카탈로그 곡 (Phase 0) |
-| `SetlistEntry` (트랙) | id, source_id, start_time, end_time, title, artist, confidence, method(manual/segment/embedding) | MVP 예정 | 결과 화면의 트랙 한 줄. 첫 소스는 사용자 직접 추가(`manual`), 이후 구간 분류(`segment`)·인식(`embedding`)이 채움 |
-| `Segment` | id, source_id, start_time, end_time, label(singing/talk/bgm) | MVP 예정 | 구간 분류 결과 |
-| `ReferenceEmbedding` | id, song_id, embedding_vector, source_audio_ref | MVP 예정 | 원곡 커버곡 임베딩 (매칭 대상 DB) |
-| `UserCorrection` | id, setlist_entry_id, user_id, before, after, created_at | MVP 예정 | 사용자 수정 내역 (정정 데이터) |
-| `Payment` | id, user_id, source_id, stripe_session_id, status, amount | Post-MVP | 용량 초과 영상의 건별 결제 기록 |
+데이터 모델의 기준 문서는 [docs/erd.md](docs/erd.md)다 (다이어그램, 테이블 정의, 열거 값, 스펙별 추가 시점).
+여기에는 설계 의도만 남긴다.
 
-`method`, `confidence` 필드로 여러 소스(수동/분류/인식)를 한 목록에서 구분한다.
+- **작업(Source) 하나 = 제출 하나.** 처리 상태는 청크(Chunk) 단위로 영속화해 재시작 후 이어서 처리한다 (7장).
+- **트랙(tracks, DESIGN 초안의 SetlistEntry)이 결과의 중심.** 사람(`manual`)·구간 분류(`segment`)·곡 인식(`embedding`)이
+  같은 목록을 채우고, `method`·`confidence`로 출처와 확신도를 구분한다.
+- **구간(segments)은 "언제 노래했나", 트랙은 "무슨 곡인가".** 구간은 트랙 후보를 만드는 재료다.
+- **기계 결과를 사람이 고친 내역(track_corrections)은 라벨 데이터**로 남긴다 (3장 제품 전략).
+- 레퍼런스 임베딩은 지금 파일 기반 인덱스이고, DB로 옮길지는 곡 인식 스펙에서 정한다. 결제(payments)는 Post-MVP.
 
 ---
 
@@ -138,15 +133,15 @@ PANNs/YAMNet을 실제 라이브 클립으로 비교하는 스파이크(`tasks/0
 
 ### MVP
 
-| 마일스톤 | 목표 | 태스크 |
+| 마일스톤 | 목표 | 스펙 |
 |---|---|---|
-| M1 수집 | URL/파일 → 청크 분할 → 처리 완료 상태까지, 재개·재시도·정리 | [tasks/01-ingestion.md](tasks/01-ingestion.md) |
-| M2 UI | 로그인·업로드·작업 목록·결과 화면에서 **수동 트랙리스트 작성 + 댓글용 타임스탬프 복사** | [tasks/02-ui.md](tasks/02-ui.md) |
-| M3 구간 분류 | 노래 구간을 자동으로 찾아 트랙 후보로 채움 (곡명은 사용자가 입력) | [tasks/03-segmentation.md](tasks/03-segmentation.md) |
-| M4 곡 인식 | 노래 구간의 곡명·신뢰도 자동 채움, 수정 내역을 정정 데이터로 축적 | [tasks/04-recognition.md](tasks/04-recognition.md) |
+| M1 수집 | URL/파일 → 청크 분할 → 처리 완료 상태까지, 재개·재시도·정리 | 001(완료)~005 |
+| M2 UI | 로그인·업로드·작업 목록·결과 화면에서 **수동 트랙리스트 작성 + 댓글용 타임스탬프 복사** | 006~014 |
+| M3 구간 분류 | 노래 구간을 자동으로 찾아 트랙 후보로 채움 (곡명은 사용자가 입력) | 015 + ML 보류 017·018 |
+| M4 곡 인식 | 노래 구간의 곡명·신뢰도 자동 채움, 수정 내역을 정정 데이터로 축적 | 016 + ML 보류 019~021 |
 
-선행 완료: Phase 0 레퍼런스 매칭 골격, 카탈로그 API, Google OAuth, 테스트 인프라 —
-[tasks/00-foundation.md](tasks/00-foundation.md).
+선행 완료: Phase 0 레퍼런스 매칭 골격, 카탈로그 API, Google OAuth, 테스트 인프라 — 스펙 000.
+스펙 목록·진행 현황은 [specs/README.md](specs/README.md), 요구사항은 [docs/prd.md](docs/prd.md).
 
 ### Post-MVP (순서 미정)
 
@@ -251,8 +246,8 @@ PANNs/YAMNet을 실제 라이브 클립으로 비교하는 스파이크(`tasks/0
 
 ## 10. 미해결 리스크 / 후속 결정 필요 사항
 
-- 노래/토크 구간 분류기 선택 (SEG-0 스파이크, 3장)
-- 레퍼런스 카탈로그의 최초 커버 장르 범위와 구축 비용 (REC-0)
+- 노래/토크 구간 분류기 선택 (ML 보류 017, 3장)
+- 레퍼런스 카탈로그의 최초 커버 장르 범위와 구축 비용 (ML 보류 019)
 - 커버곡 임베딩 모델을 처음부터 학습할지, 공개된 사전학습 모델(ByteCover 등)을 파인튜닝할지
 - GPU 인프라 비용과 사용자 수 증가에 따른 스케일링 전략 (Post-MVP)
 - 저작권 대응 정책 (원곡 오디오 미보관, 메타데이터만 제공 원칙 확정)

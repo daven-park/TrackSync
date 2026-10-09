@@ -70,4 +70,4 @@
   (`DATA_ROOT`는 tmp_path로 monkeypatch, wav는 numpy+soundfile로 생성 — test_e2e_ffmpeg.py와 같은 방식)
 - 수정 파일: tests/test_e2e_job_completion.py
 - 커밋: test(e2e): run an upload job to done with real ffmpeg
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T1~T4에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

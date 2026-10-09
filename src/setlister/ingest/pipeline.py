@@ -1,7 +1,7 @@
 """
 Background orchestration for a submitted Source: get its audio onto disk
 (via download or a prior upload) -> chunk -> record chunks -> update Source
-status (tasks/01-ingestion.md ING-4/5).
+status (specs/001 ING-4/5).
 
 Chunk-level processing/segmentation (Task 6/7) and retries (Task 8) aren't
 wired in yet -- this only gets a Source from `queued` to `segmenting`

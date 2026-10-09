@@ -1,5 +1,5 @@
 """
-Startup recovery (tasks/01-ingestion.md ING-6).
+Startup recovery (specs/001 ING-6).
 
 If the server dies mid-processing, a Source can be left in a non-terminal
 status with a chunk stuck at `processing` forever. Chunk processing is

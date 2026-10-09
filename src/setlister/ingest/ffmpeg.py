@@ -1,5 +1,5 @@
 """
-ffmpeg/ffprobe-based audio extraction and chunking (tasks/01-ingestion.md ING-2).
+ffmpeg/ffprobe-based audio extraction and chunking (specs/001 ING-2).
 
 Each chunk is produced by its own `ffmpeg -ss <start> -t <duration>` call
 rather than ffmpeg's single-pass segment muxer, because the segment muxer
@@ -51,7 +51,7 @@ def extract_and_chunk(
     into chunks of `chunk_seconds`, each extended by `overlap_seconds` past
     its nominal end so it shares that trailing window with the next chunk.
     Each returned `Chunk` carries its position in the original timeline --
-    needed to build a real timeline later (tasks/01-ingestion.md ING-9), not just a
+    needed to build a real timeline later (specs/001 ING-9), not just a
     bag of audio files.
     """
     video_path = Path(video_path)

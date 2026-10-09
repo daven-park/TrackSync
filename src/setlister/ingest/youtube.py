@@ -1,4 +1,4 @@
-"""yt-dlp-based audio download (tasks/01-ingestion.md ING-4)."""
+"""yt-dlp-based audio download (specs/001 ING-4)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from setlister.ingest.retry import TransientError
 # Substrings in yt-dlp's stderr that suggest a network blip worth retrying,
 # as opposed to something retrying won't fix (unavailable video, unsupported
 # format, private/removed content, etc.). A heuristic, not exhaustive --
-# refine as real failures reveal gaps (tasks/01-ingestion.md ING-8).
+# refine as real failures reveal gaps (specs/001 ING-8).
 _TRANSIENT_STDERR_HINTS = (
     "timed out",
     "timeout",

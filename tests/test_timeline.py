@@ -1,5 +1,5 @@
 """
-GET /timeline/{videoId} (tasks/01-ingestion.md ING-9).
+GET /timeline/{videoId} (specs/001 ING-9).
 
 Design decision (per the task's explicit "결정해서 테스트에 명시" instruction):
 segments include *every* chunk, not just completed ones, distinguished by

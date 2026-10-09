@@ -2,13 +2,15 @@
 
 노래방송 라이브 다시보기 영상에서 어느 시점에 어떤 곡을 불렀는지 찾아, 유튜브 댓글에 바로 붙여넣을
 수 있는 타임스탬프 목록으로 내보내는 프로젝트. 설계는 [DESIGN.md](DESIGN.md), 할 일과 진행 상황은
-[tasks/](tasks/README.md), 개발 규칙은 [CONTRIBUTING.md](CONTRIBUTING.md).
+[specs/](specs/README.md), 요구사항·데이터·계약은 [docs/](docs/prd.md)
+([PRD](docs/prd.md), [ERD](docs/erd.md), [계약](docs/contracts/README.md)), 개발 규칙은 [CONTRIBUTING.md](CONTRIBUTING.md).
+기능 작업은 SDD 흐름(스펙 정의 → 태스크 → 구현 → 검증)으로 하며 `sdd` 스킬이 단계를 이어서 실행한다.
 
 ## 현재 상태
 
 - **수집 파이프라인(M1, 진행 중)**: YouTube URL/파일 제출 → 용량 확인 → 오디오 다운로드(일시적 실패
   재시도) → ffmpeg 청크 분할(겹침 포함) → 청크 상태 추적·재시작 복구, 작업 상태/타임라인 API.
-  청크 처리를 파이프라인에 연결하는 작업(ING-10)이 다음 차례.
+  청크 처리를 파이프라인에 연결하는 스펙 002가 다음 차례.
 - **화면(M2, 대기)**: 와이어프레임([docs/design/](docs/design/))을 기반으로 업로드 → 결과 → 수동
   트랙리스트 → 댓글 복사까지. 지금 프론트엔드에는 카탈로그·로그인 화면만 있다.
 - **곡 인식 골격(Phase 0)**: 커버곡 임베딩 → 벡터 인덱스 → 최근접 검색 메커니즘과 실오디오 chroma

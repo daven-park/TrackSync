@@ -1,5 +1,5 @@
 """
-Retry policy (tasks/01-ingestion.md ING-8): retry transient failures a limited number
+Retry policy (specs/001 ING-8): retry transient failures a limited number
 of times -- a network blip may not recur. Exceptions that won't fix
 themselves on retry (a corrupt file, an unsupported codec) should not be
 `TransientError` in the first place, so they propagate immediately instead

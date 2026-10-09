@@ -1,23 +1,7 @@
-# 01 — M1 수집 (Ingestion)
+# 001 태스크 (완료 기록)
 
-목표: URL/파일을 제출하면 오디오를 청크로 나눠 처리하고, 처리 상태가 끝(`done`/`partial`/`failed`)까지
-가며, 재시작·일시적 실패에도 복구되고, 끝나면 임시 파일이 남지 않는다. 설계는 [DESIGN.md 7장](../DESIGN.md#7-수집ingestion-파이프라인-상세-설계).
-
-**API 계약** (프론트가 이 모양을 전제로 짜여 있다):
-
-| Method | URI | 용도 |
-|---|---|---|
-| `POST` | `/jobs/video` | 파일 업로드로 작업 생성 (`multipart/form-data`, 필드명 `file`) |
-| `POST` | `/jobs/youtube` | YouTube URL로 작업 생성 (`{"url": "..."}`) |
-| `GET` | `/jobs/{jobId}` | 작업 상태 폴링 (`status`, `progressText`, `steps`, `updatedAt`) |
-| `GET` | `/timeline/{videoId}` | 영상의 세그먼트 목록 (`segments[]`, 시간순) |
-
-지금은 `jobId`와 `videoId`가 둘 다 `Source.id`다. 상태값은 소문자 — `Source.status`:
-`queued → downloading → extracting_audio → segmenting → done | partial | failed` (CONTRIBUTING.md 4.1).
-
----
-
-## 완료 (ING-1 ~ ING-9, 옛 Task 1~9)
+재구성(2026-10-02) 이전에 끝난 작업을 테스트 함수 1개 = 1행으로 회고 기록한 것이다. 커밋은 그룹 단위
+일괄(`6c9a5e6`)이었다. 남은 수집 작업은 002~005 스펙으로 옮겼다. 계약은 [contract.md](contract.md).
 
 ### ING-1 Source/Chunk DB 모델
 
@@ -108,8 +92,8 @@
 **구현 메모**:
 - 원래 계획은 `test_resume.py`를 integration으로 적었지만, FastAPI 없이 in-memory SQLite 세션만
   쓰므로 unit이다. lifespan을 실제로 띄우는 `test_startup_recovery.py`만 integration. 이 어긋남이
-  F-4(티어 강제 훅)와 CONTRIBUTING.md 5.2 분류 규칙의 계기가 됐다.
-- 복구는 청크를 `pending`으로 되돌리기만 하고 **재처리는 안 한다** — 그건 ING-11에서 한다.
+  000 F-4(티어 강제 훅)와 CONTRIBUTING.md 5.2 분류 규칙의 계기가 됐다.
+- 복구는 청크를 `pending`으로 되돌리기만 하고 **재처리는 안 한다** — 그건 스펙 003에서 한다.
 
 ### ING-7 청크 병렬 처리
 
@@ -122,7 +106,7 @@
 
 **구현 메모**: `executor_factory`를 주입 가능하게 했다. 프로덕션은 `ProcessPoolExecutor`, 테스트는
 `ThreadPoolExecutor` — `Mock`은 피클링이 안 돼 프로세스 경계를 못 넘기 때문이다. **이 시점까지
-`process_chunks`는 작업 파이프라인 어디서도 호출되지 않는다** — 연결은 ING-10.
+`process_chunks`는 작업 파이프라인 어디서도 호출되지 않는다** — 연결은 스펙 002.
 
 ### ING-8 재시도 정책
 
@@ -163,7 +147,7 @@
 **구현 메모**:
 - **ING-9.1~9.3은 원래 계획에 없던 선행 작업이었다** — 청크 시각이 DB에 없어서 타임라인을 만들 수
   없었다. 이렇게 한 태스크가 리팩터링·버그수정·엔드포인트 2개로 불어난 것이 "동작 1개 = 태스크 1개"
-  재구성의 직접적인 계기다(README 태스크 크기 규칙).
+  재구성의 직접적인 계기다(CONTRIBUTING.md 5.1 0번 태스크 크기 규칙).
 - **ING-9.4는 e2e가 잡은 실제 버그**: 스키마 생성이 `api/seed.py`(수동 스크립트)에만 있어서, 빈 DB로
   서버를 띄우면 ING-6.5의 startup 복구가 `sources` 테이블 조회에서 죽었다. 기존 테스트는
   `recover_on_startup`을 통째로 mock해서 이 경로를 본 적이 없었다. lifespan에서 복구 전에
@@ -174,105 +158,3 @@
   `failed`는 전부 미완료 — 실패 시점 단계가 `Source.status`에 남지 않기 때문.
 - 타임라인은 완료 전 청크도 전부 포함하고 `status`로 구분한다.
 - 남의 리소스는 403이 아니라 404 — 존재 여부를 흘리지 않는다.
-
----
-
-## 남은 작업
-
-### ING-10 청크 처리를 작업 파이프라인에 연결
-
-지금은 작업이 `segmenting`에서 멈춘다. 청크 처리를 실제로 돌리고 최종 상태를 정한다.
-테스트에서는 ING-7처럼 실행기를 `ThreadPoolExecutor`로 주입한다.
-
-### ING-10.1 청크 기록 후 청크 처리를 실행해 청크가 `done`이 된다
-- 테스트: unit — tests/test_upload_pipeline.py::test_process_upload_job_processes_recorded_chunks
-- 수정 파일: src/setlister/ingest/pipeline.py
-- 커밋: feat(ingest): run chunk processing after chunks are recorded
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
-
-### ING-10.2 모든 청크가 `done`이면 Source를 `done`으로 마무리한다
-- 테스트: unit — tests/test_upload_pipeline.py::test_process_upload_job_marks_done_when_all_chunks_succeed
-- 수정 파일: src/setlister/ingest/pipeline.py
-- 커밋: feat(ingest): mark Source done when every chunk succeeds
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
-
-### ING-10.3 일부 청크만 실패하면 Source를 `partial`로 마무리한다
-- 테스트: unit — tests/test_upload_pipeline.py::test_process_upload_job_marks_partial_when_some_chunks_fail
-- 수정 파일: src/setlister/ingest/pipeline.py
-- 커밋: feat(ingest): mark Source partial when some chunks fail
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
-
-### ING-10.4 모든 청크가 실패하면 Source를 `failed`로 마무리한다
-- 테스트: unit — tests/test_upload_pipeline.py::test_process_upload_job_marks_failed_when_every_chunk_fails
-- 수정 파일: src/setlister/ingest/pipeline.py
-- 커밋: feat(ingest): mark Source failed when every chunk fails
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
-
-### ING-11 재시작 시 실제 재처리
-
-### ING-11.1 startup 시 미완료 Source의 pending 청크를 실제로 처리한다
-- 테스트: unit — tests/test_resume.py::test_recover_incomplete_sources_processes_pending_chunks
-- 수정 파일: src/setlister/ingest/resume.py
-- 커밋: feat(ingest): reprocess pending chunks on startup recovery
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
-
-### ING-11.2 재처리가 끝나면 Source 최종 상태를 정한다 (ING-10.2~10.4 로직 재사용)
-- 테스트: unit — tests/test_resume.py::test_recover_incomplete_sources_finalizes_source_status
-- 수정 파일: src/setlister/ingest/resume.py
-- 커밋: feat(ingest): finalize Source status after startup reprocessing
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
-
-### ING-12 임시 파일 정리 (옛 Task 10)
-
-원본/청크 오디오는 처리가 끝나면 남기지 않는다(DESIGN.md 9장 — 오디오 미보관). 처리 도중 서버가
-죽은 경우는 재처리(ING-11)에 파일이 필요하므로 지우지 않는다.
-
-### ING-12.1 Source가 `done`/`partial`로 끝나면 `data/sources/<id>` 디렉터리를 지운다
-- 테스트: unit — tests/test_upload_pipeline.py::test_process_upload_job_removes_source_dir_after_finishing
-- 수정 파일: src/setlister/ingest/pipeline.py
-- 커밋: feat(ingest): delete source audio after processing finishes
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
-
-### ING-12.2 Source가 `failed`로 끝나도 디렉터리를 지운다
-- 테스트: unit — tests/test_upload_pipeline.py::test_process_upload_job_removes_source_dir_after_failure
-- 수정 파일: src/setlister/ingest/pipeline.py
-- 커밋: feat(ingest): delete source audio after a failed job
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
-
-### ING-13 영상 메타데이터 (결과 화면 헤더·작업 목록용)
-
-### ING-13.1 Source가 제목·플랫폼·길이를 저장한다 (nullable)
-- 테스트: unit — tests/test_ingestion_models.py::test_source_record_persists_title_platform_and_duration
-- 수정 파일: src/setlister/api/models.py
-- 커밋: feat(api): store title, platform, and duration on Source
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
-
-### ING-13.2 yt-dlp 정보 조회가 용량 판정과 함께 제목·길이를 돌려준다
-- 테스트: unit — tests/test_size_check.py::test_probe_youtube_returns_title_and_duration
-- 수정 파일: src/setlister/ingest/size_check.py
-- 커밋: feat(ingest): return YouTube title and duration from the size probe
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
-
-### ING-13.3 `POST /jobs/youtube`가 제목·길이와 `platform=youtube`를 Source에 저장한다
-- 테스트: integration — tests/test_jobs_youtube.py::test_submit_youtube_job_stores_video_metadata
-- 수정 파일: src/setlister/api/routers/jobs.py
-- 커밋: feat(api): store YouTube metadata when a job is submitted
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
-
-### ING-13.4 `POST /jobs/video`가 파일명을 제목으로, `platform=upload`를 Source에 저장한다
-- 테스트: integration — tests/test_jobs_video.py::test_submit_video_job_stores_filename_as_title
-- 수정 파일: src/setlister/api/routers/jobs.py
-- 커밋: feat(api): store upload filename as the job title
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
-
-### ING-13.5 업로드 작업이 ffprobe 길이를 Source에 저장한다
-- 테스트: unit — tests/test_upload_pipeline.py::test_process_upload_job_stores_probed_duration
-- 수정 파일: src/setlister/ingest/pipeline.py
-- 커밋: feat(ingest): store probed duration for uploaded files
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
-
-### ING-13.6 `GET /timeline`이 `sourceTitle`·`durationSeconds`를 채운다
-- 테스트: integration — tests/test_timeline.py::test_get_timeline_includes_source_title_and_duration
-- 수정 파일: src/setlister/api/routers/timeline.py
-- 커밋: feat(api): include source title and duration in the timeline
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

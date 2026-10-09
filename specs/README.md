@@ -1,0 +1,93 @@
+# 스펙 (SDD)
+
+기능은 **스펙 단위**로 만든다. 스펙 하나 = 사용자에게 의미 있는 기능 하나 = 디렉터리 하나.
+
+```
+specs/NNN-이름/
+  spec.md      무엇을, 왜 — 요구사항(R)과 수용 기준(AC). 상태는 frontmatter의 status
+  contract.md  외부 약속 — API 요청/응답·에러, 화면 상태·동작, 내부 인터페이스
+  tasks.md     어떻게 나눠 만드나 — 태스크(T) = 동작 1개 = 커밋 1개, AC↔T 연결표
+```
+
+상위 문서: [PRD](../docs/prd.md) (요구사항 FR) · [ERD](../docs/erd.md) (데이터) ·
+[계약](../docs/contracts/README.md) (도메인·REST 공통 규칙) · [와이어프레임 분석](../docs/wireframe-analysis.md) ·
+[DESIGN.md](../DESIGN.md) (설계 근거) · [CONTRIBUTING.md](../CONTRIBUTING.md) (TDD·테스트 규칙).
+
+## 진행 흐름
+
+`"<스펙 번호 또는 기능 설명> 진행해줘"`라고 요청하면 [sdd 스킬](../.claude/skills/sdd/SKILL.md)이 아래 4단계를 순서대로
+자동으로 이어서 실행한다. 단계마다 산출물이 기준을 통과해야 다음 단계로 간다.
+
+| 단계 | 스킬 | 산출물 | 끝나면 status |
+|---|---|---|---|
+| 1. 스펙 정의 | [spec-define](../.claude/skills/spec-define/SKILL.md) | spec.md, contract.md (+ PRD·ERD·계약 갱신) | Ready |
+| 2. 태스크 정의 | [spec-tasks](../.claude/skills/spec-tasks/SKILL.md) | tasks.md | Planned |
+| 3. 기능 구현 | [spec-implement](../.claude/skills/spec-implement/SKILL.md) | 태스크마다 RED→GREEN→커밋 | In Progress |
+| 4. 테스트·검증 | [spec-verify](../.claude/skills/spec-verify/SKILL.md) | 전체 검증 + 수용 기준 대조 + 검증 기록 | Done |
+
+이미 앞 단계를 통과한 스펙(예: status Planned)은 그 단계를 확인만 하고 넘어간다. 미결 사항이 생기거나 검증이
+실패를 고치지 못하면 흐름은 멈추고 사용자에게 묻는다.
+
+## 현황
+
+| 스펙 | 제목 | 마일스톤 | 의존 | status |
+|---|---|---|---|---|
+| [000](000-foundation/spec.md) | 선행 기반 (Phase 0, 카탈로그, OAuth, 테스트 인프라) | 선행 | — | Done |
+| [001](001-ingestion-core/spec.md) | 수집 코어 | M1 | 000 | Done |
+| [002](002-job-completion/spec.md) | 작업 완료 처리 | M1 | 001 | Planned |
+| [003](003-restart-reprocessing/spec.md) | 재시작 재처리 | M1 | 002 | Planned |
+| [004](004-audio-cleanup/spec.md) | 처리 후 오디오 정리 | M1 | 002, 003 | Planned |
+| [005](005-video-metadata/spec.md) | 영상 메타데이터 + 링크 검증 + 파일명 안전 처리 | M1 | 002 | Planned |
+| [006](006-app-shell/spec.md) | 앱 셸 (토큰·폰트·사이드바·상단바) | M2 | — | Planned |
+| [007](007-e2e-auth/spec.md) | e2e 테스트용 로그인 세션 | M2 | — | Planned |
+| [008](008-login-page/spec.md) | 로그인 화면 | M2 | 006, 007 | Planned |
+| [009](009-upload/spec.md) | 업로드 & 분석 화면 | M2 | 005, 006, 007 | Planned |
+| [010](010-job-history/spec.md) | 최근 작업 목록 | M2 | 005, 009 | Planned |
+| [011](011-job-progress/spec.md) | 결과 화면 — 진행 상태와 헤더 | M2 | 002, 005, 009 | Planned |
+| [012](012-track-api/spec.md) | 트랙 API | M2 | 005 | Planned |
+| [013](013-track-editor/spec.md) | 트랙 편집 화면 | M2 | 010, 011, 012 | Planned |
+| [014](014-comment-export/spec.md) | 유튜브 댓글 내보내기 | M2 | 013 | Planned |
+| [015](015-segment-pipeline/spec.md) | 구간 분류 파이프라인 (분류기 자리 + 저장·병합·후보) | M3 | 003, 004, 012, 013 | Planned |
+| [016](016-correction-log/spec.md) | 정정 기록 | M4 | 012, 015 | Planned |
+
+**다음 차례: 002.** 권장 순서는 번호순. 006·007은 의존이 없어 M1과 나란히 진행해도 된다.
+
+## ML 보류
+
+머신러닝·딥러닝 모델이나 학습 데이터 결정이 필요해서 스펙을 아직 쓰지 않은 것. sdd 흐름은 이 번호를 받으면
+구현하지 않고, 무엇을 먼저 정해야 하는지 알려준다.
+
+| 번호 | 내용 | 막힌 이유 | 붙는 자리 |
+|---|---|---|---|
+| 017 | 노래/토크 분류기 선택 스파이크 (휴리스틱 vs inaSpeechSegmenter vs PANNs/YAMNet) | 모델 비교 실험 | DESIGN.md 3장 결정 기록 |
+| 018 | 선택한 분류기를 `SegmentClassifier`로 구현, 스텁 교체 | 017 | 015의 처리기 자리 |
+| 019 | 레퍼런스 카탈로그 범위 (장르·곡 수·원곡 오디오 출처·라이선스) | 데이터·라이선스 결정 | REC 도메인 |
+| 020 | 곡 인식 `Recognizer` + 후보 트랙 곡명·신뢰도 자동 채움 + 신뢰도 표시 | 019, 임베딩 모델 | 015 끝 상태 처리, 013 화면 |
+| 021 | 실데이터 평가셋, 임베딩 모델 개선 | 020 | `pipeline/evaluate.py` |
+
+## Post-MVP
+
+[wireframe-analysis.md](../docs/wireframe-analysis.md)의 Post-MVP 항목. 우선순위 높은 후보: 트랙 메모(W-76),
+챕터 줄(W-75), 썸네일·채널명(W-33·W-51), 영상 플레이어 동기화(W-56).
+
+## 옛 번호 매핑
+
+| 옛 번호 | 새 위치 |
+|---|---|
+| tasks.md Task 1~9 / ING-1~ING-9 | [001 tasks.md](001-ingestion-core/tasks.md) (ID 유지) |
+| ING-10 | 002 |
+| ING-11 | 003 |
+| ING-12 (옛 Task 10) | 004 |
+| ING-13 | 005 |
+| UI-0.1~0.4 | 006 |
+| UI-0.5 | 007 |
+| UI-1 | 008 |
+| UI-2 (옛 Task 11) | 009 |
+| UI-3 | 010 |
+| UI-4 (옛 Task 12) | 011 |
+| UI-5 | 012, 013 |
+| UI-6 | 014 |
+| SEG-1~3 | 015 |
+| SEG-0, SEG-4 | ML 보류 017, 018 |
+| REC-0~3 | ML 보류 019~021, 정정 기록은 016 |
+| F-1~F-5 | [000 tasks.md](000-foundation/tasks.md) (ID 유지) |

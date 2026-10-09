@@ -1,4 +1,4 @@
-"""e2e: drives the real ffmpeg/ffprobe binaries (tasks/01-ingestion.md ING-2)."""
+"""e2e: drives the real ffmpeg/ffprobe binaries (specs/001 ING-2)."""
 
 from __future__ import annotations
 

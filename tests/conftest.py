@@ -1,7 +1,7 @@
 """
 Enforces CONTRIBUTING.md 5.2's test tier rules at collection time, so a
 misclassified test fails immediately instead of relying on someone
-remembering the rule. (This closes the gap that let tasks/01-ingestion.md ING-6 get
+remembering the rule. (This closes the gap that let specs/001 ING-6 get
 written assuming an in-memory-SQLite test needed 'integration', when
 Task 1's own precedent already said 'unit' -- the rule just wasn't
 written down anywhere a static check could enforce it.)

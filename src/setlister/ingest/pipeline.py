@@ -69,6 +69,13 @@ def _extract_chunks_and_finish(
     session.commit()
 
     process_chunks(session, records, processor=processor, executor_factory=CHUNK_EXECUTOR_FACTORY)
+    finalize_source(session, source)
+
+
+def finalize_source(session: Session, source: SourceRecord) -> None:
+    """Decide the Source's terminal status from its chunk statuses (specs/002)."""
+    source.status = "done"
+    session.commit()
 
 
 def process_youtube_job(

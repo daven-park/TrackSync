@@ -34,7 +34,7 @@ def session():
         yield session, source.id
 
 
-def test_process_upload_job_records_chunks_and_marks_segmenting(session, tmp_path):
+def test_process_upload_job_records_chunks_with_times(session, tmp_path):
     db_session, source_id = session
     chunk_paths = [
         Chunk(path=tmp_path / "chunk_0000.wav", start_seconds=0.0, end_seconds=615.0),
@@ -44,9 +44,6 @@ def test_process_upload_job_records_chunks_and_marks_segmenting(session, tmp_pat
 
     with patch.object(pipeline_module, "extract_and_chunk", return_value=chunk_paths):
         process_upload_job(db_session, source_id, uploaded_path)
-
-    source = db_session.get(SourceRecord, source_id)
-    assert source.status == "segmenting"
 
     chunks = (
         db_session.query(ChunkRecord).filter_by(source_id=source_id).order_by(ChunkRecord.chunk_index).all()
@@ -98,7 +95,7 @@ def test_run_upload_job_wires_its_own_session(tmp_path, monkeypatch):
 
     with session_local() as check_session:
         source = check_session.get(SourceRecord, source_id)
-        assert source.status == "segmenting"
+        assert source.status == "done"
 
 
 def test_process_upload_job_processes_recorded_chunks(session, tmp_path):
@@ -116,3 +113,16 @@ def test_process_upload_job_processes_recorded_chunks(session, tmp_path):
     assert processed == sorted(str(c.path) for c in chunk_paths)
     chunks = db_session.query(ChunkRecord).filter_by(source_id=source_id).all()
     assert [c.status for c in chunks] == ["done", "done"]
+
+
+def test_process_upload_job_marks_done_when_all_chunks_succeed(session, tmp_path):
+    db_session, source_id = session
+    chunk_paths = [
+        Chunk(path=tmp_path / "chunk_0000.wav", start_seconds=0.0, end_seconds=615.0),
+        Chunk(path=tmp_path / "chunk_0001.wav", start_seconds=600.0, end_seconds=1215.0),
+    ]
+
+    with patch.object(pipeline_module, "extract_and_chunk", return_value=chunk_paths):
+        process_upload_job(db_session, source_id, tmp_path / "upload.mp4", processor=Mock(return_value=None))
+
+    assert db_session.get(SourceRecord, source_id).status == "done"

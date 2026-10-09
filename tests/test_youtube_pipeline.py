@@ -35,7 +35,7 @@ def session():
         yield session, source.id
 
 
-def test_process_youtube_job_records_chunks_and_marks_segmenting(session, tmp_path):
+def test_process_youtube_job_records_chunks_with_times(session, tmp_path):
     db_session, source_id = session
     chunk_paths = [
         Chunk(path=tmp_path / "chunk_0000.wav", start_seconds=0.0, end_seconds=615.0),
@@ -47,9 +47,6 @@ def test_process_youtube_job_records_chunks_and_marks_segmenting(session, tmp_pa
         patch.object(pipeline_module, "extract_and_chunk", return_value=chunk_paths),
     ):
         process_youtube_job(db_session, source_id, "https://youtube.com/watch?v=abc")
-
-    source = db_session.get(SourceRecord, source_id)
-    assert source.status == "segmenting"
 
     chunks = (
         db_session.query(ChunkRecord).filter_by(source_id=source_id).order_by(ChunkRecord.chunk_index).all()
@@ -79,7 +76,7 @@ def test_process_youtube_job_retries_transient_download_failures(session, tmp_pa
 
     assert len(attempts) == 3
     source = db_session.get(SourceRecord, source_id)
-    assert source.status == "segmenting"
+    assert source.status == "done"
 
 
 def test_process_youtube_job_marks_failed_and_reraises_on_error(session, tmp_path):
@@ -126,4 +123,4 @@ def test_run_youtube_job_wires_its_own_session(tmp_path, monkeypatch):
 
     with session_local() as check_session:
         source = check_session.get(SourceRecord, source_id)
-        assert source.status == "segmenting"
+        assert source.status == "done"

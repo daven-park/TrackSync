@@ -39,7 +39,7 @@
 - 테스트: unit — tests/test_upload_pipeline.py::test_process_upload_job_marks_done_when_all_chunks_succeed
 - 수정 파일: src/setlister/ingest/pipeline.py
 - 커밋: feat(ingest): mark Source done when every chunk succeeds
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 일부 청크만 실패하면 Source를 `partial`로 마무리한다
 - AC: AC-3

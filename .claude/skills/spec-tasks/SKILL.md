@@ -1,0 +1,49 @@
+---
+name: spec-tasks
+description: Stage 2 of setlister's SDD flow. Derives specs/<NNN>/tasks.md from a Ready spec — one tested behavior per task, every acceptance criterion mapped, each task with its test, files, and commit message, ordered so each can go RED then GREEN. Use after spec-define or to validate an existing task list; normally invoked by the sdd skill.
+---
+
+# 2단계 — 태스크 정의
+
+산출물: `specs/<NNN>/tasks.md` (형식은 `specs/_template/tasks.md`). 끝나면 status `Planned`.
+
+## 읽을 것
+
+spec.md(AC), contract.md, 관련 코드와 기존 테스트 파일, CONTRIBUTING.md 5.1·5.2.
+
+## 크기 규칙
+
+태스크 하나 = **한 문장 동작 하나 = 테스트 함수 1~2개 = 소스 파일 1~2개 = 커밋 하나** (CONTRIBUTING.md 5.1 0번).
+제목 문장에 "그리고"가 들어가면 쪼갠다. AC 하나가 너무 크면 태스크 여러 개로 나눈다(같은 AC 표기).
+
+## 절차
+
+1. **순서**: 각 태스크가 앞 태스크까지만 있으면 RED → GREEN 할 수 있게 쌓는다.
+   데이터 모델 → 순수 로직 → 도메인 서비스 → API → 화면 컴포넌트 → 화면 연결 → e2e.
+2. **태스크마다**
+   - 제목: 동작 한 문장 (`### T<n> …`)
+   - `AC:` 연결된 AC id
+   - `테스트:` 티어 — 백엔드 `tests/<파일>.py::<함수>`, 프론트 `<파일>.test.tsx` + `it` 이름, e2e `frontend/e2e/<파일>.spec.ts` 또는 `tests/test_e2e_*.py`
+   - `수정 파일:` 소스 파일 (테스트 파일 제외, 1~2개 원칙 — 넘으면 이유를 적는다)
+   - `커밋:` Conventional Commits, scope 포함 (`feat(api): …`)
+   - 체크박스 `- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT`
+3. **확인 테스트**: 앞 태스크 때문에 처음부터 통과할 테스트(대개 e2e, 같은 코드 경로의 두 번째 진입점)는
+   `- 유형: 확인 테스트 — <어느 태스크 이후 통과하는지>`를 붙인다.
+4. **기존 테스트 변경**: 계약이 바뀌어 기존 테스트를 고치거나 지워야 하면, 어느 태스크에서 무엇을 왜 바꾸는지 적는다.
+5. **AC → 태스크 표**: spec.md의 모든 AC가 태스크 하나 이상에 연결. AC 없는 태스크는 만들지 않는다 — 리팩터링이
+   필요하면 그것을 필요로 하는 AC의 태스크 안에 넣거나 `AC: — (선행 리팩터링: <이유>)`로 명시한다.
+6. 맨 위에 그 스펙 공통 사항(주입할 mock, monkeypatch할 경로, VERIFY 명령 차이)을 짧게 적는다.
+7. status `Planned`, specs/README.md 현황 갱신.
+8. 커밋: `docs(spec): plan <NNN> tasks`.
+
+## 확인 모드 (이미 Planned 이상)
+
+- AC → 태스크 표가 모든 AC를 덮는지, 모든 태스크에 필드가 다 있는지만 확인한다.
+- spec.md의 AC가 바뀌었는데 태스크가 따라가지 않았으면 고쳐서 커밋. 아니면 바꾸지 않고 "통과"만 보고.
+
+## 완료 기준
+
+- [ ] 모든 AC가 태스크에 연결되고, 고아 태스크가 없다
+- [ ] 모든 태스크가 크기 규칙을 지키고 필드가 완비됐다
+- [ ] 순서대로 따라 하면 각 태스크가 RED → GREEN 가능하다
+- [ ] status Planned, README 갱신, 커밋됨

@@ -1,7 +1,7 @@
 ---
 id: "002"
 title: 작업 완료 처리 (청크 처리 연결 + 끝 상태 결정)
-status: In Progress
+status: Done
 milestone: M1
 domains: [ING]
 prd: [FR-06]
@@ -48,3 +48,26 @@ depends_on: ["001"]
 없음.
 
 ## 검증 기록
+
+- 날짜: 2026-10-10
+- 커밋 범위: `e8e4a15..f6a321c` (계약 갱신 `4871dd5` + 태스크 T1~T6)
+- 백엔드 test-pipeline (고정 7단계 전부 통과)
+  - ruff check / ruff format --check / mypy: 통과 (35 source files)
+  - unit `87 passed`, integration `35 passed`, 커버리지 게이트 `122 passed` — 라인·브랜치 100.00%
+    (`ingest/pipeline.py` 64 stmts·6 branches 0 miss, `ingest/orchestrator.py` 19·2 0 miss)
+  - e2e `3 passed`
+- 수용 기준
+
+  | AC | 테스트 | 결과 |
+  |---|---|---|
+  | AC-1 | test_upload_pipeline.py::test_process_upload_job_processes_recorded_chunks | 통과 |
+  | AC-2 | test_upload_pipeline.py::test_process_upload_job_marks_done_when_all_chunks_succeed | 통과 |
+  | AC-3 | test_upload_pipeline.py::test_process_upload_job_marks_partial_when_some_chunks_fail | 통과 |
+  | AC-4 | test_upload_pipeline.py::test_process_upload_job_marks_failed_when_every_chunk_fails | 통과 |
+  | AC-5 | test_youtube_pipeline.py::test_process_youtube_job_processes_chunks_and_finishes | 통과 |
+  | AC-6 | test_e2e_job_completion.py::test_upload_job_reaches_done_with_real_ffmpeg_and_process_pool | 통과 (e2e) |
+- 계약 대조: `CHUNK_EXECUTOR_FACTORY` 모듈 설정, `process_*_job`의 `processor` 키워드, `finalize_source` 결정표,
+  진행 문구(`완료`/`부분 완료`/`실패` + `(n/m)`) 모두 contract.md와 일치. ERD 변경 없음.
+- 화면 확인: 해당 없음 (UI 도메인 없는 스펙).
+- 구현 중 계약 변경 1건: 실행기를 인자 대신 모듈 설정으로 (`4871dd5`) — `BackgroundTasks` 진입점이 인자를 받지 않아
+  단위 테스트가 실제 프로세스를 띄우게 되는 문제.

@@ -53,7 +53,7 @@
 - 테스트: unit — tests/test_upload_pipeline.py::test_process_upload_job_marks_failed_when_every_chunk_fails
 - 수정 파일: src/setlister/ingest/pipeline.py
 - 커밋: feat(ingest): mark Source failed when every chunk fails
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 YouTube 작업도 청크를 처리하고 `done`으로 마무리한다
 - 유형: 확인 테스트 — T1·T2가 공통 꼬리를 고치므로 처음부터 통과할 수 있다 (spec-implement의 확인 테스트 규칙)

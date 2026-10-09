@@ -75,7 +75,12 @@ def _extract_chunks_and_finish(
 def finalize_source(session: Session, source: SourceRecord) -> None:
     """Decide the Source's terminal status from its chunk statuses (specs/002)."""
     statuses = [chunk.status for chunk in session.query(ChunkRecord).filter_by(source_id=source.id)]
-    source.status = "partial" if "failed" in statuses else "done"
+    if "failed" not in statuses:
+        source.status = "done"
+    elif "done" in statuses:
+        source.status = "partial"
+    else:
+        source.status = "failed"
     session.commit()
 
 

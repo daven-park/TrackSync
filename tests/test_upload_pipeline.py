@@ -145,3 +145,17 @@ def test_process_upload_job_marks_partial_when_some_chunks_fail(session, tmp_pat
         process_upload_job(db_session, source_id, tmp_path / "upload.mp4", processor=processor)
 
     assert db_session.get(SourceRecord, source_id).status == "partial"
+
+
+def test_process_upload_job_marks_failed_when_every_chunk_fails(session, tmp_path):
+    db_session, source_id = session
+    chunk_paths = [
+        Chunk(path=tmp_path / "chunk_0000.wav", start_seconds=0.0, end_seconds=615.0),
+        Chunk(path=tmp_path / "chunk_0001.wav", start_seconds=600.0, end_seconds=1215.0),
+    ]
+    processor = Mock(side_effect=RuntimeError("classifier crashed"))
+
+    with patch.object(pipeline_module, "extract_and_chunk", return_value=chunk_paths):
+        process_upload_job(db_session, source_id, tmp_path / "upload.mp4", processor=processor)
+
+    assert db_session.get(SourceRecord, source_id).status == "failed"

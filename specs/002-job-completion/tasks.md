@@ -1,7 +1,16 @@
 # 002 태스크
 
-테스트에서 실행기는 `ThreadPoolExecutor`를 주입한다 (`Mock` 처리기는 프로세스 경계를 못 넘는다 —
-001 ING-7 메모).
+공통: `tests/test_upload_pipeline.py`·`tests/test_youtube_pipeline.py`에 autouse fixture로
+`pipeline.CHUNK_EXECUTOR_FACTORY`를 `ThreadPoolExecutor`로 monkeypatch한다 (contract.md — 단위 테스트는 실제
+프로세스를 띄우지 않고, `Mock` 처리기는 프로세스 경계를 못 넘는다). T1에서 추가.
+
+기존 테스트 변경:
+- T2: 작업이 이제 `done`까지 가므로 `segmenting`을 확인하던 기존 테스트 4개
+  (`test_process_upload_job_records_chunks_and_marks_segmenting`, `test_run_upload_job_wires_its_own_session`,
+  `test_process_youtube_job_records_chunks_and_marks_segmenting`, `test_run_youtube_job_wires_its_own_session`)와
+  `test_process_youtube_job_retries_transient_download_failures`의 기대 상태를 `done`으로 바꾼다.
+  `…_records_chunks_and_marks_segmenting` 두 개는 상태 단언을 빼고 이름을 `…_records_chunks_with_times`로 바꾼다
+  (상태는 T2 테스트가 맡음).
 
 ## 수용 기준 → 태스크
 

@@ -61,7 +61,7 @@
 - 테스트: unit — tests/test_youtube_pipeline.py::test_process_youtube_job_processes_chunks_and_finishes
 - 수정 파일: src/setlister/ingest/pipeline.py
 - 커밋: test(ingest): cover chunk processing on the YouTube path
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T1·T2에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 실제 ffmpeg 청크와 실제 프로세스 풀로 업로드 작업이 `done`까지 간다
 - 유형: 확인 테스트 — T1~T4 이후 처음부터 통과할 수 있다

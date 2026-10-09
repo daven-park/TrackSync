@@ -1,5 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 from sqlalchemy.orm import sessionmaker
@@ -124,3 +124,21 @@ def test_run_youtube_job_wires_its_own_session(tmp_path, monkeypatch):
     with session_local() as check_session:
         source = check_session.get(SourceRecord, source_id)
         assert source.status == "done"
+
+
+def test_process_youtube_job_processes_chunks_and_finishes(session, tmp_path):
+    db_session, source_id = session
+    chunk_paths = [
+        Chunk(path=tmp_path / "chunk_0000.wav", start_seconds=0.0, end_seconds=615.0),
+        Chunk(path=tmp_path / "chunk_0001.wav", start_seconds=600.0, end_seconds=1215.0),
+    ]
+    processor = Mock(return_value=None)
+
+    with (
+        patch.object(pipeline_module, "download_youtube_audio", return_value=tmp_path / "source.m4a"),
+        patch.object(pipeline_module, "extract_and_chunk", return_value=chunk_paths),
+    ):
+        process_youtube_job(db_session, source_id, "https://youtube.com/watch?v=abc", processor=processor)
+
+    assert processor.call_count == 2
+    assert db_session.get(SourceRecord, source_id).status == "done"

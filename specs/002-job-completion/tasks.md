@@ -46,7 +46,7 @@
 - 테스트: unit — tests/test_upload_pipeline.py::test_process_upload_job_marks_partial_when_some_chunks_fail
 - 수정 파일: src/setlister/ingest/pipeline.py
 - 커밋: feat(ingest): mark Source partial when some chunks fail
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 모든 청크가 실패하면 Source를 `failed`로 마무리한다
 - AC: AC-4

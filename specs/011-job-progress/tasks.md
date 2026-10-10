@@ -49,10 +49,10 @@
 
 ### T2 모든 API 날짜시간이 UTC 표기를 가진다
 - AC: AC-11
-- 테스트: integration — tests/test_utc_datetimes.py::test_job_status_and_job_list_timestamps_end_with_a_utc_marker (`GET /jobs/{id}`의 `updatedAt`, `GET /jobs`의 `createdAt`·`updatedAt`이 `Z` 또는 `+00:00`으로 끝남; 타임라인 응답엔 날짜시간 필드가 없음을 값 전체가 날짜시간 문자열이 아님으로 확인), ::test_every_datetime_field_in_response_schemas_uses_utc_datetime (`api/schemas.py`의 모든 응답 모델에서 datetime 필드는 `UtcDateTime`)
+- 테스트: integration — tests/test_utc_datetimes.py::test_job_status_and_job_list_timestamps_end_with_a_utc_marker (`GET /jobs/{id}`의 `updatedAt`, `GET /jobs`의 `createdAt`·`updatedAt`이 `Z` 또는 `+00:00`으로 끝남), unit — tests/test_schema_datetimes.py::test_every_datetime_field_in_response_schemas_uses_utc_datetime (`api/schemas.py`의 모든 응답 모델에서 datetime 필드는 `UtcDateTime` — 타임라인 응답 모델에는 날짜시간 필드가 없어 통과하고, 나중에 생기면 여기서 걸린다)
 - 수정 파일: src/setlister/api/schemas.py (`JobStatusOut.updated_at: UtcDateTime`)
 - 커밋: fix(api): mark the job status timestamp as UTC
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 홈 목록이 상태마다 자기 문구를 보여준다
 - AC: AC-12

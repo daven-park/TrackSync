@@ -46,7 +46,7 @@ class JobStatusOut(BaseModel):
     status: str
     progress_text: str = Field(alias="progressText")
     steps: list[StepOut]
-    updated_at: datetime.datetime = Field(alias="updatedAt")
+    updated_at: UtcDateTime = Field(alias="updatedAt")
 
 
 class JobProgressOut(BaseModel):

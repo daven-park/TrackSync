@@ -1,5 +1,14 @@
 # 003 태스크
 
+공통: 재처리를 거치는 테스트는 `pipeline.CHUNK_EXECUTOR_FACTORY`를 `ThreadPoolExecutor`로 monkeypatch한다 (002와 같은
+이유 — 단위 테스트에서 실제 프로세스 금지). `tests/test_resume.py`에 autouse fixture로 둔다 (T1).
+AC-4는 같은 설정에 "제출된 작업이 이벤트를 기다리는" 실행기 팩토리를 넣어 재처리가 끝나지 않는 상황을 만든다 —
+우리 함수를 mock하지 않고 설정 경계만 바꾼다.
+
+기존 테스트 변경:
+- T4: `recover_on_startup`이 스레드를 돌려주게 되므로 `test_resume.py::test_recover_on_startup_wires_its_own_session`은
+  반환된 스레드를 `join()`한 뒤 확인한다.
+
 ## 수용 기준 → 태스크
 
 | AC | 태스크 |

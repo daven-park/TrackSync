@@ -96,4 +96,29 @@ describe("SubmitPanel", () => {
     expect(fetchMock).toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
   });
+
+  it("reports other statuses and clears the error when the link is edited", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 500 }));
+    render(<SubmitPanel />);
+
+    fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: YOUTUBE_URL } });
+    fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("요청을 처리하지 못했어요 (상태 코드 500)");
+    expect(screen.getByRole("button", { name: "분석 시작" })).toBeEnabled();
+    expect(push).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: `${YOUTUBE_URL}1` } });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("reports a 202 whose body has the wrong shape", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ...ACCEPTED, json: async () => ({ status: "queued" }) }));
+    render(<SubmitPanel />);
+
+    fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: YOUTUBE_URL } });
+    fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("요청을 처리하지 못했어요 (상태 코드 202)");
+  });
 });

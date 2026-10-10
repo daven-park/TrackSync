@@ -99,7 +99,7 @@
 - 테스트: unit — submit-panel.test.tsx ("reports other statuses", "reports a 202 whose body has the wrong shape")
 - 수정 파일: frontend/src/components/submit-panel.tsx (`role="alert"` 오류 표시)
 - 커밋: feat(ui): report unexpected submission responses
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T9 용량 초과(413)와 읽을 수 없는 링크(422)를 알려준다
 - AC: AC-10, AC-11

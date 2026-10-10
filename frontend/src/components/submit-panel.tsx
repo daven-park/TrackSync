@@ -21,9 +21,11 @@ export function SubmitPanel() {
   const [mode, setMode] = useState<Mode>("youtube");
   const [url, setUrl] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    setError(null);
     setSubmitting(true);
     const res = await fetch(`${API_URL}/jobs/youtube`, {
       method: "POST",
@@ -31,8 +33,13 @@ export function SubmitPanel() {
       body: JSON.stringify({ url: url.trim() }),
       credentials: "include",
     });
-    const body: unknown = await res.json();
-    if (isJobCreated(body)) router.push(`/jobs/${body.jobId}`);
+    const body: unknown = res.ok ? await res.json() : null;
+    if (isJobCreated(body)) {
+      router.push(`/jobs/${body.jobId}`);
+      return;
+    }
+    setError(`요청을 처리하지 못했어요 (상태 코드 ${res.status})`);
+    setSubmitting(false);
   }
 
   return (
@@ -59,7 +66,10 @@ export function SubmitPanel() {
               aria-label="YouTube 링크"
               placeholder="https://www.youtube.com/watch?v=…"
               value={url}
-              onChange={(event) => setUrl(event.target.value)}
+              onChange={(event) => {
+                setUrl(event.target.value);
+                setError(null);
+              }}
               className="w-full rounded-lg border border-outline bg-surface-container-lowest px-3 py-2 text-on-surface"
             />
             <button
@@ -78,6 +88,11 @@ export function SubmitPanel() {
           >
             파일을 여기에 끌어다 놓으세요
           </div>
+        )}
+        {error && (
+          <p role="alert" className="text-error">
+            {error}
+          </p>
         )}
       </form>
     </section>

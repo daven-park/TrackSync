@@ -1,7 +1,7 @@
 ---
 id: "009"
 title: 업로드 & 분석 화면 (링크·파일 제출)
-status: In Progress
+status: Done
 milestone: M2
 domains: [ING, UI]
 prd: [FR-02, FR-03, FR-04, FR-05]
@@ -75,3 +75,44 @@ e2e AC-14는 실제 wav를 실제 백엔드로 올려 ffmpeg·프로세스 풀·
 없음.
 
 ## 검증 기록
+- 날짜: 2026-10-10. 커밋 범위 `06f84b5..a8cb868` (문서 갱신 2개 + 구현 T1~T16 16개). 시작 커밋 `06f84b5`.
+- 백엔드: `ruff check`·`ruff format --check`·`mypy` 통과, unit `139 passed`, integration `43 passed`, 전체 게이트 `182 passed`
+  (라인·브랜치 TOTAL 844 stmts / 124 branches, Miss 0, 파일 전부 100% — `ingest/pipeline.py` 77/0/8/0), e2e(`pytest -m e2e`) `3 passed`.
+- 프론트엔드: `pnpm lint`·`pnpm typecheck` 통과, Vitest `11 files, 54 passed`, 라인·브랜치·함수·구문 100%
+  (Statements 101/101, Branches 74/74, Functions 23/23, Lines 93/93; `submit-panel.tsx` 64/64·44/44·12/12·58/58),
+  `pnpm build` 통과 (`/` 정적 페이지), Playwright `9 passed` (auth 2·data-root 2·login 2·shell 2·submit 1).
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | page.test.tsx › Home › shows the intro and the submit panel without a song table | PASSED |
+| AC-2 | submit-panel.test.tsx › switches between link and file inputs | PASSED |
+| AC-3 | submit-panel.test.tsx › submits a YouTube link | PASSED |
+| AC-4 | submit-panel.test.tsx › disables submit for an empty link | PASSED |
+| AC-5 | submit-panel.test.tsx › uploads the chosen file, …disables submit without a file | PASSED |
+| AC-6 | submit-panel.test.tsx › selects a dropped file and shows its name and size, …ignores a drop without files | PASSED |
+| AC-7 | submit-panel.test.tsx › rejects dropping multiple files | PASSED |
+| AC-8 | submit-panel.test.tsx › rejects files over 500MB without uploading | PASSED |
+| AC-9 | submit-panel.test.tsx › navigates to the job page after submitting, …does not navigate when the 202 body has the wrong shape | PASSED |
+| AC-10 | submit-panel.test.tsx › explains 413 and 422 responses | PASSED |
+| AC-11 | submit-panel.test.tsx › explains 413 and 422 responses | PASSED |
+| AC-12 | submit-panel.test.tsx › prompts sign-in on 401 | PASSED |
+| AC-13 | submit-panel.test.tsx › recovers from a network error | PASSED |
+| AC-14 | e2e/submit.spec.ts › uploading a wav file opens its result page | PASSED |
+| AC-15 | tests/test_data_root.py › defaults the data root to data/sources, …reads the data root from SETLISTER_DATA_ROOT (unit) / e2e/data-root.spec.ts › points the pipeline at the e2e data root, …git-ignores the e2e data root | PASSED |
+| AC-16 | submit-panel.test.tsx › reports other statuses and clears the error when the link is edited, …reports a 202 whose body has the wrong shape | PASSED |
+| AC-17 | submit-panel.test.tsx › shows a busy button while the request is pending | PASSED |
+
+- 계약 대조: `SubmitPanel`(탭·링크/파일 패널·`label` 파일 선택·드롭 영역·검증 문구·에러 표·`role="alert"`·`router.push`·"제출 중…"),
+  `Home`(동기 서버 컴포넌트, `<h1>`·설명·`SubmitPanel`, 카탈로그 코드·`catalog.spec.ts` 삭제), `data_root()`/`DATA_ROOT`, `E2E_ENV`의
+  `SETLISTER_DATA_ROOT`, `.gitignore`의 `data/e2e-sources/` — 코드와 일치. 백엔드 `/songs`와 그 테스트는 그대로.
+  CONTRIBUTING.md 3.1: diff에 `any`·`@ts-ignore`·`as` 단언·hex 색·`Any`·`# type: ignore` 없음(202 본문은 `isJobCreated` 가드), 새 추상화 없음.
+  한국어 문구에는 컴포넌트 단위 `break-keep`(`main`·`section`)을 썼다 (전역 CSS 변경 없음).
+- 계약 수정: 구현 전 갱신(`e002e72`) — 드롭 영역 드래그 강조는 뺐고(범위 밖), 파일 선택은 `<label>` 버튼, 선택 대화상자를 파일 없이 닫으면 선택을 바꾸지 않는다.
+  구현 중 태스크 보정: Vitest v8 브랜치 커버리지가 `if`의 암묵적 else도 세므로 T7에 "모양이 다른 202에서 이동하지 않는다" 테스트를 함께 넣었다 (문구는 T8).
+- 데이터 격리 증거: e2e 전체 실행 전후 `data/sources`(및 `1`, `1/upload`)의 수정 시각이 그대로다 (Sep 7 14:18 / Oct 10 14:17, 이번 실행 이전 값).
+  e2e 업로드는 `data/e2e-sources/<id>`에만 생겼고(루트 `.gitignore`, `git check-ignore` 확인), `data/setlister.db`에는 진행 중인 작업이 없었다.
+- 화면 확인 (Playwright Chromium, 로그인 쿠키는 e2e CLI 토큰, 백엔드는 e2e DB·`data/e2e-sources`): 로그인 상태 `/`를 라이트 1280px(링크 탭, URL 입력),
+  다크 1280px(파일 탭, 12.3MB 파일 선택 — "파일명 · 12.3MB"와 "최대 500MB · 영상 또는 오디오 파일"), 375px(가로 스크롤 0, 제목·설명 단어 중간 줄바꿈 없음),
+  422 에러(Playwright 라우트 mock, 빨간 `role="alert"` 문구)를 확인했다. 콘솔 error·warning 없음
+  (422 mock 화면의 "Failed to load resource … 422"는 mock 응답에 대한 브라우저 네트워크 로그). 스크린샷은 커밋하지 않음.
+  확인 못 함: 실제 YouTube 링크 제출(e2e는 네트워크를 쓰지 않는다), 413·401 화면을 실제 서버 응답으로 띄워 보는 것(unit만), 드래그 앤 드롭을 실제 마우스로 끄는 동작(RTL drop 이벤트만).

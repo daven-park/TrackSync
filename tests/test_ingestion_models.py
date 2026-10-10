@@ -1,11 +1,12 @@
 from collections.abc import Generator
 
 import pytest
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from setlister.db.database import Base, make_engine
-from setlister.db.models import ChunkRecord, SourceRecord, UserRecord
+from setlister.db.models import ChunkRecord, ChunkStatus, Platform, SourceRecord, SourceStatus, UserRecord
 
 pytestmark = pytest.mark.unit
 
@@ -142,3 +143,39 @@ def test_source_record_persists_video_metadata(session: Session) -> None:
 
     bare = session.get_one(SourceRecord, without_metadata.id)
     assert (bare.title, bare.platform, bare.source_url, bare.duration_seconds) == (None, None, None, None)
+
+
+@pytest.mark.parametrize("status", list(SourceStatus))
+@pytest.mark.parametrize("platform", [*Platform, None])
+def test_source_status_and_platform_round_trip_as_enum_members(
+    session: Session, status: SourceStatus, platform: Platform | None
+) -> None:
+    user = _make_user(session, "sub-enum")
+    source = SourceRecord(user_id=user.id, status=status, platform=platform)
+    session.add(source)
+    session.commit()
+    session.expire_all()
+
+    stored = session.execute(text("select status, platform from sources")).one()
+    assert tuple(stored) == (status.value, platform.value if platform else None)
+    reloaded = session.get(SourceRecord, source.id)
+    assert reloaded is not None
+    assert isinstance(reloaded.status, SourceStatus)
+    assert reloaded.status == status
+    assert reloaded.platform is platform
+
+
+@pytest.mark.parametrize("status", list(ChunkStatus))
+def test_chunk_status_round_trips_as_an_enum_member(session: Session, status: ChunkStatus) -> None:
+    user = _make_user(session, "sub-chunk-enum")
+    source = SourceRecord(user_id=user.id, status=SourceStatus.SEGMENTING)
+    session.add(source)
+    session.commit()
+    session.add(ChunkRecord(source_id=source.id, chunk_index=0, status=status, audio_path="a.wav"))
+    session.commit()
+    session.expire_all()
+
+    reloaded = session.get(ChunkRecord, (source.id, 0))
+    assert reloaded is not None
+    assert isinstance(reloaded.status, ChunkStatus)
+    assert reloaded.status == status

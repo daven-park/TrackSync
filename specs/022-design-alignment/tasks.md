@@ -77,7 +77,7 @@
 - 수정 파일: src/setlister/db/models.py (`sqlalchemy.Enum(..., native_enum=False,
   values_callable=lambda e: [m.value for m in e])`)
 - 커밋: refactor(db): type status and platform columns with the StrEnums
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (isinstance('failed', SourceStatus) false — 컬럼이 아직 plain str)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 작업 라우터가 상태·플랫폼 리터럴 대신 enum 멤버를 쓴다
 - AC: — (AC-1 후속 정리: R1 "소스 코드의 상태·플랫폼은 enum 멤버"). `_progress_text`·`_steps`의 매개변수 타입도 `SourceStatus`

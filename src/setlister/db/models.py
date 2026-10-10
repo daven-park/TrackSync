@@ -3,7 +3,7 @@ from __future__ import annotations
 import datetime
 from enum import StrEnum
 
-from sqlalchemy import DateTime, ForeignKey, func
+from sqlalchemy import DateTime, Enum, ForeignKey, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from setlister.db.database import Base
@@ -33,6 +33,11 @@ class Platform(StrEnum):
     UPLOAD = "upload"
 
 
+def _str_enum[E: StrEnum](enum_class: type[E]) -> Enum:
+    """Stored as the enum's values in a plain VARCHAR, so existing rows and DB tools see ordinary strings."""
+    return Enum(enum_class, native_enum=False, values_callable=lambda e: [m.value for m in e])
+
+
 class SongRecord(Base):
     __tablename__ = "songs"
 
@@ -57,11 +62,11 @@ class SourceRecord(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
-    status: Mapped[str]
+    status: Mapped[SourceStatus] = mapped_column(_str_enum(SourceStatus))
     # Video metadata (specs/005) -- nullable: jobs from before 005 have none,
     # and an upload's duration is only known once it has been chunked.
     title: Mapped[str | None] = mapped_column(default=None)
-    platform: Mapped[str | None] = mapped_column(default=None)  # "youtube" | "upload"
+    platform: Mapped[Platform | None] = mapped_column(_str_enum(Platform), default=None)
     source_url: Mapped[str | None] = mapped_column(default=None)
     duration_seconds: Mapped[float | None] = mapped_column(default=None)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -77,7 +82,7 @@ class ChunkRecord(Base):
 
     source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"), primary_key=True)
     chunk_index: Mapped[int] = mapped_column(primary_key=True)
-    status: Mapped[str]
+    status: Mapped[ChunkStatus] = mapped_column(_str_enum(ChunkStatus))
     attempt_count: Mapped[int] = mapped_column(default=0)
     audio_path: Mapped[str]
     # Position in the original timeline (specs/001 ING-9) -- nullable because

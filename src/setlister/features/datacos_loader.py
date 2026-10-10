@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import numpy as np
+import numpy.typing as npt
 
 from setlister.catalog.models import Performance
 
@@ -19,10 +20,10 @@ class PrecomputedFeatureLoader(FeatureExtractor):
     mean-pooled into a single vector.
     """
 
-    def extract(self, performance: Performance) -> np.ndarray:
+    def extract(self, performance: Performance) -> npt.NDArray[np.floating]:
         if performance.source_path is None:
             raise ValueError(f"no source_path set for performance {performance.performance_id!r}")
-        arr = np.load(performance.source_path)
+        arr: npt.NDArray[np.floating] = np.load(performance.source_path)
         if arr.ndim not in (1, 2):
             raise ValueError(
                 f"expected a 1D or 2D feature array at {performance.source_path!r}, got shape {arr.shape}"

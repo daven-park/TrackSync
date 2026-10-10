@@ -27,7 +27,9 @@ FRONTEND_URL = os.environ.get("SETLISTER_FRONTEND_URL", "http://localhost:3000")
 @router.get("/google/login")
 async def google_login(request: Request) -> RedirectResponse:
     redirect_uri = request.url_for("google_callback")
-    return await oauth.google.authorize_redirect(request, redirect_uri)
+    # authlib ships no type stubs: pin its documented return type here so `Any` stops at the boundary.
+    response: RedirectResponse = await oauth.google.authorize_redirect(request, redirect_uri)
+    return response
 
 
 @router.get("/google/callback", name="google_callback")

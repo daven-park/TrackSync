@@ -102,7 +102,7 @@
   `features/datacos_loader.py`·`api/routers/auth.py`에서 `no-any-return`을 내는 것
 - 수정 파일: src/setlister/features/datacos_loader.py, src/setlister/api/routers/auth.py
 - 커밋: refactor(types): narrow third-party return values so mypy --strict passes
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (uv run mypy --strict: no-any-return 2건 — datacos_loader.py:33, routers/auth.py:30)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T9 mypy strict와 ruff `ANN401`·`TID251`(`typing.Any` 금지) 설정이 켜져 있다
 - AC: AC-5

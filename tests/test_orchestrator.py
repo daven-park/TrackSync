@@ -5,8 +5,8 @@ from unittest.mock import MagicMock
 import pytest
 from sqlalchemy.orm import sessionmaker
 
-from setlister.api.models import ChunkRecord, SourceRecord, UserRecord
 from setlister.db.database import Base, make_engine
+from setlister.db.models import ChunkRecord, SourceRecord, UserRecord
 from setlister.ingest.orchestrator import process_chunks
 
 pytestmark = pytest.mark.unit

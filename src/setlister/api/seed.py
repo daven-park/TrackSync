@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from setlister.api.models import SongRecord
 from setlister.catalog.seed_catalog import load_seed_catalog
 from setlister.db.database import Base, SessionLocal, engine
+from setlister.db.models import SongRecord
 
 DEFAULT_CATALOG = Path("data/catalog_seed.csv")
 

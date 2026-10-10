@@ -6,9 +6,9 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Up
 from sqlalchemy.orm import Session
 
 from setlister.api.auth import get_current_user
-from setlister.api.models import ChunkRecord, SourceRecord, UserRecord
 from setlister.api.schemas import JobCreatedOut, JobStatusOut, StepOut, YoutubeJobIn
 from setlister.db.database import get_db
+from setlister.db.models import ChunkRecord, SourceRecord, UserRecord
 from setlister.ingest import pipeline
 from setlister.ingest.pipeline import run_upload_job, run_youtube_job
 from setlister.ingest.size_check import FREE_TIER_MAX_BYTES, YoutubeProbeError, probe_youtube

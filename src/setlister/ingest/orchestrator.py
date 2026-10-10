@@ -22,7 +22,7 @@ from concurrent.futures import Executor, ProcessPoolExecutor, as_completed
 
 from sqlalchemy.orm import Session
 
-from setlister.api.models import ChunkRecord
+from setlister.db.models import ChunkRecord
 
 # Runs in a worker process: must be a module-level function, and its return
 # value must be picklable.

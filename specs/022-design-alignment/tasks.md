@@ -51,7 +51,7 @@
 - 수정 파일: src/setlister/db/models.py (옛 `api/models.py` 삭제), 그리고 src의 모든
   `from setlister.api.models import …` 줄 (기계적 결과)
 - 커밋: refactor(db): move ORM models to db package so the domain layers stop importing the api layer
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (guard fails: 8 imports of setlister.api.* in ingest/)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 `SourceStatus`·`ChunkStatus`·`Platform`의 값 집합이 ERD와 같다
 - AC: AC-2

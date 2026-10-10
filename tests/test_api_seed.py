@@ -2,8 +2,8 @@ import pytest
 from sqlalchemy.orm import sessionmaker
 
 from setlister.api import seed as seed_module
-from setlister.api.models import SongRecord
 from setlister.db.database import make_engine
+from setlister.db.models import SongRecord
 
 pytestmark = pytest.mark.integration
 

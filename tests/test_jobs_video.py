@@ -7,8 +7,8 @@ from sqlalchemy.orm import sessionmaker
 
 from setlister.api.auth import SESSION_COOKIE_NAME, issue_session_token
 from setlister.api.main import app
-from setlister.api.models import SourceRecord, UserRecord
 from setlister.db.database import Base, get_db, make_engine
+from setlister.db.models import SourceRecord, UserRecord
 from setlister.ingest import pipeline as pipeline_module
 
 pytestmark = pytest.mark.integration

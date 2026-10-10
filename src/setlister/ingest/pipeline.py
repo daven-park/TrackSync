@@ -14,8 +14,8 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from setlister.api.models import ChunkRecord, SourceRecord
 from setlister.db.database import SessionLocal
+from setlister.db.models import ChunkRecord, SourceRecord
 from setlister.ingest.ffmpeg import extract_and_chunk
 from setlister.ingest.orchestrator import ChunkProcessor, process_chunks, stub_processor
 from setlister.ingest.retry import TransientError, retry_with_backoff

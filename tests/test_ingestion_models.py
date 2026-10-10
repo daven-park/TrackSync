@@ -4,8 +4,8 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from setlister.api.models import ChunkRecord, SourceRecord, UserRecord
 from setlister.db.database import Base, make_engine
+from setlister.db.models import ChunkRecord, SourceRecord, UserRecord
 
 pytestmark = pytest.mark.unit
 

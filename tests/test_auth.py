@@ -8,8 +8,8 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from setlister.api.auth import SESSION_COOKIE_NAME, issue_session_token, oauth
 from setlister.api.main import app
-from setlister.api.models import UserRecord
 from setlister.db.database import Base, get_db, make_engine
+from setlister.db.models import UserRecord
 
 pytestmark = pytest.mark.integration
 

@@ -184,3 +184,12 @@ def test_list_jobs_excludes_other_users_jobs(authed_client):
 
     assert body["total"] == 1
     assert [job["jobId"] for job in body["jobs"]] == [my_id]
+
+
+def test_list_jobs_without_auth_returns_401(authed_client):
+    client, _, _ = authed_client
+    client.cookies.clear()
+
+    response = client.get("/jobs")
+
+    assert response.status_code == 401

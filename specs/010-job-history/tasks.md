@@ -51,7 +51,7 @@
 - 테스트: integration — tests/test_job_list.py::test_list_jobs_without_auth_returns_401
 - 수정 파일: tests/test_job_list.py
 - 커밋: test(api): require sign-in for the job list
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T1에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 홈에 작업 행과 총 개수를 렌더한다
 - AC: AC-5

@@ -208,4 +208,31 @@ describe("SubmitPanel", () => {
     fireEvent.submit(screen.getByRole("tabpanel")); // e.g. Enter in a form field
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("selects a dropped file and shows its name and size", () => {
+    const file = new File([new Uint8Array(2.5 * 1024 * 1024)], "show.mp4", { type: "video/mp4" });
+    render(<SubmitPanel />);
+    fireEvent.click(screen.getByRole("tab", { name: "파일 업로드" }));
+
+    const dropArea = screen.getByLabelText("파일을 여기에 끌어다 놓으세요");
+    expect(fireEvent.dragOver(dropArea)).toBe(false); // default prevented: the browser allows dropping here
+    fireEvent.drop(dropArea, { dataTransfer: { files: [file] } });
+
+    expect(screen.getByText("show.mp4 · 2.5MB")).toBeInTheDocument();
+    expect(screen.getByText("최대 500MB · 영상 또는 오디오 파일")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "분석 시작" })).toBeEnabled();
+  });
+
+  it("ignores a drop without files", () => {
+    const file = new File(["audio"], "clip.wav", { type: "audio/wav" });
+    render(<SubmitPanel />);
+    fireEvent.click(screen.getByRole("tab", { name: "파일 업로드" }));
+    const dropArea = screen.getByLabelText("파일을 여기에 끌어다 놓으세요");
+    fireEvent.drop(dropArea, { dataTransfer: { files: [file] } });
+
+    fireEvent.drop(dropArea, { dataTransfer: { files: [] } }); // e.g. dragged-in text
+    fireEvent.change(screen.getByLabelText("파일 선택"), { target: { files: null } });
+
+    expect(screen.getByText("clip.wav · 0.0MB")).toBeInTheDocument();
+  });
 });

@@ -134,7 +134,7 @@
 - 테스트: unit — submit-panel.test.tsx ("selects a dropped file and shows its name and size", "ignores a drop without files" (파일 없이 닫은 선택 대화상자는 T12가 이미 덮는다))
 - 수정 파일: frontend/src/components/submit-panel.tsx
 - 커밋: feat(ui): accept files by drag and drop
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T14 파일 여러 개를 놓으면 거절한다
 - AC: AC-7

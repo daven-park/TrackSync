@@ -54,6 +54,13 @@ export function SubmitPanel() {
 
   const request = buildRequest(mode, url, file);
 
+  // Shared by drop and the file chooser. Closing the chooser without a file leaves the selection alone.
+  function choose(files: File[]) {
+    if (files.length === 0) return;
+    setFile(files[0]);
+    setError(null);
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!request) return;
@@ -113,6 +120,11 @@ export function SubmitPanel() {
           <div
             role="group"
             aria-label="파일을 여기에 끌어다 놓으세요"
+            onDragOver={(event) => event.preventDefault()} // allow dropping here
+            onDrop={(event) => {
+              event.preventDefault();
+              choose(Array.from(event.dataTransfer.files));
+            }}
             className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-outline p-4 text-center text-on-surface-variant"
           >
             파일을 여기에 끌어다 놓으세요
@@ -122,12 +134,15 @@ export function SubmitPanel() {
                 type="file"
                 accept="video/*,audio/*"
                 className="sr-only"
-                onChange={(event) => {
-                  setFile(event.target.files?.[0] ?? null);
-                  setError(null);
-                }}
+                onChange={(event) => choose(Array.from(event.target.files ?? []))}
               />
             </label>
+            {file && (
+              <p className="text-on-surface">
+                {file.name} · {(file.size / (1024 * 1024)).toFixed(1)}MB
+              </p>
+            )}
+            <p className="text-sm">최대 500MB · 영상 또는 오디오 파일</p>
           </div>
         )}
         <button

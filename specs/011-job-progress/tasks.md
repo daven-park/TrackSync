@@ -141,10 +141,10 @@
 ### T15 응답을 읽지 못하면 불러오기 실패를 알리고 멈춘다
 - 순서: 요청 한 개를 분류하는 `fetchBody`가 `try/catch`·`res.ok`·타입 가드 분기를 모두 가지므로, 그 분기를 테스트가 전부 덮는 이 태스크가 404·401 분류(T16)보다 먼저다 (분기마다 테스트 없이 커밋하지 않기 위해)
 - AC: AC-15
-- 테스트: unit — job-view.test.tsx ("shows a load failure when the response is unusable": 500·네트워크 오류·형식이 틀린 본문 → "작업 상태를 불러오지 못했어요"; 폴링 도중 500이 오면 그 화면으로 바뀌고 더 부르지 않음; 타임라인 500도 같음)
+- 테스트: unit — job-view.test.tsx ("shows a load failure when the response is unusable": 형식이 틀린 본문·모르는 상태값·500·네트워크 오류 → "작업 상태를 불러오지 못했어요", 타임라인만 500이어도 같음; "stops polling when a refresh fails": 폴링 도중 500이 오면 그 화면으로 바뀌고 더 부르지 않음)
 - 수정 파일: frontend/src/components/job-view.tsx
 - 커밋: feat(ui): report when the job status cannot be loaded
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T16 404와 401을 구분해 안내한다
 - AC: AC-6

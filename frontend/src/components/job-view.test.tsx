@@ -237,4 +237,52 @@ describe("JobView", () => {
     expect(callsTo("/jobs/7")).toBe(2);
     expect(callsTo("/timeline/7")).toBe(1);
   });
+
+  it("shows a load failure when the response is unusable", async () => {
+    const failure = "작업 상태를 불러오지 못했어요";
+
+    stubApi(null, null); // both bodies are the wrong shape
+    const misshapen = render(<JobView jobId={7} />);
+    expect(await screen.findByText(failure)).toBeInTheDocument();
+    expect(screen.queryByText("불러오는 중")).not.toBeInTheDocument();
+    misshapen.unmount();
+
+    stubApi(jobBody("weird-status"));
+    const unknownStatus = render(<JobView jobId={7} />);
+    expect(await screen.findByText(failure)).toBeInTheDocument();
+    unknownStatus.unmount();
+
+    vi.stubGlobal("fetch", vi.fn(async () => reply({ detail: "boom" }, 500)));
+    const serverError = render(<JobView jobId={7} />);
+    expect(await screen.findByText(failure)).toBeInTheDocument();
+    serverError.unmount();
+
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    const offline = render(<JobView jobId={7} />);
+    expect(await screen.findByText(failure)).toBeInTheDocument();
+    offline.unmount();
+
+    stubApi(jobBody("segmenting"), { detail: "boom" }); // the job is fine, the timeline is not
+    render(<JobView jobId={7} />);
+    expect(await screen.findByText(failure)).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "진행 상황" })).not.toBeInTheDocument();
+  });
+
+  it("stops polling when a refresh fails", async () => {
+    vi.useFakeTimers();
+    const answers = [reply(jobBody("segmenting")), reply({ detail: "boom" }, 500)];
+    const fetchMock = vi.fn(async (url: string) => (url.includes("/timeline/") ? reply(timelineBody()) : answers.shift()));
+    vi.stubGlobal("fetch", fetchMock);
+    const jobCalls = () => fetchMock.mock.calls.filter(([url]) => url.endsWith("/jobs/7")).length;
+    const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    render(<JobView jobId={7} />);
+    await advance(0);
+    expect(screen.getByRole("region", { name: "진행 상황" })).toBeInTheDocument();
+
+    await advance(4000);
+    expect(screen.getByText("작업 상태를 불러오지 못했어요")).toBeInTheDocument();
+    await advance(60_000);
+    expect(jobCalls()).toBe(2);
+  });
 });

@@ -222,3 +222,30 @@ def test_finalize_source_tolerates_missing_source_dir(session, isolated_data_roo
     finalize_source(db_session, db_session.get_one(SourceRecord, source_id))
 
     assert db_session.get(SourceRecord, source_id).status == "done"
+
+
+def _two_chunks(tmp_path):
+    return [
+        Chunk(path=tmp_path / "chunk_0000.wav", start_seconds=0.0, end_seconds=615.0),
+        Chunk(path=tmp_path / "chunk_0001.wav", start_seconds=600.0, end_seconds=1003.5),
+    ]
+
+
+def test_process_upload_job_fills_duration_from_last_chunk(session, tmp_path):
+    db_session, source_id = session
+
+    with patch.object(pipeline_module, "extract_and_chunk", return_value=_two_chunks(tmp_path)):
+        process_upload_job(db_session, source_id, tmp_path / "upload.mp4")
+
+    assert db_session.get_one(SourceRecord, source_id).duration_seconds == 1003.5
+
+
+def test_process_upload_job_keeps_an_existing_duration(session, tmp_path):
+    db_session, source_id = session
+    db_session.get_one(SourceRecord, source_id).duration_seconds = 1000.0
+    db_session.commit()
+
+    with patch.object(pipeline_module, "extract_and_chunk", return_value=_two_chunks(tmp_path)):
+        process_upload_job(db_session, source_id, tmp_path / "upload.mp4")
+
+    assert db_session.get_one(SourceRecord, source_id).duration_seconds == 1000.0

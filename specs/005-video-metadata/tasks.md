@@ -89,7 +89,7 @@
   tests/test_upload_pipeline.py::test_process_upload_job_keeps_an_existing_duration
 - 수정 파일: src/setlister/ingest/pipeline.py
 - 커밋: feat(ingest): derive missing duration from the last chunk
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T9 타임라인이 제목·플랫폼·URL·길이를 준다
 - AC: AC-8

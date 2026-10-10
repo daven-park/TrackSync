@@ -67,6 +67,9 @@ def _extract_chunks_and_finish(
     ]
     session.add_all(records)
 
+    # Uploads have no probed duration (specs/005); the last chunk ends at the end of the audio.
+    if source.duration_seconds is None:
+        source.duration_seconds = chunks[-1].end_seconds
     source.status = "segmenting"
     session.commit()
 

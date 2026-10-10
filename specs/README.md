@@ -40,7 +40,7 @@ specs/NNN-이름/
 | [005](005-video-metadata/spec.md) | 영상 메타데이터 + 링크 검증 + 파일명 안전 처리 | M1 | 002 | Done |
 | [006](006-app-shell/spec.md) | 앱 셸 (토큰·폰트·사이드바·상단바) | M2 | — | Done |
 | [007](007-e2e-auth/spec.md) | e2e 테스트용 로그인 세션 | M2 | — | Done |
-| [008](008-login-page/spec.md) | 로그인 화면 | M2 | 006, 007 | In Progress |
+| [008](008-login-page/spec.md) | 로그인 화면 | M2 | 006, 007 | Done |
 | [009](009-upload/spec.md) | 업로드 & 분석 화면 | M2 | 005, 006, 007 | Planned |
 | [010](010-job-history/spec.md) | 최근 작업 목록 | M2 | 005, 009 | Planned |
 | [011](011-job-progress/spec.md) | 결과 화면 — 진행 상태와 헤더 | M2 | 002, 005, 009 | Planned |
@@ -51,7 +51,7 @@ specs/NNN-이름/
 | [016](016-correction-log/spec.md) | 정정 기록 | M4 | 012, 015 | Planned |
 | [022](022-design-alignment/spec.md) | 설계 원칙 정렬 리팩터링 (상태 enum · 계층 · ML 의존성 분리 · 엄격한 타입) | 횡단 | 005 | Done |
 
-**다음 차례: 008** (로그인 화면). 006(앱 셸)·007(e2e 로그인 세션)·022(설계 원칙 정렬)는 완료. 권장 순서는 번호순. M1(001~005) 완료.
+**다음 차례: 009** (업로드 & 분석 화면). 006(앱 셸)·007(e2e 로그인 세션)·008(로그인 화면)·022(설계 원칙 정렬)는 완료. 권장 순서는 번호순. M1(001~005) 완료.
 
 ## ML 보류
 

@@ -1,7 +1,7 @@
 ---
 id: "008"
 title: 로그인 화면
-status: In Progress
+status: Done
 milestone: M2
 domains: [IDN, UI]
 prd: [FR-01, FR-17]
@@ -69,3 +69,33 @@ depends_on: ["006", "007"]
 없음.
 
 ## 검증 기록
+- 날짜: 2026-10-10. 커밋 범위 `b214468..05abf8b` (구현 T1~T13 13개; 스펙 갱신 커밋 `1c724c9`, `b214468` 포함 시 `92cd28e..05abf8b`). 백엔드 변경 없음.
+- 프론트엔드: `pnpm lint`·`pnpm typecheck` 통과, Vitest `10 files, 39 passed`, 라인·브랜치·함수·구문 100%
+  (Statements 44/44, Branches 36/36, Functions 13/13, Lines 42/42; 파일별 fonts·layout·page·login/page·logo·sidebar·topbar·lib/auth 모두 100/100/100/100),
+  `pnpm build` 통과, Playwright `7 passed` (auth 2·catalog·login 2·shell 2).
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | login/page.test.tsx › shows the intro panel and Google sign-in link when signed out | PASSED |
+| AC-2 | login/page.test.tsx › redirects signed-in users home | PASSED |
+| AC-3 | login/page.test.tsx › shows a checking message before the auth check resolves | PASSED |
+| AC-4 | login/page.test.tsx › has no email or password inputs | PASSED |
+| AC-5 | e2e/login.spec.ts › signed out › login page shows the Google sign-in link pointing at the backend and no inputs | PASSED |
+| AC-6 | e2e/login.spec.ts › signed-in users are sent home from the login page | PASSED |
+| AC-7 | lib/auth.test.ts › returns null when /auth/me answers 401 · …on a network error · …when the body is not a user (5 cases) · login/page.test.tsx › shows the sign-in card and stays put when /auth/me answers with (a body of the wrong shape · a network error) | PASSED |
+| AC-8 | login/page.test.tsx › has no account heading or logout button when signed out or signed in | PASSED |
+| AC-9 | e2e/shell.spec.ts › puts the logo and account action on one row and both menu items on the next at 375px | PASSED |
+| AC-10 | e2e/shell.spec.ts › keeps the sidebar on the left and the email in the top bar at 1280px | PASSED |
+| AC-11 | logo.test.tsx › keeps the logo outline at 3:1 contrast against its surfaces in light and dark | PASSED |
+| AC-12 | logo.test.tsx › outlines the logo mark with the outline token and shows the TrackSync name · sidebar.test.tsx › renders the shared logo · login/page.test.tsx › shows the intro panel… (`ring-outline`) | PASSED |
+
+- 로고 대비(R8, AC-11): `--color-outline` 대 표면. 라이트 `#7b7487` — `surface-container-low` 4.06, `background` 4.26. 다크 `#958ea0` —
+  `surface-container-low` 5.45, `background` 5.88. 이전(타일 `#18181B`만) 다크는 1.03 / 1.05라 묻혔다.
+- 계약 대조: `lib/auth.ts`(`API_URL`·`Me`·`fetchMe`, `isMe`는 모듈 내부), `Logo`(마크 + `rounded-[25%] ring-1 ring-outline`), 로그인 화면 3상태·문구·`href`,
+  앱 셸 그리드(body 그리드, nav `contents`, 이메일 `hidden md:inline`) — 코드와 일치. CONTRIBUTING.md 3.1: 새 코드에 `any`·`@ts-ignore`·`as` 없음
+  (`res.json() as Promise<Me>`와 `isMe` 사본 제거), hex는 `globals.css`와 `public/*.svg` 에셋에만 있다.
+- 계약 수정: 구현 중 변경 없음 (스펙 갱신 커밋에서 정한 대로 구현). 006 계약·AC-9에는 008이 대체한다는 표시를 남겼다.
+- 화면 확인 (`pnpm build` + `pnpm start` + e2e DB 백엔드, headless Chromium, 로그인 상태는 e2e storage state): 비로그인 `/login` 라이트·다크 데스크톱·375px,
+  로그인 `/` 375px(두 줄 헤더: 1줄 로고 + 로그아웃, 2줄 메뉴 두 항목)와 다크 데스크톱·375px 모두 가로 스크롤 0. 다크에서 로고 타일 테두리가 사이드바와 소개 패널
+  위에서 보인다. 콘솔 에러는 비로그인 `/login`의 `GET /auth/me` 401 두 건(상단바·로그인 화면 각 1회, 계약상 정상 응답)뿐이고 로그인 상태 화면은 0건.
+  스크린샷은 커밋하지 않았다. 확인 못 함: 실제 Google OAuth 왕복(자격증명 필요 — 링크 `href`까지만 확인), 실기기(iOS/Android) 렌더링.

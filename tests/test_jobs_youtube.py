@@ -9,7 +9,7 @@ from setlister.api.auth import SESSION_COOKIE_NAME, issue_session_token
 from setlister.api.database import Base, get_db, make_engine
 from setlister.api.main import app
 from setlister.api.models import SourceRecord, UserRecord
-from setlister.ingest.size_check import YoutubeProbe
+from setlister.ingest.size_check import YoutubeProbe, YoutubeProbeError
 
 pytestmark = pytest.mark.integration
 
@@ -128,3 +128,22 @@ def test_submit_youtube_job_stores_video_metadata(authed_client) -> None:
         assert source.duration_seconds == 15158.0
         assert source.platform == "youtube"
         assert source.source_url == url
+
+
+def test_submit_youtube_job_rejects_unreadable_link_with_422(authed_client) -> None:
+    client, session_local = authed_client
+
+    with (
+        patch(
+            "setlister.api.routers.jobs.probe_youtube",
+            side_effect=YoutubeProbeError("could not read the YouTube video"),
+        ),
+        patch("setlister.api.routers.jobs.run_youtube_job") as mock_run,
+    ):
+        response = client.post("/jobs/youtube", json={"url": "https://youtube.com/watch?v=private"})
+
+    assert response.status_code == 422
+    assert response.json() == {"detail": "could not read the YouTube video"}
+    mock_run.assert_not_called()
+    with session_local() as session:
+        assert session.query(SourceRecord).count() == 0

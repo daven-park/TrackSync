@@ -58,7 +58,7 @@
 - 테스트: integration — tests/test_jobs_youtube.py::test_submit_youtube_job_rejects_unreadable_link_with_422
 - 수정 파일: src/setlister/api/routers/jobs.py
 - 커밋: fix(api): reject unreadable YouTube links with 422 instead of 500
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 업로드 라우트가 저장 위치를 호출 시점의 `pipeline.DATA_ROOT`에서 정한다
 - AC: — (선행 리팩터링: T6·T7 테스트가 실제 `data/`에 쓰지 않도록 라우트를 테스트에서 격리 가능하게)

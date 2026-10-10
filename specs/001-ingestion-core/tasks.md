@@ -131,7 +131,7 @@
 | ING-9.2 | Chunk가 시작/끝 시각을 저장한다 | test_ingestion_models.py::test_chunk_record_persists_start_and_end_time |
 | ING-9.3 | 시각을 안 넣은 Chunk는 None이다 | test_ingestion_models.py::test_chunk_record_start_and_end_time_default_to_none |
 | ING-9.4 | 테이블이 없는 새 DB에서도 앱이 스키마를 만든 뒤 복구한다 | test_startup_recovery.py::test_startup_creates_schema_on_a_fresh_database_before_recovering |
-| ING-9.5 | 진행 문구에 완료 청크 수가 반영된다 (`처리 중 (2/3)`) | test_job_status.py::test_get_job_status_reports_progress_from_completed_chunk_count |
+| ING-9.5 | 진행 문구에 완료 청크 수가 반영된다 (`분석 중 (2/3)`, 011에서 문구 변경) | test_job_status.py::test_get_job_status_reports_progress_from_completed_chunk_count |
 | ING-9.6 | `queued`면 첫 단계만 완료로 표시한다 | test_job_status.py::test_get_job_status_marks_no_steps_done_for_a_still_queued_source |
 | ING-9.7 | `done`이면 모든 단계를 완료로 표시한다 | test_job_status.py::test_get_job_status_marks_every_step_done_for_a_finished_source |
 | ING-9.8 | `failed`면 어떤 단계도 완료로 표시하지 않는다 | test_job_status.py::test_get_job_status_marks_no_step_done_for_a_failed_source |

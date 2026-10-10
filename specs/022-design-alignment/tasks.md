@@ -58,7 +58,7 @@
 - 테스트: unit — tests/test_db_enums.py::test_status_and_platform_enums_match_the_erd_value_sets
 - 수정 파일: src/setlister/db/models.py
 - 커밋: feat(db): define SourceStatus, ChunkStatus and Platform StrEnums
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (ImportError: cannot import name 'ChunkStatus')  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 수집 코드(`ingest/`)가 상태 문자열 리터럴 대신 enum 멤버를 쓴다
 - AC: — (선행 리팩터링: AC-1 — 컬럼이 enum이 되기 전에 대입·비교를 enum으로 바꿔 mypy를 초록으로 유지)

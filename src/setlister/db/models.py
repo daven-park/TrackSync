@@ -1,11 +1,36 @@
 from __future__ import annotations
 
 import datetime
+from enum import StrEnum
 
 from sqlalchemy import DateTime, ForeignKey, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from setlister.db.database import Base
+
+
+class SourceStatus(StrEnum):
+    """Source.status -- see docs/erd.md for the transition order."""
+
+    QUEUED = "queued"
+    DOWNLOADING = "downloading"
+    EXTRACTING_AUDIO = "extracting_audio"
+    SEGMENTING = "segmenting"
+    DONE = "done"
+    PARTIAL = "partial"
+    FAILED = "failed"
+
+
+class ChunkStatus(StrEnum):
+    PENDING = "pending"
+    PROCESSING = "processing"
+    DONE = "done"
+    FAILED = "failed"
+
+
+class Platform(StrEnum):
+    YOUTUBE = "youtube"
+    UPLOAD = "upload"
 
 
 class SongRecord(Base):

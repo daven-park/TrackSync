@@ -156,6 +156,14 @@ describe("JobList", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("explains the copy format", async () => {
+    respondWith({ total: 1, jobs: [job({})] });
+    render(<JobList />);
+
+    const sample = await screen.findByText("00:14:32 아티스트 - 곡명");
+    expect(sample.parentElement).toHaveTextContent("결과는 00:14:32 아티스트 - 곡명 형식으로 복사할 수 있어요");
+  });
+
   it("opens a job from its row", async () => {
     respondWith({ total: 2, jobs: [job({ jobId: 8, title: "first" }), job({ jobId: 7, title: "second" })] });
     render(<JobList />);

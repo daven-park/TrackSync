@@ -187,6 +187,9 @@ export function JobList() {
               </div>
             ))}
           </div>
+          <p className="text-sm text-on-surface-variant">
+            결과는 <code className="font-mono">00:14:32 아티스트 - 곡명</code> 형식으로 복사할 수 있어요
+          </p>
         </>
       )}
     </section>

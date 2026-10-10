@@ -87,7 +87,7 @@
 - 테스트: unit — job-list.test.tsx ("explains the copy format")
 - 수정 파일: frontend/src/components/job-list.tsx
 - 커밋: feat(ui): explain the export format under the job list
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T10 제출한 작업이 홈 목록 맨 위에 나온다 (e2e)
 - AC: AC-10

@@ -29,9 +29,9 @@
 ### T2 폰트 모듈이 두 폰트 변수를 함께 내보낸다
 - AC: AC-2
 - 테스트: unit — frontend/src/app/fonts.test.ts
-- 수정 파일: frontend/src/app/fonts.ts
+- 수정 파일: frontend/src/app/fonts.ts, frontend/src/app/globals.css (`--font-sans`·`--font-mono` 연결, 본문 `tabular-nums`)
 - 커밋: feat(ui): load Plus Jakarta Sans and JetBrains Mono
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 사이드바가 로고와 현재 위치가 표시된 "업로드 & 분석" 링크를 보여준다
 - AC: AC-3

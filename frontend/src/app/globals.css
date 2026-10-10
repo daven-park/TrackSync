@@ -59,13 +59,15 @@
   }
 }
 
+/* Latin glyphs from next/font; Korean falls back to the system fonts. */
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans:
+    var(--font-plus-jakarta-sans), "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
 body {
   background: var(--color-background);
   color: var(--color-on-background);
-  font-family: Arial, Helvetica, sans-serif;
+  font-variant-numeric: tabular-nums;
 }

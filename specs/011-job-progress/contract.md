@@ -104,3 +104,4 @@ type Props = { progressText: string; steps: { label: string; done: boolean }[] }
   끝 상태는 progress가 있어도 숫자·바를 보이지 않는다 (010과 같음).
 - 제출 시각은 `formatDateTime`, 길이는 `formatDuration` (`lib/format.ts`).
 - 타입 가드의 `JOB_STATUSES`·`isFinished`는 `lib/job-status.ts`로 옮긴다. 타입 가드 도우미 `isRecord`는 `lib/guards.ts`로 옮겨 `job-list.tsx`·`job-view.tsx`가 함께 쓴다.
+- 플랫폼 배지("YouTube"/"파일")와 `platform` 타입 가드는 `frontend/src/components/platform-badge.tsx`(`PlatformBadge`·`Platform`·`isPlatform`)로 옮겨 목록과 헤더가 함께 쓴다.

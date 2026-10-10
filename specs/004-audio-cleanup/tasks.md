@@ -24,7 +24,7 @@ autouse fixture `isolated_data_root`를 T1에서 다음 파일에 넣는다 — 
 - 테스트: unit — tests/test_upload_pipeline.py::test_process_upload_job_removes_source_dir_when_finished
 - 수정 파일: src/setlister/ingest/pipeline.py
 - 커밋: feat(ingest): delete job audio after processing finishes
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 손상된 업로드로 실패해도 작업 디렉터리를 지우고 예외를 전파한다
 - AC: AC-2

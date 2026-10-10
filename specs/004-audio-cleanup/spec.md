@@ -1,7 +1,7 @@
 ---
 id: "004"
 title: 처리 후 오디오 정리
-status: Planned
+status: In Progress
 milestone: M1
 domains: [ING]
 prd: [FR-08]

@@ -18,6 +18,14 @@ def in_process_chunk_executor(monkeypatch):
     monkeypatch.setattr(pipeline_module, "CHUNK_EXECUTOR_FACTORY", ThreadPoolExecutor)
 
 
+@pytest.fixture(autouse=True)
+def isolated_data_root(tmp_path, monkeypatch):
+    # Cleanup deletes DATA_ROOT/<id>; in-memory ids would collide with real data/sources/<id>.
+    root = tmp_path / "sources"
+    monkeypatch.setattr(pipeline_module, "DATA_ROOT", root)
+    return root
+
+
 @pytest.fixture
 def session():
     engine = make_engine("sqlite:///:memory:")
@@ -159,3 +167,28 @@ def test_process_upload_job_marks_failed_when_every_chunk_fails(session, tmp_pat
         process_upload_job(db_session, source_id, tmp_path / "upload.mp4", processor=processor)
 
     assert db_session.get(SourceRecord, source_id).status == "failed"
+
+
+@pytest.mark.parametrize(
+    ("processor", "expected"),
+    [(Mock(return_value=None), "done"), (Mock(side_effect=[None, RuntimeError("crash")]), "partial")],
+)
+def test_process_upload_job_removes_source_dir_when_finished(
+    session, isolated_data_root, processor, expected
+):
+    db_session, source_id = session
+    source_dir = isolated_data_root / str(source_id)
+    uploaded_path = source_dir / "upload" / "clip.wav"
+    chunk_paths = [
+        Chunk(path=source_dir / "chunks" / "chunk_0000.wav", start_seconds=0.0, end_seconds=615.0),
+        Chunk(path=source_dir / "chunks" / "chunk_0001.wav", start_seconds=600.0, end_seconds=1215.0),
+    ]
+    for path in [uploaded_path, *(c.path for c in chunk_paths)]:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"audio")
+
+    with patch.object(pipeline_module, "extract_and_chunk", return_value=chunk_paths):
+        process_upload_job(db_session, source_id, uploaded_path, processor=processor)
+
+    assert db_session.get(SourceRecord, source_id).status == expected
+    assert not source_dir.exists()

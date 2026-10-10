@@ -16,6 +16,14 @@ from setlister.ingest import resume as resume_module
 pytestmark = pytest.mark.integration
 
 
+@pytest.fixture(autouse=True)
+def isolated_data_root(tmp_path, monkeypatch):
+    # Cleanup deletes DATA_ROOT/<id>; in-memory ids would collide with real data/sources/<id>.
+    root = tmp_path / "sources"
+    monkeypatch.setattr(pipeline_module, "DATA_ROOT", root)
+    return root
+
+
 def test_startup_triggers_incomplete_source_recovery():
     with patch("setlister.api.main.recover_on_startup") as mock_recover, TestClient(app):
         pass

@@ -36,7 +36,7 @@ specs/NNN-이름/
 | [001](001-ingestion-core/spec.md) | 수집 코어 | M1 | 000 | Done |
 | [002](002-job-completion/spec.md) | 작업 완료 처리 | M1 | 001 | Done |
 | [003](003-restart-reprocessing/spec.md) | 재시작 재처리 | M1 | 002 | Done |
-| [004](004-audio-cleanup/spec.md) | 처리 후 오디오 정리 | M1 | 002, 003 | Planned |
+| [004](004-audio-cleanup/spec.md) | 처리 후 오디오 정리 | M1 | 002, 003 | In Progress |
 | [005](005-video-metadata/spec.md) | 영상 메타데이터 + 링크 검증 + 파일명 안전 처리 | M1 | 002 | Planned |
 | [006](006-app-shell/spec.md) | 앱 셸 (토큰·폰트·사이드바·상단바) | M2 | — | Planned |
 | [007](007-e2e-auth/spec.md) | e2e 테스트용 로그인 세션 | M2 | — | Planned |

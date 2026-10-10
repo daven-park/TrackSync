@@ -23,6 +23,14 @@ def in_process_chunk_executor(monkeypatch):
     monkeypatch.setattr(pipeline_module, "CHUNK_EXECUTOR_FACTORY", ThreadPoolExecutor)
 
 
+@pytest.fixture(autouse=True)
+def isolated_data_root(tmp_path, monkeypatch):
+    # Cleanup deletes DATA_ROOT/<id>; in-memory ids would collide with real data/sources/<id>.
+    root = tmp_path / "sources"
+    monkeypatch.setattr(pipeline_module, "DATA_ROOT", root)
+    return root
+
+
 @pytest.fixture
 def session():
     engine = make_engine("sqlite:///:memory:")

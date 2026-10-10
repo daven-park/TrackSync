@@ -6,8 +6,10 @@ Background orchestration for a submitted Source: get its audio onto disk
 
 from __future__ import annotations
 
+import shutil
 from collections.abc import Callable
 from concurrent.futures import Executor, ProcessPoolExecutor
+from contextlib import suppress
 from pathlib import Path
 
 from sqlalchemy.orm import Session
@@ -73,7 +75,7 @@ def _extract_chunks_and_finish(
 
 
 def finalize_source(session: Session, source: SourceRecord) -> None:
-    """Decide the Source's terminal status from its chunk statuses (specs/002)."""
+    """Decide the Source's terminal status from its chunks (specs/002), then drop its audio (specs/004)."""
     statuses = [chunk.status for chunk in session.query(ChunkRecord).filter_by(source_id=source.id)]
     if "failed" not in statuses:
         source.status = "done"
@@ -82,6 +84,17 @@ def finalize_source(session: Session, source: SourceRecord) -> None:
     else:
         source.status = "failed"
     session.commit()
+    remove_source_dir(source.id)
+
+
+def remove_source_dir(source_id: int) -> None:
+    """
+    Delete the job's audio (download/upload + chunks) once it is terminal
+    (specs/004). Already gone is fine; any other error propagates -- a
+    logged failure beats audio silently left on disk.
+    """
+    with suppress(FileNotFoundError):
+        shutil.rmtree(DATA_ROOT / str(source_id))
 
 
 def process_youtube_job(

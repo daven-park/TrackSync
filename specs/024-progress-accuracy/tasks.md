@@ -61,7 +61,7 @@
 - 테스트: unit — frontend/src/components/job-view.test.tsx › "shows a load failure when the progress field is malformed" + 위 `jobBody` 변경
 - 수정 파일: frontend/src/components/job-view.tsx (`JobStatusBody.progress`, 가드)
 - 커밋: feat(ui): require a well-formed progress field in the job status body
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 분석 중에는 진행 바가 청크 진행을 보여준다
 - AC: AC-5

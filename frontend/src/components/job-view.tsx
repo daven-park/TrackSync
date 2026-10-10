@@ -4,14 +4,20 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { API_URL } from "@/lib/auth";
 import { isRecord } from "@/lib/guards";
-import { isFinished, isJobStatus, type JobStatus } from "@/lib/job-status";
+import { type ChunkProgress, isChunkProgress, isFinished, isJobStatus, type JobStatus } from "@/lib/job-status";
 import { JobProgress } from "./job-progress";
 import { isPlatform, type Platform } from "./platform-badge";
 import { ResultArea } from "./result-area";
 import { ResultHeader } from "./result-header";
 
 type Step = { label: string; done: boolean };
-type JobStatusBody = { status: JobStatus; progressText: string; steps: Step[]; updatedAt: string };
+type JobStatusBody = {
+  status: JobStatus;
+  progressText: string;
+  steps: Step[];
+  progress: ChunkProgress | null;
+  updatedAt: string;
+};
 
 function isStep(value: unknown): value is Step {
   return isRecord(value) && typeof value.label === "string" && typeof value.done === "boolean";
@@ -25,6 +31,7 @@ function isJobStatusBody(body: unknown): body is JobStatusBody {
     typeof body.progressText === "string" &&
     Array.isArray(body.steps) &&
     body.steps.every(isStep) &&
+    (body.progress === null || isChunkProgress(body.progress)) &&
     typeof body.updatedAt === "string"
   );
 }

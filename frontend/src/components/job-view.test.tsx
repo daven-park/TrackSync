@@ -16,6 +16,7 @@ function jobBody(status: string, overrides: Record<string, unknown> = {}) {
     status,
     progressText: "분석 중 (2/5)",
     steps: steps(4),
+    progress: null,
     updatedAt: new Date(2026, 9, 10, 12, 5).toISOString(),
     ...overrides,
   };
@@ -266,6 +267,20 @@ describe("JobView", () => {
     render(<JobView jobId={7} />);
     expect(await screen.findByText(failure)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "진행 상황" })).not.toBeInTheDocument();
+  });
+
+  it("shows a load failure when the progress field is malformed", async () => {
+    const failure = "작업 상태를 불러오지 못했어요";
+
+    stubApi(jobBody("segmenting", { progress: { done: "2", total: 5 } }));
+    const misshapen = render(<JobView jobId={7} />);
+    expect(await screen.findByText(failure)).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    misshapen.unmount();
+
+    stubApi(jobBody("segmenting", { progress: undefined })); // the field is required, even when it is null
+    render(<JobView jobId={7} />);
+    expect(await screen.findByText(failure)).toBeInTheDocument();
   });
 
   it("stops polling when a refresh fails", async () => {

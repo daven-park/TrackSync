@@ -150,3 +150,22 @@ def test_process_youtube_job_processes_chunks_and_finishes(session, tmp_path):
 
     assert processor.call_count == 2
     assert db_session.get(SourceRecord, source_id).status == "done"
+
+
+def test_process_youtube_job_removes_source_dir_after_failure(session, isolated_data_root):
+    db_session, source_id = session
+    source_dir = isolated_data_root / str(source_id)
+
+    def fail_after_partial_download(url, out_dir):
+        out_dir.mkdir(parents=True)
+        (out_dir / "audio.part").write_bytes(b"half a file")
+        raise RuntimeError("Video unavailable")
+
+    with (
+        patch.object(pipeline_module, "download_youtube_audio", side_effect=fail_after_partial_download),
+        pytest.raises(RuntimeError, match="Video unavailable"),
+    ):
+        process_youtube_job(db_session, source_id, "https://youtube.com/watch?v=gone")
+
+    assert db_session.get(SourceRecord, source_id).status == "failed"
+    assert not source_dir.exists()

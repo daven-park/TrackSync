@@ -117,6 +117,7 @@ def process_youtube_job(
     except Exception:
         source.status = "failed"
         session.commit()
+        remove_source_dir(source_id)
         raise
 
 

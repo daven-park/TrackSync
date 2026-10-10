@@ -38,7 +38,7 @@ autouse fixture `isolated_data_root`를 T1에서 다음 파일에 넣는다 — 
 - 테스트: unit — tests/test_youtube_pipeline.py::test_process_youtube_job_removes_source_dir_after_failure
 - 수정 파일: src/setlister/ingest/pipeline.py
 - 커밋: feat(ingest): delete job audio after a failed YouTube job
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 시작 시 복구가 실패 처리한 작업의 디렉터리만 지운다
 - AC: AC-4, AC-6 (같은 테스트에서 `downloading` 작업 디렉터리는 없고 `segmenting` 작업 디렉터리는 남음)

@@ -75,7 +75,7 @@
 - 테스트: unit — frontend/src/app/login/page.test.tsx ("shows the intro panel and Google sign-in link when signed out"; 옛 테스트 교체)
 - 수정 파일: frontend/src/app/login/page.tsx (`fetchMe`·`Logo` 사용, `as` 제거, "계정" 제목·로그아웃 제거), frontend/public/google-g.svg (새 파일). e2e/login.spec.ts의 링크 이름도 새 문구로 바꾼다 (기존 테스트 변경).
 - 커밋: feat(ui): redesign the login page around Google sign-in
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (옛 페이지는 로고·소개 패널이 없어 alt 'TrackSync' 못 찾음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 로그인 상태면 홈으로 보낸다
 - AC: AC-2

@@ -1,47 +1,32 @@
-"use client";
-
-import { useEffect, useState } from "react";
-
-const API_URL = process.env.NEXT_PUBLIC_SETLISTER_API_URL ?? "http://localhost:8000";
-
-type Me = {
-  id: number;
-  email: string;
-};
+import Image from "next/image";
+import { Logo } from "@/components/logo";
+import { API_URL } from "@/lib/auth";
 
 export default function LoginPage() {
-  const [me, setMe] = useState<Me | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetch(`${API_URL}/auth/me`, { credentials: "include" })
-      .then((res) => (res.ok ? (res.json() as Promise<Me>) : null))
-      .then(setMe)
-      .finally(() => setLoading(false));
-  }, []);
-
-  async function logout() {
-    await fetch(`${API_URL}/auth/logout`, { method: "POST", credentials: "include" });
-    setMe(null);
-  }
-
   return (
-    <main className="mx-auto max-w-md p-8">
-      <h1 className="mb-6 text-2xl font-semibold">계정</h1>
-      {loading ? (
-        <p>확인 중...</p>
-      ) : me ? (
-        <div>
-          <p className="mb-4">{me.email}로 로그인됨</p>
-          <button onClick={logout} className="rounded border px-4 py-2">
-            로그아웃
-          </button>
-        </div>
-      ) : (
-        <a href={`${API_URL}/auth/google/login`} className="inline-block rounded border px-4 py-2">
-          Google로 로그인
+    <main className="mx-auto grid w-full max-w-5xl gap-6 p-4 md:grid-cols-2 md:p-8">
+      <section className="flex flex-col gap-6 rounded-2xl bg-surface-container-low p-6 md:p-10">
+        <Logo />
+        <h1 className="text-3xl leading-tight font-bold text-on-surface">
+          노래방송 다시보기 타임스탬프, 직접 받아 적지 마세요
+        </h1>
+        <p className="text-on-surface-variant">
+          영상 링크나 파일을 올리면 노래 구간을 찾고, 유튜브 댓글에 바로 붙여넣을 수 있는 타임스탬프 목록을 만들어요.
+        </p>
+      </section>
+      <section className="flex flex-col justify-center gap-6 rounded-2xl border border-outline-variant bg-surface-container-lowest p-6 md:p-10">
+        <h2 className="text-2xl font-semibold text-on-surface">TrackSync 시작하기</h2>
+        <a
+          href={`${API_URL}/auth/google/login`}
+          className="inline-flex items-center justify-center gap-3 rounded-lg border border-outline bg-surface px-4 py-3 font-semibold text-on-surface"
+        >
+          <Image src="/google-g.svg" alt="" width={20} height={20} />
+          Google 계정으로 계속하기
         </a>
-      )}
+        <p className="text-sm text-on-surface-variant">
+          Google 계정으로만 로그인할 수 있어요. 비밀번호는 저장하지 않아요.
+        </p>
+      </section>
     </main>
   );
 }

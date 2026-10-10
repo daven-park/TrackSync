@@ -156,4 +156,4 @@
 - 테스트: e2e — frontend/e2e/submit.spec.ts (3초 무음 wav를 테스트 안에서 버퍼로 생성해 `setInputFiles` — 바이너리 픽스처를 커밋하지 않는다, 네트워크 없음)
 - 수정 파일: frontend/e2e/submit.spec.ts
 - 커밋: test(e2e): cover uploading a file and opening its result page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T12·T7에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

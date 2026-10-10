@@ -68,7 +68,7 @@
   (같은 치환 하나라 3개 — `INCOMPLETE_SOURCE_STATUSES`도 enum 튜플로, 쓰는 모듈이 resume 하나뿐이라 그 자리에 둔다)
 - 커밋: refactor(ingest): use status enum members instead of string literals
 - 유형: 확인 테스트 — 기존 테스트가 이미 통과하는 순수 치환. RED는 N/A
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (순수 치환 — 기존 테스트가 이미 통과, 새 가드 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 Source·Chunk의 status와 Source의 platform을 enum으로 저장하고 enum으로 읽는다
 - AC: AC-1

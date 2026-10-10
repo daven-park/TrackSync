@@ -17,13 +17,18 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from setlister.db.database import SessionLocal
-from setlister.db.models import ChunkRecord, SourceRecord
+from setlister.db.models import ChunkRecord, ChunkStatus, SourceRecord, SourceStatus
 from setlister.ingest import pipeline
 from setlister.ingest.orchestrator import ChunkProcessor, process_chunks, stub_processor
 
 # Source.status values that mean "still in progress" -- see CONTRIBUTING.md 4.1
 # for the canonical status list.
-INCOMPLETE_SOURCE_STATUSES = ("queued", "downloading", "extracting_audio", "segmenting")
+INCOMPLETE_SOURCE_STATUSES = (
+    SourceStatus.QUEUED,
+    SourceStatus.DOWNLOADING,
+    SourceStatus.EXTRACTING_AUDIO,
+    SourceStatus.SEGMENTING,
+)
 
 
 def pending_chunks(session: Session, source_id: int) -> list[ChunkRecord]:
@@ -31,7 +36,7 @@ def pending_chunks(session: Session, source_id: int) -> list[ChunkRecord]:
     return list(
         session.scalars(
             select(ChunkRecord)
-            .where(ChunkRecord.source_id == source_id, ChunkRecord.status != "done")
+            .where(ChunkRecord.source_id == source_id, ChunkRecord.status != ChunkStatus.DONE)
             .order_by(ChunkRecord.chunk_index)
         )
     )
@@ -48,13 +53,13 @@ def recover_incomplete_sources(session: Session) -> list[int]:
     to_reprocess = []
     failed = []
     for source in sources:
-        if source.status != "segmenting":
+        if source.status != SourceStatus.SEGMENTING:
             # Stopped before chunking: nothing recorded to resume from.
-            source.status = "failed"
+            source.status = SourceStatus.FAILED
             failed.append(source.id)
             continue
         for chunk in pending_chunks(session, source.id):
-            chunk.status = "pending"
+            chunk.status = ChunkStatus.PENDING
         to_reprocess.append(source.id)
     session.commit()
     for source_id in failed:

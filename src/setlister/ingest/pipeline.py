@@ -15,7 +15,7 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 
 from setlister.db.database import SessionLocal
-from setlister.db.models import ChunkRecord, SourceRecord
+from setlister.db.models import ChunkRecord, ChunkStatus, SourceRecord, SourceStatus
 from setlister.ingest.ffmpeg import extract_and_chunk
 from setlister.ingest.orchestrator import ChunkProcessor, process_chunks, stub_processor
 from setlister.ingest.retry import TransientError, retry_with_backoff
@@ -48,7 +48,7 @@ def _extract_chunks_and_finish(
     record the resulting chunks, then process them.
     """
     source_dir = DATA_ROOT / str(source.id)
-    source.status = "extracting_audio"
+    source.status = SourceStatus.EXTRACTING_AUDIO
     session.commit()
 
     chunks = extract_and_chunk(audio_path, source_dir / "chunks")
@@ -57,7 +57,7 @@ def _extract_chunks_and_finish(
         ChunkRecord(
             source_id=source.id,
             chunk_index=index,
-            status="pending",
+            status=ChunkStatus.PENDING,
             attempt_count=0,
             audio_path=str(chunk.path),
             start_time=chunk.start_seconds,
@@ -70,7 +70,7 @@ def _extract_chunks_and_finish(
     # Uploads have no probed duration (specs/005); the last chunk ends at the end of the audio.
     if source.duration_seconds is None:
         source.duration_seconds = chunks[-1].end_seconds
-    source.status = "segmenting"
+    source.status = SourceStatus.SEGMENTING
     session.commit()
 
     process_chunks(session, records, processor=processor, executor_factory=CHUNK_EXECUTOR_FACTORY)
@@ -80,12 +80,12 @@ def _extract_chunks_and_finish(
 def finalize_source(session: Session, source: SourceRecord) -> None:
     """Decide the Source's terminal status from its chunks (specs/002), then drop its audio (specs/004)."""
     statuses = [chunk.status for chunk in session.query(ChunkRecord).filter_by(source_id=source.id)]
-    if "failed" not in statuses:
-        source.status = "done"
-    elif "done" in statuses:
-        source.status = "partial"
+    if ChunkStatus.FAILED not in statuses:
+        source.status = SourceStatus.DONE
+    elif ChunkStatus.DONE in statuses:
+        source.status = SourceStatus.PARTIAL
     else:
-        source.status = "failed"
+        source.status = SourceStatus.FAILED
     session.commit()
     remove_source_dir(source.id)
 
@@ -106,7 +106,7 @@ def process_youtube_job(
     source = _get_source_or_raise(session, source_id)
 
     try:
-        source.status = "downloading"
+        source.status = SourceStatus.DOWNLOADING
         session.commit()
 
         source_dir = DATA_ROOT / str(source_id)
@@ -118,7 +118,7 @@ def process_youtube_job(
 
         _extract_chunks_and_finish(session, source, audio_path, processor)
     except Exception:
-        source.status = "failed"
+        source.status = SourceStatus.FAILED
         session.commit()
         remove_source_dir(source_id)
         raise
@@ -144,7 +144,7 @@ def process_upload_job(
     try:
         _extract_chunks_and_finish(session, source, Path(uploaded_path), processor)
     except Exception:
-        source.status = "failed"
+        source.status = SourceStatus.FAILED
         session.commit()
         remove_source_dir(source_id)
         raise

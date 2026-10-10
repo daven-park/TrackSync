@@ -22,7 +22,7 @@ from concurrent.futures import Executor, ProcessPoolExecutor, as_completed
 
 from sqlalchemy.orm import Session
 
-from setlister.db.models import ChunkRecord
+from setlister.db.models import ChunkRecord, ChunkStatus
 
 # Runs in a worker process: must be a module-level function, and its return
 # value must be picklable.
@@ -47,8 +47,8 @@ def process_chunks(
             try:
                 future.result()
             except Exception:
-                chunk.status = "failed"
+                chunk.status = ChunkStatus.FAILED
             else:
-                chunk.status = "done"
+                chunk.status = ChunkStatus.DONE
 
     session.commit()

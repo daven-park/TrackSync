@@ -45,7 +45,7 @@
 - 테스트: unit — frontend/src/components/logo.test.tsx ("outlines the logo mark with the outline token and shows the TrackSync name"), frontend/src/components/sidebar.test.tsx ("renders the shared logo")
 - 수정 파일: frontend/src/components/logo.tsx (새 파일), frontend/src/components/sidebar.tsx
 - 커밋: feat(ui): outline the logo mark with a theme token so it stays visible in dark mode
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 로고 경계선 토큰은 라이트·다크 모두에서 표면과 3:1 이상 대비된다
 - AC: AC-11

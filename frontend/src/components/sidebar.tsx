@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Logo } from "./logo";
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -13,9 +13,8 @@ export function Sidebar() {
       aria-label="주 메뉴"
       className="flex w-full flex-wrap items-center gap-2 border-b border-outline-variant bg-surface-container-low p-3 md:w-70 md:shrink-0 md:flex-col md:items-stretch md:gap-6 md:border-r md:border-b-0 md:p-4"
     >
-      <div className="mr-2 flex items-center gap-3 md:mr-0">
-        <Image src="/logo.svg" alt="TrackSync" width={36} height={36} />
-        <span className="text-xl font-bold text-on-surface">TrackSync</span>
+      <div className="mr-2 md:mr-0">
+        <Logo />
       </div>
       <Link
         href="/"

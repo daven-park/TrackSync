@@ -20,6 +20,12 @@ describe("Sidebar", () => {
     expect(upload).toHaveAttribute("aria-current", "page");
   });
 
+  it("renders the shared logo", () => {
+    render(<Sidebar />);
+
+    expect(screen.getByAltText("TrackSync")).toHaveClass("ring-outline");
+  });
+
   it("does not mark the upload link as current on other paths", () => {
     vi.mocked(usePathname).mockReturnValue("/login");
 

@@ -1,7 +1,7 @@
 ---
 id: "008"
 title: 로그인 화면
-status: Planned
+status: In Progress
 milestone: M2
 domains: [IDN, UI]
 prd: [FR-01, FR-17]

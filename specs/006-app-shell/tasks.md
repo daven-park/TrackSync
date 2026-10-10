@@ -38,7 +38,7 @@
 - 테스트: unit — frontend/src/components/sidebar.test.tsx (`next/navigation`의 `usePathname` mock)
 - 수정 파일: frontend/src/components/sidebar.tsx, frontend/public/logo.svg (너비 280px 세로 배치만 — 좁은 화면 대응은 T9)
 - 커밋: feat(ui): add sidebar with logo and upload navigation
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 "분석 결과" 메뉴는 결과 화면에서만 현재 위치, 그 밖에선 비활성이다
 - AC: AC-4

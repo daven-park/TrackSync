@@ -35,4 +35,29 @@ describe("Topbar", () => {
 
     expect(screen.queryByRole("button", { name: "로그아웃" })).not.toBeInTheDocument();
   });
+
+  it("shows nothing but an empty placeholder while the auth check is pending", () => {
+    vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {}))); // never resolves
+
+    render(<Topbar />);
+
+    expect(screen.queryByRole("link", { name: "로그인" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "로그아웃" })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["401", vi.fn().mockResolvedValue({ ok: false, status: 401 })],
+    ["a network error", vi.fn().mockRejectedValue(new TypeError("Failed to fetch"))],
+    [
+      "a body of the wrong shape",
+      vi.fn().mockResolvedValue({ ok: true, json: async () => ({ detail: "unexpected" }) }),
+    ],
+  ])("shows a sign-in link when /auth/me answers with %s", async (_label, fetchMock) => {
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<Topbar />);
+
+    expect(await screen.findByRole("link", { name: "로그인" })).toHaveAttribute("href", "/login");
+    expect(screen.queryByRole("button", { name: "로그아웃" })).not.toBeInTheDocument();
+  });
 });

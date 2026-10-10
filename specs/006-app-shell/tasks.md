@@ -59,7 +59,7 @@
 - 테스트: unit — frontend/src/components/topbar.test.tsx (`it.each`: 401, 네트워크 오류, 모양이 다른 200 본문 — `isMe` 타입 가드의 거짓 분기 포함)
 - 수정 파일: frontend/src/components/topbar.tsx
 - 커밋: feat(ui): show a sign-in link when signed out
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 로그아웃 버튼이 세션을 지우고 로그인 화면으로 보낸다
 - AC: AC-7

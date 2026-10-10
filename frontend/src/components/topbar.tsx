@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 const API_URL = process.env.NEXT_PUBLIC_SETLISTER_API_URL ?? "http://localhost:8000";
@@ -22,14 +23,13 @@ function isMe(body: unknown): body is Me {
 }
 
 export function Topbar() {
-  const [me, setMe] = useState<Me | null>(null);
+  const [me, setMe] = useState<Me | null | undefined>(undefined); // undefined = still checking
 
   useEffect(() => {
     fetch(`${API_URL}/auth/me`, { credentials: "include" })
-      .then((res) => res.json())
-      .then((body: unknown) => {
-        if (isMe(body)) setMe(body);
-      });
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: unknown) => setMe(isMe(body) ? body : null))
+      .catch(() => setMe(null));
   }, []);
 
   return (
@@ -41,6 +41,14 @@ export function Topbar() {
             로그아웃
           </button>
         </>
+      )}
+      {me === null && (
+        <Link
+          href="/login"
+          className="rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-on-primary"
+        >
+          로그인
+        </Link>
       )}
     </header>
   );

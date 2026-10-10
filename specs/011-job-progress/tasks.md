@@ -159,4 +159,4 @@
 - 테스트: e2e — frontend/e2e/job-progress.spec.ts ("follows a submitted job until it finishes": 실행마다 다른 파일 이름, 제목 `heading`에 그 이름, "처리가 끝났어요"를 타임아웃 60초로 기다림, 헤더에 "완료"와 "분석 완료"; "shows not found for a non-numeric job id": 응답 상태 404). `data/e2e.db`에 이전 작업이 쌓여 있으므로 이 작업의 화면만 단언한다
 - 수정 파일: frontend/e2e/job-progress.spec.ts (소스 변경 없음)
 - 커밋: test(e2e): follow a submitted job until it finishes
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T6~T16에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

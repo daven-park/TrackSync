@@ -53,7 +53,7 @@
 - 테스트: unit — frontend/src/components/logo.test.tsx ("keeps the logo outline at 3:1 contrast against its surfaces in light and dark"): 렌더한 `Logo` 마크의 `ring-*` 클래스에서 토큰을 읽어 `globals.css` 라이트·다크 블록 값을 WCAG 상대 휘도로 계산하고, 호스트 표면 `--color-surface-container-low`·`--color-background`와 비교
 - 수정 파일: (소스 없음 — 테스트 전용)
 - 커밋: test(ui): guard the logo outline contrast in light and dark
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T2에서 구현; ring-outline→ring-outline-variant 변경 시 light 1.54 < 3으로 실패 확인 후 되돌림)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 1280px에서 사이드바는 왼쪽, 이메일은 상단바에 있다
 - AC: AC-10

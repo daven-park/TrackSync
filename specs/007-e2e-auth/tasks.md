@@ -64,4 +64,4 @@ Playwright 태스크의 VERIFY는 `pnpm --dir frontend lint/typecheck/test` + `p
 - 테스트: e2e — frontend/e2e/auth.spec.ts ("an empty storage state is signed out")
 - 수정 파일: —  (테스트만)
 - 커밋: test(e2e): confirm signed-out contexts stay signed out
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T5에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

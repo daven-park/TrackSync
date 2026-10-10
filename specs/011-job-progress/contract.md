@@ -68,7 +68,7 @@ type Props = { jobId: number };
 | `partial` | `ResultHeader` + 안내 "일부 구간을 처리하지 못했어요. 나머지 결과는 그대로 쓸 수 있어요" + `ResultArea` |
 | `failed` | `ResultHeader` + "분석에 실패했어요. 다른 링크나 파일로 다시 시도해 주세요" + 링크 "홈으로" |
 
-- `ResultHeader`는 타임라인이 도착한 뒤에 나온다 (그 전에 "제목 없음"이 깜빡이지 않게). `ResultArea`도 타임라인이 있어야 나온다.
+- `ResultHeader`는 타임라인과 작업 상태가 모두 도착한 뒤에 나온다 (그 전에 "제목 없음"이 깜빡이지 않게).
 - 폴링: 끝 상태가 아니면 4초 뒤(`setTimeout`) `GET /jobs/{id}`. 끝 상태가 되면 멈추고(`done`·`partial`이면 타임라인을 다시 부른다),
   요청이 401·404·실패면 그 상태로 바꾸고 멈춘다. 언마운트 시 타이머를 지우고, 늦게 도착한 응답은 버린다.
 
@@ -95,10 +95,8 @@ type Props = { progressText: string; steps: { label: string; done: boolean }[] }
   청크 단위 진행은 `progressText`의 `(n/m)`으로 이미 보이므로 문자열을 파싱하지 않는다.
 
 ### `ResultArea` — `frontend/src/components/result-area.tsx`
-```ts
-type Props = { jobId: number; timeline: Timeline };   // Timeline: job-view.tsx가 가드로 좁힌 타임라인 본문
-```
-- 011에선 "처리가 끝났어요"만. 013·014가 트랙 목록·내보내기를 채운다.
+- 011에선 props 없이 "처리가 끝났어요"만 보인다 (쓰지 않는 props를 미리 만들지 않는다). 013이 `jobId`·`timeline`(job-view.tsx가 가드로 좁힌 타임라인 본문)을
+  props로 추가하며 트랙 목록을, 014가 내보내기를 채운다.
 
 ## 홈 목록(010) 변경 — `frontend/src/components/job-list.tsx`
 - 상태 칸: 상태 문구(`JOB_STATUS[status].label`)를 보여준다. `segmenting`이고 `progress`가 있을 때만 `분석 중 2/5` + 진행 바(010과 같은 마크업),

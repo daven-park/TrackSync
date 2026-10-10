@@ -12,3 +12,16 @@ def test_jwt_secret_requires_the_env_var(monkeypatch: pytest.MonkeyPatch) -> Non
 
     with pytest.raises(RuntimeError, match="SETLISTER_JWT_SECRET"):
         jwt_secret()
+
+
+def test_jwt_secret_rejects_a_31_byte_secret(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SETLISTER_JWT_SECRET", "x" * 31)
+
+    with pytest.raises(RuntimeError, match=r"SETLISTER_JWT_SECRET.*32"):
+        jwt_secret()
+
+
+def test_jwt_secret_accepts_exactly_32_bytes(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SETLISTER_JWT_SECRET", "x" * 32)
+
+    assert jwt_secret() == "x" * 32

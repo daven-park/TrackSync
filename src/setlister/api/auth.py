@@ -18,6 +18,8 @@ SESSION_TTL = datetime.timedelta(days=7)
 
 
 JWT_SECRET_ENV = "SETLISTER_JWT_SECRET"
+# RFC 7518 3.2: an HS256 key must be at least as long as the hash output (32 bytes).
+MIN_JWT_SECRET_BYTES = 32
 
 
 def jwt_secret() -> str:
@@ -28,6 +30,8 @@ def jwt_secret() -> str:
     secret = os.environ.get(JWT_SECRET_ENV)
     if not secret:
         raise RuntimeError(f"{JWT_SECRET_ENV} must be set (e.g. `openssl rand -hex 32` in .env)")
+    if len(secret.encode()) < MIN_JWT_SECRET_BYTES:
+        raise RuntimeError(f"{JWT_SECRET_ENV} must be at least {MIN_JWT_SECRET_BYTES} bytes")
     return secret
 
 

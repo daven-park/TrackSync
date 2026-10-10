@@ -29,7 +29,7 @@
 - 테스트: unit — tests/test_jwt_secret.py::test_jwt_secret_rejects_a_31_byte_secret, ::test_jwt_secret_accepts_exactly_32_bytes (경계 가드 — T1 이후 통과)
 - 수정 파일: src/setlister/api/auth.py
 - 커밋: feat(api): reject JWT secrets shorter than 32 bytes
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 서버가 비밀키 검사를 통과하지 못하면 DB를 건드리기 전에 시작을 거부한다
 - AC: AC-4

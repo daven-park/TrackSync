@@ -84,4 +84,4 @@
 - 유형: 확인 테스트 — T2(백엔드 필드)·T5(바)가 있으면 통과
 - 수정 파일: 없음 (테스트만)
 - 커밋: test(e2e): show chunk progress while a job is segmenting
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T2·T5에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

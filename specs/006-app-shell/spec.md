@@ -1,7 +1,7 @@
 ---
 id: "006"
 title: 앱 셸 (디자인 토큰·폰트·사이드바·상단바·로그아웃)
-status: In Progress
+status: Done
 milestone: M2
 domains: [UI, IDN]
 prd: [FR-01, FR-17]
@@ -56,3 +56,29 @@ depends_on: []
 없음.
 
 ## 검증 기록
+- 날짜: 2026-10-10. 커밋 범위 `be8d402..9e9d8bf` (문서 갱신 1개 + 구현 T1~T9 9개). 백엔드 변경 없음.
+- 프론트엔드: `pnpm lint`·`pnpm typecheck` 통과, Vitest `8 files, 25 passed`, 라인·브랜치·함수·구문 100%
+  (Statements 41/41, Branches 38/38, Functions 16/16, Lines 41/41; 파일별 fonts.ts·layout.tsx·page.tsx·login/page.tsx·
+  sidebar.tsx·topbar.tsx 모두 100/100/100/100), `pnpm build` 통과, Playwright `3 passed` (login·catalog·shell).
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | globals.test.ts › defines the same --color-* names in the light and dark blocks, …defines every required token | PASSED |
+| AC-2 | fonts.test.ts › exports the Plus Jakarta Sans and JetBrains Mono variable classes together | PASSED |
+| AC-3 | sidebar.test.tsx › shows the logo and marks the upload link as the current page on /, …does not mark the upload link as current on other paths | PASSED |
+| AC-4 | sidebar.test.tsx › marks the result menu as the current page on a result page, …disables the result menu with a tooltip outside result pages | PASSED |
+| AC-5 | topbar.test.tsx › shows the signed-in user's email and a logout button, …shows no user when the /auth/me body has the wrong shape | PASSED |
+| AC-6 | topbar.test.tsx › shows nothing but an empty placeholder while the auth check is pending, …shows a sign-in link when /auth/me answers with (401 · a network error · a body of the wrong shape) | PASSED |
+| AC-7 | topbar.test.tsx › posts to /auth/logout and goes to /login when the logout button is clicked, …still goes to /login when the logout request fails | PASSED |
+| AC-8 | layout.test.tsx › titles the app TrackSync | PASSED |
+| AC-9 | e2e/shell.spec.ts › the sidebar becomes a top menu without horizontal scroll at 375px | PASSED |
+
+- 계약 대조: 토큰 24개 라이트·다크 동일 이름, 폰트 변수·`fontVariables`, `Sidebar`(로고 alt·메뉴 2개·`aria-current`·`aria-disabled`·툴팁),
+  `Topbar`(로딩 빈 영역·이메일+로그아웃·로그인 링크·로그아웃 후 `/login`), `RootLayout`(`lang="ko"`·metadata) — 코드와 일치.
+  CONTRIBUTING.md 3.1: 새 코드에 `any`·`@ts-ignore`·`as` 없음(`/auth/me`는 `isMe` 타입 가드), hex는 `globals.css` 토큰 정의에만 있음.
+- 계약 수정 (구현 중): 라이트 토큰은 `:root`+`@theme inline`이 아니라 `@theme static`에 둔다(같은 이름을 `@theme inline`으로 되돌리면
+  순환 참조). 로고는 `next/image`. `/auth/me` 응답은 타입 가드로 좁히고 모양이 다르면 비로그인. 로그아웃은 요청 실패에도 `/login`으로 간다.
+- 화면 확인 (`next dev` + 실제 백엔드, Playwright 스크린샷): 라이트·다크 데스크톱(배경 `#f8f9ff` / `#0f131d`, 본문 폰트 Plus Jakarta Sans),
+  375px(메뉴 두 줄로 줄바꿈, 가로 스크롤 없음), `/login` 라이트 모두 가로 스크롤 0. 콘솔 에러는 비로그인 상태의 `GET /auth/me` 401
+  리소스 로드 메시지뿐(계약상 정상 응답, JS 에러 없음). `/auth/me`를 모킹해 확인: `/jobs/12`에서 "분석 결과"가 현재 위치, 이메일 표시,
+  "로그아웃" 클릭 시 `/login` 이동. 확인 못 함: 실제 로그인 세션에서의 상단바(007의 e2e 로그인이 아직 없다), 실제 `/jobs/[id]` 화면(011 이후).

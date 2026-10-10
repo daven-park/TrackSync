@@ -47,7 +47,7 @@
 - 테스트: integration — tests/test_job_status.py::test_get_job_status_reports_progress_from_completed_chunk_count (progress 단언 추가), ::test_get_job_status_reports_no_progress_without_chunks
 - 수정 파일: src/setlister/api/schemas.py (`JobProgressOut`을 `JobStatusOut` 위로, `progress` 필드), src/setlister/api/routers/jobs.py (`_chunk_progress`, `_progress_text`가 공유)
 - 커밋: feat(api): expose chunk progress on the job status response
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 청크 진행 가드를 목록과 결과 화면이 함께 쓰도록 lib로 옮긴다
 - AC: — (선행 리팩터링: T4가 같은 가드를 쓴다. 동작 변경 없음, 기존 job-list 테스트가 고정)

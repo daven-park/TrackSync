@@ -52,12 +52,19 @@ _STATUS_TEXT = {
 }
 
 
-def _progress_text(status: SourceStatus, chunks: list[ChunkRecord]) -> str:
-    base = _STATUS_TEXT[status]
+def _chunk_progress(chunks: list[ChunkRecord]) -> JobProgressOut | None:
     if not chunks:
+        return None
+    return JobProgressOut(
+        done=sum(1 for chunk in chunks if chunk.status == ChunkStatus.DONE), total=len(chunks)
+    )
+
+
+def _progress_text(status: SourceStatus, progress: JobProgressOut | None) -> str:
+    base = _STATUS_TEXT[status]
+    if progress is None:
         return base
-    done_count = sum(1 for chunk in chunks if chunk.status == ChunkStatus.DONE)
-    return f"{base} ({done_count}/{len(chunks)})"
+    return f"{base} ({progress.done}/{progress.total})"
 
 
 def _steps(status: SourceStatus) -> list[StepOut]:
@@ -216,9 +223,11 @@ def get_job_status(
 
     chunks = db.query(ChunkRecord).filter_by(source_id=source.id).order_by(ChunkRecord.chunk_index).all()
 
+    progress = _chunk_progress(chunks)
     return JobStatusOut(
         status=source.status,
-        progressText=_progress_text(source.status, chunks),
+        progressText=_progress_text(source.status, progress),
         steps=_steps(source.status),
+        progress=progress,
         updatedAt=source.updated_at,
     )

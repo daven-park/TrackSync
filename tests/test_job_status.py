@@ -69,6 +69,7 @@ def test_get_job_status_reports_progress_from_completed_chunk_count(authed_clien
     body = response.json()
     assert body["status"] == "segmenting"
     assert body["progressText"] == "분석 중 (2/3)"
+    assert body["progress"] == {"done": 2, "total": 3}
     assert body["updatedAt"]
     assert [step["label"] for step in body["steps"]] == [
         "대기열 등록",
@@ -135,6 +136,22 @@ def test_get_job_status_marks_a_step_done_only_after_its_stage_finished(authed_c
     steps = response.json()["steps"]
     assert [step["label"] for step in steps] == ["대기열 등록", "다운로드", "오디오 추출", "세그먼트 생성"]
     assert [step["done"] for step in steps] == done_steps
+
+
+def test_get_job_status_reports_no_progress_without_chunks(authed_client):
+    client, session_local = authed_client
+
+    with session_local() as session:
+        user = session.query(UserRecord).one()
+        source = SourceRecord(user_id=user.id, status=SourceStatus.DOWNLOADING)
+        session.add(source)
+        session.commit()
+        job_id = source.id
+
+    response = client.get(f"/jobs/{job_id}")
+
+    assert response.status_code == 200
+    assert response.json()["progress"] is None
 
 
 def test_get_job_status_returns_404_for_unknown_job_id(authed_client):

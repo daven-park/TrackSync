@@ -38,6 +38,11 @@ class StepOut(BaseModel):
     done: bool
 
 
+class JobProgressOut(BaseModel):
+    done: int
+    total: int
+
+
 class JobStatusOut(BaseModel):
     """Matches the SongTamLa-front REST contract's job-status polling shape."""
 
@@ -46,12 +51,8 @@ class JobStatusOut(BaseModel):
     status: str
     progress_text: str = Field(alias="progressText")
     steps: list[StepOut]
+    progress: JobProgressOut | None
     updated_at: UtcDateTime = Field(alias="updatedAt")
-
-
-class JobProgressOut(BaseModel):
-    done: int
-    total: int
 
 
 class JobSummaryOut(BaseModel):

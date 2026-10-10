@@ -126,3 +126,22 @@ def test_reprocess_sources_processes_only_unfinished_chunks(session):
     processor.assert_called_once_with("1.wav")
     db_session.refresh(pending)
     assert pending.status == "done"
+
+
+@pytest.mark.parametrize(
+    ("processor", "expected"),
+    [
+        (Mock(return_value=None), "done"),
+        (Mock(side_effect=RuntimeError("classifier crashed")), "partial"),
+    ],
+)
+def test_reprocess_sources_finalizes_source_status(session, processor, expected):
+    db_session, user_id = session
+    source = _make_source(db_session, user_id, "segmenting")
+    _make_chunk(db_session, source.id, 0, "done")
+    _make_chunk(db_session, source.id, 1, "pending")
+
+    reprocess_sources(db_session, [source.id], processor=processor)
+
+    db_session.refresh(source)
+    assert source.status == expected

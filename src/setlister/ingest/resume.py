@@ -52,7 +52,7 @@ def recover_incomplete_sources(session: Session) -> None:
 def reprocess_sources(
     session: Session, source_ids: list[int], *, processor: ChunkProcessor = stub_processor
 ) -> None:
-    """Process each Source's not-yet-done chunks (specs/003)."""
+    """Process each Source's not-yet-done chunks, then settle its terminal status (specs/003)."""
     for source_id in source_ids:
         process_chunks(
             session,
@@ -60,6 +60,7 @@ def reprocess_sources(
             processor=processor,
             executor_factory=pipeline.CHUNK_EXECUTOR_FACTORY,
         )
+        pipeline.finalize_source(session, session.get_one(SourceRecord, source_id))
 
 
 def recover_on_startup() -> None:

@@ -32,7 +32,7 @@ AC-4는 같은 설정에 "제출된 작업이 이벤트를 기다리는" 실행�
 - 테스트: unit — tests/test_resume.py::test_reprocess_sources_finalizes_source_status
 - 수정 파일: src/setlister/ingest/resume.py
 - 커밋: feat(ingest): finalize jobs after restart reprocessing
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 청크가 생기기 전에 멈춘 작업은 시작 시 `failed`로 끝낸다
 - AC: AC-3

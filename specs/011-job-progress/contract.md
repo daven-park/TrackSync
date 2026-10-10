@@ -38,7 +38,7 @@
 | 호출 | 시점 |
 |---|---|
 | `GET /jobs/{jobId}` | 마운트 시, 그리고 끝 상태가 아니면 4초마다 |
-| `GET /timeline/{jobId}` | 첫 응답과 함께 1회(헤더용), 끝 상태가 되는 순간 1회 더 (`done`·`partial`로 바뀔 때). 처음부터 끝 상태였다면 다시 부르지 않는다 |
+| `GET /timeline/{jobId}` | 마운트 시 `GET /jobs/{jobId}`와 나란히 1회(헤더용), 진행 중이던 작업이 `done`·`partial`이 되는 순간 1회 더. 처음부터 끝 상태였다면 다시 부르지 않는다 |
 
 요청은 `credentials: "include"`, 주소는 `lib/auth.ts`의 `API_URL`. 응답 본문은 `job-view.tsx`의 타입 가드로 좁힌다 (`as` 단언 없음, CONTRIBUTING.md 3.1) —
 `GET /jobs/{id}`: `status`(`isJobStatus`)·`progressText`·`steps[{label, done}]`·`updatedAt`, `GET /timeline/{id}`: `segments`(배열)·`sourceTitle`·`platform`·`durationSeconds`.

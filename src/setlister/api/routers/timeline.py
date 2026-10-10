@@ -27,5 +27,9 @@ def get_timeline(
         segments=[
             SegmentOut(startTime=chunk.start_time, endTime=chunk.end_time, status=chunk.status)
             for chunk in chunks
-        ]
+        ],
+        sourceTitle=source.title,
+        platform=source.platform,
+        sourceUrl=source.source_url,
+        durationSeconds=source.duration_seconds,
     )

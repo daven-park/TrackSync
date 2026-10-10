@@ -96,4 +96,4 @@
 - 테스트: integration — tests/test_timeline.py::test_get_timeline_includes_video_metadata
 - 수정 파일: src/setlister/api/routers/timeline.py, src/setlister/api/schemas.py
 - 커밋: feat(api): include video metadata in the timeline
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

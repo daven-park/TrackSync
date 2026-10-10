@@ -53,6 +53,8 @@ class TimelineOut(BaseModel):
 
     segments: list[SegmentOut]
     source_title: str | None = Field(default=None, alias="sourceTitle")
+    platform: str | None = None  # "youtube" | "upload"; None for jobs from before specs/005
+    source_url: str | None = Field(default=None, alias="sourceUrl")
     thumbnail_url: str | None = Field(default=None, alias="thumbnailUrl")
     duration_seconds: float | None = Field(default=None, alias="durationSeconds")
 

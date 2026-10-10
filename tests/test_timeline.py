@@ -149,3 +149,33 @@ def test_get_timeline_without_auth_returns_401():
 
     assert response.status_code == 401
     app.dependency_overrides.clear()
+
+
+def test_get_timeline_includes_video_metadata(authed_client):
+    client, session_local = authed_client
+
+    with session_local() as session:
+        user = session.query(UserRecord).one()
+        source = SourceRecord(
+            user_id=user.id,
+            status="queued",
+            title="240518 노래방송 다시보기",
+            platform="youtube",
+            source_url="https://www.youtube.com/watch?v=abc",
+            duration_seconds=15158.0,
+        )
+        session.add(source)
+        session.commit()
+        video_id = source.id
+
+    response = client.get(f"/timeline/{video_id}")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "segments": [],
+        "sourceTitle": "240518 노래방송 다시보기",
+        "platform": "youtube",
+        "sourceUrl": "https://www.youtube.com/watch?v=abc",
+        "thumbnailUrl": None,
+        "durationSeconds": 15158.0,
+    }

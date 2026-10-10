@@ -1,7 +1,8 @@
 # ERD — 데이터 모델
 
 데이터 모델의 **단일 기준 문서**. 테이블·컬럼을 바꾸는 스펙은 이 문서를 같은 커밋에서 고친다.
-구현은 `src/setlister/api/models.py` (SQLAlchemy 2.0, SQLite). 마이그레이션 도구가 없으므로 앱 시작 시
+구현은 `src/setlister/db/models.py` (SQLAlchemy 2.0, SQLite).
+상태·플랫폼 열거 값은 같은 파일의 `SourceStatus`·`ChunkStatus`·`Platform` (`StrEnum`, 열은 문자열로 저장). 마이그레이션 도구가 없으므로 앱 시작 시
 `Base.metadata.create_all`이 없는 테이블만 만든다 — **기존 테이블에 컬럼을 추가하는 스펙은 로컬 DB를
 지우고 다시 만들어야 한다** (`data/setlister.db` 삭제 후 `uv run python -m setlister.api.seed`).
 

@@ -128,6 +128,8 @@
   (`eslint.config.mjs`를 직접 import하지 않아 mjs 타입·플러그인 로딩에 의존하지 않고, 확장 설정이 덮어쓴 값까지 본다)
 - 수정 파일: frontend/eslint.config.mjs
 - 커밋: build(lint): pin @typescript-eslint/no-explicit-any to error in the frontend
+- 유형: 확인 테스트 — `eslint-config-next/typescript` 프리셋이 이미 error라 처음부터 통과한다. 가드가 실제로 막는지는
+  설정을 `off`로 바꿔 테스트가 실패함을 확인했다 (실패 후 원복)
 - [x] RED N/A (eslint-config-next/typescript 프리셋이 이미 error라 처음부터 통과 — 가드 유효성은 규칙을 off로 바꿔 테스트가 실패함을 확인: expected [ +0 ] to deeply equal [ 2 ])  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T12 문서의 모델 위치·계층·상태값 표기를 새 구조에 맞춘다
@@ -135,4 +137,4 @@
 - 테스트: 없음 (문서만). 검증은 grep으로 옛 경로 `api/models`·`api/database`가 Done 스펙 001~005와 022 밖에 남지 않음을 확인
 - 수정 파일: docs/erd.md, CONTRIBUTING.md(4장 구조·4.1 상태 표), README.md(구성), specs/012·015·016의 contract.md·tasks.md
 - 커밋: docs: point model and database paths at the db package and mention the status enums
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (문서만 — 옛 경로 grep이 Done 001~005·022 밖에서 비어 있음을 확인)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

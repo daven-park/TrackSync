@@ -6,7 +6,7 @@
 ## 1. 개발 환경 설정
 
 ```bash
-uv sync --all-groups     # 런타임 + 개발 의존성 설치
+uv sync --all-groups     # 런타임 + 개발 + ML(`ml` 그룹: librosa, numpy) 의존성 설치
 uv run pre-commit install  # 커밋 전 자동 검증 훅 등록 (최초 1회)
 ```
 
@@ -18,8 +18,8 @@ uv run pre-commit install  # 커밋 전 자동 검증 훅 등록 (최초 1회)
 | 도구 | 역할 | 수동 실행 |
 |---|---|---|
 | `ruff format` | 코드 포매팅 | `uv run ruff format .` |
-| `ruff check` | 린팅 (import 정렬, pyflakes, pyupgrade, bugbear 등) | `uv run ruff check .` |
-| `mypy` | 정적 타입 검사 | `uv run mypy` |
+| `ruff check` | 린팅 (import 정렬, pyflakes, pyupgrade, bugbear, `Any` 금지 `ANN401`·`TID251` 등) | `uv run ruff check .` |
+| `mypy` | 정적 타입 검사 (`strict = true`) | `uv run mypy` |
 | `pytest` | 테스트 (unit+integration, 라인+브랜치 커버리지 100% 게이트 포함) | `uv run pytest` |
 
 네 가지 모두 `.github/workflows/ci.yml`에서 push/PR마다 자동 실행된다. 로컬에서
@@ -28,7 +28,7 @@ pre-commit 훅을 통과했다면 CI도 통과해야 정상이다. `uv run pytes
 
 ## 3. 코드 스타일
 
-- **타입 힌트 필수**. `mypy`가 `disallow_untyped_defs`로 강제한다. 서드파티 오디오
+- **타입 힌트 필수**. `mypy`가 `strict`로 강제한다. 서드파티 오디오
   라이브러리(librosa, soundfile)처럼 타입 스텁이 없는 경우만 `pyproject.toml`의
   `[[tool.mypy.overrides]]`에 예외로 등록한다.
 - **`from __future__ import annotations`** 를 모든 모듈 상단에 둔다 (`str | None`
@@ -128,7 +128,9 @@ src/setlister/
   features/   # FeatureExtractor 구현체 (오디오/사전추출특징 -> 임베딩)
   index/      # 임베딩 저장 및 검색 (VectorStore)
   pipeline/   # 위 컴포넌트들을 엮는 CLI/오케스트레이션 스크립트
-  api/        # FastAPI 서버 (DB, 라우터, 스키마) -- 위 4개 계층을 웹으로 노출
+  db/         # SQLAlchemy 연결(database.py)과 ORM 모델·상태 enum(models.py)
+  ingest/     # 영상 수집·청크 처리 (db에 의존, api를 import하지 않는다)
+  api/        # FastAPI 서버 (라우터, 스키마, 인증) -- 위 계층들을 웹으로 노출
 frontend/     # Next.js 앱 (App Router). api/ 서버를 서버 컴포넌트에서 fetch
 ```
 
@@ -181,9 +183,9 @@ frontend/     # Next.js 앱 (App Router). api/ 서버를 서버 컴포넌트에�
   핵심 함수(예: `process_youtube_job`)와, `SessionLocal()`로 세션을 직접
   열어 그 핵심 함수를 호출하는 얇은 래퍼(`run_youtube_job`). `BackgroundTasks.
   add_task(...)`에는 후자를 넘긴다 (`ingest/pipeline.py` 참고).
-- **`Source`/`Chunk`의 상태값은 아래 목록이 유일한 정답이다.** 문자열
-  리터럴이라 mypy가 오타를 못 잡아주므로, 새 상태를 추가하거나 오타를
-  내지 않으려면 항상 이 표를 기준으로 삼는다 (DESIGN.md 7장 근거).
+- **`Source`/`Chunk`의 상태값은 `db/models.py`의 `SourceStatus`·`ChunkStatus`·`Platform`
+  (`StrEnum`)이 유일한 정답이다.** 코드에서는 문자열 리터럴 대신 항상 enum 멤버를 쓴다 (mypy가
+  오타를 잡는다). DB에는 아래 값이 그대로 문자열로 저장된다 (DESIGN.md 7장 근거).
 
   | 대상 | 값 |
   |---|---|

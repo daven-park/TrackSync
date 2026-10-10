@@ -41,7 +41,7 @@
 ### T4 청크 처리 결과 스팬을 오프셋 적용해 저장한다
 - AC: AC-4
 - 테스트: unit — tests/test_orchestrator.py::test_process_chunks_stores_returned_spans_with_chunk_offset
-- 수정 파일: src/setlister/ingest/orchestrator.py, src/setlister/api/models.py
+- 수정 파일: src/setlister/ingest/orchestrator.py, src/setlister/db/models.py
 - 커밋: feat(ingest): store classified segments from chunk processing
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 

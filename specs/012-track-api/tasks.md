@@ -19,7 +19,7 @@
 ### T1 트랙을 저장하고 시작 시각·id 순으로 조회한다
 - AC: AC-1
 - 테스트: unit — tests/test_tracklist_service.py::test_list_tracks_orders_by_start_time_then_id
-- 수정 파일: src/setlister/api/models.py, src/setlister/tracklist/service.py
+- 수정 파일: src/setlister/db/models.py, src/setlister/tracklist/service.py
 - 커밋: feat(tracklist): store tracks and list them in time order
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 

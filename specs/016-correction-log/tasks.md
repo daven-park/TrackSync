@@ -15,7 +15,7 @@
 ### T1 정정 기록을 저장하고 읽는다
 - AC: AC-1
 - 테스트: unit — tests/test_tracklist_service.py::test_track_correction_record_persists
-- 수정 파일: src/setlister/api/models.py
+- 수정 파일: src/setlister/db/models.py
 - 커밋: feat(tracklist): add track correction records
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 

@@ -73,5 +73,5 @@ def update_track(session, source: SourceRecord, track: TrackRecord, data: TrackU
 def delete_track(session, track: TrackRecord) -> None
 class TrackValidationError(ValueError): ...   # 라우터가 422로 바꾼다 (영상 길이 초과, endTime ≤ startTime 등)
 ```
-- `TrackRecord`는 `api/models.py`에 둔다 (모든 ORM 모델은 한 곳).
+- `TrackRecord`는 `db/models.py`에 둔다 (모든 ORM 모델은 한 곳).
 - 라우터: `api/routers/tracks.py` (prefix `/jobs/{job_id}/tracks`), `api/main.py`에 등록.

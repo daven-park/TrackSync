@@ -28,6 +28,9 @@
 - `resume.py` — 시작 시 미완료 작업 복구
 - `retry.py` — 일시적 실패 재시도
 
+**DB** (`src/setlister/db/`) — SQLAlchemy 연결(`database.py`)과 ORM 모델·상태 enum(`models.py`).
+`api`와 `ingest`가 함께 쓰며 서로를 import하지 않는다
+
 **API** (`src/setlister/api/`) — FastAPI + SQLite
 
 - `POST /jobs/youtube`, `POST /jobs/video`, `GET /jobs/{jobId}`, `GET /timeline/{videoId}`
@@ -61,7 +64,7 @@
 
 ```bash
 # 백엔드 (ffmpeg 필요 — yt-dlp는 uv sync가 설치)
-uv sync
+uv sync                 # dev + ml 그룹 포함. API 서버만 배포하면 `uv sync --no-group ml`
 uv run python -m setlister.api.seed
 uv run uvicorn setlister.api.main:app --reload --port 8000 --env-file .env
 

@@ -24,7 +24,7 @@ def update_track(session, source, track, data: TrackUpdate, user: UserRecord) ->
 def delete_track(session, track, user: UserRecord) -> None
     # method != manual이면 TrackCorrectionRecord를 같은 세션에 add한 뒤 한 번에 commit
 
-# api/models.py
+# db/models.py
 class TrackCorrectionRecord(Base): ...  # erd.md track_corrections
 ```
 라우터는 `get_current_user`의 사용자를 넘긴다. 검증 실패(`TrackValidationError`)는 add 전에 일어나므로 기록이 남지 않는다.

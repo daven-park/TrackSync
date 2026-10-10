@@ -33,9 +33,7 @@ DESIGN.md 9장)과 디스크 사용 모두 문제다.
 | AC-3 | Given YouTube 다운로드가 영구 실패로 `failed`, Then 작업 디렉터리가 없다 | R2 | unit |
 | AC-4 | Given 청크 전 단계에서 멈춘 작업, When 시작 시 복구로 `failed`, Then 작업 디렉터리가 없다 | R3 | unit |
 | AC-5 | Given 작업 디렉터리가 없음, When 끝 상태 처리, Then 오류 없이 상태가 정해진다 | R4 | unit |
-
-R5는 AC-1~AC-3이 "끝 상태 처리 안에서만 지운다"는 구현으로 보장하고, 003의 재처리 테스트가 청크 파일을
-읽을 수 있음으로 간접 확인한다.
+| AC-6 | Given `segmenting` 작업, When 시작 시 복구, Then 그 작업 디렉터리는 남아 있다 (재처리가 청크 파일을 써야 함) | R5 | unit |
 
 ## 계약
 [contract.md](contract.md).

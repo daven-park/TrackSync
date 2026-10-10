@@ -113,7 +113,7 @@
 - 테스트: unit — submit-panel.test.tsx ("prompts sign-in on 401")
 - 수정 파일: frontend/src/components/submit-panel.tsx
 - 커밋: feat(ui): prompt sign-in when a submission is unauthorized
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T11 네트워크 오류를 알리고 버튼을 다시 활성화한다
 - AC: AC-13

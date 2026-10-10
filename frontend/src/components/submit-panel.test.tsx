@@ -141,4 +141,15 @@ describe("SubmitPanel", () => {
       expect(screen.getByRole("alert")).toHaveTextContent("영상 정보를 읽을 수 없어요. 링크를 확인해 주세요"),
     );
   });
+
+  it("prompts sign-in on 401", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 401 }));
+    render(<SubmitPanel />);
+
+    fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: YOUTUBE_URL } });
+    fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("로그인이 필요해요");
+    expect(screen.getByRole("link", { name: "로그인하기" })).toHaveAttribute("href", "/login");
+  });
 });

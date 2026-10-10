@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { API_URL } from "@/lib/auth";
@@ -16,10 +17,15 @@ const TABS: { mode: Mode; label: string }[] = [
   { mode: "file", label: "파일 업로드" },
 ];
 
-function failureMessage(status: number, mode: Mode): string {
-  if (status === 413) return "500MB를 넘는 영상은 아직 처리할 수 없어요";
-  if (status === 422 && mode === "youtube") return "영상 정보를 읽을 수 없어요. 링크를 확인해 주세요";
-  return `요청을 처리하지 못했어요 (상태 코드 ${status})`;
+type Failure = { message: string; signIn: boolean };
+
+function failureFor(status: number, mode: Mode): Failure {
+  if (status === 401) return { message: "로그인이 필요해요", signIn: true };
+  if (status === 413) return { message: "500MB를 넘는 영상은 아직 처리할 수 없어요", signIn: false };
+  if (status === 422 && mode === "youtube") {
+    return { message: "영상 정보를 읽을 수 없어요. 링크를 확인해 주세요", signIn: false };
+  }
+  return { message: `요청을 처리하지 못했어요 (상태 코드 ${status})`, signIn: false };
 }
 
 export function SubmitPanel() {
@@ -27,7 +33,7 @@ export function SubmitPanel() {
   const [mode, setMode] = useState<Mode>("youtube");
   const [url, setUrl] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Failure | null>(null);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -44,7 +50,7 @@ export function SubmitPanel() {
       router.push(`/jobs/${body.jobId}`);
       return;
     }
-    setError(failureMessage(res.status, mode));
+    setError(failureFor(res.status, mode));
     setSubmitting(false);
   }
 
@@ -97,7 +103,15 @@ export function SubmitPanel() {
         )}
         {error && (
           <p role="alert" className="text-error">
-            {error}
+            {error.message}
+            {error.signIn && (
+              <>
+                {" "}
+                <Link href="/login" className="font-semibold underline">
+                  로그인하기
+                </Link>
+              </>
+            )}
           </p>
         )}
       </form>

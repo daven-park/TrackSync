@@ -101,9 +101,10 @@ def recover_on_startup() -> threading.Thread
 | 내 작업 목록 `GET /jobs` | [010](../../../specs/010-job-history/contract.md) |
 
 ### 진행 표현 규칙 (화면이 의존)
-- `progressText` = 상태 문구 + 청크가 있으면 `(완료 청크 수/전체)`. 상태 문구: `queued` 대기 중, `downloading`
-  다운로드 중, `extracting_audio` 오디오 추출 중, `segmenting` 처리 중, `done` 완료, `partial` 부분 완료,
-  `failed` 실패.
+- `progressText` = 상태 문구 + 청크가 있으면 `(완료 청크 수/전체)`. 상태 문구는 **백엔드·홈 목록·결과 화면이 함께 쓰는 한 벌**이다 (011):
+  `queued` 대기 중, `downloading` 다운로드 중, `extracting_audio` 오디오 추출 중, `segmenting` 분석 중
+  (011 이전에는 "처리 중"), `done` 완료, `partial` 부분 완료, `failed` 실패. 프론트엔드 쪽 정의는 `frontend/src/lib/job-status.ts` 하나이고,
+  백엔드 `_STATUS_TEXT`와 단어가 같아야 한다 — 바꾸면 양쪽과 이 문서를 같은 커밋에서 고친다.
 - `steps` = `대기열 등록 / 다운로드 / 오디오 추출 / 세그먼트 생성` 4단계, 현재 단계까지 `done: true`.
   `done`·`partial`은 전부 true, `failed`는 전부 false.
 - 진행률(%) = 완료 청크 / 전체 청크. 청크가 없으면 진행률 없음(null).

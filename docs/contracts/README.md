@@ -67,7 +67,8 @@
 - JSON, UTF-8. 외부 계약 필드는 **camelCase** (`jobId`, `startTime`). 예외: 레퍼런스 카탈로그
   `/songs`는 기존 snake_case(`song_id`)를 유지한다 — 화면에서 쓰지 않는 내부용이라 바꾸지 않음.
 - 시각은 **초 단위 실수**(`startTime: 874.0`). 화면이 `HH:MM:SS`로 바꾼다.
-- 날짜시간은 ISO-8601 (`2026-10-10T12:34:56Z`).
+- 날짜시간은 ISO-8601이고 **항상 UTC 표기**(`2026-10-10T12:34:56Z`)다. 응답 스키마는 `api/schemas.py`의 `UtcDateTime`을 쓴다 — SQLite가 시간대 없는
+  값을 돌려줘도 응답에서 `Z`가 붙어야 브라우저가 로컬 시각으로 바꿀 수 있다. 화면은 뷰어의 로컬 시각 `YYYY.MM.DD HH:mm`으로 보여준다 (`lib/format.ts`).
 - ID는 정수. `jobId`·`videoId`는 둘 다 `sources.id`.
 - 구현: 응답은 `api/schemas.py`의 pydantic 모델을 `response_model=`로 선언 (CONTRIBUTING.md 4.1).
 

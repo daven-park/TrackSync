@@ -53,9 +53,9 @@
 행 (`role="link"`, `tabIndex=0`, 클릭·Enter → `router.push(\`/jobs/${jobId}\`)`)
 | 칸 | 내용 |
 |---|---|
-| 제목 | `title` 또는 "제목 없음", 아래 작은 글씨로 제출 시각 `YYYY.MM.DD HH:mm` (로컬) |
+| 제목 | `title` 또는 "제목 없음", 아래 작은 글씨로 제출 시각 `YYYY.MM.DD HH:mm` (로컬). 011에서 갱신 — 포매터는 `lib/format.ts`의 `formatDateTime`, 길이 포매터도 `formatDuration`으로 옮겼다 |
 | 플랫폼 | 배지 "YouTube" / "파일" / (null) 표시 안 함 |
-| 상태 | 끝나지 않음: `분석 중 2/5` + 진행 바 (`role="progressbar"`, `aria-valuenow`=done, `aria-valuemax`=total; progress null이면 진행 바 없이 "대기 중"). `done` "완료", `partial` "부분 완료", `failed` "실패" (끝 상태는 progress가 있어도 숫자·바를 보이지 않는다) |
+| 상태 | 끝나지 않음: `segmenting`이고 progress가 있으면 `분석 중 2/5` + 진행 바 (`role="progressbar"`, `aria-valuenow`=done, `aria-valuemax`=total). **011에서 갱신** — 상태 문구는 `status`마다 하나씩이다: `queued` "대기 중", `downloading` "다운로드 중", `extracting_audio` "오디오 추출 중", `segmenting` "분석 중"(progress가 없으면 문구만). 010의 "progress null이면 대기 중"은 폐기. `done` "완료", `partial` "부분 완료", `failed` "실패" (끝 상태는 progress가 있어도 숫자·바를 보이지 않는다). 매핑은 `lib/job-status.ts` ([011 계약](../011-job-progress/contract.md)) |
 | 길이 | `H시간 M분` (1시간 이상) / `M분` / null이면 "—". 분은 내림 (15158초 → "4시간 12분") |
 
 갱신: 응답에 끝 상태(`done`·`partial`·`failed`)가 아닌 작업이 있으면 5초 뒤 한 번 더 부르고(`setTimeout`), 그 응답을 다시 같은

@@ -17,13 +17,18 @@ SESSION_COOKIE_NAME = "setlister_session"
 SESSION_TTL = datetime.timedelta(days=7)
 
 
-def _jwt_secret() -> str:
+JWT_SECRET_ENV = "SETLISTER_JWT_SECRET"
+
+
+def jwt_secret() -> str:
     """
-    Falls back to an obviously-insecure dev default so tests and local runs
-    don't require env setup just to import this module. Production MUST set
-    SETLISTER_JWT_SECRET to a real secret.
+    No default: a server that forgot the env var would otherwise sign sessions
+    with a public key, letting anyone forge a session for any user id.
     """
-    return os.environ.get("SETLISTER_JWT_SECRET", "dev-insecure-secret-change-me")
+    secret = os.environ.get(JWT_SECRET_ENV)
+    if not secret:
+        raise RuntimeError(f"{JWT_SECRET_ENV} must be set (e.g. `openssl rand -hex 32` in .env)")
+    return secret
 
 
 oauth = OAuth()
@@ -63,12 +68,12 @@ def issue_session_token(user_id: int) -> str:
         "sub": str(user_id),
         "exp": datetime.datetime.now(datetime.UTC) + SESSION_TTL,
     }
-    return jwt.encode(payload, _jwt_secret(), algorithm=JWT_ALGORITHM)
+    return jwt.encode(payload, jwt_secret(), algorithm=JWT_ALGORITHM)
 
 
 def decode_session_token(token: str) -> int:
     try:
-        payload = jwt.decode(token, _jwt_secret(), algorithms=[JWT_ALGORITHM])
+        payload = jwt.decode(token, jwt_secret(), algorithms=[JWT_ALGORITHM])
     except jwt.PyJWTError as exc:
         raise HTTPException(status_code=401, detail="invalid or expired session") from exc
     return int(payload["sub"])

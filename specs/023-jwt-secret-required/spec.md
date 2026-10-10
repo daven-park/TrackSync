@@ -1,7 +1,7 @@
 ---
 id: "023"
 title: JWT 비밀키 필수화
-status: Planned
+status: In Progress
 milestone: 횡단
 domains: [IDN]
 prd: [FR-01, NFR-02]

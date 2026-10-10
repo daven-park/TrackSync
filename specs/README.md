@@ -50,7 +50,7 @@ specs/NNN-이름/
 | [015](015-segment-pipeline/spec.md) | 구간 분류 파이프라인 (분류기 자리 + 저장·병합·후보) | M3 | 003, 004, 012, 013 | Planned |
 | [016](016-correction-log/spec.md) | 정정 기록 | M4 | 012, 015 | Planned |
 | [022](022-design-alignment/spec.md) | 설계 원칙 정렬 리팩터링 (상태 enum · 계층 · ML 의존성 분리 · 엄격한 타입) | 횡단 | 005 | Done |
-| [023](023-jwt-secret-required/spec.md) | JWT 비밀키 필수화 | 횡단 | — | Planned |
+| [023](023-jwt-secret-required/spec.md) | JWT 비밀키 필수화 | 횡단 | — | In Progress |
 
 **다음 차례: 008** (로그인 화면). 006(앱 셸)·007(e2e 로그인 세션)·022(설계 원칙 정렬)는 완료. 권장 순서는 번호순. M1(001~005) 완료.
 

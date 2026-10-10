@@ -22,7 +22,7 @@
 - 테스트: unit — tests/test_jwt_secret.py::test_jwt_secret_requires_the_env_var
 - 수정 파일: src/setlister/api/auth.py, tests/conftest.py (기본값을 없애면 기존 토큰 테스트가 테스트 비밀키를 받아야 그린을 유지한다)
 - 커밋: feat(api): read the JWT secret only from SETLISTER_JWT_SECRET
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 32바이트 미만 비밀키를 거부하고 32바이트는 받는다
 - AC: AC-2, AC-3

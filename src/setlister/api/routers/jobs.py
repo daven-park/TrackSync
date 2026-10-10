@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import PurePath
+
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
@@ -61,6 +63,12 @@ def _steps(status: str) -> list[StepOut]:
     ]
 
 
+def _safe_upload_name(filename: str | None) -> str:
+    """Last path component only, so a client-sent name can't escape the upload dir (specs/005)."""
+    name = PurePath(filename or "").name
+    return "upload" if name in ("", ".", "..") else name
+
+
 @router.post("/youtube", response_model=JobCreatedOut, status_code=202)
 def submit_youtube_job(
     body: YoutubeJobIn,
@@ -99,7 +107,7 @@ async def submit_video_job(
     user: UserRecord = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> JobCreatedOut:
-    filename = file.filename or "upload"
+    filename = _safe_upload_name(file.filename)
     source = SourceRecord(user_id=user.id, status="queued", title=filename, platform="upload")
     db.add(source)
     db.commit()

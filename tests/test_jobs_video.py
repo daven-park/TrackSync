@@ -132,3 +132,32 @@ def test_submit_video_job_stores_filename_as_title(authed_client):
         assert source.title == "clip.wav"
         assert source.platform == "upload"
         assert source.source_url is None
+
+
+def test_submit_video_job_ignores_path_components_in_filename(authed_client, isolated_data_root, tmp_path):
+    client, session_local = authed_client
+
+    with patch("setlister.api.routers.jobs.run_upload_job"):
+        response = client.post(
+            "/jobs/video", files={"file": ("../../evil.wav", b"fake audio bytes", "audio/wav")}
+        )
+
+    assert response.status_code == 202
+    job_id = response.json()["jobId"]
+    saved = isolated_data_root / str(job_id) / "upload" / "evil.wav"
+    assert [path for path in tmp_path.rglob("*") if path.is_file()] == [saved]
+    with session_local() as session:
+        assert session.get_one(SourceRecord, job_id).title == "evil.wav"
+
+
+def test_submit_video_job_falls_back_to_upload_for_dot_only_filename(authed_client, isolated_data_root):
+    client, session_local = authed_client
+
+    with patch("setlister.api.routers.jobs.run_upload_job"):
+        response = client.post("/jobs/video", files={"file": ("..", b"fake audio bytes", "audio/wav")})
+
+    assert response.status_code == 202
+    job_id = response.json()["jobId"]
+    assert (isolated_data_root / str(job_id) / "upload" / "upload").read_bytes() == b"fake audio bytes"
+    with session_local() as session:
+        assert session.get_one(SourceRecord, job_id).title == "upload"

@@ -81,7 +81,7 @@
   tests/test_jobs_video.py::test_submit_video_job_falls_back_to_upload_for_dot_only_filename
 - 수정 파일: src/setlister/api/routers/jobs.py
 - 커밋: fix(api): prevent path traversal through upload filenames
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T8 청크 분할 후 비어 있는 길이를 마지막 청크 끝 시각으로 채운다
 - AC: AC-7

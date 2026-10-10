@@ -1,26 +1,71 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* Color tokens: names and values follow docs/design/tokens-light.md and tokens-dark.md.
+   Light is the default (`@theme static` also emits unused tokens as CSS variables); the dark block
+   only swaps the values under the same names, so `bg-surface` etc. follow the OS setting. */
+@theme static {
+  --color-background: #f8f9ff;
+  --color-on-background: #0b1c30;
+  --color-surface: #f8f9ff;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #eff4ff;
+  --color-surface-container: #e5eeff;
+  --color-surface-container-high: #dce9ff;
+  --color-surface-container-highest: #d3e4fe;
+  --color-on-surface: #0b1c30;
+  --color-on-surface-variant: #4a4455;
+  --color-outline: #7b7487;
+  --color-outline-variant: #ccc3d8;
+  --color-primary: #630ed4;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #7c3aed;
+  --color-on-primary-container: #ede0ff;
+  --color-secondary: #00687a;
+  --color-on-secondary: #ffffff;
+  --color-tertiary: #005b3d;
+  --color-on-tertiary: #ffffff;
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #93000a;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --color-background: #0f131d;
+    --color-on-background: #dfe2f1;
+    --color-surface: #0f131d;
+    --color-surface-container-lowest: #0a0e18;
+    --color-surface-container-low: #171b26;
+    --color-surface-container: #1c1f2a;
+    --color-surface-container-high: #262a35;
+    --color-surface-container-highest: #313540;
+    --color-on-surface: #dfe2f1;
+    --color-on-surface-variant: #cbc3d7;
+    --color-outline: #958ea0;
+    --color-outline-variant: #494454;
+    --color-primary: #d0bcff;
+    --color-on-primary: #3c0091;
+    --color-primary-container: #a078ff;
+    --color-on-primary-container: #340080;
+    --color-secondary: #4cd7f6;
+    --color-on-secondary: #003640;
+    --color-tertiary: #4edea3;
+    --color-on-tertiary: #003824;
+    --color-error: #ffb4ab;
+    --color-on-error: #690005;
+    --color-error-container: #93000a;
+    --color-on-error-container: #ffdad6;
   }
 }
 
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--color-background);
+  color: var(--color-on-background);
   font-family: Arial, Helvetica, sans-serif;
 }

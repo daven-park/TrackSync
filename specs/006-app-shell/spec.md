@@ -1,7 +1,7 @@
 ---
 id: "006"
 title: 앱 셸 (디자인 토큰·폰트·사이드바·상단바·로그아웃)
-status: Planned
+status: In Progress
 milestone: M2
 domains: [UI, IDN]
 prd: [FR-01, FR-17]

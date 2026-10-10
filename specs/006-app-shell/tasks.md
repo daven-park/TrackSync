@@ -24,7 +24,7 @@
 - 테스트: unit — frontend/src/app/globals.test.ts (파일을 읽어 두 블록의 `--color-*` 이름 집합 비교)
 - 수정 파일: frontend/src/app/globals.css
 - 커밋: feat(ui): define TrackSync color tokens for light and dark themes
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 폰트 모듈이 두 폰트 변수를 함께 내보낸다
 - AC: AC-2

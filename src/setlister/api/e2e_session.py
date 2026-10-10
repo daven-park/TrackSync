@@ -22,6 +22,7 @@ from setlister.db.models import UserRecord
 
 E2E_GOOGLE_SUB = "e2e-user"
 E2E_EMAIL = "e2e@example.com"
+REQUIRED_ENV = ("SETLISTER_DATABASE_URL", "SETLISTER_JWT_SECRET")
 
 
 def seed_e2e_user(db: Session) -> UserRecord:
@@ -39,7 +40,12 @@ def main() -> int:
         print("refusing to mint a session: set SETLISTER_E2E=1 (e2e runs only)", file=sys.stderr)
         return 1
 
-    # No fallbacks: `os.environ[...]` fails loudly instead of using the dev DB or the dev secret.
+    # No fallbacks: `make_engine` would otherwise use the dev DB and `issue_session_token` the dev secret.
+    missing = [name for name in REQUIRED_ENV if not os.environ.get(name)]
+    if missing:
+        print(f"refusing to mint a session: {', '.join(missing)} must be set explicitly", file=sys.stderr)
+        return 1
+
     engine = make_engine(os.environ["SETLISTER_DATABASE_URL"])
     Base.metadata.create_all(engine)
     with Session(engine) as db:

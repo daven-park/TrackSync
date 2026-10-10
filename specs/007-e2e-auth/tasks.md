@@ -40,7 +40,7 @@ Playwright 태스크의 VERIFY는 `pnpm --dir frontend lint/typecheck/test` + `p
 - 수정 파일: src/setlister/api/e2e_session.py
 - 커밋: feat(api): require an explicit database and JWT secret for the e2e session CLI
 - 비고: 계약에 "필수"만 있고 실패 동작이 없던 부분을 계약에 추가했다 (이 문서 갱신 커밋).
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 API는 세션 CLI를 import하지 않고 테스트용 비밀키는 소스에 없다
 - AC: AC-6

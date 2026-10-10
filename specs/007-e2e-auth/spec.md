@@ -1,7 +1,7 @@
 ---
 id: "007"
 title: e2e 테스트용 로그인 세션
-status: In Progress
+status: Done
 milestone: M2
 domains: [IDN]
 prd: [FR-01]
@@ -54,3 +54,26 @@ depends_on: []
 없음.
 
 ## 검증 기록
+
+- 날짜: 2026-10-10 / 커밋 범위: `4573227..HEAD` (구현 첫 커밋 fb7054a의 부모는 7d491a4, 이 문서 커밋은 제외)
+- 백엔드: ruff·format·mypy 통과, unit 137 passed, integration 43 passed, 전체 `180 passed, 3 deselected`
+  (라인+브랜치 TOTAL 841 stmts / 124 branches, 100%; `api/e2e_session.py` 32 stmts / 6 branches, 100%), e2e `3 passed`.
+- 프론트엔드: lint·typecheck 통과, Vitest `25 passed (8 files)` — Statements 41/41, Branches 38/38, Functions 16/16,
+  Lines 41/41 (100%), `pnpm build` 통과, Playwright `5 passed`.
+- AC 대조
+
+  | AC | 테스트 | 결과 |
+  |---|---|---|
+  | AC-1 | tests/test_e2e_session.py::test_cli_refuses_to_run_without_e2e_flag | 통과 |
+  | AC-2 | tests/test_e2e_session.py::test_cli_seeds_one_user_and_prints_a_valid_token | 통과 |
+  | AC-3 | frontend/e2e/auth.spec.ts "starts signed in as the e2e user" | 통과 |
+  | AC-4 | frontend/e2e/auth.spec.ts "signed out › an empty storage state is signed out" | 통과 |
+  | AC-5 | tests/test_e2e_session.py::test_cli_refuses_without_explicit_database_url_and_jwt_secret (2 케이스) | 통과 |
+  | AC-6 | tests/test_architecture.py::test_api_does_not_import_the_e2e_session_cli_or_embed_the_test_secret | 통과 (위반을 심어 실패 확인) |
+
+- 계약 대조: CLI 환경 변수·검사 순서·`seed_e2e_user`/`main`, Playwright 설정(`E2E_ENV`, `globalSetup`, `storageState`,
+  `reuseExistingServer: false`), `.gitignore` 항목이 계약과 같다. `api/auth.py`·`api/main.py`·라우터는 변경 없음(`_jwt_secret()` 기본값 그대로),
+  `src/`에서 `e2e_session`을 import하는 곳과 `e2e-only-secret` 문자열은 없다. 3.1 위반(`Any`·`type: ignore`·`any`) 없음.
+- 화면: 새 화면 없음. 로그인 상태의 `/` 스크린샷으로 상단바에 `e2e@example.com`·로그아웃 버튼이 보임을 확인(커밋하지 않음).
+  라이트/다크·375px는 이 스펙 범위가 아니라 확인하지 않았다.
+

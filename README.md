@@ -37,6 +37,7 @@
 - `GET /auth/google/login`, `GET /auth/me`, `POST /auth/logout` (Google OAuth)
 - `GET /songs`, `GET /songs/{song_id}` — 레퍼런스 카탈로그
 - `seed.py` — `data/catalog_seed.csv`를 SQLite에 적재하는 CLI
+- `e2e_session.py` — e2e 전용 CLI: 테스트 사용자 시드 + 세션 토큰 발급 (`SETLISTER_E2E=1` 필요, API가 import하지 않음)
 
 **곡 인식 골격** (`src/setlister/`)
 

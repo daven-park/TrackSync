@@ -73,7 +73,7 @@
 - 테스트: unit — frontend/src/lib/guards.test.ts ("accepts objects and rejects null and primitives")
 - 수정 파일: frontend/src/lib/guards.ts (새 파일), frontend/src/components/job-list.tsx
 - 커밋: refactor(ui): share the isRecord type guard
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 진행 중이면 진행 문구·단계·진행 바를 보여준다
 - AC: AC-1

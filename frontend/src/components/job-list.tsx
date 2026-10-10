@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { API_URL } from "@/lib/auth";
 import { formatDateTime, formatDuration } from "@/lib/format";
+import { isRecord } from "@/lib/guards";
 import { isFinished, isJobStatus, JOB_STATUS, type JobStatus } from "@/lib/job-status";
 
 type JobSummary = {
@@ -18,10 +19,6 @@ type JobSummary = {
 };
 
 type JobListBody = { total: number; jobs: JobSummary[] };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
 
 function isJobSummary(value: unknown): value is JobSummary {
   return (

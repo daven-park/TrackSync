@@ -114,10 +114,12 @@
 ### T10 numpy 배열 주석은 dtype을 명시한다 (맨 `np.ndarray` 없음)
 - AC: AC-6
 - 테스트: unit — tests/test_architecture.py::test_no_bare_ndarray_annotations
-- 수정 파일: src/setlister/features/base.py, datacos_loader.py, chroma.py, synthetic.py, src/setlister/index/vector_store.py
-  (같은 주석 치환 하나라 5개)
+- 수정 파일: src/setlister/features/base.py, chroma.py, synthetic.py, src/setlister/index/vector_store.py
+  (같은 주석 치환 하나라 4개. `datacos_loader.py`는 T8에서 이미 `npt.NDArray[np.floating]`으로 바꿨다.
+  dtype은 코드가 실제로 만드는 값에 맞춘다 — synthetic은 `float64`, 나머지는 입력 dtype을 강제하지 않으므로
+  `np.floating`. `float32`로 강제하면 값이 바뀌어 AC-8 위반이다)
 - 커밋: refactor(types): annotate numpy arrays with their dtype
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (가드 실패: 맨 np.ndarray 7곳 — base/chroma/synthetic/vector_store)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T11 프론트엔드 ESLint는 `@typescript-eslint/no-explicit-any`를 error로 고정한다
 - AC: AC-7

@@ -3,6 +3,7 @@ from __future__ import annotations
 import zlib
 
 import numpy as np
+import numpy.typing as npt
 
 from setlister.catalog.models import Performance
 
@@ -26,19 +27,19 @@ class SyntheticCoverFeatureExtractor(FeatureExtractor):
         self.dim = dim
         self.noise_std = noise_std
         self._seed = seed
-        self._song_vectors: dict[str, np.ndarray] = {}
+        self._song_vectors: dict[str, npt.NDArray[np.float64]] = {}
 
     def _seeded_rng(self, *parts: str) -> np.random.Generator:
         data = "|".join(str(p) for p in (self._seed, *parts)).encode()
         return np.random.default_rng(zlib.crc32(data))
 
-    def _song_vector(self, song_id: str) -> np.ndarray:
+    def _song_vector(self, song_id: str) -> npt.NDArray[np.float64]:
         if song_id not in self._song_vectors:
             v = self._seeded_rng(song_id).normal(size=self.dim)
             self._song_vectors[song_id] = v / np.linalg.norm(v)
         return self._song_vectors[song_id]
 
-    def extract(self, performance: Performance) -> np.ndarray:
+    def extract(self, performance: Performance) -> npt.NDArray[np.float64]:
         base = self._song_vector(performance.song_id)
         noise = self._seeded_rng(performance.performance_id).normal(scale=self.noise_std, size=self.dim)
         vec = base + noise

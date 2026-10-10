@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import librosa
 import numpy as np
+import numpy.typing as npt
 
 from setlister.catalog.models import Performance
 
@@ -24,7 +25,7 @@ class ChromaFeatureExtractor(FeatureExtractor):
     def __init__(self, sr: int = 22050):
         self.sr = sr
 
-    def extract(self, performance: Performance) -> np.ndarray:
+    def extract(self, performance: Performance) -> npt.NDArray[np.floating]:
         if performance.source_path is None:
             raise ValueError(
                 f"no source_path (audio file) set for performance {performance.performance_id!r}"

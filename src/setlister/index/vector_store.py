@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+import numpy.typing as npt
 
 
 class VectorStore:
@@ -20,7 +21,7 @@ class VectorStore:
         self._vectors = np.empty((0, dim), dtype=np.float32)
         self._ids: list[str] = []
 
-    def add(self, vector_id: str, vector: np.ndarray) -> None:
+    def add(self, vector_id: str, vector: npt.NDArray[np.floating]) -> None:
         vector = np.asarray(vector, dtype=np.float32).reshape(1, -1)
         if vector.shape[1] != self.dim:
             raise ValueError(f"expected dim {self.dim}, got {vector.shape[1]}")
@@ -31,7 +32,7 @@ class VectorStore:
         self._ids.append(vector_id)
 
     def search(
-        self, query: np.ndarray, k: int = 5, exclude_ids: set[str] | None = None
+        self, query: npt.NDArray[np.floating], k: int = 5, exclude_ids: set[str] | None = None
     ) -> list[tuple[str, float]]:
         if not self._ids:
             return []

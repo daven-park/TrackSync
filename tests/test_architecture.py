@@ -80,3 +80,36 @@ def test_pyproject_enforces_strict_typing_and_bans_any() -> None:
     assert tool["mypy"]["strict"] is True
     assert {"ANN401", "TID251"} <= set(lint["select"])
     assert "typing.Any" in lint["flake8-tidy-imports"]["banned-api"]
+
+
+def _annotations(tree: ast.AST) -> list[ast.expr]:
+    found: list[ast.expr] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.arg | ast.AnnAssign) and node.annotation:
+            found.append(node.annotation)
+        elif isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) and node.returns:
+            found.append(node.returns)
+    return found
+
+
+def _bare_ndarrays(annotation: ast.expr) -> list[ast.expr]:
+    """`np.ndarray` used without a subscript -- i.e. with no dtype."""
+    subscripted = {id(node.value) for node in ast.walk(annotation) if isinstance(node, ast.Subscript)}
+    return [
+        node
+        for node in ast.walk(annotation)
+        if isinstance(node, ast.Attribute | ast.Name)
+        and ast.unparse(node) in ("np.ndarray", "numpy.ndarray", "ndarray")
+        and id(node) not in subscripted
+    ]
+
+
+def test_no_bare_ndarray_annotations() -> None:
+    violations = [
+        f"{path.relative_to(SRC_ROOT)}:{node.lineno}"
+        for path in _module_files("api", "catalog", "db", "features", "index", "ingest", "pipeline")
+        for annotation in _annotations(ast.parse(path.read_text()))
+        for node in _bare_ndarrays(annotation)
+    ]
+
+    assert violations == []

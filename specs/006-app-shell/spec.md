@@ -40,7 +40,7 @@ depends_on: []
 | AC-6 | Given `/auth/me`가 401, Then "로그인" 링크(`/login`)가 보인다 | R4 | unit |
 | AC-7 | When "로그아웃" 클릭, Then `POST /auth/logout`(credentials include)을 부르고 `/login`으로 이동한다 | R5 | unit |
 | AC-8 | Given 레이아웃 메타데이터, Then 제목은 `TrackSync`다 | R7 | unit |
-| AC-9 | Given 375px 화면, When `/`를 열면, Then 메뉴가 보이고 가로 스크롤이 없다 | R6 | e2e |
+| AC-9 | Given 375px 화면, When `/`를 열면, Then 메뉴가 보이고 가로 스크롤이 없다 (→ 008 AC-9가 헤더 두 줄 배치까지 포함해 대체) | R6 | e2e |
 
 ## 계약
 [contract.md](contract.md). 디자인 규칙: [DESIGN.md 11장](../../DESIGN.md#11-ui-설계).

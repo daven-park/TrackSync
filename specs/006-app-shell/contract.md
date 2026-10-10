@@ -47,16 +47,16 @@ export const fontVariables: string; // "<jakarta.variable> <jetbrainsMono.variab
 | 분석 결과 | 링크 아님 (결과 목록 페이지가 없다) | 경로가 `/jobs/`로 시작 | 그 외 경로에서 `aria-disabled="true"`, 툴팁 "작업 목록에서 결과를 선택하세요" |
 
 - 현재 위치 항목: `aria-current="page"`, primary 토큰 배경.
-- ≥768px: 왼쪽 고정 280px 세로. <768px: 상단 가로 메뉴.
+- ≥768px: 왼쪽 고정 280px 세로. <768px: 상단 가로 메뉴. **→ <768px 배치는 [008 계약 "앱 셸 변경"](../008-login-page/contract.md)으로 대체됨 (로고+계정 동작 한 줄, 메뉴 두 항목 한 줄).**
 
 ### `Topbar` — `frontend/src/components/topbar.tsx` (client)
 | 상태 | 보이는 것 |
 |---|---|
 | 로딩 | 자리만 차지하는 빈 영역 (깜박임 방지) |
-| 로그인 | 이메일 + 버튼 "로그아웃" |
+| 로그인 | 이메일 + 버튼 "로그아웃" (이메일은 768px 미만에서 숨김 — 008) |
 | 비로그인 (401·네트워크 오류·응답 모양 불일치) | 링크 "로그인" → `/login` |
 
-- `/auth/me` 200 본문은 타입 가드(`isMe`: `id`가 number, `email`이 string인 객체)로 좁힌다 (CONTRIBUTING.md 3.1). 가드를 통과하지 못하면 비로그인으로 본다.
+- `/auth/me` 200 본문은 타입 가드(`isMe`: `id`가 number, `email`이 string인 객체)로 좁힌다 (CONTRIBUTING.md 3.1). 가드를 통과하지 못하면 비로그인으로 본다. (008에서 `isMe`·`API_URL`·`Me`는 `frontend/src/lib/auth.ts`의 `fetchMe`로 옮겨 로그인 화면과 공용.)
 - "로그아웃" 클릭 → `POST /auth/logout` → 성공·실패(네트워크 오류)와 관계없이 `router.push("/login")`.
 
 ### `RootLayout` — `frontend/src/app/layout.tsx`

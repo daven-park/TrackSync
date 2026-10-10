@@ -1,46 +1,26 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import Link from "next/link";
+import { Sidebar } from "@/components/sidebar";
+import { Topbar } from "@/components/topbar";
+import { fontVariables } from "./fonts";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
 export const metadata: Metadata = {
-  title: "setlister",
-  description: "Setlist extraction from music streamer VODs",
+  title: "TrackSync",
+  description: "노래방송 다시보기의 셋리스트를 유튜브 댓글용 타임스탬프로",
 };
-
-export function Nav() {
-  return (
-    <nav className="border-b p-4 text-sm">
-      <Link href="/" className="mr-4">
-        Song Catalog
-      </Link>
-      <Link href="/login">계정</Link>
-    </nav>
-  );
-}
 
 /* v8 ignore start -- root <html>/<body> wrapper; RTL can't render this in
    isolation without nesting inside the test document's own html/body.
-   `Nav` above carries the actual content and is unit tested directly. */
+   `Sidebar` and `Topbar` carry the actual content and are unit tested directly. */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">
-        <Nav />
-        {children}
+    <html lang="ko" className={`${fontVariables} h-full antialiased`}>
+      <body className="flex min-h-full flex-col md:flex-row">
+        <Sidebar />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Topbar />
+          {children}
+        </div>
       </body>
     </html>
   );

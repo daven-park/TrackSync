@@ -73,7 +73,7 @@
 - 테스트: unit — frontend/src/app/layout.test.tsx (기존 Nav 테스트를 metadata 테스트로 교체)
 - 수정 파일: frontend/src/app/layout.tsx (본문 컨테이너 `flex flex-col md:flex-row` — 좁은 화면에선 사이드바가 위로 쌓인다)
 - 커밋: feat(ui): wrap pages in the TrackSync shell
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T9 375px 화면에서 메뉴가 보이고 가로 스크롤이 없다
 - AC: AC-9

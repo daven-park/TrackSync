@@ -27,4 +27,24 @@ describe("Sidebar", () => {
 
     expect(screen.getByRole("link", { name: "업로드 & 분석" })).not.toHaveAttribute("aria-current");
   });
+
+  it("marks the result menu as the current page on a result page", () => {
+    vi.mocked(usePathname).mockReturnValue("/jobs/12");
+
+    render(<Sidebar />);
+
+    const results = screen.getByText("분석 결과");
+    expect(results).toHaveAttribute("aria-current", "page");
+    expect(results).not.toHaveAttribute("aria-disabled");
+    expect(screen.queryByRole("link", { name: "분석 결과" })).not.toBeInTheDocument();
+  });
+
+  it("disables the result menu with a tooltip outside result pages", () => {
+    render(<Sidebar />);
+
+    const results = screen.getByText("분석 결과");
+    expect(results).toHaveAttribute("aria-disabled", "true");
+    expect(results).toHaveAttribute("title", "작업 목록에서 결과를 선택하세요");
+    expect(results).not.toHaveAttribute("aria-current");
+  });
 });

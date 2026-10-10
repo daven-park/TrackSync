@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 
 export function Sidebar() {
   const pathname = usePathname();
+  const onResultPage = pathname.startsWith("/jobs/");
 
   return (
     <nav
@@ -23,6 +24,15 @@ export function Sidebar() {
       >
         업로드 & 분석
       </Link>
+      {/* No result list page exists, so this is not a link: it is only ever "current" on a result page. */}
+      <span
+        aria-current={onResultPage ? "page" : undefined}
+        aria-disabled={onResultPage ? undefined : true}
+        title={onResultPage ? undefined : "작업 목록에서 결과를 선택하세요"}
+        className="rounded-lg px-4 py-3 text-on-surface-variant aria-[current=page]:bg-primary aria-[current=page]:text-on-primary aria-disabled:opacity-50"
+      >
+        분석 결과
+      </span>
     </nav>
   );
 }

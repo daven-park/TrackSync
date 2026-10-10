@@ -45,7 +45,7 @@
 - 테스트: unit — frontend/src/components/sidebar.test.tsx
 - 수정 파일: frontend/src/components/sidebar.tsx
 - 커밋: feat(ui): mark the result menu active only on result pages
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 상단바가 로그인한 사용자의 이메일과 로그아웃 버튼을 보여준다
 - AC: AC-5

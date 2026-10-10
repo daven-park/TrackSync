@@ -3,7 +3,7 @@
 **책임**: 제출된 영상을 오디오 청크로 나눠 처리하고, 작업(job)의 상태를 끝까지 책임진다. 처리 결과의
 "내용"(구간·곡)은 SEG·REC 도메인이 채우고, ING는 그 처리기를 언제·어떻게 돌릴지만 안다.
 **상태**: 일부 구현 (`src/setlister/ingest/`, `api/routers/jobs.py`, `api/routers/timeline.py`).
-남은 것: 002 작업 완료 처리, 003 재시작 재처리, 004 오디오 정리, 005 메타데이터.
+남은 것: 005 메타데이터.
 
 ## 용어
 
@@ -80,6 +80,8 @@ def process_chunks(session, chunks, processor=stub_processor, executor_factory=P
 # 끝 상태 결정 (002)
 def finalize_source(session: Session, source: SourceRecord) -> None
     # 청크 상태로 done/partial/failed 결정 + 정리(004)
+def remove_source_dir(source_id: int) -> None
+    # DATA_ROOT/<id> 삭제, 없으면 무시 (004). 끝 상태가 정해지는 모든 곳에서 마지막에 부른다
 
 # 복구 (003)
 def recover_incomplete_sources(session: Session) -> list[int]

@@ -1,7 +1,7 @@
 ---
 id: "004"
 title: 처리 후 오디오 정리
-status: In Progress
+status: Done
 milestone: M1
 domains: [ING]
 prd: [FR-08]
@@ -48,3 +48,28 @@ DESIGN.md 9장)과 디스크 사용 모두 문제다.
 없음.
 
 ## 검증 기록
+
+- 날짜: 2026-10-10
+- 커밋 범위: `0ff998e..1e27b90` (스펙·태스크 갱신 `39f278b`, `f32db38` + 태스크 T1~T5)
+- 백엔드 test-pipeline (고정 7단계 전부 통과)
+  - ruff check / ruff format --check / mypy: 통과 (35 source files)
+  - unit `97 passed`, integration `36 passed`, 커버리지 게이트 `133 passed` — 라인·브랜치 100.00%
+    (`ingest/pipeline.py` 72 stmts·6 branches, `ingest/resume.py` 40 stmts·10 branches 0 miss)
+  - e2e `3 passed` (실제 ffmpeg·프로세스 풀로 `done`까지 가는 작업 포함 — 이제 끝나면 디렉터리도 지워짐)
+- 수용 기준
+
+  | AC | 테스트 | 결과 |
+  |---|---|---|
+  | AC-1 | test_upload_pipeline.py::test_process_upload_job_removes_source_dir_when_finished (done / partial 2건) | 통과 |
+  | AC-2 | test_upload_pipeline.py::test_process_upload_job_removes_source_dir_after_failure | 통과 |
+  | AC-3 | test_youtube_pipeline.py::test_process_youtube_job_removes_source_dir_after_failure | 통과 |
+  | AC-4 | test_resume.py::test_recover_incomplete_sources_removes_dirs_of_failed_jobs | 통과 |
+  | AC-5 | test_upload_pipeline.py::test_finalize_source_tolerates_missing_source_dir (확인 테스트) | 통과 |
+  | AC-6 | test_resume.py::test_recover_incomplete_sources_removes_dirs_of_failed_jobs (`segmenting` 디렉터리 유지) | 통과 |
+- 계약 대조: `remove_source_dir(source_id: int) -> None`(없으면 무시, 그 밖의 오류는 전파), 호출 지점 —
+  `finalize_source` 끝, `process_youtube_job`/`process_upload_job`의 `except`에서 `raise` 전,
+  `recover_incomplete_sources` 커밋 후 — contract.md와 일치. 도메인 계약 `ingestion.md` 포트 목록에 추가.
+- 화면 확인: 해당 없음 (UI 도메인 없는 스펙).
+- 구현 중 정리: 정리 코드가 들어가면 기존 테스트도 `DATA_ROOT/<id>`를 지우게 되고 in-memory 작업 id가 실제
+  `data/sources/<id>`와 겹치므로, 파이프라인·복구 테스트 4개 파일에 `DATA_ROOT` 격리 fixture를 넣음.
+  AC-5 확인 테스트는 `suppress`를 빼면 `FileNotFoundError`로 실패함을 직접 확인함.

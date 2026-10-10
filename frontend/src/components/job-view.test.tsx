@@ -95,4 +95,21 @@ describe("JobView", () => {
     const header = await screen.findByRole("region", { name: "작업 요약" });
     expect(within(header).getByText("다운로드 중")).toBeInTheDocument();
   });
+
+  it("shows the finish time for done and partial jobs only", async () => {
+    const finished = "분석 완료 2026.10.10 12:05";
+    for (const [status, shown] of [
+      ["done", true],
+      ["partial", true],
+      ["failed", false],
+      ["segmenting", false],
+    ] as const) {
+      stubApi(jobBody(status));
+      const { unmount } = render(<JobView jobId={7} />);
+      await screen.findByRole("region", { name: "작업 요약" });
+      if (shown) expect(screen.getByText(finished)).toBeInTheDocument();
+      else expect(screen.queryByText(/분석 완료/)).not.toBeInTheDocument();
+      unmount();
+    }
+  });
 });

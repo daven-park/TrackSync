@@ -108,7 +108,7 @@
 - 테스트: unit — result-header.test.tsx ("shows when analysis finished": `finishedAt`이 있으면 "분석 완료 2026.10.10 12:05", null이면 없음), job-view.test.tsx ("shows the finish time for done and partial jobs only": `done`·`partial`은 보이고 `failed`·`segmenting`은 안 보임)
 - 수정 파일: frontend/src/components/result-header.tsx, frontend/src/components/job-view.tsx
 - 커밋: feat(ui): show the finish time in the result header
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T11 진행 중이면 4초마다 상태를 다시 부른다
 - AC: AC-2

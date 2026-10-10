@@ -45,6 +45,8 @@ function isTimeline(body: unknown): body is Timeline {
   );
 }
 
+const hasResult = (status: JobStatus) => status === "done" || status === "partial";
+
 export function JobView({ jobId }: { jobId: number }) {
   const [body, setBody] = useState<unknown>(null);
   const [timeline, setTimeline] = useState<unknown>(null);
@@ -66,6 +68,7 @@ export function JobView({ jobId }: { jobId: number }) {
           platform={timeline.platform}
           durationSeconds={timeline.durationSeconds}
           status={body.status}
+          finishedAt={hasResult(body.status) ? body.updatedAt : null}
         />
       )}
       {body === null && <p className="text-on-surface-variant">불러오는 중</p>}

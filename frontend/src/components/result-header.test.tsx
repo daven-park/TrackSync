@@ -6,17 +6,17 @@ import { ResultHeader } from "./result-header";
 
 describe("ResultHeader", () => {
   it("shows title, platform, and length", () => {
-    const { rerender } = render(<ResultHeader title="240518 노래방송 다시보기" platform="youtube" durationSeconds={15158} status="done" />);
+    const { rerender } = render(<ResultHeader title="240518 노래방송 다시보기" platform="youtube" durationSeconds={15158} status="done" finishedAt={null} />);
     expect(screen.getByRole("heading", { level: 1, name: "240518 노래방송 다시보기" })).toBeInTheDocument();
     expect(screen.getByText("YouTube")).toBeInTheDocument();
     expect(screen.getByText("4시간 12분")).toBeInTheDocument();
 
-    rerender(<ResultHeader title={null} platform="upload" durationSeconds={2700} status="done" />);
+    rerender(<ResultHeader title={null} platform="upload" durationSeconds={2700} status="done" finishedAt={null} />);
     expect(screen.getByRole("heading", { level: 1, name: "제목 없음" })).toBeInTheDocument();
     expect(screen.getByText("파일")).toBeInTheDocument();
     expect(screen.getByText("45분")).toBeInTheDocument();
 
-    rerender(<ResultHeader title="x" platform={null} durationSeconds={null} status="done" />);
+    rerender(<ResultHeader title="x" platform={null} durationSeconds={null} status="done" finishedAt={null} />);
     expect(screen.queryByText("YouTube")).not.toBeInTheDocument();
     expect(screen.queryByText("파일")).not.toBeInTheDocument();
     expect(screen.queryByText(/분$/)).not.toBeInTheDocument();
@@ -32,11 +32,22 @@ describe("ResultHeader", () => {
       ["partial", "부분 완료", "text-secondary"],
       ["failed", "실패", "text-error"],
     ];
-    const { rerender } = render(<ResultHeader title="x" platform={null} durationSeconds={null} status="queued" />);
+    const { rerender } = render(<ResultHeader title="x" platform={null} durationSeconds={null} status="queued" finishedAt={null} />);
 
     for (const [status, word, className] of words) {
-      rerender(<ResultHeader title="x" platform={null} durationSeconds={null} status={status} />);
+      rerender(<ResultHeader title="x" platform={null} durationSeconds={null} status={status} finishedAt={null} />);
       expect(screen.getByText(word)).toHaveClass(className);
     }
+  });
+
+  it("shows when analysis finished", () => {
+    const finishedAt = new Date(2026, 9, 10, 12, 5).toISOString();
+    const { rerender } = render(
+      <ResultHeader title="x" platform={null} durationSeconds={null} status="done" finishedAt={finishedAt} />,
+    );
+    expect(screen.getByText("분석 완료 2026.10.10 12:05")).toBeInTheDocument();
+
+    rerender(<ResultHeader title="x" platform={null} durationSeconds={null} status="segmenting" finishedAt={null} />);
+    expect(screen.queryByText(/분석 완료/)).not.toBeInTheDocument();
   });
 });

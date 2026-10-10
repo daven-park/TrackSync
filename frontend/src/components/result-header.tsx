@@ -1,4 +1,4 @@
-import { formatDuration } from "@/lib/format";
+import { formatDateTime, formatDuration } from "@/lib/format";
 import { JOB_STATUS, type JobStatus } from "@/lib/job-status";
 import { type Platform, PlatformBadge } from "./platform-badge";
 
@@ -7,9 +7,10 @@ type Props = {
   platform: Platform | null;
   durationSeconds: number | null;
   status: JobStatus;
+  finishedAt: string | null; // set only for done and partial jobs: when the analysis finished
 };
 
-export function ResultHeader({ title, platform, durationSeconds, status }: Props) {
+export function ResultHeader({ title, platform, durationSeconds, status, finishedAt }: Props) {
   const { label, className } = JOB_STATUS[status];
   return (
     <section
@@ -22,6 +23,9 @@ export function ResultHeader({ title, platform, durationSeconds, status }: Props
         <span className={`font-semibold ${className}`}>{label}</span>
         {durationSeconds !== null && (
           <span className="font-mono text-on-surface-variant">{formatDuration(durationSeconds)}</span>
+        )}
+        {finishedAt && (
+          <span className="font-mono text-on-surface-variant">분석 완료 {formatDateTime(finishedAt)}</span>
         )}
       </div>
     </section>

@@ -53,4 +53,14 @@ describe("LoginPage", () => {
       expect(screen.queryByRole("link", { name: "Google 계정으로 계속하기" })).not.toBeInTheDocument();
     });
   });
+
+  it("shows a checking message before the auth check resolves", () => {
+    vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {}))); // never resolves
+
+    render(<LoginPage />);
+
+    expect(screen.getByText("로그인 상태를 확인하고 있어요")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Google 계정으로 계속하기" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+  });
 });

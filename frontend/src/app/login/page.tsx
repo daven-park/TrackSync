@@ -8,7 +8,7 @@ import { API_URL, fetchMe, type Me } from "@/lib/auth";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [me, setMe] = useState<Me | null>(null);
+  const [me, setMe] = useState<Me | null | undefined>(undefined); // undefined = still checking
 
   useEffect(() => {
     fetchMe().then((found) => {
@@ -31,17 +31,23 @@ export default function LoginPage() {
         </p>
       </section>
       <section className="flex flex-col justify-center gap-6 rounded-2xl border border-outline-variant bg-surface-container-lowest p-6 md:p-10">
-        <h2 className="text-2xl font-semibold text-on-surface">TrackSync 시작하기</h2>
-        <a
-          href={`${API_URL}/auth/google/login`}
-          className="inline-flex items-center justify-center gap-3 rounded-lg border border-outline bg-surface px-4 py-3 font-semibold text-on-surface"
-        >
-          <Image src="/google-g.svg" alt="" width={20} height={20} />
-          Google 계정으로 계속하기
-        </a>
-        <p className="text-sm text-on-surface-variant">
-          Google 계정으로만 로그인할 수 있어요. 비밀번호는 저장하지 않아요.
-        </p>
+        {me === undefined ? (
+          <p className="text-on-surface-variant">로그인 상태를 확인하고 있어요</p>
+        ) : (
+          <>
+            <h2 className="text-2xl font-semibold text-on-surface">TrackSync 시작하기</h2>
+            <a
+              href={`${API_URL}/auth/google/login`}
+              className="inline-flex items-center justify-center gap-3 rounded-lg border border-outline bg-surface px-4 py-3 font-semibold text-on-surface"
+            >
+              <Image src="/google-g.svg" alt="" width={20} height={20} />
+              Google 계정으로 계속하기
+            </a>
+            <p className="text-sm text-on-surface-variant">
+              Google 계정으로만 로그인할 수 있어요. 비밀번호는 저장하지 않아요.
+            </p>
+          </>
+        )}
       </section>
     </main>
   );

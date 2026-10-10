@@ -89,7 +89,7 @@
 - 테스트: unit — frontend/src/app/login/page.test.tsx ("shows a checking message before the auth check resolves")
 - 수정 파일: frontend/src/app/login/page.tsx
 - 커밋: feat(ui): show a checking state on the login page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (확인 중 문구 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T9 로그인 화면에 텍스트 입력 칸이 없다
 - AC: AC-4

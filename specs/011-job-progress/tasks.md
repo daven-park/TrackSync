@@ -136,7 +136,7 @@
 - 테스트: unit — job-view.test.tsx ("shows failed jobs": 진행 중 → `failed`로 바뀌면 "분석에 실패했어요. 다른 링크나 파일로 다시 시도해 주세요"와 "홈으로" 링크(`/`), 더 부르지 않음, 결과 영역·진행 패널 없음)
 - 수정 파일: frontend/src/components/job-view.tsx
 - 커밋: feat(ui): show failed jobs on the result page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T15 404와 401을 구분해 안내한다
 - AC: AC-6

@@ -212,4 +212,29 @@ describe("JobView", () => {
     expect(await screen.findByText("처리가 끝났어요")).toBeInTheDocument();
     expect(screen.queryByText(note)).not.toBeInTheDocument();
   });
+
+  it("shows failed jobs", async () => {
+    vi.useFakeTimers();
+    const answers = [jobBody("segmenting"), jobBody("failed", { progressText: "실패", steps: steps(0) })];
+    const fetchMock = vi.fn(async (url: string) =>
+      reply(url.includes("/timeline/") ? timelineBody() : answers.shift()),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const callsTo = (path: string) => fetchMock.mock.calls.filter(([url]) => url.endsWith(path)).length;
+    const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    render(<JobView jobId={7} />);
+    await advance(0);
+    expect(screen.queryByText(/분석에 실패했어요/)).not.toBeInTheDocument();
+
+    await advance(4000);
+    expect(screen.getByText("분석에 실패했어요. 다른 링크나 파일로 다시 시도해 주세요")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "홈으로" })).toHaveAttribute("href", "/");
+    expect(screen.queryByRole("region", { name: "진행 상황" })).not.toBeInTheDocument();
+    expect(screen.queryByText("처리가 끝났어요")).not.toBeInTheDocument();
+
+    await advance(60_000);
+    expect(callsTo("/jobs/7")).toBe(2);
+    expect(callsTo("/timeline/7")).toBe(1);
+  });
 });

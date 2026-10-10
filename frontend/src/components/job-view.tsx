@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { API_URL } from "@/lib/auth";
 import { isRecord } from "@/lib/guards";
@@ -106,6 +107,14 @@ export function JobView({ jobId }: { jobId: number }) {
         <p className="rounded-xl border border-outline-variant bg-surface-container p-3 text-on-surface-variant">
           일부 구간을 처리하지 못했어요. 나머지 결과는 그대로 쓸 수 있어요
         </p>
+      )}
+      {job?.status === "failed" && (
+        <div className="flex flex-col items-start gap-3 rounded-2xl border border-outline-variant bg-surface-container-low p-4">
+          <p className="text-error">분석에 실패했어요. 다른 링크나 파일로 다시 시도해 주세요</p>
+          <Link href="/" className="font-semibold text-primary underline">
+            홈으로
+          </Link>
+        </div>
       )}
       {job && hasResult(job.status) && <ResultArea />}
     </main>

@@ -25,7 +25,7 @@ AC-4는 같은 설정에 "제출된 작업이 이벤트를 기다리는" 실행�
 - 테스트: unit — tests/test_resume.py::test_reprocess_sources_processes_only_unfinished_chunks
 - 수정 파일: src/setlister/ingest/resume.py
 - 커밋: feat(ingest): reprocess unfinished chunks after a restart
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 재처리가 끝나면 작업의 끝 상태를 정한다
 - AC: AC-2

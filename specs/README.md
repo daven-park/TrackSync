@@ -35,7 +35,7 @@ specs/NNN-이름/
 | [000](000-foundation/spec.md) | 선행 기반 (Phase 0, 카탈로그, OAuth, 테스트 인프라) | 선행 | — | Done |
 | [001](001-ingestion-core/spec.md) | 수집 코어 | M1 | 000 | Done |
 | [002](002-job-completion/spec.md) | 작업 완료 처리 | M1 | 001 | Done |
-| [003](003-restart-reprocessing/spec.md) | 재시작 재처리 | M1 | 002 | Planned |
+| [003](003-restart-reprocessing/spec.md) | 재시작 재처리 | M1 | 002 | In Progress |
 | [004](004-audio-cleanup/spec.md) | 처리 후 오디오 정리 | M1 | 002, 003 | Planned |
 | [005](005-video-metadata/spec.md) | 영상 메타데이터 + 링크 검증 + 파일명 안전 처리 | M1 | 002 | Planned |
 | [006](006-app-shell/spec.md) | 앱 셸 (토큰·폰트·사이드바·상단바) | M2 | — | Planned |

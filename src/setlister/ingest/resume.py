@@ -17,6 +17,8 @@ from sqlalchemy.orm import Session
 
 from setlister.api.database import SessionLocal
 from setlister.api.models import ChunkRecord, SourceRecord
+from setlister.ingest import pipeline
+from setlister.ingest.orchestrator import ChunkProcessor, process_chunks, stub_processor
 
 # Source.status values that mean "still in progress" -- see CONTRIBUTING.md 4.1
 # for the canonical status list.
@@ -45,6 +47,19 @@ def recover_incomplete_sources(session: Session) -> None:
         for chunk in pending_chunks(session, source.id):
             chunk.status = "pending"
     session.commit()
+
+
+def reprocess_sources(
+    session: Session, source_ids: list[int], *, processor: ChunkProcessor = stub_processor
+) -> None:
+    """Process each Source's not-yet-done chunks (specs/003)."""
+    for source_id in source_ids:
+        process_chunks(
+            session,
+            pending_chunks(session, source_id),
+            processor=processor,
+            executor_factory=pipeline.CHUNK_EXECUTOR_FACTORY,
+        )
 
 
 def recover_on_startup() -> None:

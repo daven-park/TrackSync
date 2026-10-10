@@ -1,12 +1,26 @@
+from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import Mock
+
 import pytest
 from sqlalchemy.orm import sessionmaker
 
 from setlister.api.database import Base, make_engine
 from setlister.api.models import ChunkRecord, SourceRecord, UserRecord
+from setlister.ingest import pipeline as pipeline_module
 from setlister.ingest import resume as resume_module
-from setlister.ingest.resume import pending_chunks, recover_incomplete_sources, recover_on_startup
+from setlister.ingest.resume import (
+    pending_chunks,
+    recover_incomplete_sources,
+    recover_on_startup,
+    reprocess_sources,
+)
 
 pytestmark = pytest.mark.unit
+
+
+@pytest.fixture(autouse=True)
+def in_process_chunk_executor(monkeypatch):
+    monkeypatch.setattr(pipeline_module, "CHUNK_EXECUTOR_FACTORY", ThreadPoolExecutor)
 
 
 @pytest.fixture
@@ -98,3 +112,17 @@ def test_recover_on_startup_wires_its_own_session(monkeypatch):
     with session_local() as check_session:
         chunk = check_session.query(ChunkRecord).filter_by(source_id=source_id, chunk_index=0).one()
         assert chunk.status == "pending"
+
+
+def test_reprocess_sources_processes_only_unfinished_chunks(session):
+    db_session, user_id = session
+    source = _make_source(db_session, user_id, "segmenting")
+    _make_chunk(db_session, source.id, 0, "done")
+    pending = _make_chunk(db_session, source.id, 1, "pending")
+    processor = Mock(return_value=None)
+
+    reprocess_sources(db_session, [source.id], processor=processor)
+
+    processor.assert_called_once_with("1.wav")
+    db_session.refresh(pending)
+    assert pending.status == "done"

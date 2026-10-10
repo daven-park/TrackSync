@@ -1574,8 +1574,6 @@ dependencies = [
     { name = "fastapi" },
     { name = "httpx" },
     { name = "itsdangerous" },
-    { name = "librosa" },
-    { name = "numpy" },
     { name = "pydantic" },
     { name = "pyjwt", extra = ["crypto"] },
     { name = "python-multipart" },
@@ -1592,6 +1590,10 @@ dev = [
     { name = "pytest-cov" },
     { name = "ruff" },
 ]
+ml = [
+    { name = "librosa" },
+    { name = "numpy" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -1599,8 +1601,6 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.141.1" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "itsdangerous", specifier = ">=2.2.0" },
-    { name = "librosa", specifier = ">=1.0.0" },
-    { name = "numpy", specifier = ">=1.26" },
     { name = "pydantic", specifier = ">=2.13.4" },
     { name = "pyjwt", extras = ["crypto"], specifier = ">=2.13.0" },
     { name = "python-multipart", specifier = ">=0.0.32" },
@@ -1616,6 +1616,10 @@ dev = [
     { name = "pytest", specifier = ">=8.0" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
     { name = "ruff", specifier = ">=0.16.3" },
+]
+ml = [
+    { name = "librosa", specifier = ">=1.0.0" },
+    { name = "numpy", specifier = ">=1.26" },
 ]
 
 [[package]]

@@ -6,13 +6,16 @@ source with `ast`, so a violation fails here even when no other test would.
 from __future__ import annotations
 
 import ast
+import re
+import tomllib
 from pathlib import Path
 
 import pytest
 
 pytestmark = pytest.mark.unit
 
-SRC_ROOT = Path(__file__).resolve().parent.parent / "src"
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SRC_ROOT = REPO_ROOT / "src"
 
 
 def _module_files(*packages: str) -> list[Path]:
@@ -47,3 +50,24 @@ def test_domain_packages_do_not_import_the_api_layer() -> None:
     violations = _importers_of("setlister.api", "ingest", "features", "index", "pipeline", "catalog", "db")
 
     assert violations == []
+
+
+ML_LIBRARIES = ("librosa", "numpy")
+
+
+def _dependency_names(requirements: list[str]) -> set[str]:
+    return {re.split(r"[\s<>=!~\[;]", requirement, maxsplit=1)[0].lower() for requirement in requirements}
+
+
+def test_api_ingest_and_db_do_not_import_ml_libraries() -> None:
+    violations = [v for library in ML_LIBRARIES for v in _importers_of(library, "api", "ingest", "db")]
+
+    assert violations == []
+
+
+def test_ml_libraries_live_in_the_ml_dependency_group() -> None:
+    pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())
+
+    assert _dependency_names(pyproject["project"]["dependencies"]).isdisjoint(ML_LIBRARIES)
+    assert set(ML_LIBRARIES) <= _dependency_names(pyproject["dependency-groups"]["ml"])
+    assert pyproject["tool"]["uv"]["default-groups"] == ["dev", "ml"]

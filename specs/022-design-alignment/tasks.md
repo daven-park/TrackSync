@@ -94,7 +94,7 @@
   tests/test_architecture.py::test_ml_libraries_live_in_the_ml_dependency_group
 - 수정 파일: pyproject.toml, uv.lock (`uv lock` → `uv sync`) — 소스 코드 변경 없음
 - 커밋: build(deps): move librosa and numpy to the ml dependency group
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (ml 그룹 단언 실패: librosa/numpy가 project.dependencies에 있음 — import 가드는 이미 통과)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T8 `mypy --strict`가 지적한 `no-any-return` 두 곳을 고친다
 - AC: — (선행 리팩터링: AC-5 — strict를 켜기 전에 기존 위반 제거)

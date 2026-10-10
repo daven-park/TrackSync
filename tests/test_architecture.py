@@ -113,3 +113,18 @@ def test_no_bare_ndarray_annotations() -> None:
     ]
 
     assert violations == []
+
+
+def test_api_does_not_import_the_e2e_session_cli_or_embed_the_test_secret() -> None:
+    """specs/007 R5: the token-minting CLI is unreachable from the app; the e2e secret lives elsewhere."""
+    importers = _importers_of(
+        "setlister.api.e2e_session", "api", "catalog", "db", "features", "index", "ingest", "pipeline"
+    )
+    embedded = [
+        str(path.relative_to(SRC_ROOT))
+        for path in (SRC_ROOT / "setlister").rglob("*.py")
+        if "e2e-only-secret" in path.read_text()
+    ]
+
+    assert importers == []
+    assert embedded == []

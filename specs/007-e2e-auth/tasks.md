@@ -48,7 +48,7 @@ Playwright 태스크의 VERIFY는 `pnpm --dir frontend lint/typecheck/test` + `p
 - 테스트: unit — tests/test_architecture.py::test_api_does_not_import_the_e2e_session_cli_or_embed_the_test_secret
 - 수정 파일: —  (테스트만)
 - 커밋: test(api): guard against a login bypass through the e2e session CLI
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T3에서 구현; 위반을 심어 실패하는 것을 확인)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 Playwright가 테스트 사용자로 로그인한 상태로 시작한다
 - AC: AC-3

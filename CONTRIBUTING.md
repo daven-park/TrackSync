@@ -45,9 +45,9 @@ pre-commit 훅을 통과했다면 CI도 통과해야 정상이다. `uv run pytes
   `api/auth.py`의 `parse_google_profile` 참고) — 그래야 어떤 필드가 왜 잘못됐는지
   pydantic이 구체적으로 알려준다. 로직 없는 순수 내부 계산 결과처럼 외부 데이터와
   무관한 경우에만 stdlib `@dataclass`를 써도 된다.
-- **인터페이스는 `abc.ABC` + 추상 메서드**로 정의한다 (`features/base.py`의
-  `FeatureExtractor` 참고). 새로운 특징 추출기/저장소 백엔드를 추가할 때 이 패턴을
-  따른다.
+- **교체 지점의 인터페이스는 `typing.Protocol`**(구조적 타입)로 정의한다 — 상속 없이 함수·클래스 모두
+  만족시킬 수 있고, 프로세스 경계를 넘는 모듈 최상위 함수에도 맞는다. 구현체끼리 **공유 코드**가 있을 때만
+  `abc.ABC` + 추상 메서드를 쓴다 (`features/base.py`의 `FeatureExtractor`). 기준은 3.1.
 - **주석/docstring은 "왜"가 비자명할 때만** 남긴다. 코드가 "무엇을" 하는지는 이름으로
   드러나야 한다. 모듈 docstring은 그 컴포넌트를 다른 방식으로 오해하기 쉬운 지점
   (예: 합성 데이터인지 실제 오디오인지, 어떤 한계가 있는지)을 짚을 때만 작성한다 —
@@ -68,6 +68,57 @@ pre-commit 훅을 통과했다면 CI도 통과해야 정상이다. `uv run pytes
   {video_path!r}: {result.stderr.strip()}"`. 재시도 가능한 실패(네트워크 등)와
   재시도해도 똑같이 실패하는 것(손상된 입력, 잘못된 인자)을 구분할 수 있게
   메시지를 쓴다 — 5.4의 mock 테스트가 정확히 이 구분을 검증한다.
+
+### 3.1 설계 원칙 — 객체 지향 · SOLID · 모델 확장성 · 타입
+
+한 줄 요약: **실제로 바뀔 곳에만 경계를 두고, 그 경계는 타입으로 못 박는다.** 확장성은 미리 만든 추상화의
+개수가 아니라 "바꿀 때 고칠 파일의 개수"로 잰다.
+
+**객체 지향 — 무엇을 클래스로 만드나**
+- 상태와 불변식을 함께 지키는 것은 클래스 (`index/vector_store.py`의 `VectorStore`: 벡터와 id 목록의 길이가
+  항상 같다). 상태 없는 변환은 모듈 함수 (`ingest/ffmpeg.py`의 `extract_and_chunk`).
+- 데이터는 불변 값 객체 — pydantic `BaseModel(frozen=True)` 또는 `@dataclass(frozen=True)` (3장).
+- 도메인 상태값·분류값은 `enum.StrEnum`으로 한 곳에 정의한다. `"segmenting"`, `"done"` 같은 문자열 리터럴을
+  여러 파일에 흩뿌리지 않는다 — 오타를 mypy가 잡을 수 있어야 한다.
+
+**SOLID — 이 저장소에서의 적용 기준**
+
+| 원칙 | 여기서 뜻하는 것 | 예 |
+|---|---|---|
+| S 단일 책임 | 모듈·클래스 하나 = 바뀌는 이유 하나. 라우터는 HTTP ↔ 도메인 변환만, 도메인 규칙은 도메인 패키지에 | `ffmpeg.py`(오디오 변환) / `youtube.py`(다운로드) / `pipeline.py`(작업 상태 흐름) |
+| O 개방-폐쇄 | 새 모델·처리기·백엔드는 기존 코드를 고치지 않고 **끼운다** | `ChunkProcessor`, `FeatureExtractor` |
+| L 리스코프 치환 | 구현체를 바꿔도 호출자가 분기하지 않는다. 같은 입력·출력·예외 계약을 지킨다. `isinstance`로 구현체를 가르는 코드 금지 | 스텁 처리기 ↔ 구간 분류기 |
+| I 인터페이스 분리 | Protocol은 호출자가 실제로 쓰는 메서드만 담는다. 큰 인터페이스 하나보다 작은 것 여럿 | |
+| D 의존성 역전 | 의존 방향은 `api → 도메인(ingest·features·index) → db·외부 어댑터`. 도메인은 FastAPI·`setlister.api`를 import하지 않는다. 구체 구현은 진입점(`run_*_job`, lifespan, CLI `main`)에서 골라 넣는다 | |
+
+- **단, 구현이 하나뿐인 추상화는 만들지 않는다** — 인터페이스·팩토리·DI 컨테이너·설정 항목은 두 번째 구현이
+  실제로 생길 때 만든다 (YAGNI). 예외는 **ML 모델 자리**: 017~021에서 교체가 예정돼 있으므로 처음부터
+  Protocol 뒤에 둔다.
+
+**모델 확장성 (ML/DL)**
+- 모델은 Protocol 뒤에 둔다. 입력은 wav 경로 또는 `npt.NDArray[np.float32]`, 출력은 불변 결과 타입
+  (라벨은 `StrEnum`, 시각은 원본 영상 기준 초 `float`, 신뢰도는 0~1 `float`). 결과에 **모델 이름·버전**을
+  남겨 같은 입력의 결과를 재현·비교할 수 있게 한다.
+- 모델 교체는 진입점에서 어떤 구현을 넣느냐만 바꾸는 일이어야 한다. 파이프라인·저장·재처리 코드는 그대로.
+- 모델이 쓰는 무거운 라이브러리(librosa, torch 등)는 의존성 그룹 `ml`에 두고, import는 그 구현 모듈 안에서만
+  한다. **API 서버와 수집 파이프라인은 ML 라이브러리 없이 import돼야 한다.**
+- 프로세스 풀을 거치므로 처리기는 피클 가능한 모듈 최상위 함수(또는 피클 가능한 객체)여야 하고, 결과도
+  피클 가능해야 한다 (`ingest/orchestrator.py`).
+
+**타입 — 애매한 타입 금지**
+- Python: mypy **strict**. `typing.Any`는 쓰지 않는다 — ruff `ANN401`(인자·반환의 `Any`)과 `TID251`(`typing.Any`
+  import 금지)이 막는다. `object`로 우회하거나 `# type: ignore`로 덮지 않는다.
+- 맨 컬렉션 금지: `dict` → `dict[str, int]`, `list` → `list[ChunkRecord]`. numpy 배열은 dtype까지
+  (`npt.NDArray[np.float32]`), 맨 `np.ndarray` 금지.
+- 외부에서 들어오는 값(JSON, CSV, subprocess 출력, 타입 스텁 없는 라이브러리의 반환값)은 **경계에서 바로**
+  pydantic 모델·`TypedDict`로 검증해 좁힌다. `cast()`는 런타임 검증 직후에만, 이유 주석과 함께.
+- 타입 스텁 없는 서드파티는 `[[tool.mypy.overrides]]`에 등록하고, 그 반환값은 우리 코드로 들어오는 즉시
+  구체 타입으로 바꾼다 (`Any`가 안으로 번지지 않게).
+- TypeScript: `strict`. `any` 금지(`@typescript-eslint/no-explicit-any`: error). `as` 단언은 런타임 검증 뒤에만,
+  API 응답은 타입 가드로 좁힌다. `@ts-ignore` 금지 — 꼭 필요하면 `@ts-expect-error` + 사유.
+
+**커버리지 100%는 설계 원칙과 같이 간다.** 모든 기능은 라인·브랜치 100%(프론트엔드는 함수·구문까지) 테스트로
+덮는다 — 5.3. 경계를 Protocol과 작은 함수로 나누는 이유 중 하나가 바로 각 분기를 따로 테스트할 수 있게 하는 것이다.
 
 ## 4. 프로젝트 구조 컨벤션
 
@@ -241,6 +292,10 @@ uv run pytest -m e2e --no-cov -v           # 7. e2e (느리고 실서버 필요 
 
 ### 5.3 커버리지 정책 — 라인 100% + 브랜치 100%
 
+- **모든 기능 구현·버그 수정·리팩터링은 커버리지 100%를 유지한 채로만 커밋한다.** 백엔드는 라인·브랜치,
+  프론트엔드는 라인·브랜치·함수·구문 전부 100%. 미달이면 그 태스크는 끝나지 않은 것이다 — 기준을 낮추거나
+  제외 주석으로 메우지 않고, 빠진 분기의 테스트를 쓴다. 리팩터링은 기존 테스트가 동작을 고정한 상태에서 하고,
+  새로 생긴 분기는 같은 커밋에서 테스트한다.
 - `pyproject.toml`의 `addopts`가 `--cov-fail-under=100`을 기본 `pytest` 실행에
   강제한다. 브랜치 커버리지도 켜져 있으므로(`branch = true`) `if/else` 양쪽을
   모두 테스트해야 한다.
@@ -360,6 +415,9 @@ chore-<설명>
 
 - [ ] 5.2의 순서대로 실행: ruff check → ruff format --check → mypy → unit → integration → `uv run pytest`(커버리지 게이트) → e2e
 - [ ] `uv run pytest`가 라인+브랜치 100%로 통과 (미달이면 커밋 불가)
+- [ ] 프론트엔드를 고쳤다면 `pnpm test`가 라인·브랜치·함수·구문 100%로 통과
+- [ ] 3.1 설계 원칙: `Any`·맨 컬렉션·`# type: ignore`(TS `any`·`@ts-ignore`) 없음, 상태값은 `StrEnum`,
+      도메인 코드가 `setlister.api`를 import하지 않음, 구현이 하나뿐인 추상화를 새로 만들지 않음
 - [ ] 결과 보고 시 `N passed`와 파일별 커버리지 표를 그대로 포함 (요약 문장만 쓰지 않음, 5.5 참고)
 - [ ] 새 모듈/컴포넌트라면 `README.md`의 "구성" 목록 업데이트
 - [ ] 저작권 있는 실제 음원/가사를 커밋에 포함하지 않았는지 확인

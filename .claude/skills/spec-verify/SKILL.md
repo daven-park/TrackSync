@@ -33,7 +33,9 @@ spec.md의 AC마다 tasks.md에서 연결된 테스트를 찾아, 2번 실행에
 contract.md와 실제 코드를 비교한다.
 - API: 경로·메서드·상태 코드·응답 필드 이름(camelCase alias)·에러 `detail` 문자열이 `api/routers/*`, `api/schemas.py`와 같은가.
 - 화면: 계약의 상태(로딩·빈·에러·정상)와 문구가 컴포넌트에 있는가.
-- 도메인 계약·ERD와 모델(`api/models.py`)이 같은가.
+- 도메인 계약·ERD와 ORM 모델이 같은가.
+- CONTRIBUTING.md 3.1 설계 원칙: 이 스펙의 diff에 `Any`·맨 컬렉션·`# type: ignore`(TS `any`·`@ts-ignore`),
+  문자열 상태 리터럴, 도메인 → `setlister.api` import, 구현이 하나뿐인 새 추상화가 없는가.
 다르면 실패다 (어느 쪽이 맞는지는 spec-define 기준 — 계약이 기준).
 
 ## 5. 화면 확인 (스펙에 UI 도메인이 있을 때)

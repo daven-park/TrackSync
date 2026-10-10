@@ -44,4 +44,4 @@
 - 테스트: e2e — tests/test_e2e_server.py::test_server_refuses_to_start_without_a_jwt_secret. AC-6은 기존 frontend/e2e/auth.spec.ts ("starts signed in as the e2e user")를 다시 돌려 확인
 - 수정 파일: —  (테스트만)
 - 커밋: test(e2e): confirm a real server refuses to boot without a JWT secret
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T3에서 구현; 검사를 빼면 서버가 떠서 실패하는 것을 확인)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

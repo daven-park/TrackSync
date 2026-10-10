@@ -8,6 +8,7 @@ integration tests use. Excluded from the default `pytest` run and from the
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import time
@@ -51,3 +52,18 @@ def test_health_endpoint_responds_over_real_http(running_server: str) -> None:
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+def test_server_refuses_to_start_without_a_jwt_secret() -> None:
+    env = {name: value for name, value in os.environ.items() if name != "SETLISTER_JWT_SECRET"}
+
+    result = subprocess.run(
+        [sys.executable, "-m", "uvicorn", "setlister.api.main:app", "--port", str(PORT)],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+    assert result.returncode != 0
+    assert "SETLISTER_JWT_SECRET" in result.stdout + result.stderr

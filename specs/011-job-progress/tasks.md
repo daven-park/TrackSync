@@ -94,7 +94,7 @@
 - 테스트: unit — frontend/src/components/result-header.test.tsx ("shows title, platform, and length": 제목·"YouTube"/"파일" 배지·"4시간 12분"/"45분"; 제목 null이면 "제목 없음", platform null이면 배지 없음, 길이 null이면 길이 없음), job-view.test.tsx ("loads the timeline for the header": 타임라인 응답이 오면 헤더가 나오고, 그 전엔 없다)
 - 수정 파일: frontend/src/components/result-header.tsx, frontend/src/components/job-view.tsx (타임라인 가드 + 첫 호출)
 - 커밋: feat(ui): show video title and length in the result header
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T9 헤더에 목록과 같은 상태 문구를 보여준다
 - AC: AC-14

@@ -21,8 +21,27 @@ function jobBody(status: string, overrides: Record<string, unknown> = {}) {
   };
 }
 
+function timelineBody(overrides: Record<string, unknown> = {}) {
+  return {
+    segments: [],
+    sourceTitle: "240518 노래방송 다시보기",
+    platform: "youtube",
+    sourceUrl: "https://www.youtube.com/watch?v=abc",
+    thumbnailUrl: null,
+    durationSeconds: 15158,
+    ...overrides,
+  };
+}
+
 function reply(body: unknown, status = 200) {
   return { ok: status >= 200 && status < 300, status, json: async () => body };
+}
+
+// Answers /timeline/{id} and /jobs/{id} by URL.
+function stubApi(job: unknown, timeline: unknown = timelineBody()) {
+  const fetchMock = vi.fn(async (url: string) => reply(url.includes("/timeline/") ? timeline : job));
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
 }
 
 describe("JobView", () => {
@@ -32,10 +51,7 @@ describe("JobView", () => {
   });
 
   it("shows progress while the job runs", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(reply(jobBody("extracting_audio", { progressText: "오디오 추출 중", steps: steps(3) })));
-    vi.stubGlobal("fetch", fetchMock);
+    const fetchMock = stubApi(jobBody("extracting_audio", { progressText: "오디오 추출 중", steps: steps(3) }));
     render(<JobView jobId={7} />);
 
     expect(screen.getByText("불러오는 중")).toBeInTheDocument();
@@ -50,5 +66,24 @@ describe("JobView", () => {
     const bar = screen.getByRole("progressbar");
     expect(bar).toHaveAttribute("aria-valuenow", "3");
     expect(bar).toHaveAttribute("aria-valuemax", "4");
+  });
+
+  it("loads the timeline for the header", async () => {
+    let answerTimeline: (value: unknown) => void = () => {};
+    const timelineReply = new Promise((resolve) => (answerTimeline = resolve));
+    const fetchMock = vi.fn(async (url: string) =>
+      url.includes("/timeline/") ? timelineReply : reply(jobBody("segmenting")),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    render(<JobView jobId={7} />);
+
+    await screen.findByText("분석 중 (2/5)");
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+
+    answerTimeline(reply(timelineBody()));
+    expect(await screen.findByRole("heading", { level: 1, name: "240518 노래방송 다시보기" })).toBeInTheDocument();
+    expect(screen.getByText("YouTube")).toBeInTheDocument();
+    expect(screen.getByText("4시간 12분")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/timeline/7", { credentials: "include" });
   });
 });

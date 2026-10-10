@@ -5,6 +5,8 @@ import { API_URL } from "@/lib/auth";
 import { isRecord } from "@/lib/guards";
 import { isJobStatus, type JobStatus } from "@/lib/job-status";
 import { JobProgress } from "./job-progress";
+import { isPlatform, type Platform } from "./platform-badge";
+import { ResultHeader } from "./result-header";
 
 type Step = { label: string; done: boolean };
 type JobStatusBody = { status: JobStatus; progressText: string; steps: Step[]; updatedAt: string };
@@ -25,17 +27,42 @@ function isJobStatusBody(body: unknown): body is JobStatusBody {
   );
 }
 
+type Timeline = {
+  segments: unknown[];
+  sourceTitle: string | null;
+  platform: Platform | null;
+  durationSeconds: number | null;
+};
+
+// Narrows the GET /timeline/{id} body to the fields this screen reads.
+function isTimeline(body: unknown): body is Timeline {
+  return (
+    isRecord(body) &&
+    Array.isArray(body.segments) &&
+    (body.sourceTitle === null || typeof body.sourceTitle === "string") &&
+    (body.platform === null || isPlatform(body.platform)) &&
+    (body.durationSeconds === null || typeof body.durationSeconds === "number")
+  );
+}
+
 export function JobView({ jobId }: { jobId: number }) {
   const [body, setBody] = useState<unknown>(null);
+  const [timeline, setTimeline] = useState<unknown>(null);
 
   useEffect(() => {
     void fetch(`${API_URL}/jobs/${jobId}`, { credentials: "include" })
       .then((res) => res.json())
       .then(setBody);
+    void fetch(`${API_URL}/timeline/${jobId}`, { credentials: "include" })
+      .then((res) => res.json())
+      .then(setTimeline);
   }, [jobId]);
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 break-keep md:p-8">
+      {isTimeline(timeline) && (
+        <ResultHeader title={timeline.sourceTitle} platform={timeline.platform} durationSeconds={timeline.durationSeconds} />
+      )}
       {body === null && <p className="text-on-surface-variant">불러오는 중</p>}
       {isJobStatusBody(body) && <JobProgress progressText={body.progressText} steps={body.steps} />}
     </main>

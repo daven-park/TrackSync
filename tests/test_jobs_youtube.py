@@ -8,13 +8,14 @@ from sqlalchemy.orm import sessionmaker
 from setlister.api.auth import SESSION_COOKIE_NAME, issue_session_token
 from setlister.api.database import Base, get_db, make_engine
 from setlister.api.main import app
-from setlister.api.models import UserRecord
+from setlister.api.models import SourceRecord, UserRecord
+from setlister.ingest.size_check import YoutubeProbe
 
 pytestmark = pytest.mark.integration
 
 
 @pytest.fixture
-def authed_client() -> Generator[TestClient]:
+def authed_client() -> Generator[tuple[TestClient, sessionmaker]]:
     engine = make_engine("sqlite:///:memory:")
     Base.metadata.create_all(engine)
     session_local = sessionmaker(bind=engine)
@@ -38,14 +39,24 @@ def authed_client() -> Generator[TestClient]:
     client = TestClient(app)
     client.cookies.set(SESSION_COOKIE_NAME, issue_session_token(user_id))
 
-    yield client
+    yield client, session_local
 
     app.dependency_overrides.clear()
 
 
-def test_submit_youtube_job_creates_a_queued_source(authed_client: TestClient) -> None:
+def _probe(*, within_limit: bool = True) -> YoutubeProbe:
+    return YoutubeProbe(
+        title="240518 노래방송 다시보기",
+        duration_seconds=15158.0,
+        estimated_bytes=100 * 1024 * 1024,
+        within_limit=within_limit,
+    )
+
+
+def test_submit_youtube_job_creates_a_queued_source(authed_client) -> None:
+    authed_client, _ = authed_client
     with (
-        patch("setlister.api.routers.jobs.check_youtube_size", return_value=True),
+        patch("setlister.api.routers.jobs.probe_youtube", return_value=_probe()),
         patch("setlister.api.routers.jobs.run_youtube_job"),
     ):
         response = authed_client.post("/jobs/youtube", json={"url": "https://youtube.com/watch?v=abc"})
@@ -56,11 +67,14 @@ def test_submit_youtube_job_creates_a_queued_source(authed_client: TestClient) -
     assert isinstance(body["jobId"], int)
 
 
-def test_submit_youtube_job_rejects_oversized_video(authed_client: TestClient) -> None:
-    with patch("setlister.api.routers.jobs.check_youtube_size", return_value=False):
+def test_submit_youtube_job_rejects_oversized_video(authed_client) -> None:
+    authed_client, session_local = authed_client
+    with patch("setlister.api.routers.jobs.probe_youtube", return_value=_probe(within_limit=False)):
         response = authed_client.post("/jobs/youtube", json={"url": "https://youtube.com/watch?v=huge"})
 
     assert response.status_code == 413
+    with session_local() as session:
+        assert session.query(SourceRecord).count() == 0
 
 
 def test_submit_youtube_job_without_auth_returns_401() -> None:
@@ -84,12 +98,33 @@ def test_submit_youtube_job_without_auth_returns_401() -> None:
     app.dependency_overrides.clear()
 
 
-def test_submit_youtube_job_schedules_background_processing(authed_client: TestClient) -> None:
+def test_submit_youtube_job_schedules_background_processing(authed_client) -> None:
+    authed_client, _ = authed_client
     with (
-        patch("setlister.api.routers.jobs.check_youtube_size", return_value=True),
+        patch("setlister.api.routers.jobs.probe_youtube", return_value=_probe()),
         patch("setlister.api.routers.jobs.run_youtube_job") as mock_run,
     ):
         response = authed_client.post("/jobs/youtube", json={"url": "https://youtube.com/watch?v=abc"})
 
     job_id = response.json()["jobId"]
     mock_run.assert_called_once_with(job_id, "https://youtube.com/watch?v=abc")
+
+
+def test_submit_youtube_job_stores_video_metadata(authed_client) -> None:
+    client, session_local = authed_client
+    url = "https://www.youtube.com/watch?v=abc"
+
+    with (
+        patch("setlister.api.routers.jobs.probe_youtube", return_value=_probe()) as mock_probe,
+        patch("setlister.api.routers.jobs.run_youtube_job"),
+    ):
+        response = client.post("/jobs/youtube", json={"url": url})
+
+    assert response.status_code == 202
+    mock_probe.assert_called_once_with(url)
+    with session_local() as session:
+        source = session.get_one(SourceRecord, response.json()["jobId"])
+        assert source.title == "240518 노래방송 다시보기"
+        assert source.duration_seconds == 15158.0
+        assert source.platform == "youtube"
+        assert source.source_url == url

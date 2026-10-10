@@ -7,7 +7,6 @@ from setlister.ingest.size_check import (
     YoutubeProbe,
     YoutubeProbeError,
     check_upload_size,
-    check_youtube_size,
     probe_youtube,
 )
 
@@ -91,12 +90,6 @@ def test_probe_youtube_raises_when_no_size_or_duration_available():
         pytest.raises(YoutubeProbeError, match="^could not determine the video size$"),
     ):
         probe_youtube("https://youtube.com/watch?v=weird")
-
-
-def test_check_youtube_size_reports_the_probe_verdict():
-    fake = _fake_ytdlp_result({"filesize": 600 * 1024 * 1024})
-    with patch("subprocess.run", return_value=fake):
-        assert check_youtube_size("https://youtube.com/watch?v=abc") is False
 
 
 def test_check_upload_size_passes_when_under_cap():

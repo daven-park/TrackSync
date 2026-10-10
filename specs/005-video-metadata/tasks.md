@@ -51,7 +51,7 @@
 - 테스트: integration — tests/test_jobs_youtube.py::test_submit_youtube_job_stores_video_metadata
 - 수정 파일: src/setlister/api/routers/jobs.py, src/setlister/ingest/size_check.py (`check_youtube_size` 삭제)
 - 커밋: feat(api): store YouTube metadata when a job is submitted
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 정보를 읽을 수 없는 YouTube 링크는 422로 거절한다
 - AC: AC-4

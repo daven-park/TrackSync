@@ -8,7 +8,7 @@ from setlister.api.database import get_db
 from setlister.api.models import ChunkRecord, SourceRecord, UserRecord
 from setlister.api.schemas import JobCreatedOut, JobStatusOut, StepOut, YoutubeJobIn
 from setlister.ingest.pipeline import DATA_ROOT, run_upload_job, run_youtube_job
-from setlister.ingest.size_check import FREE_TIER_MAX_BYTES, check_youtube_size
+from setlister.ingest.size_check import FREE_TIER_MAX_BYTES, probe_youtube
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -67,10 +67,18 @@ def submit_youtube_job(
     user: UserRecord = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> JobCreatedOut:
-    if not check_youtube_size(body.url):
+    probe = probe_youtube(body.url)
+    if not probe.within_limit:
         raise HTTPException(status_code=413, detail="video exceeds the free tier size limit")
 
-    source = SourceRecord(user_id=user.id, status="queued")
+    source = SourceRecord(
+        user_id=user.id,
+        status="queued",
+        title=probe.title,
+        platform="youtube",
+        source_url=body.url,
+        duration_seconds=probe.duration_seconds,
+    )
     db.add(source)
     db.commit()
     db.refresh(source)

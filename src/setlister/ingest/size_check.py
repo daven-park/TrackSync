@@ -61,11 +61,6 @@ def probe_youtube(url: str) -> YoutubeProbe:
     )
 
 
-def check_youtube_size(url: str) -> bool:
-    """True if the estimated audio-only size for `url` is within the free tier."""
-    return probe_youtube(url).within_limit
-
-
 def check_upload_size(content_length: int | None) -> bool:
     """
     True if `content_length` (from the request's Content-Length header) is

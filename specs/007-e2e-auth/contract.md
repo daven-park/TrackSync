@@ -22,7 +22,7 @@
 
 ## Playwright 설정 (`frontend/playwright.config.ts`)
 - `frontend/e2e/e2e-env.ts`가 `E2E_ENV = { SETLISTER_DATABASE_URL: "sqlite:///data/e2e.db",
-  SETLISTER_JWT_SECRET: "e2e-only-secret" }`를 내보낸다 — 설정과 global setup이 같은 값을 쓰는 유일한 자리다.
+  SETLISTER_JWT_SECRET: "e2e-only-secret-not-for-production-use" }`를 내보낸다 — 설정과 global setup이 같은 값을 쓰는 유일한 자리다.
 - 백엔드 webServer에 `env: E2E_ENV`. `reuseExistingServer: false` — 개발 서버(개발 DB·기본 비밀키)가 8000을
   잡고 있으면 재사용하지 않고 실패한다 (e2e가 개발 DB를 건드리지 않게).
 - `globalSetup: "./e2e/global-setup.ts"` — `{ ...process.env, ...E2E_ENV, SETLISTER_E2E: "1" }`로 CLI를 실행

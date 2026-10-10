@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 const API_URL = process.env.NEXT_PUBLIC_SETLISTER_API_URL ?? "http://localhost:8000";
@@ -23,6 +24,7 @@ function isMe(body: unknown): body is Me {
 }
 
 export function Topbar() {
+  const router = useRouter();
   const [me, setMe] = useState<Me | null | undefined>(undefined); // undefined = still checking
 
   useEffect(() => {
@@ -32,12 +34,25 @@ export function Topbar() {
       .catch(() => setMe(null));
   }, []);
 
+  async function logout() {
+    try {
+      await fetch(`${API_URL}/auth/logout`, { method: "POST", credentials: "include" });
+    } catch {
+      // The login page is the right place to land whether or not the request got through.
+    }
+    router.push("/login");
+  }
+
   return (
     <header className="flex h-16 items-center justify-end gap-4 border-b border-outline-variant px-6">
       {me && (
         <>
           <span className="text-sm text-on-surface-variant">{me.email}</span>
-          <button type="button" className="rounded-lg border border-outline px-3 py-1.5 text-sm text-on-surface">
+          <button
+            type="button"
+            onClick={logout}
+            className="rounded-lg border border-outline px-3 py-1.5 text-sm text-on-surface"
+          >
             로그아웃
           </button>
         </>

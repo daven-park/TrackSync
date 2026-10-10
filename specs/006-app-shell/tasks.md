@@ -66,7 +66,7 @@
 - 테스트: unit — frontend/src/components/topbar.test.tsx (`next/navigation`의 `useRouter` mock; 로그아웃 요청이 성공해도, 네트워크 오류로 실패해도 `/login`으로 간다)
 - 수정 파일: frontend/src/components/topbar.tsx
 - 커밋: feat(ui): sign out from the top bar
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T8 레이아웃이 셸을 감싸고 제목을 TrackSync로 둔다 (기존 Nav 제거)
 - AC: AC-8

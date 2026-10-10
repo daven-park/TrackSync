@@ -1,10 +1,17 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
 import { Topbar } from "./topbar";
+
+const ME_RESPONSE = { ok: true, json: async () => ({ id: 1, email: "user@example.com" }) };
 
 describe("Topbar", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    push.mockClear();
   });
 
   it("shows the signed-in user's email and a logout button", async () => {
@@ -59,5 +66,32 @@ describe("Topbar", () => {
 
     expect(await screen.findByRole("link", { name: "로그인" })).toHaveAttribute("href", "/login");
     expect(screen.queryByRole("button", { name: "로그아웃" })).not.toBeInTheDocument();
+  });
+
+  it("posts to /auth/logout and goes to /login when the logout button is clicked", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(ME_RESPONSE).mockResolvedValueOnce({ ok: true });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<Topbar />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "로그아웃" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/login"));
+    expect(fetchMock).toHaveBeenLastCalledWith("http://localhost:8000/auth/logout", {
+      method: "POST",
+      credentials: "include",
+    });
+  });
+
+  it("still goes to /login when the logout request fails", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(ME_RESPONSE)
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<Topbar />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "로그아웃" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/login"));
   });
 });

@@ -4,8 +4,8 @@ from unittest.mock import Mock
 import pytest
 from sqlalchemy.orm import sessionmaker
 
-from setlister.api.database import Base, make_engine
 from setlister.api.models import ChunkRecord, SourceRecord, UserRecord
+from setlister.db.database import Base, make_engine
 from setlister.ingest import pipeline as pipeline_module
 from setlister.ingest import resume as resume_module
 from setlister.ingest.resume import (

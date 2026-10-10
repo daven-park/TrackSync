@@ -4,9 +4,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from setlister.api.database import get_db
 from setlister.api.models import SongRecord
 from setlister.api.schemas import SongOut
+from setlister.db.database import get_db
 
 router = APIRouter(prefix="/songs", tags=["songs"])
 

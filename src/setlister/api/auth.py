@@ -9,8 +9,8 @@ from fastapi import Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy.orm import Session
 
-from setlister.api.database import get_db
 from setlister.api.models import UserRecord
+from setlister.db.database import get_db
 
 JWT_ALGORITHM = "HS256"
 SESSION_COOKIE_NAME = "setlister_session"

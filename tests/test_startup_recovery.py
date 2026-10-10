@@ -7,9 +7,9 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import sessionmaker
 
-from setlister.api.database import Base, make_engine
 from setlister.api.main import app
 from setlister.api.models import ChunkRecord, SourceRecord, UserRecord
+from setlister.db.database import Base, make_engine
 from setlister.ingest import pipeline as pipeline_module
 from setlister.ingest import resume as resume_module
 

@@ -8,9 +8,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
-from setlister.api.database import Base, engine
 from setlister.api.routers import auth, jobs, songs, timeline
 from setlister.api.schemas import StatusOut
+from setlister.db.database import Base, engine
 from setlister.ingest.resume import recover_on_startup
 
 

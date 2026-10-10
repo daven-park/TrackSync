@@ -5,7 +5,7 @@ import datetime
 from sqlalchemy import DateTime, ForeignKey, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from .database import Base
+from setlister.db.database import Base
 
 
 class SongRecord(Base):

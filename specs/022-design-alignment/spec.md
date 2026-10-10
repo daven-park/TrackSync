@@ -1,7 +1,7 @@
 ---
 id: "022"
 title: 설계 원칙 정렬 리팩터링 (상태 enum · 계층 · ML 의존성 분리 · 엄격한 타입)
-status: Planned
+status: In Progress
 milestone: 횡단
 domains: [ING, IDN]
 prd: [NFR-01, NFR-11]

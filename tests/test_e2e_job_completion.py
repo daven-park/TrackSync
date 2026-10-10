@@ -7,8 +7,8 @@ import pytest
 import soundfile as sf
 from sqlalchemy.orm import sessionmaker
 
-from setlister.api.database import Base, make_engine
 from setlister.api.models import ChunkRecord, SourceRecord, UserRecord
+from setlister.db.database import Base, make_engine
 from setlister.ingest import pipeline as pipeline_module
 from setlister.ingest.pipeline import process_upload_job
 

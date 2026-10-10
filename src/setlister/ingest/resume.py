@@ -16,8 +16,8 @@ import threading
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from setlister.api.database import SessionLocal
 from setlister.api.models import ChunkRecord, SourceRecord
+from setlister.db.database import SessionLocal
 from setlister.ingest import pipeline
 from setlister.ingest.orchestrator import ChunkProcessor, process_chunks, stub_processor
 

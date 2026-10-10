@@ -41,7 +41,7 @@
   모든 `from setlister.api.database import …` 줄 (이동의 기계적 결과라 파일 수가 크다 — 로직 변경 없음)
 - 커밋: refactor(db): move database module from api to db package
 - 유형: 확인 테스트 — 기존 테스트가 동작을 고정한다. RED는 N/A (순수 이동, 새 가드는 T2)
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (순수 이동 — 기존 테스트가 동작을 고정, 새 가드는 T2)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 도메인 패키지는 `setlister.api`를 import하지 않는다 (`api/models.py` → `db/models.py` 이동)
 - AC: AC-3

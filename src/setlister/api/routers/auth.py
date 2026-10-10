@@ -15,9 +15,9 @@ from setlister.api.auth import (
     oauth,
     parse_google_profile,
 )
-from setlister.api.database import get_db
 from setlister.api.models import UserRecord
 from setlister.api.schemas import StatusOut, UserOut
+from setlister.db.database import get_db
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 

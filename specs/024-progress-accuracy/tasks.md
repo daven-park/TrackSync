@@ -54,7 +54,7 @@
 - 테스트: 기존 frontend/src/components/job-list.test.tsx 전체가 그대로 통과 (RED 없음)
 - 수정 파일: frontend/src/lib/job-status.ts (`ChunkProgress`, `isChunkProgress`), frontend/src/components/job-list.tsx
 - 커밋: refactor(ui): share the chunk progress guard between the job list and the result page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (리팩터링 — 기존 job-list 테스트가 동작을 고정)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 결과 화면은 모양이 틀린 `progress`를 불러오기 실패로 본다
 - AC: AC-4

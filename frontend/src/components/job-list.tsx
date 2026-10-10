@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { API_URL } from "@/lib/auth";
 import { formatDateTime, formatDuration } from "@/lib/format";
 import { isRecord } from "@/lib/guards";
-import { isFinished, isJobStatus, JOB_STATUS, type JobStatus } from "@/lib/job-status";
+import { type ChunkProgress, isChunkProgress, isFinished, isJobStatus, JOB_STATUS, type JobStatus } from "@/lib/job-status";
 import { isPlatform, type Platform, PlatformBadge } from "./platform-badge";
 
 type JobSummary = {
@@ -14,7 +14,7 @@ type JobSummary = {
   title: string | null;
   platform: Platform | null;
   status: JobStatus;
-  progress: { done: number; total: number } | null;
+  progress: ChunkProgress | null;
   durationSeconds: number | null;
   createdAt: string;
 };
@@ -28,8 +28,7 @@ function isJobSummary(value: unknown): value is JobSummary {
     (value.title === null || typeof value.title === "string") &&
     (value.platform === null || isPlatform(value.platform)) &&
     isJobStatus(value.status) &&
-    (value.progress === null ||
-      (isRecord(value.progress) && typeof value.progress.done === "number" && typeof value.progress.total === "number")) &&
+    (value.progress === null || isChunkProgress(value.progress)) &&
     (value.durationSeconds === null || typeof value.durationSeconds === "number") &&
     typeof value.createdAt === "string"
   );

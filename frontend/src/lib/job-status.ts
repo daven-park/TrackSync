@@ -1,3 +1,5 @@
+import { isRecord } from "./guards";
+
 export const JOB_STATUSES = ["queued", "downloading", "extracting_audio", "segmenting", "done", "partial", "failed"] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];
 
@@ -12,6 +14,12 @@ export const JOB_STATUS: Record<JobStatus, { label: string; className: string }>
   partial: { label: "부분 완료", className: "text-secondary" },
   failed: { label: "실패", className: "text-error" },
 };
+
+export type ChunkProgress = { done: number; total: number };
+
+export function isChunkProgress(value: unknown): value is ChunkProgress {
+  return isRecord(value) && typeof value.done === "number" && typeof value.total === "number";
+}
 
 export function isJobStatus(value: unknown): value is JobStatus {
   return JOB_STATUSES.some((status) => status === value);

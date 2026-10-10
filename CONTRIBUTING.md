@@ -60,7 +60,7 @@ pre-commit 훅을 통과했다면 CI도 통과해야 정상이다. `uv run pytes
   예: `pipeline/evaluate.py`의 `main()` vs `evaluate()`, `api/seed.py`의
   `main()` vs `seed()`, `ingest/pipeline.py`의 `run_youtube_job`(세션 배선)
   vs `process_youtube_job`(핵심 로직, `Session`을 인자로 받아 테스트 쉬움),
-  프론트엔드 `page.tsx`의 `Home`(async) vs `getSongs`/`SongsTable`(테스트함).
+  프론트엔드의 async 서버 컴포넌트(데이터 fetch 래퍼) vs 그 안에서 뽑아낸 동기 컴포넌트·fetch 함수(테스트함).
 - **에러 메시지는 구체적 식별자 + 이유를 담는다.** `"실패했습니다"`처럼 뭉뚱그리지
   않고, 어떤 대상이 왜 실패했는지 f-string으로 박아 넣는다 — 로그만 보고
   원인을 좁힐 수 있어야 한다. 예: `f"no source_path set for performance
@@ -147,7 +147,8 @@ frontend/     # Next.js 앱 (App Router). api/ 서버를 서버 컴포넌트에�
   비동기 작업(구간 분류/곡 인식, DESIGN.md 6장 M3~M4)이 연결되기 전까지는
   들이지 않는다 -- 지금 들이면 검증할 실 작업 없이 인프라만 늘어난다.
 - 프론트엔드는 **인증이 필요 없는 공개 데이터는 서버 컴포넌트에서 백엔드를 직접
-  fetch**하는 걸 기본으로 한다 (`frontend/src/app/page.tsx` 참고). Next.js 서버
+  fetch**하는 걸 기본으로 한다 (지금 화면 중 이런 것은 없다 — 홈은 009부터 클라이언트
+  컴포넌트 `SubmitPanel`을 품은 동기 서버 컴포넌트다). Next.js 서버
   프로세스가 FastAPI에 직접 요청하므로 브라우저발 CORS 제약을 받지 않는다.
   **로그인 이후의 인증된 요청은 클라이언트 컴포넌트에서 `fetch(..., { credentials:
   "include" })`로 직접 호출**한다 (`frontend/src/app/login/page.tsx` 참고) --
@@ -343,8 +344,7 @@ uv run pytest -m e2e --no-cov -v           # 7. e2e (느리고 실서버 필요 
   01-app/02-guides/testing/vitest.md`). 대신 그 컴포넌트에서 실제 로직(데이터
   fetch, 렌더링할 마크업)을 동기 함수/컴포넌트로 뽑아내 그것만 테스트하고,
   얇게 남은 `async` 래퍼는 `/* v8 ignore start */.../* v8 ignore stop */`로
-  커버리지에서 제외한다 (`src/app/page.tsx`의 `getSongs`/`SongsTable` vs
-  `Home` 참고). 마찬가지로 루트 `layout.tsx`의 `<html>/<body>` 래퍼도 RTL이
+  커버리지에서 제외하고 e2e가 검증한다 (그런 컴포넌트가 새로 생길 때의 규칙 — 009 이후 현재는 없다). 마찬가지로 루트 `layout.tsx`의 `<html>/<body>` 래퍼도 RTL이
   중첩 렌더링을 못 해서 제외 대상이다 — 실제 내용(`src/components/`의 `Sidebar`·`Topbar`)만 분리해 테스트한다.
 - `next/font/google` 같은 Next.js 빌드 타임 로더는 Vitest 환경에서 실제
   함수가 아니므로 `vi.mock("next/font/google", ...)`로 목 처리한다
@@ -359,8 +359,7 @@ uv run pytest -m e2e --no-cov -v           # 7. e2e (느리고 실서버 필요 
 ### 5.7 프론트엔드 e2e (Playwright)
 
 `async` 서버 컴포넌트처럼 Vitest가 다루지 못하는 부분은 여기서 검증한다 —
-5.6에서 `v8 ignore`로 제외한 코드(`page.tsx`의 `Home`, `layout.tsx`의
-`RootLayout`)가 실제로 잘 동작하는지는 Vitest가 아니라 Playwright의 몫이다.
+5.6에서 `v8 ignore`로 제외한 코드(`layout.tsx`의 `RootLayout` 등)가 실제로 잘 동작하는지는 Vitest가 아니라 Playwright의 몫이다.
 백엔드의 e2e 티어(진짜 서버, 진짜 네트워크)와 같은 철학이다.
 
 - 테스트는 `frontend/e2e/*.spec.ts`에 둔다 (Vitest의 `src/**/*.test.tsx`와
@@ -371,8 +370,8 @@ uv run pytest -m e2e --no-cov -v           # 7. e2e (느리고 실서버 필요 
   프로덕션 빌드 — Next.js 공식 문서가 e2e는 프로덕션 코드로 돌리길 권장).
   둘 다 준비될 때까지 기다린 뒤 테스트를 시작한다.
 - 실제 백엔드에 의존하므로, 정확한 시드 데이터 개수 같은 걸 단언하지 않고
-  구조("Song Catalog" 제목이 보이는가, 헤더 행 외에 데이터 행이 있는가)만
-  검증한다 — 카탈로그 내용이 나중에 바뀌어도 깨지지 않게.
+  구조(제목·탭·버튼이 보이는가, 제출 후 주소가 바뀌는가)만
+  검증한다 — 데이터 내용이 나중에 바뀌어도 깨지지 않게.
 - 실행: `pnpm test:e2e` (Chromium만 설치돼 있음 — `pnpm exec playwright
   install chromium`). CI에서는 `frontend` 잡이 `pnpm build` 뒤에 이 단계를
   실행한다.

@@ -3,6 +3,8 @@
 공통: 세션 CLI 테스트는 모두 `tests/test_e2e_session.py`(unit, in-process)에서 `main()`을 직접 호출한다.
 환경은 `monkeypatch.setenv`/`delenv`로 만들고 DB는 `tmp_path` 파일(`sqlite:///{tmp_path}/e2e.db`) — `data/`는 건드리지 않는다.
 CLI는 모듈 전역 `engine`/`SessionLocal` 대신 `make_engine(SETLISTER_DATABASE_URL)`로 자기 엔진을 만든다.
+순서 이유: 성공 경로(T2)가 먼저 있어야 T3의 검사들이 "통과한 뒤 이어지는 코드"를 갖고 100% 커버리지를 유지한다.
+T2에서 DB 주소·비밀키는 `os.environ[...]`로 읽어 없으면 KeyError로 크게 실패한다 (폴백 없음) — T3이 그것을 구체적 거부 메시지로 바꾼다.
 Playwright 태스크의 VERIFY는 `pnpm --dir frontend lint/typecheck/test` + `pnpm --dir frontend test:e2e`.
 
 ## 수용 기준 → 태스크
@@ -10,8 +12,8 @@ Playwright 태스크의 VERIFY는 `pnpm --dir frontend lint/typecheck/test` + `p
 | AC | 태스크 |
 |---|---|
 | AC-1 | T1 |
-| AC-5 | T2 |
-| AC-2 | T3 |
+| AC-2 | T2 |
+| AC-5 | T3 |
 | AC-6 | T4 |
 | AC-3 | T5 |
 | AC-4 | T6 |
@@ -25,19 +27,19 @@ Playwright 태스크의 VERIFY는 `pnpm --dir frontend lint/typecheck/test` + `p
 - 커밋: feat(api): add a guarded e2e session CLI
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
-### T2 DB 주소나 JWT 비밀키가 없으면 세션 CLI가 실패하고 DB를 열지 않는다
+### T2 세션 CLI가 테스트 사용자를 한 번만 만들고 유효한 토큰을 출력한다
+- AC: AC-2
+- 테스트: unit — tests/test_e2e_session.py::test_cli_seeds_one_user_and_prints_a_valid_token (`main()` 두 번, 사용자 1명, stdout 토큰을 `decode_session_token`하면 그 사용자 id)
+- 수정 파일: src/setlister/api/e2e_session.py
+- 커밋: feat(api): seed the e2e user idempotently and print its session token
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T3 DB 주소나 JWT 비밀키가 없으면 세션 CLI가 실패하고 DB를 열지 않는다
 - AC: AC-5
 - 테스트: unit — tests/test_e2e_session.py::test_cli_refuses_without_explicit_database_url_and_jwt_secret (둘 중 하나씩 빼는 parametrize, 종료 코드 1, 이름 포함 stderr, DB 파일 없음)
 - 수정 파일: src/setlister/api/e2e_session.py
 - 커밋: feat(api): require an explicit database and JWT secret for the e2e session CLI
 - 비고: 계약에 "필수"만 있고 실패 동작이 없던 부분을 계약에 추가했다 (이 문서 갱신 커밋).
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
-
-### T3 세션 CLI가 테스트 사용자를 한 번만 만들고 유효한 토큰을 출력한다
-- AC: AC-2
-- 테스트: unit — tests/test_e2e_session.py::test_cli_seeds_one_user_and_prints_a_valid_token (`main()` 두 번, 사용자 1명, stdout 토큰을 `decode_session_token`하면 그 사용자 id)
-- 수정 파일: src/setlister/api/e2e_session.py
-- 커밋: feat(api): seed the e2e user idempotently and print its session token
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
 ### T4 API는 세션 CLI를 import하지 않고 테스트용 비밀키는 소스에 없다

@@ -1,7 +1,7 @@
 ---
 id: "024"
 title: 진행 표시 정확도 — 단계 체크와 진행 바
-status: Ready
+status: Planned
 milestone: M2
 domains: [ING, UI]
 prd: [FR-06]

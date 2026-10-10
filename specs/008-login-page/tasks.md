@@ -97,7 +97,7 @@
 - 테스트: unit — frontend/src/app/login/page.test.tsx ("has no email or password inputs")
 - 수정 파일: (소스 없음 — 테스트 전용)
 - 커밋: test(ui): guard against credential inputs on the login page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T6에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T10 로그인 화면에 "계정" 제목과 로그아웃 버튼이 없다
 - AC: AC-8

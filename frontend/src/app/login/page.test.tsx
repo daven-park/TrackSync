@@ -63,4 +63,13 @@ describe("LoginPage", () => {
     expect(screen.queryByRole("link", { name: "Google 계정으로 계속하기" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
   });
-});
+
+  it("has no email or password inputs", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(SIGNED_OUT));
+
+    const { container } = render(<LoginPage />);
+    await screen.findByRole("link", { name: "Google 계정으로 계속하기" });
+
+    expect(container.querySelector("input, textarea")).toBeNull();
+    expect(screen.queryAllByRole("textbox")).toHaveLength(0);
+  });});

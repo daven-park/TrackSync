@@ -148,10 +148,10 @@
 
 ### T16 404와 401을 구분해 안내한다
 - AC: AC-6
-- 테스트: unit — job-view.test.tsx ("handles missing jobs and signed-out users": 404 → "작업을 찾을 수 없어요" + "홈으로" 링크, 401 → "로그인이 필요해요" + "로그인하기" 링크 `/login`, 둘 다 더 부르지 않음. 타임라인이 404·401이어도 같다)
+- 테스트: unit — job-view.test.tsx ("handles missing jobs and signed-out users": 404 → "작업을 찾을 수 없어요" + "홈으로" 링크(`/`), 401 → "로그인이 필요해요" + "로그인하기" 링크(`/login`) — 작업 요청이 그 응답일 때와 타임라인 요청이 그 응답일 때 둘 다; "stops polling when a refresh says the job is gone": 폴링 도중 404가 오면 그 화면으로 바뀌고 더 부르지 않음)
 - 수정 파일: frontend/src/components/job-view.tsx
 - 커밋: feat(ui): handle missing jobs and signed-out users on the result page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T17 제출한 wav가 결과 화면에서 처리 완료까지 보이고, 숫자가 아닌 id는 404다 (e2e)
 - AC: AC-9, AC-16

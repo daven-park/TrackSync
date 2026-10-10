@@ -285,4 +285,45 @@ describe("JobView", () => {
     await advance(60_000);
     expect(jobCalls()).toBe(2);
   });
+
+  it("handles missing jobs and signed-out users", async () => {
+    const cases = [
+      [404, "작업을 찾을 수 없어요", "홈으로", "/"],
+      [401, "로그인이 필요해요", "로그인하기", "/login"],
+    ] as const;
+    for (const [status, message, linkName, href] of cases) {
+      // The job answers with the status; or the job is fine and the timeline answers with it.
+      for (const [jobStatus, timelineStatus] of [[status, 200], [200, status]]) {
+        vi.stubGlobal(
+          "fetch",
+          vi.fn(async (url: string) =>
+            url.includes("/timeline/")
+              ? reply(timelineStatus === 200 ? timelineBody() : { detail: "x" }, timelineStatus)
+              : reply(jobStatus === 200 ? jobBody("segmenting") : { detail: "x" }, jobStatus),
+          ),
+        );
+        const { unmount } = render(<JobView jobId={7} />);
+        expect(await screen.findByText(message)).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: linkName })).toHaveAttribute("href", href);
+        expect(screen.queryByText("작업 상태를 불러오지 못했어요")).not.toBeInTheDocument();
+        expect(screen.queryByRole("region", { name: "진행 상황" })).not.toBeInTheDocument();
+        unmount();
+      }
+    }
+  });
+
+  it("stops polling when a refresh says the job is gone", async () => {
+    vi.useFakeTimers();
+    const answers = [reply(jobBody("segmenting")), reply({ detail: "x" }, 404)];
+    const fetchMock = vi.fn(async (url: string) => (url.includes("/timeline/") ? reply(timelineBody()) : answers.shift()));
+    vi.stubGlobal("fetch", fetchMock);
+    const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    render(<JobView jobId={7} />);
+    await advance(0);
+    await advance(4000);
+    expect(screen.getByText("작업을 찾을 수 없어요")).toBeInTheDocument();
+    await advance(60_000);
+    expect(fetchMock.mock.calls.filter(([url]) => url.endsWith("/jobs/7"))).toHaveLength(2);
+  });
 });

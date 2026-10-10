@@ -51,12 +51,23 @@ const POLL_MS = 4000;
 
 const hasResult = (status: JobStatus) => status === "done" || status === "partial";
 
-type Fetched<T> = { kind: "ok"; body: T } | { kind: "failed" };
+// What replaces the page when a request cannot give the job's data.
+const PROBLEMS = {
+  failed: { message: "작업 상태를 불러오지 못했어요", link: null },
+  notFound: { message: "작업을 찾을 수 없어요", link: { href: "/", label: "홈으로" } },
+  signedOut: { message: "로그인이 필요해요", link: { href: "/login", label: "로그인하기" } },
+} as const;
+type Problem = keyof typeof PROBLEMS;
 
-// One GET, classified: anything unusable (non-2xx, a wrong-shaped body, a network error) is "failed".
+type Fetched<T> = { kind: "ok"; body: T } | { kind: Problem };
+
+// One GET, classified: 401 and 404 each get their own state, and anything else unusable
+// (non-2xx, a wrong-shaped body, a network error) is "failed".
 async function fetchBody<T>(path: string, guard: (body: unknown) => body is T): Promise<Fetched<T>> {
   try {
     const res = await fetch(`${API_URL}${path}`, { credentials: "include" });
+    if (res.status === 401) return { kind: "signedOut" };
+    if (res.status === 404) return { kind: "notFound" };
     const body: unknown = res.ok ? await res.json() : null;
     return guard(body) ? { kind: "ok", body } : { kind: "failed" };
   } catch {
@@ -67,7 +78,7 @@ async function fetchBody<T>(path: string, guard: (body: unknown) => body is T): 
 export function JobView({ jobId }: { jobId: number }) {
   const [job, setJob] = useState<JobStatusBody | null>(null);
   const [timeline, setTimeline] = useState<Timeline | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [problem, setProblem] = useState<Problem | null>(null);
 
   useEffect(() => {
     let over = false; // unmounted, or a request failed: nothing more is requested or shown
@@ -79,6 +90,11 @@ export function JobView({ jobId }: { jobId: number }) {
       clearTimeout(timer);
     }
 
+    function fail(kind: Problem) {
+      stop();
+      setProblem(kind);
+    }
+
     async function loadTimeline() {
       const next = await fetchBody(`/timeline/${jobId}`, isTimeline);
       if (over) return;
@@ -86,8 +102,7 @@ export function JobView({ jobId }: { jobId: number }) {
         setTimeline(next.body);
         return;
       }
-      stop();
-      setFailed(true);
+      fail(next.kind);
     }
 
     // Each answer decides whether to ask again, so the loop ends by itself once the job is finished.
@@ -95,8 +110,7 @@ export function JobView({ jobId }: { jobId: number }) {
       const next = await fetchBody(`/jobs/${jobId}`, isJobStatusBody);
       if (over) return;
       if (next.kind !== "ok") {
-        stop();
-        setFailed(true);
+        fail(next.kind);
         return;
       }
       setJob(next.body);
@@ -113,26 +127,40 @@ export function JobView({ jobId }: { jobId: number }) {
     return stop;
   }, [jobId]);
 
+  const notice = problem && PROBLEMS[problem];
+  const content = problem === null ? { job, timeline } : null;
+
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 break-keep md:p-8">
-      {failed && <p className="text-error">작업 상태를 불러오지 못했어요</p>}
-      {!failed && timeline && job && (
+      {notice && (
+        <div className="flex flex-col items-start gap-3 rounded-2xl border border-outline-variant bg-surface-container-low p-4">
+          <p className={problem === "failed" ? "text-error" : "text-on-surface"}>{notice.message}</p>
+          {notice.link && (
+            <Link href={notice.link.href} className="font-semibold text-primary underline">
+              {notice.link.label}
+            </Link>
+          )}
+        </div>
+      )}
+      {content?.timeline && content.job && (
         <ResultHeader
-          title={timeline.sourceTitle}
-          platform={timeline.platform}
-          durationSeconds={timeline.durationSeconds}
-          status={job.status}
-          finishedAt={hasResult(job.status) ? job.updatedAt : null}
+          title={content.timeline.sourceTitle}
+          platform={content.timeline.platform}
+          durationSeconds={content.timeline.durationSeconds}
+          status={content.job.status}
+          finishedAt={hasResult(content.job.status) ? content.job.updatedAt : null}
         />
       )}
-      {!failed && job === null && <p className="text-on-surface-variant">불러오는 중</p>}
-      {!failed && job && !isFinished(job.status) && <JobProgress progressText={job.progressText} steps={job.steps} />}
-      {!failed && job?.status === "partial" && (
+      {content && content.job === null && <p className="text-on-surface-variant">불러오는 중</p>}
+      {content?.job && !isFinished(content.job.status) && (
+        <JobProgress progressText={content.job.progressText} steps={content.job.steps} />
+      )}
+      {content?.job?.status === "partial" && (
         <p className="rounded-xl border border-outline-variant bg-surface-container p-3 text-on-surface-variant">
           일부 구간을 처리하지 못했어요. 나머지 결과는 그대로 쓸 수 있어요
         </p>
       )}
-      {!failed && job?.status === "failed" && (
+      {content?.job?.status === "failed" && (
         <div className="flex flex-col items-start gap-3 rounded-2xl border border-outline-variant bg-surface-container-low p-4">
           <p className="text-error">분석에 실패했어요. 다른 링크나 파일로 다시 시도해 주세요</p>
           <Link href="/" className="font-semibold text-primary underline">
@@ -140,7 +168,7 @@ export function JobView({ jobId }: { jobId: number }) {
           </Link>
         </div>
       )}
-      {!failed && job && hasResult(job.status) && <ResultArea />}
+      {content?.job && hasResult(content.job.status) && <ResultArea />}
     </main>
   );
 }

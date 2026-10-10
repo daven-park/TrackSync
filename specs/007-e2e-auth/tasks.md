@@ -32,7 +32,7 @@ Playwright 태스크의 VERIFY는 `pnpm --dir frontend lint/typecheck/test` + `p
 - 테스트: unit — tests/test_e2e_session.py::test_cli_seeds_one_user_and_prints_a_valid_token (`main()` 두 번, 사용자 1명, stdout 토큰을 `decode_session_token`하면 그 사용자 id)
 - 수정 파일: src/setlister/api/e2e_session.py
 - 커밋: feat(api): seed the e2e user idempotently and print its session token
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 DB 주소나 JWT 비밀키가 없으면 세션 CLI가 실패하고 DB를 열지 않는다
 - AC: AC-5

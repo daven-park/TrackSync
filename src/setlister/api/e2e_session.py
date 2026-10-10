@@ -10,12 +10,41 @@ refuses to run unless `SETLISTER_E2E=1` (specs/007, R5). Usage:
 
 from __future__ import annotations
 
+import os
 import sys
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from setlister.api.auth import issue_session_token
+from setlister.db.database import Base, make_engine
+from setlister.db.models import UserRecord
+
+E2E_GOOGLE_SUB = "e2e-user"
+E2E_EMAIL = "e2e@example.com"
+
+
+def seed_e2e_user(db: Session) -> UserRecord:
+    user = db.scalar(select(UserRecord).where(UserRecord.google_sub == E2E_GOOGLE_SUB))
+    if user is None:
+        user = UserRecord(google_sub=E2E_GOOGLE_SUB, email=E2E_EMAIL)
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+    return user
 
 
 def main() -> int:
-    print("refusing to mint a session: set SETLISTER_E2E=1 (e2e runs only)", file=sys.stderr)
-    return 1
+    if os.environ.get("SETLISTER_E2E") != "1":
+        print("refusing to mint a session: set SETLISTER_E2E=1 (e2e runs only)", file=sys.stderr)
+        return 1
+
+    # No fallbacks: `os.environ[...]` fails loudly instead of using the dev DB or the dev secret.
+    engine = make_engine(os.environ["SETLISTER_DATABASE_URL"])
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        print(issue_session_token(seed_e2e_user(db).id))
+    return 0
 
 
 if __name__ == "__main__":

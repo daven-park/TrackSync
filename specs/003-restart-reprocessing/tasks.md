@@ -46,4 +46,4 @@ AC-4는 같은 설정에 "제출된 작업이 이벤트를 기다리는" 실행�
 - 테스트: integration — tests/test_startup_recovery.py::test_startup_does_not_wait_for_reprocessing
 - 수정 파일: src/setlister/ingest/resume.py, src/setlister/api/main.py
 - 커밋: feat(ingest): run startup reprocessing in a background thread
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

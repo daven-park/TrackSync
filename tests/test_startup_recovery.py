@@ -1,11 +1,16 @@
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import sessionmaker
 
-from setlister.api.database import make_engine
+from setlister.api.database import Base, make_engine
 from setlister.api.main import app
+from setlister.api.models import ChunkRecord, SourceRecord, UserRecord
+from setlister.ingest import pipeline as pipeline_module
 from setlister.ingest import resume as resume_module
 
 pytestmark = pytest.mark.integration
@@ -35,3 +40,54 @@ def test_startup_creates_schema_on_a_fresh_database_before_recovering(monkeypatc
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+def test_startup_does_not_wait_for_reprocessing(tmp_path, monkeypatch):
+    engine = make_engine(f"sqlite:///{tmp_path / 'recovery.db'}")
+    session_local = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    monkeypatch.setattr("setlister.api.main.engine", engine)
+    monkeypatch.setattr(resume_module, "SessionLocal", session_local)
+
+    gate = threading.Event()
+
+    class GatedExecutor(ThreadPoolExecutor):
+        def submit(self, fn, /, *args, **kwargs):
+            def gated():
+                gate.wait(timeout=10)
+                return fn(*args, **kwargs)
+
+            return super().submit(gated)
+
+    monkeypatch.setattr(pipeline_module, "CHUNK_EXECUTOR_FACTORY", GatedExecutor)
+
+    Base.metadata.create_all(engine)
+    with session_local() as setup:
+        user = UserRecord(google_sub="sub-restart", email="r@example.com")
+        setup.add(user)
+        setup.commit()
+        source = SourceRecord(user_id=user.id, status="segmenting")
+        setup.add(source)
+        setup.commit()
+        stuck = ChunkRecord(
+            source_id=source.id, chunk_index=0, status="processing", attempt_count=0, audio_path="0.wav"
+        )
+        setup.add(stuck)
+        setup.commit()
+        source_id = source.id
+
+    with TestClient(app) as client:
+        assert client.get("/health").status_code == 200
+        with session_local() as check:
+            assert check.get(SourceRecord, source_id).status == "segmenting"
+
+        gate.set()
+        deadline = time.monotonic() + 10
+        status = "segmenting"
+        while time.monotonic() < deadline:
+            with session_local() as check:
+                status = check.get(SourceRecord, source_id).status
+            if status == "done":
+                break
+            time.sleep(0.05)
+
+    assert status == "done"

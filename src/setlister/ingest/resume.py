@@ -12,6 +12,8 @@ again as `pending`.
 
 from __future__ import annotations
 
+import threading
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -36,7 +38,7 @@ def pending_chunks(session: Session, source_id: int) -> list[ChunkRecord]:
     )
 
 
-def recover_incomplete_sources(session: Session) -> None:
+def recover_incomplete_sources(session: Session) -> list[int]:
     """
     For every Source stuck in a non-terminal status, reset its not-yet-done
     chunks to `pending`; a Source that stopped before chunking is failed
@@ -44,6 +46,7 @@ def recover_incomplete_sources(session: Session) -> None:
     -- their chunks are trusted as-is.
     """
     sources = session.scalars(select(SourceRecord).where(SourceRecord.status.in_(INCOMPLETE_SOURCE_STATUSES)))
+    to_reprocess = []
     for source in sources:
         if source.status != "segmenting":
             # Stopped before chunking: nothing recorded to resume from.
@@ -51,7 +54,9 @@ def recover_incomplete_sources(session: Session) -> None:
             continue
         for chunk in pending_chunks(session, source.id):
             chunk.status = "pending"
+        to_reprocess.append(source.id)
     session.commit()
+    return to_reprocess
 
 
 def reprocess_sources(
@@ -68,7 +73,19 @@ def reprocess_sources(
         pipeline.finalize_source(session, session.get_one(SourceRecord, source_id))
 
 
-def recover_on_startup() -> None:
-    """Entry point for the FastAPI startup hook -- wires its own DB session."""
+def _reprocess_in_background(source_ids: list[int]) -> None:
     with SessionLocal() as session:
-        recover_incomplete_sources(session)
+        reprocess_sources(session, source_ids)
+
+
+def recover_on_startup() -> threading.Thread:
+    """
+    Entry point for the FastAPI startup hook. The quick reset runs inline;
+    reprocessing can take as long as the audio itself, so it runs on a
+    daemon thread with its own session and startup does not wait for it.
+    """
+    with SessionLocal() as session:
+        source_ids = recover_incomplete_sources(session)
+    thread = threading.Thread(target=_reprocess_in_background, args=(source_ids,), daemon=True)
+    thread.start()
+    return thread

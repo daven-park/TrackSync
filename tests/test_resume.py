@@ -107,11 +107,12 @@ def test_recover_on_startup_wires_its_own_session(monkeypatch):
         _make_chunk(setup_session, source.id, 0, "processing")
         source_id = source.id
 
-    recover_on_startup()
+    recover_on_startup().join(timeout=10)
 
     with session_local() as check_session:
         chunk = check_session.query(ChunkRecord).filter_by(source_id=source_id, chunk_index=0).one()
-        assert chunk.status == "pending"
+        assert chunk.status == "done"
+        assert check_session.get(SourceRecord, source_id).status == "done"
 
 
 def test_reprocess_sources_processes_only_unfinished_chunks(session):

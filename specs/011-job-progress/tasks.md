@@ -87,7 +87,7 @@
 - 테스트: unit — frontend/src/components/platform-badge.test.tsx ("labels YouTube and file platforms": `PlatformBadge`가 "YouTube"/"파일"을 보이고, `isPlatform`이 두 값만 받는다)
 - 수정 파일: frontend/src/components/platform-badge.tsx (새 파일: `PlatformBadge`·`Platform`·`isPlatform`), frontend/src/components/job-list.tsx
 - 커밋: refactor(ui): share the platform badge
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T8 헤더에 제목·플랫폼·길이를 보여준다
 - AC: AC-7

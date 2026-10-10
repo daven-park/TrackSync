@@ -7,11 +7,12 @@ import { API_URL } from "@/lib/auth";
 import { formatDateTime, formatDuration } from "@/lib/format";
 import { isRecord } from "@/lib/guards";
 import { isFinished, isJobStatus, JOB_STATUS, type JobStatus } from "@/lib/job-status";
+import { isPlatform, type Platform, PlatformBadge } from "./platform-badge";
 
 type JobSummary = {
   jobId: number;
   title: string | null;
-  platform: "youtube" | "upload" | null;
+  platform: Platform | null;
   status: JobStatus;
   progress: { done: number; total: number } | null;
   durationSeconds: number | null;
@@ -25,7 +26,7 @@ function isJobSummary(value: unknown): value is JobSummary {
     isRecord(value) &&
     typeof value.jobId === "number" &&
     (value.title === null || typeof value.title === "string") &&
-    (value.platform === null || value.platform === "youtube" || value.platform === "upload") &&
+    (value.platform === null || isPlatform(value.platform)) &&
     isJobStatus(value.status) &&
     (value.progress === null ||
       (isRecord(value.progress) && typeof value.progress.done === "number" && typeof value.progress.total === "number")) &&
@@ -54,8 +55,6 @@ async function fetchView(): Promise<View> {
     return { state: "failed" };
   }
 }
-
-const PLATFORM_LABELS = { youtube: "YouTube", upload: "파일" } as const;
 
 // The status word, plus the chunk count and bar only while segmenting with progress (specs/011 R9).
 function StatusCell({ job }: { job: JobSummary }) {
@@ -145,11 +144,7 @@ export function JobList() {
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 md:contents">
                   <div>
-                    {job.platform && (
-                      <span className="rounded-md border border-outline-variant bg-surface-container px-2 py-0.5 text-sm text-on-surface-variant">
-                        {PLATFORM_LABELS[job.platform]}
-                      </span>
-                    )}
+                    {job.platform && <PlatformBadge platform={job.platform} />}
                   </div>
                   <StatusCell job={job} />
                   <span className="text-on-surface-variant">{formatDuration(job.durationSeconds)}</span>

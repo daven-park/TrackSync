@@ -26,7 +26,7 @@
 | AC-3 | T12 |
 | AC-4 | T13 |
 | AC-5 | T14 |
-| AC-6 | T15 |
+| AC-6 | T16 |
 | AC-7 | T8 |
 | AC-8 | T10 |
 | AC-9 | T17 |
@@ -35,7 +35,7 @@
 | AC-12 | T3 |
 | AC-13 | T4 |
 | AC-14 | T9 |
-| AC-15 | T16 |
+| AC-15 | T15 |
 | AC-16 | T17 |
 
 ## 태스크
@@ -138,18 +138,19 @@
 - 커밋: feat(ui): show failed jobs on the result page
 - [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
-### T15 404와 401을 구분해 안내한다
-- AC: AC-6
-- 테스트: unit — job-view.test.tsx ("handles missing jobs and signed-out users": 404 → "작업을 찾을 수 없어요" + "홈으로" 링크, 401 → "로그인이 필요해요" + "로그인하기" 링크 `/login`, 둘 다 더 부르지 않음. 타임라인이 404·401이어도 같다)
-- 수정 파일: frontend/src/components/job-view.tsx
-- 커밋: feat(ui): handle missing jobs and signed-out users on the result page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
-
-### T16 응답을 읽지 못하면 불러오기 실패를 알리고 멈춘다
+### T15 응답을 읽지 못하면 불러오기 실패를 알리고 멈춘다
+- 순서: 요청 한 개를 분류하는 `fetchBody`가 `try/catch`·`res.ok`·타입 가드 분기를 모두 가지므로, 그 분기를 테스트가 전부 덮는 이 태스크가 404·401 분류(T16)보다 먼저다 (분기마다 테스트 없이 커밋하지 않기 위해)
 - AC: AC-15
 - 테스트: unit — job-view.test.tsx ("shows a load failure when the response is unusable": 500·네트워크 오류·형식이 틀린 본문 → "작업 상태를 불러오지 못했어요"; 폴링 도중 500이 오면 그 화면으로 바뀌고 더 부르지 않음; 타임라인 500도 같음)
 - 수정 파일: frontend/src/components/job-view.tsx
 - 커밋: feat(ui): report when the job status cannot be loaded
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T16 404와 401을 구분해 안내한다
+- AC: AC-6
+- 테스트: unit — job-view.test.tsx ("handles missing jobs and signed-out users": 404 → "작업을 찾을 수 없어요" + "홈으로" 링크, 401 → "로그인이 필요해요" + "로그인하기" 링크 `/login`, 둘 다 더 부르지 않음. 타임라인이 404·401이어도 같다)
+- 수정 파일: frontend/src/components/job-view.tsx
+- 커밋: feat(ui): handle missing jobs and signed-out users on the result page
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
 ### T17 제출한 wav가 결과 화면에서 처리 완료까지 보이고, 숫자가 아닌 id는 404다 (e2e)

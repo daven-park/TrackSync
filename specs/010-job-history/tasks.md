@@ -95,4 +95,4 @@
 - 테스트: e2e — frontend/e2e/job-list.spec.ts ("shows the file just submitted at the top of the list"). 파일 이름을 실행마다 다르게 하고(`data/e2e.db`에 이전 작업이 쌓여 있다), 목록 영역(`section`) 안에서 첫 행을 단언한다 — 작업이 끝 상태에 도달하는지에는 기대지 않는다 (처리 중에 테스트가 끝나도 재시작 복구(003)가 마무리한다).
 - 수정 파일: frontend/e2e/job-list.spec.ts, frontend/e2e/silent-wav.ts (submit.spec.ts의 `silentWav`를 옮겨 두 스펙이 공유 — 스펙 파일끼리 import하면 Playwright가 막는다), frontend/e2e/submit.spec.ts (import로 교체)
 - 커밋: test(e2e): show a submitted job at the top of the home list
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T1·T5에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

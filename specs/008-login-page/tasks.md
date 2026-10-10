@@ -38,7 +38,7 @@
 - 테스트: unit — frontend/src/lib/auth.test.ts ("returns the user when /auth/me answers 200 with an id and an email", "returns null when /auth/me answers 401", "returns null on a network error", "returns null when the body is not a user")
 - 수정 파일: frontend/src/lib/auth.ts (새 파일), frontend/src/components/topbar.tsx (`API_URL`·`Me`·`isMe`·fetch 체인을 `fetchMe`로 대체; 기존 topbar 테스트는 그대로 통과해야 한다)
 - 커밋: refactor(ui): share the /auth/me check between the top bar and the login page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 `Logo`가 마크를 테마 토큰 경계선으로 두르고 사이드바가 그걸 쓴다
 - AC: AC-12 (Sidebar 쪽), AC-11의 구현

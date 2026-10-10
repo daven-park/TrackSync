@@ -1,7 +1,7 @@
 ---
 id: "023"
 title: JWT 비밀키 필수화
-status: In Progress
+status: Done
 milestone: 횡단
 domains: [IDN]
 prd: [FR-01, NFR-02]
@@ -50,4 +50,26 @@ e2e 세션 CLI(`api/e2e_session.py`, 007)와 Playwright 설정(`frontend/e2e/e2e
 없음.
 
 ## 검증 기록
-spec-verify가 채운다.
+
+- 날짜: 2026-10-10 / 커밋 범위: `2ea19ea..HEAD` (구현 첫 커밋 a98814b의 부모, 이 문서 커밋은 제외)
+- 백엔드: ruff·format·mypy 통과, unit `140 passed`, integration `44 passed`, 전체 `184 passed, 4 deselected`
+  (라인+브랜치 TOTAL 850 stmts / 128 branches, 100%; `api/auth.py` 50 stmts / 8 branches, `api/main.py` 28 stmts, 100%).
+  `-W error::jwt.warnings.InsecureKeyLengthWarning`로 돌려도 같은 결과 — 짧은 키 경고가 더는 나지 않는다. e2e `4 passed`.
+  e2e 전 `data/setlister.db`의 `sources`는 비어 있음(미완료 작업 없음).
+- 프론트엔드(변경 없음, AC-6 확인용): lint·typecheck 통과, Vitest `25 passed (8 files)` — Statements 41/41, Branches 38/38,
+  Functions 16/16, Lines 41/41 (100%), `pnpm build` 통과, Playwright `5 passed`.
+- AC 대조
+
+  | AC | 테스트 | 결과 |
+  |---|---|---|
+  | AC-1 | tests/test_jwt_secret.py::test_jwt_secret_requires_the_env_var | 통과 |
+  | AC-2 | tests/test_jwt_secret.py::test_jwt_secret_rejects_a_31_byte_secret | 통과 |
+  | AC-3 | tests/test_jwt_secret.py::test_jwt_secret_accepts_exactly_32_bytes | 통과 |
+  | AC-4 | tests/test_auth.py::test_app_refuses_to_start_without_a_jwt_secret | 통과 |
+  | AC-5 | tests/test_e2e_server.py::test_server_refuses_to_start_without_a_jwt_secret | 통과 (lifespan 검사를 빼면 서버가 떠서 30초 타임아웃으로 실패함을 확인) |
+  | AC-6 | frontend/e2e/auth.spec.ts "starts signed in as the e2e user" | 통과 |
+
+- 계약 대조: `JWT_SECRET_ENV`·`MIN_JWT_SECRET_BYTES`·`jwt_secret()`(캐시·기본값 없음, 두 오류 메시지), `_jwt_secret` 삭제,
+  lifespan 순서 `jwt_secret()` → `create_all` → `recover_on_startup`, `tests/conftest.py` autouse 테스트 비밀키(41바이트)가 계약과 같다.
+  3.1 위반(`Any`·`type: ignore`·새 추상화) 없음. `src/`에 남은 공개 기본값은 범위 밖으로 둔 `SETLISTER_SESSION_SECRET` 하나.
+- 화면: UI 변경 없음 — 브라우저 확인 대상 아님.

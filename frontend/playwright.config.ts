@@ -10,6 +10,9 @@ import { E2E_ENV, STORAGE_STATE_PATH } from "./e2e/e2e-env";
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
+  // One worker: the specs that submit uploads share the e2e user's job list, and job-list.spec.ts asserts its
+  // file is on top. Parallel submitters reorder each other (specs/011 T18).
+  workers: 1,
   reporter: "list",
   globalSetup: "./e2e/global-setup.ts",
   use: {

@@ -160,3 +160,11 @@
 - 수정 파일: frontend/e2e/job-progress.spec.ts (소스 변경 없음)
 - 커밋: test(e2e): follow a submitted job until it finishes
 - [x] RED N/A (T6~T16에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
+
+### T18 fix: 업로드를 제출하는 e2e가 서로 끼어들지 않게 한 번에 하나씩 돈다 (spec-verify 중 발견)
+- AC: AC-9 (결과 화면 e2e가 010 AC-10의 "목록 맨 위" e2e를 깨뜨리지 않는다)
+- 발견: 전체 `pnpm test:e2e`에서 `job-list.spec.ts`("shows the file just submitted at the top of the list")가 실패했다 — 같은 시각에 `job-progress.spec.ts`가 올린 파일이 맨 위로 올라왔다 (병렬 워커, 010 검증 기록의 "알려진 잔여"가 업로드 e2e 둘에서 셋이 되며 현실화). 같은 e2e 사용자·DB를 쓰는 스펙끼리 순서가 뒤바뀐다
+- 테스트: e2e — 전체 `pnpm test:e2e`를 반복 실행해 통과 (frontend/e2e/job-list.spec.ts, job-progress.spec.ts, submit.spec.ts)
+- 수정 파일: frontend/playwright.config.ts (`workers: 1`, 사유 주석)
+- 커밋: fix(e2e): run e2e tests one at a time so submissions do not reorder each other
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

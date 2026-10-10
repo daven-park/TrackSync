@@ -88,12 +88,13 @@
 
 ### T7 제출이 성공하면 결과 화면으로 이동한다
 - AC: AC-9
-- 테스트: unit — submit-panel.test.tsx ("navigates to the job page after submitting")
+- 테스트: unit — submit-panel.test.tsx ("navigates to the job page after submitting", "does not navigate when the 202 body has the wrong shape")
+  — 두 번째 테스트는 타입 가드의 `else`를 덮는다 (Vitest v8 브랜치 커버리지가 `if`의 암묵적 else도 세므로 같은 커밋에서 필요). 그 경우의 오류 문구는 T8.
 - 수정 파일: frontend/src/components/submit-panel.tsx (`isJobCreated` 타입 가드)
 - 커밋: feat(ui): open the result page after a successful submission
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
-### T8 성공이 아닌 응답이나 모양이 다른 202는 일반 오류 문구로 알린다
+### T8 성공이 아닌 응답이나 모양이 다른 202는 일반 오류 문구로 알린다 (T7에서 이동하지 않기만 하던 경우에 문구를 붙인다)
 - AC: AC-16
 - 테스트: unit — submit-panel.test.tsx ("reports other statuses", "reports a 202 whose body has the wrong shape")
 - 수정 파일: frontend/src/components/submit-panel.tsx (`role="alert"` 오류 표시)

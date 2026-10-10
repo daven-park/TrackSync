@@ -1,9 +1,15 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { API_URL } from "@/lib/auth";
 
 type Mode = "youtube" | "file";
+
+// Narrows the 202 body of POST /jobs/* (CONTRIBUTING.md 3.1: no unchecked `as` on API responses).
+function isJobCreated(body: unknown): body is { jobId: number } {
+  return typeof body === "object" && body !== null && "jobId" in body && typeof body.jobId === "number";
+}
 
 const TABS: { mode: Mode; label: string }[] = [
   { mode: "youtube", label: "YouTube 링크" },
@@ -11,6 +17,7 @@ const TABS: { mode: Mode; label: string }[] = [
 ];
 
 export function SubmitPanel() {
+  const router = useRouter();
   const [mode, setMode] = useState<Mode>("youtube");
   const [url, setUrl] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -18,12 +25,14 @@ export function SubmitPanel() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     setSubmitting(true);
-    await fetch(`${API_URL}/jobs/youtube`, {
+    const res = await fetch(`${API_URL}/jobs/youtube`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ url: url.trim() }),
       credentials: "include",
     });
+    const body: unknown = await res.json();
+    if (isJobCreated(body)) router.push(`/jobs/${body.jobId}`);
   }
 
   return (

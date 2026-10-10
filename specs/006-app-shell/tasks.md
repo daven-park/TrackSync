@@ -49,10 +49,10 @@
 
 ### T5 상단바가 로그인한 사용자의 이메일과 로그아웃 버튼을 보여준다
 - AC: AC-5
-- 테스트: unit — frontend/src/components/topbar.test.tsx (`fetch` mock)
+- 테스트: unit — frontend/src/components/topbar.test.tsx (`fetch` mock; 모양이 다른 200 본문을 무시하는 테스트가 함께 간다 — `isMe` 타입 가드의 거짓 분기를 이 태스크에서 100%로 덮기 위함)
 - 수정 파일: frontend/src/components/topbar.tsx
 - 커밋: feat(ui): show the signed-in user in the top bar
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 비로그인이면 상단바가 로그인 링크를 보여준다
 - AC: AC-6

@@ -36,7 +36,7 @@
 - 테스트: unit — tests/test_ingestion_models.py::test_source_record_persists_video_metadata
 - 수정 파일: src/setlister/api/models.py
 - 커밋: feat(api): store title, platform, url, and duration on Source
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 YouTube 정보 조회가 용량 판정과 함께 제목·길이를 돌려준다
 - AC: AC-2

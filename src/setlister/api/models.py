@@ -33,6 +33,12 @@ class SourceRecord(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     status: Mapped[str]
+    # Video metadata (specs/005) -- nullable: jobs from before 005 have none,
+    # and an upload's duration is only known once it has been chunked.
+    title: Mapped[str | None] = mapped_column(default=None)
+    platform: Mapped[str | None] = mapped_column(default=None)  # "youtube" | "upload"
+    source_url: Mapped[str | None] = mapped_column(default=None)
+    duration_seconds: Mapped[float | None] = mapped_column(default=None)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

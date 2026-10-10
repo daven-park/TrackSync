@@ -1,7 +1,7 @@
 ---
 id: "005"
 title: 영상 메타데이터 + 링크 검증 + 업로드 파일명 안전 처리
-status: Planned
+status: In Progress
 milestone: M1
 domains: [ING]
 prd: [FR-05, FR-09]

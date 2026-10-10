@@ -117,3 +117,28 @@ def test_chunk_record_start_and_end_time_default_to_none(session: Session) -> No
     reloaded = session.query(ChunkRecord).filter_by(source_id=source.id, chunk_index=0).one()
     assert reloaded.start_time is None
     assert reloaded.end_time is None
+
+
+def test_source_record_persists_video_metadata(session: Session) -> None:
+    user = _make_user(session, "sub-6")
+    with_metadata = SourceRecord(
+        user_id=user.id,
+        status="queued",
+        title="240518 노래방송 다시보기",
+        platform="youtube",
+        source_url="https://www.youtube.com/watch?v=abc",
+        duration_seconds=15158.0,
+    )
+    without_metadata = SourceRecord(user_id=user.id, status="queued")
+    session.add_all([with_metadata, without_metadata])
+    session.commit()
+    session.expire_all()
+
+    reloaded = session.get_one(SourceRecord, with_metadata.id)
+    assert reloaded.title == "240518 노래방송 다시보기"
+    assert reloaded.platform == "youtube"
+    assert reloaded.source_url == "https://www.youtube.com/watch?v=abc"
+    assert reloaded.duration_seconds == 15158.0
+
+    bare = session.get_one(SourceRecord, without_metadata.id)
+    assert (bare.title, bare.platform, bare.source_url, bare.duration_seconds) == (None, None, None, None)

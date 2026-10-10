@@ -80,7 +80,7 @@
 - 테스트: unit — frontend/src/components/job-view.test.tsx ("shows progress while the job runs": 처음엔 "불러오는 중", `segmenting` 응답 뒤 `progressText`·단계 4개(완료 둘은 `aria-label` "완료", 나머지는 "대기")·`role="progressbar"`의 `aria-valuenow`/`aria-valuemax`, `GET {API_URL}/jobs/7`을 `credentials: "include"`로 부름)
 - 수정 파일: frontend/src/components/job-view.tsx, frontend/src/components/job-progress.tsx, frontend/src/app/jobs/[jobId]/page.tsx (3개 — 라우트·화면·패널이 하나의 수직 조각이다. 라우트 래퍼는 `v8 ignore`, e2e T16이 검증)
 - 커밋: feat(ui): show job progress on the result page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 헤더에 제목·플랫폼·길이를 보여준다
 - AC: AC-7

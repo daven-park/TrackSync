@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { JobView } from "./job-view";
@@ -111,5 +111,57 @@ describe("JobView", () => {
       else expect(screen.queryByText(/분석 완료/)).not.toBeInTheDocument();
       unmount();
     }
+  });
+
+  it("polls every four seconds until the job finishes", async () => {
+    vi.useFakeTimers();
+    const answers = [
+      jobBody("segmenting", { progressText: "분석 중 (1/5)" }),
+      jobBody("segmenting", { progressText: "분석 중 (3/5)" }),
+      jobBody("done", { progressText: "완료" }),
+    ];
+    const fetchMock = vi.fn(async (url: string) =>
+      reply(url.includes("/timeline/") ? timelineBody() : answers.shift()),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const jobCalls = () => fetchMock.mock.calls.filter(([url]) => url.endsWith("/jobs/7")).length;
+    const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    render(<JobView jobId={7} />);
+    await advance(0);
+    expect(jobCalls()).toBe(1);
+    expect(screen.getByText("분석 중 (1/5)")).toBeInTheDocument();
+
+    await advance(3999);
+    expect(jobCalls()).toBe(1);
+    await advance(1);
+    expect(jobCalls()).toBe(2);
+    expect(screen.getByText("분석 중 (3/5)")).toBeInTheDocument();
+
+    await advance(4000);
+    expect(jobCalls()).toBe(3);
+    await advance(60_000);
+    expect(jobCalls()).toBe(3);
+  });
+
+  it("stops polling and ignores a late answer after unmounting", async () => {
+    vi.useFakeTimers();
+    let answerLate: (value: unknown) => void = () => {};
+    const answers = [Promise.resolve(reply(jobBody("segmenting"))), new Promise((resolve) => (answerLate = resolve))];
+    const fetchMock = vi.fn(async (url: string) => (url.includes("/timeline/") ? reply(timelineBody()) : answers.shift()));
+    vi.stubGlobal("fetch", fetchMock);
+    const jobCalls = () => fetchMock.mock.calls.filter(([url]) => url.endsWith("/jobs/7")).length;
+    const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    const { unmount } = render(<JobView jobId={7} />);
+    await advance(0);
+    await advance(4000); // the second request is now in flight
+    expect(jobCalls()).toBe(2);
+    unmount();
+    answerLate(reply(jobBody("segmenting")));
+    await advance(30_000);
+
+    expect(jobCalls()).toBe(2);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

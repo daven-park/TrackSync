@@ -112,10 +112,10 @@
 
 ### T11 진행 중이면 4초마다 상태를 다시 부른다
 - AC: AC-2
-- 테스트: unit — job-view.test.tsx ("polls every four seconds": 가짜 타이머로 3999ms엔 1번, 4000ms에 2번, 새 응답이 화면에 반영됨; "stops polling when unmounted": 언마운트 뒤 타이머 0개·늦은 응답 무시)
+- 테스트: unit — job-view.test.tsx ("polls every four seconds until the job finishes": 가짜 타이머로 3999ms엔 1번, 4000ms에 2번, 새 응답이 화면에 반영됨, 응답이 `done`이 되면 더 부르지 않음; "stops polling and ignores a late answer after unmounting": 언마운트 뒤 타이머 0개·늦은 응답 무시)
 - 수정 파일: frontend/src/components/job-view.tsx
 - 커밋: feat(ui): poll job status every four seconds
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T12 `done`이 되면 폴링을 멈추고 타임라인을 다시 불러 결과 영역을 보여준다
 - AC: AC-3

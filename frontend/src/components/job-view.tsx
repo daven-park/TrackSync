@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { API_URL } from "@/lib/auth";
 import { isRecord } from "@/lib/guards";
-import { isJobStatus, type JobStatus } from "@/lib/job-status";
+import { isFinished, isJobStatus, type JobStatus } from "@/lib/job-status";
 import { JobProgress } from "./job-progress";
 import { isPlatform, type Platform } from "./platform-badge";
 import { ResultHeader } from "./result-header";
@@ -45,6 +45,8 @@ function isTimeline(body: unknown): body is Timeline {
   );
 }
 
+const POLL_MS = 4000;
+
 const hasResult = (status: JobStatus) => status === "done" || status === "partial";
 
 export function JobView({ jobId }: { jobId: number }) {
@@ -52,12 +54,26 @@ export function JobView({ jobId }: { jobId: number }) {
   const [timeline, setTimeline] = useState<unknown>(null);
 
   useEffect(() => {
-    void fetch(`${API_URL}/jobs/${jobId}`, { credentials: "include" })
-      .then((res) => res.json())
-      .then(setBody);
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    // Each answer decides whether to ask again, so the loop ends by itself once the job is finished.
+    async function poll() {
+      const res = await fetch(`${API_URL}/jobs/${jobId}`, { credentials: "include" });
+      const next: unknown = await res.json();
+      if (cancelled) return;
+      setBody(next);
+      if (isJobStatusBody(next) && !isFinished(next.status)) timer = setTimeout(poll, POLL_MS);
+    }
+    void poll();
     void fetch(`${API_URL}/timeline/${jobId}`, { credentials: "include" })
       .then((res) => res.json())
       .then(setTimeline);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [jobId]);
 
   return (

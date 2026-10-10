@@ -43,7 +43,7 @@ specs/NNN-이름/
 | [008](008-login-page/spec.md) | 로그인 화면 | M2 | 006, 007 | Done |
 | [009](009-upload/spec.md) | 업로드 & 분석 화면 | M2 | 005, 006, 007, 008 | Done |
 | [010](010-job-history/spec.md) | 최근 작업 목록 | M2 | 005, 009 | Done |
-| [011](011-job-progress/spec.md) | 결과 화면 — 진행 상태와 헤더 | M2 | 002, 005, 009 | Planned |
+| [011](011-job-progress/spec.md) | 결과 화면 — 진행 상태와 헤더 | M2 | 002, 005, 009 | In Progress |
 | [012](012-track-api/spec.md) | 트랙 API | M2 | 005 | Planned |
 | [013](013-track-editor/spec.md) | 트랙 편집 화면 | M2 | 010, 011, 012 | Planned |
 | [014](014-comment-export/spec.md) | 유튜브 댓글 내보내기 | M2 | 013 | Planned |

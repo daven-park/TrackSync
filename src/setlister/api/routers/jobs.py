@@ -45,7 +45,7 @@ _STATUS_TEXT = {
     SourceStatus.QUEUED: "대기 중",
     SourceStatus.DOWNLOADING: "다운로드 중",
     SourceStatus.EXTRACTING_AUDIO: "오디오 추출 중",
-    SourceStatus.SEGMENTING: "처리 중",
+    SourceStatus.SEGMENTING: "분석 중",
     SourceStatus.DONE: "완료",
     SourceStatus.PARTIAL: "부분 완료",
     SourceStatus.FAILED: "실패",

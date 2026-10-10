@@ -1,7 +1,7 @@
 ---
 id: "011"
 title: 결과 화면 — 진행 상태와 헤더
-status: Planned
+status: In Progress
 milestone: M2
 domains: [ING, UI]
 prd: [FR-06, FR-09]

@@ -45,7 +45,7 @@
 - 테스트: integration — tests/test_job_status.py::test_get_job_status_uses_the_shared_status_words (7가지 상태를 파라미터로: `queued` 대기 중 / `downloading` 다운로드 중 / `extracting_audio` 오디오 추출 중 / `segmenting` 분석 중 / `done` 완료 / `partial` 부분 완료 / `failed` 실패, 문구는 테스트에 리터럴로 적는다), ::test_get_job_status_reports_progress_from_completed_chunk_count (기존, 기대값 변경)
 - 수정 파일: src/setlister/api/routers/jobs.py (`_STATUS_TEXT`의 `SEGMENTING`)
 - 커밋: feat(api): use the shared status words in job progress text
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 모든 API 날짜시간이 UTC 표기를 가진다
 - AC: AC-11

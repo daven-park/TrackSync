@@ -7,7 +7,7 @@ from sqlalchemy.orm import sessionmaker
 from setlister.api.auth import SESSION_COOKIE_NAME, issue_session_token
 from setlister.api.main import app
 from setlister.db.database import Base, get_db, make_engine
-from setlister.db.models import ChunkRecord, SourceRecord, UserRecord
+from setlister.db.models import ChunkRecord, SourceRecord, SourceStatus, UserRecord
 
 pytestmark = pytest.mark.integration
 
@@ -68,7 +68,7 @@ def test_get_job_status_reports_progress_from_completed_chunk_count(authed_clien
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "segmenting"
-    assert body["progressText"] == "처리 중 (2/3)"
+    assert body["progressText"] == "분석 중 (2/3)"
     assert body["updatedAt"]
     assert [step["label"] for step in body["steps"]] == [
         "대기열 등록",
@@ -77,6 +77,34 @@ def test_get_job_status_reports_progress_from_completed_chunk_count(authed_clien
         "세그먼트 생성",
     ]
     assert [step["done"] for step in body["steps"]] == [True, True, True, True]
+
+
+@pytest.mark.parametrize(
+    ("status", "text"),
+    [
+        (SourceStatus.QUEUED, "대기 중"),
+        (SourceStatus.DOWNLOADING, "다운로드 중"),
+        (SourceStatus.EXTRACTING_AUDIO, "오디오 추출 중"),
+        (SourceStatus.SEGMENTING, "분석 중"),
+        (SourceStatus.DONE, "완료"),
+        (SourceStatus.PARTIAL, "부분 완료"),
+        (SourceStatus.FAILED, "실패"),
+    ],
+)
+def test_get_job_status_uses_the_shared_status_words(authed_client, status, text):
+    client, session_local = authed_client
+
+    with session_local() as session:
+        user = session.query(UserRecord).one()
+        source = SourceRecord(user_id=user.id, status=status)
+        session.add(source)
+        session.commit()
+        job_id = source.id
+
+    response = client.get(f"/jobs/{job_id}")
+
+    assert response.status_code == 200
+    assert response.json()["progressText"] == text
 
 
 def test_get_job_status_marks_no_steps_done_for_a_still_queued_source(authed_client):

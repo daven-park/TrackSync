@@ -29,7 +29,7 @@
 | 항목 | 값 |
 |---|---|
 | 형식 | JWT HS256, 페이로드 `{ "sub": "<userId>", "exp": <만료> }` |
-| 비밀키 | `SETLISTER_JWT_SECRET` (없으면 개발용 기본값 — 운영 금지) |
+| 비밀키 | `SETLISTER_JWT_SECRET` 필수, UTF-8 32바이트 이상. 없거나 짧으면 서버가 시작하지 않는다 (기본값 없음, [023](../../../specs/023-jwt-secret-required/)) |
 | 쿠키 | 이름 `setlister_session`, httpOnly, SameSite=Lax, max-age 7일 |
 | 쿠키 없음 | 401 `{"detail": "not authenticated"}` |
 | 만료·위조 | 401 `{"detail": "invalid or expired session"}` |
@@ -41,6 +41,7 @@
 def get_current_user(request: Request, db: Session = Depends(get_db)) -> UserRecord
     # 세션 쿠키 → 사용자. 실패 시 HTTPException(401)
 def issue_session_token(user_id: int) -> str
+def jwt_secret() -> str  # SETLISTER_JWT_SECRET 검증 후 반환. 없거나 32바이트 미만이면 RuntimeError
 def parse_google_profile(userinfo: object) -> GoogleProfile  # 실패 시 HTTPException(502)
 ```
 

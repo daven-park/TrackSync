@@ -18,7 +18,7 @@
   - `def seed_e2e_user(db: Session) -> UserRecord` — `google_sub`로 조회해 있으면 그대로, 없으면 만든다.
   - `def main() -> int` — 종료 코드를 돌려준다. `if __name__ == "__main__": raise SystemExit(main())`.
 - 비우회 규칙(R5): `setlister.api.main`·`setlister.api.routers.*`는 이 모듈을 import하지 않는다. 라우트를 추가하지 않는다.
-  테스트용 비밀키(`e2e-only-secret`)는 `src/`에 쓰지 않는다 — `_jwt_secret()`의 기본값은 바뀌지 않는다.
+  테스트용 비밀키(`e2e-only-secret`)는 `src/`에 쓰지 않는다 — `_jwt_secret()`의 기본값은 바뀌지 않는다 (이후 [023](../023-jwt-secret-required/)이 기본값을 없앴다).
 
 ## Playwright 설정 (`frontend/playwright.config.ts`)
 - `frontend/e2e/e2e-env.ts`가 `E2E_ENV = { SETLISTER_DATABASE_URL: "sqlite:///data/e2e.db",

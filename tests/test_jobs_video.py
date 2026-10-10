@@ -119,3 +119,16 @@ def test_submit_video_job_saves_under_the_pipeline_data_root(authed_client, isol
     saved = isolated_data_root / str(job_id) / "upload" / "clip.wav"
     assert saved.read_bytes() == b"fake audio bytes"
     mock_run.assert_called_once_with(job_id, saved)
+
+
+def test_submit_video_job_stores_filename_as_title(authed_client):
+    client, session_local = authed_client
+
+    with patch("setlister.api.routers.jobs.run_upload_job"):
+        response = client.post("/jobs/video", files={"file": ("clip.wav", b"fake audio bytes", "audio/wav")})
+
+    with session_local() as session:
+        source = session.get_one(SourceRecord, response.json()["jobId"])
+        assert source.title == "clip.wav"
+        assert source.platform == "upload"
+        assert source.source_url is None

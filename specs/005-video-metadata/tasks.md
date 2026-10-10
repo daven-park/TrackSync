@@ -73,7 +73,7 @@
 - 테스트: integration — tests/test_jobs_video.py::test_submit_video_job_stores_filename_as_title
 - 수정 파일: src/setlister/api/routers/jobs.py
 - 커밋: feat(api): store the upload filename as the job title
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 업로드 파일명의 경로 요소를 버려 업로드 디렉터리 밖에 쓰지 않는다
 - AC: AC-6

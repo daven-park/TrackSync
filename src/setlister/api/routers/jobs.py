@@ -99,7 +99,8 @@ async def submit_video_job(
     user: UserRecord = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> JobCreatedOut:
-    source = SourceRecord(user_id=user.id, status="queued")
+    filename = file.filename or "upload"
+    source = SourceRecord(user_id=user.id, status="queued", title=filename, platform="upload")
     db.add(source)
     db.commit()
     db.refresh(source)
@@ -107,7 +108,7 @@ async def submit_video_job(
     # Read at call time (not imported by value) so tests can redirect it.
     upload_dir = pipeline.DATA_ROOT / str(source.id) / "upload"
     upload_dir.mkdir(parents=True, exist_ok=True)
-    upload_path = upload_dir / (file.filename or "upload")
+    upload_path = upload_dir / filename
 
     total_bytes = 0
     oversized = False

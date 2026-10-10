@@ -68,7 +68,7 @@
 - 테스트: unit — frontend/src/components/job-view.test.tsx › "shows chunk progress in the bar while segmenting"
 - 수정 파일: frontend/src/components/job-progress.tsx (props `status`·`progress`, 바 값), frontend/src/components/job-view.tsx (두 props 전달)
 - 커밋: fix(ui): show chunk progress in the bar while segmenting
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 다른 진행 중 상태에서는 진행 바가 끝난 단계 수를 보여준다
 - AC: AC-6

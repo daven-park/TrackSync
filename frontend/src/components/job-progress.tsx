@@ -1,7 +1,16 @@
-type Props = { progressText: string; steps: { label: string; done: boolean }[] };
+import type { ChunkProgress, JobStatus } from "@/lib/job-status";
 
-export function JobProgress({ progressText, steps }: Props) {
-  const doneCount = steps.filter((step) => step.done).length;
+type Props = {
+  status: JobStatus;
+  progressText: string;
+  steps: { label: string; done: boolean }[];
+  progress: ChunkProgress | null;
+};
+
+// While segmenting the bar counts chunks; before that no chunk exists, so it counts finished steps (specs/024).
+export function JobProgress({ status, progressText, steps, progress }: Props) {
+  const bar =
+    status === "segmenting" && progress ? progress : { done: steps.filter((step) => step.done).length, total: steps.length };
   return (
     <section
       aria-label="진행 상황"
@@ -12,11 +21,11 @@ export function JobProgress({ progressText, steps }: Props) {
         role="progressbar"
         aria-label="분석 진행"
         aria-valuemin={0}
-        aria-valuenow={doneCount}
-        aria-valuemax={steps.length}
+        aria-valuenow={bar.done}
+        aria-valuemax={bar.total}
         className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-highest"
       >
-        <div className="h-full bg-primary" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
+        <div className="h-full bg-primary" style={{ width: `${(bar.done / bar.total) * 100}%` }} />
       </div>
       <ol className="flex flex-col gap-2">
         {steps.map((step) => (

@@ -70,6 +70,20 @@ describe("JobView", () => {
     expect(bar).toHaveAttribute("aria-valuemax", "4");
   });
 
+  it("shows chunk progress in the bar while segmenting", async () => {
+    stubApi(jobBody("segmenting", { steps: steps(3), progress: { done: 2, total: 5 } }));
+    render(<JobView jobId={7} />);
+
+    const panel = await screen.findByRole("region", { name: "진행 상황" });
+    expect(within(panel).getByText("분석 중 (2/5)")).toBeInTheDocument();
+    const bar = within(panel).getByRole("progressbar");
+    expect(bar).toHaveAttribute("aria-valuenow", "2");
+    expect(bar).toHaveAttribute("aria-valuemax", "5");
+    expect(bar.firstElementChild).toHaveStyle({ width: "40%" });
+    const items = within(panel).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual(STEP_LABELS.map((label, index) => `${index < 3 ? "✓" : "○"}${label}`));
+  });
+
   it("loads the timeline for the header", async () => {
     let answerTimeline: (value: unknown) => void = () => {};
     const timelineReply = new Promise((resolve) => (answerTimeline = resolve));

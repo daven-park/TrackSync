@@ -160,7 +160,12 @@ export function JobView({ jobId }: { jobId: number }) {
       )}
       {content && content.job === null && <p className="text-on-surface-variant">불러오는 중</p>}
       {content?.job && !isFinished(content.job.status) && (
-        <JobProgress progressText={content.job.progressText} steps={content.job.steps} />
+        <JobProgress
+          status={content.job.status}
+          progressText={content.job.progressText}
+          steps={content.job.steps}
+          progress={content.job.progress}
+        />
       )}
       {content?.job?.status === "partial" && (
         <p className="rounded-xl border border-outline-variant bg-surface-container p-3 text-on-surface-variant">

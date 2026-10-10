@@ -77,10 +77,10 @@
 
 ### T8 비어 있음·비로그인·에러 상태를 구분해 보여준다
 - AC: AC-8
-- 테스트: unit — job-list.test.tsx ("shows empty, signed-out, and error states")
+- 테스트: unit — job-list.test.tsx ("shows empty, signed-out, and error states" — 200이지만 모양이 다른 본문과 네트워크 예외도 에러 상태; "switches to the error state and stops refreshing when a refresh fails"). T5의 임시 테스트 "keeps the loading text when the body is not a job list"는 이 태스크에서 위 테스트로 대체해 지운다
 - 수정 파일: frontend/src/components/job-list.tsx
 - 커밋: feat(ui): show empty, signed-out, and error states for the job list
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T9 목록 아래에 복사 형식 안내를 보여준다
 - AC: AC-9

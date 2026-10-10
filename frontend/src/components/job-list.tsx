@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { API_URL } from "@/lib/auth";
@@ -43,6 +44,20 @@ function isJobListBody(body: unknown): body is JobListBody {
 }
 
 const REFRESH_MS = 5000;
+
+type View = { state: "loading" | "signedOut" | "failed" } | { state: "ready"; list: JobListBody };
+
+// 401 and anything unusable (non-2xx, a wrong-shaped body, a network error) each get their own state.
+async function fetchView(): Promise<View> {
+  try {
+    const res = await fetch(`${API_URL}/jobs`, { credentials: "include" });
+    if (res.status === 401) return { state: "signedOut" };
+    const body: unknown = res.ok ? await res.json() : null;
+    return isJobListBody(body) ? { state: "ready", list: body } : { state: "failed" };
+  } catch {
+    return { state: "failed" };
+  }
+}
 
 const PLATFORM_LABELS = { youtube: "YouTube", upload: "파일" } as const;
 
@@ -98,7 +113,7 @@ function StatusCell({ job }: { job: JobSummary }) {
 
 export function JobList() {
   const router = useRouter();
-  const [list, setList] = useState<JobListBody | null>(null);
+  const [view, setView] = useState<View>({ state: "loading" });
 
   useEffect(() => {
     let cancelled = false;
@@ -106,11 +121,12 @@ export function JobList() {
 
     // Each answer decides whether to ask again, so the loop ends by itself once every job is finished.
     async function load() {
-      const res = await fetch(`${API_URL}/jobs`, { credentials: "include" });
-      const body: unknown = await res.json();
-      if (cancelled || !isJobListBody(body)) return;
-      setList(body);
-      if (!body.jobs.every((job) => isFinished(job.status))) timer = setTimeout(load, REFRESH_MS);
+      const next = await fetchView();
+      if (cancelled) return;
+      setView(next);
+      if (next.state === "ready" && !next.list.jobs.every((job) => isFinished(job.status))) {
+        timer = setTimeout(load, REFRESH_MS);
+      }
     }
     void load();
 
@@ -122,16 +138,27 @@ export function JobList() {
 
   return (
     <section aria-label="최근 작업" className="flex flex-col gap-3 break-keep">
-      {list === null ? (
-        <p className="text-on-surface-variant">작업 목록을 불러오는 중</p>
-      ) : (
+      {view.state === "loading" && <p className="text-on-surface-variant">작업 목록을 불러오는 중</p>}
+      {view.state === "failed" && <p className="text-error">작업 목록을 불러오지 못했어요</p>}
+      {view.state === "signedOut" && (
+        <p className="text-on-surface-variant">
+          로그인하면 최근 작업이 여기에 보여요{" "}
+          <Link href="/login" className="font-semibold text-primary underline">
+            로그인하기
+          </Link>
+        </p>
+      )}
+      {view.state === "ready" && view.list.jobs.length === 0 && (
+        <p className="text-on-surface-variant">아직 분석한 영상이 없어요</p>
+      )}
+      {view.state === "ready" && view.list.jobs.length > 0 && (
         <>
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="text-xl font-bold text-on-surface">최근 작업</h2>
-            <span className="text-on-surface-variant">총 {list.total}건</span>
+            <span className="text-on-surface-variant">총 {view.list.total}건</span>
           </div>
           <div className="divide-y divide-outline-variant rounded-2xl border border-outline-variant bg-surface-container-low">
-            {list.jobs.map((job) => (
+            {view.list.jobs.map((job) => (
               <div
                 key={job.jobId}
                 role="link"

@@ -109,14 +109,51 @@ describe("JobList", () => {
     expect(failed.getByText("실패")).toBeInTheDocument();
   });
 
-  it("keeps the loading text when the body is not a job list", async () => {
-    const fetchMock = respondWith({ jobs: "nope" });
-    render(<JobList />);
+  it("shows empty, signed-out, and error states", async () => {
+    respondWith({ total: 0, jobs: [] });
+    const { unmount } = render(<JobList />);
+    expect(await screen.findByText("아직 분석한 영상이 없어요")).toBeInTheDocument();
+    expect(screen.queryByText("총 0건")).not.toBeInTheDocument();
+    unmount();
 
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    await Promise.resolve();
-    expect(screen.getByText("작업 목록을 불러오는 중")).toBeInTheDocument();
-    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    respondWith({ detail: "Not authenticated" }, 401);
+    const signedOut = render(<JobList />);
+    expect(await screen.findByText(/로그인하면 최근 작업이 여기에 보여요/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "로그인하기" })).toHaveAttribute("href", "/login");
+    signedOut.unmount();
+
+    respondWith({ detail: "boom" }, 500);
+    const failed = render(<JobList />);
+    expect(await screen.findByText("작업 목록을 불러오지 못했어요")).toBeInTheDocument();
+    failed.unmount();
+
+    respondWith({ jobs: "nope" }); // 200, but not a job list
+    const misshapen = render(<JobList />);
+    expect(await screen.findByText("작업 목록을 불러오지 못했어요")).toBeInTheDocument();
+    misshapen.unmount();
+
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    render(<JobList />);
+    expect(await screen.findByText("작업 목록을 불러오지 못했어요")).toBeInTheDocument();
+  });
+
+  it("switches to the error state and stops refreshing when a refresh fails", async () => {
+    vi.useFakeTimers();
+    const running = { total: 1, jobs: [job({ status: "segmenting", progress: { done: 1, total: 5 } })] };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => running })
+      .mockResolvedValue({ ok: false, status: 500, json: async () => ({ detail: "boom" }) });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<JobList />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(screen.getByText("분석 중 1/5")).toBeInTheDocument();
+
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(screen.getByText("작업 목록을 불러오지 못했어요")).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("opens a job from its row", async () => {

@@ -1,3 +1,4 @@
+import { JobList } from "@/components/job-list";
 import { SubmitPanel } from "@/components/submit-panel";
 
 export default function Home() {
@@ -10,6 +11,7 @@ export default function Home() {
         링크를 붙여넣거나 파일을 올리면 노래 구간을 찾아 유튜브 댓글용 타임스탬프 목록을 만들어요.
       </p>
       <SubmitPanel />
+      <JobList />
     </main>
   );
 }

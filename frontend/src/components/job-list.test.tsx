@@ -1,0 +1,118 @@
+import { render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
+import { JobList } from "./job-list";
+
+type Job = {
+  jobId: number;
+  title: string | null;
+  platform: "youtube" | "upload" | null;
+  status: string;
+  progress: { done: number; total: number } | null;
+  durationSeconds: number | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+// Built from local time parts so the rendered "YYYY.MM.DD HH:mm" does not depend on the machine's time zone.
+const CREATED = new Date(2026, 9, 10, 12, 5).toISOString();
+
+function job(overrides: Partial<Job>): Job {
+  return {
+    jobId: 1,
+    title: "240518 노래방송 다시보기",
+    platform: "youtube",
+    status: "done",
+    progress: { done: 5, total: 5 },
+    durationSeconds: 15158,
+    createdAt: CREATED,
+    updatedAt: CREATED,
+    ...overrides,
+  };
+}
+
+function respondWith(body: unknown, status = 200) {
+  const fetchMock = vi.fn().mockResolvedValue({ ok: status === 200, status, json: async () => body });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+describe("JobList", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("renders a row per job with status and progress", async () => {
+    const fetchMock = respondWith({
+      total: 2,
+      jobs: [
+        job({
+          jobId: 2,
+          title: "song.wav",
+          platform: "upload",
+          status: "segmenting",
+          progress: { done: 2, total: 5 },
+          durationSeconds: 2700,
+        }),
+        job({ jobId: 1 }),
+      ],
+    });
+    render(<JobList />);
+
+    expect(screen.getByText("작업 목록을 불러오는 중")).toBeInTheDocument();
+    expect(await screen.findByText("총 2건")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "최근 작업" })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/jobs", { credentials: "include" });
+
+    const rows = screen.getAllByRole("link");
+    expect(rows).toHaveLength(2);
+    const [inProgress, finished] = rows.map((row) => within(row));
+    expect(inProgress.getByText("song.wav")).toBeInTheDocument();
+    expect(inProgress.getByText("파일")).toBeInTheDocument();
+    expect(inProgress.getByText("분석 중 2/5")).toBeInTheDocument();
+    expect(inProgress.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
+    expect(inProgress.getByRole("progressbar")).toHaveAttribute("aria-valuemax", "5");
+    expect(inProgress.getByText("45분")).toBeInTheDocument();
+    expect(inProgress.getByText("2026.10.10 12:05")).toBeInTheDocument();
+    expect(finished.getByText("240518 노래방송 다시보기")).toBeInTheDocument();
+    expect(finished.getByText("YouTube")).toBeInTheDocument();
+    expect(finished.getByText("완료")).toBeInTheDocument();
+    expect(finished.queryByRole("progressbar")).not.toBeInTheDocument();
+    expect(finished.getByText("4시간 12분")).toBeInTheDocument();
+  });
+
+  it("falls back for a missing title, platform, progress and duration, and labels partial and failed jobs", async () => {
+    respondWith({
+      total: 3,
+      jobs: [
+        job({ jobId: 3, title: null, platform: null, status: "queued", progress: null, durationSeconds: null }),
+        job({ jobId: 2, status: "partial", progress: { done: 3, total: 5 } }),
+        job({ jobId: 1, status: "failed", progress: { done: 0, total: 5 } }),
+      ],
+    });
+    render(<JobList />);
+
+    await screen.findByText("총 3건");
+    const [queued, partial, failed] = screen.getAllByRole("link").map((row) => within(row));
+    expect(queued.getByText("제목 없음")).toBeInTheDocument();
+    expect(queued.getByText("대기 중")).toBeInTheDocument();
+    expect(queued.getByText("—")).toBeInTheDocument();
+    expect(queued.queryByText("YouTube")).not.toBeInTheDocument();
+    expect(queued.queryByText("파일")).not.toBeInTheDocument();
+    expect(queued.queryByRole("progressbar")).not.toBeInTheDocument();
+    expect(partial.getByText("부분 완료")).toBeInTheDocument();
+    expect(failed.getByText("실패")).toBeInTheDocument();
+  });
+
+  it("keeps the loading text when the body is not a job list", async () => {
+    const fetchMock = respondWith({ jobs: "nope" });
+    render(<JobList />);
+
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(screen.getByText("작업 목록을 불러오는 중")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+});

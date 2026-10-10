@@ -1,12 +1,17 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 import Home from "./page";
 
 describe("Home", () => {
-  it("shows the intro and the submit panel without a song table", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("shows the intro, the submit panel and the recent jobs without a song table", () => {
+    vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {}))); // the job list never answers
     render(<Home />);
 
     expect(
@@ -18,6 +23,7 @@ describe("Home", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("tablist")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "최근 작업" })).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.queryByText("Song Catalog")).not.toBeInTheDocument();
   });

@@ -55,11 +55,11 @@
 
 ### T5 홈에 작업 행과 총 개수를 렌더한다
 - AC: AC-5
-- 테스트: unit — frontend/src/components/job-list.test.tsx ("renders a row per job with status and progress")
+- 테스트: unit — frontend/src/components/job-list.test.tsx ("renders a row per job with status and progress"; 100% 분기 커버리지를 위해 같은 파일에 "falls back for a missing title, platform, progress and duration, and labels partial and failed jobs", "keeps the loading text when the body is not a job list"를 함께 둔다 — 마지막 것은 T8에서 에러 상태 테스트로 바뀐다)
 - 기존 테스트 변경: frontend/src/app/page.test.tsx — `JobList`가 마운트 시 `fetch`를 부르므로 이 태스크에서 `fetch`를 목 처리한다 (그대로 두면 실제 네트워크로 나간다). 로딩 문구 "작업 목록을 불러오는 중"은 첫 렌더에서 이 테스트가 단언한다.
 - 수정 파일: frontend/src/components/job-list.tsx, frontend/src/app/page.tsx
 - 커밋: feat(ui): show recent jobs on the home page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 행을 누르거나 Enter로 결과 화면에 간다
 - AC: AC-6

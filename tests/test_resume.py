@@ -164,3 +164,17 @@ def test_recover_incomplete_sources_fails_jobs_stuck_before_chunking(session):
 
     db_session.refresh(source)
     assert source.status == "failed"
+
+
+def test_recover_incomplete_sources_removes_dirs_of_failed_jobs(session, isolated_data_root):
+    db_session, user_id = session
+    stuck = _make_source(db_session, user_id, "downloading")
+    in_progress = _make_source(db_session, user_id, "segmenting")
+    _make_chunk(db_session, in_progress.id, 0, "processing")
+    for source in (stuck, in_progress):
+        (isolated_data_root / str(source.id)).mkdir(parents=True)
+
+    recover_incomplete_sources(db_session)
+
+    assert not (isolated_data_root / str(stuck.id)).exists()
+    assert (isolated_data_root / str(in_progress.id)).exists()

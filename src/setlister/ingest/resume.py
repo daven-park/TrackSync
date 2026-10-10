@@ -1,13 +1,12 @@
 """
-Startup recovery (specs/001 ING-6).
+Startup recovery (specs/001 ING-6, specs/003, specs/004).
 
 If the server dies mid-processing, a Source can be left in a non-terminal
 status with a chunk stuck at `processing` forever. Chunk processing is
 idempotent (DESIGN.md 7 -- same input always gives the same output), so on
-startup we reset any such stuck chunks back to `pending`: whatever picks up
-chunk processing (Task 7) will simply retry them. This module doesn't
-process chunks itself -- it only makes sure incomplete work is visible
-again as `pending`.
+startup we reset stuck chunks back to `pending` and reprocess them in the
+background. A Source that stopped before chunking has nothing to resume
+from, so it is failed and its audio deleted.
 """
 
 from __future__ import annotations
@@ -42,20 +41,24 @@ def recover_incomplete_sources(session: Session) -> list[int]:
     """
     For every Source stuck in a non-terminal status, reset its not-yet-done
     chunks to `pending`; a Source that stopped before chunking is failed
-    (specs/003). Sources already at `done`/`partial`/`failed` are left alone
-    -- their chunks are trusted as-is.
+    (specs/003) and its audio deleted (specs/004). Sources already at
+    `done`/`partial`/`failed` are left alone -- their chunks are trusted as-is.
     """
     sources = session.scalars(select(SourceRecord).where(SourceRecord.status.in_(INCOMPLETE_SOURCE_STATUSES)))
     to_reprocess = []
+    failed = []
     for source in sources:
         if source.status != "segmenting":
             # Stopped before chunking: nothing recorded to resume from.
             source.status = "failed"
+            failed.append(source.id)
             continue
         for chunk in pending_chunks(session, source.id):
             chunk.status = "pending"
         to_reprocess.append(source.id)
     session.commit()
+    for source_id in failed:
+        pipeline.remove_source_dir(source_id)
     return to_reprocess
 
 

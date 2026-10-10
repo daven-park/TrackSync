@@ -45,7 +45,7 @@ autouse fixture `isolated_data_root`를 T1에서 다음 파일에 넣는다 — 
 - 테스트: unit — tests/test_resume.py::test_recover_incomplete_sources_removes_dirs_of_failed_jobs
 - 수정 파일: src/setlister/ingest/resume.py
 - 커밋: feat(ingest): delete audio of jobs failed during recovery
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 작업 디렉터리가 없어도 끝 상태 처리가 오류 없이 끝난다
 - AC: AC-5

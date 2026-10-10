@@ -17,3 +17,6 @@ data/features/
 data/reference_index*
 data/setlister.db
 
+
+# dedicated e2e database (specs/007)
+data/e2e.db*

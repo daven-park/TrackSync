@@ -56,7 +56,7 @@ Playwright 태스크의 VERIFY는 `pnpm --dir frontend lint/typecheck/test` + `p
 - 수정 파일: frontend/e2e/e2e-env.ts, frontend/e2e/global-setup.ts, frontend/playwright.config.ts, frontend/.gitignore, .gitignore (5개 — 설정·global setup이 같은 env를 공유하고 비밀 파일 ignore 두 곳을 함께 고쳐야 e2e가 한 번에 동작한다)
 - 기존 테스트 변경: frontend/e2e/login.spec.ts가 로그아웃 상태를 단언하므로 `test.use({ storageState: { cookies: [], origins: [] } })`를 추가한다 (R4). catalog·shell은 로그인 여부와 무관해 그대로 둔다.
 - 커밋: test(e2e): start Playwright sessions as a seeded test user
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 빈 storage state로는 로그아웃 상태다
 - AC: AC-4

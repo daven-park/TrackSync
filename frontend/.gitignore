@@ -42,3 +42,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# e2e session cookie (contains a login token -- never commit)
+/e2e/.auth/

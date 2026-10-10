@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.hoisted(() => vi.fn());
@@ -42,6 +42,7 @@ function respondWith(body: unknown, status = 200) {
 
 describe("JobList", () => {
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     push.mockClear();
   });
@@ -134,5 +135,76 @@ describe("JobList", () => {
     push.mockClear();
     fireEvent.keyDown(second, { key: "a" });
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("refreshes every five seconds until all jobs finish", async () => {
+    vi.useFakeTimers();
+    const reply = (jobs: Job[]) => ({ ok: true, status: 200, json: async () => ({ total: jobs.length, jobs }) });
+    const running = (done: number) => job({ status: "segmenting", progress: { done, total: 5 } });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(reply([running(2)]))
+      .mockResolvedValueOnce(reply([running(3)]))
+      .mockResolvedValueOnce(reply([job({})]));
+    vi.stubGlobal("fetch", fetchMock);
+    const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    render(<JobList />);
+    await advance(0);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("분석 중 2/5")).toBeInTheDocument();
+
+    await advance(4999);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await advance(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("분석 중 3/5")).toBeInTheDocument();
+
+    await advance(5000);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(screen.getByText("완료")).toBeInTheDocument();
+
+    await advance(60_000);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("stops refreshing and ignores a late answer after unmounting", async () => {
+    vi.useFakeTimers();
+    const running = { total: 1, jobs: [job({ status: "segmenting", progress: { done: 1, total: 5 } })] };
+    let answerLate: (value: unknown) => void = () => {};
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => running })
+      .mockReturnValueOnce(new Promise((resolve) => (answerLate = resolve)));
+    vi.stubGlobal("fetch", fetchMock);
+    const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    const { unmount } = render(<JobList />);
+    await advance(0);
+    await advance(5000); // the second request is now in flight
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    unmount();
+    await advance(0);
+    answerLate({ ok: true, status: 200, json: async () => running });
+    await advance(30_000);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("clears its refresh timer when unmounted", async () => {
+    vi.useFakeTimers();
+    const running = { total: 1, jobs: [job({ status: "queued", progress: null })] };
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => running });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { unmount } = render(<JobList />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(vi.getTimerCount()).toBe(1);
+
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

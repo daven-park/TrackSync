@@ -42,6 +42,8 @@ function isJobListBody(body: unknown): body is JobListBody {
   return isRecord(body) && typeof body.total === "number" && Array.isArray(body.jobs) && body.jobs.every(isJobSummary);
 }
 
+const REFRESH_MS = 5000;
+
 const PLATFORM_LABELS = { youtube: "YouTube", upload: "파일" } as const;
 
 const FINISHED_STATUSES = {
@@ -99,12 +101,23 @@ export function JobList() {
   const [list, setList] = useState<JobListBody | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    // Each answer decides whether to ask again, so the loop ends by itself once every job is finished.
     async function load() {
       const res = await fetch(`${API_URL}/jobs`, { credentials: "include" });
       const body: unknown = await res.json();
-      if (isJobListBody(body)) setList(body);
+      if (cancelled || !isJobListBody(body)) return;
+      setList(body);
+      if (!body.jobs.every((job) => isFinished(job.status))) timer = setTimeout(load, REFRESH_MS);
     }
     void load();
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, []);
 
   return (

@@ -70,10 +70,10 @@
 
 ### T7 진행 중 작업이 있으면 5초마다 다시 불러오고 모두 끝나면 멈춘다
 - AC: AC-7
-- 테스트: unit — job-list.test.tsx ("refreshes every five seconds until all jobs finish", `vi.useFakeTimers()`)
+- 테스트: unit — job-list.test.tsx ("refreshes every five seconds until all jobs finish", `vi.useFakeTimers()`; 같은 파일의 "stops refreshing and ignores a late answer after unmounting", "clears its refresh timer when unmounted"가 정리를 검증한다)
 - 수정 파일: frontend/src/components/job-list.tsx
 - 커밋: feat(ui): refresh the job list while jobs are in progress
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T8 비어 있음·비로그인·에러 상태를 구분해 보여준다
 - AC: AC-8

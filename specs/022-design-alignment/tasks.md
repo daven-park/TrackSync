@@ -128,7 +128,7 @@
   (`eslint.config.mjs`를 직접 import하지 않아 mjs 타입·플러그인 로딩에 의존하지 않고, 확장 설정이 덮어쓴 값까지 본다)
 - 수정 파일: frontend/eslint.config.mjs
 - 커밋: build(lint): pin @typescript-eslint/no-explicit-any to error in the frontend
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (eslint-config-next/typescript 프리셋이 이미 error라 처음부터 통과 — 가드 유효성은 규칙을 off로 바꿔 테스트가 실패함을 확인: expected [ +0 ] to deeply equal [ 2 ])  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T12 문서의 모델 위치·계층·상태값 표기를 새 구조에 맞춘다
 - AC: — (문서 갱신: contract.md "문서 갱신")

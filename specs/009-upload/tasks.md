@@ -120,7 +120,7 @@
 - 테스트: unit — submit-panel.test.tsx ("recovers from a network error")
 - 수정 파일: frontend/src/components/submit-panel.tsx
 - 커밋: feat(ui): recover from network errors on submit
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T12 "파일 선택"으로 고른 파일을 multipart로 제출한다 (파일이 없으면 비활성)
 - AC: AC-5

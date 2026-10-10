@@ -39,18 +39,22 @@ export function SubmitPanel() {
     event.preventDefault();
     setError(null);
     setSubmitting(true);
-    const res = await fetch(`${API_URL}/jobs/youtube`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: url.trim() }),
-      credentials: "include",
-    });
-    const body: unknown = res.ok ? await res.json() : null;
-    if (isJobCreated(body)) {
-      router.push(`/jobs/${body.jobId}`);
-      return;
+    try {
+      const res = await fetch(`${API_URL}/jobs/youtube`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: url.trim() }),
+        credentials: "include",
+      });
+      const body: unknown = res.ok ? await res.json() : null;
+      if (isJobCreated(body)) {
+        router.push(`/jobs/${body.jobId}`);
+        return;
+      }
+      setError(failureFor(res.status, mode));
+    } catch {
+      setError({ message: "서버에 연결할 수 없어요", signIn: false });
     }
-    setError(failureFor(res.status, mode));
     setSubmitting(false);
   }
 

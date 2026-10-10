@@ -152,4 +152,15 @@ describe("SubmitPanel", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("로그인이 필요해요");
     expect(screen.getByRole("link", { name: "로그인하기" })).toHaveAttribute("href", "/login");
   });
+
+  it("recovers from a network error", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    render(<SubmitPanel />);
+
+    fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: YOUTUBE_URL } });
+    fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("서버에 연결할 수 없어요");
+    expect(screen.getByRole("button", { name: "분석 시작" })).toBeEnabled();
+  });
 });

@@ -1,49 +1,24 @@
 import { render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { SongsTable, getSongs } from "./page";
+import { describe, expect, it, vi } from "vitest";
 
-describe("getSongs", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
-  it("returns the parsed song list when the response is ok", async () => {
-    const songs = [{ song_id: "s1", title: "Test Title", artist: "Test Artist" }];
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => songs,
-      }),
-    );
+import Home from "./page";
 
-    await expect(getSongs()).resolves.toEqual(songs);
-  });
+describe("Home", () => {
+  it("shows the intro and the submit panel without a song table", () => {
+    render(<Home />);
 
-  it("throws with the status code when the response is not ok", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 503 }));
-
-    await expect(getSongs()).rejects.toThrow("failed to load songs: 503");
-  });
-});
-
-describe("SongsTable", () => {
-  it("renders a row per song when there is no error", () => {
-    render(
-      <SongsTable
-        songs={[{ song_id: "s1", title: "Test Title", artist: "Test Artist" }]}
-        error={null}
-      />,
-    );
-
-    expect(screen.getByText("Test Title")).toBeInTheDocument();
-    expect(screen.getByText("Test Artist")).toBeInTheDocument();
-  });
-
-  it("renders the error message instead of a table when error is set", () => {
-    render(<SongsTable songs={[]} error="연결 실패" />);
-
-    expect(screen.getByText("연결 실패")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "노래방송 다시보기의 셋리스트를 타임스탬프로" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "링크를 붙여넣거나 파일을 올리면 노래 구간을 찾아 유튜브 댓글용 타임스탬프 목록을 만들어요.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("tablist")).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.queryByText("Song Catalog")).not.toBeInTheDocument();
   });
 });

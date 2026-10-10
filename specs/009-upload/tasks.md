@@ -70,7 +70,7 @@
 - 수정 파일: frontend/src/app/page.tsx, frontend/e2e/catalog.spec.ts(삭제)
 - 커밋: refactor(ui): replace the catalog home page with the upload page
 - 검증: e2e shell.spec.ts·login.spec.ts가 새 홈에서 통과한다 (`<h1>` 유지)
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 링크를 넣고 분석 시작을 누르면 YouTube 작업을 제출한다 (빈 링크면 비활성)
 - AC: AC-3, AC-4

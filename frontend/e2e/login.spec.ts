@@ -18,3 +18,10 @@ test.describe("signed out", () => {
     await expect(page.locator("input")).toHaveCount(0);
   });
 });
+
+test("signed-in users are sent home from the login page", async ({ page }) => {
+  await page.goto("/login");
+
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("link", { name: "Google 계정으로 계속하기" })).toHaveCount(0);
+});

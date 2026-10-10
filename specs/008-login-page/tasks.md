@@ -129,4 +129,4 @@
 - 테스트: e2e — frontend/e2e/login.spec.ts ("signed-in users are sent home", 기본 storage state)
 - 수정 파일: (소스 없음 — 테스트 전용)
 - 커밋: test(e2e): send signed-in users home from the login page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T7에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

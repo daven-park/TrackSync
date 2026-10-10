@@ -112,6 +112,18 @@ describe("SubmitPanel", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("clears the error when the tab changes", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 500 }));
+    render(<SubmitPanel />);
+    fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: YOUTUBE_URL } });
+    fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
+    await screen.findByRole("alert");
+
+    fireEvent.click(screen.getByRole("tab", { name: "파일 업로드" }));
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("reports a 202 whose body has the wrong shape", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ...ACCEPTED, json: async () => ({ status: "queued" }) }));
     render(<SubmitPanel />);
@@ -162,5 +174,38 @@ describe("SubmitPanel", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("서버에 연결할 수 없어요");
     expect(screen.getByRole("button", { name: "분석 시작" })).toBeEnabled();
+  });
+
+  it("uploads the chosen file", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(ACCEPTED);
+    vi.stubGlobal("fetch", fetchMock);
+    const file = new File(["audio"], "clip.wav", { type: "audio/wav" });
+    render(<SubmitPanel />);
+
+    fireEvent.click(screen.getByRole("tab", { name: "파일 업로드" }));
+    fireEvent.change(screen.getByLabelText("파일 선택"), { target: { files: [file] } });
+    fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("http://localhost:8000/jobs/video");
+    expect(init).toMatchObject({ method: "POST", credentials: "include" });
+    expect(init.body).toBeInstanceOf(FormData);
+    expect(init.body.get("file")).toBe(file);
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/jobs/12"));
+  });
+
+  it("disables submit without a file", () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    render(<SubmitPanel />);
+
+    fireEvent.click(screen.getByRole("tab", { name: "파일 업로드" }));
+    expect(screen.getByRole("button", { name: "분석 시작" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("파일 선택"), { target: { files: [] } }); // dialog closed without a file
+    expect(screen.getByRole("button", { name: "분석 시작" })).toBeDisabled();
+
+    fireEvent.submit(screen.getByRole("tabpanel")); // e.g. Enter in a form field
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

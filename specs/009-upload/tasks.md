@@ -124,14 +124,14 @@
 
 ### T12 "파일 선택"으로 고른 파일을 multipart로 제출한다 (파일이 없으면 비활성)
 - AC: AC-5
-- 테스트: unit — submit-panel.test.tsx ("uploads the chosen file", "disables submit without a file")
+- 테스트: unit — submit-panel.test.tsx ("uploads the chosen file", "disables submit without a file" — 파일 없이 닫은 대화상자·Enter 제출 포함, 계약의 "탭을 바꾸면 에러를 지운다"는 "clears the error when the tab changes")
 - 수정 파일: frontend/src/components/submit-panel.tsx
 - 커밋: feat(ui): upload a chosen file for analysis
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T13 드롭 영역에 놓은 파일을 선택하고 이름·크기를 보여준다
 - AC: AC-6
-- 테스트: unit — submit-panel.test.tsx ("selects a dropped file and shows its name and size", "ignores a drop or a choice without files")
+- 테스트: unit — submit-panel.test.tsx ("selects a dropped file and shows its name and size", "ignores a drop without files" (파일 없이 닫은 선택 대화상자는 T12가 이미 덮는다))
 - 수정 파일: frontend/src/components/submit-panel.tsx
 - 커밋: feat(ui): accept files by drag and drop
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

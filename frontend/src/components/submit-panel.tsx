@@ -28,23 +28,42 @@ function failureFor(status: number, mode: Mode): Failure {
   return { message: `요청을 처리하지 못했어요 (상태 코드 ${status})`, signIn: false };
 }
 
+// What to send for the current input, or null while the form is not ready to submit.
+function buildRequest(mode: Mode, url: string, file: File | null): { path: string; init: RequestInit } | null {
+  if (mode === "youtube") {
+    const link = url.trim();
+    if (link === "") return null;
+    return {
+      path: "youtube",
+      init: { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: link }) },
+    };
+  }
+  if (!file) return null;
+  const form = new FormData();
+  form.append("file", file);
+  return { path: "video", init: { body: form } }; // the browser adds the multipart boundary header
+}
+
 export function SubmitPanel() {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("youtube");
   const [url, setUrl] = useState("");
+  const [file, setFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<Failure | null>(null);
 
+  const request = buildRequest(mode, url, file);
+
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (!request) return;
     setError(null);
     setSubmitting(true);
     try {
-      const res = await fetch(`${API_URL}/jobs/youtube`, {
+      const res = await fetch(`${API_URL}/jobs/${request.path}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: url.trim() }),
         credentials: "include",
+        ...request.init,
       });
       const body: unknown = res.ok ? await res.json() : null;
       if (isJobCreated(body)) {
@@ -67,7 +86,10 @@ export function SubmitPanel() {
             type="button"
             role="tab"
             aria-selected={mode === tab.mode}
-            onClick={() => setMode(tab.mode)}
+            onClick={() => {
+              setMode(tab.mode);
+              setError(null);
+            }}
             className="flex-1 rounded-md px-3 py-2 text-on-surface-variant aria-selected:bg-primary aria-selected:text-on-primary"
           >
             {tab.label}
@@ -76,35 +98,45 @@ export function SubmitPanel() {
       </div>
       <form role="tabpanel" onSubmit={submit} className="flex flex-col gap-4">
         {mode === "youtube" ? (
-          <>
-            <input
-              type="url"
-              aria-label="YouTube 링크"
-              placeholder="https://www.youtube.com/watch?v=…"
-              value={url}
-              onChange={(event) => {
-                setUrl(event.target.value);
-                setError(null);
-              }}
-              className="w-full rounded-lg border border-outline bg-surface-container-lowest px-3 py-2 text-on-surface"
-            />
-            <button
-              type="submit"
-              disabled={url.trim() === "" || submitting}
-              className="rounded-lg bg-primary px-4 py-3 font-semibold text-on-primary disabled:opacity-50"
-            >
-              {submitting ? "제출 중…" : "분석 시작"}
-            </button>
-          </>
+          <input
+            type="url"
+            aria-label="YouTube 링크"
+            placeholder="https://www.youtube.com/watch?v=…"
+            value={url}
+            onChange={(event) => {
+              setUrl(event.target.value);
+              setError(null);
+            }}
+            className="w-full rounded-lg border border-outline bg-surface-container-lowest px-3 py-2 text-on-surface"
+          />
         ) : (
           <div
             role="group"
             aria-label="파일을 여기에 끌어다 놓으세요"
-            className="flex min-h-32 items-center justify-center rounded-lg border border-dashed border-outline p-4 text-center text-on-surface-variant"
+            className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-outline p-4 text-center text-on-surface-variant"
           >
             파일을 여기에 끌어다 놓으세요
+            <label className="cursor-pointer rounded-lg border border-outline px-3 py-1.5 text-on-surface has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary">
+              파일 선택
+              <input
+                type="file"
+                accept="video/*,audio/*"
+                className="sr-only"
+                onChange={(event) => {
+                  setFile(event.target.files?.[0] ?? null);
+                  setError(null);
+                }}
+              />
+            </label>
           </div>
         )}
+        <button
+          type="submit"
+          disabled={!request || submitting}
+          className="rounded-lg bg-primary px-4 py-3 font-semibold text-on-primary disabled:opacity-50"
+        >
+          {submitting ? "제출 중…" : "분석 시작"}
+        </button>
         {error && (
           <p role="alert" className="text-error">
             {error.message}

@@ -136,3 +136,27 @@ def test_list_jobs_counts_chunk_progress_without_a_query_per_job(authed_client):
 
     assert [job["progress"] for job in response.json()["jobs"]] == [{"done": 1, "total": 2}] * 3
     assert len(chunk_queries) == 1
+
+
+def test_list_jobs_caps_at_twenty_and_reports_total(authed_client):
+    client, session_local, _ = authed_client
+    start = datetime.datetime(2026, 10, 10, 12, 0, 0)
+    with session_local() as session:
+        user = session.query(UserRecord).one()
+        for minute in range(25):
+            session.add(
+                SourceRecord(
+                    user_id=user.id,
+                    status=SourceStatus.DONE,
+                    created_at=start + datetime.timedelta(minutes=minute),
+                )
+            )
+        session.commit()
+
+    body = client.get("/jobs").json()
+
+    assert body["total"] == 25
+    assert len(body["jobs"]) == 20
+    # The 20 newest: minutes 24 down to 5.
+    assert body["jobs"][0]["createdAt"] == "2026-10-10T12:24:00Z"
+    assert body["jobs"][-1]["createdAt"] == "2026-10-10T12:05:00Z"

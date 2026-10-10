@@ -31,15 +31,17 @@
 
 ### T2 목록은 20개로 자르고 전체 개수를 함께 준다
 - AC: AC-2
+- 유형: 확인 테스트 — T1이 `LIMIT 20`과 `total`을 함께 구현했다 (한도 없이 내보내는 중간 커밋을 만들지 않으려고). `.limit(...)`을 빼면 이 테스트가 실패함을 확인했다
 - 테스트: integration — tests/test_job_list.py::test_list_jobs_caps_at_twenty_and_reports_total
-- 수정 파일: src/setlister/api/routers/jobs.py
+- 수정 파일: tests/test_job_list.py (소스 변경 없음)
 - 커밋: feat(api): cap the job list at twenty with a total count
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T1에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 목록에 남의 작업을 넣지 않는다
 - AC: AC-3
+- 유형: 확인 테스트 — T1이 `user_id` 조건을 처음부터 구현했다 (남의 작업이 새는 중간 커밋을 만들지 않으려고). 조건을 빼면 이 테스트가 실패함을 확인한다
 - 테스트: integration — tests/test_job_list.py::test_list_jobs_excludes_other_users_jobs
-- 수정 파일: src/setlister/api/routers/jobs.py
+- 수정 파일: tests/test_job_list.py (소스 변경 없음)
 - 커밋: fix(api): scope the job list to the current user
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 

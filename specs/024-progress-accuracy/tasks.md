@@ -40,7 +40,7 @@
 - 테스트: integration — tests/test_job_status.py::test_get_job_status_marks_a_step_done_only_after_its_stage_finished (7개 상태 파라미터화) + 위 "기존 테스트 변경"
 - 수정 파일: src/setlister/api/routers/jobs.py (`_steps`, docstring)
 - 커밋: fix(api): mark a step done only after its stage has finished
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 작업 상태 응답에 청크 진행을 싣는다
 - AC: AC-2, AC-3

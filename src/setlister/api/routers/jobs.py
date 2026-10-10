@@ -62,17 +62,19 @@ def _progress_text(status: SourceStatus, chunks: list[ChunkRecord]) -> str:
 
 def _steps(status: SourceStatus) -> list[StepOut]:
     """
-    A fixed checklist of the non-terminal stages. `done`/`partial` mark every
-    stage complete; `failed` marks none, since a Source's status is
-    overwritten on failure and doesn't record which stage it got to.
+    A fixed checklist of the non-terminal stages. A step is done only once its
+    stage has finished, so the stage a job is currently in is not done yet.
+    `done`/`partial` mark every stage complete; `failed` marks none, since a
+    Source's status is overwritten on failure and doesn't record which stage it
+    got to.
     """
     if status in (SourceStatus.DONE, SourceStatus.PARTIAL):
         return [StepOut(label=_STAGE_LABELS[stage], done=True) for stage in _PIPELINE_STAGES]
     if status == SourceStatus.FAILED:
         return [StepOut(label=_STAGE_LABELS[stage], done=False) for stage in _PIPELINE_STAGES]
-    reached = _PIPELINE_STAGES.index(status)
+    current = _PIPELINE_STAGES.index(status)
     return [
-        StepOut(label=_STAGE_LABELS[stage], done=index <= reached)
+        StepOut(label=_STAGE_LABELS[stage], done=index < current)
         for index, stage in enumerate(_PIPELINE_STAGES)
     ]
 

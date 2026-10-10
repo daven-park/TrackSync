@@ -76,7 +76,7 @@ def test_get_job_status_reports_progress_from_completed_chunk_count(authed_clien
         "오디오 추출",
         "세그먼트 생성",
     ]
-    assert [step["done"] for step in body["steps"]] == [True, True, True, True]
+    assert [step["done"] for step in body["steps"]] == [True, True, True, False]
 
 
 @pytest.mark.parametrize(
@@ -107,12 +107,24 @@ def test_get_job_status_uses_the_shared_status_words(authed_client, status, text
     assert response.json()["progressText"] == text
 
 
-def test_get_job_status_marks_no_steps_done_for_a_still_queued_source(authed_client):
+@pytest.mark.parametrize(
+    ("status", "done_steps"),
+    [
+        (SourceStatus.QUEUED, [False, False, False, False]),
+        (SourceStatus.DOWNLOADING, [True, False, False, False]),
+        (SourceStatus.EXTRACTING_AUDIO, [True, True, False, False]),
+        (SourceStatus.SEGMENTING, [True, True, True, False]),
+        (SourceStatus.DONE, [True, True, True, True]),
+        (SourceStatus.PARTIAL, [True, True, True, True]),
+        (SourceStatus.FAILED, [False, False, False, False]),
+    ],
+)
+def test_get_job_status_marks_a_step_done_only_after_its_stage_finished(authed_client, status, done_steps):
     client, session_local = authed_client
 
     with session_local() as session:
         user = session.query(UserRecord).one()
-        source = SourceRecord(user_id=user.id, status="queued")
+        source = SourceRecord(user_id=user.id, status=status)
         session.add(source)
         session.commit()
         job_id = source.id
@@ -120,45 +132,9 @@ def test_get_job_status_marks_no_steps_done_for_a_still_queued_source(authed_cli
     response = client.get(f"/jobs/{job_id}")
 
     assert response.status_code == 200
-    body = response.json()
-    assert body["progressText"] == "대기 중"
-    assert [step["done"] for step in body["steps"]] == [True, False, False, False]
-
-
-def test_get_job_status_marks_every_step_done_for_a_finished_source(authed_client):
-    client, session_local = authed_client
-
-    with session_local() as session:
-        user = session.query(UserRecord).one()
-        source = SourceRecord(user_id=user.id, status="done")
-        session.add(source)
-        session.commit()
-        job_id = source.id
-
-    response = client.get(f"/jobs/{job_id}")
-
-    assert response.status_code == 200
-    body = response.json()
-    assert body["progressText"] == "완료"
-    assert [step["done"] for step in body["steps"]] == [True, True, True, True]
-
-
-def test_get_job_status_marks_no_step_done_for_a_failed_source(authed_client):
-    client, session_local = authed_client
-
-    with session_local() as session:
-        user = session.query(UserRecord).one()
-        source = SourceRecord(user_id=user.id, status="failed")
-        session.add(source)
-        session.commit()
-        job_id = source.id
-
-    response = client.get(f"/jobs/{job_id}")
-
-    assert response.status_code == 200
-    body = response.json()
-    assert body["progressText"] == "실패"
-    assert [step["done"] for step in body["steps"]] == [False, False, False, False]
+    steps = response.json()["steps"]
+    assert [step["label"] for step in steps] == ["대기열 등록", "다운로드", "오디오 추출", "세그먼트 생성"]
+    assert [step["done"] for step in steps] == done_steps
 
 
 def test_get_job_status_returns_404_for_unknown_job_id(authed_client):

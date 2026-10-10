@@ -80,4 +80,4 @@
 - 테스트: e2e — frontend/e2e/shell.spec.ts (`page.setViewportSize({width: 375, height: 812})`: 두 메뉴가 보이고, 사이드바 너비가 화면 너비와 같고(위로 쌓임), `scrollWidth <= innerWidth`)
 - 수정 파일: frontend/e2e/shell.spec.ts, frontend/src/components/sidebar.tsx
 - 커밋: feat(ui): collapse the sidebar into a top menu on narrow screens
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

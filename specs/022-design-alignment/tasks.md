@@ -109,7 +109,7 @@
 - 테스트: unit — tests/test_architecture.py::test_pyproject_enforces_strict_typing_and_bans_any
 - 수정 파일: pyproject.toml (strict는 기존 개별 플래그를 포함하므로 정리). 새 lint 위반이 나오면 같은 커밋에서 소스를 고친다
 - 커밋: build(lint): enable mypy strict and ban typing.Any with ruff ANN401 and TID251
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (pyproject에 strict·ANN401·TID251 없음 → 단언 실패)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T10 numpy 배열 주석은 dtype을 명시한다 (맨 `np.ndarray` 없음)
 - AC: AC-6

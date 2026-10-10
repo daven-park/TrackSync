@@ -54,10 +54,15 @@ select = [
     "UP",  # pyupgrade (modern syntax)
     "B",   # bugbear (common bug patterns)
     "SIM", # simplification
+    "ANN401", # no `Any` in argument/return annotations
+    "TID251", # banned-api: typing.Any
 ]
 
 [tool.ruff.lint.isort]
 known-first-party = ["setlister"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"typing.Any".msg = "Any 금지 — CONTRIBUTING.md 3.1 (구체 타입, Protocol, pydantic 모델로 좁힌다)"
 
 [tool.ruff.lint.flake8-bugbear]
 # FastAPI's `Depends(...)`-as-default-argument is the documented idiom, not a bug.
@@ -67,11 +72,7 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Path", "f
 python_version = "3.12"
 packages = ["setlister"]
 mypy_path = "src"
-disallow_untyped_defs = true
-disallow_incomplete_defs = true
-warn_unused_ignores = true
-warn_redundant_casts = true
-check_untyped_defs = true
+strict = true
 
 # Third-party audio libs ship no type stubs.
 [[tool.mypy.overrides]]

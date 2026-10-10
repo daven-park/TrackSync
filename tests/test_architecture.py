@@ -71,3 +71,12 @@ def test_ml_libraries_live_in_the_ml_dependency_group() -> None:
     assert _dependency_names(pyproject["project"]["dependencies"]).isdisjoint(ML_LIBRARIES)
     assert set(ML_LIBRARIES) <= _dependency_names(pyproject["dependency-groups"]["ml"])
     assert pyproject["tool"]["uv"]["default-groups"] == ["dev", "ml"]
+
+
+def test_pyproject_enforces_strict_typing_and_bans_any() -> None:
+    tool = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())["tool"]
+    lint = tool["ruff"]["lint"]
+
+    assert tool["mypy"]["strict"] is True
+    assert {"ANN401", "TID251"} <= set(lint["select"])
+    assert "typing.Any" in lint["flake8-tidy-imports"]["banned-api"]

@@ -36,7 +36,7 @@
 - 테스트: integration — tests/test_auth.py::test_app_refuses_to_start_without_a_jwt_secret (`create_all`·`recover_on_startup`을 patch해 안 불림 확인)
 - 수정 파일: src/setlister/api/main.py, README.md, CONTRIBUTING.md, .env.example (`.env` 없이 서버가 뜬다는 실행 안내가 이 태스크부터 틀리므로 함께 고친다)
 - 커밋: feat(api): refuse to start without a valid JWT secret
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 실제 uvicorn 프로세스가 비밀키 없이 시작을 거부한다
 - AC: AC-5, AC-6

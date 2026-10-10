@@ -195,7 +195,7 @@ frontend/     # Next.js 앱 (App Router). api/ 서버를 서버 컴포넌트에�
 ### 로컬 개발 서버 실행
 
 ```bash
-cp .env.example .env   # 최초 1회: GOOGLE_CLIENT_ID 등 채워넣기 (.env.example 참고)
+cp .env.example .env   # 최초 1회: SETLISTER_JWT_SECRET(필수)·GOOGLE_CLIENT_ID 등 채워넣기 (.env.example 참고)
 
 uv run python -m setlister.api.seed          # 최초 1회: SQLite에 카탈로그 적재
 uv run uvicorn setlister.api.main:app --reload --port 8000 --env-file .env
@@ -204,8 +204,8 @@ pnpm --dir frontend dev                        # http://localhost:3000
 
 Google 로그인을 로컬에서 실제로 테스트하려면 [Google Cloud Console](https://console.cloud.google.com/)에서
 OAuth 클라이언트를 만들고, 리다이렉트 URI로 `http://localhost:8000/auth/google/callback`을
-등록해야 한다. `.env`가 없어도 서버는 뜨지만(더미 시크릿으로 대체), Google 로그인 자체는
-동작하지 않는다.
+등록해야 한다. `SETLISTER_JWT_SECRET`은 필수다 — 없거나 32바이트 미만이면 서버가 시작을 거부한다
+(`openssl rand -hex 32`로 만든다). Google 값이 비어 있으면 서버는 뜨지만 Google 로그인은 동작하지 않는다.
 
 ## 5. 테스트 컨벤션
 

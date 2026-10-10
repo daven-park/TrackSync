@@ -158,3 +158,18 @@ def test_google_callback_reuses_existing_user_without_duplicating(
     with session_local() as session:
         matches = session.query(UserRecord).filter_by(google_sub="google-sub-existing").count()
         assert matches == 1
+
+
+def test_app_refuses_to_start_without_a_jwt_secret(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("SETLISTER_JWT_SECRET")
+
+    with (
+        patch("setlister.api.main.Base.metadata.create_all") as create_all,
+        patch("setlister.api.main.recover_on_startup") as recover,
+        pytest.raises(RuntimeError, match="SETLISTER_JWT_SECRET"),
+        TestClient(app),
+    ):
+        pass
+
+    create_all.assert_not_called()
+    recover.assert_not_called()

@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
+from setlister.api.auth import jwt_secret
 from setlister.api.routers import auth, jobs, songs, timeline
 from setlister.api.schemas import StatusOut
 from setlister.db.database import Base, engine
@@ -21,7 +22,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     on every boot rather than requiring the separate seed script to have
     been run first -- a fresh deployment/checkout otherwise has no tables
     yet, and `recover_on_startup` below would crash querying them.
+
+    The JWT secret is checked first so a misconfigured server refuses to boot
+    before touching the database (specs/023).
     """
+    jwt_secret()
     Base.metadata.create_all(engine)
     recover_on_startup()
     yield

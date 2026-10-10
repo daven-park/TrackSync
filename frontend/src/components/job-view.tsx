@@ -6,6 +6,7 @@ import { isRecord } from "@/lib/guards";
 import { isFinished, isJobStatus, type JobStatus } from "@/lib/job-status";
 import { JobProgress } from "./job-progress";
 import { isPlatform, type Platform } from "./platform-badge";
+import { ResultArea } from "./result-area";
 import { ResultHeader } from "./result-header";
 
 type Step = { label: string; done: boolean };
@@ -56,6 +57,13 @@ export function JobView({ jobId }: { jobId: number }) {
   useEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let sawRunning = false;
+
+    function loadTimeline() {
+      void fetch(`${API_URL}/timeline/${jobId}`, { credentials: "include" })
+        .then((res) => res.json())
+        .then(setTimeline);
+    }
 
     // Each answer decides whether to ask again, so the loop ends by itself once the job is finished.
     async function poll() {
@@ -63,12 +71,15 @@ export function JobView({ jobId }: { jobId: number }) {
       const next: unknown = await res.json();
       if (cancelled) return;
       setBody(next);
-      if (isJobStatusBody(next) && !isFinished(next.status)) timer = setTimeout(poll, POLL_MS);
+      if (isJobStatusBody(next) && !isFinished(next.status)) {
+        sawRunning = true;
+        timer = setTimeout(poll, POLL_MS);
+      } else if (sawRunning && isJobStatusBody(next) && hasResult(next.status)) {
+        loadTimeline(); // the job just finished: the timeline now has its results
+      }
     }
     void poll();
-    void fetch(`${API_URL}/timeline/${jobId}`, { credentials: "include" })
-      .then((res) => res.json())
-      .then(setTimeline);
+    loadTimeline();
 
     return () => {
       cancelled = true;
@@ -76,19 +87,22 @@ export function JobView({ jobId }: { jobId: number }) {
     };
   }, [jobId]);
 
+  const job = isJobStatusBody(body) ? body : null;
+
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 break-keep md:p-8">
-      {isTimeline(timeline) && isJobStatusBody(body) && (
+      {isTimeline(timeline) && job && (
         <ResultHeader
           title={timeline.sourceTitle}
           platform={timeline.platform}
           durationSeconds={timeline.durationSeconds}
-          status={body.status}
-          finishedAt={hasResult(body.status) ? body.updatedAt : null}
+          status={job.status}
+          finishedAt={hasResult(job.status) ? job.updatedAt : null}
         />
       )}
       {body === null && <p className="text-on-surface-variant">불러오는 중</p>}
-      {isJobStatusBody(body) && <JobProgress progressText={body.progressText} steps={body.steps} />}
+      {job && !isFinished(job.status) && <JobProgress progressText={job.progressText} steps={job.steps} />}
+      {job && hasResult(job.status) && <ResultArea />}
     </main>
   );
 }

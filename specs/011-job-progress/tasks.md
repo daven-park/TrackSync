@@ -122,7 +122,7 @@
 - 테스트: unit — job-view.test.tsx ("stops polling and shows results when done": 첫 응답 `segmenting` → 다음 `done`, 이후 `GET /jobs/7` 더 안 부름, 타임라인 총 2번, "처리가 끝났어요", 진행 패널 사라짐; "does not reload the timeline for a job that was already finished": 처음부터 `done`이면 타임라인 1번)
 - 수정 파일: frontend/src/components/job-view.tsx, frontend/src/components/result-area.tsx
 - 커밋: feat(ui): show the result area when a job finishes
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T13 `partial`이면 결과 영역에 일부 실패 안내를 붙인다
 - AC: AC-4

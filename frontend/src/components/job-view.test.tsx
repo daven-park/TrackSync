@@ -164,4 +164,38 @@ describe("JobView", () => {
     expect(jobCalls()).toBe(2);
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it("stops polling and shows results when done", async () => {
+    vi.useFakeTimers();
+    const answers = [jobBody("segmenting"), jobBody("done", { progressText: "완료" })];
+    const fetchMock = vi.fn(async (url: string) =>
+      reply(url.includes("/timeline/") ? timelineBody() : answers.shift()),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const callsTo = (path: string) => fetchMock.mock.calls.filter(([url]) => url.endsWith(path)).length;
+    const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    render(<JobView jobId={7} />);
+    await advance(0);
+    expect(screen.getByRole("region", { name: "진행 상황" })).toBeInTheDocument();
+    expect(screen.queryByText("처리가 끝났어요")).not.toBeInTheDocument();
+    expect(callsTo("/timeline/7")).toBe(1);
+
+    await advance(4000);
+    expect(screen.getByText("처리가 끝났어요")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "진행 상황" })).not.toBeInTheDocument();
+    expect(callsTo("/timeline/7")).toBe(2);
+
+    await advance(60_000);
+    expect(callsTo("/jobs/7")).toBe(2);
+    expect(callsTo("/timeline/7")).toBe(2);
+  });
+
+  it("does not reload the timeline for a job that was already finished", async () => {
+    const fetchMock = stubApi(jobBody("done", { progressText: "완료" }));
+    render(<JobView jobId={7} />);
+
+    expect(await screen.findByText("처리가 끝났어요")).toBeInTheDocument();
+    expect(fetchMock.mock.calls.filter(([url]) => url.endsWith("/timeline/7"))).toHaveLength(1);
+  });
 });

@@ -61,7 +61,7 @@
 - 테스트: e2e — frontend/e2e/shell.spec.ts ("keeps the sidebar on the left and the email in the top bar at 1280px")
 - 수정 파일: (소스 없음 — 테스트 전용)
 - 커밋: test(e2e): guard the desktop shell layout
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (006 레이아웃이 이미 만족; T5 회귀 방지)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 375px 헤더는 두 줄 — 로고와 계정 동작, 그 아래 메뉴 두 항목
 - AC: AC-9

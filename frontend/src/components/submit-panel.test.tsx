@@ -250,4 +250,26 @@ describe("SubmitPanel", () => {
     expect(screen.queryByText(/a\.wav|b\.wav/)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "분석 시작" })).toBeDisabled();
   });
+
+  it("rejects files over 500MB without uploading", () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const withSize = (size: number) =>
+      Object.defineProperty(new File(["x"], "big.mp4", { type: "video/mp4" }), "size", { value: size });
+    const limit = 500 * 1024 * 1024;
+    render(<SubmitPanel />);
+    fireEvent.click(screen.getByRole("tab", { name: "파일 업로드" }));
+
+    fireEvent.change(screen.getByLabelText("파일 선택"), { target: { files: [withSize(limit + 1)] } });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("500MB 이하 파일만 올릴 수 있어요");
+    expect(screen.queryByText(/big\.mp4/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "분석 시작" })).toBeDisabled();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("파일 선택"), { target: { files: [withSize(limit)] } });
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByText("big.mp4 · 500.0MB")).toBeInTheDocument();
+  });
 });

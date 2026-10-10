@@ -148,7 +148,7 @@
 - 테스트: unit — submit-panel.test.tsx ("rejects files over 500MB without uploading")
 - 수정 파일: frontend/src/components/submit-panel.tsx
 - 커밋: feat(ui): reject oversized files before uploading
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T16 로그인 사용자가 wav를 올리면 결과 화면으로 간다 (e2e)
 - AC: AC-14

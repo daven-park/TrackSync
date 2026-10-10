@@ -7,6 +7,8 @@ import { API_URL } from "@/lib/auth";
 
 type Mode = "youtube" | "file";
 
+const MAX_UPLOAD_BYTES = 500 * 1024 * 1024; // the backend's free tier limit (specs/001)
+
 // Narrows the 202 body of POST /jobs/* (CONTRIBUTING.md 3.1: no unchecked `as` on API responses).
 function isJobCreated(body: unknown): body is { jobId: number } {
   return typeof body === "object" && body !== null && "jobId" in body && typeof body.jobId === "number";
@@ -60,6 +62,11 @@ export function SubmitPanel() {
     if (files.length > 1) {
       setFile(null);
       setError({ message: "파일은 한 번에 하나만 올릴 수 있어요", signIn: false });
+      return;
+    }
+    if (files[0].size > MAX_UPLOAD_BYTES) {
+      setFile(null);
+      setError({ message: "500MB 이하 파일만 올릴 수 있어요", signIn: false });
       return;
     }
     setFile(files[0]);

@@ -13,9 +13,11 @@ const TABS: { mode: Mode; label: string }[] = [
 export function SubmitPanel() {
   const [mode, setMode] = useState<Mode>("youtube");
   const [url, setUrl] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    setSubmitting(true);
     await fetch(`${API_URL}/jobs/youtube`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -53,10 +55,10 @@ export function SubmitPanel() {
             />
             <button
               type="submit"
-              disabled={url.trim() === ""}
+              disabled={url.trim() === "" || submitting}
               className="rounded-lg bg-primary px-4 py-3 font-semibold text-on-primary disabled:opacity-50"
             >
-              분석 시작
+              {submitting ? "제출 중…" : "분석 시작"}
             </button>
           </>
         ) : (

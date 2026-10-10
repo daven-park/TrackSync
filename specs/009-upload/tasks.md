@@ -84,7 +84,7 @@
 - 테스트: unit — submit-panel.test.tsx ("shows a busy button while the request is pending")
 - 수정 파일: frontend/src/components/submit-panel.tsx
 - 커밋: feat(ui): disable the submit button while a request is pending
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 제출이 성공하면 결과 화면으로 이동한다
 - AC: AC-9

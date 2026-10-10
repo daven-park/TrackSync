@@ -61,4 +61,14 @@ describe("SubmitPanel", () => {
     fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: YOUTUBE_URL } });
     expect(submit).toBeEnabled();
   });
+
+  it("shows a busy button while the request is pending", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {}))); // never resolves
+    render(<SubmitPanel />);
+
+    fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: YOUTUBE_URL } });
+    fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
+
+    expect(await screen.findByRole("button", { name: "제출 중…" })).toBeDisabled();
+  });
 });

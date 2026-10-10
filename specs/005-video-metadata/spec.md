@@ -1,7 +1,7 @@
 ---
 id: "005"
 title: 영상 메타데이터 + 링크 검증 + 업로드 파일명 안전 처리
-status: In Progress
+status: Done
 milestone: M1
 domains: [ING]
 prd: [FR-05, FR-09]
@@ -59,3 +59,26 @@ depends_on: ["002"]
 없음.
 
 ## 검증 기록
+- 날짜: 2026-10-10. 커밋 범위 `29bb10e..8b17ea0` (문서 갱신 2개 + 구현 T1~T9 9개).
+- 백엔드: ruff·format·mypy 통과. unit `101 passed`, integration `43 passed`, `uv run pytest -q` `144 passed`
+  (TOTAL 784 stmts / 118 branches, 라인·브랜치 100%), e2e `3 passed`. 프론트엔드 변경 없음 (UI 도메인 없음 → 화면 확인 해당 없음).
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | test_ingestion_models.py::test_source_record_persists_video_metadata | PASSED |
+| AC-2 | test_size_check.py::test_probe_youtube_returns_title_duration_and_size_verdict | PASSED |
+| AC-3 | test_jobs_youtube.py::test_submit_youtube_job_stores_video_metadata | PASSED |
+| AC-4 | test_jobs_youtube.py::test_submit_youtube_job_rejects_unreadable_link_with_422 | PASSED |
+| AC-5 | test_jobs_video.py::test_submit_video_job_stores_filename_as_title | PASSED |
+| AC-6 | test_jobs_video.py::test_submit_video_job_ignores_path_components_in_filename, …falls_back_to_upload_for_dot_only_filename | PASSED |
+| AC-7 | test_upload_pipeline.py::test_process_upload_job_fills_duration_from_last_chunk, …keeps_an_existing_duration | PASSED |
+| AC-8 | test_timeline.py::test_get_timeline_includes_video_metadata | PASSED |
+
+- 계약 대조: 422 `detail` 두 문구(`str(YoutubeProbeError)`), 업로드 저장 이름·제목 규칙, 타임라인 필드
+  (`sourceTitle`·`platform`·`sourceUrl`·`thumbnailUrl`=null·`durationSeconds`), `YoutubeProbe`/`probe_youtube` 시그니처,
+  ERD `sources` 4개 컬럼 — 코드와 일치.
+- 구현 중 정리: 업로드 라우트가 `DATA_ROOT`를 import 시점 값으로 들고 있어 테스트가 실제 `data/sources/<id>/upload`에
+  쓰던 문제를 T5에서 고침 (호출 시점 `pipeline.DATA_ROOT`, `test_jobs_video.py`에 격리 fixture).
+- 로컬 DB: 마이그레이션 도구가 없어 기존 `data/setlister.db`에는 `ALTER TABLE sources ADD COLUMN`으로 `title`,
+  `platform`, `source_url`, `duration_seconds`를 추가했다 (행 0개였음). 다른 체크아웃의 로컬 DB도 같은 처리 또는
+  삭제 후 `uv run python -m setlister.api.seed`가 필요하다.

@@ -106,10 +106,10 @@ erDiagram
 | status | TEXT | NOT NULL | 구현됨 | 아래 상태 값 |
 | created_at | DATETIME(tz) | NOT NULL, default now | 구현됨 | 제출 시각 |
 | updated_at | DATETIME(tz) | NOT NULL, default now, onupdate now | 구현됨 | 마지막 상태 변경 |
-| title | TEXT | NULL | 005 | YouTube 제목 또는 업로드 파일명 |
-| platform | TEXT | NULL | 005 | `youtube` \| `upload` |
-| source_url | TEXT | NULL | 005 | YouTube 원본 URL (업로드는 NULL) |
-| duration_seconds | REAL | NULL | 005 | 영상 길이(초). yt-dlp `duration` 또는 ffprobe |
+| title | TEXT | NULL | 구현됨 | YouTube 제목 또는 업로드 파일명 |
+| platform | TEXT | NULL | 구현됨 | `youtube` \| `upload` |
+| source_url | TEXT | NULL | 구현됨 | YouTube 원본 URL (업로드는 NULL) |
+| duration_seconds | REAL | NULL | 구현됨 | 영상 길이(초). yt-dlp `duration` 또는 ffprobe |
 
 ### chunks — 구현됨
 

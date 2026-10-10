@@ -2,8 +2,7 @@
 
 **책임**: 제출된 영상을 오디오 청크로 나눠 처리하고, 작업(job)의 상태를 끝까지 책임진다. 처리 결과의
 "내용"(구간·곡)은 SEG·REC 도메인이 채우고, ING는 그 처리기를 언제·어떻게 돌릴지만 안다.
-**상태**: 일부 구현 (`src/setlister/ingest/`, `api/routers/jobs.py`, `api/routers/timeline.py`).
-남은 것: 005 메타데이터.
+**상태**: 구현됨 (`src/setlister/ingest/`, `api/routers/jobs.py`, `api/routers/timeline.py`), 001~005.
 
 ## 용어
 

@@ -1,8 +1,19 @@
 from __future__ import annotations
 
 import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+
+from setlister.db.models import Platform, SourceStatus
+
+
+def _as_utc(value: datetime.datetime) -> datetime.datetime:
+    """SQLite hands back naive UTC; label it so it serializes with a `Z` and browsers read it as UTC."""
+    return value.replace(tzinfo=value.tzinfo or datetime.UTC)
+
+
+UtcDateTime = Annotated[datetime.datetime, AfterValidator(_as_utc)]
 
 
 class JobCreatedOut(BaseModel):
@@ -36,6 +47,31 @@ class JobStatusOut(BaseModel):
     progress_text: str = Field(alias="progressText")
     steps: list[StepOut]
     updated_at: datetime.datetime = Field(alias="updatedAt")
+
+
+class JobProgressOut(BaseModel):
+    done: int
+    total: int
+
+
+class JobSummaryOut(BaseModel):
+    """One row of `GET /jobs` (specs/010)."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    job_id: int = Field(alias="jobId")
+    title: str | None
+    platform: Platform | None
+    status: SourceStatus
+    progress: JobProgressOut | None
+    duration_seconds: float | None = Field(alias="durationSeconds")
+    created_at: UtcDateTime = Field(alias="createdAt")
+    updated_at: UtcDateTime = Field(alias="updatedAt")
+
+
+class JobListOut(BaseModel):
+    total: int
+    jobs: list[JobSummaryOut]
 
 
 class SegmentOut(BaseModel):

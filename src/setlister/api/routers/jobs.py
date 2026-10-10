@@ -3,10 +3,19 @@ from __future__ import annotations
 from pathlib import PurePath
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from setlister.api.auth import get_current_user
-from setlister.api.schemas import JobCreatedOut, JobStatusOut, StepOut, YoutubeJobIn
+from setlister.api.schemas import (
+    JobCreatedOut,
+    JobListOut,
+    JobProgressOut,
+    JobStatusOut,
+    JobSummaryOut,
+    StepOut,
+    YoutubeJobIn,
+)
 from setlister.db.database import get_db
 from setlister.db.models import ChunkRecord, ChunkStatus, Platform, SourceRecord, SourceStatus, UserRecord
 from setlister.ingest import pipeline
@@ -16,6 +25,7 @@ from setlister.ingest.size_check import FREE_TIER_MAX_BYTES, YoutubeProbeError, 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
 UPLOAD_READ_CHUNK_SIZE = 1024 * 1024  # 1MB
+JOB_LIST_LIMIT = 20
 
 # Non-terminal Source.status values in pipeline order. DONE/PARTIAL/FAILED are
 # terminal and handled separately in _steps below.
@@ -143,6 +153,53 @@ async def submit_video_job(
     background_tasks.add_task(run_upload_job, source.id, upload_path)
 
     return JobCreatedOut(jobId=source.id, status=source.status)
+
+
+@router.get("", response_model=JobListOut)
+def list_jobs(
+    user: UserRecord = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> JobListOut:
+    mine = SourceRecord.user_id == user.id
+    total = db.execute(select(func.count()).select_from(SourceRecord).where(mine)).scalar_one()
+    sources = db.scalars(
+        select(SourceRecord)
+        .where(mine)
+        .order_by(SourceRecord.created_at.desc(), SourceRecord.id.desc())
+        .limit(JOB_LIST_LIMIT)
+    ).all()
+
+    # One grouped query for every listed job's chunk counts, not one query per job.
+    counts = db.execute(
+        select(
+            ChunkRecord.source_id,
+            func.count(),
+            func.sum(case((ChunkRecord.status == ChunkStatus.DONE, 1), else_=0)),
+        )
+        .where(ChunkRecord.source_id.in_([source.id for source in sources]))
+        .group_by(ChunkRecord.source_id)
+    ).all()
+    progress = {
+        source_id: JobProgressOut(done=int(done), total=chunk_total)
+        for source_id, chunk_total, done in counts
+    }
+
+    return JobListOut(
+        total=total,
+        jobs=[
+            JobSummaryOut(
+                jobId=source.id,
+                title=source.title,
+                platform=source.platform,
+                status=source.status,
+                progress=progress.get(source.id),
+                durationSeconds=source.duration_seconds,
+                createdAt=source.created_at,
+                updatedAt=source.updated_at,
+            )
+            for source in sources
+        ],
+    )
 
 
 @router.get("/{job_id}", response_model=JobStatusOut)

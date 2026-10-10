@@ -1,7 +1,7 @@
 ---
 id: "010"
 title: 최근 작업 목록
-status: Planned
+status: In Progress
 milestone: M2
 domains: [ING, UI]
 prd: [FR-10]

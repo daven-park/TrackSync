@@ -42,7 +42,7 @@ specs/NNN-이름/
 | [007](007-e2e-auth/spec.md) | e2e 테스트용 로그인 세션 | M2 | — | Done |
 | [008](008-login-page/spec.md) | 로그인 화면 | M2 | 006, 007 | Done |
 | [009](009-upload/spec.md) | 업로드 & 분석 화면 | M2 | 005, 006, 007, 008 | Done |
-| [010](010-job-history/spec.md) | 최근 작업 목록 | M2 | 005, 009 | Planned |
+| [010](010-job-history/spec.md) | 최근 작업 목록 | M2 | 005, 009 | In Progress |
 | [011](011-job-progress/spec.md) | 결과 화면 — 진행 상태와 헤더 | M2 | 002, 005, 009 | Planned |
 | [012](012-track-api/spec.md) | 트랙 API | M2 | 005 | Planned |
 | [013](013-track-editor/spec.md) | 트랙 편집 화면 | M2 | 010, 011, 012 | Planned |

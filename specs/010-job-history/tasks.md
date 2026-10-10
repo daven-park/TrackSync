@@ -27,7 +27,7 @@
 - 테스트: integration — tests/test_job_list.py::test_list_jobs_returns_my_jobs_newest_first (필드 전부, `createdAt`이 `Z`로 끝남, 청크 없는 작업은 `progress: null`), ::test_list_jobs_counts_chunk_progress_without_a_query_per_job (작업 3개에 청크가 있어도 SELECT 3개 이하)
 - 수정 파일: src/setlister/api/routers/jobs.py, src/setlister/api/schemas.py
 - 커밋: feat(api): list the current user's jobs
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 목록은 20개로 자르고 전체 개수를 함께 준다
 - AC: AC-2

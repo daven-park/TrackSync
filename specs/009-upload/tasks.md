@@ -106,7 +106,7 @@
 - 테스트: unit — submit-panel.test.tsx ("explains 413 and 422 responses")
 - 수정 파일: frontend/src/components/submit-panel.tsx
 - 커밋: feat(ui): explain oversized and unreadable submissions
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T10 401이면 로그인 안내를 보여준다
 - AC: AC-12

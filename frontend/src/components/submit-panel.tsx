@@ -16,6 +16,12 @@ const TABS: { mode: Mode; label: string }[] = [
   { mode: "file", label: "파일 업로드" },
 ];
 
+function failureMessage(status: number, mode: Mode): string {
+  if (status === 413) return "500MB를 넘는 영상은 아직 처리할 수 없어요";
+  if (status === 422 && mode === "youtube") return "영상 정보를 읽을 수 없어요. 링크를 확인해 주세요";
+  return `요청을 처리하지 못했어요 (상태 코드 ${status})`;
+}
+
 export function SubmitPanel() {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("youtube");
@@ -38,7 +44,7 @@ export function SubmitPanel() {
       router.push(`/jobs/${body.jobId}`);
       return;
     }
-    setError(`요청을 처리하지 못했어요 (상태 코드 ${res.status})`);
+    setError(failureMessage(res.status, mode));
     setSubmitting(false);
   }
 

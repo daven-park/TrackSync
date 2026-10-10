@@ -121,4 +121,24 @@ describe("SubmitPanel", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("요청을 처리하지 못했어요 (상태 코드 202)");
   });
+
+  it("explains 413 and 422 responses", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce({ ok: false, status: 413 })
+        .mockResolvedValueOnce({ ok: false, status: 422 }),
+    );
+    render(<SubmitPanel />);
+    fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: YOUTUBE_URL } });
+
+    fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("500MB를 넘는 영상은 아직 처리할 수 없어요");
+
+    fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("영상 정보를 읽을 수 없어요. 링크를 확인해 주세요"),
+    );
+  });
 });

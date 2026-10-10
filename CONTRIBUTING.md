@@ -345,7 +345,7 @@ uv run pytest -m e2e --no-cov -v           # 7. e2e (느리고 실서버 필요 
   얇게 남은 `async` 래퍼는 `/* v8 ignore start */.../* v8 ignore stop */`로
   커버리지에서 제외한다 (`src/app/page.tsx`의 `getSongs`/`SongsTable` vs
   `Home` 참고). 마찬가지로 루트 `layout.tsx`의 `<html>/<body>` 래퍼도 RTL이
-  중첩 렌더링을 못 해서 제외 대상이다 — 실제 내용(`Nav`)만 분리해 테스트한다.
+  중첩 렌더링을 못 해서 제외 대상이다 — 실제 내용(`src/components/`의 `Sidebar`·`Topbar`)만 분리해 테스트한다.
 - `next/font/google` 같은 Next.js 빌드 타임 로더는 Vitest 환경에서 실제
   함수가 아니므로 `vi.mock("next/font/google", ...)`로 목 처리한다
   (`src/app/layout.test.tsx` 참고).

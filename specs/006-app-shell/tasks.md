@@ -36,7 +36,7 @@
 ### T3 사이드바가 로고와 현재 위치가 표시된 "업로드 & 분석" 링크를 보여준다
 - AC: AC-3
 - 테스트: unit — frontend/src/components/sidebar.test.tsx (`next/navigation`의 `usePathname` mock)
-- 수정 파일: frontend/src/components/sidebar.tsx, frontend/public/logo.svg
+- 수정 파일: frontend/src/components/sidebar.tsx, frontend/public/logo.svg (너비 280px 세로 배치만 — 좁은 화면 대응은 T9)
 - 커밋: feat(ui): add sidebar with logo and upload navigation
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
@@ -56,14 +56,14 @@
 
 ### T6 비로그인이면 상단바가 로그인 링크를 보여준다
 - AC: AC-6
-- 테스트: unit — frontend/src/components/topbar.test.tsx
+- 테스트: unit — frontend/src/components/topbar.test.tsx (`it.each`: 401, 네트워크 오류, 모양이 다른 200 본문 — `isMe` 타입 가드의 거짓 분기 포함)
 - 수정 파일: frontend/src/components/topbar.tsx
 - 커밋: feat(ui): show a sign-in link when signed out
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
 ### T7 로그아웃 버튼이 세션을 지우고 로그인 화면으로 보낸다
 - AC: AC-7
-- 테스트: unit — frontend/src/components/topbar.test.tsx (라우터 mock)
+- 테스트: unit — frontend/src/components/topbar.test.tsx (`next/navigation`의 `useRouter` mock; 로그아웃 요청이 성공해도, 네트워크 오류로 실패해도 `/login`으로 간다)
 - 수정 파일: frontend/src/components/topbar.tsx
 - 커밋: feat(ui): sign out from the top bar
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
@@ -71,13 +71,13 @@
 ### T8 레이아웃이 셸을 감싸고 제목을 TrackSync로 둔다 (기존 Nav 제거)
 - AC: AC-8
 - 테스트: unit — frontend/src/app/layout.test.tsx (기존 Nav 테스트를 metadata 테스트로 교체)
-- 수정 파일: frontend/src/app/layout.tsx
+- 수정 파일: frontend/src/app/layout.tsx (본문 컨테이너 `flex flex-col md:flex-row` — 좁은 화면에선 사이드바가 위로 쌓인다)
 - 커밋: feat(ui): wrap pages in the TrackSync shell
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
 ### T9 375px 화면에서 메뉴가 보이고 가로 스크롤이 없다
 - AC: AC-9
-- 테스트: e2e — frontend/e2e/shell.spec.ts (`page.setViewportSize({width: 375, height: 812})`, `scrollWidth <= innerWidth`)
+- 테스트: e2e — frontend/e2e/shell.spec.ts (`page.setViewportSize({width: 375, height: 812})`: 두 메뉴가 보이고, 사이드바 너비가 화면 너비와 같고(위로 쌓임), `scrollWidth <= innerWidth`)
 - 수정 파일: frontend/e2e/shell.spec.ts, frontend/src/components/sidebar.tsx
 - 커밋: feat(ui): collapse the sidebar into a top menu on narrow screens
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

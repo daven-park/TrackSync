@@ -8,7 +8,8 @@
 
 ## 디자인 토큰 (`frontend/src/app/globals.css`)
 
-필수 토큰 — 라이트(`:root`)와 다크(`@media (prefers-color-scheme: dark) { :root { … } }`) 모두 정의.
+필수 토큰 — 라이트는 `@theme static { … }`, 다크는 `@media (prefers-color-scheme: dark) { :root { … } }`에 같은 이름으로
+정의한다 (`static`이라야 쓰이지 않는 토큰도 CSS 변수로 나온다).
 값은 [tokens-light.md](../../docs/design/tokens-light.md) / [tokens-dark.md](../../docs/design/tokens-dark.md)의 같은 이름.
 
 ```
@@ -22,8 +23,9 @@
 --color-tertiary  --color-on-tertiary
 --color-error  --color-on-error  --color-error-container  --color-on-error-container
 ```
-- `@theme inline`로 Tailwind 색 이름(`bg-surface`, `text-on-surface` …)에 연결한다.
-- 폰트: `--font-sans` = Plus Jakarta Sans 변수 + `"Apple SD Gothic Neo", "Noto Sans KR", sans-serif`,
+- `@theme` 변수 이름이 곧 Tailwind 색 이름이다(`--color-surface` → `bg-surface`, `text-on-surface` …). 유틸리티는 `var(--color-…)`를
+  쓰므로 다크 블록이 값만 바꾼다. 같은 이름을 `:root`에 따로 정의하고 `@theme inline`으로 되돌려 연결하면 순환 참조가 되므로 쓰지 않는다.
+- 폰트(`@theme inline`): `--font-sans` = Plus Jakarta Sans 변수 + `"Apple SD Gothic Neo", "Noto Sans KR", sans-serif`,
   `--font-mono` = JetBrains Mono 변수 + `ui-monospace, monospace`. 숫자는 `tabular-nums`.
 - 컴포넌트에 hex 색을 직접 쓰지 않는다 (CONTRIBUTING.md 4장).
 
@@ -36,7 +38,8 @@ export const fontVariables: string; // "<jakarta.variable> <jetbrainsMono.variab
 
 ### `Sidebar` — `frontend/src/components/sidebar.tsx` (client, `usePathname`)
 - props 없음.
-- 구성: 로고 `<img src="/logo.svg" alt="TrackSync">` + 텍스트 "TrackSync", 메뉴 2개.
+- 구성: `<nav aria-label="주 메뉴">` 안에 로고 `next/image`(`src="/logo.svg"`, `alt="TrackSync"`; SVG라 최적화 없이 `<img>`로 나온다) +
+  텍스트 "TrackSync", 메뉴 2개.
 
 | 메뉴 | 대상 | 현재 위치 | 비활성 |
 |---|---|---|---|
@@ -51,9 +54,10 @@ export const fontVariables: string; // "<jakarta.variable> <jetbrainsMono.variab
 |---|---|
 | 로딩 | 자리만 차지하는 빈 영역 (깜박임 방지) |
 | 로그인 | 이메일 + 버튼 "로그아웃" |
-| 비로그인 (401·네트워크 오류) | 링크 "로그인" → `/login` |
+| 비로그인 (401·네트워크 오류·응답 모양 불일치) | 링크 "로그인" → `/login` |
 
-- "로그아웃" 클릭 → `POST /auth/logout` → 결과와 관계없이 `router.push("/login")`.
+- `/auth/me` 200 본문은 타입 가드(`isMe`: `id`가 number, `email`이 string인 객체)로 좁힌다 (CONTRIBUTING.md 3.1). 가드를 통과하지 못하면 비로그인으로 본다.
+- "로그아웃" 클릭 → `POST /auth/logout` → 성공·실패(네트워크 오류)와 관계없이 `router.push("/login")`.
 
 ### `RootLayout` — `frontend/src/app/layout.tsx`
 - `<html lang="ko" className={fontVariables}>`, 본문 = `Sidebar` + (`Topbar` + `children`).

@@ -68,7 +68,7 @@
 - 테스트: e2e — frontend/e2e/shell.spec.ts ("puts the logo and account action on one row and both menu items on the next at 375px", 006의 375px 테스트를 교체)
 - 수정 파일: frontend/src/components/sidebar.tsx, frontend/src/components/topbar.tsx, frontend/src/app/layout.tsx (한 레이아웃이 세 컴포넌트에 걸쳐 있어 하나로 묶는다; 기존 sidebar·topbar unit 테스트는 그대로 통과해야 한다)
 - 커밋: feat(ui): lay out the mobile header as a logo and account row above a menu row
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (375px에서 계정 동작이 3행(y=127.5)이라 겹침 단언 실패)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 비로그인이면 소개 패널과 Google 로그인 링크를 보여준다
 - AC: AC-1, AC-12 (소개 패널 쪽)

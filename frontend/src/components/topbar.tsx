@@ -23,10 +23,10 @@ export function Topbar() {
   }
 
   return (
-    <header className="flex h-16 items-center justify-end gap-4 border-b border-outline-variant px-6">
+    <header className="col-start-2 row-start-1 flex items-center justify-end gap-4 bg-surface-container-low px-3 pt-3 md:h-16 md:border-b md:border-outline-variant md:bg-transparent md:px-6 md:pt-0">
       {me && (
         <>
-          <span className="text-sm text-on-surface-variant">{me.email}</span>
+          <span className="hidden text-sm text-on-surface-variant md:inline">{me.email}</span>
           <button
             type="button"
             onClick={logout}

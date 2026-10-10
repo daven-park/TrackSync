@@ -15,12 +15,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className={`${fontVariables} h-full antialiased`}>
-      <body className="flex min-h-full flex-col md:flex-row">
+      {/* One grid for both sizes. <768px: row 1 = logo + account actions, row 2 = menu, row 3 = content.
+          >=768px: sidebar column spanning both rows, top bar and content stacked in the second column. */}
+      <body className="grid min-h-full grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_auto_1fr] md:grid-cols-[17.5rem_minmax(0,1fr)] md:grid-rows-[auto_1fr]">
         <Sidebar />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <Topbar />
-          {children}
-        </div>
+        <Topbar />
+        <div className="col-span-2 min-w-0 md:col-span-1">{children}</div>
       </body>
     </html>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { API_URL } from "@/lib/auth";
 
@@ -94,6 +95,7 @@ function StatusCell({ job }: { job: JobSummary }) {
 }
 
 export function JobList() {
+  const router = useRouter();
   const [list, setList] = useState<JobListBody | null>(null);
 
   useEffect(() => {
@@ -121,7 +123,11 @@ export function JobList() {
                 key={job.jobId}
                 role="link"
                 tabIndex={0}
-                className="flex flex-col gap-2 p-4 md:grid md:grid-cols-[minmax(0,1fr)_6rem_11rem_8rem] md:items-center md:gap-4"
+                onClick={() => router.push(`/jobs/${job.jobId}`)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") router.push(`/jobs/${job.jobId}`);
+                }}
+                className="flex cursor-pointer flex-col gap-2 p-4 hover:bg-surface-container focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary md:grid md:grid-cols-[minmax(0,1fr)_6rem_11rem_8rem] md:items-center md:gap-4"
               >
                 <div className="min-w-0">
                   <p className="font-semibold break-words text-on-surface">{job.title ?? "제목 없음"}</p>

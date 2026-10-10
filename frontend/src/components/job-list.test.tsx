@@ -1,7 +1,8 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 import { JobList } from "./job-list";
 
@@ -42,6 +43,7 @@ function respondWith(body: unknown, status = 200) {
 describe("JobList", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    push.mockClear();
   });
 
   it("renders a row per job with status and progress", async () => {
@@ -114,5 +116,23 @@ describe("JobList", () => {
     await Promise.resolve();
     expect(screen.getByText("작업 목록을 불러오는 중")).toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("opens a job from its row", async () => {
+    respondWith({ total: 2, jobs: [job({ jobId: 8, title: "first" }), job({ jobId: 7, title: "second" })] });
+    render(<JobList />);
+
+    const [first, second] = await screen.findAllByRole("link");
+    expect(first).toHaveAttribute("tabindex", "0");
+
+    fireEvent.click(first);
+    expect(push).toHaveBeenLastCalledWith("/jobs/8");
+
+    fireEvent.keyDown(second, { key: "Enter" });
+    expect(push).toHaveBeenLastCalledWith("/jobs/7");
+
+    push.mockClear();
+    fireEvent.keyDown(second, { key: "a" });
+    expect(push).not.toHaveBeenCalled();
   });
 });

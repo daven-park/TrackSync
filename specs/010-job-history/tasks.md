@@ -66,7 +66,7 @@
 - 테스트: unit — job-list.test.tsx ("opens a job from its row")
 - 수정 파일: frontend/src/components/job-list.tsx
 - 커밋: feat(ui): open a job's result page from the list
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 진행 중 작업이 있으면 5초마다 다시 불러오고 모두 끝나면 멈춘다
 - AC: AC-7

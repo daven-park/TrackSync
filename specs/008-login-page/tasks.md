@@ -113,7 +113,7 @@
 - 테스트: unit — frontend/src/app/login/page.test.tsx ("shows the sign-in card and stays put when /auth/me answers with a bad body or fails")
 - 수정 파일: (소스 없음 — 테스트 전용)
 - 커밋: test(ui): treat a malformed /auth/me answer as signed out on the login page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T1·T6·T7에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T12 로그아웃 상태 브라우저가 Google 버튼을 본다
 - AC: AC-5

@@ -92,4 +92,16 @@ describe("LoginPage", () => {
     });
     expect(screen.queryByText("로그아웃")).not.toBeInTheDocument();
   });
+
+  it.each([
+    ["a body of the wrong shape", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ detail: "unexpected" }) })],
+    ["a network error", vi.fn().mockRejectedValue(new TypeError("Failed to fetch"))],
+  ])("shows the sign-in card and stays put when /auth/me answers with %s", async (_label, fetchMock) => {
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<LoginPage />);
+
+    expect(await screen.findByRole("link", { name: "Google 계정으로 계속하기" })).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+  });
 });

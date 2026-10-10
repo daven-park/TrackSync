@@ -9,8 +9,17 @@ from setlister.api.auth import SESSION_COOKIE_NAME, issue_session_token
 from setlister.api.database import Base, get_db, make_engine
 from setlister.api.main import app
 from setlister.api.models import SourceRecord, UserRecord
+from setlister.ingest import pipeline as pipeline_module
 
 pytestmark = pytest.mark.integration
+
+
+@pytest.fixture(autouse=True)
+def isolated_data_root(tmp_path, monkeypatch):
+    # The route writes under DATA_ROOT/<id>; in-memory ids would collide with real data/sources/<id>.
+    root = tmp_path / "sources"
+    monkeypatch.setattr(pipeline_module, "DATA_ROOT", root)
+    return root
 
 
 @pytest.fixture
@@ -98,3 +107,15 @@ def test_submit_video_job_without_auth_returns_401():
 
     assert response.status_code == 401
     app.dependency_overrides.clear()
+
+
+def test_submit_video_job_saves_under_the_pipeline_data_root(authed_client, isolated_data_root):
+    client, _ = authed_client
+
+    with patch("setlister.api.routers.jobs.run_upload_job") as mock_run:
+        response = client.post("/jobs/video", files={"file": ("clip.wav", b"fake audio bytes", "audio/wav")})
+
+    job_id = response.json()["jobId"]
+    saved = isolated_data_root / str(job_id) / "upload" / "clip.wav"
+    assert saved.read_bytes() == b"fake audio bytes"
+    mock_run.assert_called_once_with(job_id, saved)

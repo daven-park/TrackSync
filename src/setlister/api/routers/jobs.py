@@ -7,7 +7,8 @@ from setlister.api.auth import get_current_user
 from setlister.api.database import get_db
 from setlister.api.models import ChunkRecord, SourceRecord, UserRecord
 from setlister.api.schemas import JobCreatedOut, JobStatusOut, StepOut, YoutubeJobIn
-from setlister.ingest.pipeline import DATA_ROOT, run_upload_job, run_youtube_job
+from setlister.ingest import pipeline
+from setlister.ingest.pipeline import run_upload_job, run_youtube_job
 from setlister.ingest.size_check import FREE_TIER_MAX_BYTES, YoutubeProbeError, probe_youtube
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
@@ -103,7 +104,8 @@ async def submit_video_job(
     db.commit()
     db.refresh(source)
 
-    upload_dir = DATA_ROOT / str(source.id) / "upload"
+    # Read at call time (not imported by value) so tests can redirect it.
+    upload_dir = pipeline.DATA_ROOT / str(source.id) / "upload"
     upload_dir.mkdir(parents=True, exist_ok=True)
     upload_path = upload_dir / (file.filename or "upload")
 

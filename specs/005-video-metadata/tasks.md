@@ -66,7 +66,7 @@
   (`test_jobs_video.py`에 autouse `isolated_data_root` fixture 추가)
 - 수정 파일: src/setlister/api/routers/jobs.py
 - 커밋: fix(api): resolve the upload directory from pipeline.DATA_ROOT at request time
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 업로드 제출이 파일명을 제목으로, 플랫폼을 `upload`로 저장한다
 - AC: AC-5

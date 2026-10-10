@@ -47,6 +47,9 @@
   ```
   진행 문구·단계 규칙은 [ingestion.md](../../docs/contracts/domains/ingestion.md#진행-표현-규칙-화면이-의존).
 
+  > 024에서 갱신: `steps`는 끝난 단계만 `done: true`다 (위 예시의 `segmenting`은 마지막 단계가 `false`). 청크 진행을 구조화한 `progress: {done, total} | null`이 응답에 추가된다.
+  > ([024 계약](../024-progress-accuracy/contract.md))
+
 ## `GET /timeline/{videoId}`
 - 인증: 필요. 없거나 남의 영상이면 `404 {"detail": "no video with that id"}`
 - 응답 `200`

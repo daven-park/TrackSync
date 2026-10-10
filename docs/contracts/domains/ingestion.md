@@ -105,8 +105,12 @@ def recover_on_startup() -> threading.Thread
   `queued` 대기 중, `downloading` 다운로드 중, `extracting_audio` 오디오 추출 중, `segmenting` 분석 중
   (011 이전에는 "처리 중"), `done` 완료, `partial` 부분 완료, `failed` 실패. 프론트엔드 쪽 정의는 `frontend/src/lib/job-status.ts` 하나이고,
   백엔드 `_STATUS_TEXT`와 단어가 같아야 한다 — 바꾸면 양쪽과 이 문서를 같은 커밋에서 고친다.
-- `steps` = `대기열 등록 / 다운로드 / 오디오 추출 / 세그먼트 생성` 4단계, 현재 단계까지 `done: true`.
-  `done`·`partial`은 전부 true, `failed`는 전부 false.
+- `steps` = `대기열 등록 / 다운로드 / 오디오 추출 / 세그먼트 생성` 4단계, **끝난 단계만 `done: true`** (024 — 그 전에는 "현재 단계까지"라
+  진행 중인 단계도 ✓였다). `queued` 전부 false, `downloading` 대기열 등록만, `extracting_audio` 앞 둘, `segmenting` 앞 셋,
+  `done`·`partial` 전부 true, `failed` 전부 false. 업로드 작업은 `downloading`을 거치지 않지만 플랫폼을 구분하지 않으므로 표는 그대로다.
+- `progress` = `{done, total} | null` — 청크 진행의 구조화된 값(`GET /jobs/{id}`는 024부터, `GET /jobs`는 010부터). 청크가 없으면 null.
+  화면은 `progressText` 문자열을 파싱하지 않고 이 값을 쓴다.
+- 진행 바(결과 화면): `segmenting`이고 `progress`가 있으면 완료 청크 / 전체 청크, 그 밖의 진행 중 상태는 끝난 단계 수 / 4. `aria-valuenow`·`aria-valuemax`는 화면의 값과 같다.
 - 진행률(%) = 완료 청크 / 전체 청크. 청크가 없으면 진행률 없음(null).
 
 ## 다른 도메인과의 관계

@@ -41,7 +41,7 @@
 | `GET /timeline/{jobId}` | 마운트 시 `GET /jobs/{jobId}`와 나란히 1회(헤더용), 진행 중이던 작업이 `done`·`partial`이 되는 순간 1회 더. 처음부터 끝 상태였다면 다시 부르지 않는다 |
 
 요청은 `credentials: "include"`, 주소는 `lib/auth.ts`의 `API_URL`. 응답 본문은 `job-view.tsx`의 타입 가드로 좁힌다 (`as` 단언 없음, CONTRIBUTING.md 3.1) —
-`GET /jobs/{id}`: `status`(`isJobStatus`)·`progressText`·`steps[{label, done}]`·`updatedAt`, `GET /timeline/{id}`: `segments`(배열)·`sourceTitle`·`platform`·`durationSeconds`.
+`GET /jobs/{id}`: `status`(`isJobStatus`)·`progressText`·`steps[{label, done}]`·`updatedAt` (024에서 `progress`: `isChunkProgress` 또는 null 추가), `GET /timeline/{id}`: `segments`(배열)·`sourceTitle`·`platform`·`durationSeconds`.
 HTTP 401 → 로그인 안내, 404 → 없음, 그 밖의 실패(5xx·네트워크 오류·가드를 못 통과한 본문)는 에러 상태. 타임라인 요청도 같은 규칙이다.
 
 ## 화면
@@ -93,6 +93,8 @@ type Props = { progressText: string; steps: { label: string; done: boolean }[] }
 - `progressText`, 단계 체크리스트(완료 단계에 체크 아이콘, 아이콘에 `role="img"`와 `aria-label` "완료"/"대기"), 진행 바.
 - 진행 바 값 = 완료 단계 수 / 전체 단계 수 (`role="progressbar"`, `aria-valuenow`=완료 단계 수, `aria-valuemax`=`steps.length`, 지금은 4).
   청크 단위 진행은 `progressText`의 `(n/m)`으로 이미 보이므로 문자열을 파싱하지 않는다.
+  > 024에서 갱신: `segmenting`이고 `progress`(`GET /jobs/{id}`의 새 필드)가 있으면 바는 청크 진행(완료/전체)이고, `aria-valuenow`·`aria-valuemax`도 그 값이다.
+  > 그 밖의 진행 중 상태는 위 규칙 그대로다. `steps`도 끝난 단계만 `done`이 된다. ([024 계약](../024-progress-accuracy/contract.md))
 
 ### `ResultArea` — `frontend/src/components/result-area.tsx`
 - 011에선 props 없이 "처리가 끝났어요"만 보인다 (쓰지 않는 props를 미리 만들지 않는다). 013이 `jobId`·`timeline`(job-view.tsx가 가드로 좁힌 타임라인 본문)을

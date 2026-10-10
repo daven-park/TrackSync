@@ -62,7 +62,7 @@
 - 테스트: unit — submit-panel.test.tsx ("switches between link and file inputs")
 - 수정 파일: frontend/src/components/submit-panel.tsx (새 파일 — 탭 + 링크 입력 + 드롭 영역 자리)
 - 커밋: feat(ui): switch between YouTube link and file upload inputs
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 홈의 카탈로그 화면을 소개 문구 + 제출 패널로 바꾼다
 - AC: AC-1

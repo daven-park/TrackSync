@@ -3,7 +3,13 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from setlister.ingest.size_check import check_upload_size, check_youtube_size
+from setlister.ingest.size_check import (
+    YoutubeProbe,
+    YoutubeProbeError,
+    check_upload_size,
+    check_youtube_size,
+    probe_youtube,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -12,44 +18,85 @@ def _fake_ytdlp_result(payload: dict) -> MagicMock:
     return MagicMock(returncode=0, stdout=json.dumps(payload), stderr="")
 
 
-def test_check_youtube_size_passes_when_under_cap():
+def test_probe_youtube_returns_title_duration_and_size_verdict():
+    fake = _fake_ytdlp_result(
+        {"title": "240518 노래방송 다시보기", "duration": 15158, "filesize": 100 * 1024 * 1024}
+    )
+    with patch("subprocess.run", return_value=fake) as mock_run:
+        probe = probe_youtube("https://youtube.com/watch?v=abc")
+
+    assert probe == YoutubeProbe(
+        title="240518 노래방송 다시보기",
+        duration_seconds=15158.0,
+        estimated_bytes=100 * 1024 * 1024,
+        within_limit=True,
+    )
+    mock_run.assert_called_once()
+    assert mock_run.call_args.args[0] == [
+        "yt-dlp",
+        "-f",
+        "bestaudio",
+        "--dump-json",
+        "https://youtube.com/watch?v=abc",
+    ]
+
+
+def test_probe_youtube_leaves_title_and_duration_none_when_missing():
     fake = _fake_ytdlp_result({"filesize": 100 * 1024 * 1024})
     with patch("subprocess.run", return_value=fake):
-        assert check_youtube_size("https://youtube.com/watch?v=abc") is True
+        probe = probe_youtube("https://youtube.com/watch?v=abc")
+
+    assert probe.title is None
+    assert probe.duration_seconds is None
 
 
-def test_check_youtube_size_rejects_when_over_cap():
+def test_probe_youtube_rejects_when_over_cap():
     fake = _fake_ytdlp_result({"filesize": 600 * 1024 * 1024})
     with patch("subprocess.run", return_value=fake):
-        assert check_youtube_size("https://youtube.com/watch?v=abc") is False
+        assert probe_youtube("https://youtube.com/watch?v=abc").within_limit is False
 
 
-def test_check_youtube_size_falls_back_to_filesize_approx():
+def test_probe_youtube_falls_back_to_filesize_approx():
     fake = _fake_ytdlp_result({"filesize": None, "filesize_approx": 400 * 1024 * 1024})
     with patch("subprocess.run", return_value=fake):
-        assert check_youtube_size("https://youtube.com/watch?v=abc") is True
+        probe = probe_youtube("https://youtube.com/watch?v=abc")
+
+    assert probe.estimated_bytes == 400 * 1024 * 1024
+    assert probe.within_limit is True
 
 
-def test_check_youtube_size_estimates_from_duration_when_filesize_missing():
+def test_probe_youtube_estimates_from_duration_when_filesize_missing():
     # 10 hours * ~16KB/s (128kbps audio estimate) ~= 562.5MB > 500MB cap
     fake = _fake_ytdlp_result({"duration": 10 * 3600})
     with patch("subprocess.run", return_value=fake):
-        assert check_youtube_size("https://youtube.com/watch?v=abc") is False
+        probe = probe_youtube("https://youtube.com/watch?v=abc")
+
+    assert probe.estimated_bytes == 10 * 3600 * 16 * 1024
+    assert probe.within_limit is False
 
 
-def test_check_youtube_size_raises_when_ytdlp_fails():
+def test_probe_youtube_raises_when_ytdlp_fails():
     fake = MagicMock(returncode=1, stdout="", stderr="video unavailable")
-    with patch("subprocess.run", return_value=fake), pytest.raises(RuntimeError, match="yt-dlp failed"):
-        check_youtube_size("https://youtube.com/watch?v=bad")
+    with (
+        patch("subprocess.run", return_value=fake),
+        pytest.raises(YoutubeProbeError, match="^could not read the YouTube video$"),
+    ):
+        probe_youtube("https://youtube.com/watch?v=bad")
 
 
-def test_check_youtube_size_raises_when_no_size_or_duration_available():
+def test_probe_youtube_raises_when_no_size_or_duration_available():
     fake = _fake_ytdlp_result({})
     with (
         patch("subprocess.run", return_value=fake),
-        pytest.raises(RuntimeError, match="could not determine"),
+        pytest.raises(YoutubeProbeError, match="^could not determine the video size$"),
     ):
-        check_youtube_size("https://youtube.com/watch?v=weird")
+        probe_youtube("https://youtube.com/watch?v=weird")
+
+
+def test_check_youtube_size_reports_the_probe_verdict():
+    fake = _fake_ytdlp_result({"filesize": 600 * 1024 * 1024})
+    with patch("subprocess.run", return_value=fake):
+        assert check_youtube_size("https://youtube.com/watch?v=abc") is False
 
 
 def test_check_upload_size_passes_when_under_cap():

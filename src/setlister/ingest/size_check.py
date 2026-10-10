@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 import subprocess
 
+from pydantic import BaseModel, ConfigDict
+
 FREE_TIER_MAX_BYTES = 500 * 1024 * 1024  # 500MB
 
 # Audio-only extraction is small even for long streams (see DESIGN.md 7);
@@ -17,8 +19,23 @@ FREE_TIER_MAX_BYTES = 500 * 1024 * 1024  # 500MB
 ESTIMATED_AUDIO_BYTES_PER_SECOND = 16 * 1024  # ~128kbps
 
 
-def check_youtube_size(url: str) -> bool:
-    """True if the estimated audio-only size for `url` is within the free tier."""
+class YoutubeProbe(BaseModel):
+    """What one yt-dlp metadata call tells us about a video (specs/005)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    title: str | None
+    duration_seconds: float | None
+    estimated_bytes: int
+    within_limit: bool
+
+
+class YoutubeProbeError(Exception):
+    """yt-dlp couldn't describe the video. The message is the client-facing 422 detail."""
+
+
+def probe_youtube(url: str) -> YoutubeProbe:
+    """Title, duration, and the free-tier size verdict for `url` from a single yt-dlp call."""
     result = subprocess.run(
         ["yt-dlp", "-f", "bestaudio", "--dump-json", url],
         capture_output=True,
@@ -26,17 +43,27 @@ def check_youtube_size(url: str) -> bool:
         check=False,
     )
     if result.returncode != 0:
-        raise RuntimeError(f"yt-dlp failed to fetch metadata for {url!r}: {result.stderr.strip()}")
+        raise YoutubeProbeError("could not read the YouTube video")
 
     info = json.loads(result.stdout)
+    duration = info.get("duration")
     size_bytes = info.get("filesize") or info.get("filesize_approx")
     if size_bytes is None:
-        duration = info.get("duration")
         if duration is None:
-            raise RuntimeError(f"could not determine size or duration for {url!r}")
+            raise YoutubeProbeError("could not determine the video size")
         size_bytes = duration * ESTIMATED_AUDIO_BYTES_PER_SECOND
 
-    return bool(size_bytes <= FREE_TIER_MAX_BYTES)
+    return YoutubeProbe(
+        title=info.get("title"),
+        duration_seconds=None if duration is None else float(duration),
+        estimated_bytes=int(size_bytes),
+        within_limit=size_bytes <= FREE_TIER_MAX_BYTES,
+    )
+
+
+def check_youtube_size(url: str) -> bool:
+    """True if the estimated audio-only size for `url` is within the free tier."""
+    return probe_youtube(url).within_limit
 
 
 def check_upload_size(content_length: int | None) -> bool:

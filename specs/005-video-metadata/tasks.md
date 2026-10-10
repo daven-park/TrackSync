@@ -44,7 +44,7 @@
   (기존 `check_youtube_size` 테스트들은 `probe_youtube` 기준으로 옮긴다 — 위 "기존 테스트 변경")
 - 수정 파일: src/setlister/ingest/size_check.py
 - 커밋: feat(ingest): probe YouTube title, duration, and size in one call
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 YouTube 제출이 영상 메타데이터를 Source에 저장한다
 - AC: AC-3

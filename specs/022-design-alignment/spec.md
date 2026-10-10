@@ -1,7 +1,7 @@
 ---
 id: "022"
 title: 설계 원칙 정렬 리팩터링 (상태 enum · 계층 · ML 의존성 분리 · 엄격한 타입)
-status: In Progress
+status: Done
 milestone: 횡단
 domains: [ING, IDN]
 prd: [NFR-01, NFR-11]
@@ -69,3 +69,30 @@ CONTRIBUTING.md 3.1(설계 원칙)을 추가하면서 001~005 구현을 대조�
 없음.
 
 ## 검증 기록
+
+- 날짜: 2026-10-10
+- 커밋 범위: `d3c9665..43cc198` (구현 984c292~43cc198, 태스크 T1~T12)
+- 백엔드 (test-pipeline 1~7 전 단계): ruff check·format 통과, mypy(strict) 통과, unit 132 passed, integration 43 passed,
+  전체 `175 passed, 3 deselected` + 커버리지 TOTAL 809 stmts / 118 branches 100% (Miss 0, BrPart 0), e2e 3 passed
+  (착수 전 기준선은 144 passed — 늘어난 31개는 새 가드·enum 테스트뿐이고 기존 144개는 이름·기대값 그대로 통과)
+- 프론트엔드: lint·typecheck 통과, Vitest 4 files / 10 tests passed, Statements 23/23 · Branches 14/14 ·
+  Functions 9/9 · Lines 23/23 (100%), `next build` 성공, Playwright 2 passed
+- 이 스펙은 UI를 바꾸지 않으므로 브라우저 화면 확인은 하지 않았다 (Playwright e2e가 실서버로 카탈로그·로그인 화면을 확인)
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | tests/test_ingestion_models.py::test_source_status_and_platform_round_trip_as_enum_members (21 케이스), ::test_chunk_status_round_trips_as_an_enum_member (4 케이스) | PASSED |
+| AC-2 | tests/test_db_enums.py::test_status_and_platform_enums_match_the_erd_value_sets | PASSED |
+| AC-3 | tests/test_architecture.py::test_domain_packages_do_not_import_the_api_layer | PASSED |
+| AC-4 | tests/test_architecture.py::test_api_ingest_and_db_do_not_import_ml_libraries, ::test_ml_libraries_live_in_the_ml_dependency_group | PASSED |
+| AC-5 | tests/test_architecture.py::test_pyproject_enforces_strict_typing_and_bans_any (+ test-pipeline 1·3단계) | PASSED |
+| AC-6 | tests/test_architecture.py::test_no_bare_ndarray_annotations | PASSED |
+| AC-7 | frontend/src/eslint-config.test.ts "eslint config > fails the lint on an explicit any" | PASSED |
+| AC-8 | 기존 테스트 144개 전부 + e2e 3 + 프론트 기존 테스트 + Playwright 2 | PASSED |
+
+계약 대조: 내부 인터페이스(`db/database.py`·`db/models.py`, enum 3개, 컬럼 타입, `native_enum=False` +
+`values_callable`), 의존성 그룹·`default-groups`, mypy/ruff/ESLint 설정이 contract.md와 같다. 옛 `setlister.api.models`·
+`setlister.api.database`는 삭제됐고 재export가 없다. numpy 주석은 계약의 "dtype 명시"를 코드가 실제로 만드는 dtype에 맞춰
+적용했다 (`synthetic.py`는 `float64`, 입력 dtype을 강제하지 않는 곳은 `np.floating`) — `float32`로 강제하면 값이 바뀌어
+AC-8을 어기기 때문이다. 설계 원칙 점검: 이 스펙 diff에 `Any`·`# type: ignore`·`cast`·소스의 상태 문자열 리터럴 없음,
+도메인 → `setlister.api` import 없음, 구현이 하나뿐인 새 추상화 없음.

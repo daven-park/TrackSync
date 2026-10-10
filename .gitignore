@@ -20,3 +20,6 @@ data/setlister.db
 
 # dedicated e2e database (specs/007)
 data/e2e.db*
+
+# audio the e2e backend writes while processing uploads (specs/009)
+data/e2e-sources/

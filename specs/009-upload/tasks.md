@@ -55,7 +55,7 @@
 - 테스트: e2e — frontend/e2e/data-root.spec.ts ("points the pipeline at the e2e data root", "git-ignores the e2e data root" — `E2E_ENV`를 넣어 `uv run python -c`로 `DATA_ROOT`를 출력하고, `git check-ignore`로 그 아래 경로를 확인)
 - 수정 파일: frontend/e2e/e2e-env.ts, .gitignore
 - 커밋: chore(e2e): give the e2e backend its own data directory
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 탭으로 링크 입력과 파일 업로드를 전환한다
 - AC: AC-2

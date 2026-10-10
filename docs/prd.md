@@ -111,7 +111,7 @@ MVP는 **개발자 본인 1명이 실제로 쓰는 도구**로 검증한다(DESI
 ## 9. 의존성과 리스크
 
 - Google OAuth 클라이언트 자격 증명 (로컬 실사용에 필요)
-- ffmpeg, yt-dlp 바이너리 (서버·CI)
+- ffmpeg 바이너리 (서버·CI). yt-dlp는 Python 의존성으로 버전 고정 (`uv sync`)
 - YouTube ToS의 다운로드 제한 (DESIGN.md 9장) — 공개 서비스 전에 검토
 - 구간 분류기·곡 인식 모델 미정 (DESIGN.md 10장)
 

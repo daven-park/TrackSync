@@ -60,7 +60,7 @@
 ### 실행
 
 ```bash
-# 백엔드 (ffmpeg, yt-dlp 필요)
+# 백엔드 (ffmpeg 필요 — yt-dlp는 uv sync가 설치)
 uv sync
 uv run python -m setlister.api.seed
 uv run uvicorn setlister.api.main:app --reload --port 8000 --env-file .env

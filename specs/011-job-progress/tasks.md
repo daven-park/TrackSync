@@ -66,7 +66,7 @@
 - 테스트: unit — frontend/src/lib/format.test.ts ("formats a UTC timestamp in the viewer's local time": `TZ`를 `Asia/Seoul`·`America/Los_Angeles`로 바꿔 `2026-10-10T03:05:00Z`가 `2026.10.10 12:05` / `2026.10.09 20:05`; "formats durations": 15158 → "4시간 12분", 2700 → "45분", null → "—")
 - 수정 파일: frontend/src/lib/format.ts (새 파일: `formatDateTime`, `formatDuration` — `job-list.tsx`의 `formatCreated`·`formatDuration`을 옮긴다), frontend/src/components/job-list.tsx
 - 커밋: refactor(ui): share the time and duration formatters
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 타입 가드 도우미 `isRecord`를 공유한다
 - AC: — (선행 리팩터링: 결과 화면의 응답 가드가 목록의 `isRecord`를 그대로 써야 한다 — 복제 금지, CONTRIBUTING.md 3.1)

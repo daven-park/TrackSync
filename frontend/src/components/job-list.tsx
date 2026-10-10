@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { API_URL } from "@/lib/auth";
+import { formatDateTime, formatDuration } from "@/lib/format";
 import { isFinished, isJobStatus, JOB_STATUS, type JobStatus } from "@/lib/job-status";
 
 type JobSummary = {
@@ -58,19 +59,6 @@ async function fetchView(): Promise<View> {
 }
 
 const PLATFORM_LABELS = { youtube: "YouTube", upload: "파일" } as const;
-
-const pad = (n: number) => String(n).padStart(2, "0");
-
-function formatCreated(iso: string): string {
-  const date = new Date(iso); // an ISO string with Z: shown in the viewer's local time
-  return `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-function formatDuration(seconds: number | null): string {
-  if (seconds === null) return "—";
-  const minutes = Math.floor(seconds / 60);
-  return minutes >= 60 ? `${Math.floor(minutes / 60)}시간 ${minutes % 60}분` : `${minutes}분`;
-}
 
 // The status word, plus the chunk count and bar only while segmenting with progress (specs/011 R9).
 function StatusCell({ job }: { job: JobSummary }) {
@@ -156,7 +144,7 @@ export function JobList() {
               >
                 <div className="min-w-0">
                   <p className="font-semibold break-words text-on-surface">{job.title ?? "제목 없음"}</p>
-                  <p className="text-sm text-on-surface-variant">{formatCreated(job.createdAt)}</p>
+                  <p className="text-sm text-on-surface-variant">{formatDateTime(job.createdAt)}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 md:contents">
                   <div>

@@ -4,9 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { API_URL } from "@/lib/auth";
-
-const JOB_STATUSES = ["queued", "downloading", "extracting_audio", "segmenting", "done", "partial", "failed"] as const;
-type JobStatus = (typeof JOB_STATUSES)[number];
+import { isFinished, isJobStatus, JOB_STATUS, type JobStatus } from "@/lib/job-status";
 
 type JobSummary = {
   jobId: number;
@@ -30,7 +28,7 @@ function isJobSummary(value: unknown): value is JobSummary {
     typeof value.jobId === "number" &&
     (value.title === null || typeof value.title === "string") &&
     (value.platform === null || value.platform === "youtube" || value.platform === "upload") &&
-    JOB_STATUSES.some((status) => status === value.status) &&
+    isJobStatus(value.status) &&
     (value.progress === null ||
       (isRecord(value.progress) && typeof value.progress.done === "number" && typeof value.progress.total === "number")) &&
     (value.durationSeconds === null || typeof value.durationSeconds === "number") &&
@@ -61,17 +59,6 @@ async function fetchView(): Promise<View> {
 
 const PLATFORM_LABELS = { youtube: "YouTube", upload: "파일" } as const;
 
-const FINISHED_STATUSES = {
-  done: { label: "완료", className: "text-tertiary" },
-  partial: { label: "부분 완료", className: "text-secondary" },
-  failed: { label: "실패", className: "text-error" },
-} as const;
-type FinishedStatus = keyof typeof FINISHED_STATUSES;
-
-function isFinished(status: JobStatus): status is FinishedStatus {
-  return status in FINISHED_STATUSES;
-}
-
 const pad = (n: number) => String(n).padStart(2, "0");
 
 function formatCreated(iso: string): string {
@@ -85,17 +72,15 @@ function formatDuration(seconds: number | null): string {
   return minutes >= 60 ? `${Math.floor(minutes / 60)}시간 ${minutes % 60}분` : `${minutes}분`;
 }
 
+// The status word, plus the chunk count and bar only while segmenting with progress (specs/011 R9).
 function StatusCell({ job }: { job: JobSummary }) {
-  if (isFinished(job.status)) {
-    const { label, className } = FINISHED_STATUSES[job.status];
-    return <span className={className}>{label}</span>;
-  }
-  if (!job.progress) return <span className="text-on-surface-variant">대기 중</span>;
+  const { label, className } = JOB_STATUS[job.status];
+  if (job.status !== "segmenting" || !job.progress) return <span className={className}>{label}</span>;
   const { done, total } = job.progress;
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-primary">
-        분석 중 {done}/{total}
+      <span className={className}>
+        {label} {done}/{total}
       </span>
       <div
         role="progressbar"

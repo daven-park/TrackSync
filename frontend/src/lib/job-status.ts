@@ -1,0 +1,22 @@
+export const JOB_STATUSES = ["queued", "downloading", "extracting_audio", "segmenting", "done", "partial", "failed"] as const;
+export type JobStatus = (typeof JOB_STATUSES)[number];
+
+// The one status vocabulary on screen (specs/011 R7). The backend's `progressText` uses the same words
+// (`_STATUS_TEXT` in api/routers/jobs.py): change them together.
+export const JOB_STATUS: Record<JobStatus, { label: string; className: string }> = {
+  queued: { label: "대기 중", className: "text-on-surface-variant" },
+  downloading: { label: "다운로드 중", className: "text-primary" },
+  extracting_audio: { label: "오디오 추출 중", className: "text-primary" },
+  segmenting: { label: "분석 중", className: "text-primary" },
+  done: { label: "완료", className: "text-tertiary" },
+  partial: { label: "부분 완료", className: "text-secondary" },
+  failed: { label: "실패", className: "text-error" },
+};
+
+export function isJobStatus(value: unknown): value is JobStatus {
+  return JOB_STATUSES.some((status) => status === value);
+}
+
+export function isFinished(status: JobStatus): boolean {
+  return status === "done" || status === "partial" || status === "failed";
+}

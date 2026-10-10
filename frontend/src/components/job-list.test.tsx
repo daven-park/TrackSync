@@ -109,6 +109,34 @@ describe("JobList", () => {
     expect(failed.getByText("실패")).toBeInTheDocument();
   });
 
+  it("labels every in-progress stage with its own word", async () => {
+    respondWith({
+      total: 5,
+      jobs: [
+        job({ jobId: 5, status: "queued", progress: null }),
+        job({ jobId: 4, status: "downloading", progress: null }),
+        job({ jobId: 3, status: "extracting_audio", progress: null }),
+        job({ jobId: 2, status: "segmenting", progress: { done: 2, total: 5 } }),
+        job({ jobId: 1, status: "segmenting", progress: null }),
+      ],
+    });
+    render(<JobList />);
+
+    await screen.findByText("총 5건");
+    const [queued, downloading, extracting, segmenting, noProgress] = screen
+      .getAllByRole("link")
+      .map((row) => within(row));
+    expect(queued.getByText("대기 중")).toBeInTheDocument();
+    expect(downloading.getByText("다운로드 중")).toBeInTheDocument();
+    expect(extracting.getByText("오디오 추출 중")).toBeInTheDocument();
+    expect(segmenting.getByText("분석 중 2/5")).toBeInTheDocument();
+    expect(segmenting.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
+    expect(noProgress.getByText("분석 중")).toBeInTheDocument();
+    for (const row of [queued, downloading, extracting, noProgress]) {
+      expect(row.queryByRole("progressbar")).not.toBeInTheDocument();
+    }
+  });
+
   it("shows empty, signed-out, and error states", async () => {
     respondWith({ total: 0, jobs: [] });
     const { unmount } = render(<JobList />);

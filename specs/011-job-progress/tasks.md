@@ -59,7 +59,7 @@
 - 테스트: unit — frontend/src/components/job-list.test.tsx ("labels every in-progress stage with its own word": `queued` 대기 중 / `downloading` 다운로드 중 / `extracting_audio` 오디오 추출 중 / `segmenting`+진행 2/5 "분석 중 2/5"와 진행 바 / `segmenting`+진행 null "분석 중"과 바 없음)
 - 수정 파일: frontend/src/lib/job-status.ts (새 파일: `JOB_STATUSES`·`JobStatus`·`JOB_STATUS`·`isJobStatus`·`isFinished`), frontend/src/components/job-list.tsx (정의를 옮기고 `StatusCell`을 매핑으로)
 - 커밋: feat(ui): name every job stage the same way in the job list
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 시각과 길이 포매터를 한 곳으로 모은다
 - AC: AC-13

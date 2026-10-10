@@ -61,6 +61,8 @@ stateDiagram-v2
 | 다운로드 재시도 | 최대 3회, 일시적 실패(`TransientError`)만 | `ingest/pipeline.py` |
 | 일시적 실패 판단 | yt-dlp stderr에 `timed out`, `timeout`, `connection`, `network`, `temporary failure`, `reset by peer` | `ingest/youtube.py` (휴리스틱) |
 | 업로드 수신 단위 | 1MB씩 스트리밍, 누적이 한도를 넘는 순간 중단 | `api/routers/jobs.py` |
+| 업로드 저장 이름 | 파일명의 마지막 경로 요소만 (비거나 `.`·`..`이면 `upload`) — 경로 조작 방지 (005) | 같은 파일 |
+| YouTube 정보 조회 | `yt-dlp --dump-json` 한 번으로 용량·제목·길이 (005). 실패하면 422, 작업을 만들지 않는다 | `ingest/size_check.py` |
 
 ## 포트
 

@@ -48,7 +48,9 @@ depends_on: ["002"]
 
 ## 데이터 변경
 [erd.md](../../docs/erd.md#sources--구현됨-005) `sources`에 4개 컬럼 추가 (이미 ERD에 반영). 마이그레이션 도구가
-없으므로 **로컬 `data/setlister.db`를 지우고 다시 시드**해야 한다 — 구현 커밋 메시지 본문에 적는다.
+없으므로 기존 로컬 `data/setlister.db`는 **지우고 다시 시드**하거나 4개 컬럼을 `ALTER TABLE sources ADD COLUMN`으로
+추가해야 한다 (안 하면 서버 시작 시 복구 쿼리가 `no such column`으로 실패한다). 태스크 커밋 메시지는 tasks.md의
+"커밋" 줄 그대로 쓰므로 이 안내는 아래 검증 기록에 남긴다.
 
 ## 범위 밖
 - 썸네일·채널명 (yt-dlp `thumbnail`/`uploader`) — Post-MVP. `thumbnailUrl`은 계속 null.

@@ -13,7 +13,8 @@
 
 ### `POST /jobs/video` (변경)
 - 요청·응답은 001과 같다. 저장 경로·제목 규칙만 바뀐다:
-  - 저장 경로 `data/sources/<id>/upload/<basename>` — `basename` = `PurePath(filename).name`, 비면 `upload`.
+  - 저장 경로 `data/sources/<id>/upload/<basename>` — `basename` = `PurePath(filename).name`, 비거나 `.`·`..`이면
+    `upload` (`..`을 그대로 쓰면 업로드 디렉터리의 부모를 가리킨다).
   - `sources.title` = `basename`, `sources.platform` = `upload`.
 
 ### `GET /timeline/{videoId}` (변경)
@@ -45,9 +46,12 @@ class YoutubeProbe(BaseModel):          # frozen
     estimated_bytes: int
     within_limit: bool
 
-class YoutubeProbeError(Exception):     # 라우터가 422로 바꾼다
-    ...
+class YoutubeProbeError(Exception):     # 라우터가 422로 바꾼다. str(error)가 그대로 응답 detail
+    ...    # "could not read the YouTube video" (yt-dlp 실패) | "could not determine the video size"
 
 def probe_youtube(url: str) -> YoutubeProbe
 ```
+- 호출은 001과 같은 `yt-dlp -f bestaudio --dump-json <url>` 한 번. 용량 추정 규칙(`filesize` → `filesize_approx` →
+  길이 × 16KB/s)도 001과 같다. `title`·`duration`이 없으면 None.
+
 `check_upload_size`는 그대로. 라우터는 `probe_youtube` 한 번으로 413/422 판정과 메타데이터 저장을 함께 한다.

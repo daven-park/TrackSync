@@ -25,7 +25,7 @@ Playwright 태스크의 VERIFY는 `pnpm --dir frontend lint/typecheck/test` + `p
 - 테스트: unit — tests/test_e2e_session.py::test_cli_refuses_to_run_without_e2e_flag (DB URL·비밀키는 설정하고 `SETLISTER_E2E`만 없앤 채 종료 코드 1, stderr 문구, DB 파일 없음)
 - 수정 파일: src/setlister/api/e2e_session.py
 - 커밋: feat(api): add a guarded e2e session CLI
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 세션 CLI가 테스트 사용자를 한 번만 만들고 유효한 토큰을 출력한다
 - AC: AC-2

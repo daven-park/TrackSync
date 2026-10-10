@@ -1,7 +1,7 @@
 ---
 id: "007"
 title: e2e 테스트용 로그인 세션
-status: Planned
+status: In Progress
 milestone: M2
 domains: [IDN]
 prd: [FR-01]

@@ -1,0 +1,30 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from setlister.api import e2e_session
+
+pytestmark = pytest.mark.unit
+
+
+def _configure(monkeypatch: pytest.MonkeyPatch, db_path: Path) -> None:
+    monkeypatch.setenv("SETLISTER_DATABASE_URL", f"sqlite:///{db_path}")
+    monkeypatch.setenv("SETLISTER_JWT_SECRET", "test-only-secret")
+
+
+def test_cli_refuses_to_run_without_e2e_flag(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db_path = tmp_path / "e2e.db"
+    _configure(monkeypatch, db_path)
+    monkeypatch.delenv("SETLISTER_E2E", raising=False)
+
+    exit_code = e2e_session.main()
+
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert "SETLISTER_E2E=1" in captured.err
+    assert captured.out == ""
+    assert not db_path.exists()

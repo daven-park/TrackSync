@@ -160,3 +160,27 @@ def test_list_jobs_caps_at_twenty_and_reports_total(authed_client):
     # The 20 newest: minutes 24 down to 5.
     assert body["jobs"][0]["createdAt"] == "2026-10-10T12:24:00Z"
     assert body["jobs"][-1]["createdAt"] == "2026-10-10T12:05:00Z"
+
+
+def test_list_jobs_excludes_other_users_jobs(authed_client):
+    client, session_local, _ = authed_client
+    with session_local() as session:
+        me = session.query(UserRecord).one()
+        other = UserRecord(google_sub="sub-2", email="b@example.com")
+        session.add(other)
+        session.commit()
+        mine = SourceRecord(user_id=me.id, status=SourceStatus.DONE, title="mine")
+        session.add_all(
+            [
+                mine,
+                SourceRecord(user_id=other.id, status=SourceStatus.DONE, title="theirs"),
+                SourceRecord(user_id=other.id, status=SourceStatus.QUEUED, title="theirs too"),
+            ]
+        )
+        session.commit()
+        my_id = mine.id
+
+    body = client.get("/jobs").json()
+
+    assert body["total"] == 1
+    assert [job["jobId"] for job in body["jobs"]] == [my_id]

@@ -43,7 +43,7 @@
 - 테스트: integration — tests/test_job_list.py::test_list_jobs_excludes_other_users_jobs
 - 수정 파일: tests/test_job_list.py (소스 변경 없음)
 - 커밋: fix(api): scope the job list to the current user
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T1에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 비로그인 목록 요청은 401이다
 - AC: AC-4

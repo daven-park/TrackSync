@@ -60,8 +60,13 @@ export function JobView({ jobId }: { jobId: number }) {
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 break-keep md:p-8">
-      {isTimeline(timeline) && (
-        <ResultHeader title={timeline.sourceTitle} platform={timeline.platform} durationSeconds={timeline.durationSeconds} />
+      {isTimeline(timeline) && isJobStatusBody(body) && (
+        <ResultHeader
+          title={timeline.sourceTitle}
+          platform={timeline.platform}
+          durationSeconds={timeline.durationSeconds}
+          status={body.status}
+        />
       )}
       {body === null && <p className="text-on-surface-variant">불러오는 중</p>}
       {isJobStatusBody(body) && <JobProgress progressText={body.progressText} steps={body.steps} />}

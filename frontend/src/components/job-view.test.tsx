@@ -55,7 +55,8 @@ describe("JobView", () => {
     render(<JobView jobId={7} />);
 
     expect(screen.getByText("불러오는 중")).toBeInTheDocument();
-    expect(await screen.findByText("오디오 추출 중")).toBeInTheDocument();
+    const panel = await screen.findByRole("region", { name: "진행 상황" });
+    expect(within(panel).getByText("오디오 추출 중")).toBeInTheDocument();
     expect(screen.queryByText("불러오는 중")).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/jobs/7", { credentials: "include" });
 
@@ -85,5 +86,13 @@ describe("JobView", () => {
     expect(screen.getByText("YouTube")).toBeInTheDocument();
     expect(screen.getByText("4시간 12분")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/timeline/7", { credentials: "include" });
+  });
+
+  it("shows the stage word in the header while the job runs", async () => {
+    stubApi(jobBody("downloading", { progressText: "다운로드 중", steps: steps(1) }));
+    render(<JobView jobId={7} />);
+
+    const header = await screen.findByRole("region", { name: "작업 요약" });
+    expect(within(header).getByText("다운로드 중")).toBeInTheDocument();
   });
 });

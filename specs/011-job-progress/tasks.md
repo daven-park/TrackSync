@@ -101,7 +101,7 @@
 - 테스트: unit — result-header.test.tsx ("shows the shared status word for every status": 7가지 상태에서 `JOB_STATUS`와 같은 문구·색 클래스), job-view.test.tsx (실제 응답 `downloading`이면 헤더에 "다운로드 중")
 - 수정 파일: frontend/src/components/result-header.tsx, frontend/src/components/job-view.tsx (`status` prop 전달)
 - 커밋: feat(ui): show the shared status word in the result header
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T10 끝난 작업은 헤더에 분석 완료 시각을 보여준다
 - AC: AC-8

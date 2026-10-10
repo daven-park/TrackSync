@@ -30,8 +30,9 @@ stateDiagram-v2
     segmenting --> done: 모든 청크 done (002)
     segmenting --> partial: 일부 청크 failed (002)
     segmenting --> failed: 모든 청크 failed (002)
-    downloading --> failed: 영구 실패 / 재시도 소진
-    extracting_audio --> failed: ffprobe·ffmpeg 실패
+    queued --> failed: 재시작 시 청크 전 중단 (003)
+    downloading --> failed: 영구 실패 / 재시도 소진 / 재시작 시 중단 (003)
+    extracting_audio --> failed: ffprobe·ffmpeg 실패 / 재시작 시 중단 (003)
     done --> [*]
     partial --> [*]
     failed --> [*]
@@ -81,7 +82,11 @@ def finalize_source(session: Session, source: SourceRecord) -> None
     # 청크 상태로 done/partial/failed 결정 + 정리(004)
 
 # 복구 (003)
-def recover_on_startup() -> None   # 미완료 작업의 pending 청크를 처리하고 끝 상태까지 진행
+def recover_incomplete_sources(session: Session) -> list[int]
+    # 동기: done 아닌 청크 → pending, 청크 전 단계에서 멈춘 작업 → failed, 재처리할 작업 id 반환
+def reprocess_sources(session: Session, source_ids: list[int], *, processor: ChunkProcessor = stub_processor) -> None
+def recover_on_startup() -> threading.Thread
+    # lifespan이 부른다. 리셋은 동기, 재처리는 데몬 스레드(자기 세션) — 시작은 재처리를 기다리지 않는다
 ```
 
 ## 쿼리 (외부 계약은 기능 계약에)

@@ -1,7 +1,7 @@
 ---
 id: "003"
 title: 재시작 재처리
-status: In Progress
+status: Done
 milestone: M1
 domains: [ING]
 prd: [FR-07]
@@ -47,3 +47,25 @@ depends_on: ["002"]
 없음.
 
 ## 검증 기록
+
+- 날짜: 2026-10-10
+- 커밋 범위: `c41615b..69c25c5` (계약 갱신 `d613c6e` + 태스크 T1~T4)
+- 백엔드 test-pipeline (고정 7단계 전부 통과)
+  - ruff check / ruff format --check / mypy: 통과 (35 source files)
+  - unit `91 passed`, integration `36 passed`, 커버리지 게이트 `127 passed` — 라인·브랜치 100.00%
+    (`ingest/resume.py` 36 stmts·8 branches 0 miss)
+  - e2e `3 passed` (재시작 동작이 바뀐 실제 서버 기동 포함)
+- 수용 기준
+
+  | AC | 테스트 | 결과 |
+  |---|---|---|
+  | AC-1 | test_resume.py::test_reprocess_sources_processes_only_unfinished_chunks | 통과 |
+  | AC-2 | test_resume.py::test_reprocess_sources_finalizes_source_status (done / partial 2건) | 통과 |
+  | AC-3 | test_resume.py::test_recover_incomplete_sources_fails_jobs_stuck_before_chunking | 통과 |
+  | AC-4 | test_startup_recovery.py::test_startup_does_not_wait_for_reprocessing | 통과 (integration) |
+- 계약 대조: `recover_incomplete_sources -> list[int]`, `reprocess_sources`(모듈 설정 `pipeline.CHUNK_EXECUTOR_FACTORY` 사용),
+  `recover_on_startup -> threading.Thread`(데몬 스레드, 자기 세션), lifespan은 호출만 — contract.md와 일치.
+  도메인 계약 `ingestion.md`의 상태도에 `queued → failed`(재시작 시 청크 전 중단)와 복구 포트 시그니처를 반영.
+- 화면 확인: 해당 없음 (UI 도메인 없는 스펙).
+- 구현 중 정리: 존재할 수 없는 "작업 없음" 분기를 넣지 않고 `session.get_one` 사용. 기존 시작 복구 테스트는 스레드가
+  돌기 전에 읽어 우연히 통과하던 것을 `join()` 후 최종 상태를 확인하도록 고침 (경합 제거).

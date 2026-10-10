@@ -39,7 +39,7 @@ AC-4는 같은 설정에 "제출된 작업이 이벤트를 기다리는" 실행�
 - 테스트: unit — tests/test_resume.py::test_recover_incomplete_sources_fails_jobs_stuck_before_chunking
 - 수정 파일: src/setlister/ingest/resume.py
 - 커밋: feat(ingest): fail jobs that stopped before chunking
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 앱 시작은 재처리를 기다리지 않는다
 - AC: AC-4

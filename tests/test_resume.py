@@ -145,3 +145,13 @@ def test_reprocess_sources_finalizes_source_status(session, processor, expected)
 
     db_session.refresh(source)
     assert source.status == expected
+
+
+def test_recover_incomplete_sources_fails_jobs_stuck_before_chunking(session):
+    db_session, user_id = session
+    source = _make_source(db_session, user_id, "downloading")
+
+    recover_incomplete_sources(db_session)
+
+    db_session.refresh(source)
+    assert source.status == "failed"

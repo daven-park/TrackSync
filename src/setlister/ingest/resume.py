@@ -39,11 +39,16 @@ def pending_chunks(session: Session, source_id: int) -> list[ChunkRecord]:
 def recover_incomplete_sources(session: Session) -> None:
     """
     For every Source stuck in a non-terminal status, reset its not-yet-done
-    chunks to `pending`. Sources already at `done`/`partial`/`failed` are
-    left alone -- their chunks are trusted as-is.
+    chunks to `pending`; a Source that stopped before chunking is failed
+    (specs/003). Sources already at `done`/`partial`/`failed` are left alone
+    -- their chunks are trusted as-is.
     """
     sources = session.scalars(select(SourceRecord).where(SourceRecord.status.in_(INCOMPLETE_SOURCE_STATUSES)))
     for source in sources:
+        if source.status != "segmenting":
+            # Stopped before chunking: nothing recorded to resume from.
+            source.status = "failed"
+            continue
         for chunk in pending_chunks(session, source.id):
             chunk.status = "pending"
     session.commit()

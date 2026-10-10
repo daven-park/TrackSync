@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
+import { API_URL } from "@/lib/auth";
 
 type Mode = "youtube" | "file";
 
@@ -11,6 +12,17 @@ const TABS: { mode: Mode; label: string }[] = [
 
 export function SubmitPanel() {
   const [mode, setMode] = useState<Mode>("youtube");
+  const [url, setUrl] = useState("");
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    await fetch(`${API_URL}/jobs/youtube`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: url.trim() }),
+      credentials: "include",
+    });
+  }
 
   return (
     <section className="flex flex-col gap-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 break-keep md:p-6">
@@ -28,14 +40,25 @@ export function SubmitPanel() {
           </button>
         ))}
       </div>
-      <div role="tabpanel" className="flex flex-col gap-4">
+      <form role="tabpanel" onSubmit={submit} className="flex flex-col gap-4">
         {mode === "youtube" ? (
-          <input
-            type="url"
-            aria-label="YouTube 링크"
-            placeholder="https://www.youtube.com/watch?v=…"
-            className="w-full rounded-lg border border-outline bg-surface-container-lowest px-3 py-2 text-on-surface"
-          />
+          <>
+            <input
+              type="url"
+              aria-label="YouTube 링크"
+              placeholder="https://www.youtube.com/watch?v=…"
+              value={url}
+              onChange={(event) => setUrl(event.target.value)}
+              className="w-full rounded-lg border border-outline bg-surface-container-lowest px-3 py-2 text-on-surface"
+            />
+            <button
+              type="submit"
+              disabled={url.trim() === ""}
+              className="rounded-lg bg-primary px-4 py-3 font-semibold text-on-primary disabled:opacity-50"
+            >
+              분석 시작
+            </button>
+          </>
         ) : (
           <div
             role="group"
@@ -45,7 +68,7 @@ export function SubmitPanel() {
             파일을 여기에 끌어다 놓으세요
           </div>
         )}
-      </div>
+      </form>
     </section>
   );
 }

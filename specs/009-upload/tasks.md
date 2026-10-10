@@ -77,7 +77,7 @@
 - 테스트: unit — submit-panel.test.tsx ("submits a YouTube link", "disables submit for an empty link")
 - 수정 파일: frontend/src/components/submit-panel.tsx
 - 커밋: feat(ui): submit YouTube links for analysis
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 제출 중에는 버튼이 "제출 중…"이 되고 비활성이다
 - AC: AC-17

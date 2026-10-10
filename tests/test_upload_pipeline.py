@@ -192,3 +192,20 @@ def test_process_upload_job_removes_source_dir_when_finished(
 
     assert db_session.get(SourceRecord, source_id).status == expected
     assert not source_dir.exists()
+
+
+def test_process_upload_job_removes_source_dir_after_failure(session, isolated_data_root):
+    db_session, source_id = session
+    source_dir = isolated_data_root / str(source_id)
+    uploaded_path = source_dir / "upload" / "clip.wav"
+    uploaded_path.parent.mkdir(parents=True)
+    uploaded_path.write_bytes(b"not really audio")
+
+    with (
+        patch.object(pipeline_module, "extract_and_chunk", side_effect=RuntimeError("ffprobe failed")),
+        pytest.raises(RuntimeError, match="ffprobe failed"),
+    ):
+        process_upload_job(db_session, source_id, uploaded_path)
+
+    assert db_session.get(SourceRecord, source_id).status == "failed"
+    assert not source_dir.exists()

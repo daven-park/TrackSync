@@ -102,6 +102,11 @@ export function JobView({ jobId }: { jobId: number }) {
       )}
       {body === null && <p className="text-on-surface-variant">불러오는 중</p>}
       {job && !isFinished(job.status) && <JobProgress progressText={job.progressText} steps={job.steps} />}
+      {job?.status === "partial" && (
+        <p className="rounded-xl border border-outline-variant bg-surface-container p-3 text-on-surface-variant">
+          일부 구간을 처리하지 못했어요. 나머지 결과는 그대로 쓸 수 있어요
+        </p>
+      )}
       {job && hasResult(job.status) && <ResultArea />}
     </main>
   );

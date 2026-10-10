@@ -129,7 +129,7 @@
 - 테스트: unit — job-view.test.tsx ("notes partial results": 결과 영역 + "일부 구간을 처리하지 못했어요. 나머지 결과는 그대로 쓸 수 있어요", `done`에는 안내 없음)
 - 수정 파일: frontend/src/components/job-view.tsx
 - 커밋: feat(ui): explain partially processed jobs
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T14 `failed`면 폴링을 멈추고 실패 안내를 보여준다
 - AC: AC-5

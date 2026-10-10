@@ -198,4 +198,18 @@ describe("JobView", () => {
     expect(await screen.findByText("처리가 끝났어요")).toBeInTheDocument();
     expect(fetchMock.mock.calls.filter(([url]) => url.endsWith("/timeline/7"))).toHaveLength(1);
   });
+
+  it("notes partial results", async () => {
+    const note = "일부 구간을 처리하지 못했어요. 나머지 결과는 그대로 쓸 수 있어요";
+    stubApi(jobBody("partial", { progressText: "부분 완료 (3/5)" }));
+    const partial = render(<JobView jobId={7} />);
+    expect(await screen.findByText(note)).toBeInTheDocument();
+    expect(screen.getByText("처리가 끝났어요")).toBeInTheDocument();
+    partial.unmount();
+
+    stubApi(jobBody("done", { progressText: "완료" }));
+    render(<JobView jobId={7} />);
+    expect(await screen.findByText("처리가 끝났어요")).toBeInTheDocument();
+    expect(screen.queryByText(note)).not.toBeInTheDocument();
+  });
 });

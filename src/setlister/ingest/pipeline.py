@@ -6,6 +6,7 @@ Background orchestration for a submitted Source: get its audio onto disk
 
 from __future__ import annotations
 
+import os
 import shutil
 from collections.abc import Callable
 from concurrent.futures import Executor, ProcessPoolExecutor
@@ -23,7 +24,13 @@ from setlister.ingest.youtube import download_youtube_audio
 
 DOWNLOAD_MAX_ATTEMPTS = 3
 
-DATA_ROOT = Path("data/sources")
+
+def data_root() -> Path:
+    """Overridable so the e2e backend keeps its audio out of the dev `data/sources` (specs/009)."""
+    return Path(os.environ.get("SETLISTER_DATA_ROOT", "data/sources"))
+
+
+DATA_ROOT = data_root()
 
 # A module setting rather than an argument: the BackgroundTasks entry points
 # take no arguments, so tests swap this for a thread pool instead of

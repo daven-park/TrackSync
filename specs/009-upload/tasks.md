@@ -48,7 +48,7 @@
 - 테스트: unit — tests/test_data_root.py ("defaults the data root to data/sources", "reads the data root from SETLISTER_DATA_ROOT")
 - 수정 파일: src/setlister/ingest/pipeline.py (`data_root()` + `DATA_ROOT = data_root()`)
 - 커밋: feat(ingest): read the data root from SETLISTER_DATA_ROOT
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 e2e 백엔드가 자기 전용 데이터 디렉터리(`data/e2e-sources`, gitignore)를 쓴다
 - AC: AC-15

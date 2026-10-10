@@ -41,7 +41,7 @@ specs/NNN-이름/
 | [006](006-app-shell/spec.md) | 앱 셸 (토큰·폰트·사이드바·상단바) | M2 | — | Done |
 | [007](007-e2e-auth/spec.md) | e2e 테스트용 로그인 세션 | M2 | — | Done |
 | [008](008-login-page/spec.md) | 로그인 화면 | M2 | 006, 007 | Done |
-| [009](009-upload/spec.md) | 업로드 & 분석 화면 | M2 | 005, 006, 007, 008 | Planned |
+| [009](009-upload/spec.md) | 업로드 & 분석 화면 | M2 | 005, 006, 007, 008 | In Progress |
 | [010](010-job-history/spec.md) | 최근 작업 목록 | M2 | 005, 009 | Planned |
 | [011](011-job-progress/spec.md) | 결과 화면 — 진행 상태와 헤더 | M2 | 002, 005, 009 | Planned |
 | [012](012-track-api/spec.md) | 트랙 API | M2 | 005 | Planned |

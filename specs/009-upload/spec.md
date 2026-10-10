@@ -1,7 +1,7 @@
 ---
 id: "009"
 title: 업로드 & 분석 화면 (링크·파일 제출)
-status: Planned
+status: In Progress
 milestone: M2
 domains: [ING, UI]
 prd: [FR-02, FR-03, FR-04, FR-05]

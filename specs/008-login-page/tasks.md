@@ -121,7 +121,7 @@
 - 테스트: e2e — frontend/e2e/login.spec.ts ("login page shows the Google sign-in link pointing at the backend and no inputs", 빈 storage state)
 - 수정 파일: (소스 없음 — 테스트 전용)
 - 커밋: test(e2e): cover the redesigned login page when signed out
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T6에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T13 로그인 상태 브라우저는 `/login`에서 홈으로 간다
 - AC: AC-6

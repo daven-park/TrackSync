@@ -1,10 +1,25 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const replace = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
+
 import LoginPage from "./page";
 
+const SIGNED_OUT = { ok: false, status: 401 };
+const SIGNED_IN = { ok: true, json: async () => ({ id: 1, email: "user@example.com" }) };
+
 describe("LoginPage", () => {
-  it("shows the intro panel and Google sign-in link when signed out", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    replace.mockClear();
+  });
+
+  it("shows the intro panel and Google sign-in link when signed out", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(SIGNED_OUT));
+
     render(<LoginPage />);
+    await screen.findByRole("link", { name: "Google 계정으로 계속하기" });
 
     expect(screen.getByAltText("TrackSync")).toHaveClass("ring-outline");
     expect(
@@ -26,5 +41,16 @@ describe("LoginPage", () => {
     expect(
       screen.getByText("Google 계정으로만 로그인할 수 있어요. 비밀번호는 저장하지 않아요."),
     ).toBeInTheDocument();
+  });
+
+  it("redirects signed-in users home", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(SIGNED_IN));
+
+    render(<LoginPage />);
+
+    await waitFor(() => {
+      expect(replace).toHaveBeenCalledWith("/");
+      expect(screen.queryByRole("link", { name: "Google 계정으로 계속하기" })).not.toBeInTheDocument();
+    });
   });
 });

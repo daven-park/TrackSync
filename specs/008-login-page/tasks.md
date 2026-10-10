@@ -82,7 +82,7 @@
 - 테스트: unit — frontend/src/app/login/page.test.tsx ("redirects signed-in users home")
 - 수정 파일: frontend/src/app/login/page.tsx
 - 커밋: feat(ui): redirect signed-in users away from the login page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (router.replace 미호출)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T8 확인 중엔 확인 중 문구를 보여준다
 - AC: AC-3

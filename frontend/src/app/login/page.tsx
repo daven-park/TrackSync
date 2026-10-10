@@ -1,8 +1,24 @@
+"use client";
+
 import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
-import { API_URL } from "@/lib/auth";
+import { API_URL, fetchMe, type Me } from "@/lib/auth";
 
 export default function LoginPage() {
+  const router = useRouter();
+  const [me, setMe] = useState<Me | null>(null);
+
+  useEffect(() => {
+    fetchMe().then((found) => {
+      if (found) router.replace("/");
+      setMe(found);
+    });
+  }, [router]);
+
+  if (me) return null;
+
   return (
     <main className="mx-auto grid w-full max-w-5xl gap-6 p-4 md:grid-cols-2 md:p-8">
       <section className="flex flex-col gap-6 rounded-2xl bg-surface-container-low p-6 md:p-10">

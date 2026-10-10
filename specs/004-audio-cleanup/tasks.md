@@ -53,4 +53,4 @@ autouse fixture `isolated_data_root`를 T1에서 다음 파일에 넣는다 — 
 - 테스트: unit — tests/test_upload_pipeline.py::test_finalize_source_tolerates_missing_source_dir
 - 수정 파일: 없음
 - 커밋: test(ingest): cover cleanup when the job directory is already gone
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T1에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

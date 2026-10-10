@@ -8,7 +8,7 @@ from setlister.api.database import Base, make_engine
 from setlister.api.models import ChunkRecord, SourceRecord, UserRecord
 from setlister.ingest import pipeline as pipeline_module
 from setlister.ingest.ffmpeg import Chunk
-from setlister.ingest.pipeline import process_upload_job, run_upload_job
+from setlister.ingest.pipeline import finalize_source, process_upload_job, run_upload_job
 
 pytestmark = pytest.mark.unit
 
@@ -209,3 +209,16 @@ def test_process_upload_job_removes_source_dir_after_failure(session, isolated_d
 
     assert db_session.get(SourceRecord, source_id).status == "failed"
     assert not source_dir.exists()
+
+
+def test_finalize_source_tolerates_missing_source_dir(session, isolated_data_root):
+    db_session, source_id = session
+    db_session.add(
+        ChunkRecord(source_id=source_id, chunk_index=0, status="done", attempt_count=0, audio_path="0.wav")
+    )
+    db_session.commit()
+    assert not (isolated_data_root / str(source_id)).exists()
+
+    finalize_source(db_session, db_session.get_one(SourceRecord, source_id))
+
+    assert db_session.get(SourceRecord, source_id).status == "done"

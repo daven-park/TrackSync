@@ -86,7 +86,7 @@
 - 수정 파일: src/setlister/api/routers/jobs.py
 - 커밋: refactor(api): use status and platform enums in the jobs router
 - 유형: 확인 테스트 — 기존 테스트가 이미 통과하는 순수 치환. RED는 N/A
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (순수 치환 — 기존 테스트가 이미 통과, 새 가드 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 `librosa`·`numpy`는 `ml` 그룹에만 있고 `api`·`ingest`·`db`는 import하지 않는다
 - AC: AC-4

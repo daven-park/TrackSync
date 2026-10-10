@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from setlister.api.auth import get_current_user
 from setlister.api.schemas import JobCreatedOut, JobStatusOut, StepOut, YoutubeJobIn
 from setlister.db.database import get_db
-from setlister.db.models import ChunkRecord, SourceRecord, UserRecord
+from setlister.db.models import ChunkRecord, ChunkStatus, Platform, SourceRecord, SourceStatus, UserRecord
 from setlister.ingest import pipeline
 from setlister.ingest.pipeline import run_upload_job, run_youtube_job
 from setlister.ingest.size_check import FREE_TIER_MAX_BYTES, YoutubeProbeError, probe_youtube
@@ -17,44 +17,48 @@ router = APIRouter(prefix="/jobs", tags=["jobs"])
 
 UPLOAD_READ_CHUNK_SIZE = 1024 * 1024  # 1MB
 
-# Non-terminal Source.status values in pipeline order -- see CONTRIBUTING.md
-# 4.1 for the canonical status list. "done"/"partial"/"failed" are terminal
-# and handled separately in _steps below.
-_PIPELINE_STAGES = ("queued", "downloading", "extracting_audio", "segmenting")
+# Non-terminal Source.status values in pipeline order. DONE/PARTIAL/FAILED are
+# terminal and handled separately in _steps below.
+_PIPELINE_STAGES = (
+    SourceStatus.QUEUED,
+    SourceStatus.DOWNLOADING,
+    SourceStatus.EXTRACTING_AUDIO,
+    SourceStatus.SEGMENTING,
+)
 _STAGE_LABELS = {
-    "queued": "대기열 등록",
-    "downloading": "다운로드",
-    "extracting_audio": "오디오 추출",
-    "segmenting": "세그먼트 생성",
+    SourceStatus.QUEUED: "대기열 등록",
+    SourceStatus.DOWNLOADING: "다운로드",
+    SourceStatus.EXTRACTING_AUDIO: "오디오 추출",
+    SourceStatus.SEGMENTING: "세그먼트 생성",
 }
 _STATUS_TEXT = {
-    "queued": "대기 중",
-    "downloading": "다운로드 중",
-    "extracting_audio": "오디오 추출 중",
-    "segmenting": "처리 중",
-    "done": "완료",
-    "partial": "부분 완료",
-    "failed": "실패",
+    SourceStatus.QUEUED: "대기 중",
+    SourceStatus.DOWNLOADING: "다운로드 중",
+    SourceStatus.EXTRACTING_AUDIO: "오디오 추출 중",
+    SourceStatus.SEGMENTING: "처리 중",
+    SourceStatus.DONE: "완료",
+    SourceStatus.PARTIAL: "부분 완료",
+    SourceStatus.FAILED: "실패",
 }
 
 
-def _progress_text(status: str, chunks: list[ChunkRecord]) -> str:
+def _progress_text(status: SourceStatus, chunks: list[ChunkRecord]) -> str:
     base = _STATUS_TEXT[status]
     if not chunks:
         return base
-    done_count = sum(1 for chunk in chunks if chunk.status == "done")
+    done_count = sum(1 for chunk in chunks if chunk.status == ChunkStatus.DONE)
     return f"{base} ({done_count}/{len(chunks)})"
 
 
-def _steps(status: str) -> list[StepOut]:
+def _steps(status: SourceStatus) -> list[StepOut]:
     """
     A fixed checklist of the non-terminal stages. `done`/`partial` mark every
     stage complete; `failed` marks none, since a Source's status is
     overwritten on failure and doesn't record which stage it got to.
     """
-    if status in ("done", "partial"):
+    if status in (SourceStatus.DONE, SourceStatus.PARTIAL):
         return [StepOut(label=_STAGE_LABELS[stage], done=True) for stage in _PIPELINE_STAGES]
-    if status == "failed":
+    if status == SourceStatus.FAILED:
         return [StepOut(label=_STAGE_LABELS[stage], done=False) for stage in _PIPELINE_STAGES]
     reached = _PIPELINE_STAGES.index(status)
     return [
@@ -85,9 +89,9 @@ def submit_youtube_job(
 
     source = SourceRecord(
         user_id=user.id,
-        status="queued",
+        status=SourceStatus.QUEUED,
         title=probe.title,
-        platform="youtube",
+        platform=Platform.YOUTUBE,
         source_url=body.url,
         duration_seconds=probe.duration_seconds,
     )
@@ -108,7 +112,9 @@ async def submit_video_job(
     db: Session = Depends(get_db),
 ) -> JobCreatedOut:
     filename = _safe_upload_name(file.filename)
-    source = SourceRecord(user_id=user.id, status="queued", title=filename, platform="upload")
+    source = SourceRecord(
+        user_id=user.id, status=SourceStatus.QUEUED, title=filename, platform=Platform.UPLOAD
+    )
     db.add(source)
     db.commit()
     db.refresh(source)

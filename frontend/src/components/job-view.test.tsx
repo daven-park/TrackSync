@@ -52,7 +52,7 @@ describe("JobView", () => {
   });
 
   it("shows progress while the job runs", async () => {
-    const fetchMock = stubApi(jobBody("extracting_audio", { progressText: "오디오 추출 중", steps: steps(3) }));
+    const fetchMock = stubApi(jobBody("extracting_audio", { progressText: "오디오 추출 중", steps: steps(2) }));
     render(<JobView jobId={7} />);
 
     expect(screen.getByText("불러오는 중")).toBeInTheDocument();
@@ -62,11 +62,11 @@ describe("JobView", () => {
     expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/jobs/7", { credentials: "include" });
 
     const items = screen.getAllByRole("listitem");
-    expect(items.map((item) => item.textContent)).toEqual(STEP_LABELS.map((label, index) => `${index < 3 ? "✓" : "○"}${label}`));
+    expect(items.map((item) => item.textContent)).toEqual(STEP_LABELS.map((label, index) => `${index < 2 ? "✓" : "○"}${label}`));
     expect(within(items[0]).getByRole("img", { name: "완료" })).toBeInTheDocument();
     expect(within(items[3]).getByRole("img", { name: "대기" })).toBeInTheDocument();
     const bar = screen.getByRole("progressbar");
-    expect(bar).toHaveAttribute("aria-valuenow", "3");
+    expect(bar).toHaveAttribute("aria-valuenow", "2");
     expect(bar).toHaveAttribute("aria-valuemax", "4");
   });
 
@@ -82,6 +82,24 @@ describe("JobView", () => {
     expect(bar.firstElementChild).toHaveStyle({ width: "40%" });
     const items = within(panel).getAllByRole("listitem");
     expect(items.map((item) => item.textContent)).toEqual(STEP_LABELS.map((label, index) => `${index < 3 ? "✓" : "○"}${label}`));
+  });
+
+  it("bars finished steps out of four when there is no chunk progress", async () => {
+    // A stage in progress is not a finished step, so the bar starts empty and never fills before the job ends.
+    for (const [status, finishedSteps, width] of [
+      ["queued", 0, "0%"],
+      ["downloading", 1, "25%"],
+      ["extracting_audio", 2, "50%"],
+      ["segmenting", 3, "75%"], // no chunks to count yet
+    ] as const) {
+      stubApi(jobBody(status, { steps: steps(finishedSteps) }));
+      const { unmount } = render(<JobView jobId={7} />);
+      const bar = await screen.findByRole("progressbar");
+      expect(bar).toHaveAttribute("aria-valuenow", String(finishedSteps));
+      expect(bar).toHaveAttribute("aria-valuemax", "4");
+      expect(bar.firstElementChild).toHaveStyle({ width });
+      unmount();
+    }
   });
 
   it("loads the timeline for the header", async () => {

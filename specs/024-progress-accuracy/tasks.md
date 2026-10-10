@@ -76,7 +76,7 @@
 - 유형: 확인 테스트 — T5의 조건 분기가 이미 이 경로를 만든다 (RED는 N/A)
 - 수정 파일: 없음 (테스트만)
 - 커밋: test(ui): pin the step-based bar for stages without chunk progress
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T5에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 e2e: 분석 중 화면이 청크 진행과 앞 셋의 체크를 보여준다
 - AC: AC-7

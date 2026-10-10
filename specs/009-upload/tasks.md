@@ -141,7 +141,7 @@
 - 테스트: unit — submit-panel.test.tsx ("rejects dropping multiple files")
 - 수정 파일: frontend/src/components/submit-panel.tsx
 - 커밋: feat(ui): reject multiple dropped files
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T15 500MB 초과 파일은 요청 없이 거절한다
 - AC: AC-8

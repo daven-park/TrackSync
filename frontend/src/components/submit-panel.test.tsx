@@ -235,4 +235,19 @@ describe("SubmitPanel", () => {
 
     expect(screen.getByText("clip.wav · 0.0MB")).toBeInTheDocument();
   });
+
+  it("rejects dropping multiple files", () => {
+    const first = new File(["a"], "a.wav", { type: "audio/wav" });
+    const second = new File(["b"], "b.wav", { type: "audio/wav" });
+    render(<SubmitPanel />);
+    fireEvent.click(screen.getByRole("tab", { name: "파일 업로드" }));
+
+    fireEvent.drop(screen.getByLabelText("파일을 여기에 끌어다 놓으세요"), {
+      dataTransfer: { files: [first, second] },
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("파일은 한 번에 하나만 올릴 수 있어요");
+    expect(screen.queryByText(/a\.wav|b\.wav/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "분석 시작" })).toBeDisabled();
+  });
 });

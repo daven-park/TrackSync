@@ -57,6 +57,11 @@ export function SubmitPanel() {
   // Shared by drop and the file chooser. Closing the chooser without a file leaves the selection alone.
   function choose(files: File[]) {
     if (files.length === 0) return;
+    if (files.length > 1) {
+      setFile(null);
+      setError({ message: "파일은 한 번에 하나만 올릴 수 있어요", signIn: false });
+      return;
+    }
     setFile(files[0]);
     setError(null);
   }

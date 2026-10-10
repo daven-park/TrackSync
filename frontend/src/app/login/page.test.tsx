@@ -72,4 +72,24 @@ describe("LoginPage", () => {
 
     expect(container.querySelector("input, textarea")).toBeNull();
     expect(screen.queryAllByRole("textbox")).toHaveLength(0);
-  });});
+  });
+
+  it("has no account heading or logout button when signed out or signed in", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(SIGNED_OUT));
+    const signedOut = render(<LoginPage />);
+    await screen.findByRole("link", { name: "Google 계정으로 계속하기" });
+
+    expect(screen.queryByRole("heading", { name: "계정" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "로그아웃" })).not.toBeInTheDocument();
+    signedOut.unmount();
+
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(SIGNED_IN));
+    const signedIn = render(<LoginPage />);
+
+    await waitFor(() => {
+      expect(replace).toHaveBeenCalledWith("/");
+      expect(signedIn.container).toBeEmptyDOMElement();
+    });
+    expect(screen.queryByText("로그아웃")).not.toBeInTheDocument();
+  });
+});

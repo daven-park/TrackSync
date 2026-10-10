@@ -105,7 +105,7 @@
 - 테스트: unit — frontend/src/app/login/page.test.tsx ("has no account heading or logout button when signed out or signed in")
 - 수정 파일: (소스 없음 — 테스트 전용)
 - 커밋: test(ui): guard against duplicate account controls on the login page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T6·T7에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T11 `/auth/me` 응답 모양이 다르거나 네트워크 오류면 비로그인으로 본다
 - AC: AC-7

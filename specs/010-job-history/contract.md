@@ -26,15 +26,21 @@
   |---|---|---|
   | total | int | 내 작업 전체 개수 |
   | jobs | array | `created_at` 내림차순(같으면 id 내림차순) 최대 20개 |
-  | jobs[].title / platform / durationSeconds | nullable | 005 이전 작업이나 처리 전엔 null일 수 있음 |
-  | jobs[].progress | `{done, total}` \| null | 청크가 없으면 null |
-- 구현: `api/routers/jobs.py`에 `@router.get("")`, 스키마 `JobListOut`, `JobSummaryOut` (camelCase alias).
-  N+1을 피하려고 청크 집계는 작업 id 목록으로 한 번에 센다.
+  | jobs[].status | `SourceStatus` 값 | `queued` … `failed` (ING 상태 전이) |
+  | jobs[].title / platform / durationSeconds | nullable | 005 이전 작업이나 처리 전엔 null일 수 있음. `platform`은 `youtube` \| `upload` |
+  | jobs[].progress | `{done, total}` \| null | 청크가 없으면 null. `done` = `done` 상태 청크 수, `total` = 전체 청크 수 |
+  | jobs[].createdAt / updatedAt | ISO-8601 UTC, `Z` 접미사 | DB(SQLite)가 시간대 없는 값을 돌려주므로 응답에서 UTC를 붙인다 — 브라우저가 로컬 시각으로 바꿀 수 있게 (공통 규칙의 날짜시간 예시와 같은 형식) |
+- 구현: `api/routers/jobs.py`에 `@router.get("")`, 스키마 `JobListOut`, `JobSummaryOut`, `JobProgressOut` (camelCase alias,
+  `status: SourceStatus`, `platform: Platform | None`).
+  N+1을 피한다: 요청당 쿼리 3개 — 내 작업 개수, 최근 20개(`ORDER BY created_at DESC, id DESC LIMIT 20`),
+  그 20개의 청크 집계(`WHERE source_id IN (…) GROUP BY source_id`로 전체·완료 수를 한 번에).
 
 ## 화면
 
 ### `JobList` — `frontend/src/components/job-list.tsx` (client), 홈(`/`)의 `SubmitPanel` 아래
-- props 없음. `GET /jobs`를 마운트 시 1회 부른다.
+- props 없음. `GET /jobs`를 마운트 시 부른다 (`credentials: "include"`, 주소는 `lib/auth.ts`의 `API_URL`). 응답 본문은
+  같은 파일의 타입 가드로 좁힌다 — `as` 단언 없음 (CONTRIBUTING.md 3.1). 가드를 통과하지 못하면 "실패(그 밖)"로 본다.
+- 마크업: `<section aria-labelledby>` 안에 `<h2>최근 작업</h2>`와 "총 N건", 행들. 한국어 문구에는 `break-keep`.
 
 | 상태 | 보이는 것 |
 |---|---|
@@ -49,9 +55,16 @@
 |---|---|
 | 제목 | `title` 또는 "제목 없음", 아래 작은 글씨로 제출 시각 `YYYY.MM.DD HH:mm` (로컬) |
 | 플랫폼 | 배지 "YouTube" / "파일" / (null) 표시 안 함 |
-| 상태 | 끝나지 않음: `분석 중 2/5` + 진행 바 (progress null이면 "대기 중"). `done` "완료", `partial` "부분 완료", `failed` "실패" |
-| 길이 | `H시간 M분` (1시간 이상) / `M분` / null이면 "—" |
+| 상태 | 끝나지 않음: `분석 중 2/5` + 진행 바 (`role="progressbar"`, `aria-valuenow`=done, `aria-valuemax`=total; progress null이면 진행 바 없이 "대기 중"). `done` "완료", `partial` "부분 완료", `failed` "실패" (끝 상태는 progress가 있어도 숫자·바를 보이지 않는다) |
+| 길이 | `H시간 M분` (1시간 이상) / `M분` / null이면 "—". 분은 내림 (15158초 → "4시간 12분") |
 
-갱신: 응답에 끝 상태(`done`·`partial`·`failed`)가 아닌 작업이 있으면 5초 뒤 다시 부른다. 언마운트 시 타이머 정리.
+갱신: 응답에 끝 상태(`done`·`partial`·`failed`)가 아닌 작업이 있으면 5초 뒤 한 번 더 부르고(`setTimeout`), 그 응답을 다시 같은
+기준으로 본다 — 모두 끝나면 더 부르지 않는다. 다시 부르는 동안 목록은 그대로 두고(로딩 문구는 첫 호출에만), 응답이 오면
+통째로 바꾼다. 다시 부르다 401·실패가 나오면 그 상태 화면으로 바뀌고 갱신은 멈춘다. 언마운트 시 타이머를 지우고,
+늦게 도착한 응답은 버린다.
 
 복사 형식 안내: "결과는 `00:14:32 아티스트 - 곡명` 형식으로 복사할 수 있어요" (와이어프레임 W-47의 반대 순서를 바로잡음).
+
+### 홈 `/` (`frontend/src/app/page.tsx`)
+`SubmitPanel` 아래에 `<JobList />`를 붙인다. 홈 단위 테스트(`page.test.tsx`)는 `JobList`가 마운트 시 `fetch`를 부르므로
+`fetch`를 목 처리한다 (009 계약의 "데이터 fetch 없음"은 서버 컴포넌트 자신에 대한 말이다 — 여전히 `async`가 아니다).

@@ -66,6 +66,7 @@ exportFileName(sourceTitle: string | null, ext: "txt" | "csv"): string
 ### 파일 이름
 - `<sourceTitle>-tracklist.<ext>`. 제목이 없으면 `tracklist.<ext>`.
 - 파일 이름에 쓸 수 없는 문자(`/ \ : * ? " < > |`, 제어 문자)는 `_`로 바꾸고, 100자에서 자른다.
+  자르는 것은 제목 부분이다 — `-tracklist.<ext>`는 항상 남는다. 글자 수는 유니코드 글자(코드 포인트) 기준이다.
 
 ## 외부 계약
 

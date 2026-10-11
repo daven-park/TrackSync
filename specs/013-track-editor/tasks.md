@@ -42,7 +42,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 테스트: unit — frontend/src/lib/tracks.test.ts ("narrows track bodies", "sorts by start time then id")
 - 수정 파일: frontend/src/lib/tracks.ts
 - 커밋: feat(ui): add the track type guard and ordering
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 트랙 행을 렌더하고 길이는 끝 시각이 있을 때만 보여준다
 - AC: AC-2

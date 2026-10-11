@@ -57,7 +57,7 @@
 - 테스트: integration — tests/test_tracks_api.py::test_delete_track_removes_it
 - 수정 파일: src/setlister/tracklist/service.py, src/setlister/api/routers/tracks.py
 - 커밋: feat(api): delete a track
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 남의 작업·없는 작업·다른 작업 트랙은 404, 비로그인은 401이다
 - AC: AC-7

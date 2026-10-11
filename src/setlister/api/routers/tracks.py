@@ -8,7 +8,7 @@ from setlister.api.schemas import TrackOut
 from setlister.db.database import get_db
 from setlister.db.models import SourceRecord, TrackRecord, UserRecord
 from setlister.tracklist.schemas import TrackCreate, TrackUpdate
-from setlister.tracklist.service import TrackValidationError, add_track, update_track
+from setlister.tracklist.service import TrackValidationError, add_track, delete_track, update_track
 
 # Included by routers/jobs.py, which supplies the `/jobs` prefix.
 router = APIRouter(prefix="/{job_id}/tracks", tags=["tracks"])
@@ -58,3 +58,14 @@ def patch_track(
     except TrackValidationError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     return TrackOut.model_validate(track)
+
+
+@router.delete("/{track_id}", status_code=204)
+def remove_track(
+    job_id: int,
+    track_id: int,
+    user: UserRecord = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    source = _owned_job(db, job_id, user)
+    delete_track(db, _job_track(db, source, track_id))

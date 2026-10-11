@@ -70,3 +70,8 @@ def update_track(
     session.commit()
     session.refresh(track)
     return track
+
+
+def delete_track(session: Session, track: TrackRecord) -> None:
+    session.delete(track)
+    session.commit()

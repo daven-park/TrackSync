@@ -266,3 +266,18 @@ def test_update_track_clears_optional_fields_and_rejects_invalid_results(authed_
     else:
         assert response.json() == {"detail": detail}
     assert client.patch(f"/jobs/{job_id}/tracks/{track_id}", json={}).json() == before
+
+
+def test_delete_track_removes_it(authed_client):
+    client, session_local = authed_client
+    job_id = _add_source(session_local)
+    track_id = _add_track(session_local, job_id)
+    kept_id = _add_track(session_local, job_id, start_time=10.0)
+
+    response = client.delete(f"/jobs/{job_id}/tracks/{track_id}")
+
+    assert response.status_code == 204
+    assert response.content == b""
+    with session_local() as session:
+        assert [track.id for track in session.query(TrackRecord).all()] == [kept_id]
+    assert client.delete(f"/jobs/{job_id}/tracks/{track_id}").status_code == 404

@@ -1,7 +1,7 @@
 ---
 id: "025"
 title: 정리 묶음 — 소유권 확인 공유 · hoursFor 이름 · 업로드 단계 · 로그인 화면 셸
-status: In Progress
+status: Done
 milestone: M2
 domains: [IDN, ING, UI]
 prd: [FR-01, FR-06, NFR-03, NFR-09, NFR-11]
@@ -79,4 +79,39 @@ depends_on: ["001", "006", "008", "011", "013", "014", "024"]
 없음.
 
 ## 검증 기록
-spec-verify가 채운다.
+- 날짜: 2026-10-11. 커밋 범위 `ac87fb6..HEAD` (스펙·계획 문서 2개 + 구현 T1~T7 7개). 구현 시작 커밋 `ac87fb6`.
+- 백엔드: `ruff check`·`ruff format --check`·`mypy` 통과, unit `187 passed`, integration `135 passed`, 전체 게이트 `322 passed, 4 deselected`
+  (라인·브랜치 TOTAL 1156 stmts / 158 branches, Miss 0, 파일 전부 100% — `api/ownership.py` 16/0/2/0, `api/routers/jobs.py` 92/0/16/0, `timeline.py` 13/0/0/0, `tracks.py` 34/0/2/0),
+  e2e(`pytest -m e2e`) `4 passed`.
+- 프론트엔드: `pnpm lint`·`pnpm typecheck` 통과, Vitest `27 files, 163 passed`, 라인·브랜치·함수·구문 100%
+  (Statements 453/453, Branches 405/405, Functions 137/137, Lines 394/394), `pnpm build` 통과, Playwright `19 passed` (29.2초; `login.spec.ts` 5개, `shell.spec.ts` 2개 포함).
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | test_job_ownership.py::test_job_routes_answer_404_with_their_detail_for_missing_and_foreign_jobs[GET jobs, POST·PATCH·DELETE tracks] | PASSED |
+| AC-2 | test_job_ownership.py::test_job_routes_answer_404_with_their_detail_for_missing_and_foreign_jobs[GET timeline] | PASSED |
+| AC-3 | test_job_ownership.py::test_job_routes_answer_401_before_looking_at_the_job[5개 라우트] | PASSED |
+| AC-4 | test_architecture.py::test_job_ownership_is_checked_in_one_dependency | PASSED |
+| AC-5 | timecode.test.ts › hoursFor (RED에서 확인) + `rg useHoursFor frontend/src src` 결과 없음 + `pnpm lint`·`typecheck` 통과 | PASSED |
+| AC-6 | timecode.test.ts › hoursFor › picks the hour format from the duration or the latest start | PASSED |
+| AC-7 | test_job_status.py::test_get_job_status_lists_three_steps_for_an_upload[7개 상태] | PASSED |
+| AC-8 | test_job_status.py::test_get_job_status_keeps_four_steps_for_youtube_and_unknown_platform[youtube, None] | PASSED |
+| AC-9 | job-view.test.tsx › bars finished steps out of three for an upload job | PASSED |
+| AC-10 | app-shell.test.tsx › renders only its children on the login page | PASSED |
+| AC-11 | app-shell.test.tsx › wraps %s in the sidebar and the top bar (`/`, `/jobs/1`) | PASSED |
+| AC-12 | e2e/login.spec.ts › login page has no sidebar, top bar or sign-in link and one logo at 1280px | PASSED |
+| AC-13 | e2e/login.spec.ts › login page has no shell and no horizontal overflow at 375px | PASSED |
+| AC-14 | e2e/login.spec.ts › logging out lands on a login page without the shell | PASSED |
+| AC-15 | e2e/shell.spec.ts › 375px 배치, 1280px 사이드바 (기대값 변경 없음) | PASSED |
+
+- 계약 대조: `api/ownership.py`의 `owned_source(missing_detail)`·`owned_job`·`owned_video`, 라우트 5개가 사용(`get_job_status`, `get_timeline`, `create_track`·`patch_track`·`remove_track`), `_owned_job` 삭제,
+  timeline의 경로 매개변수 `job_id`(URL 그대로), `_steps(status, platform)`(업로드면 다운로드 제외), `hoursFor`, `AppShell`(`LOGIN_PATH`만 셸 없음), `RootLayout`의 `<body className="flex min-h-full flex-col">` — 계약과 일치.
+  도메인 계약(identity·ingestion·export)·001·006·008·011·013·014·024 계약·PRD 갱신 확인. ERD 변경 없음. CONTRIBUTING.md 3.1: diff에 `Any`·`any`·`@ts-ignore`·`type: ignore`·hex 색 없음, 새 추상화는 `owned_source` 팩토리 하나(구현 하나, 호출 둘 — detail 문자열 때문).
+- 알려진 동작 차이 하나(계약에 적음): `POST`·`PATCH /jobs/{id}/tracks…`가 본문도 틀리고 작업도 없거나 남의 것이면 이전 422가 이제 404다 (의존성이 본문 검증보다 먼저 풀린다). 테스트가 고정하던 값은 아니다.
+- 기법(항목 4): pathname 검사(`AppShell`). 라우트 그룹은 `page.tsx`·`jobs/`를 옮겨야 해서 옛 스펙 문서 경로 표기 10곳가량이 어긋나는데 셸 없는 화면이 하나뿐이라 득이 없다. 둘째 셸 없는 라우트가 생기면 라우트 그룹으로 옮긴다.
+- 데이터 격리: `data/setlister.db`의 `sources`는 실행 전후 비어 있다. e2e는 `data/e2e.db`·`data/e2e-sources`만 썼다. 화면 확인은 임시 DB `…/scratchpad/025/verify.db`(백엔드 기동 뒤 업로드 작업 1개를 직접 넣음, 임시 비밀키는 그 프로세스 환경에만).
+- 화면 확인 (Playwright Chromium 스크립트, 임시 시드 DB, `pnpm build && pnpm start` 프로덕션 빌드): `login-light.png`·`login-dark.png`(1280px)·`login-375.png` — 사이드바·상단바 없음(`nav` 0, `header` 0), 로고 1개, 가로 넘침 0.
+  `home-desktop.png` — 사이드바·상단바 그대로(`nav` 1, `header` 1). `upload-job-steps.png` — `extracting_audio` 업로드 작업: 단계 3줄(✓ 대기열 등록, ○ 오디오 추출, ○ 세그먼트 생성), 바 `aria-valuenow=1`·`aria-valuemax=3`, "다운로드" 없음.
+  콘솔: 홈·작업 화면은 error·warning 없음. 로그인 화면은 비로그인 `GET /auth/me`의 401 때문에 브라우저가 콘솔 error 한 줄(`Failed to load resource … 401`)을 남긴다 — 008부터 있던 동작이고 이 스펙과 무관.
+  확인 못 함: 홈·결과 화면의 다크·375px (이 스펙은 셸 클래스를 body에서 래퍼 div로 옮기기만 했고 `shell.spec.ts`가 375px·1280px 배치를 기대값 변경 없이 통과시킨다), 실제 업로드가 처리되며 단계가 바뀌는 모습(상태는 DB에 직접 넣은 값).
+  스크린샷은 커밋하지 않음(`/private/tmp/claude-501/-Users-buschanny-toy-setlister/e6ffdbf3-799c-48db-877b-bd0e501cf4e1/scratchpad/025/`).

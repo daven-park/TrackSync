@@ -92,4 +92,4 @@
 - 유형: 확인 테스트 — T6 이후 통과한다 (RED `N/A (T6에서 구현)`)
 - 수정 파일: 없음 (테스트만)
 - 커밋: test(e2e): pin the shell-less login page and the unchanged shell elsewhere
-- [ ] RED N/A (T6에서 구현)  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T6에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

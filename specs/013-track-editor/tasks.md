@@ -78,7 +78,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 테스트: unit — frontend/src/components/track-form.test.tsx ("adds a track": `startTime` 872·`title`만 보내고 `endTime`·`artist` 키 없음, `onAdded` 호출, 입력이 비워짐; "sends the optional fields when filled")
 - 수정 파일: frontend/src/components/track-form.tsx
 - 커밋: feat(ui): add tracks from a form
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T9 추가한 트랙이 목록의 시각 순 자리에 들어간다
 - AC: AC-4

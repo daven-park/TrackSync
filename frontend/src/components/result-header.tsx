@@ -10,11 +10,12 @@ type Props = {
   status: JobStatus;
   finishedAt: string | null; // set only for done and partial jobs: when the analysis finished
   trackCount: number;
+  untitledCount: number; // how many of those tracks still have no song name; 0 hides it
   singingSeconds: number; // the sum of the track lengths that have an end time; 0 hides it
   commentText: string; // the tracklist as a YouTube comment (lib/export.ts), what "타임스탬프 복사" copies
 };
 
-export function ResultHeader({ title, platform, durationSeconds, status, finishedAt, trackCount, singingSeconds, commentText }: Props) {
+export function ResultHeader({ title, platform, durationSeconds, status, finishedAt, trackCount, untitledCount, singingSeconds, commentText }: Props) {
   const { label, className } = JOB_STATUS[status];
   return (
     <section
@@ -36,6 +37,7 @@ export function ResultHeader({ title, platform, durationSeconds, status, finishe
           <span className="text-on-surface-variant">{formatDuration(durationSeconds)}</span>
         )}
         <span className="text-on-surface-variant">총 {trackCount}곡</span>
+        {untitledCount > 0 && <span className="text-on-surface-variant">곡명 미정 {untitledCount}개</span>}
         {singingSeconds > 0 && (
           <span className="text-on-surface-variant">총 가창시간 {formatDuration(singingSeconds)}</span>
         )}

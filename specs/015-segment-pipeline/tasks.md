@@ -148,4 +148,4 @@
 - 테스트: unit — frontend/src/components/result-header.test.tsx ("counts untitled tracks"), frontend/src/components/job-view.test.tsx ("passes the untitled count to the header")
 - 수정 파일: frontend/src/components/result-header.tsx, frontend/src/components/job-view.tsx
 - 커밋: feat(ui): show how many tracks still need a song name
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

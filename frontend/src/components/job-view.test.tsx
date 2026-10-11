@@ -317,6 +317,34 @@ describe("JobView", () => {
     expect(within(header).getByText("총 가창시간 1시간 48분")).toBeInTheDocument();
   });
 
+  it("passes the untitled count to the header", async () => {
+    const candidate = { endTime: null, title: null, artist: null, confidence: 0.9, method: "segment" };
+    const tracks = [
+      { id: 1, startTime: 100, endTime: null, title: "A", artist: null, confidence: null, method: "manual" },
+      { id: 2, startTime: 400, ...candidate },
+      { id: 3, startTime: 900, ...candidate },
+    ];
+    const named = { id: 2, startTime: 400, ...candidate, title: "Hype Boy" };
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === "PATCH") return reply(named);
+      return reply(url.includes("/timeline/") ? timelineBody({ tracks }) : jobBody("done", { progressText: "완료" }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<JobView jobId={7} />);
+
+    const header = await screen.findByRole("region", { name: "작업 요약" });
+    expect(within(header).getByText("총 3곡")).toBeInTheDocument();
+    expect(within(header).getByText("곡명 미정 2개")).toBeInTheDocument();
+
+    // Naming a candidate in the list updates the header, which shares the list's state.
+    const area = screen.getByRole("region", { name: "분석 결과" });
+    fireEvent.click(within(area).getAllByRole("button", { name: "제목 없음 수정" })[0]);
+    const form = within(within(area).getByRole("form", { name: "제목 없음 편집" }));
+    fireEvent.change(form.getByLabelText("곡명"), { target: { value: "Hype Boy" } });
+    fireEvent.click(form.getByRole("button", { name: "저장" }));
+    expect(await within(header).findByText("곡명 미정 1개")).toBeInTheDocument();
+  });
+
   it("shows a load failure when the timeline tracks are malformed", async () => {
     const failure = "작업 상태를 불러오지 못했어요";
 

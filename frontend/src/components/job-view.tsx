@@ -162,6 +162,7 @@ export function JobView({ jobId }: { jobId: number }) {
           status={content.job.status}
           finishedAt={hasResult(content.job.status) ? content.job.updatedAt : null}
           trackCount={content.timeline.tracks.length}
+          untitledCount={content.timeline.tracks.filter((track) => track.title === null).length}
           singingSeconds={singingSeconds(content.timeline.tracks)}
           commentText={formatComment(content.timeline)}
         />

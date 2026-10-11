@@ -36,3 +36,11 @@ class SegmentSpan(BaseModel):
         if self.end <= self.start:
             raise ValueError(f"end ({self.end}) must be greater than start ({self.start})")
         return self
+
+
+def to_source_spans(spans: list[SegmentSpan], chunk_start: float) -> list[SegmentSpan]:
+    """Chunk-relative spans -> video-relative ones, by the chunk's start time."""
+    return [
+        span.model_copy(update={"start": span.start + chunk_start, "end": span.end + chunk_start})
+        for span in spans
+    ]

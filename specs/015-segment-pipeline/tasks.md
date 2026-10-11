@@ -48,7 +48,7 @@
 - 테스트: unit — tests/test_segment_spans.py::test_to_source_spans_applies_chunk_offset
 - 수정 파일: src/setlister/segmentation/spans.py
 - 커밋: feat(segmentation): shift chunk spans onto the video timeline
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 같은 라벨의 겹치거나 가까운 구간을 합친다
 - AC: AC-2

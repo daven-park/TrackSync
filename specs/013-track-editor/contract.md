@@ -21,6 +21,7 @@ export function failureMessage(result: Exclude<TrackResult, { kind: "ok" }>): st
 - 요청은 `credentials: "include"`, JSON 본문, 주소는 `lib/auth.ts`의 `API_URL` + `/jobs/{jobId}/tracks[/{trackId}]`.
 - 응답 본문(201·200)은 `isTrack`으로 좁힌다 (`as` 단언 없음). 가드를 못 통과하면 `failed`.
 - 422 → `invalid`: `detail`이 문자열이면 그 문자열, 배열이면 "입력값을 확인해 주세요". 본문 모양이 그 밖이면 `failed` ([012 계약](../012-track-api/contract.md#422-에러-본문)).
+  _2026-10-11 014에서 갱신: 문자열 `detail`은 그대로 보이지 않는다 — 알려진 세 문구는 한국어로("끝 시각은 시작 시각보다 늦어야 해요" · "시작 시각이 영상 길이를 넘어요" · "끝 시각이 영상 길이를 넘어요"), 그 밖의 문자열은 배열과 같이 "입력값을 확인해 주세요". `lib/tracks.ts` 한 곳에서 바꾼다 ([014 계약](../014-comment-export/contract.md#서버-422-한국어-문구-r8--frontendsrclibtracksts))._
   422가 아닌 비정상 응답·네트워크 오류도 `failed`.
 - `TrackCreateBody = { startTime: number; endTime?: number; title: string; artist?: string }` — 없는 값은 키를 보내지 않는다 (012: 빈 문자열 불가).
   `TrackUpdateBody = { startTime?: number; endTime?: number | null; title?: string; artist?: string | null }` — **바뀐 키만** 싣는다.
@@ -82,7 +83,7 @@ type Props = { jobId: number; onAdded: (track: Track) => void };
 - `<form aria-label="트랙 추가">`. 입력(각 `<label>`이 이름 — "시작 시각"·"끝 시각"·"곡명"·"아티스트"): 시작 시각(`placeholder="00:14:32"`, 필수), 끝 시각(`placeholder="선택"`), 곡명(필수), 아티스트(`placeholder="선택"`). 버튼 "추가".
   필수는 HTML `required`다 (비어 있으면 브라우저가 제출을 막는다 — 별도 문구 없음).
 - 시각 파싱 실패(시작 또는 끝): "시각은 00:14:32 또는 14:32 형식으로 입력해 주세요" (요청 안 함). 오류는 `role="alert"`.
-- 422: `detail`이 문자열이면 그대로, 배열이면 "입력값을 확인해 주세요". 그 밖 실패: "트랙을 저장하지 못했어요".
+- 422: `detail`이 문자열이면 그대로, 배열이면 "입력값을 확인해 주세요". 그 밖 실패: "트랙을 저장하지 못했어요". _2026-10-11 014에서 갱신: 문자열도 그대로 보이지 않고 위 `lib/tracks.ts`의 한국어 문구로 바뀐다._
 - 요청 중엔 "추가"가 `disabled`. 201이면 `onAdded(track)` 후 입력과 오류를 비운다 (시작 시각 입력으로 포커스 — 이어서 다음 곡을 넣는다).
 - 끝 시각·아티스트는 비어 있으면 키를 보내지 않는다. 글자는 앞뒤 공백을 지우고 보낸다.
 
@@ -104,7 +105,7 @@ type Props = { jobId: number; tracks: Track[]; durationSeconds: number | null; o
 ```ts
 type Props = { …011, trackCount: number; singingSeconds: number };
 ```
-- "총 N곡" 항상, "총 가창시간 1시간 48분"은 `singingSeconds > 0`일 때 (`formatDuration`, 둘 다 `font-mono`).
+- "총 N곡" 항상, "총 가창시간 1시간 48분"은 `singingSeconds > 0`일 때 (`formatDuration`, ~~둘 다 `font-mono`~~). _2026-10-11 014에서 갱신: 헤더 메타 줄은 본문 폰트 + `tabular-nums`이고 `font-mono`는 쓰지 않는다 ([014 계약](../014-comment-export/contract.md#결과-헤더-글꼴-r7--frontendsrccomponentsresult-headertsx))._
   `JobView`가 `trackCount = tracks.length`(곡명 없는 후보 포함), `singingSeconds = singingSeconds(tracks)`를 넘긴다.
   1분 미만이면 "총 가창시간 0분"이 된다 (`formatDuration`의 내림 규칙 그대로 — 새 수치를 만들지 않는다).
 

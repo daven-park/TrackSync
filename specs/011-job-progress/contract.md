@@ -83,7 +83,7 @@ type Props = {
 };
 ```
 - `<h1>` 제목(없으면 "제목 없음"), 배지 "YouTube"/"파일"(platform이 null이면 없음), 길이(`formatDuration`, null이면 표시 안 함),
-  상태 문구(`JOB_STATUS[status]`, 홈 목록과 같은 색), `finishedAt`이 있으면 "분석 완료 " + `formatDateTime(finishedAt)` (로컬 `YYYY.MM.DD HH:mm`, `font-mono`).
+  상태 문구(`JOB_STATUS[status]`, 홈 목록과 같은 색), `finishedAt`이 있으면 "분석 완료 " + `formatDateTime(finishedAt)` (로컬 `YYYY.MM.DD HH:mm`, ~~`font-mono`~~). _2026-10-11 014에서 갱신: 헤더 메타 줄은 `font-mono`가 아니라 본문 폰트 + `tabular-nums`다 ([014 계약](../014-comment-export/contract.md#결과-헤더-글꼴-r7--frontendsrccomponentsresult-headertsx))._
 - 013이 `trackCount`, `singingSeconds` props를 추가한다.
 
 ### `JobProgress` — `frontend/src/components/job-progress.tsx`

@@ -159,7 +159,7 @@ frontend/     # Next.js 앱 (App Router). api/ 서버를 서버 컴포넌트에�
 - **화면은 [DESIGN.md 11장](DESIGN.md#11-ui-설계)과 [docs/design/](docs/design/)의 토큰을 따른다.**
   색은 `globals.css`에 정의한 토큰(CSS 변수 / Tailwind 테마 클래스)으로만 쓰고 hex 값을 컴포넌트에
   직접 쓰지 않는다 — 다크/라이트 전환이 토큰 값 교체만으로 되게 하기 위함. 타임스탬프와 수치는
-  JetBrains Mono + `tabular-nums`. 11장의 "MVP에 포함" 열에 없는 와이어프레임 요소는 만들지 않고,
+  JetBrains Mono + `tabular-nums` (2026-10-11 014에서 갱신: 모노는 트랙 행의 시각·댓글 미리보기에만. 헤더 메타 줄 같은 한글이 섞인 수치 줄은 본문 폰트 + `tabular-nums`). 11장의 "MVP에 포함" 열에 없는 와이어프레임 요소는 만들지 않고,
   와이어프레임의 예시 수치(정확도·사용자 수 등)는 화면에 쓰지 않는다.
 
 ### 4.1 API 엔드포인트 컨벤션

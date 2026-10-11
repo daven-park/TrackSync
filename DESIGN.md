@@ -271,6 +271,8 @@ PANNs/YAMNet을 실제 라이브 클립으로 비교하는 스파이크(ML 보�
   연결한다. 컴포넌트는 토큰 클래스만 쓰고 hex 색을 직접 쓰지 않는다.
 - **타이포그래피**: Plus Jakarta Sans(본문·제목), JetBrains Mono(타임스탬프·수치) — `next/font/google`.
   숫자는 항상 `tabular-nums`.
+  - 2026-10-11 [014](specs/014-comment-export/spec.md)에서 갱신: 모노 폰트는 **트랙 행의 시각과 댓글 미리보기**에만 쓴다.
+    결과 헤더 메타 줄(길이·총 N곡·총 가창시간·분석 완료)은 한글 라벨 자간이 벌어져 보여서 본문 폰트 + `tabular-nums`다.
 - **아이콘**: Material Symbols Outlined.
 - **로고**: [logo.svg](docs/design/logo.svg). 화면 표기는 "TrackSync".
 - 와이어프레임의 `code.html`(Tailwind CDN)은 시각 참고용이다. 그대로 붙이지 않고 위 토큰으로 다시 만든다.

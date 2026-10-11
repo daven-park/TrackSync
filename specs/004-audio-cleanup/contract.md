@@ -20,4 +20,5 @@ def remove_source_dir(source_id: int) -> None
 | 처리 중 예외 → `failed` | `process_youtube_job` / `process_upload_job`의 `except` 블록, `raise` 전 |
 | 시작 시 복구로 `failed` | `recover_incomplete_sources` (003) |
 
-순서 규칙: 끝 상태 처리 = 청크 처리 → (015 트랙 후보) → (ML 020 곡 인식) → **정리**. 정리는 항상 마지막.
+순서 규칙: 끝 상태 처리 = 청크 처리 → (015 구간 병합·트랙 후보, 끝 상태 결정과 한 커밋) → (ML 020 곡 인식) → **정리**. 정리는 항상 마지막.
+_2026-10-11 015에서 갱신: `finalize_source`가 끝 상태 결정 앞에 병합·후보를 넣고 한 번에 커밋한다 ([015 계약](../015-segment-pipeline/contract.md))._

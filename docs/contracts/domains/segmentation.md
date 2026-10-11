@@ -2,7 +2,7 @@
 
 **책임**: 오디오에서 "언제 노래했는가"를 찾는다. 결과는 영상 기준 구간(`Segment`) 목록이고, 노래 구간은
 트랙 후보가 된다. 곡이 *무엇인지*는 REC가 맡는다.
-**상태**: 파이프라인(저장·병합·후보 생성)은 015에서 구현. **분류기 모델은 ML 보류** — 선택은 SEG-0 스파이크
+**상태**: 파이프라인(저장·병합·후보 생성)은 015에서 구현 (`src/setlister/segmentation/`). **분류기 모델은 ML 보류** — 선택은 SEG-0 스파이크
 (ML 보류 017), 구현은 018. 그 전까지 처리기 자리는 스텁이고, 테스트는 가짜 분류기를 쓴다.
 
 ## 용어
@@ -28,40 +28,60 @@
 
 ### SegmentSpan (분류기 출력, 저장 안 함)
 ```python
-class SegmentSpan(NamedTuple):  # 피클 가능해야 함 — 프로세스 경계를 넘는다
-    start: float  # 청크 기준 초
-    end: float
-    label: str  # 위 라벨 중 하나
-    confidence: float | None
+class SegmentLabel(StrEnum):    # db/models.py — singing | humming | talk | bgm
+class SegmentSpan(BaseModel):   # segmentation/spans.py — frozen, extra="forbid". 피클 가능해야 함 (프로세스 경계를 넘는다)
+    start: float                # 청크 기준 초, ≥ 0, 유한
+    end: float                  # > start
+    label: SegmentLabel
+    confidence: float | None    # 0~1
+    model: str                  # 낸 분류기의 "이름@버전" (공백 없음, @ 포함)
 ```
+- 경계에서 검증한다: 모델이 `end ≤ start`, 신뢰도 범위 밖, `model` 형식 틀림을 돌려주면 값 생성이 실패하고, 처리기 안에서 일어나므로 그 청크가
+  `failed`가 된다 (저장소에는 잘못된 구간이 들어가지 않는다).
+- 모델 이름·버전은 **스팬이 들고 간다**: 구간 행의 `model` 열이 된다 ([erd.md](../../erd.md#segments--015)). 스텁은 스팬이 없으니 남기는 것도 없다
+  (규약 예시는 `stub@0`, `panns@1`). 모델을 바꿔 다시 처리하면 같은 작업에 서로 다른 `model`이 섞일 수 있고, 병합된 구간의 `model`은 거기 든 값을 `+`로 잇는다.
 
 ### Segment (저장)
-필드는 [erd.md](../../erd.md#segments--015). 불변식: `0 ≤ start < end ≤ 영상 길이`, 라벨은 위 4개 중 하나.
+필드는 [erd.md](../../erd.md#segments--015). 불변식: `0 ≤ start < end`, 라벨은 위 4개 중 하나.
 
 ## 포트
 
 ```python
-# ML이 구현하는 자리 (018). 015까지는 스텁/가짜.
-SegmentClassifier = Callable[[str], list[SegmentSpan]]   # ING의 ChunkProcessor로 그대로 쓰인다
+# ML이 구현하는 자리 (018). 015까지는 스텁/가짜. 새 구현은 기존 코드를 고치지 않고 진입점에서 끼운다 (CONTRIBUTING.md 3.1).
+SegmentClassifier = Callable[[str], list[SegmentSpan]]   # ING의 ChunkProcessor로 그대로 쓰인다. 모듈 최상위 함수(피클 가능)
 
-# 015 — 모델과 무관한 순수 로직
+# 015 — 모델과 무관한 순수 로직 (segmentation/spans.py)
 def to_source_spans(spans: list[SegmentSpan], chunk_start: float) -> list[SegmentSpan]  # 오프셋 적용
 def merge_segments(spans: list[SegmentSpan], gap: float = MERGE_GAP_SECONDS) -> list[SegmentSpan]
 def candidate_spans(segments: list[SegmentSpan], min_length: float = MIN_CANDIDATE_SECONDS) -> list[SegmentSpan]
+
+# 015 — 저장 (segmentation/store.py, 호출자가 커밋한다)
+def replace_chunk_segments(session, source_id: int, chunk_index: int, spans: list[SegmentSpan]) -> None
+    # 그 청크의 이전 구간을 지우고 spans(영상 기준)를 chunk_index와 함께 저장
+def merge_stored_segments(session, source_id: int) -> list[SegmentSpan]
+    # 그 작업의 구간을 모두 읽어 merge_segments → 전부 지우고 병합 결과를 chunk_index=NULL로 저장, 병합 결과를 돌려준다
+def list_segments(session, source_id: int) -> list[SegmentRecord]   # start_time, id 순
 ```
 
 ## 규칙
 
 | 규칙 | 값 | 이유 |
 |---|---|---|
-| 오프셋 | 영상 기준 = 청크 기준 + 청크 `start_time` | |
-| 병합 | 같은 라벨 스팬이 겹치거나 간격이 `MERGE_GAP_SECONDS = 2.0`초 이하면 하나로 | 청크 겹침(15초) 구간에서 같은 노래가 두 번 잡히는 것과, 분류기의 짧은 끊김을 없앤다 |
-| 병합 시 신뢰도 | 길이 가중 평균, 한쪽이라도 null이면 null | |
+| 오프셋 | 영상 기준 = 청크 기준 + 청크 `start_time` (`start_time`을 모르는 청크는 0) | |
+| 병합 | 같은 라벨 스팬이 겹치거나 맞닿거나 간격이 `MERGE_GAP_SECONDS = 2.0`초 **이하**면 하나로 (2.0초는 합치고 2.01초는 안 합친다). 다른 스팬을 완전히 포함하는 스팬도 하나로. 입력 순서는 상관없다 | 청크 겹침(15초) 구간에서 같은 노래가 두 번 잡히는 것과, 분류기의 짧은 끊김을 없앤다 |
+| 병합 시 경계 | 시작 = 가장 이른 시작, 끝 = 가장 늦은 끝 | |
+| 병합 시 신뢰도 | 합쳐진 원본 스팬 길이로 가중한 평균. 하나라도 null이면 null | |
+| 병합 시 모델 | 든 `model`을 처음 나온 순서로 `+`로 잇는다 (같으면 그대로) | 어느 모델이 낸 구간인지 잃지 않는다 |
 | 다른 라벨이 겹칠 때 | 그대로 둔다 (병합은 같은 라벨끼리만) | 판단은 분류기 품질 문제 — 018에서 다룬다 |
-| 후보 최소 길이 | `singing` 구간 중 `MIN_CANDIDATE_SECONDS = 30.0`초 이상만 후보 | 후렴만 부른 짧은 구간은 `humming`이 맡지만, 분류기가 놓친 짧은 `singing`도 거른다 |
+| 경계 부동소수점 | 간격·길이 비교는 `1e-6`초의 여유를 둔다 (`2.4→4.4`의 간격이 2.0000000000000004라서 안 합쳐지는 일이 없게) | |
+| 후보 최소 길이 | `singing` 구간 중 `MIN_CANDIDATE_SECONDS = 30.0`초 **이상**만 후보 (30.0초는 후보, 29.9초는 아님) | 후렴만 부른 짧은 구간은 `humming`이 맡지만, 분류기가 놓친 짧은 `singing`도 거른다 |
 | 후보 트랙 | `startTime = 구간 start`, `endTime = 구간 end`, `title/artist = null`, `method = segment`, `confidence = 구간 신뢰도` | |
-| 재처리 | 같은 작업을 다시 처리하면 그 작업의 구간과 `method = segment`·곡명 없는 후보를 지우고 다시 만든다. 사용자가 곡명을 넣은 후보는 건드리지 않는다 | 사람 입력 보존 |
+| 청크 재처리 | 청크의 스팬을 저장할 때 **그 청크의 이전 구간을 먼저 지운다** (`chunk_index`가 같은 행). 다른 청크의 구간은 건드리지 않는다 | 재시작 후 청크를 다시 돌려도 중복이 없다 |
+| 끝 상태 재처리 | 같은 작업을 다시 끝 상태 처리하면 구간은 다시 병합되고(이미 병합된 구간끼리는 더 합쳐지지 않으므로 결과가 같다), `method = segment`·곡명 없는 후보는 지우고 다시 만든다 | 사람 입력 보존, 중복 없음 |
+| 곡명이 있는 트랙 | 곡명이 있는 트랙은 지우지 않는다. 그 트랙과 **시간이 겹치는 구간은 후보를 다시 만들지 않는다** (곡명을 넣은 후보가 같은 노래의 빈 후보와 함께 되살아나지 않게). 겹침: 끝 시각이 있으면 구간과 열린 구간끼리 겹침, 없으면 그 시작 시각이 구간 안(`start ≤ t < end`) | AC-7 |
+| 끝 상태 처리 순서 | 구간 병합 → 후보 트랙 → 끝 상태 결정 → **한 번에 커밋** → (ML 020 곡 인식) → 오디오 정리(004). 정리는 항상 마지막 | 중간에 죽으면 아무것도 커밋되지 않아 재시작이 처음부터 다시 한다 |
 
+사람이 시각만 고친 곡명 없는 후보는 재처리 때 지워지고 구간 기준으로 다시 만들어진다 — 끝 상태 재처리는 작업이 끝나기 전에 서버가 죽은 경우에만 일어나므로 감수한다.
 두 상수는 분류기가 정해진 뒤(018) 실데이터로 다시 맞춘다.
 
 ## 외부 계약

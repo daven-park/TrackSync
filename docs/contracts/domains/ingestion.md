@@ -2,7 +2,7 @@
 
 **책임**: 제출된 영상을 오디오 청크로 나눠 처리하고, 작업(job)의 상태를 끝까지 책임진다. 처리 결과의
 "내용"(구간·곡)은 SEG·REC 도메인이 채우고, ING는 그 처리기를 언제·어떻게 돌릴지만 안다.
-**상태**: 구현됨 (`src/setlister/ingest/`, `api/routers/jobs.py`, `api/routers/timeline.py`), 001~005.
+**상태**: 구현됨 (`src/setlister/ingest/`, `api/routers/jobs.py`, `api/routers/timeline.py`), 001~005, 015(구간 저장·병합·후보).
 
 ## 용어
 
@@ -73,14 +73,15 @@ def process_youtube_job(session: Session, source_id: int, url: str) -> None   # 
 def process_upload_job(session: Session, source_id: int, uploaded_path: str | Path) -> None
 
 # 청크 처리 — SEG가 처리기를 공급한다 (015)
-ChunkProcessor = Callable[[str], ChunkResult]
+ChunkProcessor = Callable[[str], list[SegmentSpan]]
     # 인자: 청크 wav 경로. 프로세스 경계를 넘으므로 모듈 최상위 함수여야 하고,
-    # 반환값도 피클 가능해야 한다. 지금 ChunkResult = None (스텁), 015에서 list[SegmentSpan].
+    # 반환값(청크 기준 스팬 목록)도 피클 가능해야 한다. 스텁은 [] (015). DB는 워커가 아니라 메인 프로세스만 쓴다.
 def process_chunks(session, chunks, processor=stub_processor, executor_factory=ProcessPoolExecutor) -> None
+    # 성공한 청크의 스팬을 영상 기준으로 밀어 그 청크의 이전 구간을 바꿔 저장한다 (015, 같은 트랜잭션)
 
 # 끝 상태 결정 (002)
 def finalize_source(session: Session, source: SourceRecord) -> None
-    # 청크 상태로 done/partial/failed 결정 + 정리(004)
+    # 구간 병합 + 후보 트랙(015) → 청크 상태로 done/partial/failed 결정 → 한 번에 커밋 → [ML 020] → 정리(004)
 def remove_source_dir(source_id: int) -> None
     # DATA_ROOT/<id> 삭제, 없으면 무시 (004). 끝 상태가 정해지는 모든 곳에서 마지막에 부른다
 
@@ -117,7 +118,7 @@ def recover_on_startup() -> threading.Thread
 
 - IDN: 모든 제출·조회는 로그인 필요, 소유권 404 규칙.
 - SEG: `ChunkProcessor`를 공급. ING는 결과를 저장소에 넘기는 시점만 책임진다.
-- TRK: 작업이 끝 상태가 될 때 SEG 결과로 트랙 후보를 만든다(015). 트랙 편집은 끝 상태 이후에만 의미 있음.
+- TRK: 작업이 끝 상태가 될 때 SEG 결과로 트랙 후보를 만든다(015, 끝 상태 결정과 같은 트랜잭션). 트랙 편집은 끝 상태 이후에만 의미 있음.
 
 ## 범위 밖
 

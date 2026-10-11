@@ -2,7 +2,7 @@
 
 데이터 모델의 **단일 기준 문서**. 테이블·컬럼을 바꾸는 스펙은 이 문서를 같은 커밋에서 고친다.
 구현은 `src/setlister/db/models.py` (SQLAlchemy 2.0, SQLite).
-상태·플랫폼 열거 값은 같은 파일의 `SourceStatus`·`ChunkStatus`·`Platform` (`StrEnum`, 열은 문자열로 저장). 마이그레이션 도구가 없으므로 앱 시작 시
+상태·플랫폼 열거 값은 같은 파일의 `SourceStatus`·`ChunkStatus`·`Platform`·`TrackMethod`·`SegmentLabel` (`StrEnum`, 열은 문자열로 저장). 마이그레이션 도구가 없으므로 앱 시작 시
 `Base.metadata.create_all`이 없는 테이블만 만든다 — **기존 테이블에 컬럼을 추가하는 스펙은 로컬 DB를
 지우고 다시 만들어야 한다** (`data/setlister.db` 삭제 후 `uv run python -m setlister.api.seed`).
 
@@ -66,10 +66,12 @@ erDiagram
     segments {
         int id PK
         int source_id FK
+        int chunk_index "nullable, 병합 전 원본만"
         real start_time
         real end_time
         text label "singing|humming|talk|bgm"
         real confidence "nullable"
+        text model "name@version"
     }
     track_corrections {
         int id PK
@@ -156,10 +158,14 @@ erDiagram
 |---|---|---|---|
 | id | INTEGER | PK | |
 | source_id | INTEGER | NOT NULL, FK sources.id, INDEX(source_id, start_time) | |
+| chunk_index | INTEGER | NULL | 이 구간을 낸 청크 번호. 청크 재처리 때 그 청크의 이전 구간만 바꾸려는 것 (청크끼리 15초 겹치므로 시각으로는 가를 수 없다). 끝 상태 처리에서 병합된 구간은 NULL |
 | start_time | REAL | NOT NULL, ≥ 0 | 원본 기준(청크 오프셋 적용 후) |
 | end_time | REAL | NOT NULL, > start_time | |
-| label | TEXT | NOT NULL | 아래 구간 라벨 |
+| label | TEXT | NOT NULL | 아래 구간 라벨 (`SegmentLabel`, `db/models.py`의 `StrEnum`) |
 | confidence | REAL | NULL, 0~1 | 분류기가 주는 경우만 |
+| model | TEXT | NOT NULL | 이 구간을 낸 분류기의 `이름@버전` (예: `stub@0`, `panns@1`). 같은 입력의 결과를 재현·비교하려는 기록 (CONTRIBUTING.md 3.1). 다른 모델 결과가 병합되면 `+`로 이은 문자열 |
+
+새 테이블이라 `create_all`이 만든다 (기존 DB의 기존 테이블은 바뀌지 않는다).
 
 ### track_corrections — 016
 

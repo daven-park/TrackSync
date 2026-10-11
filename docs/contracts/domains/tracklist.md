@@ -49,10 +49,11 @@ def list_tracks(session, source_id: int) -> list[TrackRecord]                 # 
 def add_track(session, source: SourceRecord, data: TrackCreate) -> TrackRecord   # method=manual
 def update_track(session, track: TrackRecord, data: TrackUpdate, user: UserRecord) -> TrackRecord
 def delete_track(session, track: TrackRecord, user: UserRecord) -> None
-def add_candidate_tracks(session, source_id: int, spans: list[SegmentSpan]) -> None   # 015, method=segment
+def replace_candidate_tracks(session, source_id: int, spans: list[SegmentSpan]) -> None   # 015, method=segment, 호출자가 커밋
 ```
 `TrackCreate`/`TrackUpdate`는 pydantic 모델로 요청 모양(범위·길이·null 허용)을 검증하고, 교차 필드·영상 길이 규칙은 service가
 `TrackValidationError`로 알린다 — 추가한 값과 수정 후 합친 값에 같은 규칙을 쓴다. `TrackUpdate`는 보낸 필드만 바꾼다(부분 수정).
+`replace_candidate_tracks`는 그 작업의 `method = segment`이면서 `title = null`인 트랙을 지우고, `spans`마다 `title/artist = null`·`method = segment`·`confidence = 구간 신뢰도` 트랙을 만든다. 곡명이 있는 트랙(어느 출처든)과 시간이 겹치는 구간은 건너뛴다 ([segmentation.md](segmentation.md#규칙)). 커밋하지 않는다 — 끝 상태 처리가 구간 병합·끝 상태와 한 트랜잭션으로 묶는다.
 012의 시그니처는 [012 계약](../../../specs/012-track-api/contract.md)이고, `user` 인자는 정정 기록(016)에서 붙는다.
 
 ## 외부 계약
@@ -67,7 +68,7 @@ def add_candidate_tracks(session, source_id: int, spans: list[SegmentSpan]) -> N
 
 - IDN: 트랙 API는 작업 소유자만, 아니면 404.
 - ING: 트랙은 `sources`에 매달린다. 작업 상태와 무관하게 편집할 수 있다(API 기준).
-- SEG: 끝 상태가 되면 `singing` 구간마다 후보 트랙을 만든다(015).
+- SEG: 끝 상태가 되면 `singing` 구간마다 후보 트랙을 만든다(015). 트랙을 만드는 곳은 이 도메인의 service 하나다 — 파이프라인은 `replace_candidate_tracks`를 부를 뿐 `TrackRecord`를 직접 만들지 않는다.
 - REC: 후보 트랙의 `title`·`artist`·`confidence`·`song_id`를 채운다(ML 보류). 채운 뒤 `method = embedding`.
 - EXP: 트랙 목록을 읽기만 한다.
 

@@ -20,7 +20,7 @@
 ### `GET /timeline/{videoId}` (변경)
 ```json
 {
-  "segments": [ … 001과 같음 … ],
+  "segments": [ … 015에서 구간 분류 결과로 바뀜 … ],
   "sourceTitle": "240518 노래방송 다시보기",
   "platform": "youtube",
   "sourceUrl": "https://www.youtube.com/watch?v=abc",

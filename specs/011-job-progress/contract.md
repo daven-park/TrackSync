@@ -41,7 +41,7 @@
 | `GET /timeline/{jobId}` | 마운트 시 `GET /jobs/{jobId}`와 나란히 1회(헤더용), 진행 중이던 작업이 `done`·`partial`이 되는 순간 1회 더. 처음부터 끝 상태였다면 다시 부르지 않는다 |
 
 요청은 `credentials: "include"`, 주소는 `lib/auth.ts`의 `API_URL`. 응답 본문은 `job-view.tsx`의 타입 가드로 좁힌다 (`as` 단언 없음, CONTRIBUTING.md 3.1) —
-`GET /jobs/{id}`: `status`(`isJobStatus`)·`progressText`·`steps[{label, done}]`·`updatedAt` (024에서 `progress`: `isChunkProgress` 또는 null 추가), `GET /timeline/{id}`: `segments`(배열)·`sourceTitle`·`platform`·`durationSeconds`.
+`GET /jobs/{id}`: `status`(`isJobStatus`)·`progressText`·`steps[{label, done}]`·`updatedAt` (024에서 `progress`: `isChunkProgress` 또는 null 추가), `GET /timeline/{id}`: `segments`(배열 — 015부터 구간 모양 `isSegmentList`)·`sourceTitle`·`platform`·`durationSeconds`.
 HTTP 401 → 로그인 안내, 404 → 없음, 그 밖의 실패(5xx·네트워크 오류·가드를 못 통과한 본문)는 에러 상태. 타임라인 요청도 같은 규칙이다.
 
 ## 화면

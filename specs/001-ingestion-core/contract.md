@@ -64,7 +64,7 @@
     "durationSeconds": null
   }
   ```
-  `segments`는 지금 **청크 목록**이다 (`chunk_index` 순, 상태 포함).
+  `segments`는 001 당시 **청크 목록**이었다 (`chunk_index` 순, 상태 포함). _015에서 구간 분류 결과로 바뀌었다 — [015 계약](../015-segment-pipeline/contract.md)._
 
 ## 변경 예정
 
@@ -73,4 +73,4 @@
 | 005 | `POST /jobs/youtube`의 yt-dlp 실패 → 422. 타임라인에 `sourceTitle`·`durationSeconds` 채움, `platform`·`sourceUrl` 추가 |
 | 012 | 타임라인에 `tracks[]` 추가 |
 | 011 | `progressText`의 `segmenting` 문구가 "처리 중" → "분석 중" (상태 문구 한 벌, [011 계약](../011-job-progress/contract.md)). `updatedAt`이 `Z`로 끝난다 (`UtcDateTime`) |
-| 015 | 타임라인 `segments[]`가 청크 목록 → **구간 분류 결과**로 바뀐다 (화면은 이 필드를 쓰지 않으므로 호환 문제 없음) |
+| 015 | 타임라인 `segments[]`가 청크 목록 → **구간 분류 결과**로 바뀐다 (화면은 이 필드의 모양만 검사하고 쓰지는 않는다 — 가드는 015에서 구간 모양으로 바뀐다) |

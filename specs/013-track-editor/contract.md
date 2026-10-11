@@ -61,7 +61,7 @@ type Props = {
 | 0개 | "아직 트랙이 없어요. 곡이 시작한 시각과 곡명을 넣어 추가해 보세요." |
 | 정상 | 행 목록 (시작 시각·id 순) |
 
-행 (보기 모드): 시작 시각(`font-mono`, `tabular-nums`) · 길이(끝 시각 있을 때, `formatLength`) · 곡명(`title`이 null이면 "제목 없음") · 아티스트 ·
+행 (보기 모드): 시작 시각(`font-mono`, `tabular-nums`) · 길이(끝 시각 있을 때, `formatLength`) · 곡명(`title`이 null이면 "제목 없음" — _015에서 갱신: 보이는 문구는 배지 "곡명 입력 필요", `aria-label`만 "제목 없음"_) · 아티스트 ·
 버튼 "수정"(`aria-label="<곡명> 수정"`), "삭제"(`aria-label="<곡명> 삭제"`).
 행 (편집 모드): 시작·끝·곡명·아티스트 입력 + "저장"·"취소". `<form aria-label="<곡명> 편집">`이고 입력의 이름(`aria-label`)은 "시작 시각"·"끝 시각"·"곡명"·"아티스트"다. 입력의 초기값은 보기 모드와 같은 표기(끝 시각·아티스트가 없으면 빈 칸).
 - 저장은 **바뀐 키만** `PATCH`한다 — 입력 문자열이 편집을 연 때와 다른 필드만 (그대로면 키를 싣지 않는다. 초 미만이 있는 시각을 건드리지 않았는데 바뀐 걸로 치지 않는다).
@@ -106,7 +106,7 @@ type Props = { jobId: number; tracks: Track[]; durationSeconds: number | null; o
 type Props = { …011, trackCount: number; singingSeconds: number };
 ```
 - "총 N곡" 항상, "총 가창시간 1시간 48분"은 `singingSeconds > 0`일 때 (`formatDuration`, ~~둘 다 `font-mono`~~). _2026-10-11 014에서 갱신: 헤더 메타 줄은 본문 폰트 + `tabular-nums`이고 `font-mono`는 쓰지 않는다 ([014 계약](../014-comment-export/contract.md#결과-헤더-글꼴-r7--frontendsrccomponentsresult-headertsx))._
-  `JobView`가 `trackCount = tracks.length`(곡명 없는 후보 포함), `singingSeconds = singingSeconds(tracks)`를 넘긴다.
+  `JobView`가 `trackCount = tracks.length`(곡명 없는 후보 포함), `singingSeconds = singingSeconds(tracks)`를 넘긴다. _015에서 갱신: `untitledCount`가 붙어 0보다 크면 "곡명 미정 N개"를 보인다 ([015 계약](../015-segment-pipeline/contract.md))._
   1분 미만이면 "총 가창시간 0분"이 된다 (`formatDuration`의 내림 규칙 그대로 — 새 수치를 만들지 않는다).
 
 ### `JobList` (010) 확장

@@ -43,7 +43,7 @@
 - 테스트: unit — frontend/src/lib/export.test.ts ("formats tracks as YouTube comment lines")
 - 수정 파일: frontend/src/lib/export.ts
 - 커밋: feat(ui): format tracks as YouTube comment timestamps
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 영상 길이(모르면 가장 늦은 시작)로 시각 형식을 고른다
 - AC: AC-2, AC-3

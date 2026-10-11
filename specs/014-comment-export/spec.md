@@ -1,7 +1,7 @@
 ---
 id: "014"
 title: 유튜브 댓글 내보내기 (미리보기·복사·TXT/CSV)
-status: Planned
+status: In Progress
 milestone: M2
 domains: [EXP, UI]
 prd: [FR-12, FR-13]

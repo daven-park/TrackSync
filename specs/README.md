@@ -46,7 +46,7 @@ specs/NNN-이름/
 | [011](011-job-progress/spec.md) | 결과 화면 — 진행 상태와 헤더 | M2 | 002, 005, 009 | Done |
 | [012](012-track-api/spec.md) | 트랙 API | M2 | 005 | Done |
 | [013](013-track-editor/spec.md) | 트랙 편집 화면 | M2 | 010, 011, 012 | Done |
-| [014](014-comment-export/spec.md) | 유튜브 댓글 내보내기 | M2 | 013 | Planned |
+| [014](014-comment-export/spec.md) | 유튜브 댓글 내보내기 | M2 | 013 | In Progress |
 | [015](015-segment-pipeline/spec.md) | 구간 분류 파이프라인 (분류기 자리 + 저장·병합·후보) | M3 | 003, 004, 012, 013 | Planned |
 | [016](016-correction-log/spec.md) | 정정 기록 | M4 | 012, 015 | Planned |
 | [022](022-design-alignment/spec.md) | 설계 원칙 정렬 리팩터링 (상태 enum · 계층 · ML 의존성 분리 · 엄격한 타입) | 횡단 | 005 | Done |

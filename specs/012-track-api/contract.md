@@ -94,7 +94,6 @@ class TrackValidationError(ValueError): ...   # 라우터가 422로 바꾼다 (�
 - `tracklist`는 `setlister.api`를 import하지 않는다 (`tests/test_architecture.py`가 막는다). 응답 모델 `TrackOut`은 `api/schemas.py`.
 - 라우터: `api/routers/tracks.py`. 작업 소유권 확인(`get_current_user` + 없거나 남의 것이면 404)과 트랙이 그 작업 소속인지 확인(아니면 404)만 하고,
   나머지는 `tracklist.service`에 넘긴 뒤 `TrackValidationError`를 `HTTPException(422, detail=str(error))`로 바꾼다.
-- **등록**: 라우터는 `/jobs` 아래에 있으므로 `api/routers/jobs.py`가 `router.include_router(tracks.router)`로 포함한다(그래서 `tracks.router`의 prefix는
-  `/{job_id}/tracks`). 원래 계획은 `api/main.py`의 `app.include_router`였으나, `main.py`를 다른 브랜치가 고치고 있어 충돌을 피하려고 이렇게 했다 —
-  병합 뒤 `main.py` 등록으로 옮겨도 동작은 같다.
+- **등록**: `api/main.py`의 `app.include_router(tracks.router)`, prefix `/jobs/{job_id}/tracks` (CONTRIBUTING 4.1).
+  012 구현 당시엔 `main.py`를 다른 브랜치(023)가 고치고 있어 `jobs.py`가 포함했고, 023 병합 뒤 옮겼다 (경로·동작 동일).
 - 새 테이블은 `Base.metadata.create_all`이 시작 시 만든다. 기존 테이블의 컬럼 변경은 없다.

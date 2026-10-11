@@ -10,8 +10,7 @@ from setlister.db.models import SourceRecord, TrackRecord, UserRecord
 from setlister.tracklist.schemas import TrackCreate, TrackUpdate
 from setlister.tracklist.service import TrackValidationError, add_track, delete_track, update_track
 
-# Included by routers/jobs.py, which supplies the `/jobs` prefix.
-router = APIRouter(prefix="/{job_id}/tracks", tags=["tracks"])
+router = APIRouter(prefix="/jobs/{job_id}/tracks", tags=["tracks"])
 
 
 def _owned_job(db: Session, job_id: int, user: UserRecord) -> SourceRecord:

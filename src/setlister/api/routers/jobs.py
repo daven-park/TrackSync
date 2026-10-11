@@ -7,7 +7,6 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from setlister.api.auth import get_current_user
-from setlister.api.routers import tracks
 from setlister.api.schemas import (
     JobCreatedOut,
     JobListOut,
@@ -32,8 +31,6 @@ from setlister.ingest.pipeline import run_upload_job, run_youtube_job
 from setlister.ingest.size_check import FREE_TIER_MAX_BYTES, YoutubeProbeError, probe_youtube
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
-# Mounted here (not in main.py) so `/jobs/{id}/tracks` is registered together with the other `/jobs` routes.
-router.include_router(tracks.router)
 
 UPLOAD_READ_CHUNK_SIZE = 1024 * 1024  # 1MB
 JOB_LIST_LIMIT = 20

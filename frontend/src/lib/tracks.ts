@@ -49,14 +49,27 @@ export function sortTracks(tracks: Track[]): Track[] {
 export type TrackCreateBody = { startTime: number; endTime?: number; title: string; artist?: string };
 export type TrackUpdateBody = { startTime?: number; endTime?: number | null; title?: string; artist?: string | null };
 
-// What a create or update gives back: the saved track, a message for the user (422), or nothing usable.
+// What a create or update gives back: the saved track, a message for the user in Korean (422), or nothing usable.
 export type TrackResult = { kind: "ok"; track: Track } | { kind: "invalid"; message: string } | { kind: "failed" };
 
+const GENERIC_INVALID = "입력값을 확인해 주세요";
+
+// The server's English `detail` strings are its API (specs/012); this is the only place they become what the user reads.
+// A Map, so a name like "constructor" is not found on the prototype.
+const VALIDATION_MESSAGES = new Map([
+  ["endTime must be greater than startTime", "끝 시각은 시작 시각보다 늦어야 해요"],
+  ["startTime must be less than the video duration", "시작 시각이 영상 길이를 넘어요"],
+  ["endTime must not exceed the video duration", "끝 시각이 영상 길이를 넘어요"],
+]);
+
 // 422 has two shapes (specs/012): a string `detail` from a domain rule, an array from request validation.
+// A string the table above does not know gets the generic message: an untranslated server string is never shown.
 function invalid(body: unknown): TrackResult {
   if (!isRecord(body)) return { kind: "failed" };
-  if (typeof body.detail === "string") return { kind: "invalid", message: body.detail };
-  return Array.isArray(body.detail) ? { kind: "invalid", message: "입력값을 확인해 주세요" } : { kind: "failed" };
+  if (typeof body.detail === "string") {
+    return { kind: "invalid", message: VALIDATION_MESSAGES.get(body.detail) ?? GENERIC_INVALID };
+  }
+  return Array.isArray(body.detail) ? { kind: "invalid", message: GENERIC_INVALID } : { kind: "failed" };
 }
 
 // What to tell the user about a request that did not save the track.

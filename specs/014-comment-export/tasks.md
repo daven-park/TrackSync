@@ -144,4 +144,4 @@
 - 수정 파일: frontend/src/lib/tracks.ts (한 곳에서만 변환)
 - 기존 테스트 변경: 위 표 (T15 행 4개). 계약이 바뀌어 영어 단언이 틀려지므로 같은 커밋에서 고친다.
 - 커밋: fix(ui): show Korean messages for server validation errors
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

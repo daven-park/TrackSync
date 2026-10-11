@@ -30,12 +30,12 @@ test("edits and deletes a track", async ({ page }) => {
   await expect(row).toBeVisible();
   await expect(row.getByText("00:01")).toBeVisible();
 
-  // A start time past the end of the 3 second file is refused by the server.
+  // A start time past the end of the 3 second file is refused by the server, and the page says so in Korean.
   await row.getByRole("button", { name: `${renamed} 수정` }).click();
   const form = page.getByRole("form", { name: `${renamed} 편집` });
   await form.getByLabel("시작 시각").fill("0:30");
   await form.getByRole("button", { name: "저장" }).click();
-  await expect(form.getByRole("alert")).toHaveText("startTime must be less than the video duration");
+  await expect(form.getByRole("alert")).toHaveText("시작 시각이 영상 길이를 넘어요");
   await form.getByRole("button", { name: "취소" }).click();
 
   await page.reload();

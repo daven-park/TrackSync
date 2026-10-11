@@ -87,6 +87,26 @@ describe("createTrack", () => {
     expect(JSON.parse(init.body)).toEqual({ startTime: 874, title: "사건의 지평선" });
   });
 
+  it("shows Korean messages for the known validation errors", async () => {
+    const known = [
+      ["endTime must be greater than startTime", "끝 시각은 시작 시각보다 늦어야 해요"],
+      ["startTime must be less than the video duration", "시작 시각이 영상 길이를 넘어요"],
+      ["endTime must not exceed the video duration", "끝 시각이 영상 길이를 넘어요"],
+    ];
+    for (const [detail, message] of known) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply({ detail }, 422)));
+      expect(await createTrack(3, { startTime: 874, title: "x" })).toEqual({ kind: "invalid", message });
+    }
+  });
+
+  it("never passes an unknown server string through", async () => {
+    // Anything the table does not know, even a name that exists on every object, gets the generic message.
+    for (const detail of ["something new went wrong", "constructor", "toString", ""]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply({ detail }, 422)));
+      expect(await createTrack(3, { startTime: 874, title: "x" })).toEqual({ kind: "invalid", message: "입력값을 확인해 주세요" });
+    }
+  });
+
   it("reports validation and other failures", async () => {
     const body = { startTime: 874, title: "x" };
     const answer = (response: unknown) => {
@@ -96,7 +116,7 @@ describe("createTrack", () => {
 
     expect(await answer(reply({ detail: "endTime must be greater than startTime" }, 422))).toEqual({
       kind: "invalid",
-      message: "endTime must be greater than startTime",
+      message: "끝 시각은 시작 시각보다 늦어야 해요",
     });
     expect(await answer(reply({ detail: [{ loc: ["body", "title"], msg: "too short" }] }, 422))).toEqual({
       kind: "invalid",

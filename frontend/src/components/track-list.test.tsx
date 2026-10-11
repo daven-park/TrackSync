@@ -223,7 +223,8 @@ describe("TrackList", () => {
 
     stubFetch(reply({ detail: "endTime must be greater than startTime" }, 422));
     save();
-    expect(await screen.findByRole("alert")).toHaveTextContent("endTime must be greater than startTime");
+    expect(await screen.findByRole("alert")).toHaveTextContent("끝 시각은 시작 시각보다 늦어야 해요");
+    expect(screen.queryByText(/endTime/)).not.toBeInTheDocument(); // the server's English never reaches the screen
 
     stubFetch(reply({ detail: [{ loc: ["body", "title"], msg: "too long" }] }, 422));
     save();

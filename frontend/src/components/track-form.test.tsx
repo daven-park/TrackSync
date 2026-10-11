@@ -125,7 +125,8 @@ describe("TrackForm", () => {
     fill("곡명", "사건의 지평선");
 
     answer(reply({ detail: "endTime must be greater than startTime" }, 422));
-    expect(await screen.findByRole("alert")).toHaveTextContent("endTime must be greater than startTime");
+    expect(await screen.findByRole("alert")).toHaveTextContent("끝 시각은 시작 시각보다 늦어야 해요");
+    expect(screen.queryByText(/endTime/)).not.toBeInTheDocument(); // the server's English never reaches the screen
 
     answer(reply({ detail: [{ loc: ["body", "title"], msg: "too long" }] }, 422));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("입력값을 확인해 주세요"));

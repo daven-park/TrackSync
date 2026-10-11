@@ -208,4 +208,27 @@ describe("TrackList", () => {
     await waitFor(() => expect(screen.queryByRole("form")).not.toBeInTheDocument());
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
+
+  it("shows server errors while editing", async () => {
+    render(<Harness initial={SONGS} />);
+    edit("사건의 지평선");
+    fill("곡명", "새 곡명");
+
+    stubFetch(reply({ detail: "endTime must be greater than startTime" }, 422));
+    save();
+    expect(await screen.findByRole("alert")).toHaveTextContent("endTime must be greater than startTime");
+
+    stubFetch(reply({ detail: [{ loc: ["body", "title"], msg: "too long" }] }, 422));
+    save();
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("입력값을 확인해 주세요"));
+
+    let finish: (value: unknown) => void = () => {};
+    vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise((resolve) => (finish = resolve))));
+    save();
+    expect(screen.getByRole("button", { name: "저장" })).toBeDisabled();
+    finish(reply({ detail: "boom" }, 500));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("트랙을 저장하지 못했어요"));
+    expect(screen.getByRole("button", { name: "저장" })).toBeEnabled();
+    expect(screen.getByLabelText("곡명")).toHaveValue("새 곡명");
+  });
 });

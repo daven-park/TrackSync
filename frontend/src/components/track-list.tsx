@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { formatLength, formatTimestamp, parseTimestamp, TIMESTAMP_FORMAT_ERROR, useHoursFor } from "@/lib/timecode";
-import { sortTracks, type Track, type TrackUpdateBody, updateTrack } from "@/lib/tracks";
+import { failureMessage, sortTracks, type Track, type TrackUpdateBody, updateTrack } from "@/lib/tracks";
 
 type Props = {
   jobId: number;
@@ -50,6 +50,7 @@ type RowProps = { jobId: number; track: Track; useHours: boolean; onSaved: (trac
 
 function TrackRow({ jobId, track, useHours, onSaved }: RowProps) {
   const [draft, setDraft] = useState<Draft | null>(null); // null = not editing
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const name = track.title ?? "제목 없음";
 
@@ -61,8 +62,13 @@ function TrackRow({ jobId, track, useHours, onSaved }: RowProps) {
       setError(TIMESTAMP_FORMAT_ERROR);
       return;
     }
+    setSaving(true);
     const result = await updateTrack(jobId, track.id, body);
-    if (result.kind !== "ok") return;
+    setSaving(false);
+    if (result.kind !== "ok") {
+      setError(failureMessage(result));
+      return;
+    }
     onSaved(result.track);
     setDraft(null);
   }
@@ -83,7 +89,11 @@ function TrackRow({ jobId, track, useHours, onSaved }: RowProps) {
         {input("title", "곡명")}
         {input("artist", "아티스트")}
         <div className="flex gap-2 sm:col-span-2">
-          <button type="submit" className="rounded-lg bg-primary px-3 py-1.5 font-semibold text-on-primary">
+          <button
+            type="submit"
+            disabled={saving}
+            className="rounded-lg bg-primary px-3 py-1.5 font-semibold text-on-primary disabled:opacity-50"
+          >
             저장
           </button>
         </div>

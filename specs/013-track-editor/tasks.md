@@ -129,7 +129,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 테스트: unit — track-list.test.tsx ("shows server errors while editing": 422 문자열·배열, 500, 저장 중 버튼 비활성)
 - 수정 파일: frontend/src/components/track-list.tsx
 - 커밋: feat(ui): show track edit errors from the server
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T16 편집을 취소하면 원래 값으로 돌아간다
 - AC: AC-8

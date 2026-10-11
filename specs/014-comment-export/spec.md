@@ -1,7 +1,7 @@
 ---
 id: "014"
 title: 유튜브 댓글 내보내기 (미리보기·복사·TXT/CSV)
-status: In Progress
+status: Done
 milestone: M2
 domains: [EXP, UI]
 prd: [FR-12, FR-13]
@@ -75,3 +75,42 @@ depends_on: ["013"]
 없음.
 
 ## 검증 기록
+
+- 날짜: 2026-10-11. 커밋 범위 `4d2e55f..HEAD` (시작 커밋 `4d2e55f`; 구현 T1~T15 15개 + 문서 갱신 커밋: 요청 추가 `e80c214`·`ae7d166`, 계약 보강 `efb75d8`·`32ec17b`·`7816977`).
+- 백엔드는 코드를 고치지 않았다(영어 `detail`은 012 계약). 파이프라인은 전부 돌렸다: `ruff check`·`ruff format --check`·`mypy` 통과, unit `145 passed`, integration `109 passed`,
+  전체 게이트 `254 passed, 4 deselected`(라인·브랜치 TOTAL 1021 stmts / 148 branches, Miss 0, 파일 전부 100%), e2e(`pytest -m e2e`) `4 passed`.
+- 프론트엔드: `pnpm lint`·`pnpm typecheck` 통과, Vitest `25 files, 153 passed`, Statements 444/444, Branches 391/391, Functions 133/133, Lines 386/386
+  (새·바뀐 파일: `lib/export.ts` 16/16 br, `lib/clipboard.ts` 4/4 st, `lib/tracks.ts` 34/34 br, `components/copy-button.tsx` 8/8 br, `comment-preview.tsx` 2/2 br,
+  `export-buttons.tsx` 12/12 st, `result-header.tsx` 10/10 br, `result-area.tsx` 3/3 st, `job-view.tsx` 75/75 br — 전부 100%), `pnpm build` 통과, Playwright `16 passed`.
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | lib/export.test.ts::formatComment › formats tracks as YouTube comment lines | PASSED |
+| AC-2, AC-3 | export.test.ts::formatComment › uses MM:SS under an hour, › falls back to the latest start time | PASSED |
+| AC-4 | export.test.ts::formatComment › skips untitled tracks and handles missing artists | PASSED |
+| AC-5 | export.test.ts::toCsv › builds an Excel-friendly CSV | PASSED |
+| AC-6 | export.test.ts::exportFileName › builds safe export file names | PASSED |
+| AC-7 | comment-preview.test.tsx::previews the comment text, job-view.test.tsx::shows the comment preview of the tracks | PASSED |
+| AC-8 | comment-preview.test.tsx::copying › copies and confirms, lib/clipboard.test.ts::writes text to the clipboard | PASSED |
+| AC-9 | comment-preview.test.tsx::copying › explains a failed copy, clipboard.test.ts::reports failure when writing is refused or unsupported | PASSED |
+| AC-10 | result-header.test.tsx::copies timestamps from the header, job-view.test.tsx::copies the tracklist from the header | PASSED |
+| AC-11 | export-buttons.test.tsx::downloads the comment as TXT, ::downloads the tracks as CSV | PASSED |
+| AC-12 | comment-preview.test.tsx::shows a hint and disables copy with nothing to export, result-header.test.tsx::disables the header copy with nothing to export, export-buttons.test.tsx::disables export with nothing to export | PASSED |
+| AC-13 | e2e/manual-tracklist.spec.ts::copies a manually added track as a YouTube comment line | PASSED |
+| AC-14 | result-header.test.tsx::uses the body font for the meta line | PASSED |
+| AC-15 | comment-preview.test.tsx::previews the comment text (`<pre>`의 `font-mono`), track-list.test.tsx::keeps the monospace font on start times | PASSED |
+| AC-16 | tracks.test.ts::shows Korean messages for the known validation errors, ::never passes an unknown server string through, ::reports validation and other failures | PASSED |
+| AC-17 | track-form.test.tsx::shows server errors, track-list.test.tsx::shows server errors while editing | PASSED |
+| AC-18 | e2e/track-editor.spec.ts::edits and deletes a track (실서버 422가 "시작 시각이 영상 길이를 넘어요"로 보임) | PASSED |
+
+- 계약 대조: `lib/export.ts`·`lib/clipboard.ts`의 시그니처, `CopyButton`·`CommentPreview`·`ExportButtons`·`ResultArea`·`ResultHeader`·`JobView`의 문구·props·비활성 규칙이 contract.md와 같다.
+  시각 표기는 `lib/timecode.ts`의 `formatTimestamp`·`useHoursFor`를 그대로 쓴다(함수 이름이 훅처럼 보여 `react-hooks/rules-of-hooks`가 걸려 `export.ts`에서만 `hoursFor`로 별칭을 쓴다).
+  422 변환은 `lib/tracks.ts`의 한 곳(`Map` 조회)이다. CONTRIBUTING.md 3.1: diff에 `any`·`@ts-ignore`·단언 `as`·hex 색 없음.
+- 화면 확인: 임시 SQLite DB(`scratchpad/014/shot.db`: 완료 작업 + 트랙 4개, 후보 트랙만 있는 작업, 트랙 없는 작업)에 실제 백엔드(테스트용 비밀키, 그 프로세스 환경에서만)와 프로덕션 빌드 프런트를 띄워 Playwright(Chromium)로 확인했다.
+  - `export-light.png`·`export-dark.png`: 헤더 메타 줄이 본문 폰트(Plus Jakarta Sans, 계산된 font-family로 확인)이고 미리보기·행 시각은 JetBrains Mono, 힌트·"전체 복사"·"TXT 받기"·"CSV 받기"가 보인다.
+  - `export-copied.png`: "클립보드에 복사했어요" 표시(2.3초 뒤 사라짐 확인). 헤더 "타임스탬프 복사"도 같은 문구. 클립보드 내용은 미리보기 텍스트와 같다.
+  - `export-empty.png`: 트랙 0개 — "타임스탬프 복사"·"전체 복사"·TXT·CSV 비활성, 안내 문구. 후보 트랙만 있는 작업은 CSV만 활성.
+  - `track-error-korean.png`: 끝 시각 없는 트랙의 시작 시각을 영상 길이보다 크게 저장 → "시작 시각이 영상 길이를 넘어요"(영어 없음). 끝이 시작보다 이르면 "끝 시각은 시작 시각보다 늦어야 해요".
+  - `export-375.png`: 375px, scrollWidth 375 = clientWidth 375(복사 알림 표시 후에도).
+  - 실제 브라우저로 TXT·CSV를 받아 이름(`<제목의 /를 _로 바꾼 이름>-tracklist.txt|csv`)·내용·CSV의 BOM(`efbbbf`)·CRLF를 확인했다. 콘솔 에러 없음(422를 일부러 일으킨 구간의 브라우저 네트워크 로그 2건 제외).
+  - 확인 못 함: 세 번째 서버 문구("endTime must not exceed the video duration")의 실서버 재현(단위 테스트로만 확인), Firefox·Safari의 다운로드·클립보드 동작(Chromium만 설치돼 있음), 실제 스크린 리더 낭독.

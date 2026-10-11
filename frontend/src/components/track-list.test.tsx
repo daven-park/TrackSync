@@ -312,4 +312,17 @@ describe("TrackList", () => {
     expect(rowTexts()).toHaveLength(2);
     expect(confirmGroup("사건의 지평선")).toBeInTheDocument();
   });
+
+  it("keeps the track when deletion is cancelled", () => {
+    const fetchMock = stubFetch({ ok: true, status: 204 });
+    render(<Harness initial={SONGS} />);
+
+    askToDelete("사건의 지평선");
+    fireEvent.click(within(confirmGroup("사건의 지평선")).getByRole("button", { name: "취소" }));
+
+    expect(screen.queryByRole("group")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "사건의 지평선 삭제" })).toBeInTheDocument();
+    expect(rowTexts()).toHaveLength(2);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

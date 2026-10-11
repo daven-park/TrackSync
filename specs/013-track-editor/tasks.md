@@ -157,7 +157,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 테스트: unit — track-list.test.tsx ("keeps the track when deletion is cancelled")
 - 수정 파일: frontend/src/components/track-list.tsx
 - 커밋: feat(ui): cancel track deletion
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T20 삭제가 실패하면 알려준다
 - AC: AC-9

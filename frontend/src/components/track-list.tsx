@@ -155,6 +155,9 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted }: RowProps) {
           <button type="button" onClick={remove} className={BUTTON}>
             삭제
           </button>
+          <button type="button" onClick={() => setConfirming(false)} className={BUTTON}>
+            취소
+          </button>
         </div>
       ) : (
         <div className="flex shrink-0 gap-2">

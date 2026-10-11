@@ -16,12 +16,32 @@ export type ExportInput = {
   sourceTitle: string | null;
 };
 
+const byStart = (a: { startTime: number }, b: { startTime: number }) => a.startTime - b.startTime;
+
 // One line per track that has a song name, "00:14:32 아티스트 - 곡명" ("00:14:32 곡명" without an artist), by start time
 // (the sort is stable, so equal starts keep their order).
 export function formatComment({ tracks, durationSeconds }: ExportInput): string {
   const songs = tracks
     .flatMap(({ startTime, title, artist }) => (title === null ? [] : [{ startTime, text: artist ? `${artist} - ${title}` : title }]))
-    .sort((a, b) => a.startTime - b.startTime);
+    .sort(byStart);
   const useHours = hoursFor(durationSeconds, songs.map((song) => song.startTime));
   return songs.map((song) => `${formatTimestamp(song.startTime, useHours)} ${song.text}`).join("\n");
+}
+
+// RFC 4180: a value with a comma, a quote or a line break is quoted, and its quotes are doubled.
+const csvCell = (value: string) => (/[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value);
+
+// Every track, candidates included, so a spreadsheet can fill in the missing names. The BOM keeps Excel from garbling Korean.
+export function toCsv({ tracks, durationSeconds }: ExportInput): string {
+  const sorted = [...tracks].sort(byStart);
+  const useHours = hoursFor(durationSeconds, sorted.map((track) => track.startTime));
+  const time = (seconds: number) => formatTimestamp(seconds, useHours);
+  const rows = sorted.map((track) => [
+    time(track.startTime),
+    track.endTime === null ? "" : time(track.endTime),
+    track.artist ?? "",
+    track.title ?? "",
+    track.confidence === null ? "" : String(track.confidence),
+  ]);
+  return `\uFEFF${[["start", "end", "artist", "title", "confidence"], ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")}`;
 }

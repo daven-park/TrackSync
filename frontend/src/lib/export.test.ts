@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatComment, type ExportInput, type ExportTrack } from "./export";
+import { formatComment, toCsv, type ExportInput, type ExportTrack } from "./export";
 
 function track(overrides: Partial<ExportTrack> = {}): ExportTrack {
   return { startTime: 872, endTime: null, title: "사건의 지평선", artist: "윤하", confidence: null, ...overrides };
@@ -39,5 +39,21 @@ describe("formatComment", () => {
     expect(formatComment(input({ tracks }))).toBe("00:03:20 Hype Boy");
     expect(formatComment(input({ tracks: [tracks[0], tracks[2]] }))).toBe("");
     expect(formatComment(input({ tracks: [] }))).toBe("");
+  });
+});
+
+describe("toCsv", () => {
+  it("builds an Excel-friendly CSV", () => {
+    const tracks = [
+      track({ startTime: 1690, endTime: null, title: 'Hype Boy, "Acoustic"', artist: "NewJeans", confidence: null }),
+      track({ startTime: 2400, endTime: null, title: null, artist: null }), // a candidate stays in the CSV
+      track({ startTime: 872, endTime: 1094.9, title: "사건의 지평선\n(Live)", artist: "윤하", confidence: 0.93 }),
+    ];
+    expect(toCsv(input({ tracks }))).toBe(
+      "\uFEFFstart,end,artist,title,confidence\r\n" +
+        '00:14:32,00:18:14,윤하,"사건의 지평선\n(Live)",0.93\r\n' +
+        '00:28:10,,NewJeans,"Hype Boy, ""Acoustic""",\r\n' +
+        "00:40:00,,,,",
+    );
   });
 });

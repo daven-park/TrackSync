@@ -65,7 +65,7 @@
 - 테스트: unit — export.test.ts ("builds an Excel-friendly CSV")
 - 수정 파일: frontend/src/lib/export.ts
 - 커밋: feat(ui): export tracks as CSV
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 내보내기 파일 이름을 안전하게 만든다
 - AC: AC-6

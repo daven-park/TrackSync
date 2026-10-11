@@ -130,6 +130,8 @@ src/setlister/
   pipeline/   # 위 컴포넌트들을 엮는 CLI/오케스트레이션 스크립트
   db/         # SQLAlchemy 연결(database.py)과 ORM 모델·상태 enum(models.py)
   ingest/     # 영상 수집·청크 처리 (db에 의존, api를 import하지 않는다)
+  segmentation/ # 구간 분류 결과(SegmentSpan)와 모델과 무관한 규칙: 오프셋·병합·후보 (ML 모델 자리는 ingest의 처리기)
+  tracklist/  # 트랙 목록 규칙과 후보 트랙 (db·segmentation에 의존, api를 import하지 않는다)
   api/        # FastAPI 서버 (라우터, 스키마, 인증) -- 위 계층들을 웹으로 노출
 frontend/     # Next.js 앱 (App Router). api/ 서버를 서버 컴포넌트에서 fetch
 ```

@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { parseTimestamp, TIMESTAMP_FORMAT_ERROR } from "@/lib/timecode";
-import { createTrack, type Track, type TrackCreateBody } from "@/lib/tracks";
+import { createTrack, failureMessage, type Track, type TrackCreateBody } from "@/lib/tracks";
 
 type Props = {
   jobId: number;
@@ -17,6 +17,7 @@ export function TrackForm({ jobId, onAdded }: Props) {
   const [end, setEnd] = useState("");
   const [title, setTitle] = useState("");
   const [artist, setArtist] = useState("");
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const startInput = useRef<HTMLInputElement>(null);
 
@@ -33,8 +34,13 @@ export function TrackForm({ jobId, onAdded }: Props) {
     if (endTime !== undefined) body.endTime = endTime;
     if (artist.trim() !== "") body.artist = artist.trim();
 
+    setSaving(true);
     const result = await createTrack(jobId, body);
-    if (result.kind !== "ok") return;
+    setSaving(false);
+    if (result.kind !== "ok") {
+      setError(failureMessage(result));
+      return;
+    }
     onAdded(result.track);
     setStart("");
     setEnd("");
@@ -77,7 +83,11 @@ export function TrackForm({ jobId, onAdded }: Props) {
         아티스트
         <input placeholder="선택" value={artist} onChange={(event) => setArtist(event.target.value)} className={INPUT} />
       </label>
-      <button type="submit" className="rounded-lg bg-primary px-4 py-2 font-semibold text-on-primary sm:col-span-2">
+      <button
+        type="submit"
+        disabled={saving}
+        className="rounded-lg bg-primary px-4 py-2 font-semibold text-on-primary disabled:opacity-50 sm:col-span-2"
+      >
         추가
       </button>
       {error && (

@@ -99,7 +99,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 테스트: unit — track-form.test.tsx ("shows server validation errors": 422 문자열 detail 그대로, 422 배열 "입력값을 확인해 주세요", 500 "트랙을 저장하지 못했어요", 요청 중 "추가" 비활성)
 - 수정 파일: frontend/src/components/track-form.tsx
 - 커밋: feat(ui): show track save errors from the server
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T12 트랙 수정(PATCH)·삭제(DELETE) 요청을 만든다
 - AC: — (선행: AC-7·AC-9가 쓰는 `updateTrack`·`deleteTrack`)

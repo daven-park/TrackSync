@@ -114,4 +114,38 @@ describe("TrackForm", () => {
     await waitFor(() => expect(onAdded).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
+
+  it("shows server errors", async () => {
+    const answer = (response: unknown) => {
+      stubFetch(response);
+      submit();
+    };
+    render(<TrackForm jobId={3} onAdded={vi.fn()} />);
+    fill("시작 시각", "14:32");
+    fill("곡명", "사건의 지평선");
+
+    answer(reply({ detail: "endTime must be greater than startTime" }, 422));
+    expect(await screen.findByRole("alert")).toHaveTextContent("endTime must be greater than startTime");
+
+    answer(reply({ detail: [{ loc: ["body", "title"], msg: "too long" }] }, 422));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("입력값을 확인해 주세요"));
+
+    answer(reply({ detail: "boom" }, 500));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("트랙을 저장하지 못했어요"));
+    expect(screen.getByLabelText("곡명")).toHaveValue("사건의 지평선");
+  });
+
+  it("disables the button while saving", async () => {
+    let finish: (value: unknown) => void = () => {};
+    vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise((resolve) => (finish = resolve))));
+    render(<TrackForm jobId={3} onAdded={vi.fn()} />);
+    fill("시작 시각", "14:32");
+    fill("곡명", "사건의 지평선");
+
+    submit();
+    expect(screen.getByRole("button", { name: "추가" })).toBeDisabled();
+
+    finish(reply({ detail: "boom" }, 500));
+    await waitFor(() => expect(screen.getByRole("button", { name: "추가" })).toBeEnabled());
+  });
 });

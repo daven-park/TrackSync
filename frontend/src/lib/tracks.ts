@@ -54,6 +54,11 @@ function invalid(body: unknown): TrackResult {
   return Array.isArray(body.detail) ? { kind: "invalid", message: "입력값을 확인해 주세요" } : { kind: "failed" };
 }
 
+// What to tell the user about a request that did not save the track.
+export function failureMessage(result: Exclude<TrackResult, { kind: "ok" }>): string {
+  return result.kind === "invalid" ? result.message : "트랙을 저장하지 못했어요";
+}
+
 async function requestTrack(method: "POST" | "PATCH", path: string, payload: TrackCreateBody | TrackUpdateBody): Promise<TrackResult> {
   try {
     const res = await fetch(`${API_URL}${path}`, {

@@ -9,7 +9,14 @@ from sqlalchemy.orm import sessionmaker
 from setlister.api.auth import SESSION_COOKIE_NAME, issue_session_token
 from setlister.api.main import app
 from setlister.db.database import Base, get_db, make_engine
-from setlister.db.models import SourceRecord, SourceStatus, TrackMethod, TrackRecord, UserRecord
+from setlister.db.models import (
+    SourceRecord,
+    SourceStatus,
+    TrackCorrectionRecord,
+    TrackMethod,
+    TrackRecord,
+    UserRecord,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -163,9 +170,17 @@ def test_add_track_accepts_an_end_time_exactly_at_the_video_length(authed_client
 
 
 def _add_track(session_local: sessionmaker, job_id: int, **fields: object) -> int:
-    values = {"start_time": 874.0, "end_time": 1096.0, "title": "사건의 지평선", "artist": "윤하", **fields}
+    values = {
+        "start_time": 874.0,
+        "end_time": 1096.0,
+        "title": "사건의 지평선",
+        "artist": "윤하",
+        "confidence": 0.8,
+        "method": TrackMethod.SEGMENT,
+        **fields,
+    }
     with session_local() as session:
-        track = TrackRecord(source_id=job_id, method=TrackMethod.SEGMENT, confidence=0.8, **values)
+        track = TrackRecord(source_id=job_id, **values)
         session.add(track)
         session.commit()
         return track.id
@@ -335,3 +350,16 @@ def test_track_endpoints_hide_jobs_and_tracks_the_user_does_not_own(
         assert session.get(TrackRecord, their_track).title == "사건의 지평선"
         assert session.get(TrackRecord, other_track).title == "사건의 지평선"
         assert session.query(TrackRecord).count() == 2
+
+
+def test_manual_track_changes_are_not_recorded(authed_client):
+    client, session_local = authed_client
+    job_id = _add_source(session_local)
+    edited_id = _add_track(session_local, job_id, method=TrackMethod.MANUAL)
+    deleted_id = _add_track(session_local, job_id, method=TrackMethod.MANUAL, start_time=10.0)
+
+    assert client.patch(f"/jobs/{job_id}/tracks/{edited_id}", json={"title": "고친 곡명"}).status_code == 200
+    assert client.delete(f"/jobs/{job_id}/tracks/{deleted_id}").status_code == 204
+
+    with session_local() as session:
+        assert session.query(TrackCorrectionRecord).count() == 0

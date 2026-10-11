@@ -35,7 +35,7 @@ SQLite id 재사용: `tracks`에 AUTOINCREMENT가 없어 가장 큰 id를 지우
 - 테스트: integration — tests/test_tracks_api.py::test_manual_track_changes_are_not_recorded
 - 수정 파일: tests/test_tracks_api.py
 - 커밋: test(tracklist): skip corrections for manual tracks
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T3에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 기계 트랙을 수정하면 변경 전·후를 기록한다
 - AC: AC-2

@@ -94,4 +94,4 @@ SQLite id 재사용: `tracks`에 AUTOINCREMENT가 없어 가장 큰 id를 지우
 - 테스트: unit — tests/test_tracklist_service.py::test_failing_correction_write_rolls_back_the_track_change (수정·삭제 각각. 저장 안 된 `UserRecord`(id 없음)로 `user_id` NOT NULL 위반을 일으키고, 새 세션으로 트랙이 그대로인지 본다. 임시 파일 DB)
 - 수정 파일: tests/test_tracklist_service.py
 - 커밋: test(tracklist): roll back the track change when its correction fails
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T3·T4에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

@@ -1,6 +1,7 @@
 """Track storage and ordering (specs/012 T1)."""
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from setlister.db.database import Base, make_engine
@@ -16,7 +17,13 @@ from setlister.db.models import (
 )
 from setlister.segmentation.spans import SegmentSpan
 from setlister.tracklist.schemas import TrackCreate, TrackUpdate
-from setlister.tracklist.service import add_track, list_tracks, replace_candidate_tracks, update_track
+from setlister.tracklist.service import (
+    add_track,
+    delete_track,
+    list_tracks,
+    replace_candidate_tracks,
+    update_track,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -226,3 +233,33 @@ def test_a_reused_track_id_does_not_inherit_old_corrections(session, reused_by):
     assert reused.id == old_id  # the premise: the new track took the deleted one's id
     (correction,) = session.query(TrackCorrectionRecord).all()
     assert (correction.track_id, correction.source_id) == (None, mine.id)
+
+
+@pytest.mark.parametrize("action", [CorrectionAction.UPDATE, CorrectionAction.DELETE])
+def test_failing_correction_write_rolls_back_the_track_change(tmp_path, action):
+    """A user with no id breaks the correction row's NOT NULL `user_id`; the track change must go with it."""
+    engine = make_engine(f"sqlite:///{tmp_path}/tracks.db")
+    Base.metadata.create_all(engine)
+    session_local = sessionmaker(bind=engine)
+    with session_local() as session:
+        user = UserRecord(google_sub="sub-1", email="a@example.com")
+        session.add(user)
+        session.commit()
+        source = SourceRecord(user_id=user.id, status=SourceStatus.DONE)
+        session.add(source)
+        session.commit()
+        track = _candidate(source.id, 100.0, 200.0)
+        session.add(track)
+        session.commit()
+        nobody = UserRecord(google_sub="sub-2", email="b@example.com")  # never saved: id is None
+
+        with pytest.raises(IntegrityError):
+            if action is CorrectionAction.UPDATE:
+                update_track(session, source, track, TrackUpdate(startTime=110.0), nobody)
+            else:
+                delete_track(session, track, nobody)
+
+    with session_local() as session:
+        (stored,) = session.query(TrackRecord).all()
+        assert (stored.start_time, stored.end_time) == (100.0, 200.0)
+        assert session.query(TrackCorrectionRecord).count() == 0

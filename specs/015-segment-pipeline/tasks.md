@@ -104,7 +104,7 @@
 - 테스트: unit — tests/test_upload_pipeline.py::test_finalize_source_creates_candidate_tracks_for_singing, ::test_finalize_source_twice_keeps_one_candidate_and_the_titled_track
 - 수정 파일: src/setlister/ingest/pipeline.py
 - 커밋: feat(ingest): create track candidates when a job finishes
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T11 재시작 재처리도 같은 끝 상태 처리를 거쳐 중복이 없다
 - AC: AC-11

@@ -11,6 +11,9 @@ from sqlalchemy.orm import Session
 from setlister.db.models import SegmentRecord
 from setlister.segmentation.spans import SegmentSpan, merge_segments
 
+# SQLite hands a deleted row's id to the next insert; the session must forget the deleted objects first.
+_DROP_LOADED_ROWS = {"synchronize_session": "fetch"}
+
 
 def _record(source_id: int, chunk_index: int | None, span: SegmentSpan) -> SegmentRecord:
     return SegmentRecord(
@@ -69,7 +72,9 @@ def merge_stored_segments(session: Session, source_id: int) -> list[SegmentSpan]
         for record in list_segments(session, source_id)
     ]
     merged = merge_segments(stored)
-    session.execute(delete(SegmentRecord).where(SegmentRecord.source_id == source_id))
+    session.execute(
+        delete(SegmentRecord).where(SegmentRecord.source_id == source_id), execution_options=_DROP_LOADED_ROWS
+    )
     session.add_all(_record(source_id, None, span) for span in merged)
     session.flush()
     return merged

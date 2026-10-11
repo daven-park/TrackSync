@@ -5,12 +5,13 @@ import pytest
 from sqlalchemy.orm import sessionmaker
 
 from setlister.db.database import Base, make_engine
-from setlister.db.models import ChunkRecord, SegmentLabel, SourceRecord, UserRecord
+from setlister.db.models import ChunkRecord, SegmentLabel, SourceRecord, TrackMethod, UserRecord
 from setlister.ingest import pipeline as pipeline_module
 from setlister.ingest.ffmpeg import Chunk
 from setlister.ingest.pipeline import finalize_source, process_upload_job, run_upload_job
 from setlister.segmentation.spans import SegmentSpan
 from setlister.segmentation.store import list_segments
+from setlister.tracklist.service import list_tracks
 
 pytestmark = pytest.mark.unit
 
@@ -272,3 +273,73 @@ def test_finalize_source_merges_segments_across_chunk_overlap(session, tmp_path)
     segments = list_segments(db_session, source_id)
     assert [(s.start_time, s.end_time, s.chunk_index) for s in segments] == [(500, 640, None)]
     assert db_session.get_one(SourceRecord, source_id).status == "done"
+
+
+def _run_with_spans(db_session, source_id, tmp_path, spans):
+    chunks = _two_chunks(tmp_path)
+    with patch.object(pipeline_module, "extract_and_chunk", return_value=chunks):
+        process_upload_job(
+            db_session,
+            source_id,
+            tmp_path / "upload.mp4",
+            processor=lambda path: spans if path == str(chunks[0].path) else [],
+        )
+
+
+def test_finalize_source_creates_candidate_tracks_for_singing(session, tmp_path):
+    db_session, source_id = session
+    humming = SegmentSpan(start=300, end=340, label=SegmentLabel.HUMMING, confidence=None, model="fake@1")
+
+    _run_with_spans(db_session, source_id, tmp_path, [_singing(100, 140, 0.9), _singing(200, 220), humming])
+
+    db_session.rollback()  # only what was committed counts
+    tracks = list_tracks(db_session, source_id)
+    assert [(t.start_time, t.end_time, t.title, t.artist, t.method, t.confidence) for t in tracks] == [
+        (100, 140, None, None, TrackMethod.SEGMENT, 0.9)
+    ]
+    assert (
+        len(list_segments(db_session, source_id)) == 3
+    )  # all segments are kept, only the long singing one is a track
+    assert db_session.get_one(SourceRecord, source_id).status == "done"
+
+
+def test_finalize_source_twice_keeps_one_candidate_and_the_titled_track(session, tmp_path):
+    db_session, source_id = session
+    _run_with_spans(db_session, source_id, tmp_path, [_singing(100, 140), _singing(500, 560)])
+    first, _ = list_tracks(db_session, source_id)
+    first_id = first.id
+    first.title = "사건의 지평선"  # the user names one of the two candidates
+    db_session.commit()
+
+    finalize_source(db_session, db_session.get_one(SourceRecord, source_id))
+
+    tracks = list_tracks(db_session, source_id)
+    assert [(t.id, t.start_time, t.title) for t in tracks] == [
+        (first_id, 100, "사건의 지평선"),
+        (tracks[1].id, 500, None),
+    ]
+    assert [(s.start_time, s.end_time) for s in list_segments(db_session, source_id)] == [
+        (100, 140),
+        (500, 560),
+    ]
+
+
+def test_finalize_source_changes_nothing_when_the_candidates_cannot_be_made(session, isolated_data_root):
+    db_session, source_id = session
+    source = db_session.get_one(SourceRecord, source_id)
+    source.status = "segmenting"
+    db_session.add(
+        ChunkRecord(source_id=source_id, chunk_index=0, status="done", attempt_count=0, audio_path="0.wav")
+    )
+    db_session.commit()
+    (isolated_data_root / str(source_id)).mkdir(parents=True)
+
+    with (
+        patch.object(pipeline_module, "replace_candidate_tracks", side_effect=RuntimeError("no tracks")),
+        pytest.raises(RuntimeError, match="no tracks"),
+    ):
+        finalize_source(db_session, source)
+
+    db_session.rollback()
+    assert db_session.get_one(SourceRecord, source_id).status == "segmenting"  # a restart will redo it all
+    assert (isolated_data_root / str(source_id)).exists()  # and still has its audio

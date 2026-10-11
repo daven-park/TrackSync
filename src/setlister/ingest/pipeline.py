@@ -21,7 +21,9 @@ from setlister.ingest.ffmpeg import extract_and_chunk
 from setlister.ingest.orchestrator import ChunkProcessor, process_chunks, stub_processor
 from setlister.ingest.retry import TransientError, retry_with_backoff
 from setlister.ingest.youtube import download_youtube_audio
+from setlister.segmentation.spans import candidate_spans
 from setlister.segmentation.store import merge_stored_segments
+from setlister.tracklist.service import replace_candidate_tracks
 
 DOWNLOAD_MAX_ATTEMPTS = 3
 
@@ -87,10 +89,12 @@ def _extract_chunks_and_finish(
 
 def finalize_source(session: Session, source: SourceRecord) -> None:
     """
-    Merge the job's segments (specs/015), decide its terminal status from its chunks (specs/002), then
-    drop its audio (specs/004).
+    Merge the job's segments and remake its track candidates (specs/015), decide its terminal status from
+    its chunks (specs/002) and commit all of that at once, then drop its audio (specs/004). If anything
+    before the commit fails nothing changes, so the restart reprocessing (specs/003) redoes it whole.
     """
-    merge_stored_segments(session, source.id)
+    spans = merge_stored_segments(session, source.id)
+    replace_candidate_tracks(session, source.id, candidate_spans(spans))
     statuses = [chunk.status for chunk in session.query(ChunkRecord).filter_by(source_id=source.id)]
     if ChunkStatus.FAILED not in statuses:
         source.status = SourceStatus.DONE

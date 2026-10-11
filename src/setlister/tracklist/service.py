@@ -96,7 +96,8 @@ def replace_candidate_tracks(session: Session, source_id: int, spans: list[Segme
             TrackRecord.source_id == source_id,
             TrackRecord.method == TrackMethod.SEGMENT,
             TrackRecord.title.is_(None),
-        )
+        ),
+        execution_options={"synchronize_session": "fetch"},
     )
     named = list(
         session.scalars(

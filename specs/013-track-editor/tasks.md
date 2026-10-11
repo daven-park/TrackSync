@@ -136,7 +136,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 테스트: unit — track-list.test.tsx ("cancels an edit": 입력을 바꾼 뒤 "취소" → 원래 값, `fetch` 안 부름)
 - 수정 파일: frontend/src/components/track-list.tsx
 - 커밋: feat(ui): cancel track edits
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T17 편집을 열고 닫을 때 포커스가 따라간다
 - AC: AC-13

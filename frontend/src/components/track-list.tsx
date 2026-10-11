@@ -73,6 +73,11 @@ function TrackRow({ jobId, track, useHours, onSaved }: RowProps) {
     setDraft(null);
   }
 
+  function cancel() {
+    setDraft(null);
+    setError(null);
+  }
+
   if (draft) {
     const input = (key: keyof Draft, label: string, mono = false) => (
       <input
@@ -95,6 +100,9 @@ function TrackRow({ jobId, track, useHours, onSaved }: RowProps) {
             className="rounded-lg bg-primary px-3 py-1.5 font-semibold text-on-primary disabled:opacity-50"
           >
             저장
+          </button>
+          <button type="button" onClick={cancel} className={BUTTON}>
+            취소
           </button>
         </div>
         {error && (

@@ -231,4 +231,26 @@ describe("TrackList", () => {
     expect(screen.getByRole("button", { name: "저장" })).toBeEnabled();
     expect(screen.getByLabelText("곡명")).toHaveValue("새 곡명");
   });
+
+  it("cancels an edit", async () => {
+    const fetchMock = stubFetch(reply({}));
+    render(<Harness initial={SONGS} />);
+
+    edit("사건의 지평선");
+    fill("곡명", "새 곡명");
+    fill("시작 시각", "abc");
+    save(); // leaves a message behind
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "취소" }));
+
+    expect(screen.queryByRole("form")).not.toBeInTheDocument();
+    expect(rowTexts()[0]).toBe("00:14:323:42사건의 지평선윤하");
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // Opening it again starts from the saved values, with no old message.
+    edit("사건의 지평선");
+    expect(screen.getByLabelText("곡명")).toHaveValue("사건의 지평선");
+    expect(screen.getByLabelText("시작 시각")).toHaveValue("00:14:32");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });

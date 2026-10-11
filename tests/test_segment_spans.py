@@ -103,3 +103,30 @@ def test_merge_segments_keeps_other_labels_apart_and_ignores_input_order() -> No
         (100, 110, SegmentLabel.TALK),
     ]
     assert merge_segments(list(reversed(singing + talk))) == result
+
+
+def test_merge_segments_averages_confidence_by_length_and_is_null_if_any_is_null() -> None:
+    weighted = merge_segments([span(0, 10, confidence=0.5), span(10, 40, confidence=0.8)])
+    nested = merge_segments([span(0, 100, confidence=0.9), span(10, 20, confidence=0.4)])
+    one_side_null = merge_segments([span(0, 10, confidence=None), span(10, 40, confidence=0.8)])
+    other_side_null = merge_segments([span(0, 10, confidence=0.5), span(10, 40, confidence=None)])
+    both_null = merge_segments([span(0, 10, confidence=None), span(10, 40, confidence=None)])
+    # A null in the middle of a longer chain still makes the whole merged span null.
+    chain = merge_segments(
+        [span(0, 10, confidence=0.5), span(10, 20, confidence=None), span(20, 30, confidence=0.5)]
+    )
+
+    assert weighted[0].confidence == pytest.approx((10 * 0.5 + 30 * 0.8) / 40)  # 0.725
+    assert nested[0].confidence == pytest.approx((100 * 0.9 + 10 * 0.4) / 110)
+    assert [m[0].confidence for m in (one_side_null, other_side_null, both_null, chain)] == [None] * 4
+    # A span that merges with nothing keeps its confidence exactly, and a merged one never leaves 0..1.
+    assert merge_segments([span(0, 7, confidence=0.1)])[0].confidence == 0.1
+    assert merge_segments([span(0, 7, confidence=1.0), span(7, 19, confidence=1.0)])[0].confidence == 1.0
+
+
+def test_merge_segments_joins_distinct_models() -> None:
+    mixed = merge_segments([span(0, 10, model="a@1"), span(10, 20, model="b@2"), span(20, 30, model="a@1")])
+    same = merge_segments([span(0, 10, model="a@1"), span(10, 20, model="a@1")])
+
+    assert [s.model for s in mixed] == ["a@1+b@2"]
+    assert [s.model for s in same] == ["a@1"]

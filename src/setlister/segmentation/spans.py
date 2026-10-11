@@ -51,7 +51,21 @@ def to_source_spans(spans: list[SegmentSpan], chunk_start: float) -> list[Segmen
 
 
 def _union(group: list[SegmentSpan]) -> SegmentSpan:
-    return group[0].model_copy(update={"end": max(span.end for span in group)})
+    """One span for a group: widest bounds, length-weighted confidence, every model that took part."""
+    if len(group) == 1:
+        return group[0]
+    total = sum(span.end - span.start for span in group)
+    known = [(span.confidence, span.end - span.start) for span in group if span.confidence is not None]
+    confidence = (
+        min(1.0, sum(c * length for c, length in known) / total) if len(known) == len(group) else None
+    )
+    return group[0].model_copy(
+        update={
+            "end": max(span.end for span in group),
+            "confidence": confidence,
+            "model": "+".join(dict.fromkeys(span.model for span in group)),
+        }
+    )
 
 
 def merge_segments(spans: list[SegmentSpan], gap: float = MERGE_GAP_SECONDS) -> list[SegmentSpan]:

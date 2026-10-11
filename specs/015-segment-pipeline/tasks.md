@@ -62,7 +62,7 @@
 - 테스트: unit — tests/test_segment_spans.py::test_merge_segments_averages_confidence_by_length_and_is_null_if_any_is_null, ::test_merge_segments_joins_distinct_models
 - 수정 파일: src/setlister/segmentation/spans.py
 - 커밋: feat(segmentation): weight merged confidence by span length
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 30초 이상 `singing` 구간만 트랙 후보로 고른다
 - AC: AC-4

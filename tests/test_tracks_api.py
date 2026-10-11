@@ -160,3 +160,46 @@ def test_add_track_accepts_an_end_time_exactly_at_the_video_length(authed_client
 
     assert response.status_code == 201
     assert response.json()["endTime"] == 3600.0
+
+
+def _add_track(session_local: sessionmaker, job_id: int, **fields: object) -> int:
+    values = {"start_time": 874.0, "end_time": 1096.0, "title": "사건의 지평선", "artist": "윤하", **fields}
+    with session_local() as session:
+        track = TrackRecord(source_id=job_id, method=TrackMethod.SEGMENT, confidence=0.8, **values)
+        session.add(track)
+        session.commit()
+        return track.id
+
+
+def test_update_track_changes_only_sent_fields(authed_client):
+    client, session_local = authed_client
+    job_id = _add_source(session_local)
+    track_id = _add_track(session_local, job_id)
+
+    response = client.patch(f"/jobs/{job_id}/tracks/{track_id}", json={"title": "To. X"})
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "id": track_id,
+        "startTime": 874.0,
+        "endTime": 1096.0,
+        "title": "To. X",
+        "artist": "윤하",
+        "confidence": 0.8,
+        "method": "segment",
+    }
+    with session_local() as session:
+        assert session.get(TrackRecord, track_id).title == "To. X"
+
+
+def test_update_track_of_another_job_returns_404(authed_client):
+    client, session_local = authed_client
+    mine = _add_source(session_local)
+    other_job = _add_source(session_local)
+    track_id = _add_track(session_local, other_job)
+
+    wrong_job = client.patch(f"/jobs/{mine}/tracks/{track_id}", json={"title": "x"})
+    missing = client.patch(f"/jobs/{mine}/tracks/999", json={"title": "x"})
+
+    assert wrong_job.status_code == missing.status_code == 404
+    assert wrong_job.json() == {"detail": "no track with that id"}

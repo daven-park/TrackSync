@@ -43,7 +43,7 @@
 - 테스트: integration — tests/test_tracks_api.py::test_update_track_changes_only_sent_fields
 - 수정 파일: src/setlister/tracklist/schemas.py (`TrackUpdate`, `model_fields_set`), src/setlister/tracklist/service.py, src/setlister/api/routers/tracks.py
 - 커밋: feat(api): edit a track partially
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 `PATCH`로 끝 시각을 지울 수 있고, 곡명 지우기와 순서가 뒤집히는 값은 거절한다
 - AC: AC-5

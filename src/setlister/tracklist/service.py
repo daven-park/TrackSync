@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from setlister.db.models import SourceRecord, TrackMethod, TrackRecord
-from setlister.tracklist.schemas import TrackCreate
+from setlister.tracklist.schemas import TrackCreate, TrackUpdate
 
 
 class TrackValidationError(ValueError):
@@ -48,6 +48,17 @@ def add_track(session: Session, source: SourceRecord, data: TrackCreate) -> Trac
         method=TrackMethod.MANUAL,
     )
     session.add(track)
+    session.commit()
+    session.refresh(track)
+    return track
+
+
+def update_track(
+    session: Session, source: SourceRecord, track: TrackRecord, data: TrackUpdate
+) -> TrackRecord:
+    """Applies the sent fields; `method` and `confidence` are never touched."""
+    for name in data.model_fields_set:
+        setattr(track, name, getattr(data, name))
     session.commit()
     session.refresh(track)
     return track

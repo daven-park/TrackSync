@@ -18,3 +18,14 @@ class TrackCreate(BaseModel):
     end_time: EndTime | None = Field(default=None, alias="endTime")
     title: Text
     artist: Text | None = None
+
+
+class TrackUpdate(BaseModel):
+    """Only the keys that were sent are applied (`model_fields_set`)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    start_time: StartTime | None = Field(default=None, alias="startTime")
+    end_time: EndTime | None = Field(default=None, alias="endTime")
+    title: Text | None = None
+    artist: Text | None = None

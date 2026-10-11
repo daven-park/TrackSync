@@ -44,4 +44,11 @@ describe("TrackList", () => {
     expect(row.getByText("14:32")).toBeInTheDocument();
     expect(row.getByText("제목 없음")).toBeInTheDocument();
   });
+
+  it("shows an empty state", () => {
+    render(<TrackList tracks={[]} durationSeconds={null} />);
+
+    expect(screen.getByText("아직 트랙이 없어요. 곡이 시작한 시각과 곡명을 넣어 추가해 보세요.")).toBeInTheDocument();
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  });
 });

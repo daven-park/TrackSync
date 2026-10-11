@@ -56,7 +56,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 테스트: unit — track-list.test.tsx ("shows an empty state")
 - 수정 파일: frontend/src/components/track-list.tsx
 - 커밋: feat(ui): show an empty track list state
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 결과 화면이 타임라인의 트랙 목록을 보여준다
 - AC: AC-2

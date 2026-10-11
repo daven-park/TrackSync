@@ -7,6 +7,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from setlister.api.auth import get_current_user
+from setlister.api.ownership import owned_job
 from setlister.api.schemas import (
     JobCreatedOut,
     JobListOut,
@@ -233,14 +234,9 @@ def list_jobs(
 
 @router.get("/{job_id}", response_model=JobStatusOut)
 def get_job_status(
-    job_id: int,
-    user: UserRecord = Depends(get_current_user),
+    source: SourceRecord = Depends(owned_job),
     db: Session = Depends(get_db),
 ) -> JobStatusOut:
-    source = db.get(SourceRecord, job_id)
-    if source is None or source.user_id != user.id:
-        raise HTTPException(status_code=404, detail="no job with that id")
-
     chunks = db.query(ChunkRecord).filter_by(source_id=source.id).order_by(ChunkRecord.chunk_index).all()
 
     progress = _chunk_progress(chunks)

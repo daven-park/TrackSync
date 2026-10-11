@@ -138,3 +138,14 @@ def test_api_does_not_import_the_e2e_session_cli_or_embed_the_test_secret() -> N
 
     assert importers == []
     assert embedded == []
+
+
+def test_job_ownership_is_checked_in_one_dependency() -> None:
+    """A route that compares `.user_id != user.id` itself would copy the 404 rule again (specs/025)."""
+    comparing = sorted(
+        str(path.relative_to(SRC_ROOT))
+        for path in (SRC_ROOT / "setlister").rglob("*.py")
+        if re.search(r"\.user_id\s*!=", path.read_text())
+    )
+
+    assert comparing == ["setlister/api/ownership.py"]

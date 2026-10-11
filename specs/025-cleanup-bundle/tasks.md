@@ -55,7 +55,7 @@
 - 테스트: unit — tests/test_architecture.py::test_job_ownership_is_checked_in_one_dependency (`src/setlister`에서 `user_id != ` 비교를 가진 파일 목록 == `["setlister/api/ownership.py"]`). RED: 라우터 3개가 걸려 실패. GREEN 뒤 T1 테스트와 기존 jobs·timeline·tracks 테스트가 그대로 통과
 - 수정 파일: src/setlister/api/ownership.py (새 파일), src/setlister/api/routers/jobs.py, routers/timeline.py (경로 매개변수 `video_id` → `job_id`), routers/tracks.py (`_owned_job` 삭제) — 4개: 복사본 셋을 한 번에 치워야 가드가 초록이 된다
 - 커밋: refactor(api): check job ownership in one shared dependency
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 `useHoursFor`를 `hoursFor`로 바꾼다
 - AC: AC-5, AC-6

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from setlister.api.auth import get_current_user
+from setlister.api.ownership import owned_job
 from setlister.api.schemas import TrackOut
 from setlister.db.database import get_db
 from setlister.db.models import SourceRecord, TrackRecord, UserRecord
@@ -11,13 +12,6 @@ from setlister.tracklist.schemas import TrackCreate, TrackUpdate
 from setlister.tracklist.service import TrackValidationError, add_track, delete_track, update_track
 
 router = APIRouter(prefix="/jobs/{job_id}/tracks", tags=["tracks"])
-
-
-def _owned_job(db: Session, job_id: int, user: UserRecord) -> SourceRecord:
-    source = db.get(SourceRecord, job_id)
-    if source is None or source.user_id != user.id:
-        raise HTTPException(status_code=404, detail="no job with that id")
-    return source
 
 
 def _job_track(db: Session, source: SourceRecord, track_id: int) -> TrackRecord:
@@ -29,12 +23,10 @@ def _job_track(db: Session, source: SourceRecord, track_id: int) -> TrackRecord:
 
 @router.post("", response_model=TrackOut, status_code=201)
 def create_track(
-    job_id: int,
     body: TrackCreate,
-    user: UserRecord = Depends(get_current_user),
+    source: SourceRecord = Depends(owned_job),
     db: Session = Depends(get_db),
 ) -> TrackOut:
-    source = _owned_job(db, job_id, user)
     try:
         track = add_track(db, source, body)
     except TrackValidationError as error:
@@ -44,13 +36,12 @@ def create_track(
 
 @router.patch("/{track_id}", response_model=TrackOut)
 def patch_track(
-    job_id: int,
     track_id: int,
     body: TrackUpdate,
+    source: SourceRecord = Depends(owned_job),
     user: UserRecord = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> TrackOut:
-    source = _owned_job(db, job_id, user)
     track = _job_track(db, source, track_id)
     try:
         track = update_track(db, source, track, body, user)
@@ -61,10 +52,9 @@ def patch_track(
 
 @router.delete("/{track_id}", status_code=204)
 def remove_track(
-    job_id: int,
     track_id: int,
+    source: SourceRecord = Depends(owned_job),
     user: UserRecord = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> None:
-    source = _owned_job(db, job_id, user)
     delete_track(db, _job_track(db, source, track_id), user)

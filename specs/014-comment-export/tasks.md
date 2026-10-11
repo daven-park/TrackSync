@@ -58,7 +58,7 @@
 - 테스트: unit — export.test.ts ("skips untitled tracks and handles missing artists")
 - 수정 파일: frontend/src/lib/export.ts
 - 커밋: feat(ui): skip untitled tracks in the comment export
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 CSV를 BOM·CRLF·따옴표 규칙으로 만든다
 - AC: AC-5

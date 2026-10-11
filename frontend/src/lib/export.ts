@@ -16,9 +16,12 @@ export type ExportInput = {
   sourceTitle: string | null;
 };
 
-// One line per track, "00:14:32 아티스트 - 곡명", by start time (the sort is stable, so equal starts keep their order).
+// One line per track that has a song name, "00:14:32 아티스트 - 곡명" ("00:14:32 곡명" without an artist), by start time
+// (the sort is stable, so equal starts keep their order).
 export function formatComment({ tracks, durationSeconds }: ExportInput): string {
-  const sorted = [...tracks].sort((a, b) => a.startTime - b.startTime);
-  const useHours = hoursFor(durationSeconds, sorted.map((track) => track.startTime));
-  return sorted.map((track) => `${formatTimestamp(track.startTime, useHours)} ${track.artist} - ${track.title}`).join("\n");
+  const songs = tracks
+    .flatMap(({ startTime, title, artist }) => (title === null ? [] : [{ startTime, text: artist ? `${artist} - ${title}` : title }]))
+    .sort((a, b) => a.startTime - b.startTime);
+  const useHours = hoursFor(durationSeconds, songs.map((song) => song.startTime));
+  return songs.map((song) => `${formatTimestamp(song.startTime, useHours)} ${song.text}`).join("\n");
 }

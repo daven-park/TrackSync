@@ -29,4 +29,15 @@ describe("formatComment", () => {
     expect(formatComment(input({ tracks, durationSeconds: null }))).toBe("00:14:32 윤하 - 사건의 지평선\n01:01:40 NewJeans - Hype Boy");
     expect(formatComment(input({ tracks: [track({ startTime: 872 })], durationSeconds: null }))).toBe("14:32 윤하 - 사건의 지평선");
   });
+
+  it("skips untitled tracks and handles missing artists", () => {
+    const tracks = [
+      track({ startTime: 100, title: null, artist: null }), // a candidate: no song name yet
+      track({ startTime: 200, title: "Hype Boy", artist: null }),
+      track({ startTime: 300, title: null, artist: "윤하" }),
+    ];
+    expect(formatComment(input({ tracks }))).toBe("00:03:20 Hype Boy");
+    expect(formatComment(input({ tracks: [tracks[0], tracks[2]] }))).toBe("");
+    expect(formatComment(input({ tracks: [] }))).toBe("");
+  });
 });

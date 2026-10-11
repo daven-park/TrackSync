@@ -18,4 +18,15 @@ describe("formatComment", () => {
     ];
     expect(formatComment(input({ tracks }))).toBe("00:14:32 윤하 - 사건의 지평선\n00:28:10 NewJeans - Hype Boy");
   });
+
+  it("uses MM:SS under an hour", () => {
+    const tracks = [track({ startTime: 872 }), track({ startTime: 1690, title: "Hype Boy", artist: "NewJeans" })];
+    expect(formatComment(input({ tracks, durationSeconds: 3000 }))).toBe("14:32 윤하 - 사건의 지평선\n28:10 NewJeans - Hype Boy");
+  });
+
+  it("falls back to the latest start time", () => {
+    const tracks = [track({ startTime: 872 }), track({ startTime: 3700, title: "Hype Boy", artist: "NewJeans" })];
+    expect(formatComment(input({ tracks, durationSeconds: null }))).toBe("00:14:32 윤하 - 사건의 지평선\n01:01:40 NewJeans - Hype Boy");
+    expect(formatComment(input({ tracks: [track({ startTime: 872 })], durationSeconds: null }))).toBe("14:32 윤하 - 사건의 지평선");
+  });
 });

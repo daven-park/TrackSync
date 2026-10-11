@@ -51,7 +51,7 @@
 - 테스트: unit — export.test.ts ("uses MM:SS under an hour", "falls back to the latest start time")
 - 수정 파일: frontend/src/lib/export.ts
 - 커밋: feat(ui): pick the timestamp format from the video length
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T1에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 곡명 없는 트랙은 빼고, 아티스트 없으면 곡명만 쓴다
 - AC: AC-4

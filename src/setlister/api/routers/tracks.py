@@ -53,7 +53,7 @@ def patch_track(
     source = _owned_job(db, job_id, user)
     track = _job_track(db, source, track_id)
     try:
-        track = update_track(db, source, track, body)
+        track = update_track(db, source, track, body, user)
     except TrackValidationError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     return TrackOut.model_validate(track)

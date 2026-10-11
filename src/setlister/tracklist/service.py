@@ -5,9 +5,16 @@ from __future__ import annotations
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from setlister.db.models import SourceRecord, TrackMethod, TrackRecord
+from setlister.db.models import (
+    CorrectionAction,
+    SourceRecord,
+    TrackCorrectionRecord,
+    TrackMethod,
+    TrackRecord,
+    UserRecord,
+)
 from setlister.segmentation.spans import SegmentSpan
-from setlister.tracklist.schemas import TrackCreate, TrackUpdate
+from setlister.tracklist.schemas import TrackCreate, TrackSnapshot, TrackUpdate
 
 
 class TrackValidationError(ValueError):
@@ -54,20 +61,37 @@ def add_track(session: Session, source: SourceRecord, data: TrackCreate) -> Trac
     return track
 
 
+def _snapshot(track: TrackRecord) -> TrackSnapshot:
+    return TrackSnapshot.model_validate(track)
+
+
 def update_track(
-    session: Session, source: SourceRecord, track: TrackRecord, data: TrackUpdate
+    session: Session, source: SourceRecord, track: TrackRecord, data: TrackUpdate, user: UserRecord
 ) -> TrackRecord:
     """
     Applies the sent fields; `method` and `confidence` are never touched. The rules run on the merged
     result, so changing only `startTime` is checked against the stored `endTime` and the other way round.
+    A machine-made track also gets a correction row (specs/016), saved by the same commit as the change.
     """
     # The schema rejects an explicit null `startTime`, so None here means "not sent". `endTime` may be a
     # real null (clear it), which only `model_fields_set` can tell from absent.
     start_time = track.start_time if data.start_time is None else data.start_time
     end_time = data.end_time if "end_time" in data.model_fields_set else track.end_time
     _check_times(start_time, end_time, source.duration_seconds)
+    before = _snapshot(track)
     for name in data.model_fields_set:
         setattr(track, name, getattr(data, name))
+    if track.method is not TrackMethod.MANUAL:
+        session.add(
+            TrackCorrectionRecord(
+                track_id=track.id,
+                source_id=track.source_id,
+                user_id=user.id,
+                action=CorrectionAction.UPDATE,
+                before_json=before.model_dump(mode="json"),
+                after_json=_snapshot(track).model_dump(mode="json"),
+            )
+        )
     session.commit()
     session.refresh(track)
     return track

@@ -42,7 +42,7 @@ SQLite id 재사용: `tracks`에 AUTOINCREMENT가 없어 가장 큰 id를 지우
 - 테스트: integration — tests/test_tracks_api.py::test_updating_a_machine_track_records_a_correction
 - 수정 파일: src/setlister/tracklist/schemas.py (`TrackSnapshot`), src/setlister/tracklist/service.py, src/setlister/api/routers/tracks.py (3개: 스냅샷 타입이 같은 동작에 필요)
 - 커밋: feat(tracklist): record corrections to machine-made tracks
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 기계 트랙을 지우면 삭제를 기록한다
 - AC: AC-3

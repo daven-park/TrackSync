@@ -10,6 +10,7 @@ from setlister.api.auth import SESSION_COOKIE_NAME, issue_session_token
 from setlister.api.main import app
 from setlister.db.database import Base, get_db, make_engine
 from setlister.db.models import (
+    CorrectionAction,
     SourceRecord,
     SourceStatus,
     TrackCorrectionRecord,
@@ -17,6 +18,7 @@ from setlister.db.models import (
     TrackRecord,
     UserRecord,
 )
+from setlister.tracklist.schemas import TrackSnapshot
 
 pytestmark = pytest.mark.integration
 
@@ -363,3 +365,32 @@ def test_manual_track_changes_are_not_recorded(authed_client):
 
     with session_local() as session:
         assert session.query(TrackCorrectionRecord).count() == 0
+
+
+def _corrections(session_local: sessionmaker) -> list[TrackCorrectionRecord]:
+    with session_local() as session:
+        return session.query(TrackCorrectionRecord).order_by(TrackCorrectionRecord.id).all()
+
+
+def test_updating_a_machine_track_records_a_correction(authed_client):
+    client, session_local = authed_client
+    job_id = _add_source(session_local)
+    track_id = _add_track(session_local, job_id, title=None, artist=None)
+
+    response = client.patch(f"/jobs/{job_id}/tracks/{track_id}", json={"title": "사건의 지평선"})
+
+    assert response.status_code == 200
+    (correction,) = _corrections(session_local)
+    with session_local() as session:
+        user_id = session.query(UserRecord).filter_by(google_sub="sub-1").one().id
+    assert (correction.action, correction.track_id, correction.source_id, correction.user_id) == (
+        CorrectionAction.UPDATE,
+        track_id,
+        job_id,
+        user_id,
+    )
+    before = TrackSnapshot.model_validate(correction.before_json)
+    after = TrackSnapshot.model_validate(correction.after_json)
+    assert (before.title, before.start_time, before.end_time) == (None, 874.0, 1096.0)
+    assert (before.confidence, before.method) == (0.8, TrackMethod.SEGMENT)
+    assert after == before.model_copy(update={"title": "사건의 지평선"})

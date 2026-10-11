@@ -1,10 +1,15 @@
-"""Request bodies for the tracklist (specs/012). Request shape only; cross-field rules live in service.py."""
+"""
+Request bodies for the tracklist (specs/012) and the track snapshot of a correction (specs/016).
+Request shape only; cross-field rules live in service.py.
+"""
 
 from __future__ import annotations
 
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+from setlister.db.models import TrackMethod
 
 StartTime = Annotated[float, Field(ge=0, allow_inf_nan=False)]
 EndTime = Annotated[float, Field(allow_inf_nan=False)]
@@ -37,3 +42,19 @@ class TrackUpdate(BaseModel):
             if name in self.model_fields_set and getattr(self, name) is None:
                 raise ValueError(f"{name} cannot be null")
         return self
+
+
+class TrackSnapshot(BaseModel):
+    """
+    A track's values at one moment, as stored in `track_corrections.before_json` / `after_json`. The JSON
+    columns come back untyped, so reading one means `TrackSnapshot.model_validate(record.before_json)`.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid", from_attributes=True)
+
+    start_time: float
+    end_time: float | None
+    title: str | None
+    artist: str | None
+    confidence: float | None
+    method: TrackMethod

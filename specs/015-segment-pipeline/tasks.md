@@ -76,7 +76,7 @@
 - 테스트: unit — tests/test_segment_store.py::test_replace_chunk_segments_replaces_only_that_chunks_rows
 - 수정 파일: src/setlister/db/models.py (`SegmentRecord`), src/setlister/segmentation/store.py
 - 커밋: feat(segmentation): store segments per chunk and replace them on reprocess
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 처리기가 돌려준 스팬을 청크 오프셋을 적용해 저장한다
 - AC: AC-6

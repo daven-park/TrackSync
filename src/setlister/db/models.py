@@ -127,3 +127,20 @@ class TrackRecord(Base):
     updated_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class SegmentRecord(Base):
+    """One classified stretch of a Source's audio, in video seconds (specs/015)."""
+
+    __tablename__ = "segments"
+    __table_args__ = (Index("ix_segments_source_id_start_time", "source_id", "start_time"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"))
+    # The chunk whose classifier run produced this row; None once finalizing has merged rows across chunks.
+    chunk_index: Mapped[int | None] = mapped_column(default=None)
+    start_time: Mapped[float]
+    end_time: Mapped[float]
+    label: Mapped[SegmentLabel] = mapped_column(_str_enum(SegmentLabel))
+    confidence: Mapped[float | None] = mapped_column(default=None)
+    model: Mapped[str]  # "name@version" of the classifier (CONTRIBUTING.md 3.1)

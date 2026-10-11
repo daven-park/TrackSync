@@ -2,7 +2,7 @@
 
 데이터 모델의 **단일 기준 문서**. 테이블·컬럼을 바꾸는 스펙은 이 문서를 같은 커밋에서 고친다.
 구현은 `src/setlister/db/models.py` (SQLAlchemy 2.0, SQLite).
-상태·플랫폼 열거 값은 같은 파일의 `SourceStatus`·`ChunkStatus`·`Platform`·`TrackMethod`·`SegmentLabel` (`StrEnum`, 열은 문자열로 저장). 마이그레이션 도구가 없으므로 앱 시작 시
+상태·플랫폼 열거 값은 같은 파일의 `SourceStatus`·`ChunkStatus`·`Platform`·`TrackMethod`·`SegmentLabel`·`CorrectionAction` (`StrEnum`, 열은 문자열로 저장). 마이그레이션 도구가 없으므로 앱 시작 시
 `Base.metadata.create_all`이 없는 테이블만 만든다 — **기존 테이블에 컬럼을 추가하는 스펙은 로컬 DB를
 지우고 다시 만들어야 한다** (`data/setlister.db` 삭제 후 `uv run python -m setlister.api.seed`).
 
@@ -174,12 +174,12 @@ erDiagram
 | 컬럼 | 타입 | 제약 | 설명 |
 |---|---|---|---|
 | id | INTEGER | PK | |
-| track_id | INTEGER | NULL, FK tracks.id | 트랙이 지워지면 NULL로 둔다 (기록은 남김) |
+| track_id | INTEGER | NULL, FK tracks.id | 트랙이 지워지면 NULL로 둔다 (기록은 남김). 삭제하는 코드가 직접 비운다 — 아래 삭제 정책 |
 | source_id | INTEGER | NOT NULL, FK sources.id | 트랙이 지워져도 어느 영상인지 남김 |
 | user_id | INTEGER | NOT NULL, FK users.id | |
-| action | TEXT | NOT NULL | `update` \| `delete` |
-| before_json | TEXT | NOT NULL | 변경 전 트랙 (`start_time, end_time, title, artist, confidence, method`) |
-| after_json | TEXT | NULL | 변경 후 트랙. `delete`면 NULL |
+| action | TEXT | NOT NULL | `update` \| `delete` (`CorrectionAction`, `db/models.py`의 `StrEnum`) |
+| before_json | JSON | NOT NULL | 변경 전 트랙 값 전체: `{start_time, end_time, title, artist, confidence, method}` |
+| after_json | JSON | NULL | 변경 후 트랙 값 전체. `delete`면 NULL |
 | created_at | DATETIME(tz) | NOT NULL, default now | |
 
 ### reference_embeddings — ML
@@ -207,5 +207,6 @@ DESIGN.md 7장 결제 설계 참고. MVP에서 만들지 않는다.
 ## 삭제 정책
 
 - 작업(sources) 삭제 기능은 MVP에 없다. 생기면 그때 tracks·segments·chunks·corrections의 삭제 규칙을 정한다.
-- 트랙 삭제 시 track_corrections는 남기고 `track_id`만 NULL로 둔다 (016). SQLite 외래 키 강제는 켜져 있지
-  않으므로 애플리케이션 코드가 이 규칙을 지킨다.
+- 트랙 삭제 시 track_corrections는 남기고 `track_id`만 NULL로 둔다 (016). SQLite 외래 키 강제(`PRAGMA foreign_keys`)는
+  켜져 있지 않고 `tracks`에 AUTOINCREMENT가 없어 지운 id가 재사용되므로, 트랙을 지우는 코드(`tracklist.service`의
+  `delete_track`·`replace_candidate_tracks`)가 같은 트랜잭션에서 직접 NULL로 만든다. 기존 `tracks` 스키마는 바꾸지 않는다.

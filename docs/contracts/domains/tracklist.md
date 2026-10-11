@@ -39,7 +39,11 @@
 - 기록 대상: `method != manual`인 트랙에 대한 **수정**(`update`)과 **삭제**(`delete`). 수동 트랙의 변경은 기록하지
   않는다(라벨 가치가 없다).
 - `before`는 변경 전 값 전체, `after`는 변경 후 값 전체(`delete`는 null).
-- 트랙이 지워져도 기록은 남는다 (`trackId = null`, `sourceId` 유지).
+- 값이 바뀌지 않은 수정은 기록하지 않는다.
+- 트랙이 지워져도 기록은 남는다 (`trackId = null`, `sourceId` 유지). 트랙을 지우는 모든 경로 — 사용자 삭제와 시스템의
+  후보 재생성(015) — 가 같은 트랜잭션에서 그 트랙을 가리키던 기록의 `track_id`를 비운다. id가 재사용되므로 안 비우면 기록이
+  다른 트랙을 가리킨다.
+- 시스템이 후보를 지우는 일은 정정이 아니다 — `delete` 기록을 만들지 않는다.
 - 기록은 트랙 변경과 같은 트랜잭션에서 남긴다 — 하나만 성공하는 경우가 없다.
 
 ## 포트
@@ -47,13 +51,13 @@
 ```python
 def list_tracks(session, source_id: int) -> list[TrackRecord]                 # 정렬 규칙 적용
 def add_track(session, source: SourceRecord, data: TrackCreate) -> TrackRecord   # method=manual
-def update_track(session, track: TrackRecord, data: TrackUpdate, user: UserRecord) -> TrackRecord
+def update_track(session, source: SourceRecord, track: TrackRecord, data: TrackUpdate, user: UserRecord) -> TrackRecord
 def delete_track(session, track: TrackRecord, user: UserRecord) -> None
 def replace_candidate_tracks(session, source_id: int, spans: list[SegmentSpan]) -> None   # 015, method=segment, 호출자가 커밋
 ```
 `TrackCreate`/`TrackUpdate`는 pydantic 모델로 요청 모양(범위·길이·null 허용)을 검증하고, 교차 필드·영상 길이 규칙은 service가
 `TrackValidationError`로 알린다 — 추가한 값과 수정 후 합친 값에 같은 규칙을 쓴다. `TrackUpdate`는 보낸 필드만 바꾼다(부분 수정).
-`replace_candidate_tracks`는 그 작업의 `method = segment`이면서 `title = null`인 트랙을 지우고, `spans`마다 `title/artist = null`·`method = segment`·`confidence = 구간 신뢰도` 트랙을 만든다. 곡명이 있는 트랙(어느 출처든)과 시간이 겹치는 구간은 건너뛴다 ([segmentation.md](segmentation.md#규칙)). 커밋하지 않는다 — 끝 상태 처리가 구간 병합·끝 상태와 한 트랜잭션으로 묶는다.
+`replace_candidate_tracks`는 그 작업의 `method = segment`이면서 `title = null`인 트랙을 지우고, `spans`마다 `title/artist = null`·`method = segment`·`confidence = 구간 신뢰도` 트랙을 만든다. 곡명이 있는 트랙(어느 출처든)과 시간이 겹치는 구간은 건너뛴다 ([segmentation.md](segmentation.md#규칙)). 지우기 전에 그 후보를 가리키던 정정 기록의 `track_id`를 비운다. 커밋하지 않는다 — 끝 상태 처리가 구간 병합·끝 상태와 한 트랜잭션으로 묶는다.
 012의 시그니처는 [012 계약](../../../specs/012-track-api/contract.md)이고, `user` 인자는 정정 기록(016)에서 붙는다.
 
 ## 외부 계약

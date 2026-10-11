@@ -11,7 +11,16 @@ from sqlalchemy.orm import sessionmaker
 from setlister.api.auth import SESSION_COOKIE_NAME, issue_session_token
 from setlister.api.main import app
 from setlister.db.database import Base, get_db, make_engine
-from setlister.db.models import ChunkRecord, ChunkStatus, Platform, SourceRecord, SourceStatus, UserRecord
+from setlister.db.models import (
+    ChunkRecord,
+    ChunkStatus,
+    Platform,
+    SourceRecord,
+    SourceStatus,
+    TrackMethod,
+    TrackRecord,
+    UserRecord,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -103,6 +112,7 @@ def test_list_jobs_returns_my_jobs_newest_first(authed_client):
         "platform": "upload",
         "status": "segmenting",
         "progress": {"done": 2, "total": 4},
+        "trackCount": 0,
         "durationSeconds": None,
         "createdAt": "2026-10-10T13:00:00Z",
         "updatedAt": "2026-10-10T13:00:10Z",
@@ -123,19 +133,55 @@ def test_list_jobs_counts_chunk_progress_without_a_query_per_job(authed_client):
             session.add(source)
             session.commit()
             _add_chunks(session, source.id, [ChunkStatus.DONE, ChunkStatus.PENDING])
+            session.add(TrackRecord(source_id=source.id, start_time=0.0, method=TrackMethod.MANUAL))
         session.commit()
 
     chunk_queries: list[str] = []
+    track_queries: list[str] = []
 
     @event.listens_for(engine, "before_cursor_execute")
     def record(conn, cursor, statement, parameters, context, executemany):
         if "FROM chunks" in statement:
             chunk_queries.append(statement)
+        if "FROM tracks" in statement:
+            track_queries.append(statement)
 
     response = client.get("/jobs")
 
-    assert [job["progress"] for job in response.json()["jobs"]] == [{"done": 1, "total": 2}] * 3
+    jobs = response.json()["jobs"]
+    assert [job["progress"] for job in jobs] == [{"done": 1, "total": 2}] * 3
+    assert [job["trackCount"] for job in jobs] == [1] * 3
     assert len(chunk_queries) == 1
+    assert len(track_queries) == 1
+
+
+def test_list_jobs_includes_track_count(authed_client):
+    client, session_local, _ = authed_client
+    with session_local() as session:
+        user = session.query(UserRecord).one()
+        other = UserRecord(google_sub="sub-2", email="b@example.com")
+        session.add(other)
+        session.commit()
+        two, none, theirs = (
+            SourceRecord(user_id=owner, status=SourceStatus.DONE) for owner in (user.id, user.id, other.id)
+        )
+        session.add_all([two, none, theirs])
+        session.commit()
+        session.add_all(
+            [
+                TrackRecord(source_id=two.id, start_time=1.0, title="song", method=TrackMethod.MANUAL),
+                TrackRecord(
+                    source_id=two.id, start_time=2.0, method=TrackMethod.SEGMENT
+                ),  # candidate counts too
+                TrackRecord(source_id=theirs.id, start_time=1.0, method=TrackMethod.MANUAL),
+            ]
+        )
+        session.commit()
+        two_id, none_id = two.id, none.id
+
+    counts = {job["jobId"]: job["trackCount"] for job in client.get("/jobs").json()["jobs"]}
+
+    assert counts == {two_id: 2, none_id: 0}
 
 
 def test_list_jobs_caps_at_twenty_and_reports_total(authed_client):

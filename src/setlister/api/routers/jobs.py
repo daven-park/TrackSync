@@ -18,7 +18,15 @@ from setlister.api.schemas import (
     YoutubeJobIn,
 )
 from setlister.db.database import get_db
-from setlister.db.models import ChunkRecord, ChunkStatus, Platform, SourceRecord, SourceStatus, UserRecord
+from setlister.db.models import (
+    ChunkRecord,
+    ChunkStatus,
+    Platform,
+    SourceRecord,
+    SourceStatus,
+    TrackRecord,
+    UserRecord,
+)
 from setlister.ingest import pipeline
 from setlister.ingest.pipeline import run_upload_job, run_youtube_job
 from setlister.ingest.size_check import FREE_TIER_MAX_BYTES, YoutubeProbeError, probe_youtube
@@ -196,6 +204,17 @@ def list_jobs(
         for source_id, chunk_total, done in counts
     }
 
+    # Same idea for the track counts: one grouped query. Jobs without tracks are absent, hence the default 0.
+    track_counts = dict(
+        db.execute(
+            select(TrackRecord.source_id, func.count())
+            .where(TrackRecord.source_id.in_([source.id for source in sources]))
+            .group_by(TrackRecord.source_id)
+        )
+        .tuples()
+        .all()
+    )
+
     return JobListOut(
         total=total,
         jobs=[
@@ -205,6 +224,7 @@ def list_jobs(
                 platform=source.platform,
                 status=source.status,
                 progress=progress.get(source.id),
+                trackCount=track_counts.get(source.id, 0),
                 durationSeconds=source.duration_seconds,
                 createdAt=source.created_at,
                 updatedAt=source.updated_at,

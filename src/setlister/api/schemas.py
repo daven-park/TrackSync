@@ -65,6 +65,7 @@ class JobSummaryOut(BaseModel):
     platform: Platform | None
     status: SourceStatus
     progress: JobProgressOut | None
+    track_count: int = Field(alias="trackCount")
     duration_seconds: float | None = Field(alias="durationSeconds")
     created_at: UtcDateTime = Field(alias="createdAt")
     updated_at: UtcDateTime = Field(alias="updatedAt")

@@ -78,4 +78,4 @@
 - 테스트: integration — tests/test_job_list.py::test_list_jobs_includes_track_count, 그리고 N+1 테스트(`test_list_jobs_counts_chunk_progress_without_a_query_per_job`)에 트랙을 더해 `FROM tracks` 쿼리가 1개임을 확인
 - 수정 파일: src/setlister/api/routers/jobs.py (청크 집계 옆에 트랙 수 집계 쿼리 1개), src/setlister/api/schemas.py (`JobSummaryOut.trackCount`)
 - 커밋: feat(api): include track counts in the job list
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

@@ -192,7 +192,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 ### T24 결과 화면에서 추가한 트랙이 새로고침 후에도 남는다 (e2e)
 - AC: AC-12
 - 유형: 확인 테스트 — T9 이후 처음부터 통과할 수 있다
-- 테스트: e2e — frontend/e2e/track-editor.spec.ts (파일을 올려 `done`까지 기다림 → 시작 `0:01`·고유한 곡명 추가 → 행 보임 → 새로고침 → 그 행이 그대로)
+- 테스트: e2e — frontend/e2e/track-editor.spec.ts ("keeps a manually added track after a reload": 파일을 올려 `done`까지 기다림 → 시작 `0:01`·고유한 곡명 추가 → 행 보임 → 새로고침 → 그 행이 그대로; "edits and deletes a track": 곡명만 수정, 영상 길이를 넘는 시작 시각은 서버의 문자열 422가 행 안에 보임, 삭제 확인 후 새로고침해도 없음)
 - 수정 파일: frontend/e2e/track-editor.spec.ts
 - 커밋: test(e2e): persist manually added tracks
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T9에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

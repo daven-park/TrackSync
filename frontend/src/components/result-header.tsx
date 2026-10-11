@@ -29,18 +29,18 @@ export function ResultHeader({ title, platform, durationSeconds, status, finishe
           className="rounded-lg border border-outline px-3 py-1.5 font-semibold text-primary hover:bg-surface-container disabled:opacity-50 disabled:hover:bg-transparent"
         />
       </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
         {platform && <PlatformBadge platform={platform} />}
         <span className={`font-semibold ${className}`}>{label}</span>
         {durationSeconds !== null && (
-          <span className="font-mono text-on-surface-variant">{formatDuration(durationSeconds)}</span>
+          <span className="text-on-surface-variant">{formatDuration(durationSeconds)}</span>
         )}
-        <span className="font-mono text-on-surface-variant">총 {trackCount}곡</span>
+        <span className="text-on-surface-variant">총 {trackCount}곡</span>
         {singingSeconds > 0 && (
-          <span className="font-mono text-on-surface-variant">총 가창시간 {formatDuration(singingSeconds)}</span>
+          <span className="text-on-surface-variant">총 가창시간 {formatDuration(singingSeconds)}</span>
         )}
         {finishedAt && (
-          <span className="font-mono text-on-surface-variant">분석 완료 {formatDateTime(finishedAt)}</span>
+          <span className="text-on-surface-variant">분석 완료 {formatDateTime(finishedAt)}</span>
         )}
       </div>
     </section>

@@ -136,7 +136,7 @@
 - 테스트: unit — result-header.test.tsx ("uses the body font for the meta line": 메타 줄 요소에 `font-mono` 없음, 컨테이너 `tabular-nums`), track-list.test.tsx ("keeps the monospace font on start times" — 확인 테스트: 013에서 이미 구현, RED는 `N/A (013에서 구현)`)
 - 수정 파일: frontend/src/components/result-header.tsx
 - 커밋: fix(ui): set the result header meta line in the body font
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T15 서버 422를 한국어 문구로 바꿔 보여준다
 - AC: AC-16, AC-17, AC-18

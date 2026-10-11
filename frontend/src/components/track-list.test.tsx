@@ -78,6 +78,11 @@ describe("TrackList", () => {
     expect(row.getByText("제목 없음")).toBeInTheDocument();
   });
 
+  it("keeps the monospace font on start times", () => {
+    render(<TrackList jobId={3} onChange={vi.fn()} tracks={[track()]} durationSeconds={15158} />);
+    expect(screen.getByText("00:14:32")).toHaveClass("font-mono", "tabular-nums");
+  });
+
   it("shows an empty state", () => {
     render(<TrackList jobId={3} onChange={vi.fn()} tracks={[]} durationSeconds={null} />);
 

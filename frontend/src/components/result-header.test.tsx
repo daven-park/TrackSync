@@ -24,6 +24,21 @@ describe("ResultHeader", () => {
     expect(screen.queryByText(/분$/)).not.toBeInTheDocument();
   });
 
+  it("uses the body font for the meta line", () => {
+    const finishedAt = new Date(2026, 9, 11, 11, 35).toISOString();
+    render(
+      <ResultHeader title="x" platform="youtube" durationSeconds={15158} status="done" finishedAt={finishedAt} trackCount={4} singingSeconds={540} commentText="" />,
+    );
+
+    // The Korean labels look spaced out in the monospace font; digits stay aligned with tabular-nums instead.
+    const meta = screen.getByText("총 4곡").parentElement;
+    expect(meta).toHaveClass("tabular-nums");
+    for (const text of ["YouTube", "완료", "4시간 12분", "총 4곡", "총 가창시간 9분", "분석 완료 2026.10.11 11:35"]) {
+      expect(screen.getByText(text)).not.toHaveClass("font-mono");
+    }
+    expect(meta).not.toHaveClass("font-mono");
+  });
+
   it("shows the shared status word for every status", () => {
     const words: [JobStatus, string, string][] = [
       ["queued", "대기 중", "text-on-surface-variant"],
@@ -57,8 +72,8 @@ describe("ResultHeader", () => {
     const { rerender } = render(
       <ResultHeader title="x" platform={null} durationSeconds={null} status="done" finishedAt={null} trackCount={3} singingSeconds={6480} commentText="" />,
     );
-    expect(screen.getByText("총 3곡")).toHaveClass("font-mono");
-    expect(screen.getByText("총 가창시간 1시간 48분")).toHaveClass("font-mono");
+    expect(screen.getByText("총 3곡")).toBeInTheDocument();
+    expect(screen.getByText("총 가창시간 1시간 48분")).toBeInTheDocument();
 
     rerender(<ResultHeader title="x" platform={null} durationSeconds={null} status="done" finishedAt={null} trackCount={1} singingSeconds={300} commentText="" />);
     expect(screen.getByText("총 1곡")).toBeInTheDocument();

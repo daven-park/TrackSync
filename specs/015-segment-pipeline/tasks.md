@@ -97,7 +97,7 @@
 - 테스트: unit — tests/test_tracklist_service.py::test_replace_candidate_tracks_creates_untitled_segment_tracks, ::test_replace_candidate_tracks_keeps_titled_tracks_and_skips_their_spans, ::test_replace_candidate_tracks_overlap_rules
 - 수정 파일: src/setlister/tracklist/service.py
 - 커밋: feat(tracklist): replace untitled track candidates from segment spans
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T10 끝 상태 처리에서 노래 구간마다 곡명 빈 후보 트랙을 만든다
 - AC: AC-9, AC-10

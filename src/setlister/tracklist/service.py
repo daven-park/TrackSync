@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from setlister.db.models import SourceRecord, TrackMethod, TrackRecord
+from setlister.segmentation.spans import SegmentSpan
 from setlister.tracklist.schemas import TrackCreate, TrackUpdate
 
 
@@ -75,3 +76,42 @@ def update_track(
 def delete_track(session: Session, track: TrackRecord) -> None:
     session.delete(track)
     session.commit()
+
+
+def _overlaps(track: TrackRecord, span: SegmentSpan) -> bool:
+    """Touching does not count. A track with no end is a point: it overlaps when its start falls inside."""
+    if track.end_time is None:
+        return span.start <= track.start_time < span.end
+    return track.start_time < span.end and track.end_time > span.start
+
+
+def replace_candidate_tracks(session: Session, source_id: int, spans: list[SegmentSpan]) -> None:
+    """
+    Remakes a job's track candidates (specs/015): the untitled `segment` tracks are dropped and one is made
+    per span. A track that has a song name -- whoever made it -- stays, and its time is not offered again
+    as a candidate. Does not commit: finalizing commits this together with the job's end state.
+    """
+    session.execute(
+        delete(TrackRecord).where(
+            TrackRecord.source_id == source_id,
+            TrackRecord.method == TrackMethod.SEGMENT,
+            TrackRecord.title.is_(None),
+        )
+    )
+    named = list(
+        session.scalars(
+            select(TrackRecord).where(TrackRecord.source_id == source_id, TrackRecord.title.is_not(None))
+        )
+    )
+    session.add_all(
+        TrackRecord(
+            source_id=source_id,
+            start_time=span.start,
+            end_time=span.end,
+            confidence=span.confidence,
+            method=TrackMethod.SEGMENT,
+        )
+        for span in spans
+        if not any(_overlaps(track, span) for track in named)
+    )
+    session.flush()

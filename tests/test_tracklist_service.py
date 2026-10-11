@@ -4,8 +4,9 @@ import pytest
 from sqlalchemy.orm import Session, sessionmaker
 
 from setlister.db.database import Base, make_engine
-from setlister.db.models import SourceRecord, SourceStatus, TrackMethod, TrackRecord, UserRecord
-from setlister.tracklist.service import list_tracks
+from setlister.db.models import SegmentLabel, SourceRecord, SourceStatus, TrackMethod, TrackRecord, UserRecord
+from setlister.segmentation.spans import SegmentSpan
+from setlister.tracklist.service import list_tracks, replace_candidate_tracks
 
 pytestmark = pytest.mark.unit
 
@@ -46,3 +47,91 @@ def test_list_tracks_orders_by_start_time_then_id(session):
     assert tracks[0].method is TrackMethod.MANUAL
     assert (tracks[0].end_time, tracks[0].artist, tracks[0].confidence) == (None, None, None)
     assert tracks[0].created_at is not None
+
+
+def _singing(start: float, end: float, confidence: float | None = 0.8) -> SegmentSpan:
+    return SegmentSpan(
+        start=start, end=end, label=SegmentLabel.SINGING, confidence=confidence, model="fake@1"
+    )
+
+
+def _candidate(source_id: int, start_time: float, end_time: float) -> TrackRecord:
+    return TrackRecord(
+        source_id=source_id, start_time=start_time, end_time=end_time, method=TrackMethod.SEGMENT
+    )
+
+
+def _summary(tracks):
+    return [(t.start_time, t.end_time, t.title, t.method, t.confidence) for t in tracks]
+
+
+def test_replace_candidate_tracks_creates_untitled_segment_tracks(session):
+    mine, other = session.query(SourceRecord).order_by(SourceRecord.id).all()
+    session.add_all([_candidate(mine.id, 1.0, 2.0), _candidate(other.id, 5.0, 6.0)])
+    session.commit()
+
+    replace_candidate_tracks(
+        session, mine.id, [_singing(872.0, 1094.5, 0.91), _singing(2000.0, 2100.0, None)]
+    )
+    session.commit()
+
+    assert _summary(list_tracks(session, mine.id)) == [
+        (872.0, 1094.5, None, TrackMethod.SEGMENT, 0.91),
+        (2000.0, 2100.0, None, TrackMethod.SEGMENT, None),
+    ]
+    assert list_tracks(session, mine.id)[0].artist is None
+    assert _summary(list_tracks(session, other.id)) == [(5.0, 6.0, None, TrackMethod.SEGMENT, None)]
+
+
+def test_replace_candidate_tracks_keeps_titled_tracks_and_skips_their_spans(session):
+    mine = session.query(SourceRecord).order_by(SourceRecord.id).first()
+    named = _candidate(mine.id, 100.0, 200.0)
+    named.title = "사건의 지평선"  # a candidate the user gave a name
+    manual = _track(mine.id, 505.0, "손으로 넣은 곡")
+    session.add_all([named, manual, _candidate(mine.id, 300.0, 400.0)])
+    session.commit()
+
+    spans = [_singing(100.0, 200.0), _singing(300.0, 400.0), _singing(500.0, 600.0), _singing(700.0, 800.0)]
+    replace_candidate_tracks(session, mine.id, spans)
+    session.commit()
+    replace_candidate_tracks(session, mine.id, spans)  # again: nothing multiplies
+    session.commit()
+
+    tracks = list_tracks(session, mine.id)
+    assert [(t.start_time, t.title) for t in tracks] == [
+        (100.0, "사건의 지평선"),
+        (300.0, None),
+        (505.0, "손으로 넣은 곡"),
+        (700.0, None),
+    ]
+    assert tracks[0].id == named.id  # the user's track is the same row, not a copy
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "skipped"),
+    [
+        (50.0, 100.0, False),  # ends where the span starts: touching is not overlapping
+        (200.0, 250.0, False),  # starts where the span ends
+        (50.0, 150.0, True),  # overlaps the front
+        (150.0, 250.0, True),  # overlaps the back
+        (120.0, 130.0, True),  # inside
+        (90.0, 210.0, True),  # around
+        (100.0, None, True),  # no end: its start is the span's first second
+        (199.9, None, True),
+        (200.0, None, False),  # no end, starting where the span ends
+        (99.9, None, False),
+    ],
+)
+def test_replace_candidate_tracks_overlap_rules(session, start, end, skipped):
+    mine = session.query(SourceRecord).order_by(SourceRecord.id).first()
+    session.add(
+        TrackRecord(
+            source_id=mine.id, start_time=start, end_time=end, title="named", method=TrackMethod.MANUAL
+        )
+    )
+    session.commit()
+
+    replace_candidate_tracks(session, mine.id, [_singing(100.0, 200.0)])
+
+    candidates = [t for t in list_tracks(session, mine.id) if t.title is None]
+    assert len(candidates) == (0 if skipped else 1)

@@ -127,7 +127,7 @@
 - 테스트: integration — tests/test_timeline.py::test_get_timeline_returns_classified_segments (기존 청크 기반 `segments` 테스트를 이 계약으로 바꾼다)
 - 수정 파일: src/setlister/api/routers/timeline.py, src/setlister/api/schemas.py, tests/test_timeline.py
 - 커밋: feat(api): return classified segments in the timeline
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T14 프런트엔드 타임라인 가드가 구간 모양을 검사한다
 - AC: AC-14

@@ -5,7 +5,7 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from setlister.db.models import Platform, SourceStatus, TrackMethod
+from setlister.db.models import Platform, SegmentLabel, SourceStatus, TrackMethod
 
 
 def _as_utc(value: datetime.datetime) -> datetime.datetime:
@@ -77,11 +77,14 @@ class JobListOut(BaseModel):
 
 
 class SegmentOut(BaseModel):
-    model_config = ConfigDict(populate_by_name=True)
+    """One classified stretch of the video (specs/015). `model` and `chunk_index` stay out of the response."""
 
-    start_time: float | None = Field(alias="startTime")
-    end_time: float | None = Field(alias="endTime")
-    status: str
+    model_config = ConfigDict(populate_by_name=True, from_attributes=True)
+
+    start_time: float = Field(alias="startTime")
+    end_time: float = Field(alias="endTime")
+    label: SegmentLabel
+    confidence: float | None
 
 
 class TrackOut(BaseModel):

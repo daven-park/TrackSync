@@ -1,12 +1,5 @@
 """
-GET /timeline/{videoId} (specs/001 ING-9).
-
-Design decision (per the task's explicit "결정해서 테스트에 명시" instruction):
-segments include *every* chunk, not just completed ones, distinguished by
-their own `status` field. Task 7/8's chunk processing hasn't landed a
-segment-by-segment UI yet, and hiding in-progress chunks would make it
-impossible for the frontend to show incremental progress on the timeline
-itself while Task 12's status poll is still running.
+GET /timeline/{videoId} (specs/001 ING-9; `segments` became the classified segments in specs/015).
 """
 
 from collections.abc import Generator
@@ -18,7 +11,14 @@ from sqlalchemy.orm import sessionmaker
 from setlister.api.auth import SESSION_COOKIE_NAME, issue_session_token
 from setlister.api.main import app
 from setlister.db.database import Base, get_db, make_engine
-from setlister.db.models import ChunkRecord, SourceRecord, TrackMethod, TrackRecord, UserRecord
+from setlister.db.models import (
+    SegmentLabel,
+    SegmentRecord,
+    SourceRecord,
+    TrackMethod,
+    TrackRecord,
+    UserRecord,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -53,28 +53,30 @@ def authed_client() -> Generator[tuple[TestClient, sessionmaker]]:
     app.dependency_overrides.clear()
 
 
-def test_get_timeline_returns_all_chunks_in_time_order(authed_client):
+def test_get_timeline_returns_classified_segments(authed_client):
     client, session_local = authed_client
 
     with session_local() as session:
         user = session.query(UserRecord).one()
-        source = SourceRecord(user_id=user.id, status="segmenting")
-        session.add(source)
+        source = SourceRecord(user_id=user.id, status="done")
+        other = SourceRecord(user_id=user.id, status="done")
+        session.add_all([source, other])
         session.commit()
-        # Inserted out of order to prove the response is sorted by chunk_index.
-        for index, (chunk_status, start, end) in (
-            (1, ("pending", 615.0, 1215.0)),
-            (0, ("done", 0.0, 615.0)),
+        # Inserted out of order; the other job's segment must not show up.
+        for job_id, start, end, label, confidence in (
+            (source.id, 1094.5, 1680.0, SegmentLabel.TALK, None),
+            (source.id, 872.0, 1094.5, SegmentLabel.SINGING, 0.91),
+            (other.id, 0.0, 30.0, SegmentLabel.BGM, 0.5),
         ):
             session.add(
-                ChunkRecord(
-                    source_id=source.id,
-                    chunk_index=index,
-                    status=chunk_status,
-                    attempt_count=0,
-                    audio_path=f"{index}.wav",
+                SegmentRecord(
+                    source_id=job_id,
+                    chunk_index=None,
                     start_time=start,
                     end_time=end,
+                    label=label,
+                    confidence=confidence,
+                    model="fake@1",
                 )
             )
         session.commit()
@@ -83,10 +85,11 @@ def test_get_timeline_returns_all_chunks_in_time_order(authed_client):
     response = client.get(f"/timeline/{video_id}")
 
     assert response.status_code == 200
-    body = response.json()
-    assert [s["status"] for s in body["segments"]] == ["done", "pending"]
-    assert body["segments"][0] == {"startTime": 0.0, "endTime": 615.0, "status": "done"}
-    assert body["segments"][1] == {"startTime": 615.0, "endTime": 1215.0, "status": "pending"}
+    # Only these four keys: the model and chunk bookkeeping stay inside.
+    assert response.json()["segments"] == [
+        {"startTime": 872.0, "endTime": 1094.5, "label": "singing", "confidence": 0.91},
+        {"startTime": 1094.5, "endTime": 1680.0, "label": "talk", "confidence": None},
+    ]
 
 
 def test_get_timeline_returns_empty_segments_before_chunking_completes(authed_client):

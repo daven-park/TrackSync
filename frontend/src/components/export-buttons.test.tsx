@@ -1,0 +1,69 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { ExportInput } from "@/lib/export";
+import { ExportButtons } from "./export-buttons";
+
+const INPUT: ExportInput = {
+  tracks: [
+    { startTime: 1690, endTime: null, title: "Hype Boy", artist: "NewJeans", confidence: null },
+    { startTime: 872, endTime: 1094, title: "사건의 지평선", artist: "윤하", confidence: 0.93 },
+  ],
+  durationSeconds: 14400,
+  sourceTitle: "a/b",
+};
+
+// Stands in for the browser's download: remembers the blob and the link that was clicked.
+function stubDownload() {
+  const blobs: Blob[] = [];
+  const createObjectURL = vi.fn((blob: Blob) => {
+    blobs.push(blob);
+    return "blob:tracksync-test";
+  });
+  const revokeObjectURL = vi.fn();
+  Object.assign(URL, { createObjectURL, revokeObjectURL }); // jsdom has neither
+  const clicked: { href: string; download: string }[] = [];
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+    clicked.push({ href: this.href, download: this.download });
+  });
+  return { blobs, clicked, revokeObjectURL };
+}
+
+// A BOM survives here, where `blob.text()` would strip it.
+async function bytesToText(blob: Blob) {
+  return new TextDecoder("utf-8", { ignoreBOM: true }).decode(await blob.arrayBuffer());
+}
+
+describe("ExportButtons", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(URL, "createObjectURL");
+    Reflect.deleteProperty(URL, "revokeObjectURL");
+  });
+
+  it("downloads the comment as TXT", async () => {
+    const { blobs, clicked, revokeObjectURL } = stubDownload();
+    render(<ExportButtons input={INPUT} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "TXT 받기" }));
+
+    expect(clicked).toEqual([{ href: "blob:tracksync-test", download: "a_b-tracklist.txt" }]);
+    expect(blobs[0].type).toBe("text/plain;charset=utf-8");
+    expect(await bytesToText(blobs[0])).toBe("00:14:32 윤하 - 사건의 지평선\n00:28:10 NewJeans - Hype Boy");
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:tracksync-test");
+  });
+
+  it("downloads the tracks as CSV", async () => {
+    const { blobs, clicked, revokeObjectURL } = stubDownload();
+    render(<ExportButtons input={INPUT} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "CSV 받기" }));
+
+    expect(clicked).toEqual([{ href: "blob:tracksync-test", download: "a_b-tracklist.csv" }]);
+    expect(blobs[0].type).toBe("text/csv;charset=utf-8");
+    expect(await bytesToText(blobs[0])).toBe(
+      "﻿start,end,artist,title,confidence\r\n00:14:32,00:18:14,윤하,사건의 지평선,0.93\r\n00:28:10,,NewJeans,Hype Boy,",
+    );
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:tracksync-test");
+  });
+});

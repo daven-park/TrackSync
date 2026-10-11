@@ -1,6 +1,7 @@
 import { formatComment } from "@/lib/export";
 import { sortTracks, type Track } from "@/lib/tracks";
 import { CommentPreview } from "./comment-preview";
+import { ExportButtons } from "./export-buttons";
 import { TrackForm } from "./track-form";
 import { TrackList } from "./track-list";
 
@@ -24,6 +25,7 @@ export function ResultArea({ jobId, tracks, durationSeconds, sourceTitle, onChan
       <TrackForm jobId={jobId} onAdded={(track) => onChange(sortTracks([...tracks, track]))} />
       <TrackList jobId={jobId} tracks={tracks} durationSeconds={durationSeconds} onChange={onChange} />
       <CommentPreview text={formatComment(input)} />
+      <ExportButtons input={input} />
     </section>
   );
 }

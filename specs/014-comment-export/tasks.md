@@ -107,7 +107,7 @@
 - 테스트: unit — frontend/src/components/export-buttons.test.tsx ("downloads the comment as TXT", "downloads the tracks as CSV": `URL.createObjectURL` mock, 내용·파일 이름·MIME, `revokeObjectURL` 호출)
 - 수정 파일: frontend/src/components/export-buttons.tsx, frontend/src/components/result-area.tsx
 - 커밋: feat(ui): download the track list as TXT or CSV
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T11 내보낼 곡이 없으면 복사 버튼을 비활성화하고 안내한다
 - AC: AC-12 (복사 쪽)

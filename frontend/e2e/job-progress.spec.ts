@@ -14,7 +14,7 @@ test("follows a submitted job until it finishes", async ({ page }) => {
   const header = page.getByRole("region", { name: "작업 요약" });
   await expect(header.getByRole("heading", { level: 1, name })).toBeVisible();
   // The stub processor finishes a short file within seconds; the page polls every four.
-  await expect(page.getByText("처리가 끝났어요")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("region", { name: "분석 결과" })).toBeVisible({ timeout: 60_000 });
   await expect(header.getByText("완료", { exact: true })).toBeVisible();
   await expect(header.getByText(/^분석 완료 \d{4}\.\d{2}\.\d{2} \d{2}:\d{2}$/)).toBeVisible();
 });

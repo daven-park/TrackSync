@@ -25,6 +25,7 @@ function jobBody(status: string, overrides: Record<string, unknown> = {}) {
 function timelineBody(overrides: Record<string, unknown> = {}) {
   return {
     segments: [],
+    tracks: [],
     sourceTitle: "240518 노래방송 다시보기",
     platform: "youtube",
     sourceUrl: "https://www.youtube.com/watch?v=abc",
@@ -211,11 +212,11 @@ describe("JobView", () => {
     render(<JobView jobId={7} />);
     await advance(0);
     expect(screen.getByRole("region", { name: "진행 상황" })).toBeInTheDocument();
-    expect(screen.queryByText("처리가 끝났어요")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "분석 결과" })).not.toBeInTheDocument();
     expect(callsTo("/timeline/7")).toBe(1);
 
     await advance(4000);
-    expect(screen.getByText("처리가 끝났어요")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "분석 결과" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "진행 상황" })).not.toBeInTheDocument();
     expect(callsTo("/timeline/7")).toBe(2);
 
@@ -228,8 +229,35 @@ describe("JobView", () => {
     const fetchMock = stubApi(jobBody("done", { progressText: "완료" }));
     render(<JobView jobId={7} />);
 
-    expect(await screen.findByText("처리가 끝났어요")).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "분석 결과" })).toBeInTheDocument();
     expect(fetchMock.mock.calls.filter(([url]) => url.endsWith("/timeline/7"))).toHaveLength(1);
+  });
+
+  it("lists the timeline tracks in the result area", async () => {
+    const tracks = [
+      { id: 1, startTime: 872, endTime: 1094, title: "사건의 지평선", artist: "윤하", confidence: null, method: "manual" },
+      { id: 2, startTime: 1690, endTime: null, title: "Hype Boy", artist: "NewJeans", confidence: null, method: "manual" },
+    ];
+    stubApi(jobBody("done", { progressText: "완료" }), timelineBody({ tracks }));
+    render(<JobView jobId={7} />);
+
+    const area = await screen.findByRole("region", { name: "분석 결과" });
+    const rows = within(area).getAllByRole("listitem");
+    expect(rows.map((row) => row.textContent)).toEqual(["00:14:323:42사건의 지평선윤하", "00:28:10Hype BoyNewJeans"]);
+  });
+
+  it("shows a load failure when the timeline tracks are malformed", async () => {
+    const failure = "작업 상태를 불러오지 못했어요";
+
+    stubApi(jobBody("done"), timelineBody({ tracks: [{ id: 1 }] }));
+    const misshapen = render(<JobView jobId={7} />);
+    expect(await screen.findByText(failure)).toBeInTheDocument();
+    misshapen.unmount();
+
+    stubApi(jobBody("done"), timelineBody({ tracks: undefined })); // the field is required
+    render(<JobView jobId={7} />);
+    expect(await screen.findByText(failure)).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "분석 결과" })).not.toBeInTheDocument();
   });
 
   it("notes partial results", async () => {
@@ -237,12 +265,12 @@ describe("JobView", () => {
     stubApi(jobBody("partial", { progressText: "부분 완료 (3/5)" }));
     const partial = render(<JobView jobId={7} />);
     expect(await screen.findByText(note)).toBeInTheDocument();
-    expect(screen.getByText("처리가 끝났어요")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "분석 결과" })).toBeInTheDocument();
     partial.unmount();
 
     stubApi(jobBody("done", { progressText: "완료" }));
     render(<JobView jobId={7} />);
-    expect(await screen.findByText("처리가 끝났어요")).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "분석 결과" })).toBeInTheDocument();
     expect(screen.queryByText(note)).not.toBeInTheDocument();
   });
 
@@ -264,7 +292,7 @@ describe("JobView", () => {
     expect(screen.getByText("분석에 실패했어요. 다른 링크나 파일로 다시 시도해 주세요")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "홈으로" })).toHaveAttribute("href", "/");
     expect(screen.queryByRole("region", { name: "진행 상황" })).not.toBeInTheDocument();
-    expect(screen.queryByText("처리가 끝났어요")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "분석 결과" })).not.toBeInTheDocument();
 
     await advance(60_000);
     expect(callsTo("/jobs/7")).toBe(2);

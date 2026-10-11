@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { API_URL } from "@/lib/auth";
 import { isRecord } from "@/lib/guards";
 import { type ChunkProgress, isChunkProgress, isFinished, isJobStatus, type JobStatus } from "@/lib/job-status";
+import { isTrackList, type Track } from "@/lib/tracks";
 import { JobProgress } from "./job-progress";
 import { isPlatform, type Platform } from "./platform-badge";
 import { ResultArea } from "./result-area";
@@ -38,6 +39,7 @@ function isJobStatusBody(body: unknown): body is JobStatusBody {
 
 type Timeline = {
   segments: unknown[];
+  tracks: Track[];
   sourceTitle: string | null;
   platform: Platform | null;
   durationSeconds: number | null;
@@ -48,6 +50,7 @@ function isTimeline(body: unknown): body is Timeline {
   return (
     isRecord(body) &&
     Array.isArray(body.segments) &&
+    isTrackList(body.tracks) &&
     (body.sourceTitle === null || typeof body.sourceTitle === "string") &&
     (body.platform === null || isPlatform(body.platform)) &&
     (body.durationSeconds === null || typeof body.durationSeconds === "number")
@@ -180,7 +183,9 @@ export function JobView({ jobId }: { jobId: number }) {
           </Link>
         </div>
       )}
-      {content?.job && hasResult(content.job.status) && <ResultArea />}
+      {content?.job && content.timeline && hasResult(content.job.status) && (
+        <ResultArea tracks={content.timeline.tracks} durationSeconds={content.timeline.durationSeconds} />
+      )}
     </main>
   );
 }

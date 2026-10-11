@@ -64,7 +64,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 수정 파일: frontend/src/components/job-view.tsx, frontend/src/components/result-area.tsx
 - 커밋: feat(ui): list tracks on the result page
 - 메모: 기존 테스트 변경: ResultArea의 임시 문구 "처리가 끝났어요"가 사라지므로 job-view.test.tsx의 그 단언 6곳을 `region "분석 결과"` 단언으로, 타임라인 목 본문에 `tracks: []`를 추가한다. frontend/e2e/job-progress.spec.ts의 `getByText("처리가 끝났어요")`는 `getByRole("region", { name: "분석 결과" })`로 바꾸고 그 파일도 이 태스크에서 실행한다 (수정 파일 3개: 같은 변경의 소비자).
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 트랙 추가 요청(POST)과 응답 처리를 만든다
 - AC: — (선행: AC-4·AC-6이 쓰는 `createTrack`)

@@ -72,7 +72,7 @@
 - 테스트: unit — export.test.ts ("builds safe export file names")
 - 수정 파일: frontend/src/lib/export.ts
 - 커밋: feat(ui): build safe export file names
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 결과 영역에 댓글 미리보기를 보여준다
 - AC: AC-7

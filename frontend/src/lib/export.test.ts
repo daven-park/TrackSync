@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatComment, toCsv, type ExportInput, type ExportTrack } from "./export";
+import { exportFileName, formatComment, toCsv, type ExportInput, type ExportTrack } from "./export";
 
 function track(overrides: Partial<ExportTrack> = {}): ExportTrack {
   return { startTime: 872, endTime: null, title: "사건의 지평선", artist: "윤하", confidence: null, ...overrides };
@@ -55,5 +55,15 @@ describe("toCsv", () => {
         '00:28:10,,NewJeans,"Hype Boy, ""Acoustic""",\r\n' +
         "00:40:00,,,,",
     );
+  });
+});
+
+describe("exportFileName", () => {
+  it("builds safe export file names", () => {
+    expect(exportFileName("a/b:c", "txt")).toBe("a_b_c-tracklist.txt");
+    expect(exportFileName('x\\y*z?"w<v>u|t\u0007s', "csv")).toBe("x_y_z__w_v_u_t_s-tracklist.csv");
+    expect(exportFileName(null, "txt")).toBe("tracklist.txt");
+    expect(exportFileName("a".repeat(150), "csv")).toBe(`${"a".repeat(100)}-tracklist.csv`);
+    expect(exportFileName("😀".repeat(150), "txt")).toBe(`${"😀".repeat(100)}-tracklist.txt`); // never cuts a character in half
   });
 });

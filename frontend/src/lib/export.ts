@@ -45,3 +45,10 @@ export function toCsv({ tracks, durationSeconds }: ExportInput): string {
   ]);
   return `\uFEFF${[["start", "end", "artist", "title", "confidence"], ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")}`;
 }
+
+// "<title>-tracklist.txt": characters a file name cannot hold become "_", and the title is cut at 100 characters.
+export function exportFileName(sourceTitle: string | null, ext: "txt" | "csv"): string {
+  if (sourceTitle === null) return `tracklist.${ext}`;
+  const safe = sourceTitle.replace(/[/\\:*?"<>|\p{Cc}]/gu, "_");
+  return `${Array.from(safe).slice(0, 100).join("")}-tracklist.${ext}`;
+}

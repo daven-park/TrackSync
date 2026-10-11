@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from setlister.db.database import Base, make_engine
 from setlister.db.models import SegmentLabel, SegmentRecord, SourceRecord, UserRecord
 from setlister.segmentation.spans import SegmentSpan
-from setlister.segmentation.store import list_segments, replace_chunk_segments
+from setlister.segmentation.store import list_segments, merge_stored_segments, replace_chunk_segments
 
 pytestmark = pytest.mark.unit
 
@@ -69,3 +69,33 @@ def test_replace_chunk_segments_replaces_only_that_chunks_rows(db) -> None:
     session.commit()
 
     assert rows(session, source_id) == [(0, 505, 610), (None, 900, 950)]
+
+
+def test_merge_stored_segments_replaces_rows_with_the_merged_result(db) -> None:
+    session, source_id, other_source_id = db
+    # One song, heard by two chunks across their 15 second overlap, plus a later one and some talk.
+    replace_chunk_segments(
+        session, source_id, 0, [span(500, 615, confidence=0.6), span(10, 20, SegmentLabel.TALK, None)]
+    )
+    replace_chunk_segments(session, source_id, 1, [span(600, 700, confidence=0.9), span(900, 950)])
+    replace_chunk_segments(session, other_source_id, 0, [span(1, 2)])
+    session.commit()
+
+    merged = merge_stored_segments(session, source_id)
+    session.commit()
+
+    assert [(s.start, s.end, s.label) for s in merged] == [
+        (10, 20, SegmentLabel.TALK),
+        (500, 700, SegmentLabel.SINGING),
+        (900, 950, SegmentLabel.SINGING),
+    ]
+    assert merged[1].confidence == pytest.approx((115 * 0.6 + 100 * 0.9) / 215)
+    # The rows are now the merged result and belong to no single chunk any more.
+    assert rows(session, source_id) == [(None, 10, 20), (None, 500, 700), (None, 900, 950)]
+    assert rows(session, other_source_id) == [(0, 1, 2)]
+
+    # Merging what is already merged changes nothing, so finalizing twice cannot multiply segments.
+    assert merge_stored_segments(session, source_id) == merged
+    session.commit()
+    assert rows(session, source_id) == [(None, 10, 20), (None, 500, 700), (None, 900, 950)]
+    assert merge_stored_segments(session, 999) == []

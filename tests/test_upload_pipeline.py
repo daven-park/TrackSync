@@ -5,10 +5,12 @@ import pytest
 from sqlalchemy.orm import sessionmaker
 
 from setlister.db.database import Base, make_engine
-from setlister.db.models import ChunkRecord, SourceRecord, UserRecord
+from setlister.db.models import ChunkRecord, SegmentLabel, SourceRecord, UserRecord
 from setlister.ingest import pipeline as pipeline_module
 from setlister.ingest.ffmpeg import Chunk
 from setlister.ingest.pipeline import finalize_source, process_upload_job, run_upload_job
+from setlister.segmentation.spans import SegmentSpan
+from setlister.segmentation.store import list_segments
 
 pytestmark = pytest.mark.unit
 
@@ -250,3 +252,23 @@ def test_process_upload_job_keeps_an_existing_duration(session, tmp_path):
         process_upload_job(db_session, source_id, tmp_path / "upload.mp4")
 
     assert db_session.get_one(SourceRecord, source_id).duration_seconds == 1000.0
+
+
+def _singing(start: float, end: float, confidence: float | None = 0.8) -> SegmentSpan:
+    return SegmentSpan(
+        start=start, end=end, label=SegmentLabel.SINGING, confidence=confidence, model="fake@1"
+    )
+
+
+def test_finalize_source_merges_segments_across_chunk_overlap(session, tmp_path):
+    db_session, source_id = session
+    chunks = _two_chunks(tmp_path)  # chunk 1 starts at 600, 15 seconds before chunk 0 ends
+    # One song from 500 to 640: chunk 0 hears the first part, chunk 1 the rest (chunk-relative 0..40).
+    heard = {str(chunks[0].path): [_singing(500, 615)], str(chunks[1].path): [_singing(0, 40)]}
+
+    with patch.object(pipeline_module, "extract_and_chunk", return_value=chunks):
+        process_upload_job(db_session, source_id, tmp_path / "upload.mp4", processor=lambda path: heard[path])
+
+    segments = list_segments(db_session, source_id)
+    assert [(s.start_time, s.end_time, s.chunk_index) for s in segments] == [(500, 640, None)]
+    assert db_session.get_one(SourceRecord, source_id).status == "done"

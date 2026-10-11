@@ -9,7 +9,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from setlister.db.models import SegmentRecord
-from setlister.segmentation.spans import SegmentSpan
+from setlister.segmentation.spans import SegmentSpan, merge_segments
 
 
 def _record(source_id: int, chunk_index: int | None, span: SegmentSpan) -> SegmentRecord:
@@ -50,3 +50,26 @@ def list_segments(session: Session, source_id: int) -> list[SegmentRecord]:
             .order_by(SegmentRecord.start_time, SegmentRecord.id)
         )
     )
+
+
+def merge_stored_segments(session: Session, source_id: int) -> list[SegmentSpan]:
+    """
+    Merges a job's stored segments (specs/015) and stores the result in their place, no longer tied to a
+    chunk. Spans already merged stay apart (they are more than the merge gap from each other), so doing
+    this again changes nothing.
+    """
+    stored = [
+        SegmentSpan(
+            start=record.start_time,
+            end=record.end_time,
+            label=record.label,
+            confidence=record.confidence,
+            model=record.model,
+        )
+        for record in list_segments(session, source_id)
+    ]
+    merged = merge_segments(stored)
+    session.execute(delete(SegmentRecord).where(SegmentRecord.source_id == source_id))
+    session.add_all(_record(source_id, None, span) for span in merged)
+    session.flush()
+    return merged

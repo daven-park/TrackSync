@@ -90,7 +90,7 @@
 - 테스트: unit — tests/test_segment_store.py::test_merge_stored_segments_replaces_rows_with_the_merged_result, tests/test_upload_pipeline.py::test_finalize_source_merges_segments_across_chunk_overlap
 - 수정 파일: src/setlister/segmentation/store.py, src/setlister/ingest/pipeline.py
 - 커밋: feat(ingest): merge stored segments when a job finishes
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T9 후보 트랙을 다시 만들되 곡명이 있는 트랙은 남기고 겹치는 구간은 건너뛴다
 - AC: AC-10 (서비스 쪽)

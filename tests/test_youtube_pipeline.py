@@ -140,7 +140,7 @@ def test_process_youtube_job_processes_chunks_and_finishes(session, tmp_path):
         Chunk(path=tmp_path / "chunk_0000.wav", start_seconds=0.0, end_seconds=615.0),
         Chunk(path=tmp_path / "chunk_0001.wav", start_seconds=600.0, end_seconds=1215.0),
     ]
-    processor = Mock(return_value=None)
+    processor = Mock(return_value=[])
 
     with (
         patch.object(pipeline_module, "download_youtube_audio", return_value=tmp_path / "source.m4a"),

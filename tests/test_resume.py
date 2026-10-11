@@ -128,7 +128,7 @@ def test_reprocess_sources_processes_only_unfinished_chunks(session):
     source = _make_source(db_session, user_id, "segmenting")
     _make_chunk(db_session, source.id, 0, "done")
     pending = _make_chunk(db_session, source.id, 1, "pending")
-    processor = Mock(return_value=None)
+    processor = Mock(return_value=[])
 
     reprocess_sources(db_session, [source.id], processor=processor)
 
@@ -140,7 +140,7 @@ def test_reprocess_sources_processes_only_unfinished_chunks(session):
 @pytest.mark.parametrize(
     ("processor", "expected"),
     [
-        (Mock(return_value=None), "done"),
+        (Mock(return_value=[]), "done"),
         (Mock(side_effect=RuntimeError("classifier crashed")), "partial"),
     ],
 )

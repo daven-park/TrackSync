@@ -24,7 +24,7 @@
 - `youtube.py` — yt-dlp 오디오 다운로드, 일시적/영구적 실패 분류
 - `ffmpeg.py` — ffprobe 길이 확인, 겹침 있는 청크 분할
 - `pipeline.py` — 작업 오케스트레이션 (`process_youtube_job`, `process_upload_job`)
-- `orchestrator.py` — 청크 병렬 처리 (처리기는 아직 스텁)
+- `orchestrator.py` — 청크 병렬 처리. 처리기(`ChunkProcessor`)가 ML이 끼는 자리이고 지금은 스텁(빈 구간 목록). 결과 구간은 메인 프로세스가 저장
 - `resume.py` — 시작 시 미완료 작업 복구
 - `retry.py` — 일시적 실패 재시도
 

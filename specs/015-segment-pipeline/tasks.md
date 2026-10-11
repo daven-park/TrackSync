@@ -83,7 +83,7 @@
 - 테스트: unit — tests/test_orchestrator.py::test_process_chunks_stores_returned_spans_with_chunk_offset, ::test_process_chunks_stores_nothing_for_a_failed_chunk
 - 수정 파일: src/setlister/ingest/orchestrator.py, README.md (+ 기존 테스트의 가짜 처리기 반환값, "기존 테스트 변경" 참고)
 - 커밋: feat(ingest): store classified segments from chunk processing
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T8 끝 상태 처리에서 저장된 구간을 병합한다
 - AC: AC-8

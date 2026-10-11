@@ -112,7 +112,7 @@ def test_process_upload_job_processes_recorded_chunks(session, tmp_path):
         Chunk(path=tmp_path / "chunk_0000.wav", start_seconds=0.0, end_seconds=615.0),
         Chunk(path=tmp_path / "chunk_0001.wav", start_seconds=600.0, end_seconds=1215.0),
     ]
-    processor = Mock(return_value=None)
+    processor = Mock(return_value=[])
 
     with patch.object(pipeline_module, "extract_and_chunk", return_value=chunk_paths):
         process_upload_job(db_session, source_id, tmp_path / "upload.mp4", processor=processor)
@@ -131,7 +131,7 @@ def test_process_upload_job_marks_done_when_all_chunks_succeed(session, tmp_path
     ]
 
     with patch.object(pipeline_module, "extract_and_chunk", return_value=chunk_paths):
-        process_upload_job(db_session, source_id, tmp_path / "upload.mp4", processor=Mock(return_value=None))
+        process_upload_job(db_session, source_id, tmp_path / "upload.mp4", processor=Mock(return_value=[]))
 
     assert db_session.get(SourceRecord, source_id).status == "done"
 
@@ -148,6 +148,7 @@ def test_process_upload_job_marks_partial_when_some_chunks_fail(session, tmp_pat
     def processor(audio_path):
         if audio_path == str(bad):
             raise RuntimeError("classifier crashed")
+        return []
 
     with patch.object(pipeline_module, "extract_and_chunk", return_value=chunk_paths):
         process_upload_job(db_session, source_id, tmp_path / "upload.mp4", processor=processor)
@@ -171,7 +172,7 @@ def test_process_upload_job_marks_failed_when_every_chunk_fails(session, tmp_pat
 
 @pytest.mark.parametrize(
     ("processor", "expected"),
-    [(Mock(return_value=None), "done"), (Mock(side_effect=[None, RuntimeError("crash")]), "partial")],
+    [(Mock(return_value=[]), "done"), (Mock(side_effect=[[], RuntimeError("crash")]), "partial")],
 )
 def test_process_upload_job_removes_source_dir_when_finished(
     session, isolated_data_root, processor, expected

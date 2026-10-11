@@ -1,3 +1,6 @@
+// What to tell the user when `parseTimestamp` gives null.
+export const TIMESTAMP_FORMAT_ERROR = "시각은 00:14:32 또는 14:32 형식으로 입력해 주세요";
+
 const pad = (n: number) => String(n).padStart(2, "0");
 
 // "H:MM:SS", "MM:SS" or "SS" (specs/013 R1). Seconds and minutes run 0-59, hours are unbounded; anything else is null.

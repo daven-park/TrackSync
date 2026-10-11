@@ -92,7 +92,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 테스트: unit — track-form.test.tsx ("rejects malformed timestamps": 시작 `1:60`·끝 `abc` 각각 안내가 보이고 `fetch`를 부르지 않음)
 - 수정 파일: frontend/src/components/track-form.tsx
 - 커밋: feat(ui): validate track timestamps before saving
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T11 서버 검증 실패와 저장 실패를 보여준다
 - AC: AC-6

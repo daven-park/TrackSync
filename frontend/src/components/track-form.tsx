@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { parseTimestamp } from "@/lib/timecode";
+import { parseTimestamp, TIMESTAMP_FORMAT_ERROR } from "@/lib/timecode";
 import { createTrack, type Track, type TrackCreateBody } from "@/lib/tracks";
 
 type Props = {
@@ -17,13 +17,18 @@ export function TrackForm({ jobId, onAdded }: Props) {
   const [end, setEnd] = useState("");
   const [title, setTitle] = useState("");
   const [artist, setArtist] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const startInput = useRef<HTMLInputElement>(null);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    setError(null);
     const startTime = parseTimestamp(start);
     const endTime = end.trim() === "" ? undefined : parseTimestamp(end);
-    if (startTime === null || endTime === null) return;
+    if (startTime === null || endTime === null) {
+      setError(TIMESTAMP_FORMAT_ERROR);
+      return;
+    }
     const body: TrackCreateBody = { startTime, title: title.trim() };
     if (endTime !== undefined) body.endTime = endTime;
     if (artist.trim() !== "") body.artist = artist.trim();
@@ -75,6 +80,11 @@ export function TrackForm({ jobId, onAdded }: Props) {
       <button type="submit" className="rounded-lg bg-primary px-4 py-2 font-semibold text-on-primary sm:col-span-2">
         추가
       </button>
+      {error && (
+        <p role="alert" className="text-error sm:col-span-2">
+          {error}
+        </p>
+      )}
     </form>
   );
 }

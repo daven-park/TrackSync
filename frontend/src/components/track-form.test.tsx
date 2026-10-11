@@ -90,4 +90,28 @@ describe("TrackForm", () => {
     await Promise.resolve();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it("rejects malformed timestamps", async () => {
+    const fetchMock = stubFetch();
+    const onAdded = vi.fn();
+    const message = "시각은 00:14:32 또는 14:32 형식으로 입력해 주세요";
+    render(<TrackForm jobId={3} onAdded={onAdded} />);
+
+    fill("곡명", "사건의 지평선");
+    fill("시작 시각", "1:60");
+    submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+
+    fill("시작 시각", "14:32");
+    fill("끝 시각", "abc");
+    submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // Fixing the input and trying again clears the message.
+    fill("끝 시각", "");
+    submit();
+    await waitFor(() => expect(onAdded).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });

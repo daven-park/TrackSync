@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from setlister.db.models import SegmentLabel
-from setlister.segmentation.spans import SegmentSpan, to_source_spans
+from setlister.segmentation.spans import SegmentSpan, merge_segments, to_source_spans
 
 pytestmark = pytest.mark.unit
 
@@ -56,3 +56,50 @@ def test_to_source_spans_applies_chunk_offset() -> None:
     assert shifted == [span(600.0, 612.5), span(630.0, 690.0, SegmentLabel.TALK, None, "other@2")]
     assert chunk_spans[0].start == 0.0  # the classifier's own values are not touched
     assert to_source_spans([], 600.0) == []
+
+
+def bounds(spans: list[SegmentSpan]) -> list[tuple[float, float, SegmentLabel]]:
+    return [(s.start, s.end, s.label) for s in spans]
+
+
+def test_merge_segments_joins_touching_nested_and_close_spans_of_one_label() -> None:
+    assert bounds(merge_segments([span(0, 10), span(10, 20)])) == [(0, 20, SegmentLabel.SINGING)]  # touching
+    assert bounds(merge_segments([span(0, 10), span(5, 20)])) == [
+        (0, 20, SegmentLabel.SINGING)
+    ]  # overlapping
+    assert bounds(merge_segments([span(0, 100), span(10, 20)])) == [(0, 100, SegmentLabel.SINGING)]  # nested
+    # The group ends at its furthest end, not at the last span's end: 101 is 1s after 100 but 81s after 20.
+    assert bounds(merge_segments([span(0, 100), span(10, 20), span(101, 110)])) == [
+        (0, 110, SegmentLabel.SINGING)
+    ]
+    assert bounds(merge_segments([span(0, 10), span(12, 20), span(22, 30)])) == [
+        (0, 30, SegmentLabel.SINGING)
+    ]
+    assert merge_segments([]) == []
+
+
+def test_merge_segments_gap_boundary_is_two_seconds_inclusive() -> None:
+    assert bounds(merge_segments([span(0, 10), span(12.0, 20)])) == [(0, 20, SegmentLabel.SINGING)]
+    assert bounds(merge_segments([span(0, 10), span(12.01, 20)])) == [
+        (0, 10, SegmentLabel.SINGING),
+        (12.01, 20, SegmentLabel.SINGING),
+    ]
+    # 4.4 - 2.4 is 2.0000000000000004 in floating point, but the gap is 2 seconds.
+    assert bounds(merge_segments([span(0, 2.4), span(4.4, 10)])) == [(0, 10, SegmentLabel.SINGING)]
+    assert len(merge_segments([span(0, 10), span(15, 20)], gap=4.0)) == 2
+    assert len(merge_segments([span(0, 10), span(13, 20)], gap=4.0)) == 1
+
+
+def test_merge_segments_keeps_other_labels_apart_and_ignores_input_order() -> None:
+    singing = [span(40, 50), span(0, 10), span(9, 30)]
+    talk = [span(5, 15, SegmentLabel.TALK, None), span(100, 110, SegmentLabel.TALK, None)]
+
+    result = merge_segments([singing[0], talk[1], singing[1], talk[0], singing[2]])
+
+    assert bounds(result) == [
+        (0, 30, SegmentLabel.SINGING),
+        (5, 15, SegmentLabel.TALK),  # overlaps the singing span but is another label: left alone
+        (40, 50, SegmentLabel.SINGING),
+        (100, 110, SegmentLabel.TALK),
+    ]
+    assert merge_segments(list(reversed(singing + talk))) == result

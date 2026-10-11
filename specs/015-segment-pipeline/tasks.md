@@ -55,7 +55,7 @@
 - 테스트: unit — tests/test_segment_spans.py::test_merge_segments_joins_touching_nested_and_close_spans_of_one_label, ::test_merge_segments_gap_boundary_is_two_seconds_inclusive, ::test_merge_segments_keeps_other_labels_apart_and_ignores_input_order
 - 수정 파일: src/setlister/segmentation/spans.py
 - 커밋: feat(segmentation): merge overlapping same-label segments
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 병합한 구간의 신뢰도는 길이 가중 평균이고 모델을 잃지 않는다
 - AC: AC-3

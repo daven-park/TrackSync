@@ -14,6 +14,10 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from setlister.db.models import SegmentLabel
 
+MERGE_GAP_SECONDS = 2.0
+# Slack for float noise: 4.4 - 2.4 is 2.0000000000000004 in floats, and that is still a 2 second gap.
+_EPSILON = 1e-6
+
 
 class SegmentSpan(BaseModel):
     """
@@ -44,3 +48,24 @@ def to_source_spans(spans: list[SegmentSpan], chunk_start: float) -> list[Segmen
         span.model_copy(update={"start": span.start + chunk_start, "end": span.end + chunk_start})
         for span in spans
     ]
+
+
+def _union(group: list[SegmentSpan]) -> SegmentSpan:
+    return group[0].model_copy(update={"end": max(span.end for span in group)})
+
+
+def merge_segments(spans: list[SegmentSpan], gap: float = MERGE_GAP_SECONDS) -> list[SegmentSpan]:
+    """
+    Joins same-label spans that overlap, touch, nest or sit at most `gap` seconds apart, whatever order
+    they come in. Spans of different labels are never joined, even where they overlap. Sorted by start.
+    """
+    groups: list[list[SegmentSpan]] = []
+    group_end = 0.0
+    for span in sorted(spans, key=lambda s: (s.label, s.start)):
+        if groups and groups[-1][0].label == span.label and span.start - group_end <= gap + _EPSILON:
+            groups[-1].append(span)
+            group_end = max(group_end, span.end)
+        else:
+            groups.append([span])
+            group_end = span.end
+    return sorted((_union(group) for group in groups), key=lambda s: (s.start, s.end, s.label))

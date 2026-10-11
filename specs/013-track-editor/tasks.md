@@ -143,7 +143,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 테스트: unit — track-list.test.tsx ("moves focus into the edit form and back": 열면 시작 시각 입력, "취소"·`Escape`·저장 성공이면 "<곡명> 수정" 버튼)
 - 수정 파일: frontend/src/components/track-list.tsx
 - 커밋: feat(ui): manage focus while editing tracks
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T18 한 번 더 확인한 뒤 트랙을 지운다
 - AC: AC-9

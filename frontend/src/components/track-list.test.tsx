@@ -253,4 +253,33 @@ describe("TrackList", () => {
     expect(screen.getByLabelText("시작 시각")).toHaveValue("00:14:32");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
+
+  it("moves focus into the edit form and back", async () => {
+    stubFetch(reply({ ...SONGS[0], title: "새 곡명" }));
+    render(<Harness initial={SONGS} />);
+    const editButton = () => screen.getByRole("button", { name: /사건의 지평선 수정|새 곡명 수정/ });
+
+    expect(document.body).toHaveFocus(); // nothing is pulled into focus just by showing the list
+    edit("사건의 지평선");
+    expect(screen.getByLabelText("시작 시각")).toHaveFocus();
+
+    fireEvent.click(screen.getByRole("button", { name: "취소" }));
+    expect(editButton()).toHaveFocus();
+
+    edit("사건의 지평선");
+    fireEvent.keyDown(screen.getByLabelText("곡명"), { key: "Escape" });
+    expect(screen.queryByRole("form")).not.toBeInTheDocument();
+    expect(editButton()).toHaveFocus();
+
+    edit("사건의 지평선");
+    fill("곡명", "새 곡명");
+    save();
+    await waitFor(() => expect(screen.queryByRole("form")).not.toBeInTheDocument());
+    expect(editButton()).toHaveFocus();
+
+    // Another key does not close it.
+    edit("새 곡명");
+    fireEvent.keyDown(screen.getByLabelText("곡명"), { key: "a" });
+    expect(screen.getByRole("form")).toBeInTheDocument();
+  });
 });

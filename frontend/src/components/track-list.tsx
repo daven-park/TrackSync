@@ -50,6 +50,7 @@ type RowProps = { jobId: number; track: Track; useHours: boolean; onSaved: (trac
 
 function TrackRow({ jobId, track, useHours, onSaved }: RowProps) {
   const [draft, setDraft] = useState<Draft | null>(null); // null = not editing
+  const [returnFocus, setReturnFocus] = useState(false); // the edit button takes focus back when the form closes
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const name = track.title ?? "제목 없음";
@@ -70,17 +71,19 @@ function TrackRow({ jobId, track, useHours, onSaved }: RowProps) {
       return;
     }
     onSaved(result.track);
-    setDraft(null);
+    close();
   }
 
-  function cancel() {
+  function close() {
     setDraft(null);
     setError(null);
+    setReturnFocus(true);
   }
 
   if (draft) {
     const input = (key: keyof Draft, label: string, mono = false) => (
       <input
+        autoFocus={key === "start"}
         aria-label={label}
         value={draft[key]}
         onChange={(event) => setDraft({ ...draft, [key]: event.target.value })}
@@ -88,7 +91,14 @@ function TrackRow({ jobId, track, useHours, onSaved }: RowProps) {
       />
     );
     return (
-      <form aria-label={`${name} 편집`} onSubmit={save} className="grid gap-2 sm:grid-cols-2">
+      <form
+        aria-label={`${name} 편집`}
+        onSubmit={save}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") close();
+        }}
+        className="grid gap-2 sm:grid-cols-2"
+      >
         {input("start", "시작 시각", true)}
         {input("end", "끝 시각", true)}
         {input("title", "곡명")}
@@ -101,7 +111,7 @@ function TrackRow({ jobId, track, useHours, onSaved }: RowProps) {
           >
             저장
           </button>
-          <button type="button" onClick={cancel} className={BUTTON}>
+          <button type="button" onClick={close} className={BUTTON}>
             취소
           </button>
         </div>
@@ -129,7 +139,16 @@ function TrackRow({ jobId, track, useHours, onSaved }: RowProps) {
         {track.artist && <p className="text-sm break-words text-on-surface-variant">{track.artist}</p>}
       </div>
       <div className="flex shrink-0 gap-2">
-        <button type="button" aria-label={`${name} 수정`} onClick={() => setDraft(draftOf(track, useHours))} className={BUTTON}>
+        <button
+          type="button"
+          autoFocus={returnFocus}
+          aria-label={`${name} 수정`}
+          onClick={() => {
+            setReturnFocus(false);
+            setDraft(draftOf(track, useHours));
+          }}
+          className={BUTTON}
+        >
           수정
         </button>
       </div>

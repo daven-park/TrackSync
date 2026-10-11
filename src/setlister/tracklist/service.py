@@ -9,6 +9,22 @@ from setlister.db.models import SourceRecord, TrackMethod, TrackRecord
 from setlister.tracklist.schemas import TrackCreate
 
 
+class TrackValidationError(ValueError):
+    """A track the request shape allows but the tracklist rules don't (the router turns it into a 422)."""
+
+
+def _check_times(start_time: float, end_time: float | None, duration: float | None) -> None:
+    """The cross-field and video-length rules of docs/contracts/domains/tracklist.md, in contract order."""
+    if end_time is not None and end_time <= start_time:
+        raise TrackValidationError("endTime must be greater than startTime")
+    if duration is None:
+        return
+    if start_time >= duration:
+        raise TrackValidationError("startTime must be less than the video duration")
+    if end_time is not None and end_time > duration:
+        raise TrackValidationError("endTime must not exceed the video duration")
+
+
 def list_tracks(session: Session, source_id: int) -> list[TrackRecord]:
     """A job's tracks by start time, then id (docs/contracts/domains/tracklist.md)."""
     return list(
@@ -22,6 +38,7 @@ def list_tracks(session: Session, source_id: int) -> list[TrackRecord]:
 
 def add_track(session: Session, source: SourceRecord, data: TrackCreate) -> TrackRecord:
     """A person's track: `method=manual`, no confidence."""
+    _check_times(data.start_time, data.end_time, source.duration_seconds)
     track = TrackRecord(
         source_id=source.id,
         start_time=data.start_time,

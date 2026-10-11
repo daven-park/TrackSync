@@ -8,7 +8,7 @@ from setlister.api.schemas import TrackOut
 from setlister.db.database import get_db
 from setlister.db.models import SourceRecord, UserRecord
 from setlister.tracklist.schemas import TrackCreate
-from setlister.tracklist.service import add_track
+from setlister.tracklist.service import TrackValidationError, add_track
 
 # Included by routers/jobs.py, which supplies the `/jobs` prefix.
 router = APIRouter(prefix="/{job_id}/tracks", tags=["tracks"])
@@ -29,4 +29,8 @@ def create_track(
     db: Session = Depends(get_db),
 ) -> TrackOut:
     source = _owned_job(db, job_id, user)
-    return TrackOut.model_validate(add_track(db, source, body))
+    try:
+        track = add_track(db, source, body)
+    except TrackValidationError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return TrackOut.model_validate(track)

@@ -36,7 +36,7 @@
 - 테스트: integration — tests/test_tracks_api.py::test_add_track_rejects_invalid_values (parametrize 5가지, 계약의 `detail` 원문까지 대조). "곡명 없음"은 T2의 필수 필드로 이미 422라 `N/A (T2에서 구현)`일 수 있다
 - 수정 파일: src/setlister/tracklist/schemas.py (범위·길이·공백·NaN), src/setlister/tracklist/service.py (`TrackValidationError`), src/setlister/api/routers/tracks.py (422 변환)
 - 커밋: feat(tracklist): validate track times and titles
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (13건 중 10건 실패 확인; 곡명 없음·null 곡명·모르는 키는 N/A (T2에서 구현))  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 `PATCH`는 보낸 필드만 바꾼다
 - AC: AC-4

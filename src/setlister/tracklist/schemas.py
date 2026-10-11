@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+StartTime = Annotated[float, Field(ge=0, allow_inf_nan=False)]
+EndTime = Annotated[float, Field(allow_inf_nan=False)]
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
 
 class TrackCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    start_time: float = Field(alias="startTime")
-    end_time: float | None = Field(default=None, alias="endTime")
-    title: str
-    artist: str | None = None
+    start_time: StartTime = Field(alias="startTime")
+    end_time: EndTime | None = Field(default=None, alias="endTime")
+    title: Text
+    artist: Text | None = None

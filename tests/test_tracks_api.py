@@ -89,3 +89,74 @@ def test_add_track_to_a_job_that_does_not_exist_returns_404(authed_client):
 
     assert response.status_code == 404
     assert response.json() == {"detail": "no job with that id"}
+
+
+@pytest.mark.parametrize(
+    ("body", "detail"),
+    [
+        pytest.param({"startTime": 1}, None, id="missing title"),
+        pytest.param({"startTime": -1, "title": "x"}, None, id="negative start"),
+        pytest.param(
+            {"startTime": 100, "endTime": 100, "title": "x"},
+            "endTime must be greater than startTime",
+            id="end equals start",
+        ),
+        pytest.param(
+            {"startTime": 100, "endTime": 50, "title": "x"},
+            "endTime must be greater than startTime",
+            id="end before start",
+        ),
+        pytest.param(
+            {"startTime": 3600, "title": "x"},
+            "startTime must be less than the video duration",
+            id="start at duration",
+        ),
+        pytest.param(
+            {"startTime": 100, "endTime": 3601, "title": "x"},
+            "endTime must not exceed the video duration",
+            id="end past duration",
+        ),
+        pytest.param({"startTime": 1, "title": "   "}, None, id="blank title"),
+        pytest.param({"startTime": 1, "title": "x" * 201}, None, id="title too long"),
+        pytest.param({"startTime": 1, "title": "x", "artist": " "}, None, id="blank artist"),
+        pytest.param({"startTime": 1, "title": "x", "artist": ""}, None, id="empty artist"),
+        pytest.param({"startTime": 1, "title": None}, None, id="null title"),
+        pytest.param({"startTime": 1, "title": "x", "method": "segment"}, None, id="unknown key"),
+    ],
+)
+def test_add_track_rejects_invalid_values(authed_client, body, detail):
+    client, session_local = authed_client
+    job_id = _add_source(session_local, duration=3600.0)
+
+    response = client.post(f"/jobs/{job_id}/tracks", json=body)
+
+    assert response.status_code == 422
+    if detail is None:
+        assert isinstance(response.json()["detail"], list)
+    else:
+        assert response.json() == {"detail": detail}
+    with session_local() as session:
+        assert session.query(TrackRecord).count() == 0
+
+
+def test_add_track_trims_text_and_skips_duration_rules_when_the_length_is_unknown(authed_client):
+    client, session_local = authed_client
+    job_id = _add_source(session_local, duration=None)
+
+    response = client.post(
+        f"/jobs/{job_id}/tracks",
+        json={"startTime": 99999, "endTime": 100000, "title": "  사건의 지평선 ", "artist": " 윤하 "},
+    )
+
+    assert response.status_code == 201
+    assert (response.json()["title"], response.json()["artist"]) == ("사건의 지평선", "윤하")
+
+
+def test_add_track_accepts_an_end_time_exactly_at_the_video_length(authed_client):
+    client, session_local = authed_client
+    job_id = _add_source(session_local, duration=3600.0)
+
+    response = client.post(f"/jobs/{job_id}/tracks", json={"startTime": 3000, "endTime": 3600, "title": "x"})
+
+    assert response.status_code == 201
+    assert response.json()["endTime"] == 3600.0

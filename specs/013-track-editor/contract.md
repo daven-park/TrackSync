@@ -16,6 +16,7 @@ type TrackResult = { kind: "ok"; track: Track } | { kind: "invalid"; message: st
 export function createTrack(jobId: number, body: TrackCreateBody): Promise<TrackResult>;        // POST  → 201
 export function updateTrack(jobId: number, trackId: number, body: TrackUpdateBody): Promise<TrackResult>; // PATCH → 200
 export function deleteTrack(jobId: number, trackId: number): Promise<boolean>;                  // DELETE → 204면 true
+export function failureMessage(result: Exclude<TrackResult, { kind: "ok" }>): string;          // invalid → 그 메시지, failed → "트랙을 저장하지 못했어요"
 ```
 - 요청은 `credentials: "include"`, JSON 본문, 주소는 `lib/auth.ts`의 `API_URL` + `/jobs/{jobId}/tracks[/{trackId}]`.
 - 응답 본문(201·200)은 `isTrack`으로 좁힌다 (`as` 단언 없음). 가드를 못 통과하면 `failed`.
@@ -27,6 +28,7 @@ export function deleteTrack(jobId: number, trackId: number): Promise<boolean>;  
 
 ## 시각 유틸 — `frontend/src/lib/timecode.ts`
 ```ts
+export const TIMESTAMP_FORMAT_ERROR: string;   // "시각은 00:14:32 또는 14:32 형식으로 입력해 주세요" — 추가 폼·편집 행이 같이 쓴다
 export function parseTimestamp(text: string): number | null;
   // "H:MM:SS" | "MM:SS" | "SS" (앞뒤 공백 무시). 분·초는 0~59, 시는 0 이상. 그 밖엔 null.
 export function formatTimestamp(seconds: number, useHours: boolean): string;
@@ -67,7 +69,7 @@ type Props = {
 - 시각 칸이 형식에 안 맞으면 요청하지 않고 "시각은 00:14:32 또는 14:32 형식으로 입력해 주세요" (행 안, `role="alert"`). 서버 422·그 밖의 실패 문구는 `TrackForm`과 같다.
 - 저장하는 동안 버튼은 `disabled`. 성공하면 보기 모드로 돌아오고 `onChange`(바뀐 트랙을 반영해 정렬한 목록).
 - "취소"·`Escape`: 입력을 버리고 보기 모드, 요청 없음.
-- 삭제: "삭제" → 같은 자리에 "삭제할까요?"(`role="group"`, `aria-label="<곡명> 삭제 확인"`) + "삭제"·"취소". "삭제"면 `DELETE`,
+- 삭제(확인 중에 요청이 나가 있으면 "삭제"·"취소"는 `aria-disabled="true"`이고 눌러도 무시한다 — `disabled`가 아니라서 포커스를 잃지 않는다): "삭제" → 같은 자리에 "삭제할까요?"(`role="group"`, `aria-label="<곡명> 삭제 확인"`) + "삭제"·"취소". "삭제"면 `DELETE`,
   성공이면 행이 사라지고 `onChange`. "취소"·`Escape`면 요청 없이 닫힌다. 실패하면 확인이 열린 채 "트랙을 삭제하지 못했어요".
 - 포커스(키보드 조작): "수정"을 누르면 시작 시각 입력으로, "삭제"를 누르면 "취소" 버튼(되돌릴 수 없는 쪽이 기본이 아니게)으로 옮겨 간다.
   편집·확인을 닫으면(취소·`Escape`·저장 성공) 그걸 연 버튼으로 돌아간다. 삭제 성공으로 행이 사라지면 `트랙 목록` 영역으로 간다.

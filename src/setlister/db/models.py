@@ -41,6 +41,15 @@ class TrackMethod(StrEnum):
     EMBEDDING = "embedding"
 
 
+class SegmentLabel(StrEnum):
+    """Segment.label -- what the classifier heard (docs/contracts/domains/segmentation.md)."""
+
+    SINGING = "singing"
+    HUMMING = "humming"
+    TALK = "talk"
+    BGM = "bgm"
+
+
 def _str_enum[E: StrEnum](enum_class: type[E]) -> Enum:
     """Stored as the enum's values in a plain VARCHAR, so existing rows and DB tools see ordinary strings."""
     return Enum(enum_class, native_enum=False, values_callable=lambda e: [m.value for m in e])

@@ -18,6 +18,11 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SRC_ROOT = REPO_ROOT / "src"
 
 
+# Every package under src/setlister except `api`: none may import the API layer or the e2e-session CLI.
+DOMAIN_PACKAGES = ("catalog", "db", "features", "index", "ingest", "pipeline", "segmentation", "tracklist")
+ALL_PACKAGES = ("api", *DOMAIN_PACKAGES)
+
+
 def _module_files(*packages: str) -> list[Path]:
     return sorted(path for package in packages for path in (SRC_ROOT / "setlister" / package).rglob("*.py"))
 
@@ -47,11 +52,16 @@ def _importers_of(prefix: str, *packages: str) -> list[str]:
 
 
 def test_domain_packages_do_not_import_the_api_layer() -> None:
-    violations = _importers_of(
-        "setlister.api", "ingest", "features", "index", "pipeline", "catalog", "db", "tracklist"
-    )
+    violations = _importers_of("setlister.api", *DOMAIN_PACKAGES)
 
     assert violations == []
+
+
+def test_every_domain_package_is_covered_by_the_layering_guards() -> None:
+    """A new package must be added to DOMAIN_PACKAGES, or the guards in this file would skip it silently."""
+    on_disk = {path.parent.name for path in (SRC_ROOT / "setlister").glob("*/__init__.py")}
+
+    assert on_disk == set(ALL_PACKAGES)
 
 
 ML_LIBRARIES = ("librosa", "numpy")
@@ -109,9 +119,7 @@ def _bare_ndarrays(annotation: ast.expr) -> list[ast.expr]:
 def test_no_bare_ndarray_annotations() -> None:
     violations = [
         f"{path.relative_to(SRC_ROOT)}:{node.lineno}"
-        for path in _module_files(
-            "api", "catalog", "db", "features", "index", "ingest", "pipeline", "tracklist"
-        )
+        for path in _module_files(*ALL_PACKAGES)
         for annotation in _annotations(ast.parse(path.read_text()))
         for node in _bare_ndarrays(annotation)
     ]
@@ -121,17 +129,7 @@ def test_no_bare_ndarray_annotations() -> None:
 
 def test_api_does_not_import_the_e2e_session_cli_or_embed_the_test_secret() -> None:
     """specs/007 R5: the token-minting CLI is unreachable from the app; the e2e secret lives elsewhere."""
-    importers = _importers_of(
-        "setlister.api.e2e_session",
-        "api",
-        "catalog",
-        "db",
-        "features",
-        "index",
-        "ingest",
-        "pipeline",
-        "tracklist",
-    )
+    importers = _importers_of("setlister.api.e2e_session", *ALL_PACKAGES)
     embedded = [
         str(path.relative_to(SRC_ROOT))
         for path in (SRC_ROOT / "setlister").rglob("*.py")

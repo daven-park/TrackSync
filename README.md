@@ -28,6 +28,8 @@
 - `resume.py` — 시작 시 미완료 작업 복구
 - `retry.py` — 일시적 실패 재시도
 
+**구간 분류** (`src/setlister/segmentation/`) — 분류기 결과 `SegmentSpan`(불변·피클 가능)과 모델과 무관한 규칙(오프셋·병합·후보). 분류기 모델 자체는 ML 보류(017·018)
+
 **DB** (`src/setlister/db/`) — SQLAlchemy 연결(`database.py`)과 ORM 모델·상태 enum(`models.py`).
 `api`와 `ingest`가 함께 쓰며 서로를 import하지 않는다
 

@@ -41,7 +41,7 @@
 - 테스트: unit — tests/test_segment_spans.py::test_segment_span_rejects_invalid_values_and_survives_pickling, tests/test_db_enums.py::test_segment_label_enum_matches_the_erd_value_set, tests/test_architecture.py::test_every_domain_package_is_covered_by_the_layering_guards
 - 수정 파일: src/setlister/db/models.py, src/setlister/segmentation/__init__.py, src/setlister/segmentation/spans.py, tests/test_architecture.py, README.md
 - 커밋: feat(segmentation): add the immutable segment span value type
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 청크 기준 스팬을 영상 기준으로 민다
 - AC: AC-1

@@ -71,7 +71,8 @@ def update_track(
     """
     Applies the sent fields; `method` and `confidence` are never touched. The rules run on the merged
     result, so changing only `startTime` is checked against the stored `endTime` and the other way round.
-    A machine-made track also gets a correction row (specs/016), saved by the same commit as the change.
+    A machine-made track whose values really change also gets a correction row (specs/016), saved by the
+    same commit as the change.
     """
     # The schema rejects an explicit null `startTime`, so None here means "not sent". `endTime` may be a
     # real null (clear it), which only `model_fields_set` can tell from absent.
@@ -81,7 +82,8 @@ def update_track(
     before = _snapshot(track)
     for name in data.model_fields_set:
         setattr(track, name, getattr(data, name))
-    if track.method is not TrackMethod.MANUAL:
+    after = _snapshot(track)
+    if track.method is not TrackMethod.MANUAL and after != before:
         session.add(
             TrackCorrectionRecord(
                 track_id=track.id,
@@ -89,7 +91,7 @@ def update_track(
                 user_id=user.id,
                 action=CorrectionAction.UPDATE,
                 before_json=before.model_dump(mode="json"),
-                after_json=_snapshot(track).model_dump(mode="json"),
+                after_json=after.model_dump(mode="json"),
             )
         )
     session.commit()

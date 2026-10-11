@@ -430,3 +430,14 @@ def test_rejected_update_leaves_no_correction(authed_client):
     assert _corrections(session_local) == []
     with session_local() as session:
         assert session.get(TrackRecord, track_id).title == "사건의 지평선"
+
+
+@pytest.mark.parametrize("body", [{}, {"title": "사건의 지평선", "endTime": 1096}])
+def test_unchanged_update_leaves_no_correction(authed_client, body):
+    client, session_local = authed_client
+    job_id = _add_source(session_local)
+    track_id = _add_track(session_local, job_id)
+
+    assert client.patch(f"/jobs/{job_id}/tracks/{track_id}", json=body).status_code == 200
+
+    assert _corrections(session_local) == []

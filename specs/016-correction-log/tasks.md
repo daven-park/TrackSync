@@ -64,7 +64,7 @@ SQLite id 재사용: `tracks`에 AUTOINCREMENT가 없어 가장 큰 id를 지우
 - 테스트: integration — tests/test_tracks_api.py::test_unchanged_update_leaves_no_correction (`PATCH {}`와 현재와 같은 값 재전송)
 - 수정 파일: src/setlister/tracklist/service.py
 - 커밋: feat(tracklist): skip corrections that change nothing
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 트랙을 지우면 그 트랙의 이전 정정 기록이 트랙을 가리키지 않는다
 - AC: AC-7

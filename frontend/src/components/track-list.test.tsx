@@ -325,4 +325,25 @@ describe("TrackList", () => {
     expect(rowTexts()).toHaveLength(2);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("shows an error when deletion fails", async () => {
+    let finish: (value: unknown) => void = () => {};
+    vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise((resolve) => (finish = resolve))));
+    render(<Harness initial={SONGS} />);
+
+    askToDelete("사건의 지평선");
+    const group = within(confirmGroup("사건의 지평선"));
+    fireEvent.click(group.getByRole("button", { name: "삭제" }));
+    expect(group.getByRole("button", { name: "삭제" })).toBeDisabled(); // no second request while one is out
+    expect(group.getByRole("button", { name: "취소" })).toBeDisabled();
+
+    finish({ ok: false, status: 500 });
+    expect(await screen.findByRole("alert")).toHaveTextContent("트랙을 삭제하지 못했어요");
+    expect(group.getByRole("button", { name: "삭제" })).toBeEnabled();
+
+    // Cancelling drops the message; the next ask starts clean.
+    fireEvent.click(group.getByRole("button", { name: "취소" }));
+    askToDelete("사건의 지평선");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });

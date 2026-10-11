@@ -58,6 +58,8 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted }: RowProps) {
   const [draft, setDraft] = useState<Draft | null>(null); // null = not editing
   const [returnFocus, setReturnFocus] = useState(false); // the edit button takes focus back when the form closes
   const [confirming, setConfirming] = useState(false); // asking whether to delete
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const name = track.title ?? "제목 없음";
@@ -82,7 +84,14 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted }: RowProps) {
   }
 
   async function remove() {
-    if (await deleteTrack(jobId, track.id)) onDeleted();
+    setDeleteError(null);
+    setDeleting(true);
+    if (await deleteTrack(jobId, track.id)) {
+      onDeleted();
+      return;
+    }
+    setDeleting(false);
+    setDeleteError("트랙을 삭제하지 못했어요");
   }
 
   function close() {
@@ -136,7 +145,7 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted }: RowProps) {
   }
 
   return (
-    <div className="flex items-start justify-between gap-3">
+    <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex items-center gap-3">
           <span className="font-mono tabular-nums text-primary">{formatTimestamp(track.startTime, useHours)}</span>
@@ -152,10 +161,18 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted }: RowProps) {
       {confirming ? (
         <div role="group" aria-label={`${name} 삭제 확인`} className="flex shrink-0 items-center gap-2">
           <span className="text-on-surface">삭제할까요?</span>
-          <button type="button" onClick={remove} className={BUTTON}>
+          <button type="button" disabled={deleting} onClick={remove} className={`${BUTTON} disabled:opacity-50`}>
             삭제
           </button>
-          <button type="button" onClick={() => setConfirming(false)} className={BUTTON}>
+          <button
+            type="button"
+            disabled={deleting}
+            onClick={() => {
+              setConfirming(false);
+              setDeleteError(null);
+            }}
+            className={`${BUTTON} disabled:opacity-50`}
+          >
             취소
           </button>
         </div>
@@ -177,6 +194,11 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted }: RowProps) {
             삭제
           </button>
         </div>
+      )}
+      {deleteError && (
+        <p role="alert" className="basis-full text-error">
+          {deleteError}
+        </p>
       )}
     </div>
   );

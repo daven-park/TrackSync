@@ -164,7 +164,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 테스트: unit — track-list.test.tsx ("shows an error when deletion fails": 확인이 열린 채 "트랙을 삭제하지 못했어요")
 - 수정 파일: frontend/src/components/track-list.tsx
 - 커밋: feat(ui): show track deletion errors
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T21 삭제 확인을 열고 닫을 때 포커스가 따라간다
 - AC: AC-13

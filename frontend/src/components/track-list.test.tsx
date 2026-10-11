@@ -39,6 +39,8 @@ function fill(label: string, value: string) {
 }
 
 const edit = (title: string) => fireEvent.click(screen.getByRole("button", { name: `${title} 수정` }));
+const askToDelete = (title: string) => fireEvent.click(screen.getByRole("button", { name: `${title} 삭제` }));
+const confirmGroup = (title: string) => screen.getByRole("group", { name: `${title} 삭제 확인` });
 const save = () => fireEvent.click(screen.getByRole("button", { name: "저장" }));
 // A row is [text | buttons]; this is the text half.
 const rowTexts = () => screen.getAllByRole("listitem").map((row) => row.firstElementChild?.firstElementChild?.textContent);
@@ -281,5 +283,33 @@ describe("TrackList", () => {
     edit("새 곡명");
     fireEvent.keyDown(screen.getByLabelText("곡명"), { key: "a" });
     expect(screen.getByRole("form")).toBeInTheDocument();
+  });
+
+  it("deletes a track after confirmation", async () => {
+    const fetchMock = stubFetch({ ok: true, status: 204 });
+    render(<Harness initial={SONGS} />);
+
+    askToDelete("사건의 지평선");
+    expect(fetchMock).not.toHaveBeenCalled(); // asking is not deleting
+    const group = within(confirmGroup("사건의 지평선"));
+    expect(group.getByText("삭제할까요?")).toBeInTheDocument();
+    fireEvent.click(group.getByRole("button", { name: "삭제" }));
+
+    await waitFor(() => expect(rowTexts()).toEqual(["00:28:10Hype BoyNewJeans"]));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/jobs/3/tracks/1", { method: "DELETE", credentials: "include" });
+    expect(screen.getByRole("region", { name: "트랙 목록" })).toHaveFocus(); // the row that had focus is gone
+  });
+
+  it("keeps the track when deletion fails", async () => {
+    const fetchMock = stubFetch({ ok: false, status: 500 });
+    render(<Harness initial={SONGS} />);
+
+    askToDelete("사건의 지평선");
+    fireEvent.click(within(confirmGroup("사건의 지평선")).getByRole("button", { name: "삭제" }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(rowTexts()).toHaveLength(2);
+    expect(confirmGroup("사건의 지평선")).toBeInTheDocument();
   });
 });

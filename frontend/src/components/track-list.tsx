@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { formatLength, formatTimestamp, parseTimestamp, TIMESTAMP_FORMAT_ERROR, useHoursFor } from "@/lib/timecode";
-import { failureMessage, sortTracks, type Track, type TrackUpdateBody, updateTrack } from "@/lib/tracks";
+import { deleteTrack, failureMessage, sortTracks, type Track, type TrackUpdateBody, updateTrack } from "@/lib/tracks";
 
 type Props = {
   jobId: number;
@@ -46,11 +46,18 @@ const INPUT =
   "w-full rounded-lg border border-outline bg-surface-container-lowest px-3 py-1.5 text-on-surface";
 const BUTTON = "rounded-lg border border-outline px-3 py-1.5 text-on-surface hover:bg-surface-container";
 
-type RowProps = { jobId: number; track: Track; useHours: boolean; onSaved: (track: Track) => void };
+type RowProps = {
+  jobId: number;
+  track: Track;
+  useHours: boolean;
+  onSaved: (track: Track) => void;
+  onDeleted: () => void;
+};
 
-function TrackRow({ jobId, track, useHours, onSaved }: RowProps) {
+function TrackRow({ jobId, track, useHours, onSaved, onDeleted }: RowProps) {
   const [draft, setDraft] = useState<Draft | null>(null); // null = not editing
   const [returnFocus, setReturnFocus] = useState(false); // the edit button takes focus back when the form closes
+  const [confirming, setConfirming] = useState(false); // asking whether to delete
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const name = track.title ?? "제목 없음";
@@ -72,6 +79,10 @@ function TrackRow({ jobId, track, useHours, onSaved }: RowProps) {
     }
     onSaved(result.track);
     close();
+  }
+
+  async function remove() {
+    if (await deleteTrack(jobId, track.id)) onDeleted();
   }
 
   function close() {
@@ -138,20 +149,32 @@ function TrackRow({ jobId, track, useHours, onSaved }: RowProps) {
         <p className="font-semibold break-words text-on-surface">{name}</p>
         {track.artist && <p className="text-sm break-words text-on-surface-variant">{track.artist}</p>}
       </div>
-      <div className="flex shrink-0 gap-2">
-        <button
-          type="button"
-          autoFocus={returnFocus}
-          aria-label={`${name} 수정`}
-          onClick={() => {
-            setReturnFocus(false);
-            setDraft(draftOf(track, useHours));
-          }}
-          className={BUTTON}
-        >
-          수정
-        </button>
-      </div>
+      {confirming ? (
+        <div role="group" aria-label={`${name} 삭제 확인`} className="flex shrink-0 items-center gap-2">
+          <span className="text-on-surface">삭제할까요?</span>
+          <button type="button" onClick={remove} className={BUTTON}>
+            삭제
+          </button>
+        </div>
+      ) : (
+        <div className="flex shrink-0 gap-2">
+          <button
+            type="button"
+            autoFocus={returnFocus}
+            aria-label={`${name} 수정`}
+            onClick={() => {
+              setReturnFocus(false);
+              setDraft(draftOf(track, useHours));
+            }}
+            className={BUTTON}
+          >
+            수정
+          </button>
+          <button type="button" aria-label={`${name} 삭제`} onClick={() => setConfirming(true)} className={BUTTON}>
+            삭제
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -161,8 +184,9 @@ export function TrackList({ jobId, tracks, durationSeconds, onChange }: Props) {
     durationSeconds,
     tracks.map((track) => track.startTime),
   );
+  const section = useRef<HTMLElement>(null);
   return (
-    <section aria-label="트랙 목록" tabIndex={-1} className="break-keep">
+    <section ref={section} aria-label="트랙 목록" tabIndex={-1} className="break-keep">
       {tracks.length === 0 ? (
         <p className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 text-on-surface-variant">
           아직 트랙이 없어요. 곡이 시작한 시각과 곡명을 넣어 추가해 보세요.
@@ -176,6 +200,10 @@ export function TrackList({ jobId, tracks, durationSeconds, onChange }: Props) {
                 track={track}
                 useHours={useHours}
                 onSaved={(saved) => onChange(sortTracks(tracks.map((t) => (t.id === saved.id ? saved : t))))}
+                onDeleted={() => {
+                  section.current?.focus(); // the row that had focus is about to go
+                  onChange(tracks.filter((t) => t.id !== track.id));
+                }}
               />
             </li>
           ))}

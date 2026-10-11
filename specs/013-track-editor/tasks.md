@@ -150,7 +150,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 테스트: unit — track-list.test.tsx ("deletes a track after confirmation": "삭제" → "삭제할까요?" → "삭제", `DELETE` 호출·행 사라짐·`onChange`·포커스가 `트랙 목록` 영역으로)
 - 수정 파일: frontend/src/components/track-list.tsx
 - 커밋: feat(ui): delete tracks after confirmation
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T19 삭제 확인에서 취소하면 요청하지 않는다
 - AC: AC-9

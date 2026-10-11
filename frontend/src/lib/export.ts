@@ -1,5 +1,4 @@
-// `useHoursFor` is a plain function, not a hook; the alias keeps react-hooks/rules-of-hooks from reading its name as one.
-import { formatTimestamp, useHoursFor as hoursFor } from "./timecode";
+import { formatTimestamp, hoursFor } from "./timecode";
 
 // docs/contracts/domains/export.md. `Track` (lib/tracks.ts) fits `ExportTrack` as it is.
 export type ExportTrack = {

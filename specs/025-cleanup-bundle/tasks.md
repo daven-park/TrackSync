@@ -62,7 +62,7 @@
 - 테스트: unit — frontend/src/lib/timecode.test.ts › `describe("hoursFor")` (import를 `hoursFor`로 바꿔 RED: 아직 없는 export라 실패). 기대값 다섯 줄은 그대로. AC-5의 나머지는 VERIFY: `rg useHoursFor frontend/src` 결과 없음, `pnpm lint`·`typecheck` 통과
 - 수정 파일: frontend/src/lib/timecode.ts, frontend/src/components/track-list.tsx, frontend/src/lib/export.ts (별칭·주석 삭제) — 3개: 이름 변경은 호출처 전부가 한 번에 바뀌어야 컴파일된다
 - 커밋: refactor(ui): rename useHoursFor to hoursFor
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 업로드 작업의 steps에서 "다운로드"를 뺀다
 - AC: AC-7, AC-8

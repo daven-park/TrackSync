@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatLength, formatTimestamp, parseTimestamp, useHoursFor } from "./timecode";
+import { formatLength, formatTimestamp, parseTimestamp, hoursFor } from "./timecode";
 
 describe("parseTimestamp", () => {
   it("parses timestamps", () => {
@@ -29,13 +29,13 @@ describe("formatTimestamp", () => {
   });
 });
 
-describe("useHoursFor", () => {
+describe("hoursFor", () => {
   it("picks the hour format from the duration or the latest start", () => {
-    expect(useHoursFor(3600, [])).toBe(true);
-    expect(useHoursFor(3599, [3700])).toBe(false); // the duration wins when it is known
-    expect(useHoursFor(null, [100, 3600])).toBe(true);
-    expect(useHoursFor(null, [100, 3599])).toBe(false);
-    expect(useHoursFor(null, [])).toBe(false);
+    expect(hoursFor(3600, [])).toBe(true);
+    expect(hoursFor(3599, [3700])).toBe(false); // the duration wins when it is known
+    expect(hoursFor(null, [100, 3600])).toBe(true);
+    expect(hoursFor(null, [100, 3599])).toBe(false);
+    expect(hoursFor(null, [])).toBe(false);
   });
 });
 

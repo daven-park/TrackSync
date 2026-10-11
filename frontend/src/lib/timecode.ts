@@ -24,7 +24,7 @@ export function formatTimestamp(seconds: number, useHours: boolean): string {
 
 // The same format for a whole list (docs/contracts/domains/export.md): hours when the video runs an hour or more,
 // and when its length is unknown, when the latest start does.
-export function useHoursFor(durationSeconds: number | null, startTimes: number[]): boolean {
+export function hoursFor(durationSeconds: number | null, startTimes: number[]): boolean {
   return (durationSeconds ?? Math.max(0, ...startTimes)) >= 3600;
 }
 

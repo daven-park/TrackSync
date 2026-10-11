@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { formatLength, formatTimestamp, parseTimestamp, TIMESTAMP_FORMAT_ERROR, useHoursFor } from "@/lib/timecode";
+import { formatLength, formatTimestamp, parseTimestamp, TIMESTAMP_FORMAT_ERROR, hoursFor } from "@/lib/timecode";
 import { deleteTrack, failureMessage, sortTracks, type Track, type TrackUpdateBody, updateTrack } from "@/lib/tracks";
 
 type Props = {
@@ -235,7 +235,7 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted }: RowProps) {
 }
 
 export function TrackList({ jobId, tracks, durationSeconds, onChange }: Props) {
-  const useHours = useHoursFor(
+  const useHours = hoursFor(
     durationSeconds,
     tracks.map((track) => track.startTime),
   );

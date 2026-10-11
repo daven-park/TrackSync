@@ -21,7 +21,7 @@
 - 테스트: unit — tests/test_tracklist_service.py::test_list_tracks_orders_by_start_time_then_id, tests/test_db_enums.py (TrackMethod 값 집합을 ERD와 대조)
 - 수정 파일: src/setlister/db/models.py (`TrackMethod`, `TrackRecord`), src/setlister/tracklist/__init__.py, src/setlister/tracklist/service.py, tests/test_architecture.py (`tracklist`를 도메인 패키지 목록에 추가)
 - 커밋: feat(tracklist): store tracks and list them in time order
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 `POST /jobs/{id}/tracks`로 수동 트랙을 추가한다
 - AC: AC-2

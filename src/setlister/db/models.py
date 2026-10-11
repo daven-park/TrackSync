@@ -3,7 +3,7 @@ from __future__ import annotations
 import datetime
 from enum import StrEnum
 
-from sqlalchemy import DateTime, Enum, ForeignKey, func
+from sqlalchemy import DateTime, Enum, ForeignKey, Index, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from setlister.db.database import Base
@@ -31,6 +31,14 @@ class ChunkStatus(StrEnum):
 class Platform(StrEnum):
     YOUTUBE = "youtube"
     UPLOAD = "upload"
+
+
+class TrackMethod(StrEnum):
+    """Track.method -- who made the track (docs/erd.md `tracks`)."""
+
+    MANUAL = "manual"
+    SEGMENT = "segment"
+    EMBEDDING = "embedding"
 
 
 def _str_enum[E: StrEnum](enum_class: type[E]) -> Enum:
@@ -90,3 +98,23 @@ class ChunkRecord(Base):
     # ingest/pipeline.py always do (populated from ingest/ffmpeg.py's Chunk).
     start_time: Mapped[float | None] = mapped_column(default=None)
     end_time: Mapped[float | None] = mapped_column(default=None)
+
+
+class TrackRecord(Base):
+    """One line of a job's tracklist (specs/012). `title is None` marks a candidate with no song name yet."""
+
+    __tablename__ = "tracks"
+    __table_args__ = (Index("ix_tracks_source_id_start_time", "source_id", "start_time"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"))
+    start_time: Mapped[float]
+    end_time: Mapped[float | None] = mapped_column(default=None)
+    title: Mapped[str | None] = mapped_column(default=None)
+    artist: Mapped[str | None] = mapped_column(default=None)
+    confidence: Mapped[float | None] = mapped_column(default=None)
+    method: Mapped[TrackMethod] = mapped_column(_str_enum(TrackMethod))
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

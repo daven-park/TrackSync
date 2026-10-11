@@ -47,7 +47,9 @@ def _importers_of(prefix: str, *packages: str) -> list[str]:
 
 
 def test_domain_packages_do_not_import_the_api_layer() -> None:
-    violations = _importers_of("setlister.api", "ingest", "features", "index", "pipeline", "catalog", "db")
+    violations = _importers_of(
+        "setlister.api", "ingest", "features", "index", "pipeline", "catalog", "db", "tracklist"
+    )
 
     assert violations == []
 
@@ -107,7 +109,9 @@ def _bare_ndarrays(annotation: ast.expr) -> list[ast.expr]:
 def test_no_bare_ndarray_annotations() -> None:
     violations = [
         f"{path.relative_to(SRC_ROOT)}:{node.lineno}"
-        for path in _module_files("api", "catalog", "db", "features", "index", "ingest", "pipeline")
+        for path in _module_files(
+            "api", "catalog", "db", "features", "index", "ingest", "pipeline", "tracklist"
+        )
         for annotation in _annotations(ast.parse(path.read_text()))
         for node in _bare_ndarrays(annotation)
     ]
@@ -118,7 +122,15 @@ def test_no_bare_ndarray_annotations() -> None:
 def test_api_does_not_import_the_e2e_session_cli_or_embed_the_test_secret() -> None:
     """specs/007 R5: the token-minting CLI is unreachable from the app; the e2e secret lives elsewhere."""
     importers = _importers_of(
-        "setlister.api.e2e_session", "api", "catalog", "db", "features", "index", "ingest", "pipeline"
+        "setlister.api.e2e_session",
+        "api",
+        "catalog",
+        "db",
+        "features",
+        "index",
+        "ingest",
+        "pipeline",
+        "tracklist",
     )
     embedded = [
         str(path.relative_to(SRC_ROOT))

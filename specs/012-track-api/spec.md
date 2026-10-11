@@ -1,7 +1,7 @@
 ---
 id: "012"
 title: 트랙 API (조회·추가·수정·삭제)
-status: Planned
+status: In Progress
 milestone: M2
 domains: [TRK]
 prd: [FR-11]

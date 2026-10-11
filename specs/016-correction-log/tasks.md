@@ -57,7 +57,7 @@ SQLite id 재사용: `tracks`에 AUTOINCREMENT가 없어 가장 큰 id를 지우
 - 테스트: integration — tests/test_tracks_api.py::test_rejected_update_leaves_no_correction
 - 수정 파일: tests/test_tracks_api.py
 - 커밋: test(tracklist): leave no correction for rejected updates
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T3에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 값이 바뀌지 않는 수정은 기록하지 않는다
 - AC: AC-6

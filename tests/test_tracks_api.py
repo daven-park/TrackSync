@@ -417,3 +417,16 @@ def test_deleting_a_machine_track_records_a_correction(authed_client):
         None,
         TrackMethod.SEGMENT,
     )
+
+
+def test_rejected_update_leaves_no_correction(authed_client):
+    client, session_local = authed_client
+    job_id = _add_source(session_local)
+    track_id = _add_track(session_local, job_id)
+
+    response = client.patch(f"/jobs/{job_id}/tracks/{track_id}", json={"title": "고친 곡명", "endTime": 100})
+
+    assert response.status_code == 422
+    assert _corrections(session_local) == []
+    with session_local() as session:
+        assert session.get(TrackRecord, track_id).title == "사건의 지평선"

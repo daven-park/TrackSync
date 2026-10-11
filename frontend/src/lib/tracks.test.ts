@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createTrack, isTrack, isTrackList, sortTracks, type Track } from "./tracks";
+import { createTrack, deleteTrack, isTrack, isTrackList, sortTracks, type Track, updateTrack } from "./tracks";
 
 function track(overrides: Partial<Track> = {}): Track {
   return {
@@ -99,5 +99,45 @@ describe("createTrack", () => {
 
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
     expect(await createTrack(3, body)).toEqual({ kind: "failed" });
+  });
+});
+
+describe("updateTrack", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("patches only the given keys", async () => {
+    const saved = track({ title: "새 제목" });
+    const fetchMock = vi.fn().mockResolvedValue(reply(saved));
+    vi.stubGlobal("fetch", fetchMock);
+
+    expect(await updateTrack(3, 7, { title: "새 제목" })).toEqual({ kind: "ok", track: saved });
+    expect(await updateTrack(3, 7, { endTime: null, artist: null })).toEqual({ kind: "ok", track: saved });
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("http://localhost:8000/jobs/3/tracks/7");
+    expect(init).toMatchObject({ method: "PATCH", credentials: "include" });
+    expect(JSON.parse(init.body)).toEqual({ title: "새 제목" }); // a key that is left out stays as it is
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ endTime: null, artist: null }); // null clears it
+  });
+});
+
+describe("deleteTrack", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("deletes a track", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 204 });
+    vi.stubGlobal("fetch", fetchMock);
+
+    expect(await deleteTrack(3, 7)).toBe(true);
+    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/jobs/3/tracks/7", {
+      method: "DELETE",
+      credentials: "include",
+    });
+
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 404 }));
+    expect(await deleteTrack(3, 7)).toBe(false);
+
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    expect(await deleteTrack(3, 7)).toBe(false);
   });
 });

@@ -78,3 +78,17 @@ async function requestTrack(method: "POST" | "PATCH", path: string, payload: Tra
 export function createTrack(jobId: number, body: TrackCreateBody): Promise<TrackResult> {
   return requestTrack("POST", `/jobs/${jobId}/tracks`, body);
 }
+
+export function updateTrack(jobId: number, trackId: number, body: TrackUpdateBody): Promise<TrackResult> {
+  return requestTrack("PATCH", `/jobs/${jobId}/tracks/${trackId}`, body);
+}
+
+// True when the API answered 204.
+export async function deleteTrack(jobId: number, trackId: number): Promise<boolean> {
+  try {
+    const res = await fetch(`${API_URL}/jobs/${jobId}/tracks/${trackId}`, { method: "DELETE", credentials: "include" });
+    return res.status === 204;
+  } catch {
+    return false;
+  }
+}

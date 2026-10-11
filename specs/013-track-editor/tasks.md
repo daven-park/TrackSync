@@ -106,8 +106,8 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 테스트: unit — tracks.test.ts ("patches only the given keys" `{title}`만 / `{endTime: null}` 본문 그대로, 가드·422·실패는 T7과 같은 함수 `requestTrack`을 지난다; "deletes a track" 204 true, 그 밖 false, 네트워크 오류 false)
 - 수정 파일: frontend/src/lib/tracks.ts
 - 커밋: feat(ui): request track updates and deletion
-- 메모: T7의 POST 처리를 `requestTrack(method, path, body)` 한 함수로 뽑아 PATCH와 함께 쓴다 (구현이 둘 이상이다 — 새 추상화 아님).
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- 메모: T7의 `requestTrack`이 이미 `"POST" | "PATCH"`를 받는다 — `updateTrack`은 그걸 한 줄로 부른다.
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T13 행을 편집해 바뀐 필드만 저장한다
 - AC: AC-7

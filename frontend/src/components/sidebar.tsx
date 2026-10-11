@@ -13,7 +13,7 @@ export function Sidebar() {
       aria-label="주 메뉴"
       className="contents md:col-start-1 md:row-span-2 md:row-start-1 md:flex md:flex-col md:gap-6 md:border-r md:border-outline-variant md:bg-surface-container-low md:p-4"
     >
-      {/* Below md the nav has no box: its two blocks are cells of the body grid (see layout.tsx),
+      {/* Below md the nav has no box: its two blocks are cells of the shell grid (see app-shell.tsx),
           logo in row 1 beside the top bar's account actions, menu in row 2. */}
       <div className="col-start-1 row-start-1 flex items-center bg-surface-container-low px-3 pt-3 md:bg-transparent md:p-0">
         <Logo />

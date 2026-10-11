@@ -84,7 +84,7 @@
 - 테스트: unit — frontend/src/components/app-shell.test.tsx › "renders only its children on the login page", "wraps every other page in the sidebar and top bar" (경로 `/`·`/jobs/1`)
 - 수정 파일: frontend/src/components/app-shell.tsx (새 파일), frontend/src/app/layout.tsx (`<body className="flex min-h-full flex-col">` + `<AppShell>`), frontend/src/components/sidebar.tsx (주석) — 3개: 셸을 body에서 래퍼로 옮기는 일은 쪼개면 중간에 화면이 깨진다. 1~2개 원칙의 예외, 주석 한 줄은 같은 이동의 일부
 - 커밋: feat(ui): render the login page without the app shell
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 실제 브라우저에서 /login에 셸이 없고 다른 화면의 셸은 그대로다
 - AC: AC-12, AC-13, AC-14, AC-15

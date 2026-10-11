@@ -394,3 +394,26 @@ def test_updating_a_machine_track_records_a_correction(authed_client):
     assert (before.title, before.start_time, before.end_time) == (None, 874.0, 1096.0)
     assert (before.confidence, before.method) == (0.8, TrackMethod.SEGMENT)
     assert after == before.model_copy(update={"title": "사건의 지평선"})
+
+
+def test_deleting_a_machine_track_records_a_correction(authed_client):
+    client, session_local = authed_client
+    job_id = _add_source(session_local)
+    track_id = _add_track(session_local, job_id, title=None, artist=None)
+
+    assert client.delete(f"/jobs/{job_id}/tracks/{track_id}").status_code == 204
+
+    (correction,) = _corrections(session_local)
+    assert (correction.action, correction.track_id, correction.source_id) == (
+        CorrectionAction.DELETE,
+        None,
+        job_id,
+    )
+    assert correction.after_json is None
+    before = TrackSnapshot.model_validate(correction.before_json)
+    assert (before.start_time, before.end_time, before.title, before.method) == (
+        874.0,
+        1096.0,
+        None,
+        TrackMethod.SEGMENT,
+    )

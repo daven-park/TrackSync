@@ -49,7 +49,7 @@ SQLite id 재사용: `tracks`에 AUTOINCREMENT가 없어 가장 큰 id를 지우
 - 테스트: integration — tests/test_tracks_api.py::test_deleting_a_machine_track_records_a_correction
 - 수정 파일: src/setlister/tracklist/service.py, src/setlister/api/routers/tracks.py
 - 커밋: feat(tracklist): record deletions of machine-made tracks
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 검증에 실패한 수정은 기록을 남기지 않는다
 - AC: AC-5

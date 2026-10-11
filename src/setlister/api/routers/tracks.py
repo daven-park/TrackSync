@@ -67,4 +67,4 @@ def remove_track(
     db: Session = Depends(get_db),
 ) -> None:
     source = _owned_job(db, job_id, user)
-    delete_track(db, _job_track(db, source, track_id))
+    delete_track(db, _job_track(db, source, track_id), user)

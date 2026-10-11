@@ -97,7 +97,18 @@ def update_track(
     return track
 
 
-def delete_track(session: Session, track: TrackRecord) -> None:
+def delete_track(session: Session, track: TrackRecord, user: UserRecord) -> None:
+    """A machine-made track also leaves a `delete` correction (no `track_id`: the track is gone)."""
+    if track.method is not TrackMethod.MANUAL:
+        session.add(
+            TrackCorrectionRecord(
+                track_id=None,
+                source_id=track.source_id,
+                user_id=user.id,
+                action=CorrectionAction.DELETE,
+                before_json=_snapshot(track).model_dump(mode="json"),
+            )
+        )
     session.delete(track)
     session.commit()
 

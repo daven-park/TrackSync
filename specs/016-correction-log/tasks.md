@@ -86,7 +86,7 @@ SQLite id 재사용: `tracks`에 AUTOINCREMENT가 없어 가장 큰 id를 지우
 - 테스트: unit — tests/test_tracklist_service.py::test_a_reused_track_id_does_not_inherit_old_corrections
 - 수정 파일: tests/test_tracklist_service.py
 - 커밋: test(tracklist): a reused track id inherits no old corrections
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T8에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T10 정정 기록 저장이 실패하면 트랙 변경도 반영되지 않는다
 - AC: AC-10

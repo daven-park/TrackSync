@@ -15,7 +15,8 @@ from setlister.db.models import (
     UserRecord,
 )
 from setlister.segmentation.spans import SegmentSpan
-from setlister.tracklist.service import list_tracks, replace_candidate_tracks
+from setlister.tracklist.schemas import TrackCreate, TrackUpdate
+from setlister.tracklist.service import add_track, list_tracks, replace_candidate_tracks, update_track
 
 pytestmark = pytest.mark.unit
 
@@ -200,3 +201,28 @@ def test_replacing_candidates_detaches_their_corrections_without_logging_a_delet
         (CorrectionAction.UPDATE, None, mine.id),  # its candidate was replaced; the row stays
         (CorrectionAction.UPDATE, named.id, mine.id),  # the titled track was not touched
     ]
+
+
+@pytest.mark.parametrize("reused_by", ["regenerated candidate", "new manual track"])
+def test_a_reused_track_id_does_not_inherit_old_corrections(session, reused_by):
+    """SQLite reuses a deleted row's id (no AUTOINCREMENT); the old correction must not follow it."""
+    mine = session.query(SourceRecord).order_by(SourceRecord.id).first()
+    user = session.get(UserRecord, mine.user_id)
+    candidate = _candidate(mine.id, 100.0, 200.0)
+    session.add(candidate)
+    session.commit()
+    old_id = candidate.id
+    update_track(session, mine, candidate, TrackUpdate(startTime=110.0), user)  # time-only: still untitled
+
+    if reused_by == "regenerated candidate":
+        replace_candidate_tracks(session, mine.id, [_singing(100.0, 200.0)])  # finalizing again
+        session.commit()
+        (reused,) = list_tracks(session, mine.id)
+    else:
+        replace_candidate_tracks(session, mine.id, [])
+        session.commit()
+        reused = add_track(session, mine, TrackCreate(startTime=300.0, title="손으로 넣은 곡"))
+
+    assert reused.id == old_id  # the premise: the new track took the deleted one's id
+    (correction,) = session.query(TrackCorrectionRecord).all()
+    assert (correction.track_id, correction.source_id) == (None, mine.id)

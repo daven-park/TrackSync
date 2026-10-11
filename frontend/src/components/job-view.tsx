@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { API_URL } from "@/lib/auth";
+import { formatComment } from "@/lib/export";
 import { isRecord } from "@/lib/guards";
 import { type ChunkProgress, isChunkProgress, isFinished, isJobStatus, type JobStatus } from "@/lib/job-status";
 import { isTrackList, singingSeconds, type Track } from "@/lib/tracks";
@@ -161,6 +162,7 @@ export function JobView({ jobId }: { jobId: number }) {
           finishedAt={hasResult(content.job.status) ? content.job.updatedAt : null}
           trackCount={content.timeline.tracks.length}
           singingSeconds={singingSeconds(content.timeline.tracks)}
+          commentText={formatComment(content.timeline)}
         />
       )}
       {content && content.job === null && <p className="text-on-surface-variant">불러오는 중</p>}

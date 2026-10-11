@@ -100,7 +100,7 @@
 - 테스트: unit — frontend/src/components/result-header.test.tsx ("copies timestamps from the header"), job-view.test.tsx ("copies the tracklist from the header")
 - 수정 파일: frontend/src/components/result-header.tsx, frontend/src/components/job-view.tsx (`commentText`를 만들어 넘긴다)
 - 커밋: feat(ui): copy timestamps from the result header
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T10 TXT·CSV를 내려받는다
 - AC: AC-11

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { JobView } from "./job-view";
@@ -260,6 +260,17 @@ describe("JobView", () => {
     render(<JobView jobId={7} />);
 
     expect(await screen.findByLabelText("댓글 미리보기")).toHaveTextContent("00:14:32 윤하 - 사건의 지평선 00:28:10 NewJeans - Hype Boy");
+  });
+
+  it("copies the tracklist from the header", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const tracks = [{ id: 1, startTime: 872, endTime: null, title: "사건의 지평선", artist: "윤하", confidence: null, method: "manual" }];
+    stubApi(jobBody("done"), timelineBody({ tracks }));
+    render(<JobView jobId={7} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "타임스탬프 복사" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("00:14:32 윤하 - 사건의 지평선"));
   });
 
   it("inserts an added track in time order", async () => {

@@ -48,7 +48,7 @@
 - 유형: 확인 테스트 — 리팩터링(T2) 전의 동작을 고정한다. 지금 코드에서 통과해야 하고(RED `N/A (기존 동작을 고정)`), T2 이후에도 같은 단언으로 통과해야 한다
 - 수정 파일: 없음 (테스트만)
 - 커밋: test(api): pin the ownership errors of every job route
-- [ ] RED N/A (기존 동작을 고정)  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (기존 동작을 고정)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 작업 소유권 확인을 의존성 하나로 모은다
 - AC: AC-4

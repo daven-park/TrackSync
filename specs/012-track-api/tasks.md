@@ -64,7 +64,7 @@
 - 테스트: integration — tests/test_tracks_api.py::test_track_endpoints_hide_jobs_and_tracks_the_user_does_not_own (parametrize: POST·PATCH·DELETE × 남의 작업·없는 작업·다른 작업의 트랙·비로그인)
 - 수정 파일: tests/test_tracks_api.py만. 소유권 확인은 T2·T4·T6의 라우터가 이미 하므로 이 태스크는 그 동작을 못 박는 테스트다 — RED는 `N/A (T2·T4·T6에서 구현)`
 - 커밋: test(api): pin job and track ownership on track endpoints
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T2·T4·T6에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T8 타임라인이 트랙 목록을 준다
 - AC: AC-8

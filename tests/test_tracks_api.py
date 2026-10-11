@@ -281,3 +281,57 @@ def test_delete_track_removes_it(authed_client):
     with session_local() as session:
         assert [track.id for track in session.query(TrackRecord).all()] == [kept_id]
     assert client.delete(f"/jobs/{job_id}/tracks/{track_id}").status_code == 404
+
+
+CASES = [
+    ("someone else's job", 404, "no job with that id"),
+    ("missing job", 404, "no job with that id"),
+    ("another job's track", 404, "no track with that id"),
+    ("not logged in", 401, "not authenticated"),
+]
+
+
+@pytest.mark.parametrize(
+    ("method", "case", "status", "detail"),
+    [
+        (method, *case)
+        for method in ("POST", "PATCH", "DELETE")
+        for case in CASES
+        if not (method == "POST" and case[0] == "another job's track")  # a POST names no track
+    ],
+)
+def test_track_endpoints_hide_jobs_and_tracks_the_user_does_not_own(
+    authed_client, method, case, status, detail
+):
+    client, session_local = authed_client
+    mine = _add_source(session_local)
+    other_job = _add_source(session_local)
+    with session_local() as session:
+        stranger = UserRecord(google_sub="sub-2", email="b@example.com")
+        session.add(stranger)
+        session.commit()
+        theirs = SourceRecord(user_id=stranger.id, status=SourceStatus.DONE)
+        session.add(theirs)
+        session.commit()
+        theirs_id = theirs.id
+    their_track = _add_track(session_local, theirs_id)
+    other_track = _add_track(session_local, other_job)
+    job_id, track_id = {
+        "someone else's job": (theirs_id, their_track),
+        "missing job": (999, 1),
+        "another job's track": (mine, other_track),
+        "not logged in": (mine, other_track),
+    }[case]
+    if case == "not logged in":
+        client.cookies.clear()
+    path = f"/jobs/{job_id}/tracks" + ("" if method == "POST" else f"/{track_id}")
+
+    response = client.request(
+        method, path, json=None if method == "DELETE" else {"startTime": 1, "title": "x"}
+    )
+
+    assert (response.status_code, response.json()["detail"]) == (status, detail)
+    with session_local() as session:
+        assert session.get(TrackRecord, their_track).title == "사건의 지평선"
+        assert session.get(TrackRecord, other_track).title == "사건의 지평선"
+        assert session.query(TrackRecord).count() == 2

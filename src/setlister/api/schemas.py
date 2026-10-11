@@ -83,19 +83,6 @@ class SegmentOut(BaseModel):
     status: str
 
 
-class TimelineOut(BaseModel):
-    """Matches the SongTamLa-front REST contract's timeline shape."""
-
-    model_config = ConfigDict(populate_by_name=True)
-
-    segments: list[SegmentOut]
-    source_title: str | None = Field(default=None, alias="sourceTitle")
-    platform: str | None = None  # "youtube" | "upload"; None for jobs from before specs/005
-    source_url: str | None = Field(default=None, alias="sourceUrl")
-    thumbnail_url: str | None = Field(default=None, alias="thumbnailUrl")
-    duration_seconds: float | None = Field(default=None, alias="durationSeconds")
-
-
 class TrackOut(BaseModel):
     """One tracklist line (specs/012). Build with `TrackOut.model_validate(track_record)`."""
 
@@ -108,6 +95,20 @@ class TrackOut(BaseModel):
     artist: str | None
     confidence: float | None
     method: TrackMethod
+
+
+class TimelineOut(BaseModel):
+    """Matches the SongTamLa-front REST contract's timeline shape."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    segments: list[SegmentOut]
+    source_title: str | None = Field(default=None, alias="sourceTitle")
+    platform: str | None = None  # "youtube" | "upload"; None for jobs from before specs/005
+    source_url: str | None = Field(default=None, alias="sourceUrl")
+    thumbnail_url: str | None = Field(default=None, alias="thumbnailUrl")
+    duration_seconds: float | None = Field(default=None, alias="durationSeconds")
+    tracks: list[TrackOut]
 
 
 class SongOut(BaseModel):

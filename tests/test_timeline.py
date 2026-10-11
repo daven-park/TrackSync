@@ -18,7 +18,7 @@ from sqlalchemy.orm import sessionmaker
 from setlister.api.auth import SESSION_COOKIE_NAME, issue_session_token
 from setlister.api.main import app
 from setlister.db.database import Base, get_db, make_engine
-from setlister.db.models import ChunkRecord, SourceRecord, UserRecord
+from setlister.db.models import ChunkRecord, SourceRecord, TrackMethod, TrackRecord, UserRecord
 
 pytestmark = pytest.mark.integration
 
@@ -178,4 +178,48 @@ def test_get_timeline_includes_video_metadata(authed_client):
         "sourceUrl": "https://www.youtube.com/watch?v=abc",
         "thumbnailUrl": None,
         "durationSeconds": 15158.0,
+        "tracks": [],
     }
+
+
+def test_get_timeline_includes_tracks_in_order(authed_client):
+    client, session_local = authed_client
+
+    with session_local() as session:
+        user = session.query(UserRecord).one()
+        source = SourceRecord(user_id=user.id, status="done")
+        other = SourceRecord(user_id=user.id, status="done")
+        session.add_all([source, other])
+        session.commit()
+        # Inserted out of order; the other job's track must not show up.
+        session.add_all(
+            [
+                TrackRecord(
+                    source_id=source.id,
+                    start_time=874.0,
+                    end_time=1096.0,
+                    title="사건의 지평선",
+                    artist="윤하",
+                    method=TrackMethod.MANUAL,
+                ),
+                TrackRecord(source_id=source.id, start_time=10.0, confidence=0.4, method=TrackMethod.SEGMENT),
+                TrackRecord(source_id=other.id, start_time=0.0, method=TrackMethod.MANUAL),
+            ]
+        )
+        session.commit()
+        video_id = source.id
+
+    tracks = client.get(f"/timeline/{video_id}").json()["tracks"]
+
+    assert [track["startTime"] for track in tracks] == [10.0, 874.0]
+    assert tracks[0] == {
+        "id": tracks[0]["id"],
+        "startTime": 10.0,
+        "endTime": None,
+        "title": None,
+        "artist": None,
+        "confidence": 0.4,
+        "method": "segment",
+    }
+    assert tracks[1]["title"] == "사건의 지평선"
+    assert tracks[1]["method"] == "manual"

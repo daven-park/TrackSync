@@ -71,7 +71,7 @@
 - 테스트: integration — tests/test_timeline.py::test_get_timeline_includes_tracks_in_order
 - 수정 파일: src/setlister/api/routers/timeline.py, src/setlister/api/schemas.py (`TimelineOut.tracks`)
 - 커밋: feat(api): include tracks in the timeline
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T9 작업 목록 항목에 트랙 수를 넣는다
 - AC: AC-9

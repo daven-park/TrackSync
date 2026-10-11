@@ -4,9 +4,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from setlister.api.auth import get_current_user
-from setlister.api.schemas import SegmentOut, TimelineOut
+from setlister.api.schemas import SegmentOut, TimelineOut, TrackOut
 from setlister.db.database import get_db
 from setlister.db.models import ChunkRecord, SourceRecord, UserRecord
+from setlister.tracklist.service import list_tracks
 
 router = APIRouter(prefix="/timeline", tags=["timeline"])
 
@@ -32,4 +33,5 @@ def get_timeline(
         platform=source.platform,
         sourceUrl=source.source_url,
         durationSeconds=source.duration_seconds,
+        tracks=[TrackOut.model_validate(track) for track in list_tracks(db, source.id)],
     )

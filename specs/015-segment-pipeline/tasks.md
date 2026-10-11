@@ -112,7 +112,7 @@
 - 테스트: unit — tests/test_resume.py::test_reprocess_sources_adds_no_duplicate_segments_or_candidates
 - 수정 파일: tests/test_resume.py
 - 커밋: test(ingest): confirm restart reprocessing does not duplicate segments
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T10에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T12 기본 처리기로는 구간·후보가 없고 작업은 정상 완료된다
 - AC: AC-12

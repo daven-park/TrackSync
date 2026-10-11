@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy.orm import sessionmaker
 
 from setlister.db.database import Base, make_engine
-from setlister.db.models import ChunkRecord, SourceRecord, UserRecord
+from setlister.db.models import ChunkRecord, SegmentLabel, SourceRecord, UserRecord
 from setlister.ingest import pipeline as pipeline_module
 from setlister.ingest import resume as resume_module
 from setlister.ingest.resume import (
@@ -14,6 +14,9 @@ from setlister.ingest.resume import (
     recover_on_startup,
     reprocess_sources,
 )
+from setlister.segmentation.spans import SegmentSpan
+from setlister.segmentation.store import list_segments, replace_chunk_segments
+from setlister.tracklist.service import list_tracks
 
 pytestmark = pytest.mark.unit
 
@@ -178,3 +181,45 @@ def test_recover_incomplete_sources_removes_dirs_of_failed_jobs(session, isolate
 
     assert not (isolated_data_root / str(stuck.id)).exists()
     assert (isolated_data_root / str(in_progress.id)).exists()
+
+
+def test_reprocess_sources_adds_no_duplicate_segments_or_candidates(session):
+    db_session, user_id = session
+    source = _make_source(db_session, user_id, "segmenting")
+    done = _make_chunk(db_session, source.id, 0, "done")
+    stuck = _make_chunk(db_session, source.id, 1, "processing")
+    failed = _make_chunk(db_session, source.id, 2, "failed")
+    for chunk, start in ((done, 0.0), (stuck, 600.0), (failed, 1200.0)):
+        chunk.start_time = start
+    # Before the crash chunk 0 heard the first part of a song; the server died before chunk 1 finished.
+    song = SegmentSpan(start=500, end=615, label=SegmentLabel.SINGING, confidence=0.9, model="fake@1")
+    replace_chunk_segments(db_session, source.id, 0, [song])
+    db_session.commit()
+    heard = {
+        "1.wav": [song.model_copy(update={"start": 0, "end": 40})],  # the song's rest, 600..640 on the video
+        "2.wav": [song.model_copy(update={"start": 0, "end": 45})],  # another song, 1200..1245
+    }
+    processor = Mock(side_effect=lambda path: heard[path])
+
+    assert recover_incomplete_sources(db_session) == [source.id]
+    reprocess_sources(db_session, [source.id], processor=processor)
+
+    assert [call.args[0] for call in processor.call_args_list] == [
+        "1.wav",
+        "2.wav",
+    ]  # chunk 0 is not run again
+    expected = [(500, 640, None), (1200, 1245, None)]
+    assert [
+        (s.start_time, s.end_time, s.chunk_index) for s in list_segments(db_session, source.id)
+    ] == expected
+    assert [(t.start_time, t.end_time, t.title) for t in list_tracks(db_session, source.id)] == [
+        (500, 640, None),
+        (1200, 1245, None),
+    ]
+    assert db_session.get_one(SourceRecord, source.id).status == "done"
+
+    # Going through it all once more (another restart) still leaves one of everything.
+    reprocess_sources(db_session, [source.id], processor=processor)
+
+    assert len(list_segments(db_session, source.id)) == 2
+    assert len(list_tracks(db_session, source.id)) == 2

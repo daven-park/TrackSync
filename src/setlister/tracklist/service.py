@@ -133,15 +133,22 @@ def replace_candidate_tracks(session: Session, source_id: int, spans: list[Segme
     """
     Remakes a job's track candidates (specs/015): the untitled `segment` tracks are dropped and one is made
     per span. A track that has a song name -- whoever made it -- stays, and its time is not offered again
-    as a candidate. Does not commit: finalizing commits this together with the job's end state.
+    as a candidate. Corrections that pointed at a dropped candidate keep their row but lose `track_id`
+    (specs/016). Does not commit: finalizing commits this together with the job's end state.
     """
+    candidates = (
+        TrackRecord.source_id == source_id,
+        TrackRecord.method == TrackMethod.SEGMENT,
+        TrackRecord.title.is_(None),
+    )
+    # Not a user correction, so no `delete` row -- but the ids are about to be reused (see delete_track).
     session.execute(
-        delete(TrackRecord).where(
-            TrackRecord.source_id == source_id,
-            TrackRecord.method == TrackMethod.SEGMENT,
-            TrackRecord.title.is_(None),
-        ),
-        execution_options={"synchronize_session": "fetch"},
+        update(TrackCorrectionRecord)
+        .where(TrackCorrectionRecord.track_id.in_(select(TrackRecord.id).where(*candidates)))
+        .values(track_id=None)
+    )
+    session.execute(
+        delete(TrackRecord).where(*candidates), execution_options={"synchronize_session": "fetch"}
     )
     named = list(
         session.scalars(

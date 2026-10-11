@@ -78,7 +78,7 @@ SQLite id 재사용: `tracks`에 AUTOINCREMENT가 없어 가장 큰 id를 지우
 - 테스트: unit — tests/test_tracklist_service.py::test_replacing_candidates_detaches_their_corrections_without_logging_a_delete
 - 수정 파일: src/setlister/tracklist/service.py (`replace_candidate_tracks`)
 - 커밋: feat(tracklist): detach corrections from candidates the system replaces
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T9 지운 트랙의 id를 새 트랙이 받아도 옛 정정 기록은 그 트랙을 가리키지 않는다
 - AC: AC-9

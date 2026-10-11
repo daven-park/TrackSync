@@ -168,3 +168,35 @@ def test_track_correction_record_persists(session):
     assert stored.before_json == {**before, "method": "segment"}
     assert stored.after_json is None
     assert stored.created_at is not None
+
+
+def _correction(track: TrackRecord, user_id: int) -> TrackCorrectionRecord:
+    """The `update` row `update_track` would leave for this track (these tests ignore the values)."""
+    values = {"start_time": 1.0, "end_time": 2.0, "title": None, "artist": None, "confidence": None}
+    return TrackCorrectionRecord(
+        track_id=track.id,
+        source_id=track.source_id,
+        user_id=user_id,
+        action=CorrectionAction.UPDATE,
+        before_json={**values, "method": "segment"},
+        after_json={**values, "start_time": 1.5, "method": "segment"},
+    )
+
+
+def test_replacing_candidates_detaches_their_corrections_without_logging_a_delete(session):
+    mine = session.query(SourceRecord).order_by(SourceRecord.id).first()
+    candidate = _candidate(mine.id, 1.0, 2.0)
+    named = _track(mine.id, 500.0, "손으로 넣은 곡")
+    session.add_all([candidate, named])
+    session.commit()
+    session.add_all([_correction(candidate, mine.user_id), _correction(named, mine.user_id)])
+    session.commit()
+
+    replace_candidate_tracks(session, mine.id, [_singing(10.0, 20.0)])
+    session.commit()
+
+    rows = session.query(TrackCorrectionRecord).order_by(TrackCorrectionRecord.id).all()
+    assert [(row.action, row.track_id, row.source_id) for row in rows] == [
+        (CorrectionAction.UPDATE, None, mine.id),  # its candidate was replaced; the row stays
+        (CorrectionAction.UPDATE, named.id, mine.id),  # the titled track was not touched
+    ]

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { formatLength, formatTimestamp, parseTimestamp, useHoursFor } from "@/lib/timecode";
+import { formatLength, formatTimestamp, parseTimestamp, TIMESTAMP_FORMAT_ERROR, useHoursFor } from "@/lib/timecode";
 import { sortTracks, type Track, type TrackUpdateBody, updateTrack } from "@/lib/tracks";
 
 type Props = {
@@ -50,12 +50,17 @@ type RowProps = { jobId: number; track: Track; useHours: boolean; onSaved: (trac
 
 function TrackRow({ jobId, track, useHours, onSaved }: RowProps) {
   const [draft, setDraft] = useState<Draft | null>(null); // null = not editing
+  const [error, setError] = useState<string | null>(null);
   const name = track.title ?? "제목 없음";
 
   async function save(event: FormEvent) {
     event.preventDefault();
+    setError(null);
     const body = draft && changesOf(draftOf(track, useHours), draft);
-    if (!body) return;
+    if (!body) {
+      setError(TIMESTAMP_FORMAT_ERROR);
+      return;
+    }
     const result = await updateTrack(jobId, track.id, body);
     if (result.kind !== "ok") return;
     onSaved(result.track);
@@ -82,6 +87,11 @@ function TrackRow({ jobId, track, useHours, onSaved }: RowProps) {
             저장
           </button>
         </div>
+        {error && (
+          <p role="alert" className="text-error sm:col-span-2">
+            {error}
+          </p>
+        )}
       </form>
     );
   }

@@ -122,7 +122,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 테스트: unit — track-list.test.tsx ("rejects malformed timestamps while editing")
 - 수정 파일: frontend/src/components/track-list.tsx
 - 커밋: feat(ui): validate timestamps while editing tracks
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T15 편집 중 서버 검증 실패와 저장 실패를 보여준다
 - AC: AC-6

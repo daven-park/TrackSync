@@ -184,4 +184,28 @@ describe("TrackList", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("form")).toBeInTheDocument();
   });
+
+  it("rejects malformed timestamps while editing", async () => {
+    const fetchMock = stubFetch(reply({ ...SONGS[0], title: "새 곡명" }));
+    const message = "시각은 00:14:32 또는 14:32 형식으로 입력해 주세요";
+    render(<Harness initial={SONGS} />);
+
+    edit("사건의 지평선");
+    fill("시작 시각", "1:60");
+    save();
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+
+    fill("시작 시각", "00:14:32");
+    fill("끝 시각", "abc");
+    save();
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // Fixing it and saving again clears the message.
+    fill("끝 시각", "00:18:14");
+    fill("곡명", "새 곡명");
+    save();
+    await waitFor(() => expect(screen.queryByRole("form")).not.toBeInTheDocument());
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });

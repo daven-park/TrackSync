@@ -1,7 +1,7 @@
 ---
 id: "016"
 title: 정정 기록 (기계 트랙을 사람이 고친 내역)
-status: Planned
+status: In Progress
 milestone: M4
 domains: [TRK]
 prd: [FR-16]

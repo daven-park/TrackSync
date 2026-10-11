@@ -27,7 +27,7 @@ SQLite id 재사용: `tracks`에 AUTOINCREMENT가 없어 가장 큰 id를 지우
 - 테스트: unit — tests/test_tracklist_service.py::test_track_correction_record_persists, tests/test_db_enums.py::test_correction_action_enum_matches_the_erd_value_set
 - 수정 파일: src/setlister/db/models.py (`CorrectionAction`, `TrackCorrectionRecord`)
 - 커밋: feat(tracklist): add track correction records
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 기계 트랙을 수정하면 변경 전·후를 기록한다
 - AC: AC-2

@@ -1,6 +1,13 @@
 import pytest
 
-from setlister.db.models import ChunkStatus, Platform, SegmentLabel, SourceStatus, TrackMethod
+from setlister.db.models import (
+    ChunkStatus,
+    CorrectionAction,
+    Platform,
+    SegmentLabel,
+    SourceStatus,
+    TrackMethod,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -25,3 +32,7 @@ def test_track_method_enum_matches_the_erd_value_set() -> None:
 
 def test_segment_label_enum_matches_the_erd_value_set() -> None:
     assert [label.value for label in SegmentLabel] == ["singing", "humming", "talk", "bgm"]
+
+
+def test_correction_action_enum_matches_the_erd_value_set() -> None:
+    assert [action.value for action in CorrectionAction] == ["update", "delete"]

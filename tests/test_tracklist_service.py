@@ -4,7 +4,16 @@ import pytest
 from sqlalchemy.orm import Session, sessionmaker
 
 from setlister.db.database import Base, make_engine
-from setlister.db.models import SegmentLabel, SourceRecord, SourceStatus, TrackMethod, TrackRecord, UserRecord
+from setlister.db.models import (
+    CorrectionAction,
+    SegmentLabel,
+    SourceRecord,
+    SourceStatus,
+    TrackCorrectionRecord,
+    TrackMethod,
+    TrackRecord,
+    UserRecord,
+)
 from setlister.segmentation.spans import SegmentSpan
 from setlister.tracklist.service import list_tracks, replace_candidate_tracks
 
@@ -135,3 +144,27 @@ def test_replace_candidate_tracks_overlap_rules(session, start, end, skipped):
 
     candidates = [t for t in list_tracks(session, mine.id) if t.title is None]
     assert len(candidates) == (0 if skipped else 1)
+
+
+def test_track_correction_record_persists(session):
+    mine = session.query(SourceRecord).order_by(SourceRecord.id).first()
+    before = {"start_time": 872.0, "end_time": 1094.5, "title": None, "artist": None, "confidence": 0.91}
+    session.add(
+        TrackCorrectionRecord(
+            track_id=None,
+            source_id=mine.id,
+            user_id=mine.user_id,
+            action=CorrectionAction.DELETE,
+            before_json={**before, "method": "segment"},
+        )
+    )
+    session.commit()
+    session.expire_all()
+
+    stored = session.query(TrackCorrectionRecord).one()
+    assert stored.track_id is None
+    assert (stored.source_id, stored.user_id) == (mine.id, mine.user_id)
+    assert stored.action is CorrectionAction.DELETE
+    assert stored.before_json == {**before, "method": "segment"}
+    assert stored.after_json is None
+    assert stored.created_at is not None

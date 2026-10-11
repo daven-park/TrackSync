@@ -3,7 +3,8 @@ from __future__ import annotations
 import datetime
 from enum import StrEnum
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Index, func
+from pydantic import JsonValue
+from sqlalchemy import JSON, DateTime, Enum, ForeignKey, Index, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from setlister.db.database import Base
@@ -48,6 +49,13 @@ class SegmentLabel(StrEnum):
     HUMMING = "humming"
     TALK = "talk"
     BGM = "bgm"
+
+
+class CorrectionAction(StrEnum):
+    """TrackCorrection.action -- what the user did to a machine-made track (docs/erd.md)."""
+
+    UPDATE = "update"
+    DELETE = "delete"
 
 
 def _str_enum[E: StrEnum](enum_class: type[E]) -> Enum:
@@ -144,3 +152,24 @@ class SegmentRecord(Base):
     label: Mapped[SegmentLabel] = mapped_column(_str_enum(SegmentLabel))
     confidence: Mapped[float | None] = mapped_column(default=None)
     model: Mapped[str]  # "name@version" of the classifier (CONTRIBUTING.md 3.1)
+
+
+class TrackCorrectionRecord(Base):
+    """
+    A user's edit or deletion of a machine-made track, kept as label data (specs/016).
+
+    `track_id` is NULL once the track is gone: SQLite reuses deleted ids and does not enforce foreign keys,
+    so every code path that deletes a track clears it itself (tracklist/service.py).
+    """
+
+    __tablename__ = "track_corrections"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    track_id: Mapped[int | None] = mapped_column(ForeignKey("tracks.id"), default=None)
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    action: Mapped[CorrectionAction] = mapped_column(_str_enum(CorrectionAction))
+    # Full track values (tracklist.schemas.TrackSnapshot). JSON columns come back untyped: validate on read.
+    before_json: Mapped[dict[str, JsonValue]] = mapped_column(JSON)
+    after_json: Mapped[dict[str, JsonValue] | None] = mapped_column(JSON, default=None)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -37,8 +37,8 @@ type Props = { text: string; label: string; className: string };
 type Props = { text: string };
 ```
 - 제목 "유튜브 댓글용 타임스탬프", 안내 "유튜브 댓글에 붙여넣으면 시각이 재생 링크로 바뀌어요".
-- `text`가 비면: "곡명이 있는 트랙을 추가하면 여기에 댓글 형식으로 보여요"를 `<pre>` 자리에 보이고 "전체 복사"(`CopyButton`)는 비활성.
-- 아니면 `<pre>`(`font-mono`, `tabular-nums`, 줄바꿈 유지, 선택 가능)에 `text`, 버튼 "전체 복사".
+- `text`가 비면: "곡명이 있는 트랙을 추가하면 여기에 댓글 형식으로 보여요"를 `<pre>` 자리에 `<p>`로 보이고 "전체 복사"(`CopyButton`)는 비활성.
+- 아니면 `<pre aria-label="댓글 미리보기">`(`font-mono`, `tabular-nums`, 줄바꿈 유지, 선택 가능)에 `text`, 버튼 "전체 복사".
 
 ### `ExportButtons` — `frontend/src/components/export-buttons.tsx` (client)
 ```ts

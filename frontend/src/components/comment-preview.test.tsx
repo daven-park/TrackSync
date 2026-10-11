@@ -57,5 +57,20 @@ describe("CommentPreview", () => {
       unmount();
       expect(vi.getTimerCount()).toBe(0);
     });
+
+    it("explains a failed copy", async () => {
+      vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn().mockRejectedValue(new DOMException("denied", "NotAllowedError")) } });
+      render(<CommentPreview text={TEXT} />);
+
+      await copy();
+      expect(screen.getByRole("alert")).toHaveTextContent("복사하지 못했어요. 텍스트를 직접 선택해 복사해 주세요");
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+
+      // The next try starts clean: the alert goes away once the copy works.
+      stubClipboard();
+      await copy();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.getByRole("status")).toBeInTheDocument();
+    });
   });
 });

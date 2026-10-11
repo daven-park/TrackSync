@@ -9,15 +9,16 @@ const NOTICE_MS = 2000;
 
 // A button that copies `text` and says so for two seconds. The preview and the result header both use it (specs/014).
 export function CopyButton({ text, label, className }: Props) {
-  const [copied, setCopied] = useState(false);
+  const [result, setResult] = useState<"copied" | "failed" | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
   async function copy() {
-    await copyText(text);
-    setCopied(true);
+    const ok = await copyText(text);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopied(false), NOTICE_MS);
+    setResult(ok ? "copied" : "failed");
+    // A failure stays until the next try: the user needs it to know to copy by hand.
+    if (ok) timer.current = setTimeout(() => setResult(null), NOTICE_MS);
   }
 
   return (
@@ -25,9 +26,14 @@ export function CopyButton({ text, label, className }: Props) {
       <button type="button" onClick={copy} className={className}>
         {label}
       </button>
-      {copied && (
+      {result === "copied" && (
         <span role="status" className="text-tertiary">
           클립보드에 복사했어요
+        </span>
+      )}
+      {result === "failed" && (
+        <span role="alert" className="text-error">
+          복사하지 못했어요. 텍스트를 직접 선택해 복사해 주세요
         </span>
       )}
     </div>

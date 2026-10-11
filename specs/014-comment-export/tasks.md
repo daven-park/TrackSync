@@ -93,7 +93,7 @@
 - 테스트: unit — comment-preview.test.tsx ("explains a failed copy")
 - 수정 파일: frontend/src/components/copy-button.tsx
 - 커밋: feat(ui): explain failed clipboard copies
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T9 헤더의 "타임스탬프 복사"도 같은 텍스트를 복사한다
 - AC: AC-10

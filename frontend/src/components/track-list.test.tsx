@@ -75,7 +75,35 @@ describe("TrackList", () => {
     rerender(<TrackList jobId={3} onChange={vi.fn()} tracks={[track({ title: null, artist: null })]} durationSeconds={2700} />);
     const [row] = screen.getAllByRole("listitem").map((item) => within(item));
     expect(row.getByText("14:32")).toBeInTheDocument();
-    expect(row.getByText("제목 없음")).toBeInTheDocument();
+    expect(row.getByText("곡명 입력 필요")).toBeInTheDocument();
+  });
+
+  it("highlights untitled candidates", async () => {
+    const named = track({ id: 1, startTime: 100, endTime: 160 });
+    const first = track({ id: 2, startTime: 300, endTime: 360, title: null, artist: null, method: "segment", confidence: 0.9 });
+    const second = track({ id: 3, startTime: 500, endTime: 570, title: null, artist: null, method: "segment" });
+    const fetchMock = stubFetch(reply({ ...first, title: "Hype Boy" }));
+    render(<Harness initial={[named, first, second]} />);
+
+    const [namedRow, firstRow, secondRow] = screen.getAllByRole("listitem").map((row) => within(row));
+    expect(namedRow.queryByText("곡명 입력 필요")).not.toBeInTheDocument();
+    for (const row of [firstRow, secondRow]) {
+      // A to-do, not a warning: the secondary token, never the error one, and Korean words stay whole.
+      const badge = row.getByText("곡명 입력 필요");
+      expect(badge).toHaveClass("break-keep", "text-secondary", "border-secondary");
+      expect(badge).not.toHaveClass("text-error");
+      expect(row.getByRole("button", { name: "제목 없음 수정" })).toBeInTheDocument();
+    }
+    expect(firstRow.getByText("00:05:00")).toBeInTheDocument(); // the row still shows its time and length
+    expect(firstRow.getByText("1:00")).toBeInTheDocument();
+
+    // Naming a candidate takes its badge away; the other one keeps it.
+    fireEvent.click(firstRow.getByRole("button", { name: "제목 없음 수정" }));
+    fill("곡명", "Hype Boy");
+    save();
+    await waitFor(() => expect(screen.getAllByText("곡명 입력 필요")).toHaveLength(1));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Hype Boy")).toBeInTheDocument();
   });
 
   it("keeps the monospace font on start times", () => {

@@ -62,7 +62,7 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted }: RowProps) {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const name = track.title ?? "제목 없음";
+  const name = track.title ?? "제목 없음"; // what the buttons and the form are called; the row itself shows the badge
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -163,7 +163,14 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted }: RowProps) {
             </span>
           )}
         </div>
-        <p className="font-semibold break-words text-on-surface">{name}</p>
+        {track.title === null ? (
+          // A job to do, not a warning: the secondary token, not the error one (specs/015).
+          <p className="w-fit rounded-md border border-secondary px-2 py-0.5 text-sm font-semibold break-keep text-secondary">
+            곡명 입력 필요
+          </p>
+        ) : (
+          <p className="font-semibold break-words text-on-surface">{track.title}</p>
+        )}
         {track.artist && <p className="text-sm break-words text-on-surface-variant">{track.artist}</p>}
       </div>
       {confirming ? (

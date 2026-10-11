@@ -141,7 +141,7 @@
 - 테스트: unit — frontend/src/components/track-list.test.tsx ("highlights untitled candidates")
 - 수정 파일: frontend/src/components/track-list.tsx
 - 커밋: feat(ui): highlight untitled track candidates
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T16 헤더에 곡명 미정 개수를 보인다
 - AC: AC-15 (헤더)

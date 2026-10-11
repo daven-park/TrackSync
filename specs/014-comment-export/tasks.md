@@ -129,7 +129,7 @@
 - 테스트: e2e — frontend/e2e/manual-tracklist.spec.ts (`test.use({ permissions: ["clipboard-read", "clipboard-write"] })`, 짧은 wav 제출 → 완료 대기 → 트랙 추가 → "전체 복사" → `navigator.clipboard.readText()`에 그 줄)
 - 수정 파일: frontend/e2e/manual-tracklist.spec.ts
 - 커밋: test(e2e): cover submitting, adding a track, and copying the comment
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T7에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T14 결과 헤더 메타 줄을 본문 폰트로 바꾼다 (모노는 시각·미리보기에만)
 - AC: AC-14, AC-15 (행 시각 쪽)

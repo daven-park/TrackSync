@@ -56,7 +56,7 @@ type RowProps = {
 
 function TrackRow({ jobId, track, useHours, onSaved, onDeleted }: RowProps) {
   const [draft, setDraft] = useState<Draft | null>(null); // null = not editing
-  const [returnFocus, setReturnFocus] = useState(false); // the edit button takes focus back when the form closes
+  const [returnFocus, setReturnFocus] = useState<"edit" | "delete" | null>(null); // the button that opened the form or the question takes focus back
   const [confirming, setConfirming] = useState(false); // asking whether to delete
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -83,7 +83,15 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted }: RowProps) {
     close();
   }
 
+  function closeConfirm() {
+    if (deleting) return;
+    setConfirming(false);
+    setDeleteError(null);
+    setReturnFocus("delete");
+  }
+
   async function remove() {
+    if (deleting) return;
     setDeleteError(null);
     setDeleting(true);
     if (await deleteTrack(jobId, track.id)) {
@@ -97,7 +105,7 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted }: RowProps) {
   function close() {
     setDraft(null);
     setError(null);
-    setReturnFocus(true);
+    setReturnFocus("edit");
   }
 
   if (draft) {
@@ -159,38 +167,53 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted }: RowProps) {
         {track.artist && <p className="text-sm break-words text-on-surface-variant">{track.artist}</p>}
       </div>
       {confirming ? (
-        <div role="group" aria-label={`${name} 삭제 확인`} className="flex shrink-0 items-center gap-2">
+        <div
+          key="confirm" // a different key so the buttons are new elements and autoFocus runs
+          role="group"
+          aria-label={`${name} 삭제 확인`}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") closeConfirm();
+          }}
+          className="flex shrink-0 items-center gap-2"
+        >
           <span className="text-on-surface">삭제할까요?</span>
-          <button type="button" disabled={deleting} onClick={remove} className={`${BUTTON} disabled:opacity-50`}>
+          <button type="button" aria-disabled={deleting} onClick={remove} className={`${BUTTON} aria-disabled:opacity-50`}>
             삭제
           </button>
           <button
             type="button"
-            disabled={deleting}
-            onClick={() => {
-              setConfirming(false);
-              setDeleteError(null);
-            }}
-            className={`${BUTTON} disabled:opacity-50`}
+            autoFocus
+            aria-disabled={deleting}
+            onClick={closeConfirm}
+            className={`${BUTTON} aria-disabled:opacity-50`}
           >
             취소
           </button>
         </div>
       ) : (
-        <div className="flex shrink-0 gap-2">
+        <div key="actions" className="flex shrink-0 gap-2">
           <button
             type="button"
-            autoFocus={returnFocus}
+            autoFocus={returnFocus === "edit"}
             aria-label={`${name} 수정`}
             onClick={() => {
-              setReturnFocus(false);
+              setReturnFocus(null);
               setDraft(draftOf(track, useHours));
             }}
             className={BUTTON}
           >
             수정
           </button>
-          <button type="button" aria-label={`${name} 삭제`} onClick={() => setConfirming(true)} className={BUTTON}>
+          <button
+            type="button"
+            autoFocus={returnFocus === "delete"}
+            aria-label={`${name} 삭제`}
+            onClick={() => {
+              setReturnFocus(null);
+              setConfirming(true);
+            }}
+            className={BUTTON}
+          >
             삭제
           </button>
         </div>

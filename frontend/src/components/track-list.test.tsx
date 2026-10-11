@@ -334,16 +334,46 @@ describe("TrackList", () => {
     askToDelete("사건의 지평선");
     const group = within(confirmGroup("사건의 지평선"));
     fireEvent.click(group.getByRole("button", { name: "삭제" }));
-    expect(group.getByRole("button", { name: "삭제" })).toBeDisabled(); // no second request while one is out
-    expect(group.getByRole("button", { name: "취소" })).toBeDisabled();
+    // No second request while one is out. aria-disabled, not disabled, so the button keeps focus.
+    expect(group.getByRole("button", { name: "삭제" })).toHaveAttribute("aria-disabled", "true");
+    expect(group.getByRole("button", { name: "취소" })).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(group.getByRole("button", { name: "삭제" }));
+    fireEvent.click(group.getByRole("button", { name: "취소" }));
+    expect(confirmGroup("사건의 지평선")).toBeInTheDocument();
 
     finish({ ok: false, status: 500 });
     expect(await screen.findByRole("alert")).toHaveTextContent("트랙을 삭제하지 못했어요");
-    expect(group.getByRole("button", { name: "삭제" })).toBeEnabled();
+    expect(group.getByRole("button", { name: "삭제" })).toHaveAttribute("aria-disabled", "false");
 
     // Cancelling drops the message; the next ask starts clean.
     fireEvent.click(group.getByRole("button", { name: "취소" }));
     askToDelete("사건의 지평선");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("moves focus into the delete confirmation and back", async () => {
+    stubFetch({ ok: false, status: 500 });
+    render(<Harness initial={SONGS} />);
+
+    askToDelete("사건의 지평선");
+    const group = () => within(confirmGroup("사건의 지평선")); // a new element each time it opens
+    expect(group().getByRole("button", { name: "취소" })).toHaveFocus(); // not the destructive button
+
+    fireEvent.click(group().getByRole("button", { name: "취소" }));
+    expect(screen.getByRole("button", { name: "사건의 지평선 삭제" })).toHaveFocus();
+
+    askToDelete("사건의 지평선");
+    fireEvent.keyDown(group().getByRole("button", { name: "삭제" }), { key: "Escape" });
+    expect(screen.queryByRole("group")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "사건의 지평선 삭제" })).toHaveFocus();
+
+    // Another key does not close it; a failed delete leaves focus on the button that was pressed.
+    askToDelete("사건의 지평선");
+    fireEvent.keyDown(group().getByRole("button", { name: "삭제" }), { key: "a" });
+    const confirmButton = group().getByRole("button", { name: "삭제" });
+    confirmButton.focus();
+    fireEvent.click(confirmButton);
+    await screen.findByRole("alert");
+    expect(confirmButton).toHaveFocus();
   });
 });

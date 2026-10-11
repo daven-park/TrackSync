@@ -171,7 +171,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 테스트: unit — track-list.test.tsx ("moves focus into the delete confirmation and back": 열면 "취소", "취소"·`Escape`면 "<곡명> 삭제" 버튼)
 - 수정 파일: frontend/src/components/track-list.tsx
 - 커밋: feat(ui): manage focus while confirming deletion
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T22 헤더에 총 곡 수와 총 가창시간을 보여준다
 - AC: AC-10

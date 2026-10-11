@@ -67,6 +67,7 @@
 # 백엔드 (ffmpeg 필요 — yt-dlp는 uv sync가 설치)
 uv sync                 # dev + ml 그룹 포함. API 서버만 배포하면 `uv sync --no-group ml`
 uv run python -m setlister.api.seed
+cp .env.example .env    # 최초 1회: SETLISTER_JWT_SECRET에 32바이트 이상(`openssl rand -hex 32`) — 없으면 서버가 시작하지 않는다
 uv run uvicorn setlister.api.main:app --reload --port 8000 --env-file .env
 
 # 프론트엔드 (다른 터미널)

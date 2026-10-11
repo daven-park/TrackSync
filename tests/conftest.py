@@ -15,6 +15,13 @@ from pathlib import Path
 import pytest
 
 TIER_MARKERS = {"unit", "integration", "e2e"}
+TEST_JWT_SECRET = "pytest-only-jwt-secret-not-for-production"
+
+
+@pytest.fixture(autouse=True)
+def test_jwt_secret(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The app has no default JWT secret (specs/023); every test runs with this one unless it deletes it."""
+    monkeypatch.setenv("SETLISTER_JWT_SECRET", TEST_JWT_SECRET)
 
 
 def _imports_testclient(source: str) -> bool:

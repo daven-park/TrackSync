@@ -59,3 +59,36 @@ description: Spec-driven development flow for setlister. Takes a spec number or 
 2. 이번 흐름의 커밋 목록 (`git log --oneline <시작 커밋>..HEAD`)
 3. 최종 검증 수치 (`N passed`, 커버리지 — CONTRIBUTING.md 5.5 형식 원문)
 4. specs/README.md 기준 다음 차례 스펙
+
+## 실행 규칙 (메인 세션·서브 에이전트 공통)
+
+이 흐름을 돌리는 쪽은 누구든 아래를 지킨다. 서브 에이전트에게 맡길 때는 이 절을 읽으라고만 하면 된다.
+
+**커밋**
+- 로컬 커밋만. push·PR·원격 이슈는 사용자가 따로 승인했을 때만.
+- 파일 이름으로 스테이징 (`git add -A`·`git add .` 금지). 커밋마다 `git status`로 다른 변경이 섞이지 않았는지 본다.
+- `--no-verify`·`--amend`·커밋 되돌리기(`git reset` 커밋 이동, rebase) 금지. 훅이 실패하면 고쳐서 **새** 커밋.
+- 메시지는 태스크의 "커밋" 줄 그대로 + 시스템이 지정한 attribution 줄. 커밋 직후 `git log -1 --format=%B`로 확인하고,
+  빠졌으면 고치지 말고 보고한다. 테스트만 추가하는 커밋은 `test(...)`.
+
+**환경**
+- 프론트엔드 명령은 Node 22가 필요하다. `node --version`이 18이면 pnpm·node·npx 명령과 node 훅이 도는 `git commit` 앞에
+  `PATH=$HOME/.nvm/versions/node/v22.21.1/bin:$PATH`를 붙인다.
+- 명령은 포그라운드로 돌린다 (백그라운드 bash 작업이 멈춘 적이 있다).
+- e2e 전: 8000·3000 포트가 비어 있어야 한다. 다른 세션이 쓰고 있으면 기다리고, 내가 띄우지 않은 서버는 끄지 않는다.
+  내가 띄운 서버는 끝나면 끈다.
+- 백엔드 e2e 전: `sqlite3 data/setlister.db "select id,status from sources;"`에 끝나지 않은 행이 있으면 멈추고 보고한다
+  (시작 시 복구가 그 작업의 오디오를 지울 수 있다).
+
+**데이터·비밀**
+- 테스트는 실제 `data/`를 건드리지 않는다 (`isolated_data_root`, 임시 DB, e2e는 `data/e2e.db`·`data/e2e-sources`).
+- 서버는 `SETLISTER_JWT_SECRET`(32바이트 이상) 없이 뜨지 않는다. e2e는 `frontend/e2e/e2e-env.ts`가 넣는다. 화면 확인용으로
+  직접 띄울 땐 그 프로세스 환경에만 임시 값을 넣는다. 비밀을 파일에 쓰지 않고, `.env`를 읽거나 출력하지 않는다.
+- 기존 테이블에 컬럼을 더하는 변경은 기존 로컬 DB에 반영되지 않는다 (`create_all`은 새 테이블만 만든다). 필요하면 멈추고 보고한다.
+  사용자 DB를 손으로 고치지 않는다.
+
+**화면 확인 (UI 스펙)**
+- 스크린샷은 Playwright나 앱 내 브라우저로 찍어 `<scratchpad>/<NNN>/`에 저장하고 커밋하지 않는다. 시드 DB·mock 중 무엇을 썼는지 적는다.
+- 라이트·다크·375px, 콘솔 에러 여부. 확인 못 한 것은 "확인 못 함"과 이유.
+
+**보고**: 위 "보고" 네 항목 + 태스크별 `T<n> — RED / GREEN / 해시`, AC → 테스트 → 결과 표, 범위 밖 발견, `git status` 깨끗함 확인.

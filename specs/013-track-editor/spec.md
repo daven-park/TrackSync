@@ -1,7 +1,7 @@
 ---
 id: "013"
 title: 트랙 편집 화면
-status: Planned
+status: In Progress
 milestone: M2
 domains: [TRK, UI]
 prd: [FR-11]

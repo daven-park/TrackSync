@@ -28,7 +28,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 테스트: unit — frontend/src/lib/timecode.test.ts ("parses timestamps", "formats timestamps")
 - 수정 파일: frontend/src/lib/timecode.ts
 - 커밋: feat(ui): parse and format track timestamps
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 행의 시각 표기 형식과 길이를 정한다
 - AC: — (선행: AC-2의 행 표기. `useHoursFor`·`formatLength`)

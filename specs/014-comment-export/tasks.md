@@ -86,7 +86,7 @@
 - 테스트: unit — comment-preview.test.tsx ("copies and confirms": `navigator.clipboard` mock, fake timers, 2초 뒤 사라짐, 언마운트 정리), frontend/src/lib/clipboard.test.ts ("writes text to the clipboard", "reports failure when writing is refused or unsupported")
 - 수정 파일: frontend/src/lib/clipboard.ts, frontend/src/components/copy-button.tsx, frontend/src/components/comment-preview.tsx (3개: 복사 동작과 그 버튼을 한 번에 만든다)
 - 커밋: feat(ui): copy the comment text in one click
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T8 클립보드 쓰기에 실패하면 직접 복사하도록 안내한다
 - AC: AC-9

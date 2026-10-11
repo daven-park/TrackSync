@@ -1,3 +1,5 @@
+import { CopyButton } from "./copy-button";
+
 type Props = { text: string };
 
 // The tracklist as it will look in a YouTube comment (specs/014).
@@ -12,6 +14,11 @@ export function CommentPreview({ text }: Props) {
       >
         {text}
       </pre>
+      <CopyButton
+        text={text}
+        label="전체 복사"
+        className="self-start rounded-lg bg-primary px-4 py-2 font-semibold text-on-primary hover:bg-primary-container"
+      />
     </section>
   );
 }

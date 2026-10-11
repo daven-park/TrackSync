@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CommentPreview } from "./comment-preview";
 
@@ -15,5 +15,47 @@ describe("CommentPreview", () => {
     expect(preview.textContent).toBe(TEXT); // the line breaks are kept
     expect(preview.tagName).toBe("PRE");
     expect(preview).toHaveClass("font-mono");
+  });
+
+  describe("copying", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
+
+    function stubClipboard() {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      vi.stubGlobal("navigator", { clipboard: { writeText } });
+      return writeText;
+    }
+    const copy = () => act(async () => fireEvent.click(screen.getByRole("button", { name: "전체 복사" })));
+    const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    it("copies and confirms", async () => {
+      vi.useFakeTimers();
+      const writeText = stubClipboard();
+      const { unmount } = render(<CommentPreview text={TEXT} />);
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+
+      await copy();
+      expect(writeText).toHaveBeenCalledWith(TEXT);
+      expect(screen.getByRole("status")).toHaveTextContent("클립보드에 복사했어요");
+
+      await advance(1999);
+      expect(screen.getByRole("status")).toBeInTheDocument();
+      await advance(1);
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+
+      // Copying again restarts the two seconds.
+      await copy();
+      await advance(1500);
+      await copy();
+      await advance(1500);
+      expect(screen.getByRole("status")).toBeInTheDocument();
+
+      // Leaving the page clears the timer.
+      unmount();
+      expect(vi.getTimerCount()).toBe(0);
+    });
   });
 });

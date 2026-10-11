@@ -76,22 +76,25 @@ def _progress_text(status: SourceStatus, progress: JobProgressOut | None) -> str
     return f"{base} ({progress.done}/{progress.total})"
 
 
-def _steps(status: SourceStatus) -> list[StepOut]:
+def _steps(status: SourceStatus, platform: Platform | None) -> list[StepOut]:
     """
     A fixed checklist of the non-terminal stages. A step is done only once its
     stage has finished, so the stage a job is currently in is not done yet.
     `done`/`partial` mark every stage complete; `failed` marks none, since a
     Source's status is overwritten on failure and doesn't record which stage it
-    got to.
+    got to. An upload never downloads, so its checklist leaves that stage out
+    (a missing platform is a pre-005 job and keeps the full list).
     """
     if status in (SourceStatus.DONE, SourceStatus.PARTIAL):
-        return [StepOut(label=_STAGE_LABELS[stage], done=True) for stage in _PIPELINE_STAGES]
-    if status == SourceStatus.FAILED:
-        return [StepOut(label=_STAGE_LABELS[stage], done=False) for stage in _PIPELINE_STAGES]
-    current = _PIPELINE_STAGES.index(status)
+        finished = len(_PIPELINE_STAGES)
+    elif status == SourceStatus.FAILED:
+        finished = 0
+    else:
+        finished = _PIPELINE_STAGES.index(status)
     return [
-        StepOut(label=_STAGE_LABELS[stage], done=index < current)
+        StepOut(label=_STAGE_LABELS[stage], done=index < finished)
         for index, stage in enumerate(_PIPELINE_STAGES)
+        if not (platform == Platform.UPLOAD and stage == SourceStatus.DOWNLOADING)
     ]
 
 
@@ -243,7 +246,7 @@ def get_job_status(
     return JobStatusOut(
         status=source.status,
         progressText=_progress_text(source.status, progress),
-        steps=_steps(source.status),
+        steps=_steps(source.status, source.platform),
         progress=progress,
         updatedAt=source.updated_at,
     )

@@ -69,7 +69,7 @@
 - 테스트: integration — tests/test_job_status.py::test_get_job_status_lists_three_steps_for_an_upload (상태 7가지 파라미터화), ::test_get_job_status_keeps_four_steps_for_youtube_and_unknown_platform (youtube·null, 상태 `segmenting`/`queued`; 확인 테스트 — 이미 통과)
 - 수정 파일: src/setlister/api/routers/jobs.py (`_steps(status, platform)`과 호출, docstring)
 - 커밋: fix(api): leave the download step out of an upload job's steps
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 3단계 응답에서 진행 바 분모가 3이다
 - AC: AC-9

@@ -7,7 +7,7 @@ from sqlalchemy.orm import sessionmaker
 from setlister.api.auth import SESSION_COOKIE_NAME, issue_session_token
 from setlister.api.main import app
 from setlister.db.database import Base, get_db, make_engine
-from setlister.db.models import ChunkRecord, SourceRecord, SourceStatus, UserRecord
+from setlister.db.models import ChunkRecord, Platform, SourceRecord, SourceStatus, UserRecord
 
 pytestmark = pytest.mark.integration
 
@@ -136,6 +136,51 @@ def test_get_job_status_marks_a_step_done_only_after_its_stage_finished(authed_c
     steps = response.json()["steps"]
     assert [step["label"] for step in steps] == ["대기열 등록", "다운로드", "오디오 추출", "세그먼트 생성"]
     assert [step["done"] for step in steps] == done_steps
+
+
+@pytest.mark.parametrize(
+    ("status", "done_steps"),
+    [
+        (SourceStatus.QUEUED, [False, False, False]),
+        (SourceStatus.DOWNLOADING, [True, False, False]),
+        (SourceStatus.EXTRACTING_AUDIO, [True, False, False]),
+        (SourceStatus.SEGMENTING, [True, True, False]),
+        (SourceStatus.DONE, [True, True, True]),
+        (SourceStatus.PARTIAL, [True, True, True]),
+        (SourceStatus.FAILED, [False, False, False]),
+    ],
+)
+def test_get_job_status_lists_three_steps_for_an_upload(authed_client, status, done_steps):
+    client, session_local = authed_client
+
+    with session_local() as session:
+        user = session.query(UserRecord).one()
+        source = SourceRecord(user_id=user.id, status=status, platform=Platform.UPLOAD)
+        session.add(source)
+        session.commit()
+        job_id = source.id
+
+    steps = client.get(f"/jobs/{job_id}").json()["steps"]
+
+    assert [step["label"] for step in steps] == ["대기열 등록", "오디오 추출", "세그먼트 생성"]
+    assert [step["done"] for step in steps] == done_steps
+
+
+@pytest.mark.parametrize("platform", [Platform.YOUTUBE, None])
+def test_get_job_status_keeps_four_steps_for_youtube_and_unknown_platform(authed_client, platform):
+    client, session_local = authed_client
+
+    with session_local() as session:
+        user = session.query(UserRecord).one()
+        source = SourceRecord(user_id=user.id, status=SourceStatus.EXTRACTING_AUDIO, platform=platform)
+        session.add(source)
+        session.commit()
+        job_id = source.id
+
+    steps = client.get(f"/jobs/{job_id}").json()["steps"]
+
+    assert [step["label"] for step in steps] == ["대기열 등록", "다운로드", "오디오 추출", "세그먼트 생성"]
+    assert [step["done"] for step in steps] == [True, True, False, False]
 
 
 def test_get_job_status_reports_no_progress_without_chunks(authed_client):

@@ -61,5 +61,7 @@ export const fontVariables: string; // "<jakarta.variable> <jetbrainsMono.variab
 
 ### `RootLayout` — `frontend/src/app/layout.tsx`
 - `<html lang="ko" className={fontVariables}>`, 본문 = `Sidebar` + (`Topbar` + `children`).
+  > 2026-10-11 025에서 갱신: 셸(`Sidebar` + `Topbar` + 본문 래퍼와 그 그리드)은 `components/app-shell.tsx`의 `AppShell`로 옮겨, **`/login`은 셸 없이** 그려진다.
+  > 그 밖의 모든 경로는 그대로다. 상단바의 "로그인" 링크(비로그인)는 `/login` 밖의 화면에서만 보인다. ([025 계약](../025-cleanup-bundle/contract.md#login-셸-없음-006008-계약에서-갱신))
 - `metadata = { title: "TrackSync", description: "노래방송 다시보기의 셋리스트를 유튜브 댓글용 타임스탬프로" }`
 - 기존 `Nav`는 지운다. 로고 파일 `frontend/public/logo.svg` ← `docs/design/logo.svg`.

@@ -54,6 +54,9 @@ export function Logo(): JSX.Element; // props 없음
 
 ## 앱 셸 변경 (006 계약 변경 — 이 절이 006 `Sidebar`·`Topbar`·`RootLayout`의 해당 부분을 대체한다)
 
+> 2026-10-11 025에서 갱신: 아래 그리드는 `<body>`가 아니라 `AppShell`(`components/app-shell.tsx`)이 만드는 래퍼 `div`가 갖고, `/login`에서는 이 셸이 통째로 빠진다
+> (사이드바·상단바 없음, 소개 패널의 `Logo`만 남음). `/login` 외 경로의 열·행 지정과 클래스는 그대로다. 표의 `<body>`는 "셸 래퍼"로 읽는다. ([025 계약](../025-cleanup-bundle/contract.md#login-셸-없음-006008-계약에서-갱신))
+
 DOM 순서는 `Sidebar`(nav) → `Topbar`(header) → 본문 래퍼 `div`다. `RootLayout`의 `<body>`가 두 화면 크기를 하나의 CSS 그리드로 푼다
 (`Sidebar`·`Topbar`는 별개 컴포넌트로 남는다).
 

@@ -26,7 +26,7 @@ type ExportInput = {
 ```ts
 // frontend/src/lib/timecode.ts (013에서 만들고 트랙 편집 화면과 함께 쓴다)
 formatTimestamp(seconds: number, useHours: boolean): string
-useHoursFor(durationSeconds: number | null, startTimes: number[]): boolean
+hoursFor(durationSeconds: number | null, startTimes: number[]): boolean   // 2026-10-11 025에서 갱신: 옛 이름 useHoursFor (훅이 아니라 순수 함수)
 
 // frontend/src/lib/export.ts (014)
 formatComment(input: ExportInput): string     // 유튜브 댓글 포맷 (TXT도 같은 내용)

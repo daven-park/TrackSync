@@ -34,7 +34,7 @@ export function parseTimestamp(text: string): number | null;
   // "H:MM:SS" | "MM:SS" | "SS" (앞뒤 공백 무시). 분·초는 0~59, 시는 0 이상. 그 밖엔 null.
 export function formatTimestamp(seconds: number, useHours: boolean): string;
   // 초 미만 버림. useHours → "HH:MM:SS", 아니면 "MM:SS" (분은 60 이상 가능: 75:10).
-export function useHoursFor(durationSeconds: number | null, startTimes: number[]): boolean;
+export function hoursFor(durationSeconds: number | null, startTimes: number[]): boolean; // 2026-10-11 025에서 갱신: 옛 이름 useHoursFor
   // 길이 ≥ 3600, 길이를 모르면 가장 늦은 시작 ≥ 3600
 export function formatLength(seconds: number): string;      // 222 → "3:42" (분은 한 자리부터, 초 미만 버림)
 ```
@@ -55,7 +55,7 @@ type Props = {
 ```
 (구현은 태스크 순서대로 props를 늘린다 — 처음엔 `tracks`·`durationSeconds`만, 수정·삭제가 붙을 때 `jobId`·`onChange`.)
 
-`<section aria-label="트랙 목록" tabIndex={-1}>`. 시각은 `useHoursFor(durationSeconds, 시작 시각들)`로 한 번 정해 모든 행이 같은 형식이다.
+`<section aria-label="트랙 목록" tabIndex={-1}>`. 시각은 `hoursFor(durationSeconds, 시작 시각들)`(025에서 갱신: 옛 이름 `useHoursFor`)로 한 번 정해 모든 행이 같은 형식이다.
 | 상태 | 보이는 것 |
 |---|---|
 | 0개 | "아직 트랙이 없어요. 곡이 시작한 시각과 곡명을 넣어 추가해 보세요." |

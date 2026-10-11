@@ -40,6 +40,7 @@
 
   업로드 작업은 `downloading`을 거치지 않는다(`queued` → `extracting_audio`). `_steps`는 플랫폼을 구분하지 않으므로 업로드의
   `extracting_audio`도 위 표 그대로 "다운로드"가 true다 — 지금 동작과 같고, 이 스펙은 바꾸지 않는다.
+  > 2026-10-11 025에서 갱신: 업로드 작업의 `steps`는 "다운로드"가 없는 3개가 됐다. 위 4단계 표는 YouTube·`platform` null에만 적용된다. ([025 계약](../025-cleanup-bundle/contract.md))
 - 구현: `api/schemas.py`의 `JobStatusOut`에 `progress: JobProgressOut | None` 추가(`JobProgressOut`은 010이 만든 것을 그대로 쓴다, `JobStatusOut`보다 먼저 정의).
   `api/routers/jobs.py`의 `_steps`가 `index < reached`로 계산하고, 청크 집계 `_chunk_progress(chunks)`(청크가 없으면 None)를 `progressText`와 `progress`가 함께 쓴다.
 

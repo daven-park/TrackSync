@@ -4,7 +4,8 @@
 없음 — 결과 영역이 가진 트랙 목록과 타임라인 메타데이터만 쓴다.
 
 ## 함수 — `frontend/src/lib/export.ts`
-[export.md](../../docs/contracts/domains/export.md)의 시그니처·규칙 그대로. 시각 표기는 013의 `lib/timecode.ts`(`formatTimestamp`·`useHoursFor`)를 **그대로 써서** 다시 구현하지 않는다.
+[export.md](../../docs/contracts/domains/export.md)의 시그니처·규칙 그대로. 시각 표기는 013의 `lib/timecode.ts`(`formatTimestamp`·`hoursFor`)를 **그대로 써서** 다시 구현하지 않는다.
+> 2026-10-11 025에서 갱신: `useHoursFor` → `hoursFor`. 훅이 아닌 순수 함수라 `use` 접두어를 떼서 `export.ts`의 별칭(`useHoursFor as hoursFor`)과 사유 주석도 없앴다.
 ```ts
 export type ExportTrack = { startTime: number; endTime: number | null; title: string | null; artist: string | null; confidence: number | null };
 export type ExportInput = { tracks: ExportTrack[]; durationSeconds: number | null; sourceTitle: string | null };

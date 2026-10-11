@@ -50,6 +50,9 @@
   > 024에서 갱신: `steps`는 끝난 단계만 `done: true`다 (위 예시의 `segmenting`은 마지막 단계가 `false`). 청크 진행을 구조화한 `progress: {done, total} | null`이 응답에 추가된다.
   > ([024 계약](../024-progress-accuracy/contract.md))
 
+  > 2026-10-11 025에서 갱신: `platform`이 `upload`인 작업의 `steps`는 "다운로드"를 뺀 3개(대기열 등록, 오디오 추출, 세그먼트 생성)다. YouTube·`platform` null은 위 4개 그대로.
+  > ([025 계약](../025-cleanup-bundle/contract.md))
+
 ## `GET /timeline/{videoId}`
 - 인증: 필요. 없거나 남의 영상이면 `404 {"detail": "no video with that id"}`
 - 응답 `200`

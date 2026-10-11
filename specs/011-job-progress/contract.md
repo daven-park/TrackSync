@@ -92,6 +92,7 @@ type Props = { progressText: string; steps: { label: string; done: boolean }[] }
 ```
 - `progressText`, 단계 체크리스트(완료 단계에 체크 아이콘, 아이콘에 `role="img"`와 `aria-label` "완료"/"대기"), 진행 바.
 - 진행 바 값 = 완료 단계 수 / 전체 단계 수 (`role="progressbar"`, `aria-valuenow`=완료 단계 수, `aria-valuemax`=`steps.length`, 지금은 4).
+  > 2026-10-11 025에서 갱신: 업로드 작업은 `steps`가 3개라 `aria-valuemax`가 3이다. 분모를 받은 `steps.length`로 계산하므로 컴포넌트는 그대로다. ([025 계약](../025-cleanup-bundle/contract.md))
   청크 단위 진행은 `progressText`의 `(n/m)`으로 이미 보이므로 문자열을 파싱하지 않는다.
   > 024에서 갱신: `segmenting`이고 `progress`(`GET /jobs/{id}`의 새 필드)가 있으면 바는 청크 진행(완료/전체)이고, `aria-valuenow`·`aria-valuemax`도 그 값이다.
   > 그 밖의 진행 중 상태는 위 규칙 그대로다. `steps`도 끝난 단계만 `done`이 된다. ([024 계약](../024-progress-accuracy/contract.md))

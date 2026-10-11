@@ -46,12 +46,12 @@ MVP는 **개발자 본인 1명이 실제로 쓰는 도구**로 검증한다(DESI
 
 | ID | 요구사항 | 우선순위 | 분류 | 스펙 |
 |---|---|---|---|---|
-| FR-01 | Google 계정으로 로그인·로그아웃한다 | 필수 | MVP | 000 (완료), [006](../specs/006-app-shell/), [008](../specs/008-login-page/) |
+| FR-01 | Google 계정으로 로그인·로그아웃한다 | 필수 | MVP | 000 (완료), [006](../specs/006-app-shell/), [008](../specs/008-login-page/), [025](../specs/025-cleanup-bundle/) |
 | FR-02 | YouTube 링크로 분석 작업을 만든다 | 필수 | MVP | 001 (완료), [009](../specs/009-upload/) |
 | FR-03 | 영상/오디오 파일 업로드로 분석 작업을 만든다 (드래그 앤 드롭 포함) | 필수 | MVP | 001 (완료), [009](../specs/009-upload/) |
 | FR-04 | 500MB를 넘는 제출은 처리 전에 거절하고 이유를 알린다 | 필수 | MVP | 001 (완료), [009](../specs/009-upload/) |
 | FR-05 | 잘못되었거나 접근할 수 없는 YouTube 링크는 이유와 함께 거절한다 | 필수 | MVP | [005](../specs/005-video-metadata/) |
-| FR-06 | 작업은 끝 상태(`done`/`partial`/`failed`)까지 진행되고 진행률을 볼 수 있다 | 필수 | MVP | 001 (완료), [002](../specs/002-job-completion/), [011](../specs/011-job-progress/), [024](../specs/024-progress-accuracy/) |
+| FR-06 | 작업은 끝 상태(`done`/`partial`/`failed`)까지 진행되고 진행률을 볼 수 있다 | 필수 | MVP | 001 (완료), [002](../specs/002-job-completion/), [011](../specs/011-job-progress/), [024](../specs/024-progress-accuracy/), [025](../specs/025-cleanup-bundle/) |
 | FR-07 | 일시적 실패는 재시도하고, 서버가 재시작돼도 미완료 작업을 이어서 처리한다 | 필수 | MVP | 001 (완료), [003](../specs/003-restart-reprocessing/) |
 | FR-08 | 처리가 끝나면 원본·청크 오디오를 지운다 | 필수 | MVP | [004](../specs/004-audio-cleanup/) |
 | FR-09 | 작업마다 영상 제목·플랫폼·길이를 저장하고 보여준다 | 필수 | MVP | [005](../specs/005-video-metadata/), [011](../specs/011-job-progress/) |

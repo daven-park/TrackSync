@@ -108,7 +108,10 @@ def recover_on_startup() -> threading.Thread
   백엔드 `_STATUS_TEXT`와 단어가 같아야 한다 — 바꾸면 양쪽과 이 문서를 같은 커밋에서 고친다.
 - `steps` = `대기열 등록 / 다운로드 / 오디오 추출 / 세그먼트 생성` 4단계, **끝난 단계만 `done: true`** (024 — 그 전에는 "현재 단계까지"라
   진행 중인 단계도 ✓였다). `queued` 전부 false, `downloading` 대기열 등록만, `extracting_audio` 앞 둘, `segmenting` 앞 셋,
-  `done`·`partial` 전부 true, `failed` 전부 false. 업로드 작업은 `downloading`을 거치지 않지만 플랫폼을 구분하지 않으므로 표는 그대로다.
+  `done`·`partial` 전부 true, `failed` 전부 false.
+  > 2026-10-11 025에서 갱신: **업로드 작업(`platform == upload`)은 "다운로드"가 없는 3단계**(대기열 등록 / 오디오 추출 / 세그먼트 생성)다 — 업로드는 다운로드를 거치지 않는다.
+  > 같은 규칙(끝난 단계만 true)이라 업로드는 `queued` FFF, `extracting_audio` TFF, `segmenting` TTF, `done`·`partial` TTT, `failed` FFF.
+  > YouTube 작업과 `platform`이 null인 작업(005 이전)은 위 4단계 그대로다. 진행 바의 분모는 받은 `steps` 개수다.
 - `progress` = `{done, total} | null` — 청크 진행의 구조화된 값(`GET /jobs/{id}`는 024부터, `GET /jobs`는 010부터). 청크가 없으면 null.
   화면은 `progressText` 문자열을 파싱하지 않고 이 값을 쓴다.
 - 진행 바(결과 화면): `segmenting`이고 `progress`가 있으면 완료 청크 / 전체 청크, 그 밖의 진행 중 상태는 끝난 단계 수 / 4. `aria-valuenow`·`aria-valuemax`는 화면의 값과 같다.

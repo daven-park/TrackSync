@@ -50,6 +50,8 @@ def parse_google_profile(userinfo: object) -> GoogleProfile  # 실패 시 HTTPEx
 - 사용자 소유 리소스(작업, 트랙, 정정 기록)를 조회·수정·삭제할 때, **없거나 남의 것이면 둘 다 404**를
   돌려준다. 403으로 구분하지 않는다 — 존재 여부를 흘리지 않기 위해.
 - 인증이 필요한 엔드포인트는 `Depends(get_current_user)`를 먼저 걸어, 소유권 판단 전에 401이 나온다.
+- 작업(`SourceRecord`) 소유권 확인은 `api/ownership.py`의 의존성(`owned_job`·`owned_video`) 하나로 구현한다 (2026-10-11 025). 라우트가 `source.user_id != user.id`를
+  직접 비교하지 않는다 — `tests/test_architecture.py`가 막는다. 404 본문은 라우트 그룹마다 그대로다: 작업·트랙 `no job with that id`, 타임라인 `no video with that id`.
 
 ## 외부 계약
 

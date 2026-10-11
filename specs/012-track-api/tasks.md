@@ -47,10 +47,10 @@
 
 ### T5 `PATCH`로 끝 시각을 지울 수 있고, 곡명 지우기와 순서가 뒤집히는 값은 거절한다
 - AC: AC-5
-- 테스트: integration — tests/test_tracks_api.py::test_update_track_clears_optional_fields_and_rejects_invalid_results. 보낸 키만 적용하는 방식이 T4에서 `null`도 그대로 적용하므로 "끝 시각 지우기"는 `N/A (T4에서 구현)`일 수 있고, `title: null`·합친 결과 검증이 RED다
+- 테스트: integration — tests/test_tracks_api.py::test_update_track_clears_optional_fields_and_rejects_invalid_results, test_update_track_applies_valid_results_including_nulls_that_clear. 보낸 키만 적용하는 방식이 T4에서 `null`도 그대로 적용하므로 "끝 시각 지우기"는 `N/A (T4에서 구현)`일 수 있고, `title: null`·합친 결과 검증이 RED다
 - 수정 파일: src/setlister/tracklist/schemas.py (null 불가 필드), src/setlister/tracklist/service.py (합친 값 검증)
 - 커밋: feat(tracklist): validate partial track updates against stored values
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (10건 중 6건 실패 확인; 끝 시각·아티스트 지우기는 N/A (T4에서 구현))  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 `DELETE`로 트랙을 지운다
 - AC: AC-6

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 StartTime = Annotated[float, Field(ge=0, allow_inf_nan=False)]
 EndTime = Annotated[float, Field(allow_inf_nan=False)]
@@ -29,3 +29,11 @@ class TrackUpdate(BaseModel):
     end_time: EndTime | None = Field(default=None, alias="endTime")
     title: Text | None = None
     artist: Text | None = None
+
+    @model_validator(mode="after")
+    def _required_fields_cannot_be_nulled(self) -> TrackUpdate:
+        """`endTime` and `artist` may be sent as null to clear them; `startTime` and `title` may not."""
+        for name in ("start_time", "title"):
+            if name in self.model_fields_set and getattr(self, name) is None:
+                raise ValueError(f"{name} cannot be null")
+        return self

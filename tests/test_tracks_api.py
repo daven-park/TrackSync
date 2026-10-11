@@ -203,3 +203,66 @@ def test_update_track_of_another_job_returns_404(authed_client):
 
     assert wrong_job.status_code == missing.status_code == 404
     assert wrong_job.json() == {"detail": "no track with that id"}
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        pytest.param({"endTime": None}, {"endTime": None}, id="clear end"),
+        pytest.param({"artist": None}, {"artist": None}, id="clear artist"),
+        pytest.param({"artist": "  윤하 "}, {"artist": "윤하"}, id="trim artist"),
+        pytest.param(
+            {"startTime": 900, "endTime": 950}, {"startTime": 900.0, "endTime": 950.0}, id="move both"
+        ),
+        pytest.param({}, {}, id="empty body changes nothing"),
+    ],
+)
+def test_update_track_applies_valid_results_including_nulls_that_clear(authed_client, body, expected):
+    client, session_local = authed_client
+    job_id = _add_source(session_local, duration=3600.0)
+    track_id = _add_track(session_local, job_id)
+    before = client.patch(f"/jobs/{job_id}/tracks/{track_id}", json={}).json()
+
+    response = client.patch(f"/jobs/{job_id}/tracks/{track_id}", json=body)
+
+    assert response.status_code == 200
+    assert response.json() == {**before, **expected}
+
+
+@pytest.mark.parametrize(
+    ("body", "detail"),
+    [
+        pytest.param({"title": None}, None, id="null title"),
+        pytest.param({"startTime": None}, None, id="null start"),
+        pytest.param({"title": "  "}, None, id="blank title"),
+        pytest.param({"artist": ""}, None, id="empty artist"),
+        pytest.param({"startTime": -1}, None, id="negative start"),
+        pytest.param({"method": "manual"}, None, id="unknown key"),
+        pytest.param(
+            {"startTime": 1096}, "endTime must be greater than startTime", id="start moves past stored end"
+        ),
+        pytest.param(
+            {"endTime": 874}, "endTime must be greater than startTime", id="end moves to stored start"
+        ),
+        pytest.param(
+            {"startTime": 3600, "endTime": None},
+            "startTime must be less than the video duration",
+            id="start at duration",
+        ),
+        pytest.param({"endTime": 3601}, "endTime must not exceed the video duration", id="end past duration"),
+    ],
+)
+def test_update_track_clears_optional_fields_and_rejects_invalid_results(authed_client, body, detail):
+    client, session_local = authed_client
+    job_id = _add_source(session_local, duration=3600.0)
+    track_id = _add_track(session_local, job_id)
+    before = client.patch(f"/jobs/{job_id}/tracks/{track_id}", json={}).json()
+
+    response = client.patch(f"/jobs/{job_id}/tracks/{track_id}", json=body)
+
+    assert response.status_code == 422
+    if detail is None:
+        assert isinstance(response.json()["detail"], list)
+    else:
+        assert response.json() == {"detail": detail}
+    assert client.patch(f"/jobs/{job_id}/tracks/{track_id}", json={}).json() == before

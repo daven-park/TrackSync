@@ -56,7 +56,15 @@ def add_track(session: Session, source: SourceRecord, data: TrackCreate) -> Trac
 def update_track(
     session: Session, source: SourceRecord, track: TrackRecord, data: TrackUpdate
 ) -> TrackRecord:
-    """Applies the sent fields; `method` and `confidence` are never touched."""
+    """
+    Applies the sent fields; `method` and `confidence` are never touched. The rules run on the merged
+    result, so changing only `startTime` is checked against the stored `endTime` and the other way round.
+    """
+    # The schema rejects an explicit null `startTime`, so None here means "not sent". `endTime` may be a
+    # real null (clear it), which only `model_fields_set` can tell from absent.
+    start_time = track.start_time if data.start_time is None else data.start_time
+    end_time = data.end_time if "end_time" in data.model_fields_set else track.end_time
+    _check_times(start_time, end_time, source.duration_seconds)
     for name in data.model_fields_set:
         setattr(track, name, getattr(data, name))
     session.commit()

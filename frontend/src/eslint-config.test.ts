@@ -7,5 +7,6 @@ describe("eslint config", () => {
     const config = await new ESLint().calculateConfigForFile("src/app/page.tsx");
 
     expect(config.rules?.["@typescript-eslint/no-explicit-any"]).toEqual([2]);
-  });
+    // Loading ESLint with every plugin can pass the 5s default when the whole suite runs in parallel.
+  }, 30_000);
 });

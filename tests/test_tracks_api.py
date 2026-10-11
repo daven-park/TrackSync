@@ -441,3 +441,20 @@ def test_unchanged_update_leaves_no_correction(authed_client, body):
     assert client.patch(f"/jobs/{job_id}/tracks/{track_id}", json=body).status_code == 200
 
     assert _corrections(session_local) == []
+
+
+def test_deleting_a_track_detaches_its_earlier_corrections(authed_client):
+    client, session_local = authed_client
+    job_id = _add_source(session_local)
+    track_id = _add_track(session_local, job_id, title=None, artist=None)
+    other_id = _add_track(session_local, job_id, title=None, artist=None, start_time=10.0, end_time=20.0)
+    assert client.patch(f"/jobs/{job_id}/tracks/{track_id}", json={"title": "고친 곡명"}).status_code == 200
+    assert client.patch(f"/jobs/{job_id}/tracks/{other_id}", json={"title": "남는 트랙"}).status_code == 200
+
+    assert client.delete(f"/jobs/{job_id}/tracks/{track_id}").status_code == 204
+
+    assert [(c.action, c.track_id, c.source_id) for c in _corrections(session_local)] == [
+        (CorrectionAction.UPDATE, None, job_id),  # its track is gone, the row stays
+        (CorrectionAction.UPDATE, other_id, job_id),  # another track's correction is untouched
+        (CorrectionAction.DELETE, None, job_id),
+    ]

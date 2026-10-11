@@ -71,7 +71,7 @@ SQLite id 재사용: `tracks`에 AUTOINCREMENT가 없어 가장 큰 id를 지우
 - 테스트: integration — tests/test_tracks_api.py::test_deleting_a_track_detaches_its_earlier_corrections (PATCH 뒤 DELETE: 두 기록 모두 `track_id = null`, `source_id` 유지)
 - 수정 파일: src/setlister/tracklist/service.py (`delete_track`)
 - 커밋: feat(tracklist): detach earlier corrections when a track is deleted
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T8 후보를 시스템이 재생성하며 지워도 정정 기록은 남고 트랙을 가리키지 않는다
 - AC: AC-8

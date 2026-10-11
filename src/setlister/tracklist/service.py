@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from setlister.db.models import (
@@ -100,7 +100,14 @@ def update_track(
 
 
 def delete_track(session: Session, track: TrackRecord, user: UserRecord) -> None:
-    """A machine-made track also leaves a `delete` correction (no `track_id`: the track is gone)."""
+    """
+    A machine-made track also leaves a `delete` correction (no `track_id`: the track is gone). SQLite
+    reuses deleted ids and does not enforce foreign keys, so earlier corrections stop pointing at the track
+    here, in the same commit -- or they would point at whichever track gets this id next.
+    """
+    session.execute(
+        update(TrackCorrectionRecord).where(TrackCorrectionRecord.track_id == track.id).values(track_id=None)
+    )
     if track.method is not TrackMethod.MANUAL:
         session.add(
             TrackCorrectionRecord(

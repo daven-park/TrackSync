@@ -71,7 +71,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 테스트: unit — frontend/src/lib/tracks.test.ts ("posts a new track" 201 본문 가드·요청 본문·`credentials`, "reports validation and other failures" 422 문자열·422 배열·422 그 밖 모양·500·가드 실패·네트워크 오류)
 - 수정 파일: frontend/src/lib/tracks.ts
 - 커밋: feat(ui): request track creation
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T8 추가 폼으로 트랙을 추가하면 폼이 비워진다
 - AC: AC-4

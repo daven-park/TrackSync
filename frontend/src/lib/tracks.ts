@@ -1,3 +1,4 @@
+import { API_URL } from "./auth";
 import { isRecord } from "./guards";
 
 const TRACK_METHODS = ["manual", "segment", "embedding"] as const;
@@ -37,4 +38,38 @@ export function isTrackList(value: unknown): value is Track[] {
 // The API's order (specs/012): start time, then id. Returns a new array.
 export function sortTracks(tracks: Track[]): Track[] {
   return [...tracks].sort((a, b) => a.startTime - b.startTime || a.id - b.id);
+}
+
+// Only the keys to send: a key left out means "no change" on PATCH and "not given" on POST (specs/012).
+export type TrackCreateBody = { startTime: number; endTime?: number; title: string; artist?: string };
+export type TrackUpdateBody = { startTime?: number; endTime?: number | null; title?: string; artist?: string | null };
+
+// What a create or update gives back: the saved track, a message for the user (422), or nothing usable.
+export type TrackResult = { kind: "ok"; track: Track } | { kind: "invalid"; message: string } | { kind: "failed" };
+
+// 422 has two shapes (specs/012): a string `detail` from a domain rule, an array from request validation.
+function invalid(body: unknown): TrackResult {
+  if (!isRecord(body)) return { kind: "failed" };
+  if (typeof body.detail === "string") return { kind: "invalid", message: body.detail };
+  return Array.isArray(body.detail) ? { kind: "invalid", message: "입력값을 확인해 주세요" } : { kind: "failed" };
+}
+
+async function requestTrack(method: "POST" | "PATCH", path: string, payload: TrackCreateBody | TrackUpdateBody): Promise<TrackResult> {
+  try {
+    const res = await fetch(`${API_URL}${path}`, {
+      method,
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const body: unknown = await res.json();
+    if (res.status === 422) return invalid(body);
+    return res.ok && isTrack(body) ? { kind: "ok", track: body } : { kind: "failed" };
+  } catch {
+    return { kind: "failed" };
+  }
+}
+
+export function createTrack(jobId: number, body: TrackCreateBody): Promise<TrackResult> {
+  return requestTrack("POST", `/jobs/${jobId}/tracks`, body);
 }

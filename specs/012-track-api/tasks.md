@@ -29,7 +29,7 @@
 - 수정 파일: src/setlister/tracklist/schemas.py, src/setlister/tracklist/service.py, src/setlister/api/routers/tracks.py, src/setlister/api/schemas.py (`TrackOut`), src/setlister/api/routers/jobs.py (`include_router` — main.py는 다른 브랜치가 고치는 중이라 건드리지 않는다)
 - 메모: 작업 소유권 확인(404)은 여기서 함께 만든다 — 소유권 없는 임시 엔드포인트를 만들지 않는다.
 - 커밋: feat(api): add tracks to a job manually
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 잘못된 트랙 추가 요청을 422로 거절한다
 - AC: AC-3

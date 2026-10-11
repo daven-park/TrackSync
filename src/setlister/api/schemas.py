@@ -5,7 +5,7 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from setlister.db.models import Platform, SourceStatus
+from setlister.db.models import Platform, SourceStatus, TrackMethod
 
 
 def _as_utc(value: datetime.datetime) -> datetime.datetime:
@@ -94,6 +94,20 @@ class TimelineOut(BaseModel):
     source_url: str | None = Field(default=None, alias="sourceUrl")
     thumbnail_url: str | None = Field(default=None, alias="thumbnailUrl")
     duration_seconds: float | None = Field(default=None, alias="durationSeconds")
+
+
+class TrackOut(BaseModel):
+    """One tracklist line (specs/012). Build with `TrackOut.model_validate(track_record)`."""
+
+    model_config = ConfigDict(populate_by_name=True, from_attributes=True)
+
+    id: int
+    start_time: float = Field(alias="startTime")
+    end_time: float | None = Field(alias="endTime")
+    title: str | None
+    artist: str | None
+    confidence: float | None
+    method: TrackMethod
 
 
 class SongOut(BaseModel):

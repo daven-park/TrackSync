@@ -187,7 +187,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 수정 파일: frontend/src/components/job-list.tsx
 - 커밋: feat(ui): show track counts in the job list
 - 메모: 기존 테스트 변경: job-list.test.tsx의 `job()` 기본값에 `trackCount: 0`을 추가하고, 홈 page.test.tsx에 목 본문이 있으면 같이 맞춘다.
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T24 결과 화면에서 추가한 트랙이 새로고침 후에도 남는다 (e2e)
 - AC: AC-12

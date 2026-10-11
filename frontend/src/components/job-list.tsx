@@ -15,6 +15,7 @@ type JobSummary = {
   platform: Platform | null;
   status: JobStatus;
   progress: ChunkProgress | null;
+  trackCount: number;
   durationSeconds: number | null;
   createdAt: string;
 };
@@ -29,6 +30,7 @@ function isJobSummary(value: unknown): value is JobSummary {
     (value.platform === null || isPlatform(value.platform)) &&
     isJobStatus(value.status) &&
     (value.progress === null || isChunkProgress(value.progress)) &&
+    typeof value.trackCount === "number" &&
     (value.durationSeconds === null || typeof value.durationSeconds === "number") &&
     typeof value.createdAt === "string"
   );
@@ -55,9 +57,17 @@ async function fetchView(): Promise<View> {
   }
 }
 
-// The status word, plus the chunk count and bar only while segmenting with progress (specs/011 R9).
+// The status word, with the track count after it for a finished job (specs/013 R9), or the chunk count and bar
+// while segmenting with progress (specs/011 R9).
 function StatusCell({ job }: { job: JobSummary }) {
   const { label, className } = JOB_STATUS[job.status];
+  if (job.status === "done" || job.status === "partial") {
+    return (
+      <span className={className}>
+        {label} · {job.trackCount}곡
+      </span>
+    );
+  }
   if (job.status !== "segmenting" || !job.progress) return <span className={className}>{label}</span>;
   const { done, total } = job.progress;
   return (

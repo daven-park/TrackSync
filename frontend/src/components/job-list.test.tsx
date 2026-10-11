@@ -12,6 +12,7 @@ type Job = {
   platform: "youtube" | "upload" | null;
   status: string;
   progress: { done: number; total: number } | null;
+  trackCount: number;
   durationSeconds: number | null;
   createdAt: string;
   updatedAt: string;
@@ -27,6 +28,7 @@ function job(overrides: Partial<Job>): Job {
     platform: "youtube",
     status: "done",
     progress: { done: 5, total: 5 },
+    trackCount: 18,
     durationSeconds: 15158,
     createdAt: CREATED,
     updatedAt: CREATED,
@@ -81,7 +83,7 @@ describe("JobList", () => {
     expect(inProgress.getByText("2026.10.10 12:05")).toBeInTheDocument();
     expect(finished.getByText("240518 노래방송 다시보기")).toBeInTheDocument();
     expect(finished.getByText("YouTube")).toBeInTheDocument();
-    expect(finished.getByText("완료")).toBeInTheDocument();
+    expect(finished.getByText("완료 · 18곡")).toBeInTheDocument();
     expect(finished.queryByRole("progressbar")).not.toBeInTheDocument();
     expect(finished.getByText("4시간 12분")).toBeInTheDocument();
   });
@@ -105,8 +107,39 @@ describe("JobList", () => {
     expect(queued.queryByText("YouTube")).not.toBeInTheDocument();
     expect(queued.queryByText("파일")).not.toBeInTheDocument();
     expect(queued.queryByRole("progressbar")).not.toBeInTheDocument();
-    expect(partial.getByText("부분 완료")).toBeInTheDocument();
+    expect(partial.getByText("부분 완료 · 18곡")).toBeInTheDocument();
     expect(failed.getByText("실패")).toBeInTheDocument();
+  });
+
+  it("shows track counts for finished jobs", async () => {
+    respondWith({
+      total: 5,
+      jobs: [
+        job({ jobId: 5, status: "done", trackCount: 18 }),
+        job({ jobId: 4, status: "partial", trackCount: 3 }),
+        job({ jobId: 3, status: "done", trackCount: 0 }),
+        job({ jobId: 2, status: "failed", trackCount: 4 }),
+        job({ jobId: 1, status: "segmenting", progress: { done: 2, total: 5 }, trackCount: 4 }),
+      ],
+    });
+    render(<JobList />);
+
+    await screen.findByText("총 5건");
+    const rows = screen.getAllByRole("link").map((row) => within(row));
+    expect(rows[0].getByText("완료 · 18곡")).toBeInTheDocument();
+    expect(rows[1].getByText("부분 완료 · 3곡")).toBeInTheDocument();
+    expect(rows[2].getByText("완료 · 0곡")).toBeInTheDocument();
+    expect(rows[3].getByText("실패")).toBeInTheDocument(); // no count for a job that did not finish
+    expect(rows[4].queryByText(/곡/)).not.toBeInTheDocument();
+  });
+
+  it("treats a job list without track counts as unusable", async () => {
+    const { trackCount, ...withoutCount } = job({});
+    expect(trackCount).toBe(18);
+    respondWith({ total: 1, jobs: [withoutCount] });
+    render(<JobList />);
+
+    expect(await screen.findByText("작업 목록을 불러오지 못했어요")).toBeInTheDocument();
   });
 
   it("labels every in-progress stage with its own word", async () => {
@@ -235,7 +268,7 @@ describe("JobList", () => {
 
     await advance(5000);
     expect(fetchMock).toHaveBeenCalledTimes(3);
-    expect(screen.getByText("완료")).toBeInTheDocument();
+    expect(screen.getByText("완료 · 18곡")).toBeInTheDocument();
 
     await advance(60_000);
     expect(fetchMock).toHaveBeenCalledTimes(3);

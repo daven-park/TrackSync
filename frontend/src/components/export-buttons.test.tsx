@@ -66,4 +66,20 @@ describe("ExportButtons", () => {
     );
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:tracksync-test");
   });
+
+  it("disables export with nothing to export", () => {
+    const candidate = { startTime: 100, endTime: null, title: null, artist: null, confidence: null };
+    const { rerender } = render(<ExportButtons input={INPUT} />);
+    expect(screen.getByRole("button", { name: "TXT 받기" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "CSV 받기" })).toBeEnabled();
+
+    // Only candidates: nothing for a comment, but the CSV can still be filled in later.
+    rerender(<ExportButtons input={{ ...INPUT, tracks: [candidate] }} />);
+    expect(screen.getByRole("button", { name: "TXT 받기" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "CSV 받기" })).toBeEnabled();
+
+    rerender(<ExportButtons input={{ ...INPUT, tracks: [] }} />);
+    expect(screen.getByRole("button", { name: "TXT 받기" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "CSV 받기" })).toBeDisabled();
+  });
 });

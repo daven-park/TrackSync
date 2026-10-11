@@ -121,7 +121,7 @@
 - 테스트: unit — export-buttons.test.tsx ("disables export with nothing to export": 곡명 있는 트랙 0개 → TXT 비활성·후보 트랙만이면 CSV 활성, 트랙 0개 → 둘 다 비활성)
 - 수정 파일: frontend/src/components/export-buttons.tsx
 - 커밋: feat(ui): disable downloads when there is nothing to export
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T13 제출부터 복사까지 한 흐름으로 동작한다 (e2e, MVP 1차 완성 시나리오)
 - AC: AC-13

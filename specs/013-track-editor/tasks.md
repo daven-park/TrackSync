@@ -49,7 +49,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 테스트: unit — frontend/src/components/track-list.test.tsx ("renders tracks in time order": 끝 시각 없는 행엔 길이 없음, 영상 길이 ≥ 1시간이면 `HH:MM:SS`, 곡명 null이면 "제목 없음")
 - 수정 파일: frontend/src/components/track-list.tsx
 - 커밋: feat(ui): list tracks with their lengths
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 트랙이 없으면 빈 상태 안내를 보여준다
 - AC: AC-3

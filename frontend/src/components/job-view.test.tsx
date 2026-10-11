@@ -250,6 +250,18 @@ describe("JobView", () => {
     expect(within(rows[1]).getByText("NewJeans")).toBeInTheDocument();
   });
 
+  it("shows the comment preview of the tracks", async () => {
+    const manual = { confidence: null, method: "manual" };
+    const tracks = [
+      { id: 2, startTime: 1690, endTime: null, title: "Hype Boy", artist: "NewJeans", ...manual },
+      { id: 1, startTime: 872, endTime: null, title: "사건의 지평선", artist: "윤하", ...manual },
+    ];
+    stubApi(jobBody("done"), timelineBody({ tracks }));
+    render(<JobView jobId={7} />);
+
+    expect(await screen.findByLabelText("댓글 미리보기")).toHaveTextContent("00:14:32 윤하 - 사건의 지평선 00:28:10 NewJeans - Hype Boy");
+  });
+
   it("inserts an added track in time order", async () => {
     const manual = { confidence: null, method: "manual" };
     const tracks = [

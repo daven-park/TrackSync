@@ -190,6 +190,7 @@ export function JobView({ jobId }: { jobId: number }) {
           jobId={jobId}
           tracks={content.timeline.tracks}
           durationSeconds={content.timeline.durationSeconds}
+          sourceTitle={content.timeline.sourceTitle}
           onChange={(tracks) => setTimeline((current) => current && { ...current, tracks })}
         />
       )}

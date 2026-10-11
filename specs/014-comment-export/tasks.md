@@ -79,7 +79,7 @@
 - 테스트: unit — frontend/src/components/comment-preview.test.tsx ("previews the comment text": 문구·안내·`<pre>`의 `font-mono`(AC-15)), job-view.test.tsx ("shows the comment preview of the tracks")
 - 수정 파일: frontend/src/components/comment-preview.tsx, frontend/src/components/result-area.tsx (`sourceTitle` prop이 붙어 frontend/src/components/job-view.tsx도 한 줄 고친다)
 - 커밋: feat(ui): preview the YouTube comment text
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 "전체 복사"가 클립보드에 쓰고 2초간 완료를 알린다
 - AC: AC-8

@@ -243,7 +243,11 @@ describe("JobView", () => {
 
     const area = await screen.findByRole("region", { name: "분석 결과" });
     const rows = within(area).getAllByRole("listitem");
-    expect(rows.map((row) => row.textContent)).toEqual(["00:14:323:42사건의 지평선윤하", "00:28:10Hype BoyNewJeans"]);
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]).getByText("00:14:32")).toBeInTheDocument();
+    expect(within(rows[0]).getByText("윤하")).toBeInTheDocument();
+    expect(within(rows[1]).getByText("00:28:10")).toBeInTheDocument();
+    expect(within(rows[1]).getByText("NewJeans")).toBeInTheDocument();
   });
 
   it("inserts an added track in time order", async () => {
@@ -267,10 +271,11 @@ describe("JobView", () => {
 
     await within(area).findByText("Hype Boy");
     expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/jobs/7/tracks", expect.objectContaining({ method: "POST" }));
-    expect(within(area).getAllByRole("listitem").map((row) => row.textContent)).toEqual([
-      "00:14:32사건의 지평선윤하",
-      "00:28:10Hype Boy",
-      "00:50:00SparksColdplay",
+    const edits = within(area).getAllByRole("button", { name: /수정$/ });
+    expect(edits.map((button) => button.getAttribute("aria-label"))).toEqual([
+      "사건의 지평선 수정",
+      "Hype Boy 수정",
+      "Sparks 수정",
     ]);
   });
 

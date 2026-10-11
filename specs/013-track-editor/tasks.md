@@ -115,7 +115,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 수정 파일: frontend/src/components/track-list.tsx, frontend/src/components/result-area.tsx
 - 커밋: feat(ui): edit tracks inline
 - 메모: `TrackList`에 `jobId`·`onChange` props를 더하고 `ResultArea`가 넘긴다. 기존 T4·T5 테스트의 render 호출에 두 props가 붙는다.
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T14 편집 중 시각 형식이 틀리면 요청 없이 알려준다
 - AC: AC-5

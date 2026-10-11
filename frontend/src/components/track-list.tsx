@@ -1,14 +1,115 @@
 "use client";
 
-import { formatLength, formatTimestamp, useHoursFor } from "@/lib/timecode";
-import type { Track } from "@/lib/tracks";
+import { useState, type FormEvent } from "react";
+import { formatLength, formatTimestamp, parseTimestamp, useHoursFor } from "@/lib/timecode";
+import { sortTracks, type Track, type TrackUpdateBody, updateTrack } from "@/lib/tracks";
 
 type Props = {
+  jobId: number;
   tracks: Track[]; // already in the API's order: start time, then id
   durationSeconds: number | null;
+  onChange: (tracks: Track[]) => void; // the new list, in the API's order
 };
 
-export function TrackList({ tracks, durationSeconds }: Props) {
+// What the edit form shows, one string per input.
+type Draft = { start: string; end: string; title: string; artist: string };
+
+function draftOf(track: Track, useHours: boolean): Draft {
+  return {
+    start: formatTimestamp(track.startTime, useHours),
+    end: track.endTime === null ? "" : formatTimestamp(track.endTime, useHours),
+    title: track.title ?? "",
+    artist: track.artist ?? "",
+  };
+}
+
+// The PATCH body: only the inputs that differ from `before`, so a key that is left out stays as it is (specs/012).
+// Emptying the end time or the artist sends null. Null for a time that does not parse.
+function changesOf(before: Draft, after: Draft): TrackUpdateBody | null {
+  const body: TrackUpdateBody = {};
+  if (after.start !== before.start) {
+    const startTime = parseTimestamp(after.start);
+    if (startTime === null) return null;
+    body.startTime = startTime;
+  }
+  if (after.end !== before.end) {
+    const endTime = after.end.trim() === "" ? undefined : parseTimestamp(after.end);
+    if (endTime === null) return null;
+    body.endTime = endTime ?? null;
+  }
+  if (after.title !== before.title) body.title = after.title.trim();
+  if (after.artist !== before.artist) body.artist = after.artist.trim() || null;
+  return body;
+}
+
+const INPUT =
+  "w-full rounded-lg border border-outline bg-surface-container-lowest px-3 py-1.5 text-on-surface";
+const BUTTON = "rounded-lg border border-outline px-3 py-1.5 text-on-surface hover:bg-surface-container";
+
+type RowProps = { jobId: number; track: Track; useHours: boolean; onSaved: (track: Track) => void };
+
+function TrackRow({ jobId, track, useHours, onSaved }: RowProps) {
+  const [draft, setDraft] = useState<Draft | null>(null); // null = not editing
+  const name = track.title ?? "제목 없음";
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    const body = draft && changesOf(draftOf(track, useHours), draft);
+    if (!body) return;
+    const result = await updateTrack(jobId, track.id, body);
+    if (result.kind !== "ok") return;
+    onSaved(result.track);
+    setDraft(null);
+  }
+
+  if (draft) {
+    const input = (key: keyof Draft, label: string, mono = false) => (
+      <input
+        aria-label={label}
+        value={draft[key]}
+        onChange={(event) => setDraft({ ...draft, [key]: event.target.value })}
+        className={mono ? `${INPUT} font-mono tabular-nums` : INPUT}
+      />
+    );
+    return (
+      <form aria-label={`${name} 편집`} onSubmit={save} className="grid gap-2 sm:grid-cols-2">
+        {input("start", "시작 시각", true)}
+        {input("end", "끝 시각", true)}
+        {input("title", "곡명")}
+        {input("artist", "아티스트")}
+        <div className="flex gap-2 sm:col-span-2">
+          <button type="submit" className="rounded-lg bg-primary px-3 py-1.5 font-semibold text-on-primary">
+            저장
+          </button>
+        </div>
+      </form>
+    );
+  }
+
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex items-center gap-3">
+          <span className="font-mono tabular-nums text-primary">{formatTimestamp(track.startTime, useHours)}</span>
+          {track.endTime !== null && (
+            <span className="font-mono tabular-nums text-on-surface-variant">
+              {formatLength(track.endTime - track.startTime)}
+            </span>
+          )}
+        </div>
+        <p className="font-semibold break-words text-on-surface">{name}</p>
+        {track.artist && <p className="text-sm break-words text-on-surface-variant">{track.artist}</p>}
+      </div>
+      <div className="flex shrink-0 gap-2">
+        <button type="button" aria-label={`${name} 수정`} onClick={() => setDraft(draftOf(track, useHours))} className={BUTTON}>
+          수정
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function TrackList({ jobId, tracks, durationSeconds, onChange }: Props) {
   const useHours = useHoursFor(
     durationSeconds,
     tracks.map((track) => track.startTime),
@@ -22,17 +123,13 @@ export function TrackList({ tracks, durationSeconds }: Props) {
       ) : (
         <ul className="divide-y divide-outline-variant rounded-2xl border border-outline-variant bg-surface-container-lowest">
           {tracks.map((track) => (
-            <li key={track.id} className="flex flex-col gap-1 p-3">
-              <div className="flex items-center gap-3">
-                <span className="font-mono tabular-nums text-primary">{formatTimestamp(track.startTime, useHours)}</span>
-                {track.endTime !== null && (
-                  <span className="font-mono tabular-nums text-on-surface-variant">
-                    {formatLength(track.endTime - track.startTime)}
-                  </span>
-                )}
-              </div>
-              <p className="font-semibold break-words text-on-surface">{track.title ?? "제목 없음"}</p>
-              {track.artist && <p className="text-sm break-words text-on-surface-variant">{track.artist}</p>}
+            <li key={track.id} className="p-3">
+              <TrackRow
+                jobId={jobId}
+                track={track}
+                useHours={useHours}
+                onSaved={(saved) => onChange(sortTracks(tracks.map((t) => (t.id === saved.id ? saved : t))))}
+              />
             </li>
           ))}
         </ul>

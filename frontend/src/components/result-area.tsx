@@ -18,7 +18,7 @@ export function ResultArea({ jobId, tracks, durationSeconds, onChange }: Props) 
     >
       <h2 className="text-xl font-bold text-on-surface">트랙</h2>
       <TrackForm jobId={jobId} onAdded={(track) => onChange(sortTracks([...tracks, track]))} />
-      <TrackList tracks={tracks} durationSeconds={durationSeconds} />
+      <TrackList jobId={jobId} tracks={tracks} durationSeconds={durationSeconds} onChange={onChange} />
     </section>
   );
 }

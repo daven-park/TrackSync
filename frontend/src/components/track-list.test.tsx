@@ -1,5 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Track } from "@/lib/tracks";
 import { TrackList } from "./track-list";
@@ -17,13 +18,43 @@ function track(overrides: Partial<Track> = {}): Track {
   };
 }
 
+function reply(body: unknown, status = 200) {
+  return { ok: status >= 200 && status < 300, status, json: async () => body };
+}
+
+// Holds the list the way JobView does: the new list replaces the old one.
+function Harness({ initial, durationSeconds = 15158 }: { initial: Track[]; durationSeconds?: number | null }) {
+  const [tracks, setTracks] = useState(initial);
+  return <TrackList jobId={3} tracks={tracks} durationSeconds={durationSeconds} onChange={setTracks} />;
+}
+
+function stubFetch(response: unknown) {
+  const fetchMock = vi.fn().mockResolvedValue(response);
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+function fill(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
+const edit = (title: string) => fireEvent.click(screen.getByRole("button", { name: `${title} 수정` }));
+const save = () => fireEvent.click(screen.getByRole("button", { name: "저장" }));
+// A row is [text | buttons]; this is the text half.
+const rowTexts = () => screen.getAllByRole("listitem").map((row) => row.firstElementChild?.firstElementChild?.textContent);
+const body = (fetchMock: ReturnType<typeof stubFetch>) => JSON.parse(fetchMock.mock.calls[0][1].body);
+
+const SONGS = [track({ id: 1, startTime: 872, endTime: 1094 }), track({ id: 2, startTime: 1690, endTime: null, title: "Hype Boy", artist: "NewJeans" })];
+
 describe("TrackList", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it("renders tracks in time order", () => {
     const tracks = [
       track({ id: 1, startTime: 872, endTime: 1094, title: "사건의 지평선", artist: "윤하" }),
       track({ id: 2, startTime: 1690, endTime: null, title: "Hype Boy", artist: "NewJeans" }),
     ];
-    const { rerender } = render(<TrackList tracks={tracks} durationSeconds={15158} />);
+    const { rerender } = render(<TrackList jobId={3} onChange={vi.fn()} tracks={tracks} durationSeconds={15158} />);
 
     const rows = screen.getAllByRole("listitem").map((row) => within(row));
     expect(rows).toHaveLength(2);
@@ -39,16 +70,118 @@ describe("TrackList", () => {
     expect(rows[0].getByText("00:14:32")).toHaveClass("font-mono", "tabular-nums");
 
     // A video under an hour uses MM:SS, and a track with no name or artist still has a row.
-    rerender(<TrackList tracks={[track({ title: null, artist: null })]} durationSeconds={2700} />);
+    rerender(<TrackList jobId={3} onChange={vi.fn()} tracks={[track({ title: null, artist: null })]} durationSeconds={2700} />);
     const [row] = screen.getAllByRole("listitem").map((item) => within(item));
     expect(row.getByText("14:32")).toBeInTheDocument();
     expect(row.getByText("제목 없음")).toBeInTheDocument();
   });
 
   it("shows an empty state", () => {
-    render(<TrackList tracks={[]} durationSeconds={null} />);
+    render(<TrackList jobId={3} onChange={vi.fn()} tracks={[]} durationSeconds={null} />);
 
     expect(screen.getByText("아직 트랙이 없어요. 곡이 시작한 시각과 곡명을 넣어 추가해 보세요.")).toBeInTheDocument();
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  });
+
+  it("saves only edited fields", async () => {
+    const saved = { ...SONGS[0], title: "새 곡명" };
+    const fetchMock = stubFetch(reply(saved));
+    render(<Harness initial={SONGS} />);
+
+    edit("사건의 지평선");
+    expect(screen.getByRole("form", { name: "사건의 지평선 편집" })).toBeInTheDocument();
+    expect(screen.getByLabelText("시작 시각")).toHaveValue("00:14:32");
+    expect(screen.getByLabelText("끝 시각")).toHaveValue("00:18:14");
+    expect(screen.getByLabelText("곡명")).toHaveValue("사건의 지평선");
+    expect(screen.getByLabelText("아티스트")).toHaveValue("윤하");
+
+    fill("곡명", " 새 곡명 ");
+    save();
+
+    await waitFor(() => expect(screen.queryByRole("form")).not.toBeInTheDocument());
+    expect(fetchMock.mock.calls[0][0]).toBe("http://localhost:8000/jobs/3/tracks/1");
+    expect(fetchMock.mock.calls[0][1].method).toBe("PATCH");
+    expect(body(fetchMock)).toEqual({ title: "새 곡명" }); // nothing else is sent
+    expect(rowTexts()).toEqual(["00:14:323:42새 곡명윤하", "00:28:10Hype BoyNewJeans"]);
+  });
+
+  it("moves an edited track to its place in time", async () => {
+    const saved = { ...SONGS[0], startTime: 2000, endTime: 2222 };
+    const fetchMock = stubFetch(reply(saved));
+    render(<Harness initial={SONGS} />);
+
+    edit("사건의 지평선");
+    fill("시작 시각", "33:20");
+    fill("끝 시각", "37:02");
+    save();
+
+    await waitFor(() => expect(rowTexts()[0]).toContain("Hype Boy"));
+    expect(body(fetchMock)).toEqual({ startTime: 2000, endTime: 2222 });
+    expect(rowTexts()[1]).toBe("00:33:203:42사건의 지평선윤하");
+  });
+
+  it("sends null when clearing optional fields", async () => {
+    const saved = { ...SONGS[0], endTime: null, artist: null };
+    const fetchMock = stubFetch(reply(saved));
+    render(<Harness initial={SONGS} />);
+
+    edit("사건의 지평선");
+    fill("끝 시각", "");
+    fill("아티스트", "  ");
+    save();
+
+    await waitFor(() => expect(rowTexts()[0]).toBe("00:14:32사건의 지평선"));
+    expect(body(fetchMock)).toEqual({ endTime: null, artist: null });
+  });
+
+  it("sends a set value for an optional field that was empty", async () => {
+    const fetchMock = stubFetch(reply({ ...SONGS[1], endTime: 1900, artist: "뉴진스" }));
+    render(<Harness initial={SONGS} />);
+
+    edit("Hype Boy");
+    expect(screen.getByLabelText("끝 시각")).toHaveValue("");
+    fill("끝 시각", "31:40");
+    fill("아티스트", "뉴진스");
+    save();
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(body(fetchMock)).toEqual({ endTime: 1900, artist: "뉴진스" });
+  });
+
+  it("names a candidate track", async () => {
+    const candidate = track({ id: 4, endTime: null, title: null, artist: null });
+    const fetchMock = stubFetch(reply({ ...candidate, title: "Hype Boy" }));
+    render(<Harness initial={[candidate]} />);
+
+    edit("제목 없음");
+    expect(screen.getByLabelText("곡명")).toHaveValue("");
+    expect(screen.getByLabelText("아티스트")).toHaveValue("");
+    fill("곡명", "Hype Boy");
+    save();
+
+    await waitFor(() => expect(rowTexts()[0]).toBe("00:14:32Hype Boy"));
+    expect(body(fetchMock)).toEqual({ title: "Hype Boy" });
+  });
+
+  it("stays in edit mode when it cannot save", async () => {
+    const fetchMock = stubFetch(reply({ detail: "boom" }, 500));
+    render(<Harness initial={SONGS} />);
+
+    edit("사건의 지평선");
+    fill("곡명", "새 곡명");
+    save();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole("form", { name: "사건의 지평선 편집" })).toBeInTheDocument();
+    expect(screen.getByLabelText("곡명")).toHaveValue("새 곡명");
+
+    // Times that are not times are not sent at all.
+    fill("시작 시각", "1:60");
+    save();
+    fill("시작 시각", "00:14:32");
+    fill("끝 시각", "abc");
+    save();
+    await Promise.resolve();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("form")).toBeInTheDocument();
   });
 });

@@ -36,14 +36,15 @@ depends_on: ["010", "011", "012"]
 | AC-2 | Given 트랙 2개(하나는 끝 시각 없음), Then 시각순 행에 시각·곡명·아티스트가 보이고 길이는 끝 시각 있는 행에만 있다 | R2 | unit |
 | AC-3 | Given 트랙 0개, Then "아직 트랙이 없어요"가 보인다 | R3 | unit |
 | AC-4 | Given 추가 폼에 `14:32`·곡명 입력, When "추가", Then `POST`(startTime 872) 후 새 행이 시각 순 자리에 들어가고 폼이 비워진다 | R4 | unit |
-| AC-5 | Given 시작 시각 `1:60`, When "추가", Then "시각은 00:14:32 또는 14:32 형식으로 입력해 주세요"가 보이고 요청하지 않는다 | R5 | unit |
-| AC-6 | Given 서버 422, Then "입력값을 확인해 주세요"(문자열 detail이면 그것)가 보인다 | R5 | unit |
-| AC-7 | Given 행 편집에서 곡명만 바꿈, When "저장", Then `PATCH` 본문은 `{title}` 하나이고 행이 갱신된다 | R6 | unit |
+| AC-5 | Given 시작 시각 `1:60`, When "추가"(추가 폼) 또는 "저장"(편집 행), Then "시각은 00:14:32 또는 14:32 형식으로 입력해 주세요"가 보이고 요청하지 않는다 | R5 | unit |
+| AC-6 | Given 서버 422(추가 폼·편집 행 모두), Then "입력값을 확인해 주세요"(문자열 detail이면 그것)가 보인다. 그 밖의 실패는 "트랙을 저장하지 못했어요" | R5 | unit |
+| AC-7 | Given 행 편집에서 곡명만 바꿈, When "저장", Then `PATCH` 본문은 `{title}` 하나이고 행이 갱신된다. 끝 시각·아티스트를 비우면 `null`로 보낸다 | R6 | unit |
 | AC-8 | When 편집 중 "취소", Then 원래 값이 보이고 요청하지 않는다 | R6 | unit |
-| AC-9 | When "삭제" → 확인 "삭제", Then `DELETE` 후 행이 사라진다. 확인에서 "취소"면 요청하지 않는다 | R7 | unit |
+| AC-9 | When "삭제" → 확인 "삭제", Then `DELETE` 후 행이 사라진다. 확인에서 "취소"면 요청하지 않는다. 실패하면 "트랙을 삭제하지 못했어요" | R7 | unit |
 | AC-10 | Given 끝 시각 있는 트랙 길이 합 6480초·트랙 3개, Then 헤더에 "총 3곡", "총 가창시간 1시간 48분"이 보인다 | R8 | unit |
 | AC-11 | Given `done` 작업 `trackCount: 18`, Then 작업 목록 행 상태가 "완료 · 18곡"이다 | R9 | unit |
 | AC-12 | Given 로그인 상태에서 처리 끝난 작업, When 결과 화면에서 트랙을 추가하면, Then 새로고침 후에도 그 트랙이 보인다 | R4 | e2e |
+| AC-13 | When 편집·삭제 확인을 열면, Then 포커스가 입력(편집)·"취소"(삭제 확인)로 가고, `Escape`·"취소"로 닫으면 연 버튼으로 돌아온다 | R6, R7 | unit |
 
 ## 계약
 [contract.md](contract.md). API: [012](../012-track-api/contract.md).

@@ -6,6 +6,7 @@ import { API_URL } from "@/lib/auth";
 import { formatComment } from "@/lib/export";
 import { isRecord } from "@/lib/guards";
 import { type ChunkProgress, isChunkProgress, isFinished, isJobStatus, type JobStatus } from "@/lib/job-status";
+import { isSegmentList, type Segment } from "@/lib/segments";
 import { isTrackList, singingSeconds, type Track } from "@/lib/tracks";
 import { JobProgress } from "./job-progress";
 import { isPlatform, type Platform } from "./platform-badge";
@@ -39,7 +40,7 @@ function isJobStatusBody(body: unknown): body is JobStatusBody {
 }
 
 type Timeline = {
-  segments: unknown[];
+  segments: Segment[];
   tracks: Track[];
   sourceTitle: string | null;
   platform: Platform | null;
@@ -50,7 +51,7 @@ type Timeline = {
 function isTimeline(body: unknown): body is Timeline {
   return (
     isRecord(body) &&
-    Array.isArray(body.segments) &&
+    isSegmentList(body.segments) &&
     isTrackList(body.tracks) &&
     (body.sourceTitle === null || typeof body.sourceTitle === "string") &&
     (body.platform === null || isPlatform(body.platform)) &&

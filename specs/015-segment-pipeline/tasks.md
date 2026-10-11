@@ -134,7 +134,7 @@
 - 테스트: unit — frontend/src/lib/segments.test.ts ("accepts well-formed segments", "rejects bad labels, times and confidence"), frontend/src/components/job-view.test.tsx ("shows the load error for malformed segments")
 - 수정 파일: frontend/src/lib/segments.ts, frontend/src/components/job-view.tsx
 - 커밋: feat(ui): validate classified segments in the timeline response
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T15 곡명 빈 트랙 행에 "곡명 입력 필요"를 보인다
 - AC: AC-15 (행)

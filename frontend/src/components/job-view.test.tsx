@@ -414,6 +414,28 @@ describe("JobView", () => {
     expect(await screen.findByText(failure)).toBeInTheDocument();
   });
 
+  it("shows the load error for malformed segments", async () => {
+    const failure = "작업 상태를 불러오지 못했어요";
+    const good = { startTime: 872, endTime: 1094.5, label: "singing", confidence: 0.91 };
+
+    stubApi(jobBody("done"), timelineBody({ segments: [good, { startTime: 1094.5, endTime: 1680, label: "talk", confidence: null }] }));
+    const ok = render(<JobView jobId={7} />);
+    expect(await screen.findByRole("region", { name: "분석 결과" })).toBeInTheDocument();
+    expect(screen.queryByText(failure)).not.toBeInTheDocument();
+    ok.unmount();
+
+    // The chunk list this field held before 015 no longer passes.
+    stubApi(jobBody("done"), timelineBody({ segments: [{ startTime: 0, endTime: 615, status: "done" }] }));
+    const chunks = render(<JobView jobId={7} />);
+    expect(await screen.findByText(failure)).toBeInTheDocument();
+    chunks.unmount();
+
+    stubApi(jobBody("done"), timelineBody({ segments: [{ ...good, label: "music" }] }));
+    render(<JobView jobId={7} />);
+    expect(await screen.findByText(failure)).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "분석 결과" })).not.toBeInTheDocument();
+  });
+
   it("stops polling when a refresh fails", async () => {
     vi.useFakeTimers();
     const answers = [reply(jobBody("segmenting")), reply({ detail: "boom" }, 500)];

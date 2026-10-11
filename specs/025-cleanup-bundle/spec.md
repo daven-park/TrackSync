@@ -1,7 +1,7 @@
 ---
 id: "025"
 title: 정리 묶음 — 소유권 확인 공유 · hoursFor 이름 · 업로드 단계 · 로그인 화면 셸
-status: Ready
+status: Planned
 milestone: M2
 domains: [IDN, ING, UI]
 prd: [FR-01, FR-06, NFR-03, NFR-09, NFR-11]

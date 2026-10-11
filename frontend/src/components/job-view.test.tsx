@@ -103,6 +103,21 @@ describe("JobView", () => {
     }
   });
 
+  it("bars finished steps out of three for an upload job", async () => {
+    // An upload has no download step: the API sends three steps and the bar counts those (specs/025).
+    const uploadSteps = ["대기열 등록", "오디오 추출", "세그먼트 생성"].map((label, index) => ({ label, done: index < 1 }));
+    stubApi(jobBody("extracting_audio", { progressText: "오디오 추출 중", steps: uploadSteps }));
+    render(<JobView jobId={7} />);
+
+    const bar = await screen.findByRole("progressbar");
+    expect(bar).toHaveAttribute("aria-valuenow", "1");
+    expect(bar).toHaveAttribute("aria-valuemax", "3");
+    expect(bar.firstElementChild).toHaveStyle({ width: `${(1 / 3) * 100}%` });
+    const items = within(screen.getByRole("region", { name: "진행 상황" })).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual(["✓대기열 등록", "○오디오 추출", "○세그먼트 생성"]);
+    expect(screen.queryByText("다운로드")).not.toBeInTheDocument();
+  });
+
   it("loads the timeline for the header", async () => {
     let answerTimeline: (value: unknown) => void = () => {};
     const timelineReply = new Promise((resolve) => (answerTimeline = resolve));

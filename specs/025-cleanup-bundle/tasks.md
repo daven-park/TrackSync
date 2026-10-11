@@ -77,7 +77,7 @@
 - 유형: 확인 테스트 — 프론트엔드는 `steps.length`를 그대로 쓰므로 변경 없이 통과한다 (RED `N/A (steps.length를 이미 분모로 씀)`)
 - 수정 파일: 없음 (테스트만)
 - 커밋: test(ui): pin the three-step bar of an upload job
-- [ ] RED N/A (기존 구현이 이미 만족)  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (기존 구현이 이미 만족)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 로그인 화면은 앱 셸 없이 그린다
 - AC: AC-10, AC-11

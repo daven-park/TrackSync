@@ -35,7 +35,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 테스트: unit — timecode.test.ts ("picks the hour format from the duration or the latest start", "formats a track length")
 - 수정 파일: frontend/src/lib/timecode.ts
 - 커밋: feat(ui): choose the timestamp format for a track list
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 트랙 응답을 타입 가드로 좁히고 시각순으로 정렬한다
 - AC: — (선행: AC-2·AC-4가 쓰는 `Track`·`isTrackList`·`sortTracks`)

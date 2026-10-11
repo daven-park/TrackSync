@@ -18,3 +18,15 @@ export function formatTimestamp(seconds: number, useHours: boolean): string {
     ? `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}:${pad(whole % 60)}`
     : `${pad(minutes)}:${pad(whole % 60)}`;
 }
+
+// The same format for a whole list (docs/contracts/domains/export.md): hours when the video runs an hour or more,
+// and when its length is unknown, when the latest start does.
+export function useHoursFor(durationSeconds: number | null, startTimes: number[]): boolean {
+  return (durationSeconds ?? Math.max(0, ...startTimes)) >= 3600;
+}
+
+// A track's length: "3:42" (minutes from one digit, whole seconds).
+export function formatLength(seconds: number): string {
+  const whole = Math.floor(seconds);
+  return `${Math.floor(whole / 60)}:${pad(whole % 60)}`;
+}

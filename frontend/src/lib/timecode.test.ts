@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatTimestamp, parseTimestamp } from "./timecode";
+import { formatLength, formatTimestamp, parseTimestamp, useHoursFor } from "./timecode";
 
 describe("parseTimestamp", () => {
   it("parses timestamps", () => {
@@ -26,5 +26,24 @@ describe("formatTimestamp", () => {
     expect(formatTimestamp(3723, true)).toBe("01:02:03");
     expect(formatTimestamp(874.9, false)).toBe("14:34");
     expect(formatTimestamp(4510, false)).toBe("75:10");
+  });
+});
+
+describe("useHoursFor", () => {
+  it("picks the hour format from the duration or the latest start", () => {
+    expect(useHoursFor(3600, [])).toBe(true);
+    expect(useHoursFor(3599, [3700])).toBe(false); // the duration wins when it is known
+    expect(useHoursFor(null, [100, 3600])).toBe(true);
+    expect(useHoursFor(null, [100, 3599])).toBe(false);
+    expect(useHoursFor(null, [])).toBe(false);
+  });
+});
+
+describe("formatLength", () => {
+  it("formats a track length", () => {
+    expect(formatLength(222)).toBe("3:42");
+    expect(formatLength(222.9)).toBe("3:42");
+    expect(formatLength(5)).toBe("0:05");
+    expect(formatLength(4510)).toBe("75:10");
   });
 });

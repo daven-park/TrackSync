@@ -6,17 +6,17 @@ import { ResultHeader } from "./result-header";
 
 describe("ResultHeader", () => {
   it("shows title, platform, and length", () => {
-    const { rerender } = render(<ResultHeader title="240518 노래방송 다시보기" platform="youtube" durationSeconds={15158} status="done" finishedAt={null} />);
+    const { rerender } = render(<ResultHeader title="240518 노래방송 다시보기" platform="youtube" durationSeconds={15158} status="done" finishedAt={null} trackCount={0} singingSeconds={0} />);
     expect(screen.getByRole("heading", { level: 1, name: "240518 노래방송 다시보기" })).toBeInTheDocument();
     expect(screen.getByText("YouTube")).toBeInTheDocument();
     expect(screen.getByText("4시간 12분")).toBeInTheDocument();
 
-    rerender(<ResultHeader title={null} platform="upload" durationSeconds={2700} status="done" finishedAt={null} />);
+    rerender(<ResultHeader title={null} platform="upload" durationSeconds={2700} status="done" finishedAt={null} trackCount={0} singingSeconds={0} />);
     expect(screen.getByRole("heading", { level: 1, name: "제목 없음" })).toBeInTheDocument();
     expect(screen.getByText("파일")).toBeInTheDocument();
     expect(screen.getByText("45분")).toBeInTheDocument();
 
-    rerender(<ResultHeader title="x" platform={null} durationSeconds={null} status="done" finishedAt={null} />);
+    rerender(<ResultHeader title="x" platform={null} durationSeconds={null} status="done" finishedAt={null} trackCount={0} singingSeconds={0} />);
     expect(screen.queryByText("YouTube")).not.toBeInTheDocument();
     expect(screen.queryByText("파일")).not.toBeInTheDocument();
     expect(screen.queryByText(/분$/)).not.toBeInTheDocument();
@@ -32,10 +32,10 @@ describe("ResultHeader", () => {
       ["partial", "부분 완료", "text-secondary"],
       ["failed", "실패", "text-error"],
     ];
-    const { rerender } = render(<ResultHeader title="x" platform={null} durationSeconds={null} status="queued" finishedAt={null} />);
+    const { rerender } = render(<ResultHeader title="x" platform={null} durationSeconds={null} status="queued" finishedAt={null} trackCount={0} singingSeconds={0} />);
 
     for (const [status, word, className] of words) {
-      rerender(<ResultHeader title="x" platform={null} durationSeconds={null} status={status} finishedAt={null} />);
+      rerender(<ResultHeader title="x" platform={null} durationSeconds={null} status={status} finishedAt={null} trackCount={0} singingSeconds={0} />);
       expect(screen.getByText(word)).toHaveClass(className);
     }
   });
@@ -43,11 +43,28 @@ describe("ResultHeader", () => {
   it("shows when analysis finished", () => {
     const finishedAt = new Date(2026, 9, 10, 12, 5).toISOString();
     const { rerender } = render(
-      <ResultHeader title="x" platform={null} durationSeconds={null} status="done" finishedAt={finishedAt} />,
+      <ResultHeader title="x" platform={null} durationSeconds={null} status="done" finishedAt={finishedAt} trackCount={0} singingSeconds={0} />,
     );
     expect(screen.getByText("분석 완료 2026.10.10 12:05")).toBeInTheDocument();
 
-    rerender(<ResultHeader title="x" platform={null} durationSeconds={null} status="segmenting" finishedAt={null} />);
+    rerender(<ResultHeader title="x" platform={null} durationSeconds={null} status="segmenting" finishedAt={null} trackCount={0} singingSeconds={0} />);
     expect(screen.queryByText(/분석 완료/)).not.toBeInTheDocument();
+  });
+
+  it("shows track count and singing time", () => {
+    const { rerender } = render(
+      <ResultHeader title="x" platform={null} durationSeconds={null} status="done" finishedAt={null} trackCount={3} singingSeconds={6480} />,
+    );
+    expect(screen.getByText("총 3곡")).toHaveClass("font-mono");
+    expect(screen.getByText("총 가창시간 1시간 48분")).toHaveClass("font-mono");
+
+    rerender(<ResultHeader title="x" platform={null} durationSeconds={null} status="done" finishedAt={null} trackCount={1} singingSeconds={300} />);
+    expect(screen.getByText("총 1곡")).toBeInTheDocument();
+    expect(screen.getByText("총 가창시간 5분")).toBeInTheDocument();
+
+    // No track has an end time: there is no singing time to total.
+    rerender(<ResultHeader title="x" platform={null} durationSeconds={null} status="done" finishedAt={null} trackCount={2} singingSeconds={0} />);
+    expect(screen.getByText("총 2곡")).toBeInTheDocument();
+    expect(screen.queryByText(/총 가창시간/)).not.toBeInTheDocument();
   });
 });

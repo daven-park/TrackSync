@@ -279,6 +279,21 @@ describe("JobView", () => {
     ]);
   });
 
+  it("passes the track totals to the header", async () => {
+    const manual = { confidence: null, method: "manual", artist: null };
+    const tracks = [
+      { id: 1, startTime: 100, endTime: 3700, title: "A", ...manual },
+      { id: 2, startTime: 4000, endTime: 6880, title: "B", ...manual },
+      { id: 3, startTime: 7000, endTime: null, title: "C", ...manual },
+    ];
+    stubApi(jobBody("done", { progressText: "완료" }), timelineBody({ tracks }));
+    render(<JobView jobId={7} />);
+
+    const header = await screen.findByRole("region", { name: "작업 요약" });
+    expect(within(header).getByText("총 3곡")).toBeInTheDocument();
+    expect(within(header).getByText("총 가창시간 1시간 48분")).toBeInTheDocument();
+  });
+
   it("shows a load failure when the timeline tracks are malformed", async () => {
     const failure = "작업 상태를 불러오지 못했어요";
 

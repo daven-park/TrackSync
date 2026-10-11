@@ -179,7 +179,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 수정 파일: frontend/src/components/result-header.tsx, frontend/src/components/job-view.tsx, frontend/src/lib/tracks.ts
 - 커밋: feat(ui): show track count and total singing time
 - 메모: 수정 파일 3개: `singingSeconds`(순수 함수)·헤더 props·JobView 연결이 한 동작의 세 면이다. 기존 result-header 테스트의 render 호출에 두 props가 붙는다.
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T23 작업 목록의 끝난 작업에 곡 수를 보여준다
 - AC: AC-11

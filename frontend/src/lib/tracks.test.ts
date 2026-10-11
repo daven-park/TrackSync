@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createTrack, deleteTrack, isTrack, isTrackList, sortTracks, type Track, updateTrack } from "./tracks";
+import { createTrack, deleteTrack, isTrack, isTrackList, singingSeconds, sortTracks, type Track, updateTrack } from "./tracks";
 
 function track(overrides: Partial<Track> = {}): Track {
   return {
@@ -56,6 +56,19 @@ describe("sortTracks", () => {
 function reply(body: unknown, status = 200) {
   return { ok: status >= 200 && status < 300, status, json: async () => body };
 }
+
+describe("singingSeconds", () => {
+  it("sums the lengths of tracks that have an end", () => {
+    const tracks = [
+      track({ id: 1, startTime: 100, endTime: 3700 }),
+      track({ id: 2, startTime: 4000, endTime: 6880 }),
+      track({ id: 3, startTime: 7000, endTime: null }),
+    ];
+    expect(singingSeconds(tracks)).toBe(6480);
+    expect(singingSeconds([track({ endTime: null })])).toBe(0);
+    expect(singingSeconds([])).toBe(0);
+  });
+});
 
 describe("createTrack", () => {
   afterEach(() => vi.unstubAllGlobals());

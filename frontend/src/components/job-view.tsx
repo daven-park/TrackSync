@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { API_URL } from "@/lib/auth";
 import { isRecord } from "@/lib/guards";
 import { type ChunkProgress, isChunkProgress, isFinished, isJobStatus, type JobStatus } from "@/lib/job-status";
-import { isTrackList, type Track } from "@/lib/tracks";
+import { isTrackList, singingSeconds, type Track } from "@/lib/tracks";
 import { JobProgress } from "./job-progress";
 import { isPlatform, type Platform } from "./platform-badge";
 import { ResultArea } from "./result-area";
@@ -159,6 +159,8 @@ export function JobView({ jobId }: { jobId: number }) {
           durationSeconds={content.timeline.durationSeconds}
           status={content.job.status}
           finishedAt={hasResult(content.job.status) ? content.job.updatedAt : null}
+          trackCount={content.timeline.tracks.length}
+          singingSeconds={singingSeconds(content.timeline.tracks)}
         />
       )}
       {content && content.job === null && <p className="text-on-surface-variant">불러오는 중</p>}

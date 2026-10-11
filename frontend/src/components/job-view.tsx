@@ -184,7 +184,12 @@ export function JobView({ jobId }: { jobId: number }) {
         </div>
       )}
       {content?.job && content.timeline && hasResult(content.job.status) && (
-        <ResultArea tracks={content.timeline.tracks} durationSeconds={content.timeline.durationSeconds} />
+        <ResultArea
+          jobId={jobId}
+          tracks={content.timeline.tracks}
+          durationSeconds={content.timeline.durationSeconds}
+          onChange={(tracks) => setTimeline((current) => current && { ...current, tracks })}
+        />
       )}
     </main>
   );

@@ -85,7 +85,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 테스트: unit — job-view.test.tsx ("inserts an added track in time order": 폼 제출 후 행이 시각순 중간에 나타남) — `jobId`·`onChange`를 `ResultArea`에 넘긴다
 - 수정 파일: frontend/src/components/result-area.tsx, frontend/src/components/job-view.tsx
 - 커밋: feat(ui): put added tracks in time order
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T10 시각 형식이 틀리면 요청 없이 알려준다
 - AC: AC-5

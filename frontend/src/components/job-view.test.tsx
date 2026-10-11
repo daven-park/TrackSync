@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { JobView } from "./job-view";
@@ -244,6 +244,34 @@ describe("JobView", () => {
     const area = await screen.findByRole("region", { name: "분석 결과" });
     const rows = within(area).getAllByRole("listitem");
     expect(rows.map((row) => row.textContent)).toEqual(["00:14:323:42사건의 지평선윤하", "00:28:10Hype BoyNewJeans"]);
+  });
+
+  it("inserts an added track in time order", async () => {
+    const manual = { confidence: null, method: "manual" };
+    const tracks = [
+      { id: 1, startTime: 872, endTime: null, title: "사건의 지평선", artist: "윤하", ...manual },
+      { id: 2, startTime: 3000, endTime: null, title: "Sparks", artist: "Coldplay", ...manual },
+    ];
+    const created = { id: 3, startTime: 1690, endTime: null, title: "Hype Boy", artist: null, ...manual };
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === "POST") return reply(created, 201);
+      return reply(url.includes("/timeline/") ? timelineBody({ tracks }) : jobBody("done", { progressText: "완료" }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<JobView jobId={7} />);
+
+    const area = await screen.findByRole("region", { name: "분석 결과" });
+    fireEvent.change(within(area).getByLabelText("시작 시각"), { target: { value: "28:10" } });
+    fireEvent.change(within(area).getByLabelText("곡명"), { target: { value: "Hype Boy" } });
+    fireEvent.click(within(area).getByRole("button", { name: "추가" }));
+
+    await within(area).findByText("Hype Boy");
+    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/jobs/7/tracks", expect.objectContaining({ method: "POST" }));
+    expect(within(area).getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+      "00:14:32사건의 지평선윤하",
+      "00:28:10Hype Boy",
+      "00:50:00SparksColdplay",
+    ]);
   });
 
   it("shows a load failure when the timeline tracks are malformed", async () => {

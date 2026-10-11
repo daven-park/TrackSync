@@ -120,7 +120,7 @@
 - 테스트: unit — tests/test_upload_pipeline.py::test_default_processor_yields_no_segments
 - 수정 파일: tests/test_upload_pipeline.py
 - 커밋: test(ingest): confirm the stub classifier yields no segments
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T7·T10에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T13 타임라인 `segments`가 구간 분류 결과를 준다
 - AC: AC-13

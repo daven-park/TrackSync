@@ -343,3 +343,14 @@ def test_finalize_source_changes_nothing_when_the_candidates_cannot_be_made(sess
     db_session.rollback()
     assert db_session.get_one(SourceRecord, source_id).status == "segmenting"  # a restart will redo it all
     assert (isolated_data_root / str(source_id)).exists()  # and still has its audio
+
+
+def test_default_processor_yields_no_segments(session, tmp_path):
+    db_session, source_id = session
+
+    with patch.object(pipeline_module, "extract_and_chunk", return_value=_two_chunks(tmp_path)):
+        process_upload_job(db_session, source_id, tmp_path / "upload.mp4")
+
+    assert list_segments(db_session, source_id) == []
+    assert list_tracks(db_session, source_id) == []
+    assert db_session.get_one(SourceRecord, source_id).status == "done"

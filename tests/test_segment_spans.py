@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from setlister.db.models import SegmentLabel
-from setlister.segmentation.spans import SegmentSpan, merge_segments, to_source_spans
+from setlister.segmentation.spans import SegmentSpan, candidate_spans, merge_segments, to_source_spans
 
 pytestmark = pytest.mark.unit
 
@@ -130,3 +130,16 @@ def test_merge_segments_joins_distinct_models() -> None:
 
     assert [s.model for s in mixed] == ["a@1+b@2"]
     assert [s.model for s in same] == ["a@1"]
+
+
+def test_candidate_spans_keeps_long_singing_segments_only() -> None:
+    singing_29 = span(0, 29)
+    singing_30 = span(100, 130)
+    humming_40 = span(200, 240, SegmentLabel.HUMMING)
+
+    assert candidate_spans([singing_29, singing_30, humming_40]) == [singing_30]
+    assert candidate_spans([span(0, 600, SegmentLabel.TALK), span(0, 600, SegmentLabel.BGM)]) == []
+    # 50.3 - 20.3 is 29.999999999999996 in floating point, but the segment is 30 seconds long.
+    assert candidate_spans([span(20.3, 50.3)]) == [span(20.3, 50.3)]
+    assert candidate_spans([span(0, 10)], min_length=10.0) == [span(0, 10)]
+    assert candidate_spans([]) == []

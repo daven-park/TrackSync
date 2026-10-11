@@ -69,7 +69,7 @@
 - 테스트: unit — tests/test_segment_spans.py::test_candidate_spans_keeps_long_singing_segments_only
 - 수정 파일: src/setlister/segmentation/spans.py
 - 커밋: feat(segmentation): pick long singing segments as track candidates
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 구간을 청크별로 저장하고 같은 청크를 다시 저장하면 바꾼다
 - AC: AC-7

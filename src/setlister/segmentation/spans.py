@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from setlister.db.models import SegmentLabel
 
 MERGE_GAP_SECONDS = 2.0
+MIN_CANDIDATE_SECONDS = 30.0
 # Slack for float noise: 4.4 - 2.4 is 2.0000000000000004 in floats, and that is still a 2 second gap.
 _EPSILON = 1e-6
 
@@ -83,3 +84,14 @@ def merge_segments(spans: list[SegmentSpan], gap: float = MERGE_GAP_SECONDS) -> 
             groups.append([span])
             group_end = span.end
     return sorted((_union(group) for group in groups), key=lambda s: (s.start, s.end, s.label))
+
+
+def candidate_spans(
+    segments: list[SegmentSpan], min_length: float = MIN_CANDIDATE_SECONDS
+) -> list[SegmentSpan]:
+    """The `singing` segments long enough to become a track candidate; shorter ones are a chorus or a slip."""
+    return [
+        segment
+        for segment in segments
+        if segment.label == SegmentLabel.SINGING and segment.end - segment.start >= min_length - _EPSILON
+    ]

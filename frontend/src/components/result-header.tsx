@@ -26,7 +26,7 @@ export function ResultHeader({ title, platform, durationSeconds, status, finishe
         <CopyButton
           text={commentText}
           label="타임스탬프 복사"
-          className="rounded-lg border border-outline px-3 py-1.5 font-semibold text-primary hover:bg-surface-container"
+          className="rounded-lg border border-outline px-3 py-1.5 font-semibold text-primary hover:bg-surface-container disabled:opacity-50 disabled:hover:bg-transparent"
         />
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

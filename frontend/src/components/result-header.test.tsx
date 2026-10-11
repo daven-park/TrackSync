@@ -80,4 +80,12 @@ describe("ResultHeader", () => {
     expect(writeText).toHaveBeenCalledWith(text);
     expect(screen.getByRole("status")).toHaveTextContent("클립보드에 복사했어요");
   });
+
+  it("disables the header copy with nothing to export", () => {
+    const { rerender } = render(<ResultHeader title="x" platform={null} durationSeconds={null} status="done" finishedAt={null} trackCount={0} singingSeconds={0} commentText="" />);
+    expect(screen.getByRole("button", { name: "타임스탬프 복사" })).toBeDisabled();
+
+    rerender(<ResultHeader title="x" platform={null} durationSeconds={null} status="done" finishedAt={null} trackCount={1} singingSeconds={0} commentText="00:14:32 윤하 - 사건의 지평선" />);
+    expect(screen.getByRole("button", { name: "타임스탬프 복사" })).toBeEnabled();
+  });
 });

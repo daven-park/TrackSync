@@ -114,7 +114,7 @@
 - 테스트: unit — comment-preview.test.tsx ("shows a hint and disables copy with nothing to export"), result-header.test.tsx ("disables the header copy with nothing to export")
 - 수정 파일: frontend/src/components/copy-button.tsx, frontend/src/components/comment-preview.tsx
 - 커밋: feat(ui): disable copying when there is nothing to export
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T12 내보낼 곡이 없으면 TXT를, 트랙이 없으면 CSV를 비활성화한다
 - AC: AC-12 (다운로드 쪽)

@@ -17,6 +17,17 @@ describe("CommentPreview", () => {
     expect(preview).toHaveClass("font-mono");
   });
 
+  it("shows a hint and disables copy with nothing to export", () => {
+    const { rerender } = render(<CommentPreview text="" />);
+    expect(screen.getByText("곡명이 있는 트랙을 추가하면 여기에 댓글 형식으로 보여요")).toBeInTheDocument();
+    expect(screen.queryByLabelText("댓글 미리보기")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "전체 복사" })).toBeDisabled();
+
+    rerender(<CommentPreview text={TEXT} />);
+    expect(screen.queryByText("곡명이 있는 트랙을 추가하면 여기에 댓글 형식으로 보여요")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "전체 복사" })).toBeEnabled();
+  });
+
   describe("copying", () => {
     afterEach(() => {
       vi.useRealTimers();

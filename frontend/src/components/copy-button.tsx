@@ -23,7 +23,7 @@ export function CopyButton({ text, label, className }: Props) {
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <button type="button" onClick={copy} className={className}>
+      <button type="button" onClick={copy} disabled={text === ""} className={className}>
         {label}
       </button>
       {result === "copied" && (

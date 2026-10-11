@@ -54,7 +54,7 @@
 | GET | `/songs`, `/songs/{songId}` | 구현됨 | 000 |
 | POST | `/jobs/youtube` | 구현됨, 005에서 응답 확장 | 001, 005 |
 | POST | `/jobs/video` | 구현됨, 005에서 메타데이터 저장 | 001, 005 |
-| GET | `/jobs` | 구현됨 | 010 |
+| GET | `/jobs` | 구현됨, 012에서 `trackCount` 추가 | 010, 012 |
 | GET | `/jobs/{jobId}` | 구현됨, 024에서 `steps` 의미 변경 + `progress` 필드 추가 | 001, 024 |
 | GET | `/timeline/{videoId}` | 구현됨, 005·012에서 필드 추가 | 001, 005, 012 |
 | POST | `/jobs/{jobId}/tracks` | 012 | 012 |

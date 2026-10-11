@@ -51,7 +51,9 @@ def update_track(session, track: TrackRecord, data: TrackUpdate, user: UserRecor
 def delete_track(session, track: TrackRecord, user: UserRecord) -> None
 def add_candidate_tracks(session, source_id: int, spans: list[SegmentSpan]) -> None   # 015, method=segment
 ```
-`TrackCreate`/`TrackUpdate`는 pydantic 모델로 위 불변식을 검증한다. `TrackUpdate`는 보낸 필드만 바꾼다(부분 수정).
+`TrackCreate`/`TrackUpdate`는 pydantic 모델로 요청 모양(범위·길이·null 허용)을 검증하고, 교차 필드·영상 길이 규칙은 service가
+`TrackValidationError`로 알린다 — 추가한 값과 수정 후 합친 값에 같은 규칙을 쓴다. `TrackUpdate`는 보낸 필드만 바꾼다(부분 수정).
+012의 시그니처는 [012 계약](../../../specs/012-track-api/contract.md)이고, `user` 인자는 정정 기록(016)에서 붙는다.
 
 ## 외부 계약
 

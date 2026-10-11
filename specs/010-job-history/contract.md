@@ -15,6 +15,7 @@
         "platform": "youtube",
         "status": "segmenting",
         "progress": {"done": 2, "total": 5},
+        "trackCount": 0,
         "durationSeconds": 15158.0,
         "createdAt": "2026-10-10T12:00:00Z",
         "updatedAt": "2026-10-10T12:03:10Z"
@@ -29,11 +30,12 @@
   | jobs[].status | `SourceStatus` 값 | `queued` … `failed` (ING 상태 전이) |
   | jobs[].title / platform / durationSeconds | nullable | 005 이전 작업이나 처리 전엔 null일 수 있음. `platform`은 `youtube` \| `upload` |
   | jobs[].progress | `{done, total}` \| null | 청크가 없으면 null. `done` = `done` 상태 청크 수, `total` = 전체 청크 수 |
+  | jobs[].trackCount | int | 012에서 추가. 그 작업의 전체 트랙 수(곡명 없는 후보 포함), 없으면 0 |
   | jobs[].createdAt / updatedAt | ISO-8601 UTC, `Z` 접미사 | DB(SQLite)가 시간대 없는 값을 돌려주므로 응답에서 UTC를 붙인다 — 브라우저가 로컬 시각으로 바꿀 수 있게 (공통 규칙의 날짜시간 예시와 같은 형식) |
 - 구현: `api/routers/jobs.py`에 `@router.get("")`, 스키마 `JobListOut`, `JobSummaryOut`, `JobProgressOut` (camelCase alias,
   `status: SourceStatus`, `platform: Platform | None`).
-  N+1을 피한다: 요청당 쿼리 3개 — 내 작업 개수, 최근 20개(`ORDER BY created_at DESC, id DESC LIMIT 20`),
-  그 20개의 청크 집계(`WHERE source_id IN (…) GROUP BY source_id`로 전체·완료 수를 한 번에).
+  N+1을 피한다: 요청당 쿼리 4개 — 내 작업 개수, 최근 20개(`ORDER BY created_at DESC, id DESC LIMIT 20`),
+  그 20개의 청크 집계(`WHERE source_id IN (…) GROUP BY source_id`로 전체·완료 수를 한 번에), 그 20개의 트랙 수 집계(012, 같은 모양의 `tracks` 쿼리).
 
 ## 화면
 

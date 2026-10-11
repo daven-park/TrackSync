@@ -34,7 +34,7 @@ depends_on: ["005"]
 |---|---|---|---|
 | AC-1 | Given 시작 시각이 뒤섞인 트랙 3개(같은 시각 2개 포함), When `list_tracks`, Then 시작 시각·id 순이다 | R1, R9 | unit |
 | AC-2 | When `POST /jobs/{id}/tracks` `{startTime: 874, title: "사건의 지평선", artist: "윤하"}`, Then 201, `method: "manual"`, `confidence: null`, 저장된다 | R2 | integration |
-| AC-3 | Given 곡명 없음 / `startTime < 0` / `endTime ≤ startTime` / `startTime ≥ 영상 길이` / 공백뿐인 곡명, Then 각각 422 | R5 | integration |
+| AC-3 | Given 곡명 없음 / `startTime < 0` / `endTime ≤ startTime` / `startTime ≥ 영상 길이` / 공백뿐인 곡명, Then 각각 422 (본문은 [계약](contract.md#422-에러-본문)) | R5 | integration |
 | AC-4 | Given 트랙, When `PATCH` `{title: "To. X"}`, Then 곡명만 바뀌고 나머지는 그대로다 | R3 | integration |
 | AC-5 | Given 트랙, When `PATCH` `{endTime: null}`, Then 끝 시각이 지워지고, `PATCH` `{title: null}`이나 결과적으로 `endTime ≤ startTime`이 되는 값은 422다 | R3, R5 | integration |
 | AC-6 | When `DELETE`, Then 204이고 다시 조회되지 않는다 | R4 | integration |
@@ -46,7 +46,7 @@ depends_on: ["005"]
 [contract.md](contract.md). 도메인: [tracklist.md](../../docs/contracts/domains/tracklist.md).
 
 ## 데이터 변경
-`tracks` 테이블 추가 (ERD 반영됨). 새 테이블이라 기존 로컬 DB도 시작 시 자동 생성된다.
+`tracks` 테이블 추가 (ERD 반영됨). 새 테이블이라 기존 로컬 DB도 시작 시 `create_all`로 자동 생성된다 (기존 테이블의 컬럼 변경 없음).
 
 ## 범위 밖
 - 정정 기록 (016), 후보 트랙 생성 (015), 화면 (013)

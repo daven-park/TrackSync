@@ -36,7 +36,7 @@ export function useHoursFor(durationSeconds: number | null, startTimes: number[]
 export function formatLength(seconds: number): string;      // 222 → "3:42" (분은 한 자리부터, 초 미만 버림)
 ```
 - 총 가창시간은 새 함수 없이 `lib/format.ts`의 `formatDuration`을 쓴다 (6480 → "1시간 48분", 300 → "5분" — 이미 같은 규칙).
-- `parseTimestamp`는 각 칸이 숫자뿐이고(시는 아무 자리, 분·초는 1~2자리) 합이 안전한 정수일 때만 값을 낸다. `SS` 한 칸도 0~59다 (`"90"` → null — 시간은 `1:30`으로 쓴다).
+- `parseTimestamp`는 각 칸이 숫자뿐이고(앞의 0 허용) 분·초가 0~59이며 합이 안전한 정수일 때만 값을 낸다. `SS` 한 칸도 0~59다 (`"90"` → null — 시간은 `1:30`으로 쓴다).
 014의 내보내기도 이 함수들을 쓴다 ([export.md](../../docs/contracts/domains/export.md#시각-표기)).
 
 ## 컴포넌트

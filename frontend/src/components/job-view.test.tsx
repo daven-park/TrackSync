@@ -30,6 +30,7 @@ function timelineBody(overrides: Record<string, unknown> = {}) {
     platform: "youtube",
     sourceUrl: "https://www.youtube.com/watch?v=abc",
     thumbnailUrl: null,
+    channelName: null,
     durationSeconds: 15158,
     ...overrides,
   };
@@ -369,9 +370,19 @@ describe("JobView", () => {
     misshapen.unmount();
 
     stubApi(jobBody("done"), timelineBody({ tracks: undefined })); // the field is required
-    render(<JobView jobId={7} />);
+    const noTracks = render(<JobView jobId={7} />);
     expect(await screen.findByText(failure)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "분석 결과" })).not.toBeInTheDocument();
+    noTracks.unmount();
+
+    stubApi(jobBody("done"), timelineBody({ thumbnailUrl: 1 }));
+    const badThumbnail = render(<JobView jobId={7} />);
+    expect(await screen.findByText(failure)).toBeInTheDocument();
+    badThumbnail.unmount();
+
+    stubApi(jobBody("done"), timelineBody({ channelName: 1 }));
+    render(<JobView jobId={7} />);
+    expect(await screen.findByText(failure)).toBeInTheDocument();
   });
 
   it("notes partial results", async () => {

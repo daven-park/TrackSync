@@ -44,6 +44,8 @@ type Timeline = {
   tracks: Track[];
   sourceTitle: string | null;
   platform: Platform | null;
+  thumbnailUrl: string | null;
+  channelName: string | null;
   durationSeconds: number | null;
 };
 
@@ -55,6 +57,8 @@ function isTimeline(body: unknown): body is Timeline {
     isTrackList(body.tracks) &&
     (body.sourceTitle === null || typeof body.sourceTitle === "string") &&
     (body.platform === null || isPlatform(body.platform)) &&
+    (body.thumbnailUrl === null || typeof body.thumbnailUrl === "string") &&
+    (body.channelName === null || typeof body.channelName === "string") &&
     (body.durationSeconds === null || typeof body.durationSeconds === "number")
   );
 }
@@ -158,6 +162,8 @@ export function JobView({ jobId }: { jobId: number }) {
         <ResultHeader
           title={content.timeline.sourceTitle}
           platform={content.timeline.platform}
+          thumbnailUrl={content.timeline.thumbnailUrl}
+          channelName={content.timeline.channelName}
           durationSeconds={content.timeline.durationSeconds}
           status={content.job.status}
           finishedAt={hasResult(content.job.status) ? content.job.updatedAt : null}

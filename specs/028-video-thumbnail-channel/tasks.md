@@ -140,7 +140,7 @@
   frontend/src/components/job-view.tsx (`Timeline` 타입·`isTimeline` 가드에 두 필드 추가, `<ResultHeader>` 호출에
   전달)
 - 커밋: feat(ui): show the result header's thumbnail and channel name
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T10 실제 작업을 끝까지 돌려도 콘솔 에러 없이 결과 화면이 보인다
 - AC: AC-15

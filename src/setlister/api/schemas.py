@@ -63,6 +63,7 @@ class JobSummaryOut(BaseModel):
     job_id: int = Field(alias="jobId")
     title: str | None
     platform: Platform | None
+    thumbnail_url: str | None = Field(alias="thumbnailUrl")
     status: SourceStatus
     progress: JobProgressOut | None
     track_count: int = Field(alias="trackCount")

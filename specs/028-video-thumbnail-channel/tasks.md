@@ -97,7 +97,7 @@
 - 수정 파일: src/setlister/api/schemas.py (`JobSummaryOut.thumbnail_url`), src/setlister/api/routers/jobs.py
   (`list_jobs`가 `source.thumbnail_url`을 넘긴다)
 - 커밋: feat(api): include thumbnailUrl in GET /jobs rows
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 `GET /timeline/{id}`가 썸네일 URL을 채우고 채널명을 돌려준다
 - AC: AC-8, AC-9

@@ -225,6 +225,7 @@ def list_jobs(
                 jobId=source.id,
                 title=source.title,
                 platform=source.platform,
+                thumbnailUrl=source.thumbnail_url,
                 status=source.status,
                 progress=progress.get(source.id),
                 trackCount=track_counts.get(source.id, 0),

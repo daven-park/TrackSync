@@ -108,7 +108,7 @@
 - 수정 파일: src/setlister/api/schemas.py (`TimelineOut.channel_name`), src/setlister/api/routers/timeline.py
   (`get_timeline`이 `source.thumbnail_url`·`source.channel_name`을 넘긴다)
 - 커밋: feat(api): fill thumbnailUrl and add channelName in GET /timeline
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 공유 `Thumbnail` 컴포넌트와 https 신뢰 경계
 - AC: — (선행 구현: AC-10·11·12·13·14가 함께 쓰는 컴포넌트, `platform-badge.tsx`처럼 전용 테스트 파일을 둔다 —

@@ -112,6 +112,7 @@ class TimelineOut(BaseModel):
     platform: str | None = None  # "youtube" | "upload"; None for jobs from before specs/005
     source_url: str | None = Field(default=None, alias="sourceUrl")
     thumbnail_url: str | None = Field(default=None, alias="thumbnailUrl")
+    channel_name: str | None = Field(default=None, alias="channelName")
     duration_seconds: float | None = Field(default=None, alias="durationSeconds")
     tracks: list[TrackOut]
 

@@ -6,8 +6,8 @@ import { ExportButtons } from "./export-buttons";
 
 const INPUT: ExportInput = {
   tracks: [
-    { startTime: 1690, endTime: null, title: "Hype Boy", artist: "NewJeans", confidence: null },
-    { startTime: 872, endTime: 1094, title: "사건의 지평선", artist: "윤하", confidence: 0.93 },
+    { startTime: 1690, endTime: null, title: "Hype Boy", artist: "NewJeans", note: null, confidence: null },
+    { startTime: 872, endTime: 1094, title: "사건의 지평선", artist: "윤하", note: null, confidence: 0.93 },
   ],
   durationSeconds: 14400,
   sourceTitle: "a/b",
@@ -68,7 +68,7 @@ describe("ExportButtons", () => {
   });
 
   it("disables export with nothing to export", () => {
-    const candidate = { startTime: 100, endTime: null, title: null, artist: null, confidence: null };
+    const candidate = { startTime: 100, endTime: null, title: null, artist: null, note: null, confidence: null };
     const { rerender } = render(<ExportButtons input={INPUT} />);
     expect(screen.getByRole("button", { name: "TXT 받기" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "CSV 받기" })).toBeEnabled();

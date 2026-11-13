@@ -156,7 +156,8 @@ frontend test` (100% 게이트).
 
   Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>
   ```
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY (`ExportTrack`에 `note`가 생기면서 `export-buttons.test.tsx`의 트랙
+  픽스처들도 `note: null`을 같이 추가했다)  - [x] COMMIT
 
 ### T8 실제 서버로 메모를 적은 트랙을 복사하면 댓글에 메모가 붙는다 (e2e)
 - AC: AC-12

@@ -6,6 +6,7 @@ export type ExportTrack = {
   endTime: number | null;
   title: string | null;
   artist: string | null;
+  note: string | null; // specs/026, appended in parentheses to the comment line only
   confidence: number | null;
 };
 
@@ -21,7 +22,11 @@ const byStart = (a: { startTime: number }, b: { startTime: number }) => a.startT
 // (the sort is stable, so equal starts keep their order).
 export function formatComment({ tracks, durationSeconds }: ExportInput): string {
   const songs = tracks
-    .flatMap(({ startTime, title, artist }) => (title === null ? [] : [{ startTime, text: artist ? `${artist} - ${title}` : title }]))
+    .flatMap(({ startTime, title, artist, note }) => {
+      if (title === null) return [];
+      const text = artist ? `${artist} - ${title}` : title;
+      return [{ startTime, text: note ? `${text} (${note})` : text }];
+    })
     .sort(byStart);
   const useHours = hoursFor(durationSeconds, songs.map((song) => song.startTime));
   return songs.map((song) => `${formatTimestamp(song.startTime, useHours)} ${song.text}`).join("\n");

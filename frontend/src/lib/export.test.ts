@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { exportFileName, formatComment, toCsv, type ExportInput, type ExportTrack } from "./export";
 
 function track(overrides: Partial<ExportTrack> = {}): ExportTrack {
-  return { startTime: 872, endTime: null, title: "사건의 지평선", artist: "윤하", confidence: null, ...overrides };
+  return { startTime: 872, endTime: null, title: "사건의 지평선", artist: "윤하", note: null, confidence: null, ...overrides };
 }
 
 function input(overrides: Partial<ExportInput> = {}): ExportInput {
@@ -39,6 +39,17 @@ describe("formatComment", () => {
     expect(formatComment(input({ tracks }))).toBe("00:03:20 Hype Boy");
     expect(formatComment(input({ tracks: [tracks[0], tracks[2]] }))).toBe("");
     expect(formatComment(input({ tracks: [] }))).toBe("");
+  });
+
+  it("appends a note in parentheses when present", () => {
+    const tracks = [
+      track({ startTime: 872, note: "감동 레전드 구간 😭" }),
+      track({ startTime: 1690, title: "Hype Boy", artist: null, note: "Acoustic ver." }),
+      track({ startTime: 2000, title: "Sparks", artist: "Coldplay", note: null }),
+    ];
+    expect(formatComment(input({ tracks }))).toBe(
+      "00:14:32 윤하 - 사건의 지평선 (감동 레전드 구간 😭)\n00:28:10 Hype Boy (Acoustic ver.)\n00:33:20 Coldplay - Sparks",
+    );
   });
 });
 

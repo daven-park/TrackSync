@@ -50,7 +50,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
   `onYouTubeIframeAPIReady`가 있었으면 그것도 먼저 호출)
 - 수정 파일: frontend/src/lib/youtube.ts
 - 커밋: feat(ui): load the YouTube iframe API script once
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 영상 플레이어 컨테이너와 NOW PLAYING 오버레이를 렌더한다
 - AC: AC-7 (오버레이 부분)

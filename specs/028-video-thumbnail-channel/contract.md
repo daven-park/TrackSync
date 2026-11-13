@@ -61,13 +61,13 @@
 
 ```python
 # ingest/size_check.py — YoutubeProbe 확장
-class YoutubeProbe(BaseModel):          # frozen
+class YoutubeProbe(BaseModel):  # frozen
     title: str | None
     duration_seconds: float | None
     estimated_bytes: int
     within_limit: bool
-    thumbnail_url: str | None          # 028: yt-dlp `thumbnail`
-    channel_name: str | None           # 028: yt-dlp `uploader`, 없으면 `channel`
+    thumbnail_url: str | None  # 028: yt-dlp `thumbnail`
+    channel_name: str | None  # 028: yt-dlp `uploader`, 없으면 `channel`
 ```
 `probe_youtube`는 같은 한 번의 `--dump-json` 결과에서 두 값을 더 읽는다. `info.get("uploader") or
 info.get("channel")` — `uploader`가 없거나 빈 문자열이면 `channel`을 쓴다.

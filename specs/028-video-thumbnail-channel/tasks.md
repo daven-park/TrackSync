@@ -54,7 +54,7 @@
   저장·재조회해서 비교)
 - 수정 파일: src/setlister/db/models.py
 - 커밋: feat(db): add thumbnail_url and channel_name to sources
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 YouTube 정보 조회가 썸네일 URL과 채널명을 함께 돌려준다
 - AC: AC-2, AC-3, AC-4

@@ -53,6 +53,7 @@ def add_track(session: Session, source: SourceRecord, data: TrackCreate) -> Trac
         end_time=data.end_time,
         title=data.title,
         artist=data.artist,
+        note=data.note,
         method=TrackMethod.MANUAL,
     )
     session.add(track)

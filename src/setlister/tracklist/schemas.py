@@ -23,6 +23,7 @@ class TrackCreate(BaseModel):
     end_time: EndTime | None = Field(default=None, alias="endTime")
     title: Text
     artist: Text | None = None
+    note: Text | None = None
 
 
 class TrackUpdate(BaseModel):

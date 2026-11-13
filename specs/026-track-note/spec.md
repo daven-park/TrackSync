@@ -1,7 +1,7 @@
 ---
 id: "026"
 title: 트랙 메모
-status: Planned
+status: In Progress
 milestone: Post-MVP
 domains: [TRK, EXP]
 prd: [FR-18]

@@ -116,13 +116,15 @@ export type ExportTrack = {
 # tracklist/schemas.py
 NoteText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
 
+
 class TrackCreate(BaseModel):
     ...
-    note: NoteText | None = None   # 빈 문자열(공백만)은 검증 후 None으로 정규화
+    note: NoteText | None = None  # 빈 문자열(공백만)은 검증 후 None으로 정규화
+
 
 class TrackUpdate(BaseModel):
     ...
-    note: NoteText | None = None   # model_fields_set으로 "보냈는지" 판단 (기존 artist와 같은 방식)
+    note: NoteText | None = None  # model_fields_set으로 "보냈는지" 판단 (기존 artist와 같은 방식)
 ```
 - `title`/`artist`에 쓰는 `Text`(`min_length=1`)와 달리 `note`는 `min_length` 제약이 없다 — 빈 문자열을
   422로 막지 않고 `None`으로 정규화해야 하기 때문이다. 정규화는 두 모델 모두 `@field_validator("note")`로

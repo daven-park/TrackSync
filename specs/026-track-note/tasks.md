@@ -59,7 +59,7 @@ frontend test` (100% 게이트).
 
   Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>
   ```
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 메모를 비우면 null로 저장하고, 200자를 넘으면 거절하고, PATCH로 바꾸거나 지운다
 - AC: AC-2, AC-3, AC-4

@@ -129,6 +129,7 @@ class TrackRecord(Base):
     end_time: Mapped[float | None] = mapped_column(default=None)
     title: Mapped[str | None] = mapped_column(default=None)
     artist: Mapped[str | None] = mapped_column(default=None)
+    note: Mapped[str | None] = mapped_column(default=None)  # specs/026, trim 후 1~200자, 빈 값은 NULL
     confidence: Mapped[float | None] = mapped_column(default=None)
     method: Mapped[TrackMethod] = mapped_column(_str_enum(TrackMethod))
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

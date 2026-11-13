@@ -97,6 +97,7 @@ class TrackOut(BaseModel):
     end_time: float | None = Field(alias="endTime")
     title: str | None
     artist: str | None
+    note: str | None
     confidence: float | None
     method: TrackMethod
 

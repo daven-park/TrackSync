@@ -78,6 +78,7 @@ def test_add_track_creates_a_manual_track(authed_client):
         "endTime": None,
         "title": "사건의 지평선",
         "artist": "윤하",
+        "note": None,
         "confidence": None,
         "method": "manual",
     }
@@ -89,6 +90,22 @@ def test_add_track_creates_a_manual_track(authed_client):
             "사건의 지평선",
             TrackMethod.MANUAL,
         )
+
+
+def test_add_track_accepts_and_trims_a_note(authed_client):
+    client, session_local = authed_client
+    job_id = _add_source(session_local)
+
+    response = client.post(
+        f"/jobs/{job_id}/tracks",
+        json={"startTime": 874, "title": "사건의 지평선", "note": " 감동 레전드 구간 😭 "},
+    )
+
+    assert response.status_code == 201
+    assert response.json()["note"] == "감동 레전드 구간 😭"
+    with session_local() as session:
+        stored = session.get(TrackRecord, response.json()["id"])
+        assert stored.note == "감동 레전드 구간 😭"
 
 
 def test_add_track_to_a_job_that_does_not_exist_returns_404(authed_client):
@@ -202,6 +219,7 @@ def test_update_track_changes_only_sent_fields(authed_client):
         "endTime": 1096.0,
         "title": "To. X",
         "artist": "윤하",
+        "note": None,
         "confidence": 0.8,
         "method": "segment",
     }

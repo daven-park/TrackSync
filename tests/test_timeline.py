@@ -203,6 +203,7 @@ def test_get_timeline_includes_tracks_in_order(authed_client):
                     end_time=1096.0,
                     title="사건의 지평선",
                     artist="윤하",
+                    note="감동 레전드 구간 😭",
                     method=TrackMethod.MANUAL,
                 ),
                 TrackRecord(source_id=source.id, start_time=10.0, confidence=0.4, method=TrackMethod.SEGMENT),
@@ -221,8 +222,10 @@ def test_get_timeline_includes_tracks_in_order(authed_client):
         "endTime": None,
         "title": None,
         "artist": None,
+        "note": None,
         "confidence": 0.4,
         "method": "segment",
     }
     assert tracks[1]["title"] == "사건의 지평선"
+    assert tracks[1]["note"] == "감동 레전드 구간 😭"
     assert tracks[1]["method"] == "manual"

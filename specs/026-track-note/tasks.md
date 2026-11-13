@@ -126,7 +126,7 @@ frontend test` (100% 게이트).
 
   Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>
   ```
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 편집 폼에서 메모를 불러오고, 바뀐 메모만 저장하고, 지우면 null을 보낸다
 - AC: AC-7, AC-8, AC-9

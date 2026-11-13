@@ -112,6 +112,20 @@ describe("TrackList", () => {
     expect(screen.getByText("00:14:32")).toHaveClass("font-mono", "tabular-nums");
   });
 
+  it("shows a track's note", () => {
+    render(
+      <TrackList
+        jobId={3}
+        onChange={vi.fn()}
+        tracks={[track({ note: "감동 레전드 구간 😭" }), track({ id: 2, note: null, title: "Hype Boy" })]}
+        durationSeconds={15158}
+      />,
+    );
+
+    expect(screen.getByText("감동 레전드 구간 😭")).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")[1]).not.toHaveTextContent(/😭/);
+  });
+
   it("shows an empty state", () => {
     render(<TrackList jobId={3} onChange={vi.fn()} tracks={[]} durationSeconds={null} />);
 

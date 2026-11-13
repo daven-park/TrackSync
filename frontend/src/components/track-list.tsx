@@ -172,6 +172,7 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted }: RowProps) {
           <p className="font-semibold break-words text-on-surface">{track.title}</p>
         )}
         {track.artist && <p className="text-sm break-words text-on-surface-variant">{track.artist}</p>}
+        {track.note && <p className="text-sm italic break-words text-on-surface-variant">{track.note}</p>}
       </div>
       {confirming ? (
         <div

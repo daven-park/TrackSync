@@ -86,7 +86,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
   일치하는 행에 "재생 중" 글자 표시)
 - 수정 파일: frontend/src/components/track-list.tsx
 - 커밋: feat(ui): play a track from its row and mark it as now playing
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T8 결과 영역이 재생 상태를 갖고 플레이어와 트랙 목록을 연결한다
 - AC: AC-3, AC-4, AC-5, AC-8, AC-9

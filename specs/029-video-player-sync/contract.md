@@ -101,10 +101,13 @@ type Props = { …기존, videoId: string | null };
 ```ts
 type Props = { …기존, onPlay?: (track: Track) => void; nowPlayingTrackId?: number | null };
 ```
-- 보기 모드 행(편집·삭제 확인 중이 아닐 때)에 `onPlay`가 있으면 행 전체가 클릭·키보드(Enter·Space) 대상이
-  된다(`role="button" tabIndex={0}`, `aria-label="<곡명> 재생"`). "수정"·"삭제"(그리고 삭제 확인의 "삭제"·"취소")
-  버튼은 `onClick`에서 `event.stopPropagation()`으로 행의 클릭과 분리된다. `onPlay`가 없으면(플레이어 없음)
-  행은 평소대로 — 클릭해도 아무 일 없다(R3 AC-6).
+- 보기 모드 행(편집·삭제 확인 중이 아닐 때)에 `onPlay`가 있으면 행의 **텍스트 블록**(시각·길이·곡명·아티스트가
+  있는 쪽, "수정"·"삭제" 버튼이 있는 쪽이 아님)이 클릭·키보드(Enter·Space) 대상이 된다(`role="button"
+  tabIndex={0}`, `aria-label="<곡명> 재생"`). 구현 중 발견: 행 전체(버튼들을 포함해서)에 `role="button"`을 주면
+  중첩된 인터랙티브 엘리먼트가 돼 테스트 라이브러리의 접근성 트리에서 "수정"·"삭제" 버튼을 찾을 수 없게
+  된다(실제 스크린리더에서도 같은 문제) — 그래서 텍스트 블록과 버튼 블록을 **형제**로 두고 텍스트 블록에만
+  `role="button"`을 준다. 버튼들은 형제라서 `stopPropagation` 없이도 행의 클릭과 자연히 분리된다. `onPlay`가
+  없으면(플레이어 없음) 그 블록은 평소대로 — 클릭해도 아무 일 없다(R3 AC-6).
 - `nowPlayingTrackId === track.id`인 행에는 시각적 강조(`ring-2 ring-primary`)와 "재생 중" 글자 배지(곡명 옆,
   `text-primary`)가 보인다 — 색만으로 구분하지 않는다(NFR-08).
 

@@ -410,4 +410,60 @@ describe("TrackList", () => {
     await screen.findByRole("alert");
     expect(confirmButton).toHaveFocus();
   });
+
+  it("plays a track when its row is clicked, but not through the edit/delete buttons", () => {
+    const onPlay = vi.fn();
+    render(<TrackList jobId={3} onChange={vi.fn()} tracks={SONGS} durationSeconds={15158} onPlay={onPlay} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "사건의 지평선 재생" }));
+    expect(onPlay).toHaveBeenCalledWith(SONGS[0]);
+
+    onPlay.mockClear();
+    askToDelete("사건의 지평선");
+    const group = within(confirmGroup("사건의 지평선"));
+    fireEvent.click(group.getByRole("button", { name: "취소" }));
+    expect(onPlay).not.toHaveBeenCalled();
+
+    onPlay.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "사건의 지평선 수정" }));
+    expect(onPlay).not.toHaveBeenCalled();
+  });
+
+  it("plays a track row with the keyboard", () => {
+    const onPlay = vi.fn();
+    render(<TrackList jobId={3} onChange={vi.fn()} tracks={SONGS} durationSeconds={15158} onPlay={onPlay} />);
+    const row = screen.getByRole("button", { name: "사건의 지평선 재생" });
+
+    fireEvent.keyDown(row, { key: "Enter" });
+    expect(onPlay).toHaveBeenCalledWith(SONGS[0]);
+
+    onPlay.mockClear();
+    fireEvent.keyDown(row, { key: " " });
+    expect(onPlay).toHaveBeenCalledWith(SONGS[0]);
+
+    onPlay.mockClear();
+    fireEvent.keyDown(row, { key: "a" });
+    expect(onPlay).not.toHaveBeenCalled();
+  });
+
+  it("does nothing when there is no player", () => {
+    render(<TrackList jobId={3} onChange={vi.fn()} tracks={SONGS} durationSeconds={15158} />);
+    expect(screen.queryByRole("button", { name: "사건의 지평선 재생" })).not.toBeInTheDocument();
+  });
+
+  it("marks the now-playing track", () => {
+    render(
+      <TrackList
+        jobId={3}
+        onChange={vi.fn()}
+        tracks={SONGS}
+        durationSeconds={15158}
+        onPlay={vi.fn()}
+        nowPlayingTrackId={SONGS[0].id}
+      />,
+    );
+    expect(screen.getAllByText("재생 중")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "사건의 지평선 재생" })).toHaveTextContent("재생 중");
+    expect(screen.getByRole("button", { name: "Hype Boy 재생" })).not.toHaveTextContent("재생 중");
+  });
 });

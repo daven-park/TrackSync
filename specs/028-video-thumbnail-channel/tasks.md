@@ -128,7 +128,7 @@
 - 수정 파일: frontend/src/components/job-list.tsx (`JobSummary` 타입·`isJobSummary` 가드에 `thumbnailUrl` 추가,
   행 마크업 앞에 `<Thumbnail>` 호출)
 - 커밋: feat(ui): show a thumbnail at the left of each job-list row
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T9 결과 헤더가 썸네일과 채널명을 보인다
 - AC: AC-12, AC-13, AC-14

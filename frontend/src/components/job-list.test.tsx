@@ -10,6 +10,7 @@ type Job = {
   jobId: number;
   title: string | null;
   platform: "youtube" | "upload" | null;
+  thumbnailUrl: string | null;
   status: string;
   progress: { done: number; total: number } | null;
   trackCount: number;
@@ -26,6 +27,7 @@ function job(overrides: Partial<Job>): Job {
     jobId: 1,
     title: "240518 노래방송 다시보기",
     platform: "youtube",
+    thumbnailUrl: null,
     status: "done",
     progress: { done: 5, total: 5 },
     trackCount: 18,
@@ -86,6 +88,25 @@ describe("JobList", () => {
     expect(finished.getByText("완료 · 18곡")).toBeInTheDocument();
     expect(finished.queryByRole("progressbar")).not.toBeInTheDocument();
     expect(finished.getByText("4시간 12분")).toBeInTheDocument();
+  });
+
+  it("shows a thumbnail image or a placeholder box per row", async () => {
+    respondWith({
+      total: 3,
+      jobs: [
+        job({ jobId: 3, thumbnailUrl: "https://i.ytimg.com/vi/abc/hqdefault.jpg" }),
+        job({ jobId: 2, thumbnailUrl: null }),
+        job({ jobId: 1, thumbnailUrl: "http://i.ytimg.com/vi/abc/hqdefault.jpg" }), // not https: AC-11
+      ],
+    });
+    render(<JobList />);
+
+    await screen.findByText("총 3건");
+    // The thumbnail is decorative (alt=""), so it has role "presentation", not "img" -- query the <img> tag itself.
+    const [withThumbnail, withoutThumbnail, nonHttps] = screen.getAllByRole("link");
+    expect(withThumbnail.querySelector("img")).toHaveAttribute("src", "https://i.ytimg.com/vi/abc/hqdefault.jpg");
+    expect(withoutThumbnail.querySelector("img")).not.toBeInTheDocument();
+    expect(nonHttps.querySelector("img")).not.toBeInTheDocument();
   });
 
   it("falls back for a missing title, platform, progress and duration, and labels partial and failed jobs", async () => {

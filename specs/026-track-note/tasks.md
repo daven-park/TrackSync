@@ -110,7 +110,9 @@ frontend test` (100% 게이트).
 
   Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>
   ```
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY (`isTrackList`가 `note`를 요구하게 되면서 `job-view.test.tsx`의 트랙
+  픽스처들도 `note: null`을 같이 추가했다 — tasks.md에 적지 않은 범위지만 타입 변경의 직접 결과라 같은
+  커밋에 포함)  - [x] COMMIT
 
 ### T5 메모가 있는 트랙은 보기 모드에서도 메모가 보인다
 - AC: AC-10

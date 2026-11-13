@@ -10,6 +10,7 @@ export type Track = {
   endTime: number | null;
   title: string | null; // null = a candidate that has no song name yet
   artist: string | null;
+  note: string | null; // a short memo (specs/026), null = none
   confidence: number | null;
   method: (typeof TRACK_METHODS)[number];
 };
@@ -26,6 +27,7 @@ export function isTrack(value: unknown): value is Track {
     isNumberOrNull(value.endTime) &&
     isStringOrNull(value.title) &&
     isStringOrNull(value.artist) &&
+    isStringOrNull(value.note) &&
     isNumberOrNull(value.confidence) &&
     TRACK_METHODS.some((method) => method === value.method)
   );
@@ -46,8 +48,14 @@ export function sortTracks(tracks: Track[]): Track[] {
 }
 
 // Only the keys to send: a key left out means "no change" on PATCH and "not given" on POST (specs/012).
-export type TrackCreateBody = { startTime: number; endTime?: number; title: string; artist?: string };
-export type TrackUpdateBody = { startTime?: number; endTime?: number | null; title?: string; artist?: string | null };
+export type TrackCreateBody = { startTime: number; endTime?: number; title: string; artist?: string; note?: string };
+export type TrackUpdateBody = {
+  startTime?: number;
+  endTime?: number | null;
+  title?: string;
+  artist?: string | null;
+  note?: string | null;
+};
 
 // What a create or update gives back: the saved track, a message for the user in Korean (422), or nothing usable.
 export type TrackResult = { kind: "ok"; track: Track } | { kind: "invalid"; message: string } | { kind: "failed" };

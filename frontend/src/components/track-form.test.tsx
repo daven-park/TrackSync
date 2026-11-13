@@ -10,6 +10,7 @@ const SAVED: Track = {
   endTime: null,
   title: "사건의 지평선",
   artist: null,
+  note: null,
   confidence: null,
   method: "manual",
 };

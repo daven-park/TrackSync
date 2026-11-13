@@ -12,6 +12,7 @@ function track(overrides: Partial<Track> = {}): Track {
     endTime: 1094,
     title: "사건의 지평선",
     artist: "윤하",
+    note: null,
     confidence: null,
     method: "manual",
     ...overrides,

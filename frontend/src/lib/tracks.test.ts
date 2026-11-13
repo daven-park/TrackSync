@@ -9,6 +9,7 @@ function track(overrides: Partial<Track> = {}): Track {
     endTime: 1096,
     title: "사건의 지평선",
     artist: "윤하",
+    note: null,
     confidence: null,
     method: "manual",
     ...overrides,
@@ -20,6 +21,7 @@ describe("track guards", () => {
     expect(isTrack(track())).toBe(true);
     expect(isTrack(track({ endTime: null, title: null, artist: null, confidence: 0.9, method: "embedding" }))).toBe(true);
     expect(isTrack(track({ method: "segment" }))).toBe(true);
+    expect(isTrack(track({ note: "감동 레전드 구간 😭" }))).toBe(true);
     expect(isTrackList([track(), track({ id: 2 })])).toBe(true);
     expect(isTrackList([])).toBe(true);
 
@@ -31,6 +33,7 @@ describe("track guards", () => {
       { ...track(), endTime: "1096" },
       { ...track(), title: 5 },
       { ...track(), artist: 5 },
+      { ...track(), note: 5 },
       { ...track(), confidence: "0.9" },
       { ...track(), method: "human" },
       { ...track(), method: undefined },

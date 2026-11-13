@@ -41,7 +41,8 @@
 | `GET /timeline/{jobId}` | 마운트 시 `GET /jobs/{jobId}`와 나란히 1회(헤더용), 진행 중이던 작업이 `done`·`partial`이 되는 순간 1회 더. 처음부터 끝 상태였다면 다시 부르지 않는다 |
 
 요청은 `credentials: "include"`, 주소는 `lib/auth.ts`의 `API_URL`. 응답 본문은 `job-view.tsx`의 타입 가드로 좁힌다 (`as` 단언 없음, CONTRIBUTING.md 3.1) —
-`GET /jobs/{id}`: `status`(`isJobStatus`)·`progressText`·`steps[{label, done}]`·`updatedAt` (024에서 `progress`: `isChunkProgress` 또는 null 추가), `GET /timeline/{id}`: `segments`(배열 — 015부터 구간 모양 `isSegmentList`)·`sourceTitle`·`platform`·`durationSeconds`.
+`GET /jobs/{id}`: `status`(`isJobStatus`)·`progressText`·`steps[{label, done}]`·`updatedAt` (024에서 `progress`: `isChunkProgress` 또는 null 추가), `GET /timeline/{id}`: `segments`(배열 — 015부터 구간 모양 `isSegmentList`)·`sourceTitle`·`platform`·`durationSeconds`
+(028에서 `thumbnailUrl`·`channelName` 추가, [028 계약](../028-video-thumbnail-channel/contract.md)).
 HTTP 401 → 로그인 안내, 404 → 없음, 그 밖의 실패(5xx·네트워크 오류·가드를 못 통과한 본문)는 에러 상태. 타임라인 요청도 같은 규칙이다.
 
 ## 화면
@@ -85,6 +86,9 @@ type Props = {
 - `<h1>` 제목(없으면 "제목 없음"), 배지 "YouTube"/"파일"(platform이 null이면 없음), 길이(`formatDuration`, null이면 표시 안 함),
   상태 문구(`JOB_STATUS[status]`, 홈 목록과 같은 색), `finishedAt`이 있으면 "분석 완료 " + `formatDateTime(finishedAt)` (로컬 `YYYY.MM.DD HH:mm`, ~~`font-mono`~~). _2026-10-11 014에서 갱신: 헤더 메타 줄은 `font-mono`가 아니라 본문 폰트 + `tabular-nums`다 ([014 계약](../014-comment-export/contract.md#결과-헤더-글꼴-r7--frontendsrccomponentsresult-headertsx))._
 - 013이 `trackCount`, `singingSeconds` props를 추가한다.
+- _2026-11-13 028에서 갱신: `thumbnailUrl: string | null`, `channelName: string | null` props가 추가됐다. 썸네일은 제목
+  근처(120×68px), 채널명은 메타 줄에 — 둘 다 값이 없으면(또는 썸네일이 `https://`가 아니면) 그 요소를 그리지
+  않는다(placeholder 없음, 010의 목록 행과 다름) ([028 계약](../028-video-thumbnail-channel/contract.md))._
 
 ### `JobProgress` — `frontend/src/components/job-progress.tsx`
 ```ts

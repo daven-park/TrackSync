@@ -33,8 +33,10 @@
 | sourceTitle | string \| null | 제목 (업로드는 파일명) |
 | platform | `"youtube"` \| `"upload"` \| null | 005 이전 작업은 null |
 | sourceUrl | string \| null | YouTube만 |
-| thumbnailUrl | null | MVP에선 항상 null |
+| thumbnailUrl | string \| null | MVP에선 항상 null. > 2026-11-13 028에서 갱신: yt-dlp `thumbnail`로 채워진다 ([028 계약](../028-video-thumbnail-channel/contract.md)) |
 | durationSeconds | number \| null | 처리 전엔 YouTube만 값이 있을 수 있음 |
+
+> 2026-11-13 028에서 갱신: `channelName`(string \| null, yt-dlp `uploader`/`channel`) 필드가 추가됐다 ([028 계약](../028-video-thumbnail-channel/contract.md)).
 
 ## 내부 인터페이스
 

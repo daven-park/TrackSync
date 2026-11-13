@@ -33,6 +33,8 @@ erDiagram
         text platform "005, youtube|upload"
         text source_url "005, nullable"
         real duration_seconds "005, nullable"
+        text thumbnail_url "028, nullable"
+        text channel_name "028, nullable"
         datetime created_at
         datetime updated_at
     }
@@ -98,7 +100,7 @@ erDiagram
 | email | TEXT | NOT NULL | 표시용. 바뀔 수 있으므로 식별에 쓰지 않는다 |
 | created_at | DATETIME(tz) | NOT NULL, default now | |
 
-### sources — 구현됨 (+005)
+### sources — 구현됨 (+005, +028)
 
 작업(job) 하나 = 제출된 영상 하나. API에서 `jobId`와 `videoId`가 둘 다 `sources.id`다.
 
@@ -113,6 +115,8 @@ erDiagram
 | platform | TEXT | NULL | 구현됨 | `youtube` \| `upload` |
 | source_url | TEXT | NULL | 구현됨 | YouTube 원본 URL (업로드는 NULL) |
 | duration_seconds | REAL | NULL | 구현됨 | 영상 길이(초). yt-dlp `duration` 또는 ffprobe |
+| thumbnail_url | TEXT | NULL | 028 | yt-dlp `thumbnail`. 028 이전 작업·업로드는 NULL |
+| channel_name | TEXT | NULL | 028 | yt-dlp `uploader`, 없으면 `channel`. 028 이전 작업·업로드는 NULL |
 
 ### chunks — 구현됨
 

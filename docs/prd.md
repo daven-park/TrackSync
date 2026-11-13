@@ -54,7 +54,7 @@ MVP는 **개발자 본인 1명이 실제로 쓰는 도구**로 검증한다(DESI
 | FR-06 | 작업은 끝 상태(`done`/`partial`/`failed`)까지 진행되고 진행률을 볼 수 있다 | 필수 | MVP | 001 (완료), [002](../specs/002-job-completion/), [011](../specs/011-job-progress/), [024](../specs/024-progress-accuracy/), [025](../specs/025-cleanup-bundle/) |
 | FR-07 | 일시적 실패는 재시도하고, 서버가 재시작돼도 미완료 작업을 이어서 처리한다 | 필수 | MVP | 001 (완료), [003](../specs/003-restart-reprocessing/) |
 | FR-08 | 처리가 끝나면 원본·청크 오디오를 지운다 | 필수 | MVP | [004](../specs/004-audio-cleanup/) |
-| FR-09 | 작업마다 영상 제목·플랫폼·길이를 저장하고 보여준다 | 필수 | MVP | [005](../specs/005-video-metadata/), [011](../specs/011-job-progress/) |
+| FR-09 | 작업마다 영상 제목·플랫폼·길이를 저장하고 보여준다 (썸네일·채널명은 028, Post-MVP) | 필수 | MVP (+028 Post-MVP) | [005](../specs/005-video-metadata/), [011](../specs/011-job-progress/), [028](../specs/028-video-thumbnail-channel/) |
 | FR-10 | 내 최근 작업 목록을 상태·진행률과 함께 보고, 결과 화면으로 이동한다 | 필수 | MVP | [010](../specs/010-job-history/) |
 | FR-11 | 결과 화면에서 트랙을 직접 추가·수정·삭제한다 | 필수 | MVP | [012](../specs/012-track-api/), [013](../specs/013-track-editor/) |
 | FR-12 | 트랙리스트를 유튜브 댓글 포맷으로 미리 보고 한 번에 복사한다 | 필수 | MVP | [014](../specs/014-comment-export/) |

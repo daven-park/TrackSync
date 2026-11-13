@@ -74,7 +74,7 @@
 | W-30 | AI 모델 설정 (표준 / Pro 하이퍼 사운드) | BIL·SEG | Post-MVP | — | 처리 등급은 요금제와 묶임 |
 | W-31 | "GPU 인스턴스 전용 할당됨", "멤버십 옵션 관리" | BIL | Post-MVP | — | |
 | W-32 | 최근 작업 목록 표 | ING | MVP | [010](../specs/010-job-history/) | |
-| W-33 | 행: 썸네일 | ING | Post-MVP | — | yt-dlp `thumbnail`로 가능 |
+| W-33 | 행: 썸네일 | ING | Post-MVP | [028](../specs/028-video-thumbnail-channel/) | yt-dlp `thumbnail`로 가능 |
 | W-34 | 행: 제목, 제출 시각, 작업 ID | ING | MVP | [010](../specs/010-job-history/) | ID는 `jobId` (와이어프레임의 `#TRK-8821` 형식은 표시용) |
 | W-35 | 행: 플랫폼 배지 (YouTube / 로컬 파일) | ING | MVP | [010](../specs/010-job-history/) | `platform` ([005](../specs/005-video-metadata/)) |
 | W-36 | 행: 상태 "분석 완료 — N곡 추출됨" | ING·TRK | MVP | [010](../specs/010-job-history/) | 곡 수 = 트랙 수 |
@@ -97,7 +97,7 @@
 |---|---|---|---|---|---|
 | W-49 | 처리 중 진행 상태 (와이어프레임엔 완료 상태만 있음, 필요) | ING | MVP | [011](../specs/011-job-progress/) | 4초 폴링 |
 | W-50 | 헤더: 제목, 플랫폼 배지, 분석 완료 시각 | ING | MVP | [011](../specs/011-job-progress/) | |
-| W-51 | 헤더: 썸네일, 채널명 | ING | Post-MVP | — | yt-dlp `thumbnail`/`uploader` |
+| W-51 | 헤더: 썸네일, 채널명 | ING | Post-MVP | [028](../specs/028-video-thumbnail-channel/) | yt-dlp `thumbnail`/`uploader` |
 | W-52 | 헤더: 총 N곡, 총 가창시간 | TRK | MVP | [013](../specs/013-track-editor/) | 가창시간 = 끝 시각이 있는 트랙 길이 합 |
 | W-53 | 헤더: 인식 신뢰도 | REC | MVP·ML | — | |
 | W-54 | 헤더: "타임스탬프 바로복사" | EXP | MVP | [014](../specs/014-comment-export/) | 미리보기의 복사와 같은 동작 |

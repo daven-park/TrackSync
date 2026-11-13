@@ -59,7 +59,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
   "NOW PLAYING — <label>"이 보이고 없으면(`null`) 안 보임)
 - 수정 파일: frontend/src/components/video-player.tsx (새 파일)
 - 커밋: feat(ui): render the YouTube player and its now-playing overlay
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 재생 중일 때만 500ms마다 현재 시각을 올리고, 언마운트 시 정리한다
 - AC: AC-10 (선행: AC-9가 쓰는 "멈추면 더 안 읽는다")

@@ -66,8 +66,9 @@ class YoutubeProbe(BaseModel):  # frozen
     duration_seconds: float | None
     estimated_bytes: int
     within_limit: bool
-    thumbnail_url: str | None  # 028: yt-dlp `thumbnail`
-    channel_name: str | None  # 028: yt-dlp `uploader`, 없으면 `channel`
+    # 028, 기본값 None — 기존에 YoutubeProbe를 직접 생성하던 자리(테스트)가 한 커밋에서 다 깨지지 않게
+    thumbnail_url: str | None = None  # yt-dlp `thumbnail`
+    channel_name: str | None = None  # yt-dlp `uploader`, 없으면 `channel`
 ```
 `probe_youtube`는 같은 한 번의 `--dump-json` 결과에서 두 값을 더 읽는다. `info.get("uploader") or
 info.get("channel")` — `uploader`가 없거나 빈 문자열이면 `channel`을 쓴다.

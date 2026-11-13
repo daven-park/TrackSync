@@ -14,7 +14,9 @@
 
 기존 테스트 변경
 - T2: `tests/test_size_check.py::test_probe_youtube_returns_title_duration_and_size_verdict`의 `YoutubeProbe(...)`
-  동등 비교에 `thumbnail_url`·`channel_name`을 추가한다(새 필드가 필수라 안 넣으면 그 자리에서 깨진다).
+  동등 비교에 `thumbnail_url=None`·`channel_name=None`을 추가한다(계약과 다르게 구현: 새 필드 2개는 `= None`
+  기본값을 둔다 — 안 그러면 `_probe()` 헬퍼를 쓰는 테스트 4개가 T2 커밋에서 바로 깨진다. contract.md도 이 기본값을
+  반영하도록 고쳤다).
 - T3: `tests/test_jobs_youtube.py`의 `_probe()` 헬퍼에 `thumbnail_url`·`channel_name` 기본값을 추가한다. 이 헬퍼를
   쓰는 기존 테스트 전부(오버사이즈 거절·202 생성·배경 처리 예약 등)는 수정 없이 다시 통과한다.
 - T5: `tests/test_job_list.py::test_list_jobs_returns_my_jobs_newest_first`의 `body["jobs"][0]` 전체 비교 딕셔너리에
@@ -65,7 +67,7 @@
   (기존 ::test_probe_youtube_returns_title_duration_and_size_verdict는 위 "기존 테스트 변경"대로 고친다)
 - 수정 파일: src/setlister/ingest/size_check.py
 - 커밋: feat(ingest): read thumbnail and channel name from the yt-dlp probe
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 YouTube 제출이 썸네일 URL과 채널명을 Source에 저장한다
 - AC: AC-5

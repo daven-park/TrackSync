@@ -29,6 +29,8 @@ def test_probe_youtube_returns_title_duration_and_size_verdict():
         duration_seconds=15158.0,
         estimated_bytes=100 * 1024 * 1024,
         within_limit=True,
+        thumbnail_url=None,
+        channel_name=None,
     )
     mock_run.assert_called_once()
     assert mock_run.call_args.args[0] == [
@@ -47,6 +49,38 @@ def test_probe_youtube_leaves_title_and_duration_none_when_missing():
 
     assert probe.title is None
     assert probe.duration_seconds is None
+
+
+def test_probe_youtube_returns_thumbnail_and_channel_name():
+    fake = _fake_ytdlp_result(
+        {
+            "filesize": 100 * 1024 * 1024,
+            "thumbnail": "https://i.ytimg.com/vi/abc/hqdefault.jpg",
+            "uploader": "모던 아이돌 채널",
+        }
+    )
+    with patch("subprocess.run", return_value=fake):
+        probe = probe_youtube("https://youtube.com/watch?v=abc")
+
+    assert probe.thumbnail_url == "https://i.ytimg.com/vi/abc/hqdefault.jpg"
+    assert probe.channel_name == "모던 아이돌 채널"
+
+
+def test_probe_youtube_falls_back_to_channel_when_uploader_missing():
+    fake = _fake_ytdlp_result({"filesize": 100 * 1024 * 1024, "channel": "모던 아이돌 채널"})
+    with patch("subprocess.run", return_value=fake):
+        probe = probe_youtube("https://youtube.com/watch?v=abc")
+
+    assert probe.channel_name == "모던 아이돌 채널"
+
+
+def test_probe_youtube_leaves_thumbnail_and_channel_name_none_when_missing():
+    fake = _fake_ytdlp_result({"filesize": 100 * 1024 * 1024})
+    with patch("subprocess.run", return_value=fake):
+        probe = probe_youtube("https://youtube.com/watch?v=abc")
+
+    assert probe.thumbnail_url is None
+    assert probe.channel_name is None
 
 
 def test_probe_youtube_rejects_when_over_cap():

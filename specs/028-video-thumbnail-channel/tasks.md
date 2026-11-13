@@ -86,7 +86,7 @@
   (기존 테스트에 `source.thumbnail_url is None`·`source.channel_name is None` 단언 2개를 추가)
 - 수정 파일: 없음(테스트만)
 - 커밋: test(api): confirm an uploaded job has no thumbnail or channel name
-- [ ] RED(N/A, 이미 GREEN)  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED(N/A, T1 이후 이미 GREEN)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 `GET /jobs`의 각 행에 `thumbnailUrl`이 보인다
 - AC: AC-7

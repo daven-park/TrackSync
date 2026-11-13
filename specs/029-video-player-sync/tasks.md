@@ -68,7 +68,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
   시간을 흘려도 더 호출되지 않음; 언마운트 후 시간을 흘리면 호출되지 않음) — `vi.useFakeTimers()`
 - 수정 파일: frontend/src/components/video-player.tsx
 - 커밋: feat(ui): poll the player's time only while it is playing
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 seekRequest가 바뀌면 그 시각으로 이동해 재생한다
 - AC: — (선행: AC-5가 최종적으로 거치는 `VideoPlayer`의 반응. `ResultArea`가 이 prop을 바꾸는 쪼은 T8)

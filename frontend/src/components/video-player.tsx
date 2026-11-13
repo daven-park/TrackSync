@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
-import { loadYouTubeIframeApi } from "@/lib/youtube";
+import { useEffect, useRef } from "react";
+import { loadYouTubeIframeApi, type YtPlayer } from "@/lib/youtube";
 
 type SeekRequest = { time: number; nonce: number };
 
@@ -15,18 +15,33 @@ type Props = {
 // The YouTube IFrame Player API lives on window.YT, loaded directly (no npm package, specs/029 decision 2).
 // There is at most one of these on a result page, so a fixed container id is enough.
 const CONTAINER_ID = "youtube-player";
+const POLL_MS = 500;
 
-export function VideoPlayer({ videoId, nowPlayingLabel }: Props) {
+export function VideoPlayer({ videoId, nowPlayingLabel, onTimeUpdate }: Props) {
+  const playerRef = useRef<YtPlayer | null>(null);
+
   useEffect(() => {
     let cancelled = false;
+    let interval: ReturnType<typeof setInterval> | undefined;
     void loadYouTubeIframeApi().then(() => {
       if (cancelled || !window.YT) return;
-      new window.YT.Player(CONTAINER_ID, { videoId, events: {} });
+      const player = new window.YT.Player(CONTAINER_ID, {
+        videoId,
+        events: {
+          onStateChange: (event) => {
+            clearInterval(interval);
+            if (event.data !== window.YT?.PlayerState.PLAYING) return;
+            interval = setInterval(() => onTimeUpdate(player.getCurrentTime()), POLL_MS);
+          },
+        },
+      });
+      playerRef.current = player;
     });
     return () => {
       cancelled = true;
+      clearInterval(interval);
     };
-  }, [videoId]);
+  }, [videoId, onTimeUpdate]);
 
   return (
     <div

@@ -2,15 +2,19 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import * as youtubeLib from "@/lib/youtube";
+import type { YtPlayerOptions } from "@/lib/youtube";
 import { VideoPlayer } from "./video-player";
 
 function stubYt() {
   const player = { seekTo: vi.fn(), playVideo: vi.fn(), getCurrentTime: vi.fn(() => 0) };
-  const PlayerCtor = vi.fn(function Player() {
+  let lastOptions: YtPlayerOptions | undefined;
+  const PlayerCtor = vi.fn(function Player(elementId: string, options: YtPlayerOptions) {
+    expect(elementId).toBe("youtube-player");
+    lastOptions = options;
     return player;
   });
   vi.stubGlobal("YT", { Player: PlayerCtor, PlayerState: { PLAYING: 1 } });
-  return { player, PlayerCtor };
+  return { player, PlayerCtor, getLastOptions: () => lastOptions };
 }
 
 describe("VideoPlayer", () => {
@@ -35,6 +39,43 @@ describe("VideoPlayer", () => {
 
     rerender(<VideoPlayer videoId="abc123" seekRequest={null} nowPlayingLabel="사건의 지평선" onTimeUpdate={() => {}} />);
     expect(screen.getByText("NOW PLAYING — 사건의 지평선")).toBeInTheDocument();
+  });
+
+  it("polls the current time only while playing, and stops on unmount", async () => {
+    const { player, PlayerCtor, getLastOptions } = stubYt();
+    const onTimeUpdate = vi.fn();
+    vi.useFakeTimers();
+
+    const { unmount } = render(
+      <VideoPlayer videoId="abc123" seekRequest={null} nowPlayingLabel={null} onTimeUpdate={onTimeUpdate} />,
+    );
+    await vi.waitFor(() => expect(PlayerCtor).toHaveBeenCalledTimes(1));
+    const onStateChange = getLastOptions()?.events.onStateChange;
+
+    // not playing yet: no polling
+    vi.advanceTimersByTime(2000);
+    expect(onTimeUpdate).not.toHaveBeenCalled();
+
+    player.getCurrentTime.mockReturnValue(12);
+    onStateChange?.({ data: 1 }); // PlayerState.PLAYING
+    vi.advanceTimersByTime(500);
+    vi.advanceTimersByTime(500);
+    expect(onTimeUpdate).toHaveBeenCalledTimes(2);
+    expect(onTimeUpdate).toHaveBeenLastCalledWith(12);
+
+    onStateChange?.({ data: 2 }); // PlayerState.PAUSED (or any non-playing state)
+    vi.advanceTimersByTime(2000);
+    expect(onTimeUpdate).toHaveBeenCalledTimes(2); // no more calls once stopped
+
+    onStateChange?.({ data: 1 }); // playing again
+    vi.advanceTimersByTime(500);
+    expect(onTimeUpdate).toHaveBeenCalledTimes(3);
+
+    unmount();
+    vi.advanceTimersByTime(2000);
+    expect(onTimeUpdate).toHaveBeenCalledTimes(3); // cleaned up, no further polling
+
+    vi.useRealTimers();
   });
 
   it("does nothing if the API resolves without window.YT becoming available", async () => {

@@ -1,7 +1,7 @@
 ---
 id: "028"
 title: 썸네일·채널명
-status: Ready
+status: Planned
 milestone: Post-MVP
 domains: [ING, UI]
 prd: [FR-09]

@@ -95,7 +95,7 @@ frontend test` (100% 게이트).
 
   Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>
   ```
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 프론트엔드 트랙 타입·가드·요청 바디에 메모를 추가한다
 - AC: — (선행: T5~T8이 필요로 하는 타입·가드. 자체 화면 동작은 없다)

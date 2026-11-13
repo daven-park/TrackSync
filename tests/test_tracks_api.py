@@ -446,6 +446,22 @@ def test_updating_a_machine_track_records_a_correction(authed_client):
     assert after == before.model_copy(update={"title": "사건의 지평선"})
 
 
+def test_updating_a_machine_tracks_note_records_a_correction(authed_client):
+    client, session_local = authed_client
+    job_id = _add_source(session_local)
+    track_id = _add_track(session_local, job_id)
+
+    response = client.patch(f"/jobs/{job_id}/tracks/{track_id}", json={"note": "감동 레전드 구간 😭"})
+
+    assert response.status_code == 200
+    (correction,) = _corrections(session_local)
+    before = TrackSnapshot.model_validate(correction.before_json)
+    after = TrackSnapshot.model_validate(correction.after_json)
+    assert before.note is None
+    assert after.note == "감동 레전드 구간 😭"
+    assert after == before.model_copy(update={"note": "감동 레전드 구간 😭"})
+
+
 def test_deleting_a_machine_track_records_a_correction(authed_client):
     client, session_local = authed_client
     job_id = _add_source(session_local)

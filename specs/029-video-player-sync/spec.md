@@ -1,7 +1,7 @@
 ---
 id: "029"
 title: 영상 플레이어 재생 동기화
-status: Planned
+status: In Progress
 milestone: Post-MVP
 domains: [UI]
 prd: [FR-18]

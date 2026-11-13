@@ -45,6 +45,19 @@ export function sortTracks(tracks: Track[]): Track[] {
   return [...tracks].sort((a, b) => a.startTime - b.startTime || a.id - b.id);
 }
 
+// Which track (if any) is playing at `time` (specs/029): a track's range is [startTime, endTime). A track with
+// no end time runs until the next track's start, or `durationSeconds` if it is the last one, or forever if that
+// is unknown too (sorts its own input, so callers need not pre-sort).
+export function trackAtTime(tracks: Track[], time: number, durationSeconds: number | null): Track | null {
+  const sorted = sortTracks(tracks);
+  for (let i = 0; i < sorted.length; i++) {
+    const track = sorted[i];
+    const end = track.endTime ?? sorted[i + 1]?.startTime ?? durationSeconds ?? Infinity;
+    if (time >= track.startTime && time < end) return track;
+  }
+  return null;
+}
+
 // Only the keys to send: a key left out means "no change" on PATCH and "not given" on POST (specs/012).
 export type TrackCreateBody = { startTime: number; endTime?: number; title: string; artist?: string };
 export type TrackUpdateBody = { startTime?: number; endTime?: number | null; title?: string; artist?: string | null };

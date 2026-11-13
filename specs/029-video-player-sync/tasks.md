@@ -33,7 +33,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
   다음 트랙, 끝 시각 없는 마지막 트랙 + 영상 길이/길이 없음, 트랙 없음, 시각이 첫 트랙 이전)
 - 수정 파일: frontend/src/lib/tracks.ts
 - 커밋: feat(ui): find the track playing at a given time
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 유튜브 링크에서 영상 id를 뽑아낸다
 - AC: AC-1

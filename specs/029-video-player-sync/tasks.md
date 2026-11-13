@@ -76,7 +76,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
   `seekTo(time, true)`·`playVideo()` 호출, 같은 `nonce`로 다시 리렌더하면 더 호출되지 않음)
 - 수정 파일: frontend/src/components/video-player.tsx
 - 커밋: feat(ui): seek the player when a new seek request arrives
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 트랙 행 클릭·키보드로 재생을 요청하고 재생 중 트랙을 표시한다
 - AC: AC-5 (클릭 부분), AC-6, AC-7 (목록 표시 부분), AC-11

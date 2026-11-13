@@ -17,7 +17,7 @@ type Props = {
 const CONTAINER_ID = "youtube-player";
 const POLL_MS = 500;
 
-export function VideoPlayer({ videoId, nowPlayingLabel, onTimeUpdate }: Props) {
+export function VideoPlayer({ videoId, seekRequest, nowPlayingLabel, onTimeUpdate }: Props) {
   const playerRef = useRef<YtPlayer | null>(null);
 
   useEffect(() => {
@@ -42,6 +42,12 @@ export function VideoPlayer({ videoId, nowPlayingLabel, onTimeUpdate }: Props) {
       clearInterval(interval);
     };
   }, [videoId, onTimeUpdate]);
+
+  useEffect(() => {
+    if (!seekRequest) return;
+    playerRef.current?.seekTo(seekRequest.time, true);
+    playerRef.current?.playVideo();
+  }, [seekRequest]);
 
   return (
     <div

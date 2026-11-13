@@ -78,6 +78,24 @@ describe("VideoPlayer", () => {
     vi.useRealTimers();
   });
 
+  it("seeks and plays when the seek request's nonce changes", async () => {
+    const { player, PlayerCtor } = stubYt();
+    const { rerender } = render(
+      <VideoPlayer videoId="abc123" seekRequest={null} nowPlayingLabel={null} onTimeUpdate={() => {}} />,
+    );
+    await waitFor(() => expect(PlayerCtor).toHaveBeenCalledTimes(1));
+    expect(player.seekTo).not.toHaveBeenCalled();
+
+    const first = { time: 90, nonce: 1 };
+    rerender(<VideoPlayer videoId="abc123" seekRequest={first} nowPlayingLabel={null} onTimeUpdate={() => {}} />);
+    expect(player.seekTo).toHaveBeenCalledWith(90, true);
+    expect(player.playVideo).toHaveBeenCalledOnce();
+
+    // the same seek request object (same nonce) rerendered: no additional seek
+    rerender(<VideoPlayer videoId="abc123" seekRequest={first} nowPlayingLabel="x" onTimeUpdate={() => {}} />);
+    expect(player.seekTo).toHaveBeenCalledOnce();
+  });
+
   it("does nothing if the API resolves without window.YT becoming available", async () => {
     // Defensive: loadYouTubeIframeApi's own contract guarantees window.YT by the time it resolves, but this
     // guards against that contract ever being violated instead of crashing on `new undefined.Player(...)`.

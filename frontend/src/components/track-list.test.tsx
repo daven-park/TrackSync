@@ -155,6 +155,50 @@ describe("TrackList", () => {
     expect(rowTexts()).toEqual(["00:14:323:42새 곡명윤하", "00:28:10Hype BoyNewJeans"]);
   });
 
+  it("loads a track's note into the edit form", () => {
+    const withNote = [
+      track({ id: 1, note: "감동 레전드 구간 😭" }),
+      track({ id: 2, note: null, title: "Hype Boy", artist: "NewJeans" }),
+    ];
+    render(<Harness initial={withNote} />);
+
+    edit("사건의 지평선");
+    expect(screen.getByLabelText("메모")).toHaveValue("감동 레전드 구간 😭");
+    fireEvent.click(screen.getByRole("button", { name: "취소" })); // leave edit mode without saving
+
+    edit("Hype Boy");
+    expect(screen.getByLabelText("메모")).toHaveValue("");
+  });
+
+  it("saves only a changed note", async () => {
+    const saved = { ...SONGS[0], note: "감동 레전드 구간 😭" };
+    const fetchMock = stubFetch(reply(saved));
+    render(<Harness initial={SONGS} />);
+
+    edit("사건의 지평선");
+    fill("메모", "감동 레전드 구간 😭");
+    save();
+
+    await waitFor(() => expect(screen.queryByRole("form")).not.toBeInTheDocument());
+    expect(body(fetchMock)).toEqual({ note: "감동 레전드 구간 😭" }); // nothing else is sent
+    expect(screen.getByText("감동 레전드 구간 😭")).toBeInTheDocument();
+  });
+
+  it("clears a note", async () => {
+    const withNote = [{ ...SONGS[0], note: "감동 레전드 구간 😭" }, SONGS[1]];
+    const saved = { ...withNote[0], note: null };
+    const fetchMock = stubFetch(reply(saved));
+    render(<Harness initial={withNote} />);
+
+    edit("사건의 지평선");
+    fill("메모", "  ");
+    save();
+
+    await waitFor(() => expect(screen.queryByRole("form")).not.toBeInTheDocument());
+    expect(body(fetchMock)).toEqual({ note: null });
+    expect(screen.queryByText("감동 레전드 구간 😭")).not.toBeInTheDocument();
+  });
+
   it("moves an edited track to its place in time", async () => {
     const saved = { ...SONGS[0], startTime: 2000, endTime: 2222 };
     const fetchMock = stubFetch(reply(saved));

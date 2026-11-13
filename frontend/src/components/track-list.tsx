@@ -12,7 +12,7 @@ type Props = {
 };
 
 // What the edit form shows, one string per input.
-type Draft = { start: string; end: string; title: string; artist: string };
+type Draft = { start: string; end: string; title: string; artist: string; note: string };
 
 function draftOf(track: Track, useHours: boolean): Draft {
   return {
@@ -20,6 +20,7 @@ function draftOf(track: Track, useHours: boolean): Draft {
     end: track.endTime === null ? "" : formatTimestamp(track.endTime, useHours),
     title: track.title ?? "",
     artist: track.artist ?? "",
+    note: track.note ?? "",
   };
 }
 
@@ -39,6 +40,7 @@ function changesOf(before: Draft, after: Draft): TrackUpdateBody | null {
   }
   if (after.title !== before.title) body.title = after.title.trim();
   if (after.artist !== before.artist) body.artist = after.artist.trim() || null;
+  if (after.note !== before.note) body.note = after.note.trim() || null;
   return body;
 }
 
@@ -131,6 +133,7 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted }: RowProps) {
         {input("end", "끝 시각", true)}
         {input("title", "곡명")}
         {input("artist", "아티스트")}
+        {input("note", "메모")}
         <div className="flex gap-2 sm:col-span-2">
           <button
             type="submit"

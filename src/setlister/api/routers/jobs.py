@@ -125,6 +125,8 @@ def submit_youtube_job(
         platform=Platform.YOUTUBE,
         source_url=body.url,
         duration_seconds=probe.duration_seconds,
+        thumbnail_url=probe.thumbnail_url,
+        channel_name=probe.channel_name,
     )
     db.add(source)
     db.commit()

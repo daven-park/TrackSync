@@ -76,7 +76,7 @@
   "기존 테스트 변경" — T3의 RED는 이 헬퍼를 먼저 고친 뒤에야 의미가 있다)
 - 수정 파일: src/setlister/api/routers/jobs.py
 - 커밋: feat(api): store thumbnail and channel name from a youtube submission
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 업로드 작업은 썸네일·채널명이 null로 남는다
 - AC: AC-6

@@ -50,6 +50,8 @@ def _probe(*, within_limit: bool = True) -> YoutubeProbe:
         duration_seconds=15158.0,
         estimated_bytes=100 * 1024 * 1024,
         within_limit=within_limit,
+        thumbnail_url="https://i.ytimg.com/vi/abc/hqdefault.jpg",
+        channel_name="모던 아이돌 채널",
     )
 
 
@@ -128,6 +130,8 @@ def test_submit_youtube_job_stores_video_metadata(authed_client) -> None:
         assert source.duration_seconds == 15158.0
         assert source.platform == "youtube"
         assert source.source_url == url
+        assert source.thumbnail_url == "https://i.ytimg.com/vi/abc/hqdefault.jpg"
+        assert source.channel_name == "모던 아이돌 채널"
 
 
 def test_submit_youtube_job_rejects_unreadable_link_with_422(authed_client) -> None:

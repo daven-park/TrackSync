@@ -7,13 +7,19 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from setlister.db.models import TrackMethod
 
 StartTime = Annotated[float, Field(ge=0, allow_inf_nan=False)]
 EndTime = Annotated[float, Field(allow_inf_nan=False)]
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+# Unlike `Text`, a blank note is not an error -- it normalizes to None (specs/026).
+NoteText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
+
+
+def _blank_note_is_null(value: str | None) -> str | None:
+    return value or None
 
 
 class TrackCreate(BaseModel):
@@ -23,7 +29,12 @@ class TrackCreate(BaseModel):
     end_time: EndTime | None = Field(default=None, alias="endTime")
     title: Text
     artist: Text | None = None
-    note: Text | None = None
+    note: NoteText | None = None
+
+    @field_validator("note")
+    @classmethod
+    def _normalize_note(cls, value: str | None) -> str | None:
+        return _blank_note_is_null(value)
 
 
 class TrackUpdate(BaseModel):
@@ -35,6 +46,12 @@ class TrackUpdate(BaseModel):
     end_time: EndTime | None = Field(default=None, alias="endTime")
     title: Text | None = None
     artist: Text | None = None
+    note: NoteText | None = None
+
+    @field_validator("note")
+    @classmethod
+    def _normalize_note(cls, value: str | None) -> str | None:
+        return _blank_note_is_null(value)
 
     @model_validator(mode="after")
     def _required_fields_cannot_be_nulled(self) -> TrackUpdate:

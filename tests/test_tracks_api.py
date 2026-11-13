@@ -108,6 +108,19 @@ def test_add_track_accepts_and_trims_a_note(authed_client):
         assert stored.note == "감동 레전드 구간 😭"
 
 
+def test_add_and_update_track_normalize_a_blank_note_to_null(authed_client):
+    client, session_local = authed_client
+    job_id = _add_source(session_local)
+
+    created = client.post(f"/jobs/{job_id}/tracks", json={"startTime": 1, "title": "x", "note": "   "})
+    assert created.status_code == 201
+    assert created.json()["note"] is None
+
+    updated = client.patch(f"/jobs/{job_id}/tracks/{created.json()['id']}", json={"note": "   "})
+    assert updated.status_code == 200
+    assert updated.json()["note"] is None
+
+
 def test_add_track_to_a_job_that_does_not_exist_returns_404(authed_client):
     client, _ = authed_client
 
@@ -146,6 +159,7 @@ def test_add_track_to_a_job_that_does_not_exist_returns_404(authed_client):
         pytest.param({"startTime": 1, "title": "x" * 201}, None, id="title too long"),
         pytest.param({"startTime": 1, "title": "x", "artist": " "}, None, id="blank artist"),
         pytest.param({"startTime": 1, "title": "x", "artist": ""}, None, id="empty artist"),
+        pytest.param({"startTime": 1, "title": "x", "note": "x" * 201}, None, id="note too long"),
         pytest.param({"startTime": 1, "title": None}, None, id="null title"),
         pytest.param({"startTime": 1, "title": "x", "method": "segment"}, None, id="unknown key"),
     ],
@@ -227,6 +241,23 @@ def test_update_track_changes_only_sent_fields(authed_client):
         assert session.get(TrackRecord, track_id).title == "To. X"
 
 
+def test_update_track_sets_and_clears_a_note(authed_client):
+    client, session_local = authed_client
+    job_id = _add_source(session_local)
+    track_id = _add_track(session_local, job_id)
+
+    set_response = client.patch(f"/jobs/{job_id}/tracks/{track_id}", json={"note": "감동 레전드 구간 😭"})
+    assert set_response.status_code == 200
+    assert set_response.json()["note"] == "감동 레전드 구간 😭"
+
+    unchanged = client.patch(f"/jobs/{job_id}/tracks/{track_id}", json={})
+    assert unchanged.json()["note"] == "감동 레전드 구간 😭"
+
+    cleared = client.patch(f"/jobs/{job_id}/tracks/{track_id}", json={"note": None})
+    assert cleared.status_code == 200
+    assert cleared.json()["note"] is None
+
+
 def test_update_track_of_another_job_returns_404(authed_client):
     client, session_local = authed_client
     mine = _add_source(session_local)
@@ -271,6 +302,7 @@ def test_update_track_applies_valid_results_including_nulls_that_clear(authed_cl
         pytest.param({"startTime": None}, None, id="null start"),
         pytest.param({"title": "  "}, None, id="blank title"),
         pytest.param({"artist": ""}, None, id="empty artist"),
+        pytest.param({"note": "x" * 201}, None, id="note too long"),
         pytest.param({"startTime": -1}, None, id="negative start"),
         pytest.param({"method": "manual"}, None, id="unknown key"),
         pytest.param(

@@ -80,7 +80,7 @@ frontend test` (100% 게이트).
 
   Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>
   ```
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (5건 중 3건 N/A — `note too long` 두 케이스는 T1의 `Text`/`extra="forbid"`로 이미 422)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 기계 트랙의 메모가 바뀌면 정정 기록에 남는다
 - AC: AC-5

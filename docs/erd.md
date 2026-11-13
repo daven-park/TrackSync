@@ -149,6 +149,7 @@ erDiagram
 | confidence | REAL | NULL, 0~1 | 012 | 수동 트랙은 NULL |
 | method | TEXT | NOT NULL | 012 | `manual` \| `segment` \| `embedding` |
 | song_id | TEXT | NULL, FK songs.song_id | ML | 인식으로 매칭된 카탈로그 곡 |
+| note | TEXT | NULL, trim 후 1~200자 | 026 | 트랙 메모 (W-76). 빈 문자열·공백만 있으면 NULL로 저장 |
 | created_at | DATETIME(tz) | NOT NULL, default now | 012 | |
 | updated_at | DATETIME(tz) | NOT NULL, default now, onupdate now | 012 | |
 

@@ -63,6 +63,7 @@ MVP는 **개발자 본인 1명이 실제로 쓰는 도구**로 검증한다(DESI
 | FR-15 | 노래 구간의 곡명·아티스트·신뢰도를 자동으로 채운다 | 필수 | ML | ML 보류 019~021 |
 | FR-16 | 사용자가 기계가 만든 트랙을 고치거나 지운 내역을 기록한다 | 권장 | MVP | [016](../specs/016-correction-log/) |
 | FR-17 | 다크/라이트 테마를 OS 설정에 맞춰 보여준다 | 권장 | MVP | [006](../specs/006-app-shell/), [008](../specs/008-login-page/) |
+| FR-18 | 트랙에 짧은 메모를 남기고, 댓글 내보내기에 반영한다 | 권장 | Post-MVP | [026](../specs/026-track-note/) |
 
 ## 5. 비기능 요구사항
 
@@ -107,7 +108,7 @@ MVP는 **개발자 본인 1명이 실제로 쓰는 도구**로 검증한다(DESI
 | M2 UI | 수동 트랙리스트 → 댓글 복사 | 006~014 |
 | M3 구간 분류 | 노래 구간 → 트랙 후보 | 015 + ML 017·018 |
 | M4 곡 인식 | 곡명 자동 채움, 정정 데이터 | 016 + ML 019~021 |
-| Post-MVP | [wireframe-analysis.md](wireframe-analysis.md)의 Post-MVP 항목 | — |
+| Post-MVP | [wireframe-analysis.md](wireframe-analysis.md)의 Post-MVP 항목 | 026 (트랙 메모) |
 
 ## 9. 의존성과 리스크
 

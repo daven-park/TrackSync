@@ -10,6 +10,8 @@
 ```json
 {"start_time": 872.0, "end_time": 1094.5, "title": null, "artist": null, "confidence": 0.91, "method": "segment"}
 ```
+> 2026-11-13 026에서 갱신: 스냅샷에 `note` 키 추가 (`{..., "note": null, ...}`) — 상세는
+> [026 계약](../026-track-note/contract.md).
 
 | 상황 | action | track_id | before_json | after_json |
 |---|---|---|---|---|

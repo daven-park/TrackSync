@@ -44,6 +44,9 @@ export function formatLength(seconds: number): string;      // 222 → "3:42" (�
 
 ## 컴포넌트
 
+> 2026-11-13 026에서 갱신: `Track`·`TrackUpdateBody`에 `note: string | null` 추가, `TrackRow` 편집 폼에 메모
+> 입력 추가, 보기 모드에 메모 표시 — 상세는 [026 계약](../026-track-note/contract.md).
+
 ### `TrackList` — `frontend/src/components/track-list.tsx` (client)
 ```ts
 type Props = {

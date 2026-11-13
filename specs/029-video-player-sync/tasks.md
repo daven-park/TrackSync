@@ -41,7 +41,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
   null, 파싱 안 되는 문자열, 유튜브가 아닌 호스트, v가 빈 문자열, embed·shorts도 아닌 경로)
 - 수정 파일: frontend/src/lib/youtube.ts (새 파일)
 - 커밋: feat(ui): parse a YouTube video id from its source url
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 유튜브 IFrame API 스크립트를 한 번만 불러온다
 - AC: — (선행: T4의 `VideoPlayer`가 쓰는 로더·`window.YT` 타입. 직접적인 AC는 없음 — 로더 자체는 화면에 보이는 동작이 아니다)

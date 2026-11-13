@@ -118,7 +118,7 @@
   "renders a placeholder box for a non-https url" (`http://`, `javascript:`, 빈 문자열을 각각 확인)
 - 수정 파일: frontend/src/components/thumbnail.tsx (새 파일 — `Thumbnail` 컴포넌트, `isHttpsUrl` 가드)
 - 커밋: feat(ui): add a shared Thumbnail component with an https-only trust boundary
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T8 작업 목록 행이 썸네일을 보인다
 - AC: AC-10, AC-11

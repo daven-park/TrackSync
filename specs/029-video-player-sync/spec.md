@@ -1,7 +1,7 @@
 ---
 id: "029"
 title: 영상 플레이어 재생 동기화
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [UI]
 prd: [FR-18]
@@ -111,4 +111,156 @@ depends_on: ["005", "011", "013"]
 없음.
 
 ## 검증 기록
-spec-verify가 채운다: 날짜, 커밋 범위, `N passed`, 커버리지, 수용 기준별 결과.
+- 날짜: 2026-11-14 (Asia/Seoul).
+- 구현 검증 범위: `843ee6b..5d7a9ca` (첫 구현 커밋의 부모부터 최종 e2e 태스크까지).
+- 전제: T1~T10 및 선행 보완 T9a·T9b·T9c 체크 완료, 구현 변경 커밋 완료, 검증 시작 시 작업 트리 clean.
+- 고정 백엔드 순서: ruff check → ruff format --check (184 files) → mypy (45 source files) → unit → integration → 전체 coverage → e2e. 전부 통과.
+- 고정 프론트 순서: lint → typecheck → Vitest → production build → 전체 Playwright. 전부 통과.
+- Vitest의 에이전트용 기본 출력이 100% 파일을 숨기므로, `/tmp/setlister-029/vitest-verify.config.mts`에서 기존 설정·100% 기준을 상속하고 reporter의 `skipFull: false`만 지정했다. verbose 출력에서 아래 AC 테스트 이름을 확인했다.
+
+```text
+pytest unit: 187 passed, 139 deselected, 8 warnings
+pytest integration: 135 passed, 191 deselected, 2 warnings
+pytest 전체: 322 passed, 4 deselected, 8 warnings
+pytest e2e 재검증: 4 passed, 322 deselected, 2 warnings
+Vitest Test Files 30 passed (30)
+Vitest Tests 187 passed (187)
+Playwright 대상 파일 2 passed (19.6s)
+Playwright 전체 21 passed (39.2s)
+```
+
+백엔드 파일별 커버리지 원문:
+
+```text
+Name                                           Stmts   Miss Branch BrPart  Cover   Missing
+------------------------------------------------------------------------------------------
+src/setlister/__init__.py                          0      0      0      0   100%
+src/setlister/api/__init__.py                      0      0      0      0   100%
+src/setlister/api/auth.py                         50      0      8      0   100%
+src/setlister/api/e2e_session.py                  32      0      6      0   100%
+src/setlister/api/main.py                         29      0      0      0   100%
+src/setlister/api/ownership.py                    16      0      2      0   100%
+src/setlister/api/routers/__init__.py              0      0      0      0   100%
+src/setlister/api/routers/auth.py                 38      0      2      0   100%
+src/setlister/api/routers/jobs.py                 92      0     16      0   100%
+src/setlister/api/routers/songs.py                17      0      2      0   100%
+src/setlister/api/routers/timeline.py             13      0      0      0   100%
+src/setlister/api/routers/tracks.py               34      0      2      0   100%
+src/setlister/api/schemas.py                      76      0      0      0   100%
+src/setlister/api/seed.py                         17      0      2      0   100%
+src/setlister/catalog/__init__.py                  0      0      0      0   100%
+src/setlister/catalog/models.py                   13      0      0      0   100%
+src/setlister/catalog/seed_catalog.py              9      0      0      0   100%
+src/setlister/db/__init__.py                       0      0      0      0   100%
+src/setlister/db/database.py                      22      0      4      0   100%
+src/setlister/db/models.py                       102      0      0      0   100%
+src/setlister/features/__init__.py                 0      0      0      0   100%
+src/setlister/features/base.py                     6      0      0      0   100%
+src/setlister/features/chroma.py                  17      0      2      0   100%
+src/setlister/features/datacos_loader.py          16      0      6      0   100%
+src/setlister/features/synthetic.py               25      0      2      0   100%
+src/setlister/index/__init__.py                    0      0      0      0   100%
+src/setlister/index/vector_store.py               56      0     18      0   100%
+src/setlister/ingest/__init__.py                   0      0      0      0   100%
+src/setlister/ingest/ffmpeg.py                    31      0      6      0   100%
+src/setlister/ingest/orchestrator.py              23      0      2      0   100%
+src/setlister/ingest/pipeline.py                  82      0      8      0   100%
+src/setlister/ingest/resume.py                    40      0     10      0   100%
+src/setlister/ingest/retry.py                     13      0      4      0   100%
+src/setlister/ingest/size_check.py                29      0      8      0   100%
+src/setlister/ingest/youtube.py                   19      0      6      0   100%
+src/setlister/pipeline/__init__.py                 0      0      0      0   100%
+src/setlister/pipeline/build_reference_db.py      28      0      2      0   100%
+src/setlister/pipeline/compare_audio.py           18      0      0      0   100%
+src/setlister/pipeline/evaluate.py                42      0     12      0   100%
+src/setlister/segmentation/__init__.py             0      0      0      0   100%
+src/setlister/segmentation/spans.py               40      0      8      0   100%
+src/setlister/segmentation/store.py               21      0      0      0   100%
+src/setlister/tracklist/__init__.py                0      0      0      0   100%
+src/setlister/tracklist/schemas.py                33      0      4      0   100%
+src/setlister/tracklist/service.py                57      0     16      0   100%
+------------------------------------------------------------------------------------------
+TOTAL                                           1156      0    158      0   100%
+```
+
+프론트 파일별 커버리지 원문:
+
+```text
+----------------------|---------|----------|---------|---------|-------------------
+File                  | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+----------------------|---------|----------|---------|---------|-------------------
+All files             |     100 |      100 |     100 |     100 |
+ app                  |     100 |      100 |     100 |     100 |
+  fonts.ts            |     100 |      100 |     100 |     100 |
+  layout.tsx          |     100 |      100 |     100 |     100 |
+  page.tsx            |     100 |      100 |     100 |     100 |
+ app/jobs/[jobId]     |       0 |        0 |       0 |       0 |
+  page.tsx            |       0 |        0 |       0 |       0 |
+ app/login            |     100 |      100 |     100 |     100 |
+  page.tsx            |     100 |      100 |     100 |     100 |
+ components           |     100 |      100 |     100 |     100 |
+  app-shell.tsx       |     100 |      100 |     100 |     100 |
+  comment-preview.tsx |     100 |      100 |     100 |     100 |
+  copy-button.tsx     |     100 |      100 |     100 |     100 |
+  export-buttons.tsx  |     100 |      100 |     100 |     100 |
+  job-list.tsx        |     100 |      100 |     100 |     100 |
+  job-progress.tsx    |     100 |      100 |     100 |     100 |
+  job-view.tsx        |     100 |      100 |     100 |     100 |
+  logo.tsx            |     100 |      100 |     100 |     100 |
+  platform-badge.tsx  |     100 |      100 |     100 |     100 |
+  result-area.tsx     |     100 |      100 |     100 |     100 |
+  result-header.tsx   |     100 |      100 |     100 |     100 |
+  sidebar.tsx         |     100 |      100 |     100 |     100 |
+  submit-panel.tsx    |     100 |      100 |     100 |     100 |
+  topbar.tsx          |     100 |      100 |     100 |     100 |
+  track-form.tsx      |     100 |      100 |     100 |     100 |
+  track-list.tsx      |     100 |      100 |     100 |     100 |
+  video-player.tsx    |     100 |      100 |     100 |     100 |
+ lib                  |     100 |      100 |     100 |     100 |
+  auth.ts             |     100 |      100 |     100 |     100 |
+  clipboard.ts        |     100 |      100 |     100 |     100 |
+  export.ts           |     100 |      100 |     100 |     100 |
+  format.ts           |     100 |      100 |     100 |     100 |
+  guards.ts           |     100 |      100 |     100 |     100 |
+  job-status.ts       |     100 |      100 |     100 |     100 |
+  segments.ts         |     100 |      100 |     100 |     100 |
+  timecode.ts         |     100 |      100 |     100 |     100 |
+  tracks.ts           |     100 |      100 |     100 |     100 |
+  youtube.ts          |     100 |      100 |     100 |     100 |
+----------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 100% ( 547/547 )
+Branches     : 100% ( 483/483 )
+Functions    : 100% ( 154/154 )
+Lines        : 100% ( 474/474 )
+================================================================================
+```
+
+`app/jobs/[jobId]/page.tsx`의 0 표시는 기존 `v8 ignore`로 실행 라인이 없는 얇은 async 래퍼다(CONTRIBUTING.md 5.6). 이번 스펙에서 제외 규칙을 추가하지 않았다. 실제 `/jobs/<id>` 및 잘못된 id 경로는 Playwright가 통과했다.
+
+| AC | 실행된 테스트 | 결과 |
+|---|---|---|
+| AC-1 | youtube.test.ts — extracts a YouTube video id from a URL | 통과 |
+| AC-2 | tracks.test.ts — finds the track playing at a given time | 통과 |
+| AC-3 | result-area.test.tsx — shows the player when a video id is given; job-view.test.tsx — shows the video player for a youtube job with a parseable source url | 통과 |
+| AC-4 | result-area.test.tsx — shows nothing in its place when there is no video id; job-view.test.tsx — shows no player for an upload job / shows no player when the source url cannot be parsed | 통과 |
+| AC-5 | track-list.test.tsx — plays a track when its row is clicked, but not through the edit/delete buttons; result-area.test.tsx — seeks the stubbed player on a track click, highlights it while playing, and keeps the highlight when paused; video-player.test.tsx — keeps only the latest seek until the player is ready and ignores a repeated nonce | 통과 |
+| AC-6 | track-list.test.tsx — does nothing when there is no player | 통과 |
+| AC-7 | track-list.test.tsx — marks the now-playing track; video-player.test.tsx — shows the now-playing overlay only when given a label; result-area.test.tsx — shows the untitled fallback and clears the indicator outside any track | 통과 |
+| AC-8 | result-area.test.tsx — marks no track as playing before playback starts | 통과 |
+| AC-9 | result-area.test.tsx — seeks the stubbed player on a track click, highlights it while playing, and keeps the highlight when paused; video-player.test.tsx — polls the current time only while playing, and stops on unmount | 통과 |
+| AC-10 | video-player.test.tsx — polls the current time only while playing, and stops on unmount / destroys an unmounted player and ignores late ready and state events | 통과 |
+| AC-11 | track-list.test.tsx — plays a track row with the keyboard | 통과 |
+| AC-12 | video-player.spec.ts — shows a youtube player and seeks it when a track row is clicked / shows no video player for an upload job | 통과 |
+| AC-13 | video-player.spec.ts — shows a youtube player and seeks it when a track row is clicked | 통과 |
+
+- 계약 대조: `videoIdFromUrl`의 정확한 호스트·경로 규칙, `trackAtTime`의 반열린 구간·null 끝 시각 처리, `window.YT` 최소 타입, API 1회 로드, onReady·최신 seek·nonce 중복 방지, PLAYING 동안 500ms 폴링, 언마운트 destroy·늦은 이벤트 무시가 계약과 일치한다.
+- 화면 대조: youtube + 영상 id일 때만 플레이어, 업로드·null/파싱 불가 URL에서는 빈 공간 없이 생략. "재생 중"·"NOW PLAYING — <곡명 또는 미정>" 및 Enter·Space 조작 일치. 편집·삭제 버튼은 재생 텍스트 블록의 형제이므로 재생 호출과 분리된다.
+- API·ERD·도메인: 기존 GET /timeline/{id}의 sourceUrl 사용. 백엔드·DB 스키마·도메인 불변식·의존성 변경 없음. 변경 소스에 any·@ts-ignore·type: ignore 및 단일 구현용 추상화 추가 없음. 화면 색은 기존 토큰 사용(오프라인 e2e iframe의 테스트용 색 제외).
+- 데이터: 백엔드 e2e 전 `sqlite3 -readonly data/setlister.db "select id,status from sources;"` 결과 0행. 수동 DB 변경 없음. 프론트 e2e는 data/e2e.db·data/e2e-sources, 업로드/ffmpeg와 테스트 세션 CLI 사용. yt-dlp 실네트워크 경로를 실행하지 않았다.
+- 락: 모든 e2e를 mkdir 락으로 실행했다. 첫 백엔드 e2e는 4 passed 후 zsh의 예약 변수 status 때문에 정리가 실패했다. 대기 중 락 해제를 관찰한 뒤 재획득했고, 이후 Bash 래퍼로 백엔드 e2e·대상 Playwright·전체 Playwright의 성공 및 rmdir까지 확인했다. 직접 stale 락을 제거한 횟수는 0회.
+- UI 확인: Playwright가 실제 FastAPI + Next production 서버를 시작했다(launch.json의 동일 포트, 전용 e2e 환경). 완료된 업로드 작업의 타임라인 GET 응답만 youtube/sourceUrl로 변경하고 YT를 오프라인 iframe 스텁으로 주입했다. 스크린샷을 직접 열어 라이트·다크 1280px와 두 테마 375px의 문구·배치·오버레이·강조를 확인했다. 16:9, iframe과 부모 치수 일치, 가로 넘침 없음, pageerror/console error 0을 e2e에서도 단언했다.
+- 스크린샷(미커밋): `/tmp/setlister-029/light.png`, `dark.png`, `mobile-light.png`, `mobile-dark.png`, `upload-mobile-light.png`. 마지막 것은 업로드에서 플레이어 빈 공간 없이 제목 바로 아래 추가 폼이 오는 상태다.
+- 확인 못 함: 실제 YouTube 영상의 외부 네트워크 재생·광고·자동재생 정책. 합의한 스텁 전략과 범위 밖 결정에 따라 실제 서비스는 호출하지 않았다.
+- 미완료: 없음. 추가 제품 결정은 결정 10·11에 이유와 함께 기록했고, 기존 결정 1~9를 유지했다.

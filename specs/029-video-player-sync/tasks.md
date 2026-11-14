@@ -80,8 +80,8 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 
 ### T7 트랙 행 클릭·키보드로 재생을 요청하고 재생 중 트랙을 표시한다
 - AC: AC-5 (클릭 부분), AC-6, AC-7 (목록 표시 부분), AC-11
-- 테스트: unit — frontend/src/components/track-list.test.tsx ("plays a track when its row is clicked": `onPlay`가 그 트랙으로 호출됨,
-  "수정"·"삭제" 버튼 클릭은 `onPlay`를 부르지 않음(`stopPropagation`); "plays a track row with the keyboard"(Enter·Space도 같은 동작);
+- 테스트: unit — frontend/src/components/track-list.test.tsx ("plays a track when its row is clicked, but not through the edit/delete buttons": `onPlay`가 그 트랙으로 호출됨,
+  "수정"·"삭제" 버튼 클릭은 `onPlay`를 부르지 않음(재생 텍스트 블록과 형제 요소); "plays a track row with the keyboard"(Enter·Space도 같은 동작);
   "does nothing when there is no player"(`onPlay` 없으면 행 클릭이 아무 효과 없음, AC-6); "marks the now-playing track"(`nowPlayingTrackId`가
   일치하는 행에 "재생 중" 글자 표시)
 - 수정 파일: frontend/src/components/track-list.tsx

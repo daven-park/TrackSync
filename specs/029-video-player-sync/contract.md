@@ -46,7 +46,7 @@ export interface YtPlayerOptions {
     onStateChange?: (event: YtPlayerEvent) => void;
   };
 }
-// window.YT는 실제 호출하는 메서드만 선언한다. 아래 전역 타입만 쓴다(CLAUDE.md: Any 금지 — 실제로 호출하는 메서드만 선언).
+// window.YT는 실제 호출하는 메서드와 이벤트만 선언한다.
 declare global {
   interface Window {
     YT?: {
@@ -64,6 +64,17 @@ export function loadYouTubeIframeApi(): Promise<void>;
   `document.head`에 넣고, 유튜브가 호출하는 전역 콜백 `window.onYouTubeIframeAPIReady`(기존 값이 있으면 먼저
   부른 뒤)에서 resolve한다. 모듈 스코프에 캐시된 프로미스 하나만 유지한다(여러 번 불러도 스크립트를
   한 번만 넣음).
+
+## 화면 상태
+
+| 상태 | 표시 |
+|---|---|
+| 결과 로딩 | 기존 JobView의 "불러오는 중". 결과 영역과 플레이어는 아직 없음 |
+| 결과 API 오류 | 기존 JobView의 "작업 상태를 불러오지 못했어요" 등 오류 상태. 결과 영역과 플레이어 없음 |
+| 트랙 없음 | 기존 빈 트랙 안내·추가 폼. youtube + 영상 id 조건이면 플레이어는 보이고 재생 중 표시는 없음 |
+| iframe 준비 중 | 16:9 플레이어 영역. 마지막 트랙 클릭 요청을 준비 완료까지 보관 |
+| 정상 | 플레이어·트랙 목록·현재 구간의 "재생 중" 배지와 오버레이 |
+| 업로드·영상 id 없음 | 플레이어와 빈 공간 생략. 트랙 편집·내보내기는 기존대로 사용 |
 
 ## 컴포넌트
 
@@ -96,7 +107,7 @@ type Props = { …기존, videoId: string | null };
 ```
 - `videoId === null`이면 `VideoPlayer`도 그 자리도 없다(R2).
 - `videoId`가 있으면 상태 `currentTime: number | null`(초기 `null` — 재생 전엔 아무 트랙도 재생 중이 아님,
-  R6)과 `seekRequest`(초기 `null`)를 들고 있다.
+  R5)과 `seekRequest`(초기 `null`)를 들고 있다.
 - `nowPlaying = currentTime === null ? null : trackAtTime(tracks, currentTime, durationSeconds)`.
 - `<VideoPlayer videoId={videoId} seekRequest={seekRequest} nowPlayingLabel={nowPlaying && (nowPlaying.title ?? "미정")} onTimeUpdate={setCurrentTime} />`를
   `<h2>트랙</h2>` 바로 아래, `TrackForm`·`TrackList` 위에 둔다(결정 8).

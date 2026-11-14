@@ -58,6 +58,9 @@
 
 **프론트엔드** (`frontend/`) — Next.js(App Router). 디자인 토큰·와이어프레임은 `docs/design/`
 
+- `src/components/video-player.tsx` — YouTube IFrame 플레이어, 트랙 클릭 seek·재생 중 오버레이(029)
+- `src/lib/youtube.ts` — 타임라인 URL의 YouTube 영상 id 파싱, 공식 IFrame API 스크립트 1회 로드(029)
+
 **데이터**
 
 - `data/catalog_seed.csv` — 예시 곡 카탈로그 30곡 (메타데이터만, 오디오/가사 없음)

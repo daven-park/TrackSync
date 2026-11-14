@@ -17,6 +17,7 @@ from setlister.db.models import (
     Platform,
     SourceRecord,
     SourceStatus,
+    TrackKind,
     TrackMethod,
     TrackRecord,
     UserRecord,
@@ -110,6 +111,7 @@ def test_list_jobs_returns_my_jobs_newest_first(authed_client):
         "jobId": ids[0],
         "title": "song.wav",
         "platform": "upload",
+        "thumbnailUrl": None,
         "status": "segmenting",
         "progress": {"done": 2, "total": 4},
         "trackCount": 0,
@@ -184,6 +186,25 @@ def test_list_jobs_includes_track_count(authed_client):
     assert counts == {two_id: 2, none_id: 0}
 
 
+def test_list_jobs_includes_thumbnail_url(authed_client):
+    client, session_local, _ = authed_client
+    with session_local() as session:
+        user = session.query(UserRecord).one()
+        with_thumbnail = SourceRecord(
+            user_id=user.id,
+            status=SourceStatus.DONE,
+            thumbnail_url="https://i.ytimg.com/vi/abc/hqdefault.jpg",
+        )
+        without_thumbnail = SourceRecord(user_id=user.id, status=SourceStatus.DONE)
+        session.add_all([with_thumbnail, without_thumbnail])
+        session.commit()
+        with_id, without_id = with_thumbnail.id, without_thumbnail.id
+
+    urls = {job["jobId"]: job["thumbnailUrl"] for job in client.get("/jobs").json()["jobs"]}
+
+    assert urls == {with_id: "https://i.ytimg.com/vi/abc/hqdefault.jpg", without_id: None}
+
+
 def test_list_jobs_caps_at_twenty_and_reports_total(authed_client):
     client, session_local, _ = authed_client
     start = datetime.datetime(2026, 10, 10, 12, 0, 0)
@@ -239,3 +260,38 @@ def test_list_jobs_without_auth_returns_401(authed_client):
     response = client.get("/jobs")
 
     assert response.status_code == 401
+
+
+def test_job_track_count_excludes_chapters(authed_client):
+    client, session_local, _ = authed_client
+    with session_local() as session:
+        user = session.query(UserRecord).one()
+        mixed = SourceRecord(user_id=user.id, status=SourceStatus.DONE)
+        only_chapters = SourceRecord(user_id=user.id, status=SourceStatus.DONE)
+        session.add_all([mixed, only_chapters])
+        session.flush()
+        session.add_all(
+            [
+                TrackRecord(
+                    source_id=mixed.id,
+                    start_time=0,
+                    title="오프닝",
+                    kind=TrackKind.CHAPTER,
+                    method=TrackMethod.MANUAL,
+                ),
+                TrackRecord(source_id=mixed.id, start_time=30, method=TrackMethod.SEGMENT),
+                TrackRecord(
+                    source_id=only_chapters.id,
+                    start_time=0,
+                    title="오프닝",
+                    kind=TrackKind.CHAPTER,
+                    method=TrackMethod.MANUAL,
+                ),
+            ]
+        )
+        session.commit()
+        mixed_id, only_chapters_id = mixed.id, only_chapters.id
+
+    jobs = client.get("/jobs").json()["jobs"]
+
+    assert {job["jobId"]: job["trackCount"] for job in jobs} == {mixed_id: 1, only_chapters_id: 0}

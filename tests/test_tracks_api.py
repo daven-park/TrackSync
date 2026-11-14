@@ -78,7 +78,9 @@ def test_add_track_creates_a_manual_track(authed_client):
         "endTime": None,
         "title": "사건의 지평선",
         "artist": "윤하",
+        "note": None,
         "confidence": None,
+        "kind": "song",
         "method": "manual",
     }
     with session_local() as session:
@@ -89,6 +91,35 @@ def test_add_track_creates_a_manual_track(authed_client):
             "사건의 지평선",
             TrackMethod.MANUAL,
         )
+
+
+def test_add_track_accepts_and_trims_a_note(authed_client):
+    client, session_local = authed_client
+    job_id = _add_source(session_local)
+
+    response = client.post(
+        f"/jobs/{job_id}/tracks",
+        json={"startTime": 874, "title": "사건의 지평선", "note": " 감동 레전드 구간 😭 "},
+    )
+
+    assert response.status_code == 201
+    assert response.json()["note"] == "감동 레전드 구간 😭"
+    with session_local() as session:
+        stored = session.get(TrackRecord, response.json()["id"])
+        assert stored.note == "감동 레전드 구간 😭"
+
+
+def test_add_and_update_track_normalize_a_blank_note_to_null(authed_client):
+    client, session_local = authed_client
+    job_id = _add_source(session_local)
+
+    created = client.post(f"/jobs/{job_id}/tracks", json={"startTime": 1, "title": "x", "note": "   "})
+    assert created.status_code == 201
+    assert created.json()["note"] is None
+
+    updated = client.patch(f"/jobs/{job_id}/tracks/{created.json()['id']}", json={"note": "   "})
+    assert updated.status_code == 200
+    assert updated.json()["note"] is None
 
 
 def test_add_track_to_a_job_that_does_not_exist_returns_404(authed_client):
@@ -129,6 +160,7 @@ def test_add_track_to_a_job_that_does_not_exist_returns_404(authed_client):
         pytest.param({"startTime": 1, "title": "x" * 201}, None, id="title too long"),
         pytest.param({"startTime": 1, "title": "x", "artist": " "}, None, id="blank artist"),
         pytest.param({"startTime": 1, "title": "x", "artist": ""}, None, id="empty artist"),
+        pytest.param({"startTime": 1, "title": "x", "note": "x" * 201}, None, id="note too long"),
         pytest.param({"startTime": 1, "title": None}, None, id="null title"),
         pytest.param({"startTime": 1, "title": "x", "method": "segment"}, None, id="unknown key"),
     ],
@@ -202,11 +234,30 @@ def test_update_track_changes_only_sent_fields(authed_client):
         "endTime": 1096.0,
         "title": "To. X",
         "artist": "윤하",
+        "note": None,
         "confidence": 0.8,
+        "kind": "song",
         "method": "segment",
     }
     with session_local() as session:
         assert session.get(TrackRecord, track_id).title == "To. X"
+
+
+def test_update_track_sets_and_clears_a_note(authed_client):
+    client, session_local = authed_client
+    job_id = _add_source(session_local)
+    track_id = _add_track(session_local, job_id)
+
+    set_response = client.patch(f"/jobs/{job_id}/tracks/{track_id}", json={"note": "감동 레전드 구간 😭"})
+    assert set_response.status_code == 200
+    assert set_response.json()["note"] == "감동 레전드 구간 😭"
+
+    unchanged = client.patch(f"/jobs/{job_id}/tracks/{track_id}", json={})
+    assert unchanged.json()["note"] == "감동 레전드 구간 😭"
+
+    cleared = client.patch(f"/jobs/{job_id}/tracks/{track_id}", json={"note": None})
+    assert cleared.status_code == 200
+    assert cleared.json()["note"] is None
 
 
 def test_update_track_of_another_job_returns_404(authed_client):
@@ -253,6 +304,7 @@ def test_update_track_applies_valid_results_including_nulls_that_clear(authed_cl
         pytest.param({"startTime": None}, None, id="null start"),
         pytest.param({"title": "  "}, None, id="blank title"),
         pytest.param({"artist": ""}, None, id="empty artist"),
+        pytest.param({"note": "x" * 201}, None, id="note too long"),
         pytest.param({"startTime": -1}, None, id="negative start"),
         pytest.param({"method": "manual"}, None, id="unknown key"),
         pytest.param(
@@ -344,7 +396,7 @@ def test_track_endpoints_hide_jobs_and_tracks_the_user_does_not_own(
     path = f"/jobs/{job_id}/tracks" + ("" if method == "POST" else f"/{track_id}")
 
     response = client.request(
-        method, path, json=None if method == "DELETE" else {"startTime": 1, "title": "x"}
+        method, path, json=None if method == "DELETE" else {"startTime": 1, "title": "x", "kind": "chapter"}
     )
 
     assert (response.status_code, response.json()["detail"]) == (status, detail)
@@ -394,6 +446,22 @@ def test_updating_a_machine_track_records_a_correction(authed_client):
     assert (before.title, before.start_time, before.end_time) == (None, 874.0, 1096.0)
     assert (before.confidence, before.method) == (0.8, TrackMethod.SEGMENT)
     assert after == before.model_copy(update={"title": "사건의 지평선"})
+
+
+def test_updating_a_machine_tracks_note_records_a_correction(authed_client):
+    client, session_local = authed_client
+    job_id = _add_source(session_local)
+    track_id = _add_track(session_local, job_id)
+
+    response = client.patch(f"/jobs/{job_id}/tracks/{track_id}", json={"note": "감동 레전드 구간 😭"})
+
+    assert response.status_code == 200
+    (correction,) = _corrections(session_local)
+    before = TrackSnapshot.model_validate(correction.before_json)
+    after = TrackSnapshot.model_validate(correction.after_json)
+    assert before.note is None
+    assert after.note == "감동 레전드 구간 😭"
+    assert after == before.model_copy(update={"note": "감동 레전드 구간 😭"})
 
 
 def test_deleting_a_machine_track_records_a_correction(authed_client):
@@ -458,3 +526,119 @@ def test_deleting_a_track_detaches_its_earlier_corrections(authed_client):
         (CorrectionAction.UPDATE, other_id, job_id),  # another track's correction is untouched
         (CorrectionAction.DELETE, None, job_id),
     ]
+
+
+@pytest.mark.parametrize("kind", [None, "song", "chapter"])
+def test_create_track_kind(authed_client, kind):
+    client, session_local = authed_client
+    job_id = _add_source(session_local)
+    body = {"startTime": 0, "title": " 오프닝 "}
+    if kind is not None:
+        body["kind"] = kind
+
+    response = client.post(f"/jobs/{job_id}/tracks", json=body)
+
+    assert response.status_code == 201
+    saved = response.json()
+    assert saved["kind"] == (kind or "song")
+    assert (saved["title"], saved["artist"], saved["confidence"], saved["method"]) == (
+        "오프닝",
+        None,
+        None,
+        "manual",
+    )
+    assert client.get(f"/timeline/{job_id}").json()["tracks"] == [saved]
+    with session_local() as session:
+        assert session.get(TrackRecord, saved["id"]).kind.value == (kind or "song")
+
+
+@pytest.mark.parametrize(
+    "fields,detail",
+    [
+        ({"artist": "가수"}, "chapter artist must be null"),
+        ({"title": " "}, None),
+        ({"title": None}, None),
+        ({"kind": "talk"}, None),
+        ({"kind": None}, None),
+        ({"title": "x" * 201}, None),
+    ],
+)
+def test_create_chapter_rejects_invalid_values(authed_client, fields, detail):
+    client, session_local = authed_client
+    job_id = _add_source(session_local)
+
+    response = client.post(
+        f"/jobs/{job_id}/tracks", json={"startTime": 0, "title": "오프닝", "kind": "chapter", **fields}
+    )
+
+    assert response.status_code == 422
+    if detail is None:
+        assert isinstance(response.json()["detail"], list)
+    else:
+        assert response.json() == {"detail": detail}
+    with session_local() as session:
+        assert session.query(TrackRecord).count() == 0
+
+
+@pytest.mark.parametrize(
+    "fields,expected,detail",
+    [
+        (
+            {"kind": "chapter", "artist": None},
+            {"kind": "chapter", "artist": None, "method": "manual", "confidence": None},
+            None,
+        ),
+        ({"kind": "song"}, {"kind": "song"}, None),
+        ({}, {}, None),
+        ({"kind": "chapter"}, None, "chapter artist must be null"),
+        ({"kind": None}, None, None),
+        ({"kind": "talk"}, None, None),
+    ],
+)
+def test_patch_track_kind(authed_client, fields, expected, detail):
+    client, session_local = authed_client
+    job_id = _add_source(session_local)
+    track_id = _add_track(session_local, job_id)
+    path = f"/jobs/{job_id}/tracks/{track_id}"
+    before = client.get(f"/timeline/{job_id}").json()["tracks"][0]
+
+    response = client.patch(path, json=fields)
+
+    if expected is None:
+        assert response.status_code == 422
+        if detail is None:
+            assert isinstance(response.json()["detail"], list)
+        else:
+            assert response.json() == {"detail": detail}
+        assert client.get(f"/timeline/{job_id}").json()["tracks"] == [before]
+        assert _corrections(session_local) == []
+    else:
+        assert response.status_code == 200
+        assert response.json() == {**before, **expected}
+        if fields.get("kind") == "chapter":
+            assert client.patch(path, json={"note": "메모"}).json()["kind"] == "chapter"
+            assert client.patch(path, json={"artist": "가수"}).status_code == 422
+            assert client.patch(path, json={"kind": "song"}).json()["method"] == "manual"
+
+
+def test_kind_conversion_records_a_correction(authed_client):
+    client, session_local = authed_client
+    job_id = _add_source(session_local)
+    track_id = _add_track(session_local, job_id, title=None, artist=None)
+    path = f"/jobs/{job_id}/tracks/{track_id}"
+
+    assert client.patch(path, json={"kind": "chapter"}).json() == {"detail": "chapter title is required"}
+    assert _corrections(session_local) == []
+    response = client.patch(path, json={"kind": "chapter", "title": "토크"})
+
+    assert response.status_code == 200
+    (record,) = _corrections(session_local)
+    before = TrackSnapshot.model_validate(record.before_json)
+    after = TrackSnapshot.model_validate(record.after_json)
+    assert (before.kind.value, before.method, before.confidence) == ("song", TrackMethod.SEGMENT, 0.8)
+    assert (after.kind.value, after.method, after.confidence, after.title) == (
+        "chapter",
+        TrackMethod.MANUAL,
+        None,
+        "토크",
+    )

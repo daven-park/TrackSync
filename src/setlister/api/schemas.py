@@ -5,7 +5,7 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from setlister.db.models import Platform, SegmentLabel, SourceStatus, TrackMethod
+from setlister.db.models import Platform, SegmentLabel, SourceStatus, TrackKind, TrackMethod
 
 
 def _as_utc(value: datetime.datetime) -> datetime.datetime:
@@ -63,6 +63,7 @@ class JobSummaryOut(BaseModel):
     job_id: int = Field(alias="jobId")
     title: str | None
     platform: Platform | None
+    thumbnail_url: str | None = Field(alias="thumbnailUrl")
     status: SourceStatus
     progress: JobProgressOut | None
     track_count: int = Field(alias="trackCount")
@@ -97,7 +98,9 @@ class TrackOut(BaseModel):
     end_time: float | None = Field(alias="endTime")
     title: str | None
     artist: str | None
+    note: str | None
     confidence: float | None
+    kind: TrackKind
     method: TrackMethod
 
 
@@ -111,6 +114,7 @@ class TimelineOut(BaseModel):
     platform: str | None = None  # "youtube" | "upload"; None for jobs from before specs/005
     source_url: str | None = Field(default=None, alias="sourceUrl")
     thumbnail_url: str | None = Field(default=None, alias="thumbnailUrl")
+    channel_name: str | None = Field(default=None, alias="channelName")
     duration_seconds: float | None = Field(default=None, alias="durationSeconds")
     tracks: list[TrackOut]
 

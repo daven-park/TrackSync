@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { formatLength, formatTimestamp, parseTimestamp, TIMESTAMP_FORMAT_ERROR, hoursFor } from "@/lib/timecode";
 import { deleteTrack, failureMessage, sortTracks, type Track, type TrackUpdateBody, updateTrack } from "@/lib/tracks";
 
@@ -9,10 +9,12 @@ type Props = {
   tracks: Track[]; // already in the API's order: start time, then id
   durationSeconds: number | null;
   onChange: (tracks: Track[]) => void; // the new list, in the API's order
+  onPlay?: (track: Track) => void; // specs/029: given only when a video player exists
+  nowPlayingTrackId?: number | null;
 };
 
 // What the edit form shows, one string per input.
-type Draft = { start: string; end: string; title: string; artist: string };
+type Draft = { start: string; end: string; title: string; artist: string; note: string };
 
 function draftOf(track: Track, useHours: boolean): Draft {
   return {
@@ -20,6 +22,7 @@ function draftOf(track: Track, useHours: boolean): Draft {
     end: track.endTime === null ? "" : formatTimestamp(track.endTime, useHours),
     title: track.title ?? "",
     artist: track.artist ?? "",
+    note: track.note ?? "",
   };
 }
 
@@ -39,6 +42,7 @@ function changesOf(before: Draft, after: Draft): TrackUpdateBody | null {
   }
   if (after.title !== before.title) body.title = after.title.trim();
   if (after.artist !== before.artist) body.artist = after.artist.trim() || null;
+  if (after.note !== before.note) body.note = after.note.trim() || null;
   return body;
 }
 
@@ -52,9 +56,11 @@ type RowProps = {
   useHours: boolean;
   onSaved: (track: Track) => void;
   onDeleted: () => void;
+  onPlay?: (track: Track) => void;
+  nowPlaying: boolean;
 };
 
-function TrackRow({ jobId, track, useHours, onSaved, onDeleted }: RowProps) {
+function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlaying }: RowProps) {
   const [draft, setDraft] = useState<Draft | null>(null); // null = not editing
   const [returnFocus, setReturnFocus] = useState<"edit" | "delete" | null>(null); // the button that opened the form or the question takes focus back
   const [confirming, setConfirming] = useState(false); // asking whether to delete
@@ -129,8 +135,9 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted }: RowProps) {
       >
         {input("start", "시작 시각", true)}
         {input("end", "끝 시각", true)}
-        {input("title", "곡명")}
-        {input("artist", "아티스트")}
+        {input("title", track.kind === "chapter" ? "챕터 제목" : "곡명")}
+        {track.kind === "song" && input("artist", "아티스트")}
+        {input("note", "메모")}
         <div className="flex gap-2 sm:col-span-2">
           <button
             type="submit"
@@ -152,9 +159,29 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted }: RowProps) {
     );
   }
 
+  // specs/029: the row plays the track when clicked, unless no player exists (no onPlay given).
+  const playProps = onPlay
+    ? {
+        role: "button" as const,
+        tabIndex: 0,
+        "aria-label": `${name} 재생`,
+        onClick: () => onPlay(track),
+        onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          onPlay(track);
+        },
+      }
+    : {};
+
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex min-w-0 flex-col gap-1">
+      {/* specs/029: this block (not the action buttons beside it) is the clickable "play" target — role="button"
+          cannot wrap other buttons without breaking their accessibility, so it stays off the outer row. */}
+      <div
+        {...playProps}
+        className={`flex min-w-0 flex-col gap-1 ${onPlay ? "cursor-pointer" : ""} ${nowPlaying ? "rounded-xl ring-2 ring-primary" : ""}`}
+      >
         <div className="flex items-center gap-3">
           <span className="font-mono tabular-nums text-primary">{formatTimestamp(track.startTime, useHours)}</span>
           {track.endTime !== null && (
@@ -162,6 +189,7 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted }: RowProps) {
               {formatLength(track.endTime - track.startTime)}
             </span>
           )}
+          {nowPlaying && <span className="text-sm font-semibold text-primary">재생 중</span>}
         </div>
         {track.title === null ? (
           // A job to do, not a warning: the secondary token, not the error one (specs/015).
@@ -169,9 +197,10 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted }: RowProps) {
             곡명 입력 필요
           </p>
         ) : (
-          <p className="font-semibold break-words text-on-surface">{track.title}</p>
+          <p className="font-semibold break-words text-on-surface">{track.kind === "chapter" && "🎙️ "}{track.title}</p>
         )}
         {track.artist && <p className="text-sm break-words text-on-surface-variant">{track.artist}</p>}
+        {track.note && <p className="text-sm italic break-words text-on-surface-variant">{track.note}</p>}
       </div>
       {confirming ? (
         <div
@@ -234,7 +263,7 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted }: RowProps) {
   );
 }
 
-export function TrackList({ jobId, tracks, durationSeconds, onChange }: Props) {
+export function TrackList({ jobId, tracks, durationSeconds, onChange, onPlay, nowPlayingTrackId = null }: Props) {
   const useHours = hoursFor(
     durationSeconds,
     tracks.map((track) => track.startTime),
@@ -259,6 +288,8 @@ export function TrackList({ jobId, tracks, durationSeconds, onChange }: Props) {
                   section.current?.focus(); // the row that had focus is about to go
                   onChange(tracks.filter((t) => t.id !== track.id));
                 }}
+                onPlay={onPlay}
+                nowPlaying={nowPlayingTrackId === track.id}
               />
             </li>
           ))}

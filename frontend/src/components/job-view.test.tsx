@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { YtPlayerOptions } from "@/lib/youtube";
+
 import { JobView } from "./job-view";
 
 type Step = { label: string; done: boolean };
@@ -28,8 +30,9 @@ function timelineBody(overrides: Record<string, unknown> = {}) {
     tracks: [],
     sourceTitle: "240518 노래방송 다시보기",
     platform: "youtube",
-    sourceUrl: "https://www.youtube.com/watch?v=abc",
+    sourceUrl: null,
     thumbnailUrl: null,
+    channelName: null,
     durationSeconds: 15158,
     ...overrides,
   };
@@ -50,6 +53,42 @@ describe("JobView", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+  });
+
+  it("shows the video player for a youtube job with a parseable source url", async () => {
+    const Player = vi.fn(function (_elementId: string, options: YtPlayerOptions) {
+      const player = { seekTo: vi.fn(), playVideo: vi.fn(), getCurrentTime: vi.fn(() => 0), destroy: vi.fn() };
+      void Promise.resolve().then(() => options.events.onReady?.({ target: player }));
+      return player;
+    });
+    vi.stubGlobal("YT", { Player, PlayerState: { PLAYING: 1 } });
+    stubApi(jobBody("done"), timelineBody({ sourceUrl: "https://www.youtube.com/watch?v=abc123" }));
+    render(<JobView jobId={7} />);
+    expect(await screen.findByRole("region", { name: "영상 플레이어" })).toBeInTheDocument();
+    await waitFor(() => expect(Player).toHaveBeenCalledWith("youtube-player", expect.objectContaining({ videoId: "abc123" })));
+  });
+
+  it("shows no player for an upload job", async () => {
+    stubApi(jobBody("done"), timelineBody({ platform: "upload", sourceUrl: "https://youtu.be/abc123" }));
+    render(<JobView jobId={7} />);
+    await screen.findByRole("region", { name: "분석 결과" });
+    expect(screen.queryByRole("region", { name: "영상 플레이어" })).not.toBeInTheDocument();
+  });
+
+  it("shows no player when the source url cannot be parsed", async () => {
+    for (const sourceUrl of [null, "not a url"]) {
+      stubApi(jobBody("done"), timelineBody({ sourceUrl }));
+      const { unmount } = render(<JobView jobId={7} />);
+      await screen.findByRole("region", { name: "분석 결과" });
+      expect(screen.queryByRole("region", { name: "영상 플레이어" })).not.toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it("rejects a timeline with a non-string source url", async () => {
+    stubApi(jobBody("done"), timelineBody({ sourceUrl: 123 }));
+    render(<JobView jobId={7} />);
+    expect(await screen.findByText("작업 상태를 불러오지 못했어요")).toBeInTheDocument();
   });
 
   it("shows progress while the job runs", async () => {
@@ -250,8 +289,8 @@ describe("JobView", () => {
 
   it("lists the timeline tracks in the result area", async () => {
     const tracks = [
-      { id: 1, startTime: 872, endTime: 1094, title: "사건의 지평선", artist: "윤하", confidence: null, method: "manual" },
-      { id: 2, startTime: 1690, endTime: null, title: "Hype Boy", artist: "NewJeans", confidence: null, method: "manual" },
+      { id: 1, startTime: 872, endTime: 1094, title: "사건의 지평선", artist: "윤하", note: null, confidence: null, kind: "song", method: "manual" },
+      { id: 2, startTime: 1690, endTime: null, title: "Hype Boy", artist: "NewJeans", note: null, confidence: null, kind: "song", method: "manual" },
     ];
     stubApi(jobBody("done", { progressText: "완료" }), timelineBody({ tracks }));
     render(<JobView jobId={7} />);
@@ -266,7 +305,7 @@ describe("JobView", () => {
   });
 
   it("shows the comment preview of the tracks", async () => {
-    const manual = { confidence: null, method: "manual" };
+    const manual = { note: null, confidence: null, kind: "song", method: "manual" };
     const tracks = [
       { id: 2, startTime: 1690, endTime: null, title: "Hype Boy", artist: "NewJeans", ...manual },
       { id: 1, startTime: 872, endTime: null, title: "사건의 지평선", artist: "윤하", ...manual },
@@ -280,7 +319,7 @@ describe("JobView", () => {
   it("copies the tracklist from the header", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
-    const tracks = [{ id: 1, startTime: 872, endTime: null, title: "사건의 지평선", artist: "윤하", confidence: null, method: "manual" }];
+    const tracks = [{ id: 1, startTime: 872, endTime: null, title: "사건의 지평선", artist: "윤하", note: null, confidence: null, kind: "song", method: "manual" }];
     stubApi(jobBody("done"), timelineBody({ tracks }));
     render(<JobView jobId={7} />);
 
@@ -289,7 +328,7 @@ describe("JobView", () => {
   });
 
   it("inserts an added track in time order", async () => {
-    const manual = { confidence: null, method: "manual" };
+    const manual = { note: null, confidence: null, kind: "song", method: "manual" };
     const tracks = [
       { id: 1, startTime: 872, endTime: null, title: "사건의 지평선", artist: "윤하", ...manual },
       { id: 2, startTime: 3000, endTime: null, title: "Sparks", artist: "Coldplay", ...manual },
@@ -318,7 +357,7 @@ describe("JobView", () => {
   });
 
   it("passes the track totals to the header", async () => {
-    const manual = { confidence: null, method: "manual", artist: null };
+    const manual = { confidence: null, kind: "song", method: "manual", artist: null, note: null };
     const tracks = [
       { id: 1, startTime: 100, endTime: 3700, title: "A", ...manual },
       { id: 2, startTime: 4000, endTime: 6880, title: "B", ...manual },
@@ -333,9 +372,9 @@ describe("JobView", () => {
   });
 
   it("passes the untitled count to the header", async () => {
-    const candidate = { endTime: null, title: null, artist: null, confidence: 0.9, method: "segment" };
+    const candidate = { endTime: null, title: null, artist: null, note: null, confidence: 0.9, kind: "song", method: "segment" };
     const tracks = [
-      { id: 1, startTime: 100, endTime: null, title: "A", artist: null, confidence: null, method: "manual" },
+      { id: 1, startTime: 100, endTime: null, title: "A", artist: null, note: null, confidence: null, kind: "song", method: "manual" },
       { id: 2, startTime: 400, ...candidate },
       { id: 3, startTime: 900, ...candidate },
     ];
@@ -369,9 +408,19 @@ describe("JobView", () => {
     misshapen.unmount();
 
     stubApi(jobBody("done"), timelineBody({ tracks: undefined })); // the field is required
-    render(<JobView jobId={7} />);
+    const noTracks = render(<JobView jobId={7} />);
     expect(await screen.findByText(failure)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "분석 결과" })).not.toBeInTheDocument();
+    noTracks.unmount();
+
+    stubApi(jobBody("done"), timelineBody({ thumbnailUrl: 1 }));
+    const badThumbnail = render(<JobView jobId={7} />);
+    expect(await screen.findByText(failure)).toBeInTheDocument();
+    badThumbnail.unmount();
+
+    stubApi(jobBody("done"), timelineBody({ channelName: 1 }));
+    render(<JobView jobId={7} />);
+    expect(await screen.findByText(failure)).toBeInTheDocument();
   });
 
   it("notes partial results", async () => {
@@ -536,5 +585,22 @@ describe("JobView", () => {
     expect(screen.getByText("작업을 찾을 수 없어요")).toBeInTheDocument();
     await advance(60_000);
     expect(fetchMock.mock.calls.filter(([url]) => url.endsWith("/jobs/7"))).toHaveLength(2);
+  });
+});
+
+describe("chapter song count", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("excludes chapters from the song count", async () => {
+    const manual = { artist: null, note: null, confidence: null, method: "manual" };
+    const tracks = [
+      { ...manual, id: 1, kind: "chapter", startTime: 0, endTime: 90, title: "오프닝" },
+      { ...manual, id: 2, kind: "song", startTime: 100, endTime: 160, title: "노래" },
+    ];
+    stubApi(jobBody("done"), timelineBody({ tracks }));
+    render(<JobView jobId={7} />);
+    const header = await screen.findByRole("region", { name: "작업 요약" });
+    expect(within(header).getByText("총 1곡")).toBeInTheDocument();
+    expect(within(header).getByText("총 가창시간 1분")).toBeInTheDocument();
   });
 });

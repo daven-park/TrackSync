@@ -54,7 +54,7 @@ MVP는 **개발자 본인 1명이 실제로 쓰는 도구**로 검증한다(DESI
 | FR-06 | 작업은 끝 상태(`done`/`partial`/`failed`)까지 진행되고 진행률을 볼 수 있다 | 필수 | MVP | 001 (완료), [002](../specs/002-job-completion/), [011](../specs/011-job-progress/), [024](../specs/024-progress-accuracy/), [025](../specs/025-cleanup-bundle/) |
 | FR-07 | 일시적 실패는 재시도하고, 서버가 재시작돼도 미완료 작업을 이어서 처리한다 | 필수 | MVP | 001 (완료), [003](../specs/003-restart-reprocessing/) |
 | FR-08 | 처리가 끝나면 원본·청크 오디오를 지운다 | 필수 | MVP | [004](../specs/004-audio-cleanup/) |
-| FR-09 | 작업마다 영상 제목·플랫폼·길이를 저장하고 보여준다 | 필수 | MVP | [005](../specs/005-video-metadata/), [011](../specs/011-job-progress/) |
+| FR-09 | 작업마다 영상 제목·플랫폼·길이를 저장하고 보여준다 (썸네일·채널명은 028, Post-MVP) | 필수 | MVP (+028 Post-MVP) | [005](../specs/005-video-metadata/), [011](../specs/011-job-progress/), [028](../specs/028-video-thumbnail-channel/) |
 | FR-10 | 내 최근 작업 목록을 상태·진행률과 함께 보고, 결과 화면으로 이동한다 | 필수 | MVP | [010](../specs/010-job-history/) |
 | FR-11 | 결과 화면에서 트랙을 직접 추가·수정·삭제한다 | 필수 | MVP | [012](../specs/012-track-api/), [013](../specs/013-track-editor/) |
 | FR-12 | 트랙리스트를 유튜브 댓글 포맷으로 미리 보고 한 번에 복사한다 | 필수 | MVP | [014](../specs/014-comment-export/) |
@@ -63,6 +63,9 @@ MVP는 **개발자 본인 1명이 실제로 쓰는 도구**로 검증한다(DESI
 | FR-15 | 노래 구간의 곡명·아티스트·신뢰도를 자동으로 채운다 | 필수 | ML | ML 보류 019~021 |
 | FR-16 | 사용자가 기계가 만든 트랙을 고치거나 지운 내역을 기록한다 | 권장 | MVP | [016](../specs/016-correction-log/) |
 | FR-17 | 다크/라이트 테마를 OS 설정에 맞춰 보여준다 | 권장 | MVP | [006](../specs/006-app-shell/), [008](../specs/008-login-page/) |
+| FR-18 | 트랙에 짧은 메모를 남기고, 댓글 내보내기에 반영한다 | 권장 | Post-MVP | [026](../specs/026-track-note/) |
+| FR-19 | 곡 아닌 챕터를 수동으로 추가하고 시간순 댓글에 🎙️ 제목으로 포함한다 | 권장 | Post-MVP | [027](../specs/027-chapter-track/) |
+| FR-20 | 결과 화면에서 유튜브 영상을 재생하며, 트랙을 클릭하면 그 시점으로 이동하고 재생 중인 트랙을 표시한다 | 선택 | Post-MVP | [029](../specs/029-video-player-sync/) |
 
 ## 5. 비기능 요구사항
 
@@ -107,7 +110,7 @@ MVP는 **개발자 본인 1명이 실제로 쓰는 도구**로 검증한다(DESI
 | M2 UI | 수동 트랙리스트 → 댓글 복사 | 006~014 |
 | M3 구간 분류 | 노래 구간 → 트랙 후보 | 015 + ML 017·018 |
 | M4 곡 인식 | 곡명 자동 채움, 정정 데이터 | 016 + ML 019~021 |
-| Post-MVP | [wireframe-analysis.md](wireframe-analysis.md)의 Post-MVP 항목 | — |
+| Post-MVP | [wireframe-analysis.md](wireframe-analysis.md)의 Post-MVP 항목 | 026 (트랙 메모), 027 (챕터 줄) |
 
 ## 9. 의존성과 리스크
 

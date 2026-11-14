@@ -41,6 +41,10 @@
 | 014 댓글 내보내기 | [contract.md](../../specs/014-comment-export/contract.md) | EXP, UI |
 | 015 구간 파이프라인 | [contract.md](../../specs/015-segment-pipeline/contract.md) | SEG, TRK |
 | 016 정정 기록 | [contract.md](../../specs/016-correction-log/contract.md) | TRK |
+| 029 영상 플레이어 재생 동기화 | [contract.md](../../specs/029-video-player-sync/contract.md) | UI |
+| 028 썸네일·채널명 | [contract.md](../../specs/028-video-thumbnail-channel/contract.md) | ING, UI |
+| 027 챕터 줄 | [contract.md](../../specs/027-chapter-track/contract.md) | TRK, EXP |
+| 026 트랙 메모 | [contract.md](../../specs/026-track-note/contract.md) | TRK, EXP |
 
 ## REST 엔드포인트 색인
 
@@ -54,12 +58,12 @@
 | GET | `/songs`, `/songs/{songId}` | 구현됨 | 000 |
 | POST | `/jobs/youtube` | 구현됨, 005에서 응답 확장 | 001, 005 |
 | POST | `/jobs/video` | 구현됨, 005에서 메타데이터 저장 | 001, 005 |
-| GET | `/jobs` | 구현됨, 012에서 `trackCount` 추가 | 010, 012 |
+| GET | `/jobs` | 구현됨, 012에서 `trackCount` 추가, 027에서 song만 집계, 028에서 `thumbnailUrl` 추가 | 010, 012, 027, 028 |
 | GET | `/jobs/{jobId}` | 구현됨, 024에서 `steps` 의미 변경 + `progress` 필드 추가 | 001, 024 |
-| GET | `/timeline/{videoId}` | 구현됨, 005·012에서 필드 추가, 015에서 `segments` 의미 변경 | 001, 005, 012, 015 |
-| POST | `/jobs/{jobId}/tracks` | 012 | 012 |
-| PATCH | `/jobs/{jobId}/tracks/{trackId}` | 012 | 012 |
-| DELETE | `/jobs/{jobId}/tracks/{trackId}` | 012 | 012 |
+| GET | `/timeline/{videoId}` | 구현됨, 005·012에서 필드 추가, 015에서 `segments` 의미 변경, 026에서 `note`, 027에서 `kind` 추가, 028에서 `thumbnailUrl` 채움 + `channelName` 추가 | 001, 005, 012, 015, 026, 027, 028 |
+| POST | `/jobs/{jobId}/tracks` | 구현됨, 026에서 `note`, 027에서 `kind` 추가 | 012, 026, 027 |
+| PATCH | `/jobs/{jobId}/tracks/{trackId}` | 구현됨, 026에서 `note`, 027에서 `kind` 추가 | 012, 026, 027 |
+| DELETE | `/jobs/{jobId}/tracks/{trackId}` | 구현됨 | 012 |
 
 ## 공통 규칙
 

@@ -74,7 +74,7 @@
 | W-30 | AI 모델 설정 (표준 / Pro 하이퍼 사운드) | BIL·SEG | Post-MVP | — | 처리 등급은 요금제와 묶임 |
 | W-31 | "GPU 인스턴스 전용 할당됨", "멤버십 옵션 관리" | BIL | Post-MVP | — | |
 | W-32 | 최근 작업 목록 표 | ING | MVP | [010](../specs/010-job-history/) | |
-| W-33 | 행: 썸네일 | ING | Post-MVP | — | yt-dlp `thumbnail`로 가능 |
+| W-33 | 행: 썸네일 | ING | Post-MVP | [028](../specs/028-video-thumbnail-channel/) | yt-dlp `thumbnail`로 가능 |
 | W-34 | 행: 제목, 제출 시각, 작업 ID | ING | MVP | [010](../specs/010-job-history/) | ID는 `jobId` (와이어프레임의 `#TRK-8821` 형식은 표시용) |
 | W-35 | 행: 플랫폼 배지 (YouTube / 로컬 파일) | ING | MVP | [010](../specs/010-job-history/) | `platform` ([005](../specs/005-video-metadata/)) |
 | W-36 | 행: 상태 "분석 완료 — N곡 추출됨" | ING·TRK | MVP | [010](../specs/010-job-history/) | 곡 수 = 트랙 수 |
@@ -97,15 +97,15 @@
 |---|---|---|---|---|---|
 | W-49 | 처리 중 진행 상태 (와이어프레임엔 완료 상태만 있음, 필요) | ING | MVP | [011](../specs/011-job-progress/) | 4초 폴링 |
 | W-50 | 헤더: 제목, 플랫폼 배지, 분석 완료 시각 | ING | MVP | [011](../specs/011-job-progress/) | |
-| W-51 | 헤더: 썸네일, 채널명 | ING | Post-MVP | — | yt-dlp `thumbnail`/`uploader` |
+| W-51 | 헤더: 썸네일, 채널명 | ING | Post-MVP | [028](../specs/028-video-thumbnail-channel/) | yt-dlp `thumbnail`/`uploader` |
 | W-52 | 헤더: 총 N곡, 총 가창시간 | TRK | MVP | [013](../specs/013-track-editor/) | 가창시간 = 끝 시각이 있는 트랙 길이 합 |
 | W-53 | 헤더: 인식 신뢰도 | REC | MVP·ML | — | |
 | W-54 | 헤더: "타임스탬프 바로복사" | EXP | MVP | [014](../specs/014-comment-export/) | 미리보기의 복사와 같은 동작 |
 | W-55 | 헤더: 공유 / 공유 링크 | — | Post-MVP | — | 공개 링크 = 권한 모델 확장 필요 |
-| W-56 | 영상 플레이어 + 재생 동기화 + NOW PLAYING 오버레이 | UI | Post-MVP | — | YouTube IFrame. 업로드 파일은 처리 후 삭제라 플레이어 없음 |
+| W-56 | 영상 플레이어 + 재생 동기화 + NOW PLAYING 오버레이 | UI | Post-MVP | [029](../specs/029-video-player-sync/) | YouTube IFrame. 업로드 파일은 처리 후 삭제라 플레이어 없음 |
 | W-57 | "Stems: Vocal & Inst Separation OK" | REC | Post-MVP | — | 보컬 분리(DESIGN.md 3장 ①) 이후 |
 | W-58 | 전체 파형 + 감지 구간 시각화 | SEG | Post-MVP | — | 단, **범례 3분류는 구간 라벨 체계에 반영** (아래 참고) |
-| W-59 | 클릭으로 해당 곡 시점 이동, 줌 | UI | Post-MVP | — | 플레이어 필요 |
+| W-59 | 클릭으로 해당 곡 시점 이동, 줌 | UI | Post-MVP | [029](../specs/029-video-player-sync/)(클릭 이동만, 줌은 범위 밖) | 플레이어 필요 |
 | W-60 | 요약 통계: BGM/음악 비율 · 스피치 비율 | SEG | Post-MVP | — | 구간 분류 결과로 계산 가능 |
 | W-61 | 요약 통계: 평균 인식 시간, MR 분리율 | REC | 제외 | — | 사용자에게 의미 없는 내부 지표 |
 | W-62 | 요약 통계: 저작권 상태 "안전 (23/23)" | — | 제외 | — | 판단 근거가 없고 법적 오해 소지 |
@@ -119,10 +119,10 @@
 | W-70 | 트랙 행: 신뢰도 배지 | REC | MVP·ML | — | 수동 트랙은 신뢰도 없음 → 표시 안 함 |
 | W-71 | 트랙 행: 장르, 키(Key) | REC | Post-MVP | — | 메타데이터 보강·키 추정 |
 | W-72 | 트랙 행: 수정 / 삭제 | TRK | MVP | [013](../specs/013-track-editor/) | |
-| W-73 | 트랙 행: 재생 버튼, "재생 중" 하이라이트 | UI | Post-MVP | — | 플레이어 필요 |
+| W-73 | 트랙 행: 재생 버튼, "재생 중" 하이라이트 | UI | Post-MVP | [029](../specs/029-video-player-sync/)(하이라이트만, 별도 재생 버튼은 범위 밖) | 플레이어 필요 |
 | W-74 | 유튜브 댓글 포맷 미리보기 | EXP | MVP | [014](../specs/014-comment-export/) | |
 | W-75 | 미리보기의 곡 아닌 챕터 줄 ("00:00 🎙️ 라이브 시작 및 오프닝") | TRK·EXP | Post-MVP | — | 트랙에 "챕터" 종류 추가 필요. **우선순위 높은 후보** |
-| W-76 | 트랙 메모 ("(감동 레전드 구간 😭)") | TRK·EXP | Post-MVP | — | `Track.note` 추가로 가능. **우선순위 높은 후보** |
+| W-76 | 트랙 메모 ("(감동 레전드 구간 😭)") | TRK·EXP | Post-MVP | [026](../specs/026-track-note/) | `Track.note` 추가로 구현 |
 | W-77 | 미리보기 하단 서명 줄 ("✨ TrackSync AI …") | EXP | 제외 | — | 사용자 댓글에 홍보 문구를 강제하지 않는다 |
 | W-78 | "유튜브 자동 링크 태그 호환" 안내 | EXP | MVP | [014](../specs/014-comment-export/) | |
 | W-79 | 노래 구간 자동 탐지 → 곡명 빈 트랙 후보 | SEG | MVP (파이프라인) / MVP·ML (분류기) | [015](../specs/015-segment-pipeline/) | 분류기 모델만 ML 보류 |

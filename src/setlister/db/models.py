@@ -34,6 +34,11 @@ class Platform(StrEnum):
     UPLOAD = "upload"
 
 
+class TrackKind(StrEnum):
+    SONG = "song"
+    CHAPTER = "chapter"
+
+
 class TrackMethod(StrEnum):
     """Track.method -- who made the track (docs/erd.md `tracks`)."""
 
@@ -94,6 +99,9 @@ class SourceRecord(Base):
     platform: Mapped[Platform | None] = mapped_column(_str_enum(Platform), default=None)
     source_url: Mapped[str | None] = mapped_column(default=None)
     duration_seconds: Mapped[float | None] = mapped_column(default=None)
+    # Thumbnail/channel (specs/028) -- nullable: pre-028 jobs and uploads have neither.
+    thumbnail_url: Mapped[str | None] = mapped_column(default=None)
+    channel_name: Mapped[str | None] = mapped_column(default=None)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -129,6 +137,10 @@ class TrackRecord(Base):
     end_time: Mapped[float | None] = mapped_column(default=None)
     title: Mapped[str | None] = mapped_column(default=None)
     artist: Mapped[str | None] = mapped_column(default=None)
+    kind: Mapped[TrackKind] = mapped_column(
+        _str_enum(TrackKind), default=TrackKind.SONG, server_default="song"
+    )
+    note: Mapped[str | None] = mapped_column(default=None)  # specs/026, trim 후 1~200자, 빈 값은 NULL
     confidence: Mapped[float | None] = mapped_column(default=None)
     method: Mapped[TrackMethod] = mapped_column(_str_enum(TrackMethod))
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

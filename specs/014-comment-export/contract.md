@@ -8,6 +8,7 @@
 > 2026-10-11 025에서 갱신: `useHoursFor` → `hoursFor`. 훅이 아닌 순수 함수라 `use` 접두어를 떼서 `export.ts`의 별칭(`useHoursFor as hoursFor`)과 사유 주석도 없앴다.
 ```ts
 export type ExportTrack = { startTime: number; endTime: number | null; title: string | null; artist: string | null; confidence: number | null };
+// 2026-11-13 026에서 갱신: `note: string | null` 추가, `formatComment`가 메모를 줄 끝에 붙인다 — 026 계약 참고.
 export type ExportInput = { tracks: ExportTrack[]; durationSeconds: number | null; sourceTitle: string | null };
 export function formatComment(input: ExportInput): string;
 export function toCsv(input: ExportInput): string;

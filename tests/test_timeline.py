@@ -15,6 +15,7 @@ from setlister.db.models import (
     SegmentLabel,
     SegmentRecord,
     SourceRecord,
+    SourceStatus,
     TrackMethod,
     TrackRecord,
     UserRecord,
@@ -180,9 +181,52 @@ def test_get_timeline_includes_video_metadata(authed_client):
         "platform": "youtube",
         "sourceUrl": "https://www.youtube.com/watch?v=abc",
         "thumbnailUrl": None,
+        "channelName": None,
         "durationSeconds": 15158.0,
         "tracks": [],
     }
+
+
+def test_get_timeline_leaves_pre_metadata_job_thumbnail_and_channel_null(authed_client):
+    client, session_local = authed_client
+
+    with session_local() as session:
+        user = session.query(UserRecord).one()
+        source = SourceRecord(user_id=user.id, status=SourceStatus.DONE)
+        session.add(source)
+        session.commit()
+        video_id = source.id
+
+    response = client.get(f"/timeline/{video_id}")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["platform"] is None
+    assert body["thumbnailUrl"] is None
+    assert body["channelName"] is None
+
+
+def test_get_timeline_includes_thumbnail_and_channel_name(authed_client):
+    client, session_local = authed_client
+
+    with session_local() as session:
+        user = session.query(UserRecord).one()
+        source = SourceRecord(
+            user_id=user.id,
+            status="queued",
+            thumbnail_url="https://i.ytimg.com/vi/abc/hqdefault.jpg",
+            channel_name="모던 아이돌 채널",
+        )
+        session.add(source)
+        session.commit()
+        video_id = source.id
+
+    response = client.get(f"/timeline/{video_id}")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["thumbnailUrl"] == "https://i.ytimg.com/vi/abc/hqdefault.jpg"
+    assert body["channelName"] == "모던 아이돌 채널"
 
 
 def test_get_timeline_includes_tracks_in_order(authed_client):
@@ -203,6 +247,7 @@ def test_get_timeline_includes_tracks_in_order(authed_client):
                     end_time=1096.0,
                     title="사건의 지평선",
                     artist="윤하",
+                    note="감동 레전드 구간 😭",
                     method=TrackMethod.MANUAL,
                 ),
                 TrackRecord(source_id=source.id, start_time=10.0, confidence=0.4, method=TrackMethod.SEGMENT),
@@ -221,8 +266,11 @@ def test_get_timeline_includes_tracks_in_order(authed_client):
         "endTime": None,
         "title": None,
         "artist": None,
+        "note": None,
         "confidence": 0.4,
+        "kind": "song",
         "method": "segment",
     }
     assert tracks[1]["title"] == "사건의 지평선"
+    assert tracks[1]["note"] == "감동 레전드 구간 😭"
     assert tracks[1]["method"] == "manual"

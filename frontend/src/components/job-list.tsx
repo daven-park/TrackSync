@@ -8,11 +8,13 @@ import { formatDateTime, formatDuration } from "@/lib/format";
 import { isRecord } from "@/lib/guards";
 import { type ChunkProgress, isChunkProgress, isFinished, isJobStatus, JOB_STATUS, type JobStatus } from "@/lib/job-status";
 import { isPlatform, type Platform, PlatformBadge } from "./platform-badge";
+import { Thumbnail } from "./thumbnail";
 
 type JobSummary = {
   jobId: number;
   title: string | null;
   platform: Platform | null;
+  thumbnailUrl: string | null;
   status: JobStatus;
   progress: ChunkProgress | null;
   trackCount: number;
@@ -28,6 +30,7 @@ function isJobSummary(value: unknown): value is JobSummary {
     typeof value.jobId === "number" &&
     (value.title === null || typeof value.title === "string") &&
     (value.platform === null || isPlatform(value.platform)) &&
+    (value.thumbnailUrl === null || typeof value.thumbnailUrl === "string") &&
     isJobStatus(value.status) &&
     (value.progress === null || isChunkProgress(value.progress)) &&
     typeof value.trackCount === "number" &&
@@ -145,18 +148,21 @@ export function JobList() {
                 onKeyDown={(event) => {
                   if (event.key === "Enter") router.push(`/jobs/${job.jobId}`);
                 }}
-                className="flex cursor-pointer flex-col gap-2 p-4 hover:bg-surface-container focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary md:grid md:grid-cols-[minmax(0,1fr)_6rem_11rem_8rem] md:items-center md:gap-4"
+                className="flex cursor-pointer items-start gap-3 p-4 hover:bg-surface-container focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary md:items-center md:grid md:grid-cols-[4rem_minmax(0,1fr)_6rem_11rem_8rem] md:gap-4"
               >
-                <div className="min-w-0">
-                  <p className="font-semibold break-words text-on-surface">{job.title ?? "제목 없음"}</p>
-                  <p className="text-sm text-on-surface-variant">{formatDateTime(job.createdAt)}</p>
-                </div>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 md:contents">
-                  <div>
-                    {job.platform && <PlatformBadge platform={job.platform} />}
+                <Thumbnail url={job.thumbnailUrl} alt="" width={64} height={36} />
+                <div className="flex min-w-0 flex-1 flex-col gap-2 md:contents">
+                  <div className="min-w-0">
+                    <p className="font-semibold break-words text-on-surface">{job.title ?? "제목 없음"}</p>
+                    <p className="text-sm text-on-surface-variant">{formatDateTime(job.createdAt)}</p>
                   </div>
-                  <StatusCell job={job} />
-                  <span className="text-on-surface-variant">{formatDuration(job.durationSeconds)}</span>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 md:contents">
+                    <div>
+                      {job.platform && <PlatformBadge platform={job.platform} />}
+                    </div>
+                    <StatusCell job={job} />
+                    <span className="text-on-surface-variant">{formatDuration(job.durationSeconds)}</span>
+                  </div>
                 </div>
               </div>
             ))}

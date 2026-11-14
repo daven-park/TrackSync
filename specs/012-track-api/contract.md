@@ -25,6 +25,9 @@
 | confidence | number \| null |
 | method | `"manual"` \| `"segment"` \| `"embedding"` (`TrackMethod`, `db/models.py`의 `StrEnum`) |
 
+> 2026-11-13 026에서 갱신: `note: string | null` 필드 추가(트랙 메모). `TrackCreate`·`TrackUpdate` 요청에도
+> `note`가 추가된다 — 상세는 [026 계약](../026-track-note/contract.md).
+
 ## `POST /jobs/{jobId}/tracks`
 - 요청 `TrackCreate`
   ```json

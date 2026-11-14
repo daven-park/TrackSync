@@ -8,6 +8,7 @@ import { isRecord } from "@/lib/guards";
 import { type ChunkProgress, isChunkProgress, isFinished, isJobStatus, type JobStatus } from "@/lib/job-status";
 import { isSegmentList, type Segment } from "@/lib/segments";
 import { isTrackList, singingSeconds, type Track } from "@/lib/tracks";
+import { videoIdFromUrl } from "@/lib/youtube";
 import { JobProgress } from "./job-progress";
 import { isPlatform, type Platform } from "./platform-badge";
 import { ResultArea } from "./result-area";
@@ -43,7 +44,10 @@ type Timeline = {
   segments: Segment[];
   tracks: Track[];
   sourceTitle: string | null;
+  sourceUrl: string | null;
   platform: Platform | null;
+  thumbnailUrl: string | null;
+  channelName: string | null;
   durationSeconds: number | null;
 };
 
@@ -54,7 +58,10 @@ function isTimeline(body: unknown): body is Timeline {
     isSegmentList(body.segments) &&
     isTrackList(body.tracks) &&
     (body.sourceTitle === null || typeof body.sourceTitle === "string") &&
+    (body.sourceUrl === null || typeof body.sourceUrl === "string") &&
     (body.platform === null || isPlatform(body.platform)) &&
+    (body.thumbnailUrl === null || typeof body.thumbnailUrl === "string") &&
+    (body.channelName === null || typeof body.channelName === "string") &&
     (body.durationSeconds === null || typeof body.durationSeconds === "number")
   );
 }
@@ -158,10 +165,12 @@ export function JobView({ jobId }: { jobId: number }) {
         <ResultHeader
           title={content.timeline.sourceTitle}
           platform={content.timeline.platform}
+          thumbnailUrl={content.timeline.thumbnailUrl}
+          channelName={content.timeline.channelName}
           durationSeconds={content.timeline.durationSeconds}
           status={content.job.status}
           finishedAt={hasResult(content.job.status) ? content.job.updatedAt : null}
-          trackCount={content.timeline.tracks.length}
+          trackCount={content.timeline.tracks.filter((track) => track.kind === "song").length}
           untitledCount={content.timeline.tracks.filter((track) => track.title === null).length}
           singingSeconds={singingSeconds(content.timeline.tracks)}
           commentText={formatComment(content.timeline)}
@@ -195,6 +204,7 @@ export function JobView({ jobId }: { jobId: number }) {
           tracks={content.timeline.tracks}
           durationSeconds={content.timeline.durationSeconds}
           sourceTitle={content.timeline.sourceTitle}
+          videoId={content.timeline.platform === "youtube" ? videoIdFromUrl(content.timeline.sourceUrl) : null}
           onChange={(tracks) => setTimeline((current) => current && { ...current, tracks })}
         />
       )}

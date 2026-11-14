@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createTrack, deleteTrack, isTrack, isTrackList, singingSeconds, sortTracks, type Track, updateTrack } from "./tracks";
+import { createTrack, deleteTrack, isTrack, isTrackList, singingSeconds, sortTracks, trackAtTime, type Track, updateTrack } from "./tracks";
 
 function track(overrides: Partial<Track> = {}): Track {
   return {
@@ -9,8 +9,9 @@ function track(overrides: Partial<Track> = {}): Track {
     endTime: 1096,
     title: "사건의 지평선",
     artist: "윤하",
+    note: null,
     confidence: null,
-    method: "manual",
+    kind: "song", method: "manual",
     ...overrides,
   };
 }
@@ -19,7 +20,8 @@ describe("track guards", () => {
   it("narrows track bodies", () => {
     expect(isTrack(track())).toBe(true);
     expect(isTrack(track({ endTime: null, title: null, artist: null, confidence: 0.9, method: "embedding" }))).toBe(true);
-    expect(isTrack(track({ method: "segment" }))).toBe(true);
+    expect(isTrack(track({ kind: "song", method: "segment" }))).toBe(true);
+    expect(isTrack(track({ note: "감동 레전드 구간 😭" }))).toBe(true);
     expect(isTrackList([track(), track({ id: 2 })])).toBe(true);
     expect(isTrackList([])).toBe(true);
 
@@ -31,6 +33,7 @@ describe("track guards", () => {
       { ...track(), endTime: "1096" },
       { ...track(), title: 5 },
       { ...track(), artist: 5 },
+      { ...track(), note: 5 },
       { ...track(), confidence: "0.9" },
       { ...track(), method: "human" },
       { ...track(), method: undefined },
@@ -67,6 +70,33 @@ describe("singingSeconds", () => {
     expect(singingSeconds(tracks)).toBe(6480);
     expect(singingSeconds([track({ endTime: null })])).toBe(0);
     expect(singingSeconds([])).toBe(0);
+  });
+});
+
+describe("trackAtTime", () => {
+  it("finds the track playing at a given time", () => {
+    const withEnd = track({ id: 1, startTime: 100, endTime: 200 });
+    const noEndWithNext = track({ id: 2, startTime: 200, endTime: null });
+    const lastNoEnd = track({ id: 3, startTime: 300, endTime: null });
+    const tracks = [lastNoEnd, withEnd, noEndWithNext]; // out of order: trackAtTime must sort itself
+
+    // before the first track starts
+    expect(trackAtTime(tracks, 50, null)).toBeNull();
+    // inside a track that has an end time
+    expect(trackAtTime(tracks, 150, null)?.id).toBe(1);
+    // at its end boundary: the next track (endTime is exclusive)
+    expect(trackAtTime(tracks, 200, null)?.id).toBe(2);
+    // no end time, but a next track: extends up to (not including) the next track's start
+    expect(trackAtTime(tracks, 250, null)?.id).toBe(2);
+    expect(trackAtTime(tracks, 299, null)?.id).toBe(2);
+    // the last track, no end time, duration known: extends to the duration
+    expect(trackAtTime(tracks, 300, 400)?.id).toBe(3);
+    expect(trackAtTime(tracks, 399, 400)?.id).toBe(3);
+    expect(trackAtTime(tracks, 400, 400)).toBeNull();
+    // the last track, no end time, duration unknown: extends forever
+    expect(trackAtTime(tracks, 100_000, null)?.id).toBe(3);
+    // no tracks at all
+    expect(trackAtTime([], 10, null)).toBeNull();
   });
 });
 
@@ -172,5 +202,25 @@ describe("deleteTrack", () => {
 
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
     expect(await deleteTrack(3, 7)).toBe(false);
+  });
+});
+
+describe("track kinds", () => {
+  it("narrows track kinds", () => {
+    expect(isTrack({ ...track(), kind: "song" })).toBe(true);
+    expect(isTrack({ ...track(), kind: "chapter", artist: null })).toBe(true);
+    expect(isTrack({ ...track(), kind: "talk" })).toBe(false);
+    expect(isTrack({ ...track(), kind: undefined })).toBe(false);
+    expect(isTrack({ ...track(), kind: null })).toBe(false);
+  });
+});
+
+describe("chapter statistics", () => {
+  it("excludes chapters from singing time", () => {
+    expect(singingSeconds([
+      track({ startTime: 0, endTime: 90, kind: "chapter", artist: null }),
+      track({ startTime: 100, endTime: 160 }),
+      track({ endTime: null }),
+    ])).toBe(60);
   });
 });

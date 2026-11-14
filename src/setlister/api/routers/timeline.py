@@ -23,6 +23,8 @@ def get_timeline(
         sourceTitle=source.title,
         platform=source.platform,
         sourceUrl=source.source_url,
+        thumbnailUrl=source.thumbnail_url,
+        channelName=source.channel_name,
         durationSeconds=source.duration_seconds,
         tracks=[TrackOut.model_validate(track) for track in list_tracks(db, source.id)],
     )

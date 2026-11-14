@@ -12,8 +12,9 @@ function track(overrides: Partial<Track> = {}): Track {
     endTime: 1094,
     title: "사건의 지평선",
     artist: "윤하",
+    note: null,
     confidence: null,
-    method: "manual",
+    kind: "song", method: "manual",
     ...overrides,
   };
 }
@@ -80,8 +81,8 @@ describe("TrackList", () => {
 
   it("highlights untitled candidates", async () => {
     const named = track({ id: 1, startTime: 100, endTime: 160 });
-    const first = track({ id: 2, startTime: 300, endTime: 360, title: null, artist: null, method: "segment", confidence: 0.9 });
-    const second = track({ id: 3, startTime: 500, endTime: 570, title: null, artist: null, method: "segment" });
+    const first = track({ id: 2, startTime: 300, endTime: 360, title: null, artist: null, kind: "song", method: "segment", confidence: 0.9 });
+    const second = track({ id: 3, startTime: 500, endTime: 570, title: null, artist: null, kind: "song", method: "segment" });
     const fetchMock = stubFetch(reply({ ...first, title: "Hype Boy" }));
     render(<Harness initial={[named, first, second]} />);
 
@@ -111,6 +112,20 @@ describe("TrackList", () => {
     expect(screen.getByText("00:14:32")).toHaveClass("font-mono", "tabular-nums");
   });
 
+  it("shows a track's note", () => {
+    render(
+      <TrackList
+        jobId={3}
+        onChange={vi.fn()}
+        tracks={[track({ note: "감동 레전드 구간 😭" }), track({ id: 2, note: null, title: "Hype Boy" })]}
+        durationSeconds={15158}
+      />,
+    );
+
+    expect(screen.getByText("감동 레전드 구간 😭")).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")[1]).not.toHaveTextContent(/😭/);
+  });
+
   it("shows an empty state", () => {
     render(<TrackList jobId={3} onChange={vi.fn()} tracks={[]} durationSeconds={null} />);
 
@@ -138,6 +153,50 @@ describe("TrackList", () => {
     expect(fetchMock.mock.calls[0][1].method).toBe("PATCH");
     expect(body(fetchMock)).toEqual({ title: "새 곡명" }); // nothing else is sent
     expect(rowTexts()).toEqual(["00:14:323:42새 곡명윤하", "00:28:10Hype BoyNewJeans"]);
+  });
+
+  it("loads a track's note into the edit form", () => {
+    const withNote = [
+      track({ id: 1, note: "감동 레전드 구간 😭" }),
+      track({ id: 2, note: null, title: "Hype Boy", artist: "NewJeans" }),
+    ];
+    render(<Harness initial={withNote} />);
+
+    edit("사건의 지평선");
+    expect(screen.getByLabelText("메모")).toHaveValue("감동 레전드 구간 😭");
+    fireEvent.click(screen.getByRole("button", { name: "취소" })); // leave edit mode without saving
+
+    edit("Hype Boy");
+    expect(screen.getByLabelText("메모")).toHaveValue("");
+  });
+
+  it("saves only a changed note", async () => {
+    const saved = { ...SONGS[0], note: "감동 레전드 구간 😭" };
+    const fetchMock = stubFetch(reply(saved));
+    render(<Harness initial={SONGS} />);
+
+    edit("사건의 지평선");
+    fill("메모", "감동 레전드 구간 😭");
+    save();
+
+    await waitFor(() => expect(screen.queryByRole("form")).not.toBeInTheDocument());
+    expect(body(fetchMock)).toEqual({ note: "감동 레전드 구간 😭" }); // nothing else is sent
+    expect(screen.getByText("감동 레전드 구간 😭")).toBeInTheDocument();
+  });
+
+  it("clears a note", async () => {
+    const withNote = [{ ...SONGS[0], note: "감동 레전드 구간 😭" }, SONGS[1]];
+    const saved = { ...withNote[0], note: null };
+    const fetchMock = stubFetch(reply(saved));
+    render(<Harness initial={withNote} />);
+
+    edit("사건의 지평선");
+    fill("메모", "  ");
+    save();
+
+    await waitFor(() => expect(screen.queryByRole("form")).not.toBeInTheDocument());
+    expect(body(fetchMock)).toEqual({ note: null });
+    expect(screen.queryByText("감동 레전드 구간 😭")).not.toBeInTheDocument();
   });
 
   it("moves an edited track to its place in time", async () => {
@@ -409,5 +468,91 @@ describe("TrackList", () => {
     fireEvent.click(confirmButton);
     await screen.findByRole("alert");
     expect(confirmButton).toHaveFocus();
+  });
+
+  it("plays a track when its row is clicked, but not through the edit/delete buttons", () => {
+    const onPlay = vi.fn();
+    render(<TrackList jobId={3} onChange={vi.fn()} tracks={SONGS} durationSeconds={15158} onPlay={onPlay} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "사건의 지평선 재생" }));
+    expect(onPlay).toHaveBeenCalledWith(SONGS[0]);
+
+    onPlay.mockClear();
+    askToDelete("사건의 지평선");
+    const group = within(confirmGroup("사건의 지평선"));
+    fireEvent.click(group.getByRole("button", { name: "취소" }));
+    expect(onPlay).not.toHaveBeenCalled();
+
+    onPlay.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "사건의 지평선 수정" }));
+    expect(onPlay).not.toHaveBeenCalled();
+  });
+
+  it("plays a track row with the keyboard", () => {
+    const onPlay = vi.fn();
+    render(<TrackList jobId={3} onChange={vi.fn()} tracks={SONGS} durationSeconds={15158} onPlay={onPlay} />);
+    const row = screen.getByRole("button", { name: "사건의 지평선 재생" });
+
+    fireEvent.keyDown(row, { key: "Enter" });
+    expect(onPlay).toHaveBeenCalledWith(SONGS[0]);
+
+    onPlay.mockClear();
+    fireEvent.keyDown(row, { key: " " });
+    expect(onPlay).toHaveBeenCalledWith(SONGS[0]);
+
+    onPlay.mockClear();
+    fireEvent.keyDown(row, { key: "a" });
+    expect(onPlay).not.toHaveBeenCalled();
+  });
+
+  it("does nothing when there is no player", () => {
+    render(<TrackList jobId={3} onChange={vi.fn()} tracks={SONGS} durationSeconds={15158} />);
+    expect(screen.queryByRole("button", { name: "사건의 지평선 재생" })).not.toBeInTheDocument();
+  });
+
+  it("marks the now-playing track", () => {
+    render(
+      <TrackList
+        jobId={3}
+        onChange={vi.fn()}
+        tracks={SONGS}
+        durationSeconds={15158}
+        onPlay={vi.fn()}
+        nowPlayingTrackId={SONGS[0].id}
+      />,
+    );
+    expect(screen.getAllByText("재생 중")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "사건의 지평선 재생" })).toHaveTextContent("재생 중");
+    expect(screen.getByRole("button", { name: "Hype Boy 재생" })).not.toHaveTextContent("재생 중");
+  });
+});
+
+describe("chapter rows", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("renders and edits a chapter without an artist", async () => {
+    const chapter = track({ kind: "chapter", title: "토크", artist: null, note: "쉬는 시간" });
+    const changed = { ...chapter, title: "마무리", note: "끝" };
+    const fetchMock = stubFetch(reply(changed));
+    render(<Harness initial={[chapter]} />);
+    expect(screen.getByText("🎙️ 토크")).toBeInTheDocument();
+    edit("토크");
+    expect(screen.queryByLabelText("아티스트")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("챕터 제목")).toHaveValue("토크");
+    fill("챕터 제목", "마무리");
+    fill("메모", "끝");
+    save();
+    await screen.findByText("🎙️ 마무리");
+    expect(body(fetchMock)).toEqual({ title: "마무리", note: "끝" });
+  });
+
+  it("deletes a chapter", async () => {
+    const fetchMock = stubFetch({ status: 204 });
+    render(<Harness initial={[track({ kind: "chapter", title: "토크", artist: null })]} />);
+    expect(screen.getByText("🎙️ 토크")).toBeInTheDocument();
+    askToDelete("토크");
+    fireEvent.click(within(confirmGroup("토크")).getByRole("button", { name: "삭제" }));
+    await waitFor(() => expect(screen.queryByText("🎙️ 토크")).not.toBeInTheDocument());
+    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/jobs/3/tracks/1", { method: "DELETE", credentials: "include" });
   });
 });

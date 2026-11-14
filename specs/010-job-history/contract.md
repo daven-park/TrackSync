@@ -13,6 +13,7 @@
         "jobId": 31,
         "title": "240518 노래방송 다시보기",
         "platform": "youtube",
+        "thumbnailUrl": "https://i.ytimg.com/vi/abc/hqdefault.jpg",
         "status": "segmenting",
         "progress": {"done": 2, "total": 5},
         "trackCount": 0,
@@ -29,6 +30,7 @@
   | jobs | array | `created_at` 내림차순(같으면 id 내림차순) 최대 20개 |
   | jobs[].status | `SourceStatus` 값 | `queued` … `failed` (ING 상태 전이) |
   | jobs[].title / platform / durationSeconds | nullable | 005 이전 작업이나 처리 전엔 null일 수 있음. `platform`은 `youtube` \| `upload` |
+  | jobs[].thumbnailUrl | string \| null | 028. yt-dlp `thumbnail`. 028 이전 작업·업로드 작업은 null ([028 계약](../028-video-thumbnail-channel/contract.md)) |
   | jobs[].progress | `{done, total}` \| null | 청크가 없으면 null. `done` = `done` 상태 청크 수, `total` = 전체 청크 수 |
   | jobs[].trackCount | int | 012에서 추가. 그 작업의 전체 트랙 수(곡명 없는 후보 포함), 없으면 0 |
   | jobs[].createdAt / updatedAt | ISO-8601 UTC, `Z` 접미사 | DB(SQLite)가 시간대 없는 값을 돌려주므로 응답에서 UTC를 붙인다 — 브라우저가 로컬 시각으로 바꿀 수 있게 (공통 규칙의 날짜시간 예시와 같은 형식) |
@@ -55,6 +57,7 @@
 행 (`role="link"`, `tabIndex=0`, 클릭·Enter → `router.push(\`/jobs/${jobId}\`)`)
 | 칸 | 내용 |
 |---|---|
+| 썸네일 | > 2026-11-13 028에서 갱신: 행 맨 앞에 고정 크기(64×36px) 썸네일. 값이 없거나 `https://`가 아니면 같은 크기의 중립 placeholder 상자(`Thumbnail` 컴포넌트, [028 계약](../028-video-thumbnail-channel/contract.md)) |
 | 제목 | `title` 또는 "제목 없음", 아래 작은 글씨로 제출 시각 `YYYY.MM.DD HH:mm` (로컬). 011에서 갱신 — 포매터는 `lib/format.ts`의 `formatDateTime`, 길이 포매터도 `formatDuration`으로 옮겼다 |
 | 플랫폼 | 배지 "YouTube" / "파일" / (null) 표시 안 함 |
 | 상태 | 끝나지 않음: `segmenting`이고 progress가 있으면 `분석 중 2/5` + 진행 바 (`role="progressbar"`, `aria-valuenow`=done, `aria-valuemax`=total). **011에서 갱신** — 상태 문구는 `status`마다 하나씩이다: `queued` "대기 중", `downloading` "다운로드 중", `extracting_audio` "오디오 추출 중", `segmenting` "분석 중"(progress가 없으면 문구만). 010의 "progress null이면 대기 중"은 폐기. `done` "완료", `partial` "부분 완료", `failed` "실패" (끝 상태는 progress가 있어도 숫자·바를 보이지 않는다). 매핑은 `lib/job-status.ts` ([011 계약](../011-job-progress/contract.md)) |

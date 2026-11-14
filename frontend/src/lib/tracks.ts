@@ -3,13 +3,17 @@ import { isRecord } from "./guards";
 
 const TRACK_METHODS = ["manual", "segment", "embedding"] as const;
 
+export type TrackKind = "song" | "chapter";
+
 // One tracklist line: the API's `TrackOut` (specs/012).
 export type Track = {
+  kind: TrackKind;
   id: number;
   startTime: number;
   endTime: number | null;
   title: string | null; // null = a candidate that has no song name yet
   artist: string | null;
+  note: string | null; // a short memo (specs/026), null = none
   confidence: number | null;
   method: (typeof TRACK_METHODS)[number];
 };
@@ -21,11 +25,13 @@ const isStringOrNull = (value: unknown) => value === null || typeof value === "s
 export function isTrack(value: unknown): value is Track {
   return (
     isRecord(value) &&
+    (value.kind === "song" || value.kind === "chapter") &&
     typeof value.id === "number" &&
     typeof value.startTime === "number" &&
     isNumberOrNull(value.endTime) &&
     isStringOrNull(value.title) &&
     isStringOrNull(value.artist) &&
+    isStringOrNull(value.note) &&
     isNumberOrNull(value.confidence) &&
     TRACK_METHODS.some((method) => method === value.method)
   );
@@ -35,9 +41,9 @@ export function isTrackList(value: unknown): value is Track[] {
   return Array.isArray(value) && value.every(isTrack);
 }
 
-// Total time sung (W-52): the length of every track that has an end time.
+// Total time sung (W-52): song lengths with an end time, excluding chapter markers.
 export function singingSeconds(tracks: Track[]): number {
-  return tracks.reduce((sum, track) => sum + (track.endTime === null ? 0 : track.endTime - track.startTime), 0);
+  return tracks.reduce((sum, track) => sum + (track.kind === "chapter" || track.endTime === null ? 0 : track.endTime - track.startTime), 0);
 }
 
 // The API's order (specs/012): start time, then id. Returns a new array.
@@ -45,9 +51,29 @@ export function sortTracks(tracks: Track[]): Track[] {
   return [...tracks].sort((a, b) => a.startTime - b.startTime || a.id - b.id);
 }
 
+// Which track (if any) is playing at `time` (specs/029): a track's range is [startTime, endTime). A track with
+// no end time runs until the next track's start, or `durationSeconds` if it is the last one, or forever if that
+// is unknown too (sorts its own input, so callers need not pre-sort).
+export function trackAtTime(tracks: Track[], time: number, durationSeconds: number | null): Track | null {
+  const sorted = sortTracks(tracks);
+  for (let i = 0; i < sorted.length; i++) {
+    const track = sorted[i];
+    const end = track.endTime ?? sorted[i + 1]?.startTime ?? durationSeconds ?? Infinity;
+    if (time >= track.startTime && time < end) return track;
+  }
+  return null;
+}
+
 // Only the keys to send: a key left out means "no change" on PATCH and "not given" on POST (specs/012).
-export type TrackCreateBody = { startTime: number; endTime?: number; title: string; artist?: string };
-export type TrackUpdateBody = { startTime?: number; endTime?: number | null; title?: string; artist?: string | null };
+export type TrackCreateBody = { kind?: TrackKind; startTime: number; endTime?: number; title: string; artist?: string; note?: string };
+export type TrackUpdateBody = {
+  kind?: TrackKind;
+  startTime?: number;
+  endTime?: number | null;
+  title?: string;
+  artist?: string | null;
+  note?: string | null;
+};
 
 // What a create or update gives back: the saved track, a message for the user in Korean (422), or nothing usable.
 export type TrackResult = { kind: "ok"; track: Track } | { kind: "invalid"; message: string } | { kind: "failed" };

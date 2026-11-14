@@ -37,7 +37,7 @@ T10은 확인 테스트(T1~T9 구현)이며 RED N/A를 허용한다.
 - 테스트: integration — tests/test_tracks_api.py::test_patch_track_kind (매개변수), ::test_kind_conversion_records_a_correction. 기존 소유권 테스트 요청에도 kind chapter를 추가하여 401/404 확인; timeline 기존 인증 테스트 재사용(확인 테스트).
 - 수정 파일: src/setlister/tracklist/schemas.py, src/setlister/tracklist/service.py
 - 커밋: feat(tracklist): validate chapter conversions and record their kind
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (4 failed, 3 passed; 빈 PATCH/잘못된 kind 기존 검증은 N/A)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 챕터와 겹치는 구간에도 song 후보를 재생성한다
 - AC: AC-6

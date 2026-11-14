@@ -74,8 +74,8 @@ def update_track(
     session: Session, source: SourceRecord, track: TrackRecord, data: TrackUpdate, user: UserRecord
 ) -> TrackRecord:
     """
-    Applies the sent fields; `method` and `confidence` are never touched. The rules run on the merged
-    result, so changing only `startTime` is checked against the stored `endTime` and the other way round.
+    A chapter conversion sets manual method and clears confidence. Rules run on the merged result,
+     so changing only `startTime` is checked against the stored `endTime` and the other way round.
     A machine-made track whose values really change also gets a correction row (specs/016), saved by the
     same commit as the change.
     """
@@ -84,11 +84,22 @@ def update_track(
     start_time = track.start_time if data.start_time is None else data.start_time
     end_time = data.end_time if "end_time" in data.model_fields_set else track.end_time
     _check_times(start_time, end_time, source.duration_seconds)
+    kind = track.kind if data.kind is None else data.kind
+    title = track.title if data.title is None else data.title
+    artist = data.artist if "artist" in data.model_fields_set else track.artist
+    if kind is TrackKind.CHAPTER:
+        if title is None:
+            raise TrackValidationError("chapter title is required")
+        if artist is not None:
+            raise TrackValidationError("chapter artist must be null")
     before = _snapshot(track)
     for name in data.model_fields_set:
         setattr(track, name, getattr(data, name))
+    if track.kind is TrackKind.CHAPTER:
+        track.method = TrackMethod.MANUAL
+        track.confidence = None
     after = _snapshot(track)
-    if track.method is not TrackMethod.MANUAL and after != before:
+    if before.method is not TrackMethod.MANUAL and after != before:
         session.add(
             TrackCorrectionRecord(
                 track_id=track.id,

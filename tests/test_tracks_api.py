@@ -396,7 +396,7 @@ def test_track_endpoints_hide_jobs_and_tracks_the_user_does_not_own(
     path = f"/jobs/{job_id}/tracks" + ("" if method == "POST" else f"/{track_id}")
 
     response = client.request(
-        method, path, json=None if method == "DELETE" else {"startTime": 1, "title": "x"}
+        method, path, json=None if method == "DELETE" else {"startTime": 1, "title": "x", "kind": "chapter"}
     )
 
     assert (response.status_code, response.json()["detail"]) == (status, detail)
@@ -578,3 +578,67 @@ def test_create_chapter_rejects_invalid_values(authed_client, fields, detail):
         assert response.json() == {"detail": detail}
     with session_local() as session:
         assert session.query(TrackRecord).count() == 0
+
+
+@pytest.mark.parametrize(
+    "fields,expected,detail",
+    [
+        (
+            {"kind": "chapter", "artist": None},
+            {"kind": "chapter", "artist": None, "method": "manual", "confidence": None},
+            None,
+        ),
+        ({"kind": "song"}, {"kind": "song"}, None),
+        ({}, {}, None),
+        ({"kind": "chapter"}, None, "chapter artist must be null"),
+        ({"kind": None}, None, None),
+        ({"kind": "talk"}, None, None),
+    ],
+)
+def test_patch_track_kind(authed_client, fields, expected, detail):
+    client, session_local = authed_client
+    job_id = _add_source(session_local)
+    track_id = _add_track(session_local, job_id)
+    path = f"/jobs/{job_id}/tracks/{track_id}"
+    before = client.get(f"/timeline/{job_id}").json()["tracks"][0]
+
+    response = client.patch(path, json=fields)
+
+    if expected is None:
+        assert response.status_code == 422
+        if detail is None:
+            assert isinstance(response.json()["detail"], list)
+        else:
+            assert response.json() == {"detail": detail}
+        assert client.get(f"/timeline/{job_id}").json()["tracks"] == [before]
+        assert _corrections(session_local) == []
+    else:
+        assert response.status_code == 200
+        assert response.json() == {**before, **expected}
+        if fields.get("kind") == "chapter":
+            assert client.patch(path, json={"note": "메모"}).json()["kind"] == "chapter"
+            assert client.patch(path, json={"artist": "가수"}).status_code == 422
+            assert client.patch(path, json={"kind": "song"}).json()["method"] == "manual"
+
+
+def test_kind_conversion_records_a_correction(authed_client):
+    client, session_local = authed_client
+    job_id = _add_source(session_local)
+    track_id = _add_track(session_local, job_id, title=None, artist=None)
+    path = f"/jobs/{job_id}/tracks/{track_id}"
+
+    assert client.patch(path, json={"kind": "chapter"}).json() == {"detail": "chapter title is required"}
+    assert _corrections(session_local) == []
+    response = client.patch(path, json={"kind": "chapter", "title": "토크"})
+
+    assert response.status_code == 200
+    (record,) = _corrections(session_local)
+    before = TrackSnapshot.model_validate(record.before_json)
+    after = TrackSnapshot.model_validate(record.after_json)
+    assert (before.kind.value, before.method, before.confidence) == ("song", TrackMethod.SEGMENT, 0.8)
+    assert (after.kind.value, after.method, after.confidence, after.title) == (
+        "chapter",
+        TrackMethod.MANUAL,
+        None,
+        "토크",
+    )

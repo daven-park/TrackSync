@@ -1,7 +1,7 @@
 ---
 id: "028"
 title: 썸네일·채널명
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [ING, UI]
 prd: [FR-09]
@@ -99,4 +99,188 @@ COLUMN`으로 두 컬럼을 추가해야 한다 — 검증 기록에 안내를 �
 없음.
 
 ## 검증 기록
-spec-verify가 채운다: 날짜, 커밋 범위, `N passed`, 커버리지, 수용 기준별 결과.
+
+- 날짜: 2026-11-14 (KST), 검증 범위: `9a67127..cd5cc48` (첫 구현 커밋 `107e2f5`의 부모부터).
+- define 확인 모드: FR-09·R·AC 연결, AC 15개의 티어, 미결 사항 없음, 계약 존재, 의존 005·010·011 Done 확인.
+- 2→3 게이트: AC-1~15가 모두 태스크에 연결되고 테스트·수정 파일·커밋 줄이 있다.
+- 3→4 게이트: T1~T12의 RED/GREEN/VERIFY/COMMIT 체크 완료(확인 테스트 T4·T10·T11은 RED N/A),
+  검증 진입 시 관련 미커밋 변경 없음.
+- T11 추가: T6의 기존 null fixture는 `platform="youtube"`라 AC-9의 005 이전 작업을 직접 검사하지 않았다.
+  `platform=null`의 이전 작업 확인 테스트를 추가했고 처음부터 GREEN임을 확인했다(프로덕션 변경 없음).
+
+- T12 추가: UI 스크린샷에서 결과 헤더 썸네일이 flex 교차축으로 늘어나는 것을 발견했다. 회귀 e2e는
+  수정 전 1280px에서 높이 72px, 375px에서 196px로 실패했다(기대 68px, `2 failed`). CSS width/height를
+  고정하고 모바일 헤더를 세로로 배치한 뒤 같은 테스트가 `2 passed`했다(`cd5cc48`).
+
+### 고정 파이프라인 결과
+
+백엔드: ruff check → format check(184 files) → mypy(45 source files) → unit → integration →
+전체 커버리지 → e2e 순서. unit `191 passed`, integration `138 passed`, 전체 `329 passed`, e2e `4 passed`.
+백엔드 e2e 직전 개발 DB의 `sources`는 0행이었다(미완료 행 없음).
+최종 e2e는 `SETLISTER_DATABASE_URL=sqlite:///data/e2e.db`, `SETLISTER_DATA_ROOT=data/e2e-sources`로 격리했다.
+e2e와 UI Playwright는 `/tmp/setlister-e2e.lock` 래퍼로 직렬화했다.
+
+```text
+Name                                           Stmts   Miss Branch BrPart  Cover   Missing
+------------------------------------------------------------------------------------------
+src/setlister/__init__.py                          0      0      0      0   100%
+src/setlister/api/__init__.py                      0      0      0      0   100%
+src/setlister/api/auth.py                         50      0      8      0   100%
+src/setlister/api/e2e_session.py                  32      0      6      0   100%
+src/setlister/api/main.py                         29      0      0      0   100%
+src/setlister/api/ownership.py                    16      0      2      0   100%
+src/setlister/api/routers/__init__.py              0      0      0      0   100%
+src/setlister/api/routers/auth.py                 38      0      2      0   100%
+src/setlister/api/routers/jobs.py                 92      0     16      0   100%
+src/setlister/api/routers/songs.py                17      0      2      0   100%
+src/setlister/api/routers/timeline.py             13      0      0      0   100%
+src/setlister/api/routers/tracks.py               34      0      2      0   100%
+src/setlister/api/schemas.py                      78      0      0      0   100%
+src/setlister/api/seed.py                         17      0      2      0   100%
+src/setlister/catalog/__init__.py                  0      0      0      0   100%
+src/setlister/catalog/models.py                   13      0      0      0   100%
+src/setlister/catalog/seed_catalog.py              9      0      0      0   100%
+src/setlister/db/__init__.py                       0      0      0      0   100%
+src/setlister/db/database.py                      22      0      4      0   100%
+src/setlister/db/models.py                       104      0      0      0   100%
+src/setlister/features/__init__.py                 0      0      0      0   100%
+src/setlister/features/base.py                     6      0      0      0   100%
+src/setlister/features/chroma.py                  17      0      2      0   100%
+src/setlister/features/datacos_loader.py          16      0      6      0   100%
+src/setlister/features/synthetic.py               25      0      2      0   100%
+src/setlister/index/__init__.py                    0      0      0      0   100%
+src/setlister/index/vector_store.py               56      0     18      0   100%
+src/setlister/ingest/__init__.py                   0      0      0      0   100%
+src/setlister/ingest/ffmpeg.py                    31      0      6      0   100%
+src/setlister/ingest/orchestrator.py              23      0      2      0   100%
+src/setlister/ingest/pipeline.py                  82      0      8      0   100%
+src/setlister/ingest/resume.py                    40      0     10      0   100%
+src/setlister/ingest/retry.py                     13      0      4      0   100%
+src/setlister/ingest/size_check.py                31      0      8      0   100%
+src/setlister/ingest/youtube.py                   19      0      6      0   100%
+src/setlister/pipeline/__init__.py                 0      0      0      0   100%
+src/setlister/pipeline/build_reference_db.py      28      0      2      0   100%
+src/setlister/pipeline/compare_audio.py           18      0      0      0   100%
+src/setlister/pipeline/evaluate.py                42      0     12      0   100%
+src/setlister/segmentation/__init__.py             0      0      0      0   100%
+src/setlister/segmentation/spans.py               40      0      8      0   100%
+src/setlister/segmentation/store.py               21      0      0      0   100%
+src/setlister/tracklist/__init__.py                0      0      0      0   100%
+src/setlister/tracklist/schemas.py                33      0      4      0   100%
+src/setlister/tracklist/service.py                57      0     16      0   100%
+------------------------------------------------------------------------------------------
+TOTAL                                           1162      0    158      0   100%
+Required test coverage of 100% reached. Total coverage: 100.00%
+329 passed, 4 deselected, 8 warnings in 7.26s
+```
+
+프론트: lint → typecheck → Vitest → production build → Playwright 순서로 통과.
+`pnpm test --reporter=verbose`로 AC 테스트 이름도 확인했다. 전체 Playwright `21 passed`.
+
+```text
+Test Files  28 passed (28)
+Tests  173 passed (173)
+Statements   : 100% ( 457/457 )
+Branches     : 100% ( 419/419 )
+Functions    : 100% ( 139/139 )
+Lines        : 100% ( 398/398 )
+```
+
+Vitest 5의 에이전트 출력은 100% 파일을 숨기므로 같은 실행의 `coverage-final.json`을 설치된 공식
+`@vitest/istanbul-lib-report` text 리포터(`skipFull:false`)로 출력했다. 아래는 그 원문이다.
+`app/jobs/[jobId]/page.tsx`는 기존 정책에 따른 얇은 async 래퍼로 statement/branch/function이 모두 0개이며,
+표의 0은 미실행 코드가 아니라 빈 측정 대상이다. 실제 경로는 Playwright에서 검증했다.
+
+```text
+----------------------|---------|----------|---------|---------|-------------------
+File                  | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+----------------------|---------|----------|---------|---------|-------------------
+All files             |     100 |      100 |     100 |     100 |
+ app                  |     100 |      100 |     100 |     100 |
+  fonts.ts            |     100 |      100 |     100 |     100 |
+  layout.tsx          |     100 |      100 |     100 |     100 |
+  page.tsx            |     100 |      100 |     100 |     100 |
+ app/jobs/[jobId]     |       0 |        0 |       0 |       0 |
+  page.tsx            |       0 |        0 |       0 |       0 |
+ app/login            |     100 |      100 |     100 |     100 |
+  page.tsx            |     100 |      100 |     100 |     100 |
+ components           |     100 |      100 |     100 |     100 |
+  app-shell.tsx       |     100 |      100 |     100 |     100 |
+  comment-preview.tsx |     100 |      100 |     100 |     100 |
+  copy-button.tsx     |     100 |      100 |     100 |     100 |
+  export-buttons.tsx  |     100 |      100 |     100 |     100 |
+  job-list.tsx        |     100 |      100 |     100 |     100 |
+  job-progress.tsx    |     100 |      100 |     100 |     100 |
+  job-view.tsx        |     100 |      100 |     100 |     100 |
+  logo.tsx            |     100 |      100 |     100 |     100 |
+  platform-badge.tsx  |     100 |      100 |     100 |     100 |
+  result-area.tsx     |     100 |      100 |     100 |     100 |
+  result-header.tsx   |     100 |      100 |     100 |     100 |
+  sidebar.tsx         |     100 |      100 |     100 |     100 |
+  submit-panel.tsx    |     100 |      100 |     100 |     100 |
+  thumbnail.tsx       |     100 |      100 |     100 |     100 |
+  topbar.tsx          |     100 |      100 |     100 |     100 |
+  track-form.tsx      |     100 |      100 |     100 |     100 |
+  track-list.tsx      |     100 |      100 |     100 |     100 |
+ lib                  |     100 |      100 |     100 |     100 |
+  auth.ts             |     100 |      100 |     100 |     100 |
+  clipboard.ts        |     100 |      100 |     100 |     100 |
+  export.ts           |     100 |      100 |     100 |     100 |
+  format.ts           |     100 |      100 |     100 |     100 |
+  guards.ts           |     100 |      100 |     100 |     100 |
+  job-status.ts       |     100 |      100 |     100 |     100 |
+  segments.ts         |     100 |      100 |     100 |     100 |
+  timecode.ts         |     100 |      100 |     100 |     100 |
+  tracks.ts           |     100 |      100 |     100 |     100 |
+----------------------|---------|----------|---------|---------|-------------------
+```
+
+### AC → 실제 실행 테스트 → 결과
+
+| AC | 실제 실행된 테스트 | 결과 |
+|---|---|---|
+| AC-1 | `tests/test_ingestion_models.py` — `test_source_record_persists_thumbnail_and_channel_name` | PASS |
+| AC-2 | `tests/test_size_check.py` — `test_probe_youtube_returns_thumbnail_and_channel_name` | PASS |
+| AC-3 | `tests/test_size_check.py` — `test_probe_youtube_falls_back_to_channel_when_uploader_missing` | PASS |
+| AC-4 | `tests/test_size_check.py` — `test_probe_youtube_leaves_thumbnail_and_channel_name_none_when_missing` | PASS |
+| AC-5 | `tests/test_jobs_youtube.py` — `test_submit_youtube_job_stores_video_metadata` | PASS |
+| AC-6 | `tests/test_jobs_video.py` — `test_submit_video_job_stores_filename_as_title` | PASS |
+| AC-7 | `tests/test_job_list.py` — `test_list_jobs_includes_thumbnail_url` | PASS |
+| AC-8 | `tests/test_timeline.py` — `test_get_timeline_includes_thumbnail_and_channel_name` | PASS |
+| AC-9 | `tests/test_timeline.py` — `test_get_timeline_leaves_pre_metadata_job_thumbnail_and_channel_null` | PASS |
+| AC-10 | `frontend/src/components/job-list.test.tsx` — `shows a thumbnail image or a placeholder box per row` | PASS |
+| AC-11 | `frontend/src/components/job-list.test.tsx + thumbnail.test.tsx` — `shows a thumbnail image or a placeholder box per row + renders a placeholder box for a non-https url (http/javascript/빈 문자열)` | PASS |
+| AC-12 | `frontend/src/components/result-header.test.tsx` — `shows a thumbnail and channel name near the title` + `frontend/e2e/thumbnail.spec.ts`의 1280/375px 고정 크기 확인 | PASS |
+| AC-13 | `frontend/src/components/result-header.test.tsx` — `hides the thumbnail and channel name when absent` | PASS |
+| AC-14 | `frontend/src/components/result-header.test.tsx` — `hides the thumbnail for a non-https url` | PASS |
+| AC-15 | `frontend/e2e/job-progress.spec.ts` — `follows a submitted job until it finishes` + `thumbnail.spec.ts`의 두 콘솔 검증 | PASS |
+
+### 계약·문서·설계 대조
+
+- nullable ORM 컬럼, yt-dlp 단일 probe의 `thumbnail`·`uploader or channel`, 업로드/이전 작업 null을 확인했다.
+- `GET /jobs`의 `thumbnailUrl`, `GET /timeline/{videoId}`의 `thumbnailUrl`·`channelName` alias가 계약과 같다.
+  인증·소유권·기존 오류 계약과 작업 상태 폴링 `GET /jobs/{jobId}`는 기존 계약을 유지한다(D4).
+- `<img>`의 alt·lazy·고정 크기, HTTPS 신뢰 경계, 목록 placeholder, 헤더 null/비 HTTPS 숨김이 계약과 같다.
+- PRD FR-09, ERD의 다이어그램·컬럼 표, 005·010·011·028 계약을 대조했다. ING 도메인 설명·028 계약 색인·
+  README의 현황/새 컴포넌트를 보완했고, 쓰이지 않는 `className` prop 문구와 tasks의 기본값 설명을 바로잡았다.
+- 프로덕션 diff에 `Any`·맨 컬렉션·ignore 우회·새 문자열 상태·도메인→API 의존·단일 구현 추상화 없음.
+- 새 제품 결정 없음. 확정된 D1~D9를 유지했다.
+
+### 화면 확인
+
+- preview_start 도구 대신 Playwright webServer를 사용했다. `.claude/launch.json`과 같은 8000/3000 포트에서
+  격리 e2e DB의 백엔드와 실제 프로덕션 프론트를 띄우고 007 CLI 세션 쿠키로 로그인했다.
+- UI 데이터·HTTPS SVG 썸네일은 임시 Playwright route mock이다. 실제 yt-dlp/YouTube 네트워크는 호출하지 않았다.
+  실제 업로드→결과 완주는 전체 e2e의 AC-15가 별도로 검증했다.
+- 추가 UI 확인 `4 passed`: 1280px 라이트/다크, 375px 라이트/다크. 목록 정상·빈·로딩·오류,
+  결과 정상·null·비 HTTPS·오류를 재현해 스크린샷 32개를 임시 디렉터리에 남겼다.
+- 목록 이미지/null/비 HTTPS placeholder 모두 64×36px이고, 4개 설정·모든 촬영 상태에서 가로 넘침 없음. 헤더 이미지는 120×68px 고정이며 375px에서 제목 위에 쌓인다.
+  4개 설정의 console error·pageerror 수집 결과는 모두 `[]`였다. 스크린샷을 직접 열어 배치를 확인했다.
+- 증거: `/tmp/setlister-028-verify/` (`*-list.png`, `*-result.png`, `*-result-absent.png` 등).
+  대표: [라이트 목록](/tmp/setlister-028-verify/desktop-light-list.png),
+  [다크 결과](/tmp/setlister-028-verify/desktop-dark-result.png),
+  [375px 목록](/tmp/setlister-028-verify/mobile-light-list.png),
+  [375px 다크 결과](/tmp/setlister-028-verify/mobile-dark-result.png).
+- 확인 못 함: 실제 YouTube CDN 이미지/yt-dlp 네트워크, 기존 설치 DB의 수동 마이그레이션.
+  기존 DB는 `create_all`로 컬럼이 추가되지 않으므로, 028 이전 설치에는 백업 후 두 nullable 컬럼 추가 또는 재시드가 필요하다.
+  검증 중 개발 DB·개발 소스에 대한 수동 변경은 하지 않았다.

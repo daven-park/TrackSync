@@ -38,7 +38,7 @@
 | AC-6 | T4 |
 | AC-7 | T5 |
 | AC-8 | T6 |
-| AC-9 | T6 (확인 테스트 겸용) |
+| AC-9 | T6, T11 (005 이전 작업 확인 테스트) |
 | AC-10 | T8 |
 | AC-11 | T8 |
 | AC-12 | T9 |
@@ -150,3 +150,13 @@
 - 수정 파일: 없음(e2e 테스트만)
 - 커밋: test(e2e): confirm the result screen stays console-clean with no thumbnail
 - [x] RED(N/A, T1~T9 이후 이미 GREEN)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
+
+
+### T11 fix: 005 이전 작업의 썸네일·채널명 null 응답을 직접 검증한다
+- AC: AC-9
+- 유형: 확인 테스트 — T1·T6 이후 이미 통과한다. T6의 기존 fixture는 `platform="youtube"`라서 AC-9의
+  `platform=null` 전제를 직접 검증하지 않았다. 정확한 이전 작업 fixture를 추가한다(프로덕션 코드 변경 없음).
+- 테스트: integration — tests/test_timeline.py::test_get_timeline_leaves_pre_metadata_job_thumbnail_and_channel_null
+- 수정 파일: 없음(테스트만)
+- 커밋: test(api): confirm pre-metadata jobs have no thumbnail or channel
+- [x] RED(N/A, T1·T6 이후 이미 GREEN)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

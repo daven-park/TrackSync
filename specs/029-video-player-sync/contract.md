@@ -24,7 +24,7 @@ export function trackAtTime(tracks: Track[], time: number, durationSeconds: numb
 export function videoIdFromUrl(url: string | null): string | null;
 ```
 - `url`을 `URL`로 파싱한다(실패하면 `null`). 호스트가 `youtu.be`면 경로의 첫 세그먼트. 호스트가
-  `*.youtube.com`이면 `?v=` 쿼리값, 없으면 `/embed/<id>`·`/shorts/<id>` 경로에서 `<id>`. 그 밖엔 `null`. 빈
+  `youtube.com` 또는 `*.youtube.com`이면 `?v=` 쿼리값, 없으면 `/embed/<id>`·`/shorts/<id>` 경로에서 `<id>`. 그 밖엔 `null`. 빈
   문자열은 값이 없는 것으로 친다(`null`).
 
 ```ts
@@ -32,17 +32,21 @@ export interface YtPlayer {
   seekTo(seconds: number, allowSeekAhead: boolean): void;
   playVideo(): void;
   getCurrentTime(): number;
+  destroy(): void;
 }
 export interface YtPlayerEvent {
   data: number;
 }
 export interface YtPlayerOptions {
   videoId: string;
+  width: string;
+  height: string;
   events: {
+    onReady?: (event: { target: YtPlayer }) => void;
     onStateChange?: (event: YtPlayerEvent) => void;
   };
 }
-// window.YT는 이 세 가지만 쓴다(CLAUDE.md: Any 금지 — 실제로 호출하는 메서드만 선언).
+// window.YT는 실제 호출하는 메서드만 선언한다. 아래 전역 타입만 쓴다(CLAUDE.md: Any 금지 — 실제로 호출하는 메서드만 선언).
 declare global {
   interface Window {
     YT?: {
@@ -72,13 +76,15 @@ type Props = {
   onTimeUpdate: (seconds: number) => void;
 };
 ```
-- 마운트 시 `loadYouTubeIframeApi()` 뒤 `new window.YT.Player(containerId, { videoId, events: { onStateChange } })`를
+- 마운트 시 `loadYouTubeIframeApi()` 뒤 `new window.YT.Player(containerId, { videoId, width: "100%", height: "100%", events: { onReady, onStateChange } })`를
   만든다. `containerId`는 고정 문자열(`"youtube-player"`) — 결과 화면엔 플레이어가 한 번에 하나뿐이다.
 - `onStateChange`에서 `event.data === window.YT.PlayerState.PLAYING`이면 500ms `setInterval`로
   `getCurrentTime()`을 읽어 `onTimeUpdate`로 올린다. 그 밖의 상태면 그 interval을 지운다(마지막 값은 부모가
   들고 있으므로 그대로 유지됨 — R6).
-- `seekRequest`가 바뀌면(이전 렌더와 `nonce`가 다르면) `seekTo(seekRequest.time, true)` 후 `playVideo()`.
-- 언마운트 시 interval을 지운다(R7).
+- `seekRequest`의 `nonce`가 바뀌면 `seekTo(seekRequest.time, true)` 후 `playVideo()`. 개별 iframe의 `onReady` 전이면
+  마지막 요청만 보관했다가 준비 완료 후 실행한다. 동일 nonce를 가진 새 객체의 리렌더는 재실행하지 않는다.
+- 언마운트 시 interval을 지우고 `destroy()`로 iframe을 정리한다(R7). 늦게 도착한 준비·상태 이벤트는 무시한다.
+- React가 관리하는 호스트 div 안에 API가 교체할 div를 생성한다. effect 재시작(Strict Mode 포함) 때도 새 div를 만들 수 있다.
 - 마크업: `<div role="region" aria-label="영상 플레이어" className="relative aspect-video w-full max-w-2xl …">` 안에
   `<div id="youtube-player">`(유튜브 IFrame이 여기 들어감) + `nowPlayingLabel`이 있으면 좌하단 오버레이
   `"NOW PLAYING — " + nowPlayingLabel`. `aria-label="영상 플레이어"`로 e2e·테스트가 플레이어 유무를 가린다

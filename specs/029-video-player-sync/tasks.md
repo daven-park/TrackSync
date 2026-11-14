@@ -11,16 +11,16 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 
 | AC | 태스크 |
 |---|---|
-| AC-1 | T2 |
+| AC-1 | T2, T9a |
 | AC-2 | T1 |
-| AC-3 | T8, T9 |
-| AC-4 | T8, T9 |
-| AC-5 | T7, T8 |
+| AC-3 | T8, T9, T9c |
+| AC-4 | T8, T9, T9c |
+| AC-5 | T7, T8, T9b |
 | AC-6 | T7 |
 | AC-7 | T4, T7 |
 | AC-8 | T8 |
 | AC-9 | T5, T8 |
-| AC-10 | T5 |
+| AC-10 | T5, T9b |
 | AC-11 | T7 |
 | AC-12 | T10 |
 | AC-13 | T10 |
@@ -110,6 +110,29 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
   (`platform: "youtube"`는 그대로 둬 기존 플랫폼 배지 단언엔 영향 없음). 그래야 이 태스크 전의 다른 테스트들이 갑자기
   플레이어를 렌더하지 않는다 — 새 테스트 3개만 `timelineBody({ sourceUrl: … })`로 명시적으로 override한다.
 - [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
+
+### T9a 유튜브 호스트와 짧은 링크의 첫 경로를 정확히 판별한다
+- AC: AC-1
+- 테스트: unit — frontend/src/lib/youtube.test.ts, youtube.com 루트·서브도메인 허용, notyoutube.com·youtube.com.example 거부, youtu.be 첫 세그먼트만 반환
+- 수정 파일: frontend/src/lib/youtube.ts
+- 커밋: fix(ui): parse only YouTube hosts and the first short-link segment
+- 메모: 계약 대조 중 기존 suffix 검사와 짧은 링크 전체 경로 반환이 계약과 다른 것을 발견해 T10 전에 추가했다.
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T9b 준비 완료된 플레이어에 마지막 재생 요청을 전달한다
+- AC: AC-5, AC-10
+- 테스트: unit — video-player.test.tsx 준비 전 최신 요청 보관, 같은 nonce 중복 방지, 언마운트 destroy·늦은 이벤트 무시; ResultArea·JobView의 YT 스텁도 onReady를 모방한다
+- 수정 파일: frontend/src/components/video-player.tsx, frontend/src/lib/youtube.ts
+- 커밋: fix(ui): wait for player readiness and dispose its lifecycle
+- 메모: 공식 API의 script ready와 player ready는 별개이므로 T10 스텁도 이를 반영한다.
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T9c 생성된 iframe이 16:9 부모 크기를 따른다
+- AC: AC-3, AC-4
+- 테스트: unit — video-player.test.tsx 생성 옵션 width·height 100%; e2e UI 확인에서 iframe 치수·375px overflow 검사
+- 수정 파일: frontend/src/components/video-player.tsx
+- 커밋: fix(ui): size the YouTube iframe to its responsive container
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
 ### T10 (e2e) 유튜브 작업에만 플레이어가 보이고, 트랙 클릭이 스텁 플레이어를 이동시킨다
 - 유형: 확인 테스트 — T8·T9 이후 이미 구현된 화면 연결을 실제 서버에서 확인한다. RED는 N/A.

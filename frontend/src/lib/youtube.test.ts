@@ -7,6 +7,10 @@ describe("videoIdFromUrl", () => {
     expect(videoIdFromUrl("https://www.youtube.com/watch?v=abc123")).toBe("abc123");
     expect(videoIdFromUrl("https://youtu.be/abc123")).toBe("abc123");
     expect(videoIdFromUrl("https://m.youtube.com/watch?v=abc123")).toBe("abc123");
+    expect(videoIdFromUrl("https://youtube.com/watch?v=abc123")).toBe("abc123");
+    expect(videoIdFromUrl("https://youtu.be/abc123/extra?x=1")).toBe("abc123");
+    expect(videoIdFromUrl("https://notyoutube.com/watch?v=abc123")).toBeNull();
+    expect(videoIdFromUrl("https://youtube.com.example/watch?v=abc123")).toBeNull();
     expect(videoIdFromUrl("https://www.youtube.com/embed/abc123")).toBe("abc123");
     expect(videoIdFromUrl("https://www.youtube.com/shorts/abc123")).toBe("abc123");
 

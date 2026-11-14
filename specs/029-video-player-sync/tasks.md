@@ -117,7 +117,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 수정 파일: frontend/src/lib/youtube.ts
 - 커밋: fix(ui): parse only YouTube hosts and the first short-link segment
 - 메모: 계약 대조 중 기존 suffix 검사와 짧은 링크 전체 경로 반환이 계약과 다른 것을 발견해 T10 전에 추가했다.
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T9b 준비 완료된 플레이어에 마지막 재생 요청을 전달한다
 - AC: AC-5, AC-10

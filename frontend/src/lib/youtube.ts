@@ -9,10 +9,10 @@ export function videoIdFromUrl(url: string | null): string | null {
     return null;
   }
   if (parsed.hostname === "youtu.be") {
-    const id = parsed.pathname.slice(1);
+    const id = parsed.pathname.split("/")[1];
     return id === "" ? null : id;
   }
-  if (!parsed.hostname.endsWith("youtube.com")) return null;
+  if (parsed.hostname !== "youtube.com" && !parsed.hostname.endsWith(".youtube.com")) return null;
   const v = parsed.searchParams.get("v");
   if (v !== null) return v === "" ? null : v;
   const embedOrShorts = /^\/(?:embed|shorts)\/([^/]+)/.exec(parsed.pathname);

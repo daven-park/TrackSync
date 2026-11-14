@@ -151,3 +151,46 @@ describe("TrackForm", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "추가" })).toBeEnabled());
   });
 });
+
+describe("chapter creation", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("adds a chapter without an artist", async () => {
+    const chapter: Track = { ...SAVED, kind: "chapter", title: "오프닝" };
+    const fetchMock = stubFetch(reply(chapter, 201));
+    const onAdded = vi.fn();
+    render(<TrackForm jobId={3} onAdded={onAdded} />);
+    fill("아티스트", "지워질 아티스트");
+    fireEvent.click(screen.getByRole("button", { name: "챕터 추가" }));
+    expect(screen.getByRole("form", { name: "챕터 추가" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("아티스트")).not.toBeInTheDocument();
+    fill("시작 시각", "0:00");
+    fill("챕터 제목", " 오프닝 ");
+    submit();
+    await waitFor(() => expect(onAdded).toHaveBeenCalledWith(chapter));
+    expect(sent(fetchMock)).toEqual({ startTime: 0, title: "오프닝", kind: "chapter" });
+    expect(screen.getByLabelText("챕터 제목")).toHaveValue("");
+    expect(screen.getByLabelText("시작 시각")).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "트랙 추가" }));
+    expect(screen.getByLabelText("아티스트")).toHaveValue("");
+    expect(screen.getByLabelText("곡명")).toBeInTheDocument();
+  });
+
+  it("keeps chapter input on failure and disables mode changes while saving", async () => {
+    let finish: (value: unknown) => void = () => {};
+    vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise((resolve) => (finish = resolve))));
+    render(<TrackForm jobId={3} onAdded={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "챕터 추가" }));
+    fill("시작 시각", "0:00");
+    fill("챕터 제목", "토크");
+    submit();
+    expect(screen.getByRole("button", { name: "챕터 추가" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "트랙 추가" })).toBeDisabled();
+    finish(reply({ detail: "chapter artist must be null" }, 422));
+    expect(await screen.findByRole("alert")).toHaveTextContent("입력값을 확인해 주세요");
+    expect(screen.getByLabelText("챕터 제목")).toHaveValue("토크");
+    fireEvent.click(screen.getByRole("button", { name: "트랙 추가" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("시작 시각")).toHaveValue("");
+  });
+});

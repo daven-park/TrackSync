@@ -58,7 +58,7 @@ T10은 확인 테스트(T1~T9 구현)이며 RED N/A를 허용한다.
 - 테스트: unit — frontend/src/components/track-form.test.tsx, adds a chapter without an artist; keeps chapter input on failure and disables mode changes while saving.
 - 수정 파일: frontend/src/components/track-form.tsx (Playwright 헬퍼의 기존 추가 버튼 조회는 exact:true로 갱신하여 새 모드 버튼과 구분)
 - 커밋: feat(web): add a chapter creation mode
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (2 failed: 챕터 추가 버튼 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 챕터 행에 마이크 표시와 전용 제목 편집을 제공한다
 - AC: AC-9

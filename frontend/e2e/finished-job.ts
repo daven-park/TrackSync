@@ -18,5 +18,5 @@ export async function addTrack(page: Page, start: string, title: string) {
   const form = page.getByRole("form", { name: "트랙 추가" });
   await form.getByLabel("시작 시각").fill(start);
   await form.getByLabel("곡명").fill(title);
-  await form.getByRole("button", { name: "추가" }).click();
+  await form.getByRole("button", { name: "추가", exact: true }).click();
 }

@@ -141,6 +141,27 @@ def test_source_record_persists_video_metadata(session: Session) -> None:
     assert reloaded.source_url == "https://www.youtube.com/watch?v=abc"
     assert reloaded.duration_seconds == 15158.0
 
+
+def test_source_record_persists_thumbnail_and_channel_name(session: Session) -> None:
+    user = _make_user(session, "sub-7")
+    with_metadata = SourceRecord(
+        user_id=user.id,
+        status="queued",
+        thumbnail_url="https://i.ytimg.com/vi/abc/hqdefault.jpg",
+        channel_name="모던 아이돌 채널",
+    )
+    without_metadata = SourceRecord(user_id=user.id, status="queued")
+    session.add_all([with_metadata, without_metadata])
+    session.commit()
+    session.expire_all()
+
+    reloaded = session.get_one(SourceRecord, with_metadata.id)
+    assert reloaded.thumbnail_url == "https://i.ytimg.com/vi/abc/hqdefault.jpg"
+    assert reloaded.channel_name == "모던 아이돌 채널"
+    reloaded_without = session.get_one(SourceRecord, without_metadata.id)
+    assert reloaded_without.thumbnail_url is None
+    assert reloaded_without.channel_name is None
+
     bare = session.get_one(SourceRecord, without_metadata.id)
     assert (bare.title, bare.platform, bare.source_url, bare.duration_seconds) == (None, None, None, None)
 

@@ -99,6 +99,9 @@ class SourceRecord(Base):
     platform: Mapped[Platform | None] = mapped_column(_str_enum(Platform), default=None)
     source_url: Mapped[str | None] = mapped_column(default=None)
     duration_seconds: Mapped[float | None] = mapped_column(default=None)
+    # Thumbnail/channel (specs/028) -- nullable: pre-028 jobs and uploads have neither.
+    thumbnail_url: Mapped[str | None] = mapped_column(default=None)
+    channel_name: Mapped[str | None] = mapped_column(default=None)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

@@ -3,6 +3,14 @@ import { expect, test } from "@playwright/test";
 import { silentWav } from "./silent-wav";
 
 test("follows a submitted job until it finishes", async ({ page }) => {
+  // specs/028 AC-15: an upload job has no thumbnailUrl/channelName, so the result screen takes the
+  // placeholder/hidden paths for the whole run -- it should stay console-clean doing so.
+  const consoleErrors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") consoleErrors.push(message.text());
+  });
+  page.on("pageerror", (error) => consoleErrors.push(error.message));
+
   // data/e2e.db keeps jobs from earlier runs, so the name is unique per run.
   const name = `progress-${Date.now()}.wav`;
   await page.goto("/");
@@ -17,6 +25,7 @@ test("follows a submitted job until it finishes", async ({ page }) => {
   await expect(page.getByRole("region", { name: "분석 결과" })).toBeVisible({ timeout: 60_000 });
   await expect(header.getByText("완료", { exact: true })).toBeVisible();
   await expect(header.getByText(/^분석 완료 \d{4}\.\d{2}\.\d{2} \d{2}:\d{2}$/)).toBeVisible();
+  expect(consoleErrors).toEqual([]);
 });
 
 test("shows chunk progress while a job is segmenting", async ({ page }) => {

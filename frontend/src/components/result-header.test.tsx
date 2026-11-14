@@ -8,17 +8,17 @@ describe("ResultHeader", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("shows title, platform, and length", () => {
-    const { rerender } = render(<ResultHeader title="240518 노래방송 다시보기" platform="youtube" durationSeconds={15158} status="done" finishedAt={null} trackCount={0} untitledCount={0} singingSeconds={0} commentText="" />);
+    const { rerender } = render(<ResultHeader title="240518 노래방송 다시보기" platform="youtube" thumbnailUrl={null} channelName={null} durationSeconds={15158} status="done" finishedAt={null} trackCount={0} untitledCount={0} singingSeconds={0} commentText="" />);
     expect(screen.getByRole("heading", { level: 1, name: "240518 노래방송 다시보기" })).toBeInTheDocument();
     expect(screen.getByText("YouTube")).toBeInTheDocument();
     expect(screen.getByText("4시간 12분")).toBeInTheDocument();
 
-    rerender(<ResultHeader title={null} platform="upload" durationSeconds={2700} status="done" finishedAt={null} trackCount={0} untitledCount={0} singingSeconds={0} commentText="" />);
+    rerender(<ResultHeader title={null} platform="upload" thumbnailUrl={null} channelName={null} durationSeconds={2700} status="done" finishedAt={null} trackCount={0} untitledCount={0} singingSeconds={0} commentText="" />);
     expect(screen.getByRole("heading", { level: 1, name: "제목 없음" })).toBeInTheDocument();
     expect(screen.getByText("파일")).toBeInTheDocument();
     expect(screen.getByText("45분")).toBeInTheDocument();
 
-    rerender(<ResultHeader title="x" platform={null} durationSeconds={null} status="done" finishedAt={null} trackCount={0} untitledCount={0} singingSeconds={0} commentText="" />);
+    rerender(<ResultHeader title="x" platform={null} thumbnailUrl={null} channelName={null} durationSeconds={null} status="done" finishedAt={null} trackCount={0} untitledCount={0} singingSeconds={0} commentText="" />);
     expect(screen.queryByText("YouTube")).not.toBeInTheDocument();
     expect(screen.queryByText("파일")).not.toBeInTheDocument();
     expect(screen.queryByText(/분$/)).not.toBeInTheDocument();
@@ -27,7 +27,7 @@ describe("ResultHeader", () => {
   it("uses the body font for the meta line", () => {
     const finishedAt = new Date(2026, 9, 11, 11, 35).toISOString();
     render(
-      <ResultHeader title="x" platform="youtube" durationSeconds={15158} status="done" finishedAt={finishedAt} trackCount={4} untitledCount={0} singingSeconds={540} commentText="" />,
+      <ResultHeader title="x" platform="youtube" thumbnailUrl={null} channelName={null} durationSeconds={15158} status="done" finishedAt={finishedAt} trackCount={4} untitledCount={0} singingSeconds={540} commentText="" />,
     );
 
     // The Korean labels look spaced out in the monospace font; digits stay aligned with tabular-nums instead.
@@ -40,7 +40,18 @@ describe("ResultHeader", () => {
   });
 
   it("counts untitled tracks", () => {
-    const props = { title: "x", platform: null, durationSeconds: null, status: "done", finishedAt: null, trackCount: 4, singingSeconds: 0, commentText: "" } as const;
+    const props = {
+      title: "x",
+      platform: null,
+      thumbnailUrl: null,
+      channelName: null,
+      durationSeconds: null,
+      status: "done",
+      finishedAt: null,
+      trackCount: 4,
+      singingSeconds: 0,
+      commentText: "",
+    } as const;
     const { rerender } = render(<ResultHeader {...props} untitledCount={0} />);
     expect(screen.queryByText(/곡명 미정/)).not.toBeInTheDocument();
 
@@ -66,10 +77,10 @@ describe("ResultHeader", () => {
       ["partial", "부분 완료", "text-secondary"],
       ["failed", "실패", "text-error"],
     ];
-    const { rerender } = render(<ResultHeader title="x" platform={null} durationSeconds={null} status="queued" finishedAt={null} trackCount={0} untitledCount={0} singingSeconds={0} commentText="" />);
+    const { rerender } = render(<ResultHeader title="x" platform={null} thumbnailUrl={null} channelName={null} durationSeconds={null} status="queued" finishedAt={null} trackCount={0} untitledCount={0} singingSeconds={0} commentText="" />);
 
     for (const [status, word, className] of words) {
-      rerender(<ResultHeader title="x" platform={null} durationSeconds={null} status={status} finishedAt={null} trackCount={0} untitledCount={0} singingSeconds={0} commentText="" />);
+      rerender(<ResultHeader title="x" platform={null} thumbnailUrl={null} channelName={null} durationSeconds={null} status={status} finishedAt={null} trackCount={0} untitledCount={0} singingSeconds={0} commentText="" />);
       expect(screen.getByText(word)).toHaveClass(className);
     }
   });
@@ -77,27 +88,27 @@ describe("ResultHeader", () => {
   it("shows when analysis finished", () => {
     const finishedAt = new Date(2026, 9, 10, 12, 5).toISOString();
     const { rerender } = render(
-      <ResultHeader title="x" platform={null} durationSeconds={null} status="done" finishedAt={finishedAt} trackCount={0} untitledCount={0} singingSeconds={0} commentText="" />,
+      <ResultHeader title="x" platform={null} thumbnailUrl={null} channelName={null} durationSeconds={null} status="done" finishedAt={finishedAt} trackCount={0} untitledCount={0} singingSeconds={0} commentText="" />,
     );
     expect(screen.getByText("분석 완료 2026.10.10 12:05")).toBeInTheDocument();
 
-    rerender(<ResultHeader title="x" platform={null} durationSeconds={null} status="segmenting" finishedAt={null} trackCount={0} untitledCount={0} singingSeconds={0} commentText="" />);
+    rerender(<ResultHeader title="x" platform={null} thumbnailUrl={null} channelName={null} durationSeconds={null} status="segmenting" finishedAt={null} trackCount={0} untitledCount={0} singingSeconds={0} commentText="" />);
     expect(screen.queryByText(/분석 완료/)).not.toBeInTheDocument();
   });
 
   it("shows track count and singing time", () => {
     const { rerender } = render(
-      <ResultHeader title="x" platform={null} durationSeconds={null} status="done" finishedAt={null} trackCount={3} untitledCount={0} singingSeconds={6480} commentText="" />,
+      <ResultHeader title="x" platform={null} thumbnailUrl={null} channelName={null} durationSeconds={null} status="done" finishedAt={null} trackCount={3} untitledCount={0} singingSeconds={6480} commentText="" />,
     );
     expect(screen.getByText("총 3곡")).toBeInTheDocument();
     expect(screen.getByText("총 가창시간 1시간 48분")).toBeInTheDocument();
 
-    rerender(<ResultHeader title="x" platform={null} durationSeconds={null} status="done" finishedAt={null} trackCount={1} untitledCount={0} singingSeconds={300} commentText="" />);
+    rerender(<ResultHeader title="x" platform={null} thumbnailUrl={null} channelName={null} durationSeconds={null} status="done" finishedAt={null} trackCount={1} untitledCount={0} singingSeconds={300} commentText="" />);
     expect(screen.getByText("총 1곡")).toBeInTheDocument();
     expect(screen.getByText("총 가창시간 5분")).toBeInTheDocument();
 
     // No track has an end time: there is no singing time to total.
-    rerender(<ResultHeader title="x" platform={null} durationSeconds={null} status="done" finishedAt={null} trackCount={2} untitledCount={0} singingSeconds={0} commentText="" />);
+    rerender(<ResultHeader title="x" platform={null} thumbnailUrl={null} channelName={null} durationSeconds={null} status="done" finishedAt={null} trackCount={2} untitledCount={0} singingSeconds={0} commentText="" />);
     expect(screen.getByText("총 2곡")).toBeInTheDocument();
     expect(screen.queryByText(/총 가창시간/)).not.toBeInTheDocument();
   });
@@ -106,18 +117,78 @@ describe("ResultHeader", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     const text = "00:14:32 윤하 - 사건의 지평선\n00:28:10 NewJeans - Hype Boy";
-    render(<ResultHeader title="x" platform={null} durationSeconds={null} status="done" finishedAt={null} trackCount={2} untitledCount={0} singingSeconds={0} commentText={text} />);
+    render(<ResultHeader title="x" platform={null} thumbnailUrl={null} channelName={null} durationSeconds={null} status="done" finishedAt={null} trackCount={2} untitledCount={0} singingSeconds={0} commentText={text} />);
 
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "타임스탬프 복사" })));
     expect(writeText).toHaveBeenCalledWith(text);
     expect(screen.getByRole("status")).toHaveTextContent("클립보드에 복사했어요");
   });
 
+  it("shows a thumbnail and channel name near the title", () => {
+    render(
+      <ResultHeader
+        title="x"
+        platform={null}
+        thumbnailUrl="https://i.ytimg.com/vi/abc/hqdefault.jpg"
+        channelName="모던 아이돌 채널"
+        durationSeconds={null}
+        status="done"
+        finishedAt={null}
+        trackCount={0}
+        untitledCount={0}
+        singingSeconds={0}
+        commentText=""
+      />,
+    );
+    expect(screen.getByRole("img")).toHaveAttribute("src", "https://i.ytimg.com/vi/abc/hqdefault.jpg");
+    expect(screen.getByText("모던 아이돌 채널")).toBeInTheDocument();
+  });
+
+  it("hides the thumbnail and channel name when absent", () => {
+    render(
+      <ResultHeader
+        title="x"
+        platform={null}
+        thumbnailUrl={null}
+        channelName={null}
+        durationSeconds={null}
+        status="done"
+        finishedAt={null}
+        trackCount={0}
+        untitledCount={0}
+        singingSeconds={0}
+        commentText=""
+      />,
+    );
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.queryByText("모던 아이돌 채널")).not.toBeInTheDocument();
+  });
+
+  it("hides the thumbnail for a non-https url", () => {
+    render(
+      <ResultHeader
+        title="x"
+        platform={null}
+        thumbnailUrl="http://i.ytimg.com/vi/abc/hqdefault.jpg"
+        channelName="모던 아이돌 채널"
+        durationSeconds={null}
+        status="done"
+        finishedAt={null}
+        trackCount={0}
+        untitledCount={0}
+        singingSeconds={0}
+        commentText=""
+      />,
+    );
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.getByText("모던 아이돌 채널")).toBeInTheDocument();
+  });
+
   it("disables the header copy with nothing to export", () => {
-    const { rerender } = render(<ResultHeader title="x" platform={null} durationSeconds={null} status="done" finishedAt={null} trackCount={0} untitledCount={0} singingSeconds={0} commentText="" />);
+    const { rerender } = render(<ResultHeader title="x" platform={null} thumbnailUrl={null} channelName={null} durationSeconds={null} status="done" finishedAt={null} trackCount={0} untitledCount={0} singingSeconds={0} commentText="" />);
     expect(screen.getByRole("button", { name: "타임스탬프 복사" })).toBeDisabled();
 
-    rerender(<ResultHeader title="x" platform={null} durationSeconds={null} status="done" finishedAt={null} trackCount={1} untitledCount={0} singingSeconds={0} commentText="00:14:32 윤하 - 사건의 지평선" />);
+    rerender(<ResultHeader title="x" platform={null} thumbnailUrl={null} channelName={null} durationSeconds={null} status="done" finishedAt={null} trackCount={1} untitledCount={0} singingSeconds={0} commentText="00:14:32 윤하 - 사건의 지평선" />);
     expect(screen.getByRole("button", { name: "타임스탬프 복사" })).toBeEnabled();
   });
 });

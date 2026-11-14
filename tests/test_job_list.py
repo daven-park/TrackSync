@@ -111,6 +111,7 @@ def test_list_jobs_returns_my_jobs_newest_first(authed_client):
         "jobId": ids[0],
         "title": "song.wav",
         "platform": "upload",
+        "thumbnailUrl": None,
         "status": "segmenting",
         "progress": {"done": 2, "total": 4},
         "trackCount": 0,
@@ -183,6 +184,25 @@ def test_list_jobs_includes_track_count(authed_client):
     counts = {job["jobId"]: job["trackCount"] for job in client.get("/jobs").json()["jobs"]}
 
     assert counts == {two_id: 2, none_id: 0}
+
+
+def test_list_jobs_includes_thumbnail_url(authed_client):
+    client, session_local, _ = authed_client
+    with session_local() as session:
+        user = session.query(UserRecord).one()
+        with_thumbnail = SourceRecord(
+            user_id=user.id,
+            status=SourceStatus.DONE,
+            thumbnail_url="https://i.ytimg.com/vi/abc/hqdefault.jpg",
+        )
+        without_thumbnail = SourceRecord(user_id=user.id, status=SourceStatus.DONE)
+        session.add_all([with_thumbnail, without_thumbnail])
+        session.commit()
+        with_id, without_id = with_thumbnail.id, without_thumbnail.id
+
+    urls = {job["jobId"]: job["thumbnailUrl"] for job in client.get("/jobs").json()["jobs"]}
+
+    assert urls == {with_id: "https://i.ytimg.com/vi/abc/hqdefault.jpg", without_id: None}
 
 
 def test_list_jobs_caps_at_twenty_and_reports_total(authed_client):

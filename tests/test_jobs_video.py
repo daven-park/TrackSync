@@ -132,6 +132,8 @@ def test_submit_video_job_stores_filename_as_title(authed_client):
         assert source.title == "clip.wav"
         assert source.platform == "upload"
         assert source.source_url is None
+        assert source.thumbnail_url is None
+        assert source.channel_name is None
 
 
 def test_submit_video_job_ignores_path_components_in_filename(authed_client, isolated_data_root, tmp_path):

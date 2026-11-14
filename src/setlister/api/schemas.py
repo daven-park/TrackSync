@@ -63,6 +63,7 @@ class JobSummaryOut(BaseModel):
     job_id: int = Field(alias="jobId")
     title: str | None
     platform: Platform | None
+    thumbnail_url: str | None = Field(alias="thumbnailUrl")
     status: SourceStatus
     progress: JobProgressOut | None
     track_count: int = Field(alias="trackCount")
@@ -113,6 +114,7 @@ class TimelineOut(BaseModel):
     platform: str | None = None  # "youtube" | "upload"; None for jobs from before specs/005
     source_url: str | None = Field(default=None, alias="sourceUrl")
     thumbnail_url: str | None = Field(default=None, alias="thumbnailUrl")
+    channel_name: str | None = Field(default=None, alias="channelName")
     duration_seconds: float | None = Field(default=None, alias="durationSeconds")
     tracks: list[TrackOut]
 

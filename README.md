@@ -8,11 +8,11 @@
 
 ## 현재 상태
 
-- **수집 파이프라인(M1, 진행 중)**: YouTube URL/파일 제출 → 용량 확인 → 오디오 다운로드(일시적 실패
+- **수집 파이프라인(M1, 완료)**: YouTube URL/파일 제출 → 용량 확인 → 오디오 다운로드(일시적 실패
   재시도) → ffmpeg 청크 분할(겹침 포함) → 청크 상태 추적·재시작 복구, 작업 상태/타임라인 API.
-  청크 처리를 파이프라인에 연결하는 스펙 002가 다음 차례.
-- **화면(M2, 대기)**: 와이어프레임([docs/design/](docs/design/))을 기반으로 업로드 → 결과 → 수동
-  트랙리스트 → 댓글 복사까지. 지금 프론트엔드에는 카탈로그·로그인 화면만 있다.
+  청크 처리·완료 상태·오디오 정리까지 연결되어 있다(001~005).
+- **화면(M2, 완료)**: 와이어프레임([docs/design/](docs/design/))을 기반으로 업로드 → 결과 → 수동
+  트랙리스트 → 댓글 복사까지 구현되어 있다. 028은 작업 목록 썸네일과 결과 헤더 썸네일·채널명을 추가한다.
 - **곡 인식 골격(Phase 0)**: 커버곡 임베딩 → 벡터 인덱스 → 최근접 검색 메커니즘과 실오디오 chroma
   베이스라인. 실제 노래 구간에 연결하는 건 M3~M4.
 
@@ -20,7 +20,7 @@
 
 **수집** (`src/setlister/ingest/`)
 
-- `size_check.py` — yt-dlp `--dump-json`으로 다운로드 전 예상 용량 확인
+- `size_check.py` — yt-dlp `--dump-json`으로 다운로드 전 예상 용량·영상 메타데이터(썸네일·채널명 포함) 확인
 - `youtube.py` — yt-dlp 오디오 다운로드, 일시적/영구적 실패 분류
 - `ffmpeg.py` — ffprobe 길이 확인, 겹침 있는 청크 분할
 - `pipeline.py` — 작업 오케스트레이션 (`process_youtube_job`, `process_upload_job`)
@@ -57,6 +57,8 @@
   - `build_reference_db.py` — 사전 추출 특징으로 실제 인덱스를 빌드하는 CLI
 
 **프론트엔드** (`frontend/`) — Next.js(App Router). 디자인 토큰·와이어프레임은 `docs/design/`
+
+- `src/components/thumbnail.tsx` — 작업 목록·결과 헤더가 공유하는 HTTPS 썸네일과 중립 placeholder (028)
 
 **데이터**
 

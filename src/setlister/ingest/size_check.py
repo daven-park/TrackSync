@@ -28,6 +28,9 @@ class YoutubeProbe(BaseModel):
     duration_seconds: float | None
     estimated_bytes: int
     within_limit: bool
+    # specs/028, defaulted so existing direct constructors (tests) don't all need updating in the same step.
+    thumbnail_url: str | None = None  # yt-dlp `thumbnail`
+    channel_name: str | None = None  # yt-dlp `uploader`, falling back to `channel`
 
 
 class YoutubeProbeError(Exception):
@@ -58,6 +61,8 @@ def probe_youtube(url: str) -> YoutubeProbe:
         duration_seconds=None if duration is None else float(duration),
         estimated_bytes=int(size_bytes),
         within_limit=size_bytes <= FREE_TIER_MAX_BYTES,
+        thumbnail_url=info.get("thumbnail"),
+        channel_name=info.get("uploader") or info.get("channel"),
     )
 
 

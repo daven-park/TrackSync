@@ -2,7 +2,7 @@
 
 **책임**: 제출된 영상을 오디오 청크로 나눠 처리하고, 작업(job)의 상태를 끝까지 책임진다. 처리 결과의
 "내용"(구간·곡)은 SEG·REC 도메인이 채우고, ING는 그 처리기를 언제·어떻게 돌릴지만 안다.
-**상태**: 구현됨 (`src/setlister/ingest/`, `api/routers/jobs.py`, `api/routers/timeline.py`), 001~005, 015(구간 저장·병합·후보).
+**상태**: 구현됨 (`src/setlister/ingest/`, `api/routers/jobs.py`, `api/routers/timeline.py`), 001~005, 015(구간 저장·병합·후보), 028(썸네일·채널명).
 
 ## 용어
 
@@ -16,7 +16,7 @@
 ## 엔티티
 
 ### Source (집합 루트)
-필드는 [erd.md](../../erd.md#sources--구현됨-005).
+필드는 [erd.md](../../erd.md#sources--구현됨-005-028).
 
 상태 전이:
 ```mermaid
@@ -61,7 +61,7 @@ stateDiagram-v2
 | 일시적 실패 판단 | yt-dlp stderr에 `timed out`, `timeout`, `connection`, `network`, `temporary failure`, `reset by peer` | `ingest/youtube.py` (휴리스틱) |
 | 업로드 수신 단위 | 1MB씩 스트리밍, 누적이 한도를 넘는 순간 중단 | `api/routers/jobs.py` |
 | 업로드 저장 이름 | 파일명의 마지막 경로 요소만 (비거나 `.`·`..`이면 `upload`) — 경로 조작 방지 (005) | 같은 파일 |
-| YouTube 정보 조회 | `yt-dlp --dump-json` 한 번으로 용량·제목·길이 (005). 실패하면 422, 작업을 만들지 않는다 | `ingest/size_check.py` |
+| YouTube 정보 조회 | `yt-dlp --dump-json` 한 번으로 용량·제목·길이 (005), 썸네일·채널명 (028). 실패하면 422, 작업을 만들지 않는다 | `ingest/size_check.py` |
 
 ## 포트
 
@@ -98,8 +98,8 @@ def recover_on_startup() -> threading.Thread
 | 쿼리 | 기능 계약 |
 |---|---|
 | 작업 상태 `GET /jobs/{jobId}` | [001](../../../specs/001-ingestion-core/contract.md) |
-| 타임라인 `GET /timeline/{videoId}` | [001](../../../specs/001-ingestion-core/contract.md), [005](../../../specs/005-video-metadata/contract.md), [012](../../../specs/012-track-api/contract.md) |
-| 내 작업 목록 `GET /jobs` | [010](../../../specs/010-job-history/contract.md) |
+| 타임라인 `GET /timeline/{videoId}` | [001](../../../specs/001-ingestion-core/contract.md), [005](../../../specs/005-video-metadata/contract.md), [012](../../../specs/012-track-api/contract.md), [028](../../../specs/028-video-thumbnail-channel/contract.md) |
+| 내 작업 목록 `GET /jobs` | [010](../../../specs/010-job-history/contract.md), [028](../../../specs/028-video-thumbnail-channel/contract.md) |
 
 ### 진행 표현 규칙 (화면이 의존)
 - `progressText` = 상태 문구 + 청크가 있으면 `(완료 청크 수/전체)`. 상태 문구는 **백엔드·홈 목록·결과 화면이 함께 쓰는 한 벌**이다 (011):

@@ -8,6 +8,7 @@ import { isRecord } from "@/lib/guards";
 import { type ChunkProgress, isChunkProgress, isFinished, isJobStatus, type JobStatus } from "@/lib/job-status";
 import { isSegmentList, type Segment } from "@/lib/segments";
 import { isTrackList, singingSeconds, type Track } from "@/lib/tracks";
+import { videoIdFromUrl } from "@/lib/youtube";
 import { JobProgress } from "./job-progress";
 import { isPlatform, type Platform } from "./platform-badge";
 import { ResultArea } from "./result-area";
@@ -43,6 +44,7 @@ type Timeline = {
   segments: Segment[];
   tracks: Track[];
   sourceTitle: string | null;
+  sourceUrl: string | null;
   platform: Platform | null;
   thumbnailUrl: string | null;
   channelName: string | null;
@@ -56,6 +58,7 @@ function isTimeline(body: unknown): body is Timeline {
     isSegmentList(body.segments) &&
     isTrackList(body.tracks) &&
     (body.sourceTitle === null || typeof body.sourceTitle === "string") &&
+    (body.sourceUrl === null || typeof body.sourceUrl === "string") &&
     (body.platform === null || isPlatform(body.platform)) &&
     (body.thumbnailUrl === null || typeof body.thumbnailUrl === "string") &&
     (body.channelName === null || typeof body.channelName === "string") &&
@@ -201,6 +204,7 @@ export function JobView({ jobId }: { jobId: number }) {
           tracks={content.timeline.tracks}
           durationSeconds={content.timeline.durationSeconds}
           sourceTitle={content.timeline.sourceTitle}
+          videoId={content.timeline.platform === "youtube" ? videoIdFromUrl(content.timeline.sourceUrl) : null}
           onChange={(tracks) => setTimeline((current) => current && { ...current, tracks })}
         />
       )}

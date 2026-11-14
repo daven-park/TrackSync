@@ -145,7 +145,7 @@ PANNs/YAMNet을 실제 라이브 클립으로 비교하는 스파이크(ML 보�
 
 ### Post-MVP (순서 미정)
 
-- 결과 화면 확장: 영상 플레이어 동기화(YouTube IFrame), 파형 + 감지 구간 시각화, 검색·필터, 공유 링크
+- 결과 화면 확장: 파형 + 감지 구간 시각화, 검색·필터, 공유 링크 (영상 플레이어 동기화는 029로 완료)
 - 메타데이터 보강 (Spotify/MusicBrainz)
 - 멀티유저 서비스: 영상 캐싱(5장), Postgres/Celery
 - 결제: 용량 초과 건별 Stripe 결제 + 요금제 화면(11장)
@@ -289,7 +289,7 @@ PANNs/YAMNet을 실제 라이브 클립으로 비교하는 스파이크(ML 보�
 |---|---|---|---|---|
 | 로그인 | `/login` | [다크](docs/design/wireframes/login-dark.png) · [라이트](docs/design/wireframes/login-light.png) | 좌측 소개 패널, "Google로 계속하기" 버튼(기존 OAuth) | 이메일·비밀번호 폼, 회원가입 탭, 통계 카드, 후기 |
 | 업로드 & 분석 | `/` | [다크](docs/design/wireframes/upload-dark.png) · [라이트](docs/design/wireframes/upload-light.png) | YouTube 링크 / 파일 업로드 탭, 분석 시작 버튼, 최근 작업 목록(제목·플랫폼·상태·진행률·길이) | AI 모델 설정 카드, 최근 라이브 가져오기, 오늘 추출 수·정확도 통계, 가창 구간 감지기 토글 |
-| 분석 결과 | `/jobs/[jobId]` | [다크](docs/design/wireframes/result-dark.png) · [라이트](docs/design/wireframes/result-light.png) | 헤더(제목·곡 수·총 가창시간), 처리 중이면 진행 상태(4초 폴링), 트랙 목록(시작 시각·길이·곡명·아티스트·신뢰도), 곡 수정/삭제/직접 추가, 유튜브 댓글 포맷 미리보기 + 원클릭 복사, TXT/CSV 다운로드 | 영상 플레이어 동기화, 파형 + 감지 구간, 하단 통계 카드(BGM 비율·MR 분리율·저작권 상태), 검색·필터, 공유 링크 |
+| 분석 결과 | `/jobs/[jobId]` | [다크](docs/design/wireframes/result-dark.png) · [라이트](docs/design/wireframes/result-light.png) | 헤더(제목·곡 수·총 가창시간), 처리 중이면 진행 상태(4초 폴링), 트랙 목록(시작 시각·길이·곡명·아티스트·신뢰도), 곡 수정/삭제/직접 추가, 유튜브 댓글 포맷 미리보기 + 원클릭 복사, TXT/CSV 다운로드, 영상 플레이어 재생 동기화(029, 유튜브 작업만 — 업로드 파일은 원본을 지워 플레이어 없음) | 파형 + 감지 구간, 하단 통계 카드(BGM 비율·MR 분리율·저작권 상태), 검색·필터, 공유 링크, 영상 줌, 트랙 행 전용 재생 버튼(행 클릭으로 대체) |
 | 요금제 | — | [다크](docs/design/wireframes/pricing-dark.png) · [라이트](docs/design/wireframes/pricing-light.png) | 없음 | 전체 Post-MVP (결제와 함께) |
 
 ### 문구 원칙

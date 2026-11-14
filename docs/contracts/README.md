@@ -41,6 +41,7 @@
 | 014 댓글 내보내기 | [contract.md](../../specs/014-comment-export/contract.md) | EXP, UI |
 | 015 구간 파이프라인 | [contract.md](../../specs/015-segment-pipeline/contract.md) | SEG, TRK |
 | 016 정정 기록 | [contract.md](../../specs/016-correction-log/contract.md) | TRK |
+| 029 영상 플레이어 재생 동기화 | [contract.md](../../specs/029-video-player-sync/contract.md) | UI |
 | 028 썸네일·채널명 | [contract.md](../../specs/028-video-thumbnail-channel/contract.md) | ING, UI |
 | 027 챕터 줄 | [contract.md](../../specs/027-chapter-track/contract.md) | TRK, EXP |
 | 026 트랙 메모 | [contract.md](../../specs/026-track-note/contract.md) | TRK, EXP |

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createTrack, deleteTrack, isTrack, isTrackList, singingSeconds, sortTracks, type Track, updateTrack } from "./tracks";
+import { createTrack, deleteTrack, isTrack, isTrackList, singingSeconds, sortTracks, trackAtTime, type Track, updateTrack } from "./tracks";
 
 function track(overrides: Partial<Track> = {}): Track {
   return {
@@ -70,6 +70,33 @@ describe("singingSeconds", () => {
     expect(singingSeconds(tracks)).toBe(6480);
     expect(singingSeconds([track({ endTime: null })])).toBe(0);
     expect(singingSeconds([])).toBe(0);
+  });
+});
+
+describe("trackAtTime", () => {
+  it("finds the track playing at a given time", () => {
+    const withEnd = track({ id: 1, startTime: 100, endTime: 200 });
+    const noEndWithNext = track({ id: 2, startTime: 200, endTime: null });
+    const lastNoEnd = track({ id: 3, startTime: 300, endTime: null });
+    const tracks = [lastNoEnd, withEnd, noEndWithNext]; // out of order: trackAtTime must sort itself
+
+    // before the first track starts
+    expect(trackAtTime(tracks, 50, null)).toBeNull();
+    // inside a track that has an end time
+    expect(trackAtTime(tracks, 150, null)?.id).toBe(1);
+    // at its end boundary: the next track (endTime is exclusive)
+    expect(trackAtTime(tracks, 200, null)?.id).toBe(2);
+    // no end time, but a next track: extends up to (not including) the next track's start
+    expect(trackAtTime(tracks, 250, null)?.id).toBe(2);
+    expect(trackAtTime(tracks, 299, null)?.id).toBe(2);
+    // the last track, no end time, duration known: extends to the duration
+    expect(trackAtTime(tracks, 300, 400)?.id).toBe(3);
+    expect(trackAtTime(tracks, 399, 400)?.id).toBe(3);
+    expect(trackAtTime(tracks, 400, 400)).toBeNull();
+    // the last track, no end time, duration unknown: extends forever
+    expect(trackAtTime(tracks, 100_000, null)?.id).toBe(3);
+    // no tracks at all
+    expect(trackAtTime([], 10, null)).toBeNull();
   });
 });
 

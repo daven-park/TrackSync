@@ -1,7 +1,7 @@
 ---
 id: "027"
 title: 챕터 줄
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [TRK, EXP, UI, SEG]
 prd: [FR-19, FR-11, FR-12, FR-16]
@@ -69,4 +69,31 @@ create_all은 기존 테이블에 열을 추가하거나 기존 행을 갱신하
 - 자동 챕터 감지, 플레이어 동기화, UI 종류 변환, CSV 새 열, 사용자 DB 마이그레이션 실행.
 
 ## 검증 기록
-spec-verify가 채운다.
+- 날짜: 2026-11-14. 구현 범위: `fd9aa4f..5ac4932`.
+- 사전 조건: T1~T10 모든 체크 완료, 구현 커밋 후 clean 상태에서 검증 시작.
+- 고정 backend 순서: ruff check → format --check → mypy → unit `188 passed` → integration `158 passed` → 전체 `346 passed, 4 deselected` → e2e `4 passed`. 라인·브랜치 100%, TOTAL `1193 / 0 / 168 / 0 / 100%`.
+- 고정 frontend 순서: lint → typecheck → Vitest `27 passed (27)` 파일 / `176 passed (176)` 테스트 → build → Playwright `22 passed` (저장소 테스트 21개 + 임시 화면 검사 1개). 구문 `468/468`, 브랜치 `438/438`, 함수 `142/142`, 라인 `406/406` 모두 100%.
+- 원문: `/tmp/setlister-027-backend.log`, `/tmp/setlister-027-backend-e2e.log`, `/tmp/setlister-027-frontend.log`, `/tmp/setlister-027-playwright.log`. 파일별 frontend 표는 Vitest 생성 coverage-final.json을 설치된 동일 @vitest/istanbul-lib-report로 출력한 `/tmp/setlister-027-frontend-per-file.log` (기본 text 출력은 파일 행 생략). 기존 async 라우트는 측정 항목 0개인 제외 래퍼라 별도 표에서 0 표시, 전체 게이트 100% 유지.
+
+| AC | 실제 실행된 테스트 | 결과 |
+|---|---|---|
+| AC-1 | test_create_track_kind[None/song/chapter], test_get_timeline_includes_tracks_in_order | 통과 |
+| AC-2 | test_create_chapter_rejects_invalid_values, test_patch_track_kind, 기존 test_add_track_rejects_invalid_values/test_update_track_clears_optional_fields_and_rejects_invalid_results | 통과 |
+| AC-3 | test_patch_track_kind | 통과 |
+| AC-4 | test_kind_conversion_records_a_correction | 통과 |
+| AC-5 | test_track_endpoints_hide_jobs_and_tracks_the_user_does_not_own (chapter 본문), test_get_timeline_without_auth_returns_401/test_get_timeline_returns_404_for_another_users_video | 통과 |
+| AC-6 | test_chapters_do_not_block_song_candidates | 통과 |
+| AC-7 | narrows track kinds | 통과 |
+| AC-8 | adds a chapter without an artist; keeps chapter input on failure and disables mode changes while saving | 통과 |
+| AC-9 | renders and edits a chapter without an artist; deletes a chapter | 통과 |
+| AC-10 | exports chapters alongside songs | 통과 |
+| AC-11 | excludes chapters from singing time; excludes chapters from the song count | 통과 |
+| AC-12 | test_job_track_count_excludes_chapters | 통과 |
+| AC-13 | copies and edits a chapter alongside songs | 통과 |
+
+- 계약↔코드: kind enum/default/nullable, camelCase·상태 코드·detail, 합친 값 검증, 수동 전환 및 변경 전 method 기준 정정, 후보 생성, UI 문구/상태, 댓글·메모·정렬·곡 통계 모두 일치. ERD/도메인 계약 일치. 금지 타입/역방향 의존/새 단일 구현 추상화 없음. PRD·스펙 색인 표의 행 사이 공백도 바로잡음.
+- 화면: preview_start 도구가 없어 Playwright 실제 전용 e2e 서버/세션/3초 무음 업로드 사용(목 아님). 빈 목록·챕터 추가·422 시각 오류 표시·편집·메모 저장·노래와 섞인 댓글 확인. 스크린샷 `/tmp/setlister-ui/027/{light,dark}-{1280,375}.png` 및 `edit-{light,dark}-375.png` 총 6장 직접 확인. 가로 넘침·pageerror·예상 밖 console error 없음. 의도한 422 검증 요청의 브라우저 네트워크 로그 한 건은 별도 확인.
+- 화면 검사 첫 실행은 예상한 422 로그까지 오류로 판정하여 `1 failed, 21 passed`. 제품 테스트는 모두 통과했으며 임시 검사 기대값을 정확한 422 한 건으로 보정한 뒤 같은 Playwright 전체 단계를 재실행하여 `22 passed`. 제품 수정/검증 실패 보완 태스크는 필요 없었음. 첫 로그 `/tmp/setlister-027-playwright-first.log` 보존.
+- 로딩/네트워크 실패 화면은 기존 JobView/TrackForm 단위 테스트로 확인했고 브라우저에서 별도로 재현하지 않음.
+- 사용자 DB 읽기 점검 sources 0행. 기존 사용자 DB는 수정하지 않음(수정 시각도 작업 전과 동일). 새 열이 없는 전용 data/e2e.db만 재생성. backend e2e도 전용 DB/DATA_ROOT 환경으로 실행. 기존 로컬 DB의 note/kind 자동 추가·기존 행 backfill은 지원하지 않아 사용자가 적용할 마이그레이션이 필요함.
+- 공유 e2e 잠금 대기 후 정상 해제되어 진행했으며 30분 초과 stale 잠금 제거는 하지 않음.

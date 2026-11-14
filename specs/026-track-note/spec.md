@@ -115,4 +115,3 @@ depends_on: ["012", "013", "014", "016"]
 - 화면: preview_start 도구가 없어 Playwright의 실제 전용 e2e 서버/세션/3초 무음 업로드를 사용(목 아님). 빈 상태→추가→메모 편집→저장→댓글 반영 확인. 라이트·다크 × 1280/375px 스크린샷 `/tmp/setlister-ui/026/{light,dark}-{1280,375}.png` 4장을 직접 열어 확인. 가로 넘침 없음, pageerror/console error 없음. 로딩/실패 분기는 기존 JobView·TrackList 테스트로 확인했으며 화면으로 별도 재현하지 않음.
 - 사용자 DB 읽기 점검: sources 결과 0행, 미완료 없음. 사용자 DB 변경 없음. 기존 DB 컬럼 자동 추가는 지원하지 않음.
 - T8: 확인 테스트(RED N/A, T1~T7 구현), GREEN/VERIFY, `58d5e8d`.
-

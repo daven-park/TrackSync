@@ -37,7 +37,7 @@ jobs[].trackCount는 kind song인 행만 센다(제목 미정 후보 포함).
 | 상태 | 조건 | 본문 |
 |---|---|---|
 | 401 | 비인증 | {"detail":"not authenticated"} |
-| 404 | 없거나 남의 작업 | {"detail":"no job with that id"} (timeline은 기존 "no source with that id") |
+| 404 | 없거나 남의 작업 | {"detail":"no job with that id"} (timeline은 기존 "no video with that id") |
 | 404 | 잘못된 작업의 트랙/트랙 없음 | {"detail":"no track with that id"} |
 | 422 | kind enum/null, 제목 요청값 누락·blank/null 등 pydantic 위반 | detail 배열 (FastAPI 기본) |
 | 422 | 합친 chapter에 title null | {"detail":"chapter title is required"} |
@@ -57,7 +57,7 @@ jobs[].trackCount는 kind song인 행만 센다(제목 미정 후보 포함).
 
 | 상태 | 표시/동작 |
 |---|---|
-| 로딩 | 기존 JobView `불러오는 중…`; 저장 중 `추가` 및 모드 버튼 disabled |
+| 로딩 | 기존 JobView `불러오는 중`; 저장 중 `추가` 및 모드 버튼 disabled |
 | 빈 목록 | 기존 `아직 트랙이 없어요. 곡이 시작한 시각과 곡명을 넣어 추가해 보세요.`와 두 모드 버튼 |
 | 에러 | 기존 시각/일반 422·저장 실패 문구, 입력 보존. chapter 도메인 detail도 일반 `입력값을 확인해 주세요` |
 | 정상 | 시간순 song/chapter 행, 챕터 🎙️, 댓글 미리보기와 복사·TXT |

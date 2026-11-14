@@ -1,7 +1,7 @@
 ---
 id: "027"
 title: 챕터 줄
-status: Ready
+status: Planned
 milestone: Post-MVP
 domains: [TRK, EXP, UI, SEG]
 prd: [FR-19, FR-11, FR-12, FR-16]

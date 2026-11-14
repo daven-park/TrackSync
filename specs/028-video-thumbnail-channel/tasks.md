@@ -3,9 +3,8 @@
 공통
 - yt-dlp는 `subprocess.run`을 patch한다(`tests/test_size_check.py`), 라우터 테스트는
   `setlister.api.routers.jobs.probe_youtube`를 patch한다(`tests/test_jobs_youtube.py`) — 005와 같은 경계.
-- `YoutubeProbe`는 `ConfigDict(frozen=True)`의 pydantic `BaseModel`이고 모든 필드가 기본값 없이 필수다. 새 필드
-  2개를 추가하면 그 모델을 직접 생성하는 모든 자리(테스트 fixture 포함)가 깨진다 — `tests/test_jobs_youtube.py`의
-  `_probe()` 헬퍼 **하나**만 고치면 그 헬퍼를 쓰는 테스트 전부가 다시 통과한다(T3).
+- `YoutubeProbe`는 `ConfigDict(frozen=True)`의 pydantic `BaseModel`이다. 028의 새 필드 2개에는 `None` 기본값을
+  두었다(T2). `tests/test_jobs_youtube.py`의 `_probe()` 헬퍼에는 T3에서 명시적인 fixture 값을 추가한다.
 - `ResultHeader`(`frontend/src/components/result-header.tsx`)의 `Props`도 전부 필수이고 빌더 헬퍼가 없다 — T9에서
   `thumbnailUrl`·`channelName`을 추가하면 `result-header.test.tsx`의 모든 `<ResultHeader .../>` 호출부에 그 두
   prop을 더해야 한다(아래 "기존 테스트 변경"). `job-view.test.tsx`의 `timelineBody()`는 overrides 패턴이라

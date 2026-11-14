@@ -41,6 +41,7 @@
 | 014 댓글 내보내기 | [contract.md](../../specs/014-comment-export/contract.md) | EXP, UI |
 | 015 구간 파이프라인 | [contract.md](../../specs/015-segment-pipeline/contract.md) | SEG, TRK |
 | 016 정정 기록 | [contract.md](../../specs/016-correction-log/contract.md) | TRK |
+| 028 썸네일·채널명 | [contract.md](../../specs/028-video-thumbnail-channel/contract.md) | ING, UI |
 
 ## REST 엔드포인트 색인
 

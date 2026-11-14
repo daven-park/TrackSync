@@ -85,7 +85,7 @@ class SourceRecord(Base):
 
 ### `Thumbnail` — `frontend/src/components/thumbnail.tsx` (새 컴포넌트, 목록 행과 결과 헤더가 공유)
 ```ts
-type Props = { url: string | null; alt: string; width: number; height: number; className?: string };
+type Props = { url: string | null; alt: string; width: number; height: number };
 export function Thumbnail(props: Props): JSX.Element;
 export function isHttpsUrl(value: string | null): value is string;  // 신뢰 경계: https:// 만 그린다 (R9)
 ```

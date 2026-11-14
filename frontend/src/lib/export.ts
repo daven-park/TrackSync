@@ -2,6 +2,7 @@ import { formatTimestamp, hoursFor } from "./timecode";
 
 // docs/contracts/domains/export.md. `Track` (lib/tracks.ts) fits `ExportTrack` as it is.
 export type ExportTrack = {
+  kind: "song" | "chapter";
   startTime: number;
   endTime: number | null;
   title: string | null;
@@ -22,9 +23,9 @@ const byStart = (a: { startTime: number }, b: { startTime: number }) => a.startT
 // (the sort is stable, so equal starts keep their order).
 export function formatComment({ tracks, durationSeconds }: ExportInput): string {
   const songs = tracks
-    .flatMap(({ startTime, title, artist, note }) => {
+    .flatMap(({ startTime, title, artist, note, kind }) => {
       if (title === null) return [];
-      const text = artist ? `${artist} - ${title}` : title;
+      const text = kind === "chapter" ? `🎙️ ${title}` : artist ? `${artist} - ${title}` : title;
       return [{ startTime, text: note ? `${text} (${note})` : text }];
     })
     .sort(byStart);

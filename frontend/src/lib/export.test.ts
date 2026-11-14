@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { exportFileName, formatComment, toCsv, type ExportInput, type ExportTrack } from "./export";
 
 function track(overrides: Partial<ExportTrack> = {}): ExportTrack {
-  return { startTime: 872, endTime: null, title: "사건의 지평선", artist: "윤하", note: null, confidence: null, ...overrides };
+  return { kind: "song", startTime: 872, endTime: null, title: "사건의 지평선", artist: "윤하", note: null, confidence: null, ...overrides };
 }
 
 function input(overrides: Partial<ExportInput> = {}): ExportInput {
@@ -76,5 +76,22 @@ describe("exportFileName", () => {
     expect(exportFileName(null, "txt")).toBe("tracklist.txt");
     expect(exportFileName("a".repeat(150), "csv")).toBe(`${"a".repeat(100)}-tracklist.csv`);
     expect(exportFileName("😀".repeat(150), "txt")).toBe(`${"😀".repeat(100)}-tracklist.txt`); // never cuts a character in half
+  });
+});
+
+describe("chapter export", () => {
+  it("exports chapters alongside songs", () => {
+    const tracks = [
+      { ...track({ startTime: 60 }), kind: "song" as const },
+      { ...track({ startTime: 0, title: "오프닝", artist: null, note: "시작" }), kind: "chapter" as const },
+      { ...track({ startTime: 30, title: null }), kind: "song" as const },
+      { ...track({ startTime: 60, title: "토크", artist: null }), kind: "chapter" as const },
+    ];
+    expect(formatComment(input({ tracks, durationSeconds: 100 }))).toBe(
+      "00:00 🎙️ 오프닝 (시작)\n01:00 윤하 - 사건의 지평선\n01:00 🎙️ 토크",
+    );
+    expect(toCsv(input({ tracks: [tracks[1]], durationSeconds: 100 }))).toBe(
+      "\uFEFFstart,end,artist,title,confidence\r\n00:00,,,오프닝,",
+    );
   });
 });

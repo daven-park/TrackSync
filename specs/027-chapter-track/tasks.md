@@ -72,7 +72,7 @@ T10은 확인 테스트(T1~T9 구현)이며 RED N/A를 허용한다.
 - 테스트: unit — frontend/src/lib/export.test.ts, exports chapters alongside songs. 기존 ExportTrack 리터럴에 kind song 추가. CSV 그대로 확인.
 - 수정 파일: frontend/src/lib/export.ts
 - 커밋: feat(web): export chapter comment lines
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (1 failed: 챕터 줄에 마이크 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T8 챕터를 결과 헤더의 곡 수와 가창시간에서 제외한다
 - AC: AC-11

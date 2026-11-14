@@ -28,7 +28,7 @@ function timelineBody(overrides: Record<string, unknown> = {}) {
     tracks: [],
     sourceTitle: "240518 노래방송 다시보기",
     platform: "youtube",
-    sourceUrl: "https://www.youtube.com/watch?v=abc",
+    sourceUrl: null,
     thumbnailUrl: null,
     durationSeconds: 15158,
     ...overrides,
@@ -50,6 +50,40 @@ describe("JobView", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+  });
+
+  it("shows the video player for a youtube job with a parseable source url", async () => {
+    const Player = vi.fn(function () {
+      return { seekTo: vi.fn(), playVideo: vi.fn(), getCurrentTime: vi.fn(() => 0) };
+    });
+    vi.stubGlobal("YT", { Player, PlayerState: { PLAYING: 1 } });
+    stubApi(jobBody("done"), timelineBody({ sourceUrl: "https://www.youtube.com/watch?v=abc123" }));
+    render(<JobView jobId={7} />);
+    expect(await screen.findByRole("region", { name: "영상 플레이어" })).toBeInTheDocument();
+    await waitFor(() => expect(Player).toHaveBeenCalledWith("youtube-player", expect.objectContaining({ videoId: "abc123" })));
+  });
+
+  it("shows no player for an upload job", async () => {
+    stubApi(jobBody("done"), timelineBody({ platform: "upload", sourceUrl: "https://youtu.be/abc123" }));
+    render(<JobView jobId={7} />);
+    await screen.findByRole("region", { name: "분석 결과" });
+    expect(screen.queryByRole("region", { name: "영상 플레이어" })).not.toBeInTheDocument();
+  });
+
+  it("shows no player when the source url cannot be parsed", async () => {
+    for (const sourceUrl of [null, "not a url"]) {
+      stubApi(jobBody("done"), timelineBody({ sourceUrl }));
+      const { unmount } = render(<JobView jobId={7} />);
+      await screen.findByRole("region", { name: "분석 결과" });
+      expect(screen.queryByRole("region", { name: "영상 플레이어" })).not.toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it("rejects a timeline with a non-string source url", async () => {
+    stubApi(jobBody("done"), timelineBody({ sourceUrl: 123 }));
+    render(<JobView jobId={7} />);
+    expect(await screen.findByText("작업 상태를 불러오지 못했어요")).toBeInTheDocument();
   });
 
   it("shows progress while the job runs", async () => {

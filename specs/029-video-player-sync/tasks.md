@@ -109,7 +109,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 메모: 기존 테스트 변경 — `timelineBody()`의 기본 `sourceUrl`을 `"https://www.youtube.com/watch?v=abc"`에서 `null`로 바꾼다
   (`platform: "youtube"`는 그대로 둬 기존 플랫폼 배지 단언엔 영향 없음). 그래야 이 태스크 전의 다른 테스트들이 갑자기
   플레이어를 렌더하지 않는다 — 새 테스트 3개만 `timelineBody({ sourceUrl: … })`로 명시적으로 override한다.
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T10 (e2e) 유튜브 작업에만 플레이어가 보이고, 트랙 클릭이 스텁 플레이어를 이동시킨다
 - 유형: 확인 테스트 — T8·T9 이후 이미 구현된 화면 연결을 실제 서버에서 확인한다. RED는 N/A.

@@ -86,7 +86,7 @@ T10은 확인 테스트(T1~T9 구현)이며 RED N/A를 허용한다.
 - 테스트: integration — tests/test_job_list.py::test_job_track_count_excludes_chapters.
 - 수정 파일: src/setlister/api/routers/jobs.py
 - 커밋: feat(api): count only song tracks in job summaries
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (1 failed: 최근 작업이 챕터도 곡 수에 포함)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T10 실제 서버에서 챕터를 편집하고 댓글로 복사한다
 - AC: AC-13

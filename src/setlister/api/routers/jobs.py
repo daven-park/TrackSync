@@ -24,6 +24,7 @@ from setlister.db.models import (
     Platform,
     SourceRecord,
     SourceStatus,
+    TrackKind,
     TrackRecord,
     UserRecord,
 )
@@ -209,7 +210,10 @@ def list_jobs(
     track_counts = dict(
         db.execute(
             select(TrackRecord.source_id, func.count())
-            .where(TrackRecord.source_id.in_([source.id for source in sources]))
+            .where(
+                TrackRecord.source_id.in_([source.id for source in sources]),
+                TrackRecord.kind == TrackKind.SONG,
+            )
             .group_by(TrackRecord.source_id)
         )
         .tuples()

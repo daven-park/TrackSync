@@ -131,8 +131,8 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted }: RowProps) {
       >
         {input("start", "시작 시각", true)}
         {input("end", "끝 시각", true)}
-        {input("title", "곡명")}
-        {input("artist", "아티스트")}
+        {input("title", track.kind === "chapter" ? "챕터 제목" : "곡명")}
+        {track.kind === "song" && input("artist", "아티스트")}
         {input("note", "메모")}
         <div className="flex gap-2 sm:col-span-2">
           <button
@@ -172,7 +172,7 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted }: RowProps) {
             곡명 입력 필요
           </p>
         ) : (
-          <p className="font-semibold break-words text-on-surface">{track.title}</p>
+          <p className="font-semibold break-words text-on-surface">{track.kind === "chapter" && "🎙️ "}{track.title}</p>
         )}
         {track.artist && <p className="text-sm break-words text-on-surface-variant">{track.artist}</p>}
         {track.note && <p className="text-sm italic break-words text-on-surface-variant">{track.note}</p>}

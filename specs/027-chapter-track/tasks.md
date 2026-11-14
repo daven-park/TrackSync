@@ -65,7 +65,7 @@ T10은 확인 테스트(T1~T9 구현)이며 RED N/A를 허용한다.
 - 테스트: unit — frontend/src/components/track-list.test.tsx, renders and edits a chapter without an artist; deletes a chapter.
 - 수정 파일: frontend/src/components/track-list.tsx
 - 커밋: feat(web): distinguish chapter rows in the editor
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (2 failed: 마이크 표시 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 댓글에 챕터를 시간순 마이크 줄로 내보낸다
 - AC: AC-10

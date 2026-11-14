@@ -470,3 +470,33 @@ describe("TrackList", () => {
     expect(confirmButton).toHaveFocus();
   });
 });
+
+describe("chapter rows", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("renders and edits a chapter without an artist", async () => {
+    const chapter = track({ kind: "chapter", title: "토크", artist: null, note: "쉬는 시간" });
+    const changed = { ...chapter, title: "마무리", note: "끝" };
+    const fetchMock = stubFetch(reply(changed));
+    render(<Harness initial={[chapter]} />);
+    expect(screen.getByText("🎙️ 토크")).toBeInTheDocument();
+    edit("토크");
+    expect(screen.queryByLabelText("아티스트")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("챕터 제목")).toHaveValue("토크");
+    fill("챕터 제목", "마무리");
+    fill("메모", "끝");
+    save();
+    await screen.findByText("🎙️ 마무리");
+    expect(body(fetchMock)).toEqual({ title: "마무리", note: "끝" });
+  });
+
+  it("deletes a chapter", async () => {
+    const fetchMock = stubFetch({ status: 204 });
+    render(<Harness initial={[track({ kind: "chapter", title: "토크", artist: null })]} />);
+    expect(screen.getByText("🎙️ 토크")).toBeInTheDocument();
+    askToDelete("토크");
+    fireEvent.click(within(confirmGroup("토크")).getByRole("button", { name: "삭제" }));
+    await waitFor(() => expect(screen.queryByText("🎙️ 토크")).not.toBeInTheDocument());
+    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/jobs/3/tracks/1", { method: "DELETE", credentials: "include" });
+  });
+});

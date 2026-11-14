@@ -160,6 +160,7 @@ frontend test` (100% 게이트).
   픽스처들도 `note: null`을 같이 추가했다)  - [x] COMMIT
 
 ### T8 실제 서버로 메모를 적은 트랙을 복사하면 댓글에 메모가 붙는다 (e2e)
+- 유형: 확인 테스트 — T1~T7에서 이미 구현. 이전 에이전트의 미커밋 diff가 이 테스트와 일치함.
 - AC: AC-12
 - 테스트: e2e — frontend/e2e/manual-tracklist.spec.ts에 새 `test`: `finishedJob` → `addTrack` → "{title} 수정"
   클릭 → 메모 입력에 채움 → "저장" → "전체 복사" → 클립보드 텍스트에 `(메모)`가 붙은 그 줄이 있는지 확인
@@ -171,4 +172,4 @@ frontend test` (100% 게이트).
 
   Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>
   ```
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T1~T7에서 구현; 첫 실행 2 passed)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

@@ -79,7 +79,7 @@ T10은 확인 테스트(T1~T9 구현)이며 RED N/A를 허용한다.
 - 테스트: unit — frontend/src/lib/tracks.test.ts, excludes chapters from singing time; frontend/src/components/job-view.test.tsx, excludes chapters from the song count.
 - 수정 파일: frontend/src/lib/tracks.ts, frontend/src/components/job-view.tsx
 - 커밋: feat(web): exclude chapters from song statistics
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (2 failed: 챕터를 곡 수와 가창시간에 더함)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T9 최근 작업의 곡 수에서 챕터를 제외한다
 - AC: AC-12

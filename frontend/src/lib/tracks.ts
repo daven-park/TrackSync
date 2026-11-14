@@ -41,9 +41,9 @@ export function isTrackList(value: unknown): value is Track[] {
   return Array.isArray(value) && value.every(isTrack);
 }
 
-// Total time sung (W-52): the length of every track that has an end time.
+// Total time sung (W-52): song lengths with an end time, excluding chapter markers.
 export function singingSeconds(tracks: Track[]): number {
-  return tracks.reduce((sum, track) => sum + (track.endTime === null ? 0 : track.endTime - track.startTime), 0);
+  return tracks.reduce((sum, track) => sum + (track.kind === "chapter" || track.endTime === null ? 0 : track.endTime - track.startTime), 0);
 }
 
 // The API's order (specs/012): start time, then id. Returns a new array.

@@ -187,3 +187,13 @@ describe("track kinds", () => {
     expect(isTrack({ ...track(), kind: null })).toBe(false);
   });
 });
+
+describe("chapter statistics", () => {
+  it("excludes chapters from singing time", () => {
+    expect(singingSeconds([
+      track({ startTime: 0, endTime: 90, kind: "chapter", artist: null }),
+      track({ startTime: 100, endTime: 160 }),
+      track({ endTime: null }),
+    ])).toBe(60);
+  });
+});

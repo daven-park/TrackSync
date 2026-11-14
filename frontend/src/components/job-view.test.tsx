@@ -538,3 +538,20 @@ describe("JobView", () => {
     expect(fetchMock.mock.calls.filter(([url]) => url.endsWith("/jobs/7"))).toHaveLength(2);
   });
 });
+
+describe("chapter song count", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("excludes chapters from the song count", async () => {
+    const manual = { artist: null, note: null, confidence: null, method: "manual" };
+    const tracks = [
+      { ...manual, id: 1, kind: "chapter", startTime: 0, endTime: 90, title: "오프닝" },
+      { ...manual, id: 2, kind: "song", startTime: 100, endTime: 160, title: "노래" },
+    ];
+    stubApi(jobBody("done"), timelineBody({ tracks }));
+    render(<JobView jobId={7} />);
+    const header = await screen.findByRole("region", { name: "작업 요약" });
+    expect(within(header).getByText("총 1곡")).toBeInTheDocument();
+    expect(within(header).getByText("총 가창시간 1분")).toBeInTheDocument();
+  });
+});

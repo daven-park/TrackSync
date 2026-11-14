@@ -92,8 +92,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - AC: AC-3, AC-4, AC-5, AC-8, AC-9
 - 테스트: unit — frontend/src/components/result-area.test.tsx (새 파일) — `window.YT` 스텁 사용:
   "shows the player when a video id is given"(AC-3), "shows nothing in its place when there is no video id"(AC-4, 빈 공간 없음도 snapshot
-  마크업으로 확인), "no track is marked playing before playback starts"(AC-8), "clicking a track row seeks the stubbed player and highlights it
-  once it reports that time"(AC-5·AC-9 — 행 클릭 → 스텁 `seekTo` 호출 확인 → `onStateChange(PLAYING)` + 시간 흘려 `getCurrentTime`이 그 트랙
+  마크업으로 확인), "marks no track as playing before playback starts"(AC-8), "seeks the stubbed player on a track click, highlights it while playing, and keeps the highlight when paused"(AC-5·AC-9 — 행 클릭 → 스텁 `seekTo` 호출 확인 → `onStateChange(PLAYING)` + 시간 흘려 `getCurrentTime`이 그 트랙
   구간의 값을 돌려주게 해 "재생 중" 표시 → `onStateChange`로 멈춤 → 표시가 그대로인지 확인)
 - 수정 파일: frontend/src/components/result-area.tsx, frontend/src/components/job-view.tsx
 - 메모: 새 필수 prop의 타입 검증을 유지하도록 JobView에 `videoId={null}` 연결을 먼저 추가한다. 실제 URL 연결은 T9에서 구현한다.
@@ -145,4 +144,6 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
   바꾸지 않고 그대로 두면 "영상 플레이어" region이 없음(AC-12, 업로드 쪽)
 - 수정 파일: frontend/e2e/video-player.spec.ts (새 파일, 테스트 파일이지만 새 e2e 스펙이라 "수정 파일"에 적음 — 소스 변경 없음)
 - 커밋: test(e2e): pin the video player for a youtube job and its absence for uploads
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (T8·T9에서 구현)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
+
+- T10 화면 증거: `/tmp/setlister-029/`에 라이트·다크·375px 각 테마와 업로드 모바일 스크린샷. iframe 치수·16:9·가로 넘침·콘솔 오류도 검사한다.

@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { YtPlayerOptions } from "@/lib/youtube";
+
 import { JobView } from "./job-view";
 
 type Step = { label: string; done: boolean };
@@ -53,8 +55,10 @@ describe("JobView", () => {
   });
 
   it("shows the video player for a youtube job with a parseable source url", async () => {
-    const Player = vi.fn(function () {
-      return { seekTo: vi.fn(), playVideo: vi.fn(), getCurrentTime: vi.fn(() => 0) };
+    const Player = vi.fn(function (_elementId: string, options: YtPlayerOptions) {
+      const player = { seekTo: vi.fn(), playVideo: vi.fn(), getCurrentTime: vi.fn(() => 0), destroy: vi.fn() };
+      void Promise.resolve().then(() => options.events.onReady?.({ target: player }));
+      return player;
     });
     vi.stubGlobal("YT", { Player, PlayerState: { PLAYING: 1 } });
     stubApi(jobBody("done"), timelineBody({ sourceUrl: "https://www.youtube.com/watch?v=abc123" }));

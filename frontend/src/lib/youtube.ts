@@ -23,6 +23,7 @@ export interface YtPlayer {
   seekTo(seconds: number, allowSeekAhead: boolean): void;
   playVideo(): void;
   getCurrentTime(): number;
+  destroy(): void;
 }
 
 export interface YtPlayerEvent {
@@ -32,6 +33,7 @@ export interface YtPlayerEvent {
 export interface YtPlayerOptions {
   videoId: string;
   events: {
+    onReady?: (event: { target: YtPlayer }) => void;
     onStateChange?: (event: YtPlayerEvent) => void;
   };
 }

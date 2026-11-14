@@ -125,7 +125,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - 수정 파일: frontend/src/components/video-player.tsx, frontend/src/lib/youtube.ts
 - 커밋: fix(ui): wait for player readiness and dispose its lifecycle
 - 메모: 공식 API의 script ready와 player ready는 별개이므로 T10 스텁도 이를 반영한다.
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T9c 생성된 iframe이 16:9 부모 크기를 따른다
 - AC: AC-3, AC-4

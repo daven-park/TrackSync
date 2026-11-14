@@ -18,35 +18,60 @@ const CONTAINER_ID = "youtube-player";
 const POLL_MS = 500;
 
 export function VideoPlayer({ videoId, seekRequest, nowPlayingLabel, onTimeUpdate }: Props) {
+  const hostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YtPlayer | null>(null);
+  const pendingSeek = useRef<SeekRequest | null>(null);
+  const lastNonce = useRef<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    let player: YtPlayer | undefined;
     let interval: ReturnType<typeof setInterval> | undefined;
     void loadYouTubeIframeApi().then(() => {
       if (cancelled || !window.YT) return;
-      const player = new window.YT.Player(CONTAINER_ID, {
+      // YouTube replaces its target. Keep React's host intact so effect restarts can create a fresh target.
+      const container = document.createElement("div");
+      container.id = CONTAINER_ID;
+      hostRef.current!.replaceChildren(container);
+      player = new window.YT.Player(CONTAINER_ID, {
         videoId,
         events: {
+          onReady: ({ target }) => {
+            if (cancelled) return;
+            playerRef.current = target;
+            if (pendingSeek.current) {
+              target.seekTo(pendingSeek.current.time, true);
+              target.playVideo();
+              pendingSeek.current = null;
+            }
+          },
           onStateChange: (event) => {
             clearInterval(interval);
-            if (event.data !== window.YT?.PlayerState.PLAYING) return;
-            interval = setInterval(() => onTimeUpdate(player.getCurrentTime()), POLL_MS);
+            if (cancelled || event.data !== window.YT?.PlayerState.PLAYING) return;
+            interval = setInterval(() => onTimeUpdate(player!.getCurrentTime()), POLL_MS);
           },
         },
       });
-      playerRef.current = player;
     });
     return () => {
       cancelled = true;
       clearInterval(interval);
+      player?.destroy();
+      playerRef.current = null;
+      pendingSeek.current = null;
+      lastNonce.current = null;
     };
   }, [videoId, onTimeUpdate]);
 
   useEffect(() => {
-    if (!seekRequest) return;
-    playerRef.current?.seekTo(seekRequest.time, true);
-    playerRef.current?.playVideo();
+    if (!seekRequest || seekRequest.nonce === lastNonce.current) return;
+    lastNonce.current = seekRequest.nonce;
+    pendingSeek.current = seekRequest;
+    if (playerRef.current) {
+      playerRef.current.seekTo(seekRequest.time, true);
+      playerRef.current.playVideo();
+      pendingSeek.current = null;
+    }
   }, [seekRequest]);
 
   return (
@@ -55,7 +80,7 @@ export function VideoPlayer({ videoId, seekRequest, nowPlayingLabel, onTimeUpdat
       aria-label="영상 플레이어"
       className="relative aspect-video w-full max-w-2xl overflow-hidden rounded-2xl bg-surface-container"
     >
-      <div id={CONTAINER_ID} className="h-full w-full" />
+      <div ref={hostRef} className="h-full w-full" />
       {nowPlayingLabel !== null && (
         <p className="absolute bottom-2 left-2 rounded-lg bg-surface-container-highest px-2 py-1 text-sm font-semibold text-on-surface">
           NOW PLAYING — {nowPlayingLabel}

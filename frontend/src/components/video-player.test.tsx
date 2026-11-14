@@ -5,12 +5,13 @@ import * as youtubeLib from "@/lib/youtube";
 import type { YtPlayerOptions } from "@/lib/youtube";
 import { VideoPlayer } from "./video-player";
 
-function stubYt() {
-  const player = { seekTo: vi.fn(), playVideo: vi.fn(), getCurrentTime: vi.fn(() => 0) };
+function stubYt(autoReady = true) {
+  const player = { seekTo: vi.fn(), playVideo: vi.fn(), getCurrentTime: vi.fn(() => 0), destroy: vi.fn() };
   let lastOptions: YtPlayerOptions | undefined;
   const PlayerCtor = vi.fn(function Player(elementId: string, options: YtPlayerOptions) {
     expect(elementId).toBe("youtube-player");
     lastOptions = options;
+    if (autoReady) void Promise.resolve().then(() => options.events.onReady?.({ target: player }));
     return player;
   });
   vi.stubGlobal("YT", { Player: PlayerCtor, PlayerState: { PLAYING: 1 } });
@@ -18,7 +19,11 @@ function stubYt() {
 }
 
 describe("VideoPlayer", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   it("renders the player region and builds the player with the given video id", async () => {
     const { PlayerCtor } = stubYt();
@@ -80,20 +85,54 @@ describe("VideoPlayer", () => {
 
   it("seeks and plays when the seek request's nonce changes", async () => {
     const { player, PlayerCtor } = stubYt();
+    const onTimeUpdate = vi.fn();
     const { rerender } = render(
-      <VideoPlayer videoId="abc123" seekRequest={null} nowPlayingLabel={null} onTimeUpdate={() => {}} />,
+      <VideoPlayer videoId="abc123" seekRequest={null} nowPlayingLabel={null} onTimeUpdate={onTimeUpdate} />,
     );
     await waitFor(() => expect(PlayerCtor).toHaveBeenCalledTimes(1));
     expect(player.seekTo).not.toHaveBeenCalled();
 
     const first = { time: 90, nonce: 1 };
-    rerender(<VideoPlayer videoId="abc123" seekRequest={first} nowPlayingLabel={null} onTimeUpdate={() => {}} />);
+    rerender(<VideoPlayer videoId="abc123" seekRequest={first} nowPlayingLabel={null} onTimeUpdate={onTimeUpdate} />);
     expect(player.seekTo).toHaveBeenCalledWith(90, true);
     expect(player.playVideo).toHaveBeenCalledOnce();
 
     // the same seek request object (same nonce) rerendered: no additional seek
-    rerender(<VideoPlayer videoId="abc123" seekRequest={first} nowPlayingLabel="x" onTimeUpdate={() => {}} />);
+    rerender(<VideoPlayer videoId="abc123" seekRequest={first} nowPlayingLabel="x" onTimeUpdate={onTimeUpdate} />);
     expect(player.seekTo).toHaveBeenCalledOnce();
+  });
+
+  it("keeps only the latest seek until the player is ready and ignores a repeated nonce", async () => {
+    const { player, PlayerCtor, getLastOptions } = stubYt(false);
+    const onTimeUpdate = vi.fn();
+    const { rerender } = render(<VideoPlayer videoId="abc123" seekRequest={{ time: 10, nonce: 1 }} nowPlayingLabel={null} onTimeUpdate={onTimeUpdate} />);
+    await waitFor(() => expect(PlayerCtor).toHaveBeenCalledOnce());
+    expect(player.seekTo).not.toHaveBeenCalled();
+    rerender(<VideoPlayer videoId="abc123" seekRequest={{ time: 90, nonce: 2 }} nowPlayingLabel={null} onTimeUpdate={onTimeUpdate} />);
+    expect(player.seekTo).not.toHaveBeenCalled();
+    getLastOptions()?.events.onReady?.({ target: player });
+    expect(player.seekTo).toHaveBeenCalledExactlyOnceWith(90, true);
+    expect(player.playVideo).toHaveBeenCalledOnce();
+    rerender(<VideoPlayer videoId="abc123" seekRequest={{ time: 90, nonce: 2 }} nowPlayingLabel={null} onTimeUpdate={onTimeUpdate} />);
+    getLastOptions()?.events.onReady?.({ target: player });
+    expect(player.seekTo).toHaveBeenCalledOnce();
+  });
+
+  it("destroys an unmounted player and ignores late ready and state events", async () => {
+    const { player, PlayerCtor, getLastOptions } = stubYt(false);
+    const onTimeUpdate = vi.fn();
+    const { unmount } = render(<VideoPlayer videoId="abc123" seekRequest={{ time: 10, nonce: 1 }} nowPlayingLabel={null} onTimeUpdate={onTimeUpdate} />);
+    await waitFor(() => expect(PlayerCtor).toHaveBeenCalledOnce());
+    const events = getLastOptions()?.events;
+    vi.useFakeTimers();
+    unmount();
+    expect(player.destroy).toHaveBeenCalledOnce();
+    events?.onReady?.({ target: player });
+    events?.onStateChange?.({ data: 1 });
+    vi.advanceTimersByTime(1000);
+    expect(player.playVideo).not.toHaveBeenCalled();
+    expect(player.getCurrentTime).not.toHaveBeenCalled();
+    expect(onTimeUpdate).not.toHaveBeenCalled();
   });
 
   it("does nothing if the API resolves without window.YT becoming available", async () => {

@@ -19,10 +19,11 @@ function track(overrides: Partial<Track> = {}): Track {
 }
 
 function stubYt() {
-  const player = { seekTo: vi.fn(), playVideo: vi.fn(), getCurrentTime: vi.fn(() => 0) };
+  const player = { seekTo: vi.fn(), playVideo: vi.fn(), getCurrentTime: vi.fn(() => 0), destroy: vi.fn() };
   let lastOptions: YtPlayerOptions | undefined;
   const PlayerCtor = vi.fn(function Player(elementId: string, options: YtPlayerOptions) {
     lastOptions = options;
+    void Promise.resolve().then(() => options.events.onReady?.({ target: player }));
     return player;
   });
   vi.stubGlobal("YT", { Player: PlayerCtor, PlayerState: { PLAYING: 1 } });

@@ -31,7 +31,7 @@ describe("VideoPlayer", () => {
 
     expect(screen.getByRole("region", { name: "영상 플레이어" })).toBeInTheDocument();
     await waitFor(() =>
-      expect(PlayerCtor).toHaveBeenCalledWith("youtube-player", expect.objectContaining({ videoId: "abc123" })),
+      expect(PlayerCtor).toHaveBeenCalledWith("youtube-player", expect.objectContaining({ videoId: "abc123", width: "100%", height: "100%" })),
     );
   });
 

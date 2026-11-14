@@ -35,6 +35,8 @@ export function VideoPlayer({ videoId, seekRequest, nowPlayingLabel, onTimeUpdat
       hostRef.current!.replaceChildren(container);
       player = new window.YT.Player(CONTAINER_ID, {
         videoId,
+        width: "100%",
+        height: "100%",
         events: {
           onReady: ({ target }) => {
             if (cancelled) return;

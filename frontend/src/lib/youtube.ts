@@ -32,6 +32,8 @@ export interface YtPlayerEvent {
 
 export interface YtPlayerOptions {
   videoId: string;
+  width: string;
+  height: string;
   events: {
     onReady?: (event: { target: YtPlayer }) => void;
     onStateChange?: (event: YtPlayerEvent) => void;

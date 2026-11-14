@@ -130,9 +130,9 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 ### T9c 생성된 iframe이 16:9 부모 크기를 따른다
 - AC: AC-3, AC-4
 - 테스트: unit — video-player.test.tsx 생성 옵션 width·height 100%; e2e UI 확인에서 iframe 치수·375px overflow 검사
-- 수정 파일: frontend/src/components/video-player.tsx
+- 수정 파일: frontend/src/components/video-player.tsx, frontend/src/lib/youtube.ts
 - 커밋: fix(ui): size the YouTube iframe to its responsive container
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T10 (e2e) 유튜브 작업에만 플레이어가 보이고, 트랙 클릭이 스텁 플레이어를 이동시킨다
 - 유형: 확인 테스트 — T8·T9 이후 이미 구현된 화면 연결을 실제 서버에서 확인한다. RED는 N/A.

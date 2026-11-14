@@ -250,8 +250,8 @@ describe("JobView", () => {
 
   it("lists the timeline tracks in the result area", async () => {
     const tracks = [
-      { id: 1, startTime: 872, endTime: 1094, title: "사건의 지평선", artist: "윤하", note: null, confidence: null, method: "manual" },
-      { id: 2, startTime: 1690, endTime: null, title: "Hype Boy", artist: "NewJeans", note: null, confidence: null, method: "manual" },
+      { id: 1, startTime: 872, endTime: 1094, title: "사건의 지평선", artist: "윤하", note: null, confidence: null, kind: "song", method: "manual" },
+      { id: 2, startTime: 1690, endTime: null, title: "Hype Boy", artist: "NewJeans", note: null, confidence: null, kind: "song", method: "manual" },
     ];
     stubApi(jobBody("done", { progressText: "완료" }), timelineBody({ tracks }));
     render(<JobView jobId={7} />);
@@ -266,7 +266,7 @@ describe("JobView", () => {
   });
 
   it("shows the comment preview of the tracks", async () => {
-    const manual = { note: null, confidence: null, method: "manual" };
+    const manual = { note: null, confidence: null, kind: "song", method: "manual" };
     const tracks = [
       { id: 2, startTime: 1690, endTime: null, title: "Hype Boy", artist: "NewJeans", ...manual },
       { id: 1, startTime: 872, endTime: null, title: "사건의 지평선", artist: "윤하", ...manual },
@@ -280,7 +280,7 @@ describe("JobView", () => {
   it("copies the tracklist from the header", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
-    const tracks = [{ id: 1, startTime: 872, endTime: null, title: "사건의 지평선", artist: "윤하", note: null, confidence: null, method: "manual" }];
+    const tracks = [{ id: 1, startTime: 872, endTime: null, title: "사건의 지평선", artist: "윤하", note: null, confidence: null, kind: "song", method: "manual" }];
     stubApi(jobBody("done"), timelineBody({ tracks }));
     render(<JobView jobId={7} />);
 
@@ -289,7 +289,7 @@ describe("JobView", () => {
   });
 
   it("inserts an added track in time order", async () => {
-    const manual = { note: null, confidence: null, method: "manual" };
+    const manual = { note: null, confidence: null, kind: "song", method: "manual" };
     const tracks = [
       { id: 1, startTime: 872, endTime: null, title: "사건의 지평선", artist: "윤하", ...manual },
       { id: 2, startTime: 3000, endTime: null, title: "Sparks", artist: "Coldplay", ...manual },
@@ -318,7 +318,7 @@ describe("JobView", () => {
   });
 
   it("passes the track totals to the header", async () => {
-    const manual = { confidence: null, method: "manual", artist: null, note: null };
+    const manual = { confidence: null, kind: "song", method: "manual", artist: null, note: null };
     const tracks = [
       { id: 1, startTime: 100, endTime: 3700, title: "A", ...manual },
       { id: 2, startTime: 4000, endTime: 6880, title: "B", ...manual },
@@ -333,9 +333,9 @@ describe("JobView", () => {
   });
 
   it("passes the untitled count to the header", async () => {
-    const candidate = { endTime: null, title: null, artist: null, note: null, confidence: 0.9, method: "segment" };
+    const candidate = { endTime: null, title: null, artist: null, note: null, confidence: 0.9, kind: "song", method: "segment" };
     const tracks = [
-      { id: 1, startTime: 100, endTime: null, title: "A", artist: null, note: null, confidence: null, method: "manual" },
+      { id: 1, startTime: 100, endTime: null, title: "A", artist: null, note: null, confidence: null, kind: "song", method: "manual" },
       { id: 2, startTime: 400, ...candidate },
       { id: 3, startTime: 900, ...candidate },
     ];

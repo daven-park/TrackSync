@@ -14,7 +14,7 @@ function track(overrides: Partial<Track> = {}): Track {
     artist: "윤하",
     note: null,
     confidence: null,
-    method: "manual",
+    kind: "song", method: "manual",
     ...overrides,
   };
 }
@@ -81,8 +81,8 @@ describe("TrackList", () => {
 
   it("highlights untitled candidates", async () => {
     const named = track({ id: 1, startTime: 100, endTime: 160 });
-    const first = track({ id: 2, startTime: 300, endTime: 360, title: null, artist: null, method: "segment", confidence: 0.9 });
-    const second = track({ id: 3, startTime: 500, endTime: 570, title: null, artist: null, method: "segment" });
+    const first = track({ id: 2, startTime: 300, endTime: 360, title: null, artist: null, kind: "song", method: "segment", confidence: 0.9 });
+    const second = track({ id: 3, startTime: 500, endTime: 570, title: null, artist: null, kind: "song", method: "segment" });
     const fetchMock = stubFetch(reply({ ...first, title: "Hype Boy" }));
     render(<Harness initial={[named, first, second]} />);
 

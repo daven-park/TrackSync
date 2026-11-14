@@ -11,7 +11,7 @@ function track(overrides: Partial<Track> = {}): Track {
     artist: "윤하",
     note: null,
     confidence: null,
-    method: "manual",
+    kind: "song", method: "manual",
     ...overrides,
   };
 }
@@ -20,7 +20,7 @@ describe("track guards", () => {
   it("narrows track bodies", () => {
     expect(isTrack(track())).toBe(true);
     expect(isTrack(track({ endTime: null, title: null, artist: null, confidence: 0.9, method: "embedding" }))).toBe(true);
-    expect(isTrack(track({ method: "segment" }))).toBe(true);
+    expect(isTrack(track({ kind: "song", method: "segment" }))).toBe(true);
     expect(isTrack(track({ note: "감동 레전드 구간 😭" }))).toBe(true);
     expect(isTrackList([track(), track({ id: 2 })])).toBe(true);
     expect(isTrackList([])).toBe(true);
@@ -175,5 +175,15 @@ describe("deleteTrack", () => {
 
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
     expect(await deleteTrack(3, 7)).toBe(false);
+  });
+});
+
+describe("track kinds", () => {
+  it("narrows track kinds", () => {
+    expect(isTrack({ ...track(), kind: "song" })).toBe(true);
+    expect(isTrack({ ...track(), kind: "chapter", artist: null })).toBe(true);
+    expect(isTrack({ ...track(), kind: "talk" })).toBe(false);
+    expect(isTrack({ ...track(), kind: undefined })).toBe(false);
+    expect(isTrack({ ...track(), kind: null })).toBe(false);
   });
 });

@@ -51,7 +51,7 @@ T10은 확인 테스트(T1~T9 구현)이며 RED N/A를 허용한다.
 - 테스트: unit — frontend/src/lib/tracks.test.ts, narrows track kinds. 기존 Track 리터럴/가드 입력을 song으로 갱신.
 - 수정 파일: frontend/src/lib/tracks.ts
 - 커밋: feat(web): validate track kinds
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (1 failed: 알 수 없는 kind를 통과시킴)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 챕터 추가 모드에서 아티스트 없이 생성한다
 - AC: AC-8

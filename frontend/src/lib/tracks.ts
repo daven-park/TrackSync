@@ -3,8 +3,11 @@ import { isRecord } from "./guards";
 
 const TRACK_METHODS = ["manual", "segment", "embedding"] as const;
 
+export type TrackKind = "song" | "chapter";
+
 // One tracklist line: the API's `TrackOut` (specs/012).
 export type Track = {
+  kind: TrackKind;
   id: number;
   startTime: number;
   endTime: number | null;
@@ -22,6 +25,7 @@ const isStringOrNull = (value: unknown) => value === null || typeof value === "s
 export function isTrack(value: unknown): value is Track {
   return (
     isRecord(value) &&
+    (value.kind === "song" || value.kind === "chapter") &&
     typeof value.id === "number" &&
     typeof value.startTime === "number" &&
     isNumberOrNull(value.endTime) &&
@@ -48,8 +52,9 @@ export function sortTracks(tracks: Track[]): Track[] {
 }
 
 // Only the keys to send: a key left out means "no change" on PATCH and "not given" on POST (specs/012).
-export type TrackCreateBody = { startTime: number; endTime?: number; title: string; artist?: string; note?: string };
+export type TrackCreateBody = { kind?: TrackKind; startTime: number; endTime?: number; title: string; artist?: string; note?: string };
 export type TrackUpdateBody = {
+  kind?: TrackKind;
   startTime?: number;
   endTime?: number | null;
   title?: string;

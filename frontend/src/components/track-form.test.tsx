@@ -12,7 +12,7 @@ const SAVED: Track = {
   artist: null,
   note: null,
   confidence: null,
-  method: "manual",
+  kind: "song", method: "manual",
 };
 
 function reply(body: unknown, status = 200) {

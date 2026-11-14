@@ -5,7 +5,7 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from setlister.db.models import Platform, SegmentLabel, SourceStatus, TrackMethod
+from setlister.db.models import Platform, SegmentLabel, SourceStatus, TrackKind, TrackMethod
 
 
 def _as_utc(value: datetime.datetime) -> datetime.datetime:
@@ -99,6 +99,7 @@ class TrackOut(BaseModel):
     artist: str | None
     note: str | None
     confidence: float | None
+    kind: TrackKind
     method: TrackMethod
 
 

@@ -9,7 +9,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
-from setlister.db.models import TrackMethod
+from setlister.db.models import TrackKind, TrackMethod
 
 StartTime = Annotated[float, Field(ge=0, allow_inf_nan=False)]
 EndTime = Annotated[float, Field(allow_inf_nan=False)]
@@ -28,6 +28,7 @@ class TrackCreate(BaseModel):
     start_time: StartTime = Field(alias="startTime")
     end_time: EndTime | None = Field(default=None, alias="endTime")
     title: Text
+    kind: TrackKind = TrackKind.SONG
     artist: Text | None = None
     note: NoteText | None = None
 

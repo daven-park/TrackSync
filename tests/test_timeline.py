@@ -224,6 +224,7 @@ def test_get_timeline_includes_tracks_in_order(authed_client):
         "artist": None,
         "note": None,
         "confidence": 0.4,
+        "kind": "song",
         "method": "segment",
     }
     assert tracks[1]["title"] == "사건의 지평선"

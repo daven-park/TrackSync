@@ -80,6 +80,7 @@ def test_add_track_creates_a_manual_track(authed_client):
         "artist": "윤하",
         "note": None,
         "confidence": None,
+        "kind": "song",
         "method": "manual",
     }
     with session_local() as session:
@@ -235,6 +236,7 @@ def test_update_track_changes_only_sent_fields(authed_client):
         "artist": "윤하",
         "note": None,
         "confidence": 0.8,
+        "kind": "song",
         "method": "segment",
     }
     with session_local() as session:
@@ -524,3 +526,55 @@ def test_deleting_a_track_detaches_its_earlier_corrections(authed_client):
         (CorrectionAction.UPDATE, other_id, job_id),  # another track's correction is untouched
         (CorrectionAction.DELETE, None, job_id),
     ]
+
+
+@pytest.mark.parametrize("kind", [None, "song", "chapter"])
+def test_create_track_kind(authed_client, kind):
+    client, session_local = authed_client
+    job_id = _add_source(session_local)
+    body = {"startTime": 0, "title": " 오프닝 "}
+    if kind is not None:
+        body["kind"] = kind
+
+    response = client.post(f"/jobs/{job_id}/tracks", json=body)
+
+    assert response.status_code == 201
+    saved = response.json()
+    assert saved["kind"] == (kind or "song")
+    assert (saved["title"], saved["artist"], saved["confidence"], saved["method"]) == (
+        "오프닝",
+        None,
+        None,
+        "manual",
+    )
+    assert client.get(f"/timeline/{job_id}").json()["tracks"] == [saved]
+    with session_local() as session:
+        assert session.get(TrackRecord, saved["id"]).kind.value == (kind or "song")
+
+
+@pytest.mark.parametrize(
+    "fields,detail",
+    [
+        ({"artist": "가수"}, "chapter artist must be null"),
+        ({"title": " "}, None),
+        ({"title": None}, None),
+        ({"kind": "talk"}, None),
+        ({"kind": None}, None),
+        ({"title": "x" * 201}, None),
+    ],
+)
+def test_create_chapter_rejects_invalid_values(authed_client, fields, detail):
+    client, session_local = authed_client
+    job_id = _add_source(session_local)
+
+    response = client.post(
+        f"/jobs/{job_id}/tracks", json={"startTime": 0, "title": "오프닝", "kind": "chapter", **fields}
+    )
+
+    assert response.status_code == 422
+    if detail is None:
+        assert isinstance(response.json()["detail"], list)
+    else:
+        assert response.json() == {"detail": detail}
+    with session_local() as session:
+        assert session.query(TrackRecord).count() == 0

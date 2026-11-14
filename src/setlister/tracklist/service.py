@@ -9,6 +9,7 @@ from setlister.db.models import (
     CorrectionAction,
     SourceRecord,
     TrackCorrectionRecord,
+    TrackKind,
     TrackMethod,
     TrackRecord,
     UserRecord,
@@ -47,6 +48,8 @@ def list_tracks(session: Session, source_id: int) -> list[TrackRecord]:
 def add_track(session: Session, source: SourceRecord, data: TrackCreate) -> TrackRecord:
     """A person's track: `method=manual`, no confidence."""
     _check_times(data.start_time, data.end_time, source.duration_seconds)
+    if data.kind is TrackKind.CHAPTER and data.artist is not None:
+        raise TrackValidationError("chapter artist must be null")
     track = TrackRecord(
         source_id=source.id,
         start_time=data.start_time,
@@ -54,6 +57,7 @@ def add_track(session: Session, source: SourceRecord, data: TrackCreate) -> Trac
         title=data.title,
         artist=data.artist,
         note=data.note,
+        kind=data.kind,
         method=TrackMethod.MANUAL,
     )
     session.add(track)

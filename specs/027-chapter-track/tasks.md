@@ -30,7 +30,7 @@ T10은 확인 테스트(T1~T9 구현)이며 RED N/A를 허용한다.
 - 테스트: integration — tests/test_tracks_api.py::test_create_track_kind (매개변수), ::test_create_chapter_rejects_invalid_values (매개변수). timeline 왕복도 test_create_track_kind에서 검증.
 - 수정 파일: src/setlister/db/models.py, src/setlister/tracklist/schemas.py, src/setlister/tracklist/service.py, src/setlister/api/schemas.py (예외: API 왕복 동작 하나에 필요한 4계층)
 - 커밋: feat(tracklist): create song and chapter tracks
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (4 failed, 5 passed; 잘못된 종류의 기존 검증은 확인 테스트 N/A)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 부분 수정의 종류 전환을 검증하고 정정 스냅샷에 남긴다
 - AC: AC-2, AC-3, AC-4, AC-5

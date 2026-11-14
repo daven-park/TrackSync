@@ -1,7 +1,7 @@
 ---
 id: "026"
 title: 트랙 메모
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [TRK, EXP]
 prd: [FR-18]
@@ -91,4 +91,28 @@ depends_on: ["012", "013", "014", "016"]
 - **FR-18을 새로 추가.** PRD에 트랙 메모에 맞는 FR이 없어서 추가했다(CLAUDE.md: 문서가 기준, 구현 전에 고친다).
 
 ## 검증 기록
-spec-verify가 채운다: 날짜, 커밋 범위, `N passed`, 커버리지, 수용 기준별 결과.
+- 날짜: 2026-11-14. 구현 범위: `1a3fada..58d5e8d`.
+- 고정 파이프라인: ruff check/format, mypy 통과. unit `187 passed`, integration `141 passed`, 전체 `328 passed, 4 deselected` (라인·브랜치 100%). backend e2e `4 passed`.
+- frontend lint/typecheck/build 통과. Vitest `27 passed (27)` 파일, `168 passed (168)` 테스트, 구문·브랜치·함수·라인 100%. Playwright `21 passed` (기존+026 20개, 임시 화면 확인 1개).
+- 원문 로그·파일별 커버리지: `/tmp/setlister-026-backend.log`, `/tmp/setlister-026-backend-e2e.log`, `/tmp/setlister-026-frontend.log`, `/tmp/setlister-026-playwright.log`.
+
+| AC | 실제 실행된 테스트 | 결과 |
+|---|---|---|
+| AC-1 | test_add_track_accepts_and_trims_a_note | 통과 |
+| AC-2 | test_add_and_update_track_normalize_a_blank_note_to_null | 통과 |
+| AC-3 | test_add_track_rejects_invalid_values[note too long], test_update_track_clears_optional_fields_and_rejects_invalid_results[note too long] | 통과 |
+| AC-4 | test_update_track_sets_and_clears_a_note | 통과 |
+| AC-5 | test_updating_a_machine_tracks_note_records_a_correction | 통과 |
+| AC-6 | test_get_timeline_includes_tracks_in_order | 통과 |
+| AC-7 | loads a track's note into the edit form | 통과 |
+| AC-8 | saves only a changed note | 통과 |
+| AC-9 | clears a note | 통과 |
+| AC-10 | shows a track's note | 통과 |
+| AC-11 | appends a note in parentheses when present | 통과 |
+| AC-12 | copies a track's note in the exported comment | 통과 |
+
+- 계약↔코드: nullable/trim/200자, POST/PATCH/GET, 부분 수정·정정 스냅샷·댓글·UI 문구 일치. ERD 다이어그램과 정정 필드 목록의 누락된 note도 보완. 금지 타입·상태 리터럴·역방향 의존·단일 구현 추상화 추가 없음.
+- 화면: preview_start 도구가 없어 Playwright의 실제 전용 e2e 서버/세션/3초 무음 업로드를 사용(목 아님). 빈 상태→추가→메모 편집→저장→댓글 반영 확인. 라이트·다크 × 1280/375px 스크린샷 `/tmp/setlister-ui/026/{light,dark}-{1280,375}.png` 4장을 직접 열어 확인. 가로 넘침 없음, pageerror/console error 없음. 로딩/실패 분기는 기존 JobView·TrackList 테스트로 확인했으며 화면으로 별도 재현하지 않음.
+- 사용자 DB 읽기 점검: sources 결과 0행, 미완료 없음. 사용자 DB 변경 없음. 기존 DB 컬럼 자동 추가는 지원하지 않음.
+- T8: 확인 테스트(RED N/A, T1~T7 구현), GREEN/VERIFY, `58d5e8d`.
+

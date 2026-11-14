@@ -57,6 +57,7 @@ erDiagram
         real end_time "nullable"
         text title "nullable = 곡명 미정 후보"
         text artist "nullable"
+        text note "nullable, trim 후 최대 200자"
         real confidence "nullable, 0..1"
         text method "manual|segment|embedding"
         text song_id FK "nullable, M4"
@@ -179,7 +180,7 @@ erDiagram
 | source_id | INTEGER | NOT NULL, FK sources.id | 트랙이 지워져도 어느 영상인지 남김 |
 | user_id | INTEGER | NOT NULL, FK users.id | |
 | action | TEXT | NOT NULL | `update` \| `delete` (`CorrectionAction`, `db/models.py`의 `StrEnum`) |
-| before_json | JSON | NOT NULL | 변경 전 트랙 값 전체: `{start_time, end_time, title, artist, confidence, method}` |
+| before_json | JSON | NOT NULL | 변경 전 트랙 값 전체: `{start_time, end_time, title, artist, note, confidence, method}` |
 | after_json | JSON | NULL | 변경 후 트랙 값 전체. `delete`면 NULL |
 | created_at | DATETIME(tz) | NOT NULL, default now | |
 

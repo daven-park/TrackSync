@@ -95,11 +95,13 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
   마크업으로 확인), "no track is marked playing before playback starts"(AC-8), "clicking a track row seeks the stubbed player and highlights it
   once it reports that time"(AC-5·AC-9 — 행 클릭 → 스텁 `seekTo` 호출 확인 → `onStateChange(PLAYING)` + 시간 흘려 `getCurrentTime`이 그 트랙
   구간의 값을 돌려주게 해 "재생 중" 표시 → `onStateChange`로 멈춤 → 표시가 그대로인지 확인)
-- 수정 파일: frontend/src/components/result-area.tsx
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- 수정 파일: frontend/src/components/result-area.tsx, frontend/src/components/job-view.tsx
+- 메모: 새 필수 prop의 타입 검증을 유지하도록 JobView에 `videoId={null}` 연결을 먼저 추가한다. 실제 URL 연결은 T9에서 구현한다.
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 - 커밋: feat(ui): wire the video player's seek and now-playing state into the result area
 
 ### T9 결과 화면이 타임라인의 sourceUrl로 영상 id를 계산해 넘긴다
+- 커밋: feat(ui): derive the result video id from the timeline source url
 - AC: AC-3, AC-4 (JobView를 통한 확인)
 - 테스트: unit — frontend/src/components/job-view.test.tsx ("shows the video player for a youtube job with a parseable source url",
   "shows no player for an upload job", "shows no player when the source url cannot be parsed")
@@ -110,6 +112,7 @@ VERIFY = `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --di
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
 ### T10 (e2e) 유튜브 작업에만 플레이어가 보이고, 트랙 클릭이 스텁 플레이어를 이동시킨다
+- 유형: 확인 테스트 — T8·T9 이후 이미 구현된 화면 연결을 실제 서버에서 확인한다. RED는 N/A.
 - AC: AC-12, AC-13
 - 테스트: e2e — frontend/e2e/video-player.spec.ts (새 파일): `page.addInitScript`로 `window.YT` 스텁(생성된 `Player` 인스턴스의
   `seekTo`·`playVideo`·`getCurrentTime` 호출을 `window.__ytCalls`에 기록) 주입 → `finishedJob`(업로드)으로 실제 끝난 작업을 만들고

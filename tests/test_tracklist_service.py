@@ -11,6 +11,7 @@ from setlister.db.models import (
     SourceRecord,
     SourceStatus,
     TrackCorrectionRecord,
+    TrackKind,
     TrackMethod,
     TrackRecord,
     UserRecord,
@@ -263,3 +264,24 @@ def test_failing_correction_write_rolls_back_the_track_change(tmp_path, action):
         (stored,) = session.query(TrackRecord).all()
         assert (stored.start_time, stored.end_time) == (100.0, 200.0)
         assert session.query(TrackCorrectionRecord).count() == 0
+
+
+def test_chapters_do_not_block_song_candidates(session):
+    mine = session.query(SourceRecord).order_by(SourceRecord.id).first()
+    chapter = _track(mine.id, 110.0, "토크")
+    chapter.kind = TrackKind.CHAPTER
+    session.add(chapter)
+    session.commit()
+    chapter_id = chapter.id
+
+    for _ in range(2):
+        replace_candidate_tracks(session, mine.id, [_singing(100.0, 200.0)])
+        session.commit()
+        tracks = list_tracks(session, mine.id)
+        assert [(track.kind, track.start_time) for track in tracks] == [
+            (TrackKind.SONG, 100.0),
+            (TrackKind.CHAPTER, 110.0),
+        ]
+        assert tracks[1].id == chapter_id
+        assert tracks[0].method is TrackMethod.SEGMENT
+        assert tracks[0].title is None

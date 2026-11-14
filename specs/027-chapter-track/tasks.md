@@ -44,7 +44,7 @@ T10은 확인 테스트(T1~T9 구현)이며 RED N/A를 허용한다.
 - 테스트: unit — tests/test_tracklist_service.py::test_chapters_do_not_block_song_candidates (두 번 재생성, 보존/종류 확인).
 - 수정 파일: src/setlister/tracklist/service.py
 - 커밋: feat(tracklist): keep chapters out of song candidate generation
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (1 failed: 챕터와 겹친 노래 후보가 누락됨)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 프론트 트랙 종류를 검증한다
 - AC: AC-7

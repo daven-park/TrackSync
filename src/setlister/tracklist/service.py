@@ -75,7 +75,7 @@ def update_track(
 ) -> TrackRecord:
     """
     A chapter conversion sets manual method and clears confidence. Rules run on the merged result,
-     so changing only `startTime` is checked against the stored `endTime` and the other way round.
+    so changing only `startTime` is checked against the stored `endTime` and the other way round.
     A machine-made track whose values really change also gets a correction row (specs/016), saved by the
     same commit as the change.
     """
@@ -154,6 +154,7 @@ def replace_candidate_tracks(session: Session, source_id: int, spans: list[Segme
     """
     candidates = (
         TrackRecord.source_id == source_id,
+        TrackRecord.kind == TrackKind.SONG,
         TrackRecord.method == TrackMethod.SEGMENT,
         TrackRecord.title.is_(None),
     )
@@ -168,7 +169,11 @@ def replace_candidate_tracks(session: Session, source_id: int, spans: list[Segme
     )
     named = list(
         session.scalars(
-            select(TrackRecord).where(TrackRecord.source_id == source_id, TrackRecord.title.is_not(None))
+            select(TrackRecord).where(
+                TrackRecord.source_id == source_id,
+                TrackRecord.kind == TrackKind.SONG,
+                TrackRecord.title.is_not(None),
+            )
         )
     )
     session.add_all(

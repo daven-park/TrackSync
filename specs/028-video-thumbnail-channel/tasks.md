@@ -41,10 +41,10 @@
 | AC-9 | T6, T11 (005 이전 작업 확인 테스트) |
 | AC-10 | T8 |
 | AC-11 | T8 |
-| AC-12 | T9 |
+| AC-12 | T9, T12 |
 | AC-13 | T9 |
 | AC-14 | T9 |
-| AC-15 | T10 |
+| AC-15 | T10, T12 |
 
 ## 태스크
 
@@ -160,3 +160,13 @@
 - 수정 파일: 없음(테스트만)
 - 커밋: test(api): confirm pre-metadata jobs have no thumbnail or channel
 - [x] RED(N/A, T1·T6 이후 이미 GREEN)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
+
+
+### T12 fix: 결과 헤더 썸네일이 반응형 화면에서도 고정 크기를 유지한다
+- AC: AC-12, AC-15 (R8, D7의 고정 크기 및 화면 확인에서 발견한 회귀)
+- 테스트: e2e — frontend/e2e/thumbnail.spec.ts::"keeps the result thumbnail fixed-size at 1280px" /
+  "keeps the result thumbnail fixed-size at 375px". 실제 업로드 완료 후 타임라인 메타데이터·HTTPS 이미지 응답만
+  mock하고 실제 렌더 크기 120×68px, 375px에서 제목 위 배치, 채널명, 콘솔 오류 없음을 확인한다.
+- 수정 파일: frontend/src/components/thumbnail.tsx, frontend/src/components/result-header.tsx
+- 커밋: fix(ui): keep thumbnails fixed-size across responsive headers
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

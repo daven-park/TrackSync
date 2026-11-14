@@ -35,7 +35,7 @@ export function ResultHeader({
   return (
     <section
       aria-label="작업 요약"
-      className="flex flex-wrap gap-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 break-keep"
+      className="flex flex-col gap-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 break-keep md:flex-row"
     >
       {isHttpsUrl(thumbnailUrl) && <Thumbnail url={thumbnailUrl} alt="영상 썸네일" width={120} height={68} />}
       <div className="flex min-w-0 flex-1 flex-col gap-2">

@@ -32,6 +32,7 @@ export function Thumbnail({ url, alt, width, height }: Props) {
       width={width}
       height={height}
       loading="lazy"
+      style={{ width, height }}
       className="shrink-0 rounded-md object-cover"
     />
   );

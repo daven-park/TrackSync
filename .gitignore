@@ -23,3 +23,6 @@ data/e2e.db*
 
 # audio the e2e backend writes while processing uploads (specs/009)
 data/e2e-sources/
+
+# oh-my-claudecode HUD state (local tool cache)
+.omc/

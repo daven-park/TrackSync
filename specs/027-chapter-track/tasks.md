@@ -93,4 +93,4 @@ T10은 확인 테스트(T1~T9 구현)이며 RED N/A를 허용한다.
 - 테스트: e2e — frontend/e2e/manual-tracklist.spec.ts, copies and edits a chapter alongside songs.
 - 수정 파일: frontend/e2e/manual-tracklist.spec.ts
 - 커밋: test(e2e): edit and copy chapter tracks
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (N/A 확인 테스트: T1~T9 구현, 실제 서버 첫 실행 3 passed)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

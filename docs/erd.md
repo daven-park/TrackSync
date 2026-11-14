@@ -2,7 +2,7 @@
 
 데이터 모델의 **단일 기준 문서**. 테이블·컬럼을 바꾸는 스펙은 이 문서를 같은 커밋에서 고친다.
 구현은 `src/setlister/db/models.py` (SQLAlchemy 2.0, SQLite).
-상태·플랫폼 열거 값은 같은 파일의 `SourceStatus`·`ChunkStatus`·`Platform`·`TrackMethod`·`SegmentLabel`·`CorrectionAction` (`StrEnum`, 열은 문자열로 저장). 마이그레이션 도구가 없으므로 앱 시작 시
+상태·플랫폼 열거 값은 같은 파일의 `SourceStatus`·`ChunkStatus`·`Platform`·`TrackMethod`·`TrackKind`·`SegmentLabel`·`CorrectionAction` (`StrEnum`, 열은 문자열로 저장). 마이그레이션 도구가 없으므로 앱 시작 시
 `Base.metadata.create_all`이 없는 테이블만 만든다 — **기존 테이블에 컬럼을 추가하는 스펙은 로컬 DB를
 지우고 다시 만들어야 한다** (`data/setlister.db` 삭제 후 `uv run python -m setlister.api.seed`).
 
@@ -59,6 +59,7 @@ erDiagram
         text artist "nullable"
         text note "nullable, trim 후 최대 200자"
         real confidence "nullable, 0..1"
+        text kind "song|chapter, default song"
         text method "manual|segment|embedding"
         text song_id FK "nullable, M4"
         datetime created_at
@@ -150,6 +151,7 @@ erDiagram
 | confidence | REAL | NULL, 0~1 | 012 | 수동 트랙은 NULL |
 | method | TEXT | NOT NULL | 012 | `manual` \| `segment` \| `embedding` |
 | song_id | TEXT | NULL, FK songs.song_id | ML | 인식으로 매칭된 카탈로그 곡 |
+| kind | TEXT | NOT NULL, default song | 027 | song / chapter. 챕터는 title 필수·artist/confidence NULL·method manual |
 | note | TEXT | NULL, trim 후 1~200자 | 026 | 트랙 메모 (W-76). 빈 문자열·공백만 있으면 NULL로 저장 |
 | created_at | DATETIME(tz) | NOT NULL, default now | 012 | |
 | updated_at | DATETIME(tz) | NOT NULL, default now, onupdate now | 012 | |
@@ -180,7 +182,7 @@ erDiagram
 | source_id | INTEGER | NOT NULL, FK sources.id | 트랙이 지워져도 어느 영상인지 남김 |
 | user_id | INTEGER | NOT NULL, FK users.id | |
 | action | TEXT | NOT NULL | `update` \| `delete` (`CorrectionAction`, `db/models.py`의 `StrEnum`) |
-| before_json | JSON | NOT NULL | 변경 전 트랙 값 전체: `{start_time, end_time, title, artist, note, confidence, method}` |
+| before_json | JSON | NOT NULL | 변경 전 트랙 값 전체: `{start_time, end_time, title, artist, note, kind, confidence, method}` |
 | after_json | JSON | NULL | 변경 후 트랙 값 전체. `delete`면 NULL |
 | created_at | DATETIME(tz) | NOT NULL, default now | |
 
@@ -200,6 +202,7 @@ DESIGN.md 7장 결제 설계 참고. MVP에서 만들지 않는다.
 | `sources.status` | `queued` → `downloading` → `extracting_audio` → `segmenting` → `done` \| `partial` \| `failed` | 업로드 작업은 `downloading`을 건너뜀. 끝 상태 3개 이후 변경 없음 |
 | `chunks.status` | `pending` → `processing` → `done` \| `failed` | 재시작 복구 시 `processing` → `pending` |
 | `sources.platform` | `youtube`, `upload` | |
+| `tracks.kind` | `song`(기본, 기존 행의 의미), `chapter`(수동 비노래 표식) | 027. 기존 DB는 create_all로 컬럼 추가 안 됨 |
 | `tracks.method` | `manual`(사용자 입력), `segment`(구간 분류 후보), `embedding`(곡 인식) | |
 | `segments.label` | `singing`(완곡 가창), `humming`(짧은 허밍·후렴), `talk`(대화·소통), `bgm`(원곡·배경음악 재생) | 와이어프레임 범례 기준 |
 | `track_corrections.action` | `update`, `delete` | |

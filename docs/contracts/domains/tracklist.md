@@ -2,7 +2,7 @@
 
 **책임**: 영상 하나의 트랙(시작 시각 + 곡) 목록을 보관하고, 사람과 기계가 같은 목록을 함께 고치게 한다.
 기계(SEG·REC)가 만든 트랙을 사람이 고친 내역은 정정 데이터로 남긴다.
-**상태**: 012(트랙 API), 013(편집 화면), 016(정정 기록), 026(트랙 메모)에서 구현.
+**상태**: 012(트랙 API), 013(편집 화면), 016(정정 기록), 026(트랙 메모), 027(챕터 줄)에서 구현.
 
 ## 용어
 
@@ -19,6 +19,8 @@
 필드는 [erd.md](../../erd.md#tracks--012).
 
 불변식 (API가 422로 강제)
+- kind는 song(기본) / chapter(027). chapter는 title 필수·artist/confidence null·method manual. 기계 song→chapter 수정도 변경 전 method로 정정 기록을 남긴다.
+- 곡 수·가창시간은 song만 센다. chapter는 비노래 표식이다.
 - `startTime ≥ 0`.
 - `endTime`이 있으면 `endTime > startTime`.
 - 영상 길이(`sources.duration_seconds`)를 알면 `startTime < 길이`, `endTime ≤ 길이`.
@@ -27,7 +29,7 @@
   — `title`/`artist`와 다르게 빈 값을 보내도 받아 준다(사용자가 메모를 비우는 쪽이다).
 - `confidence`는 0~1. 사람이 만들거나 고친 값에는 넣지 않는다.
 - 사람이 직접 추가한 트랙은 `method = manual`, `confidence = null`.
-- 사람이 기계 트랙을 고쳐도 `method`는 그대로 둔다 — 정정 기록이 "기계가 무엇을 냈고 사람이 무엇으로
+- 사람이 기계 song 트랙을 고쳐도 `method`는 그대로 둔다 (chapter 전환은 위 예외) — 정정 기록이 "기계가 무엇을 냈고 사람이 무엇으로
   고쳤는지"를 남긴다(016).
 
 정렬
@@ -38,7 +40,7 @@
 
 ### TrackCorrection
 필드는 [erd.md](../../erd.md#track_corrections--016).
-- 기록 대상: `method != manual`인 트랙에 대한 **수정**(`update`)과 **삭제**(`delete`). 수동 트랙의 변경은 기록하지
+- 기록 대상: 변경 전 `method != manual`인 트랙에 대한 **수정**(`update`)과 **삭제**(`delete`). 수동 트랙의 변경은 기록하지
   않는다(라벨 가치가 없다).
 - `before`는 변경 전 값 전체, `after`는 변경 후 값 전체(`delete`는 null).
 - 값이 바뀌지 않은 수정은 기록하지 않는다.
@@ -59,7 +61,7 @@ def replace_candidate_tracks(session, source_id: int, spans: list[SegmentSpan]) 
 ```
 `TrackCreate`/`TrackUpdate`는 pydantic 모델로 요청 모양(범위·길이·null 허용)을 검증하고, 교차 필드·영상 길이 규칙은 service가
 `TrackValidationError`로 알린다 — 추가한 값과 수정 후 합친 값에 같은 규칙을 쓴다. `TrackUpdate`는 보낸 필드만 바꾼다(부분 수정).
-`replace_candidate_tracks`는 그 작업의 `method = segment`이면서 `title = null`인 트랙을 지우고, `spans`마다 `title/artist = null`·`method = segment`·`confidence = 구간 신뢰도` 트랙을 만든다. 곡명이 있는 트랙(어느 출처든)과 시간이 겹치는 구간은 건너뛴다 ([segmentation.md](segmentation.md#규칙)). 지우기 전에 그 후보를 가리키던 정정 기록의 `track_id`를 비운다. 커밋하지 않는다 — 끝 상태 처리가 구간 병합·끝 상태와 한 트랜잭션으로 묶는다.
+`replace_candidate_tracks`는 그 작업의 `kind = song`·`method = segment`이면서 `title = null`인 트랙을 지우고, `spans`마다 `kind = song`·`title/artist = null`·`method = segment`·`confidence = 구간 신뢰도` 트랙을 만든다. 곡명이 있는 song 트랙(어느 출처든)과 시간이 겹치는 구간은 건너뛴다 ([segmentation.md](segmentation.md#규칙)). 지우기 전에 그 후보를 가리키던 정정 기록의 `track_id`를 비운다. 커밋하지 않는다 — 끝 상태 처리가 구간 병합·끝 상태와 한 트랜잭션으로 묶는다.
 012의 시그니처는 [012 계약](../../../specs/012-track-api/contract.md)이고, `user` 인자는 정정 기록(016)에서 붙는다.
 
 ## 외부 계약
@@ -69,6 +71,7 @@ def replace_candidate_tracks(session, source_id: int, spans: list[SegmentSpan]) 
 | 트랙 조회(타임라인에 포함)·추가·수정·삭제 | [012](../../../specs/012-track-api/contract.md) |
 | 편집 화면 | [013](../../../specs/013-track-editor/contract.md) |
 | 정정 기록 | [016](../../../specs/016-correction-log/contract.md) |
+| 챕터 줄 | [027](../../../specs/027-chapter-track/contract.md) |
 | 트랙 메모 | [026](../../../specs/026-track-note/contract.md) |
 
 ## 다른 도메인과의 관계
@@ -81,5 +84,5 @@ def replace_candidate_tracks(session, source_id: int, spans: list[SegmentSpan]) 
 
 ## 범위 밖
 
-챕터(곡 아닌 구간) 트랙, 장르·키 — Post-MVP 후보 ([wireframe-analysis.md](../../wireframe-analysis.md) W-71·W-75).
-트랙 메모(W-76)는 026에서 구현됐다.
+장르·키 — Post-MVP 후보 ([wireframe-analysis.md](../../wireframe-analysis.md) W-71·W-75).
+트랙 메모(W-76)는 026, 챕터(W-75)는 027에서 구현한다. 챕터는 후보 생성/삭제/겹침 판단에서 제외하여 보존한다.

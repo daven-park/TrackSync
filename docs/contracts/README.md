@@ -41,6 +41,7 @@
 | 014 댓글 내보내기 | [contract.md](../../specs/014-comment-export/contract.md) | EXP, UI |
 | 015 구간 파이프라인 | [contract.md](../../specs/015-segment-pipeline/contract.md) | SEG, TRK |
 | 016 정정 기록 | [contract.md](../../specs/016-correction-log/contract.md) | TRK |
+| 027 챕터 줄 | [contract.md](../../specs/027-chapter-track/contract.md) | TRK, EXP |
 | 026 트랙 메모 | [contract.md](../../specs/026-track-note/contract.md) | TRK, EXP |
 
 ## REST 엔드포인트 색인

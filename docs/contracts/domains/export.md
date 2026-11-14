@@ -8,6 +8,7 @@
 
 ```ts
 type ExportTrack = {
+  kind: "song" | "chapter"; // 027
   startTime: number;        // 초
   endTime: number | null;   // 초
   title: string | null;
@@ -44,7 +45,8 @@ exportFileName(sourceTitle: string | null, ext: "txt" | "csv"): string
 - 한 결과물 안에서는 모든 줄이 같은 형식이다.
 
 ### 유튜브 댓글 포맷
-- 한 줄 = `시각 아티스트 - 곡명`. 아티스트가 없으면 `시각 곡명`.
+- chapter 한 줄 = `시각 🎙️ 제목` (027). 메모 규칙도 동일하다.
+- song 한 줄 = `시각 아티스트 - 곡명`. 아티스트가 없으면 `시각 곡명`.
 - 메모(`note`)가 있으면(026) 그 뒤에 ` (메모)`를 덧붙인다 — `시각 아티스트 - 곡명 (메모)` / `시각 곡명 (메모)`.
 - `title`이 null인 트랙(후보)은 뺀다.
 - 시작 시각 오름차순, 같으면 원래 순서.
@@ -74,9 +76,10 @@ exportFileName(sourceTitle: string | null, ext: "txt" | "csv"): string
 
 [014](../../../specs/014-comment-export/contract.md) — 미리보기·복사·다운로드 화면.
 [026](../../../specs/026-track-note/contract.md) — 댓글 줄에 트랙 메모 반영.
+[027](../../../specs/027-chapter-track/contract.md) — 비노래 챕터 줄. CSV는 기존 열로 모든 행 포함.
 
 ## 범위 밖
 
-포맷 선택기(`00:00 제목 / 가수`, Markdown 링크), 챕터 줄, 서명 줄 — Post-MVP 또는 제외
+포맷 선택기(`00:00 제목 / 가수`, Markdown 링크), 서명 줄 — Post-MVP 또는 제외
 ([wireframe-analysis.md](../../wireframe-analysis.md) W-63·W-75·W-77). 트랙 메모(W-76)는 026에서 구현됐다
 (댓글 포맷만 — CSV는 범위 밖, 위 참고).

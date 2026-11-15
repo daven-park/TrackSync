@@ -106,7 +106,7 @@
 - 유형: 확인 테스트 — 지금 코드가 이미 규칙을 지킨다(T1~T9 이후 새 모듈이 존재해야 가드가 의미 있다). RED는 `N/A (가드 테스트, 현재 위반 없음)`; 대신 임시로 위반 import를 넣어 실패하는 것을 확인한 뒤 되돌린다
 - 수정 파일: 없음 (테스트만)
 - 커밋: test(architecture): keep classifier and eval modules out of api, ingest and db
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (가드 테스트, 현재 위반 없음 — db에 heuristic import를 임시로 넣으면 실패하는 것을 확인하고 되돌림)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T11 세 영상으로 두 분류기를 돌려 평가셋 라벨과 측정 결과를 남긴다
 - AC: AC-13 (데이터)

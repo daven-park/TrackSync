@@ -149,3 +149,11 @@ def test_job_ownership_is_checked_in_one_dependency() -> None:
     )
 
     assert comparing == ["setlister/api/ownership.py"]
+
+
+def test_api_ingest_and_db_do_not_import_the_classifier_or_eval_modules() -> None:
+    """The server and ingest start without numpy or librosa, so modules needing them stay out (017)."""
+    heavy = ("setlister.segmentation.audioset", "setlister.segmentation.heuristic", "setlister.pipeline")
+    violations = [v for prefix in heavy for v in _importers_of(prefix, "api", "ingest", "db")]
+
+    assert violations == []

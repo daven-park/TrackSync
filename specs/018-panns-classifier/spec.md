@@ -1,7 +1,7 @@
 ---
 id: "018"
 title: PANNs 구간 분류기 (스텁 교체 + 임계값·후보 규칙 확정)
-status: Ready
+status: Planned
 milestone: M3
 domains: [SEG, ING]
 prd: [FR-14, NFR-07]

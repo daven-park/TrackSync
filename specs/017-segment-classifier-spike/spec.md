@@ -1,7 +1,7 @@
 ---
 id: "017"
 title: 노래/토크 구간 분류기 선택 스파이크 (PANNs vs librosa 휴리스틱)
-status: In Progress
+status: Done
 milestone: M3
 domains: [SEG]
 prd: [FR-14, NFR-07]
@@ -101,3 +101,28 @@ R2의 "원곡 길이 모름" 규칙을 쓴다.
 
 ## 미결 사항
 없음.
+
+## 검증 기록
+
+- 날짜: 2026-11-15. 커밋 범위: `81ece79..HEAD` (구현 T1~T13은 `916e26f..` 이후).
+- 백엔드: ruff·format·mypy 통과. 유닛 218 passed, 통합 161 passed, 전체 `379 passed, 4 deselected`, TOTAL 1392 stmts / 202 branches, 커버리지 100.00% (`Required test coverage of 100% reached`). 백엔드 e2e `4 passed`.
+- 프론트엔드(무변경): lint·typecheck 통과, Vitest `31 files, 210 passed`, 구문·분기·함수·라인 100%, `next build` 성공, Playwright `25 passed`.
+- 화면 없는 스펙이라 화면 확인 없음.
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1, AC-2 | tests/test_segment_frames.py (2개) | 통과 |
+| AC-3, AC-4 | tests/test_segment_audioset.py (12개) | 통과 |
+| AC-5 | tests/test_segment_heuristic.py::test_heuristic_frame_labels_separates_a_tone_from_noise | 통과 |
+| AC-6 | tests/test_segment_heuristic.py::test_heuristic_classifier_covers_the_whole_file_with_singing_and_talk | 통과 |
+| AC-7 | tests/test_segment_eval_labels.py::test_weak_labels_core_keywords_and_unknown_durations, tests/test_spike_manifest.py (A·B·C) | 통과 |
+| AC-8 | tests/test_segment_eval_labels.py::test_weak_labels_cut_the_core_at_the_chapter_end_for_a_short_chapter | 통과 |
+| AC-9 | tests/test_segment_eval_labels.py::test_labels_csv_round_trips_with_three_decimals | 통과 |
+| AC-10 | tests/test_segment_eval_metrics.py::test_frame_metrics_counts_a_confusion_matrix_over_labeled_frames_only | 통과 |
+| AC-11 | tests/test_segment_eval_metrics.py::test_candidate_metrics_counts_recall_and_false_candidates_per_talk_hour | 통과 |
+| AC-12 | tests/test_architecture.py::test_api_ingest_and_db_do_not_import_the_classifier_or_eval_modules | 통과 |
+| AC-13 | 문서: data/spike-017/results.json(두 분류기 × 세 영상, `runs` 3개, `supplementary`), DESIGN.md 3장, segmentation.md ML 경계 표, specs/README.md | 확인 |
+
+계약 대조: 인터페이스 시그니처·파일 배치가 contract.md와 같다. 스크립트 동작(FLAC 생략, 청크 캐시, `--rescore`, `durationsNotFound`, `supplementary`)은 contract.md에 반영했다. 이 스펙의 src diff에 `Any`·`# type: ignore`·도메인의 `setlister.api` import·pyproject 변경이 없다.
+
+R7 결과: 어느 설정도 통과하지 못했다. PANNs CNN14를 조건부로 선택하고 조건을 018 요구로 넘겼다 (DESIGN.md 3장, R7 보완 참고).

@@ -34,7 +34,32 @@
           }
         ]
       },
-      "durations": {}
+      "durations": {
+        "YENA (최예나) - 캐치 캐치": 180.0,
+        "이무진 - 에피소드": 205.0,
+        "이무진 - 청혼하지 않을 이유를 못 찾았어": 262.0,
+        "NAO(나오) - Bad blood": 238.614,
+        "Shawn Mendes - There's Nothing Holdin' Me Back": 199.44,
+        "Ed Sheeran - Photograph": 223.0,
+        "Ed Sheeran - Thinking Out Loud": 226.275,
+        "박화요비 - 이런밤": 275.432,
+        "Adele - Someone Like You": 285.04,
+        "015B - 이젠 안녕": 277.0,
+        "도경수(D.O.) - Popcorn": 181.32,
+        "도경수(D.O.) - Popcorn / -1key": 181.32,
+        "YENA (최예나) - 캐치 캐치 | A/S": 180.0,
+        "DAY6 (데이식스) - 예뻤어 You Were Beautiful (English ver.) | 세팅 테스트": 283.16,
+        "DAY6 (데이식스) - 예뻤어 You Were Beautiful (English ver.)": 283.16,
+        "5SOS - Youngblood": 203.418,
+        "Daniel Caesar - Best Part | 휘파람 + 지흔브 리믹스": 209.388,
+        "도경수(D.O.) - Popcorn | 목 풀린 ver.": 181.32,
+        "조유리 - 이제 안녕!": 207.773,
+        "박화요비 - 이런밤 | 못생긴 효과": 275.432
+      },
+      "durationsNotFound": [
+        "장범준 - 노래방에서",
+        "솔리드 - 이밤의 끝을 잡고 | 김조한st"
+      ]
     },
     {
       "id": "B",
@@ -110,7 +135,19 @@
           }
         ]
       },
-      "durations": {}
+      "durations": {
+        "유람콘 노래방 | 걘 아니야 Pt.2 - 페노메코": 219.493,
+        "유람콘 노래방 | Boat - 죠지": 191.995,
+        "유람콘 노래방 | 흠칫 (Hmm-cheat) - Crush": 183.827,
+        "유람콘 노래방 | All I Wanna Do × Click Me(Remix ver.) - 박재범, Zion. T (Feat. 에리스)": 130.375,
+        "유람콘 노래방 | 아마도 그건 - Crush, 로꼬": 193.267,
+        "앵콜 | 잊어버리지마 (Feat. 태연) - Crush": 219.0
+      },
+      "durationsNotFound": [
+        "유람콘 노래방 | 👷‍♂️ 적외선 카메라 - 원슈타인",
+        "유람콘 노래방 | 몸매 (Feat. Crush) - 박재범",
+        "유람콘 노래방 | 👷‍♂️ Aqua Man - 빈지노"
+      ]
     },
     {
       "id": "C",
@@ -130,7 +167,8 @@
           }
         ]
       },
-      "durations": {}
+      "durations": {},
+      "durationsNotFound": []
     }
   ]
 }

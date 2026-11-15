@@ -113,7 +113,7 @@
 - 테스트: 문서·데이터 — 단위 테스트 없음 (스크립트는 커버리지·mypy 밖). 확인: `uv run ruff check .`, 스크립트 `--video A|B|C` 실행, labels/*.csv·results.json이 생성됨
 - 수정 파일: scripts/spike_017.py, data/spike-017/manifest.json (`durations` 채움), data/spike-017/labels/{0LG-tokJBaI,Yq579UGqkAU,ck7vtNHI8mw}.csv, data/spike-017/results.json
 - 커밋: feat(spike): run 017 classifier comparison
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (실험·데이터 태스크, 단위 테스트 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T12 DESIGN.md·segmentation.md·README에 분류기 결정을 기록한다
 - AC: AC-13 (문서)

@@ -1,0 +1,1048 @@
+{
+  "runs": [
+    {
+      "thresholds": {
+        "singing": 0.3,
+        "humming": 0.3,
+        "music": 0.5,
+        "speech": 0.3
+      },
+      "heuristicParams": {
+        "flatness_max": 0.2,
+        "harmonic_min": 0.6
+      },
+      "results": {
+        "0LG-tokJBaI": {
+          "heuristic@0": {
+            "frame": {
+              "confusion": {
+                "singing": {
+                  "singing": 4558,
+                  "humming": 0,
+                  "talk": 45,
+                  "bgm": 0
+                },
+                "talk": {
+                  "singing": 80,
+                  "humming": 0,
+                  "talk": 2,
+                  "bgm": 0
+                },
+                "bgm": {
+                  "singing": 0,
+                  "humming": 0,
+                  "talk": 0,
+                  "bgm": 0
+                }
+              },
+              "singing_precision": 0.9827511858559724,
+              "singing_recall": 0.9902237671084075
+            },
+            "candidates": {
+              "songs": 23,
+              "songs_hit": 23,
+              "recall": 1.0,
+              "false_candidates": 0,
+              "talk_hours": 0.02277777777777778,
+              "false_per_talk_hour": 0.0
+            },
+            "secondsPer600s": 37.5547927445818,
+            "inferenceSeconds": 471.4378315869835,
+            "audioSeconds": 7532.0
+          },
+          "panns@0": {
+            "frame": {
+              "confusion": {
+                "singing": {
+                  "singing": 4,
+                  "humming": 3,
+                  "talk": 436,
+                  "bgm": 4160
+                },
+                "talk": {
+                  "singing": 0,
+                  "humming": 0,
+                  "talk": 8,
+                  "bgm": 74
+                },
+                "bgm": {
+                  "singing": 0,
+                  "humming": 0,
+                  "talk": 0,
+                  "bgm": 0
+                }
+              },
+              "singing_precision": 1.0,
+              "singing_recall": 0.0008689984792526613
+            },
+            "candidates": {
+              "songs": 23,
+              "songs_hit": 0,
+              "recall": 0.0,
+              "false_candidates": 0,
+              "talk_hours": 0.02277777777777778,
+              "false_per_talk_hour": 0.0
+            },
+            "secondsPer600s": 6.485385345562616,
+            "inferenceSeconds": 81.41320403796271,
+            "audioSeconds": 7532.0
+          }
+        },
+        "ck7vtNHI8mw": {
+          "heuristic@0": {
+            "frame": {
+              "confusion": {
+                "singing": {
+                  "singing": 0,
+                  "humming": 0,
+                  "talk": 0,
+                  "bgm": 0
+                },
+                "talk": {
+                  "singing": 4302,
+                  "humming": 0,
+                  "talk": 634,
+                  "bgm": 0
+                },
+                "bgm": {
+                  "singing": 0,
+                  "humming": 0,
+                  "talk": 0,
+                  "bgm": 0
+                }
+              },
+              "singing_precision": 0.0,
+              "singing_recall": null
+            },
+            "candidates": {
+              "songs": 0,
+              "songs_hit": 0,
+              "recall": null,
+              "false_candidates": 16,
+              "talk_hours": 1.3711111111111112,
+              "false_per_talk_hour": 11.669367909238249
+            },
+            "secondsPer600s": 34.940221335678025,
+            "inferenceSeconds": 365.94058478900115,
+            "audioSeconds": 6284.0
+          },
+          "panns@0": {
+            "frame": {
+              "confusion": {
+                "singing": {
+                  "singing": 0,
+                  "humming": 0,
+                  "talk": 0,
+                  "bgm": 0
+                },
+                "talk": {
+                  "singing": 0,
+                  "humming": 0,
+                  "talk": 4050,
+                  "bgm": 886
+                },
+                "bgm": {
+                  "singing": 0,
+                  "humming": 0,
+                  "talk": 0,
+                  "bgm": 0
+                }
+              },
+              "singing_precision": null,
+              "singing_recall": null
+            },
+            "candidates": {
+              "songs": 0,
+              "songs_hit": 0,
+              "recall": null,
+              "false_candidates": 0,
+              "talk_hours": 1.3711111111111112,
+              "false_per_talk_hour": 0.0
+            },
+            "secondsPer600s": 6.288344776480551,
+            "inferenceSeconds": 65.8599309590063,
+            "audioSeconds": 6284.0
+          }
+        },
+        "Yq579UGqkAU": {
+          "heuristic@0": {
+            "frame": {
+              "confusion": {
+                "singing": {
+                  "singing": 1278,
+                  "humming": 0,
+                  "talk": 26,
+                  "bgm": 0
+                },
+                "talk": {
+                  "singing": 3846,
+                  "humming": 0,
+                  "talk": 680,
+                  "bgm": 0
+                },
+                "bgm": {
+                  "singing": 255,
+                  "humming": 0,
+                  "talk": 11,
+                  "bgm": 0
+                }
+              },
+              "singing_precision": 0.23759063022866703,
+              "singing_recall": 0.9800613496932515
+            },
+            "candidates": {
+              "songs": 9,
+              "songs_hit": 9,
+              "recall": 1.0,
+              "false_candidates": 20,
+              "talk_hours": 1.2572222222222222,
+              "false_per_talk_hour": 15.908086610693768
+            },
+            "secondsPer600s": 34.25969243116822,
+            "inferenceSeconds": 421.3371174159838,
+            "audioSeconds": 7379.0
+          },
+          "panns@0": {
+            "frame": {
+              "confusion": {
+                "singing": {
+                  "singing": 3,
+                  "humming": 0,
+                  "talk": 54,
+                  "bgm": 1247
+                },
+                "talk": {
+                  "singing": 0,
+                  "humming": 0,
+                  "talk": 3749,
+                  "bgm": 777
+                },
+                "bgm": {
+                  "singing": 0,
+                  "humming": 0,
+                  "talk": 34,
+                  "bgm": 232
+                }
+              },
+              "singing_precision": 1.0,
+              "singing_recall": 0.0023006134969325155
+            },
+            "candidates": {
+              "songs": 9,
+              "songs_hit": 0,
+              "recall": 0.0,
+              "false_candidates": 0,
+              "talk_hours": 1.2572222222222222,
+              "false_per_talk_hour": 0.0
+            },
+            "secondsPer600s": 6.1761917503211015,
+            "inferenceSeconds": 75.95686487603234,
+            "audioSeconds": 7379.0
+          }
+        }
+      },
+      "pooled": {
+        "panns@0": {
+          "songs": 32,
+          "songs_hit": 0,
+          "recall": 0.0,
+          "false_candidates": 0,
+          "talk_hours": 2.651111111111111,
+          "false_per_talk_hour": 0.0,
+          "singing_precision": 1.0,
+          "singing_recall": 0.0011850347045877772,
+          "secondsPer600s": 6.319320590884681
+        },
+        "heuristic@0": {
+          "songs": 32,
+          "songs_hit": 32,
+          "recall": 1.0,
+          "false_candidates": 36,
+          "talk_hours": 2.651111111111111,
+          "false_per_talk_hour": 13.579212070410728,
+          "singing_precision": 0.4075703610587332,
+          "singing_recall": 0.9879803622820382,
+          "secondsPer600s": 35.63242841590852
+        }
+      },
+      "decision": {
+        "passed": true,
+        "chosen": "panns@0",
+        "eligible": [
+          "panns@0"
+        ]
+      }
+    },
+    {
+      "thresholds": {
+        "singing": 0.1,
+        "humming": 0.3,
+        "music": 0.5,
+        "speech": 0.3
+      },
+      "heuristicParams": {
+        "flatness_max": 0.2,
+        "harmonic_min": 0.6
+      },
+      "results": {
+        "0LG-tokJBaI": {
+          "heuristic@0": {
+            "frame": {
+              "confusion": {
+                "singing": {
+                  "singing": 4558,
+                  "humming": 0,
+                  "talk": 45,
+                  "bgm": 0
+                },
+                "talk": {
+                  "singing": 80,
+                  "humming": 0,
+                  "talk": 2,
+                  "bgm": 0
+                },
+                "bgm": {
+                  "singing": 0,
+                  "humming": 0,
+                  "talk": 0,
+                  "bgm": 0
+                }
+              },
+              "singing_precision": 0.9827511858559724,
+              "singing_recall": 0.9902237671084075
+            },
+            "candidates": {
+              "songs": 23,
+              "songs_hit": 23,
+              "recall": 1.0,
+              "false_candidates": 0,
+              "talk_hours": 0.02277777777777778,
+              "false_per_talk_hour": 0.0
+            },
+            "secondsPer600s": 37.5547927445818,
+            "inferenceSeconds": 471.4378315869835,
+            "audioSeconds": 7532.0
+          },
+          "panns@0": {
+            "frame": {
+              "confusion": {
+                "singing": {
+                  "singing": 1340,
+                  "humming": 2,
+                  "talk": 393,
+                  "bgm": 2868
+                },
+                "talk": {
+                  "singing": 4,
+                  "humming": 0,
+                  "talk": 8,
+                  "bgm": 70
+                },
+                "bgm": {
+                  "singing": 0,
+                  "humming": 0,
+                  "talk": 0,
+                  "bgm": 0
+                }
+              },
+              "singing_precision": 0.9970238095238095,
+              "singing_recall": 0.29111449054964156
+            },
+            "candidates": {
+              "songs": 23,
+              "songs_hit": 0,
+              "recall": 0.0,
+              "false_candidates": 0,
+              "talk_hours": 0.02277777777777778,
+              "false_per_talk_hour": 0.0
+            },
+            "secondsPer600s": 6.485385345562616,
+            "inferenceSeconds": 81.41320403796271,
+            "audioSeconds": 7532.0
+          }
+        },
+        "Yq579UGqkAU": {
+          "heuristic@0": {
+            "frame": {
+              "confusion": {
+                "singing": {
+                  "singing": 1278,
+                  "humming": 0,
+                  "talk": 26,
+                  "bgm": 0
+                },
+                "talk": {
+                  "singing": 3846,
+                  "humming": 0,
+                  "talk": 680,
+                  "bgm": 0
+                },
+                "bgm": {
+                  "singing": 255,
+                  "humming": 0,
+                  "talk": 11,
+                  "bgm": 0
+                }
+              },
+              "singing_precision": 0.23759063022866703,
+              "singing_recall": 0.9800613496932515
+            },
+            "candidates": {
+              "songs": 9,
+              "songs_hit": 9,
+              "recall": 1.0,
+              "false_candidates": 20,
+              "talk_hours": 1.2572222222222222,
+              "false_per_talk_hour": 15.908086610693768
+            },
+            "secondsPer600s": 34.25969243116822,
+            "inferenceSeconds": 421.3371174159838,
+            "audioSeconds": 7379.0
+          },
+          "panns@0": {
+            "frame": {
+              "confusion": {
+                "singing": {
+                  "singing": 133,
+                  "humming": 0,
+                  "talk": 50,
+                  "bgm": 1121
+                },
+                "talk": {
+                  "singing": 22,
+                  "humming": 0,
+                  "talk": 3744,
+                  "bgm": 760
+                },
+                "bgm": {
+                  "singing": 33,
+                  "humming": 0,
+                  "talk": 33,
+                  "bgm": 200
+                }
+              },
+              "singing_precision": 0.7074468085106383,
+              "singing_recall": 0.10199386503067484
+            },
+            "candidates": {
+              "songs": 9,
+              "songs_hit": 0,
+              "recall": 0.0,
+              "false_candidates": 0,
+              "talk_hours": 1.2572222222222222,
+              "false_per_talk_hour": 0.0
+            },
+            "secondsPer600s": 6.1761917503211015,
+            "inferenceSeconds": 75.95686487603234,
+            "audioSeconds": 7379.0
+          }
+        },
+        "ck7vtNHI8mw": {
+          "heuristic@0": {
+            "frame": {
+              "confusion": {
+                "singing": {
+                  "singing": 0,
+                  "humming": 0,
+                  "talk": 0,
+                  "bgm": 0
+                },
+                "talk": {
+                  "singing": 4302,
+                  "humming": 0,
+                  "talk": 634,
+                  "bgm": 0
+                },
+                "bgm": {
+                  "singing": 0,
+                  "humming": 0,
+                  "talk": 0,
+                  "bgm": 0
+                }
+              },
+              "singing_precision": 0.0,
+              "singing_recall": null
+            },
+            "candidates": {
+              "songs": 0,
+              "songs_hit": 0,
+              "recall": null,
+              "false_candidates": 16,
+              "talk_hours": 1.3711111111111112,
+              "false_per_talk_hour": 11.669367909238249
+            },
+            "secondsPer600s": 34.940221335678025,
+            "inferenceSeconds": 365.94058478900115,
+            "audioSeconds": 6284.0
+          },
+          "panns@0": {
+            "frame": {
+              "confusion": {
+                "singing": {
+                  "singing": 0,
+                  "humming": 0,
+                  "talk": 0,
+                  "bgm": 0
+                },
+                "talk": {
+                  "singing": 197,
+                  "humming": 0,
+                  "talk": 3996,
+                  "bgm": 743
+                },
+                "bgm": {
+                  "singing": 0,
+                  "humming": 0,
+                  "talk": 0,
+                  "bgm": 0
+                }
+              },
+              "singing_precision": 0.0,
+              "singing_recall": null
+            },
+            "candidates": {
+              "songs": 0,
+              "songs_hit": 0,
+              "recall": null,
+              "false_candidates": 1,
+              "talk_hours": 1.3711111111111112,
+              "false_per_talk_hour": 0.7293354943273905
+            },
+            "secondsPer600s": 6.288344776480551,
+            "inferenceSeconds": 65.8599309590063,
+            "audioSeconds": 6284.0
+          }
+        }
+      },
+      "pooled": {
+        "panns@0": {
+          "songs": 32,
+          "songs_hit": 0,
+          "recall": 0.0,
+          "false_candidates": 1,
+          "talk_hours": 2.651111111111111,
+          "false_per_talk_hour": 0.3772003352891869,
+          "singing_precision": 0.8519375361480624,
+          "singing_recall": 0.2493651599796851,
+          "secondsPer600s": 6.319320590884681
+        },
+        "heuristic@0": {
+          "songs": 32,
+          "songs_hit": 32,
+          "recall": 1.0,
+          "false_candidates": 36,
+          "talk_hours": 2.651111111111111,
+          "false_per_talk_hour": 13.579212070410728,
+          "singing_precision": 0.4075703610587332,
+          "singing_recall": 0.9879803622820382,
+          "secondsPer600s": 35.63242841590852
+        }
+      },
+      "decision": {
+        "passed": true,
+        "chosen": "panns@0",
+        "eligible": [
+          "panns@0"
+        ]
+      }
+    },
+    {
+      "thresholds": {
+        "singing": 0.05,
+        "humming": 0.3,
+        "music": 0.5,
+        "speech": 0.3
+      },
+      "heuristicParams": {
+        "flatness_max": 0.2,
+        "harmonic_min": 0.6
+      },
+      "results": {
+        "0LG-tokJBaI": {
+          "heuristic@0": {
+            "frame": {
+              "confusion": {
+                "singing": {
+                  "singing": 4558,
+                  "humming": 0,
+                  "talk": 45,
+                  "bgm": 0
+                },
+                "talk": {
+                  "singing": 80,
+                  "humming": 0,
+                  "talk": 2,
+                  "bgm": 0
+                },
+                "bgm": {
+                  "singing": 0,
+                  "humming": 0,
+                  "talk": 0,
+                  "bgm": 0
+                }
+              },
+              "singing_precision": 0.9827511858559724,
+              "singing_recall": 0.9902237671084075
+            },
+            "candidates": {
+              "songs": 23,
+              "songs_hit": 23,
+              "recall": 1.0,
+              "false_candidates": 0,
+              "talk_hours": 0.02277777777777778,
+              "false_per_talk_hour": 0.0
+            },
+            "secondsPer600s": 37.5547927445818,
+            "inferenceSeconds": 471.4378315869835,
+            "audioSeconds": 7532.0
+          },
+          "panns@0": {
+            "frame": {
+              "confusion": {
+                "singing": {
+                  "singing": 3087,
+                  "humming": 0,
+                  "talk": 303,
+                  "bgm": 1213
+                },
+                "talk": {
+                  "singing": 42,
+                  "humming": 0,
+                  "talk": 8,
+                  "bgm": 32
+                },
+                "bgm": {
+                  "singing": 0,
+                  "humming": 0,
+                  "talk": 0,
+                  "bgm": 0
+                }
+              },
+              "singing_precision": 0.9865771812080537,
+              "singing_recall": 0.6706495763632414
+            },
+            "candidates": {
+              "songs": 23,
+              "songs_hit": 14,
+              "recall": 0.6086956521739131,
+              "false_candidates": 1,
+              "talk_hours": 0.02277777777777778,
+              "false_per_talk_hour": 43.90243902439024
+            },
+            "secondsPer600s": 6.485385345562616,
+            "inferenceSeconds": 81.41320403796271,
+            "audioSeconds": 7532.0
+          }
+        },
+        "Yq579UGqkAU": {
+          "heuristic@0": {
+            "frame": {
+              "confusion": {
+                "singing": {
+                  "singing": 1278,
+                  "humming": 0,
+                  "talk": 26,
+                  "bgm": 0
+                },
+                "talk": {
+                  "singing": 3846,
+                  "humming": 0,
+                  "talk": 680,
+                  "bgm": 0
+                },
+                "bgm": {
+                  "singing": 255,
+                  "humming": 0,
+                  "talk": 11,
+                  "bgm": 0
+                }
+              },
+              "singing_precision": 0.23759063022866703,
+              "singing_recall": 0.9800613496932515
+            },
+            "candidates": {
+              "songs": 9,
+              "songs_hit": 9,
+              "recall": 1.0,
+              "false_candidates": 20,
+              "talk_hours": 1.2572222222222222,
+              "false_per_talk_hour": 15.908086610693768
+            },
+            "secondsPer600s": 34.25969243116822,
+            "inferenceSeconds": 421.3371174159838,
+            "audioSeconds": 7379.0
+          },
+          "panns@0": {
+            "frame": {
+              "confusion": {
+                "singing": {
+                  "singing": 667,
+                  "humming": 0,
+                  "talk": 26,
+                  "bgm": 611
+                },
+                "talk": {
+                  "singing": 62,
+                  "humming": 0,
+                  "talk": 3737,
+                  "bgm": 727
+                },
+                "bgm": {
+                  "singing": 108,
+                  "humming": 0,
+                  "talk": 32,
+                  "bgm": 126
+                }
+              },
+              "singing_precision": 0.7968936678614098,
+              "singing_recall": 0.5115030674846626
+            },
+            "candidates": {
+              "songs": 9,
+              "songs_hit": 1,
+              "recall": 0.1111111111111111,
+              "false_candidates": 0,
+              "talk_hours": 1.2572222222222222,
+              "false_per_talk_hour": 0.0
+            },
+            "secondsPer600s": 6.1761917503211015,
+            "inferenceSeconds": 75.95686487603234,
+            "audioSeconds": 7379.0
+          }
+        },
+        "ck7vtNHI8mw": {
+          "heuristic@0": {
+            "frame": {
+              "confusion": {
+                "singing": {
+                  "singing": 0,
+                  "humming": 0,
+                  "talk": 0,
+                  "bgm": 0
+                },
+                "talk": {
+                  "singing": 4302,
+                  "humming": 0,
+                  "talk": 634,
+                  "bgm": 0
+                },
+                "bgm": {
+                  "singing": 0,
+                  "humming": 0,
+                  "talk": 0,
+                  "bgm": 0
+                }
+              },
+              "singing_precision": 0.0,
+              "singing_recall": null
+            },
+            "candidates": {
+              "songs": 0,
+              "songs_hit": 0,
+              "recall": null,
+              "false_candidates": 16,
+              "talk_hours": 1.3711111111111112,
+              "false_per_talk_hour": 11.669367909238249
+            },
+            "secondsPer600s": 34.940221335678025,
+            "inferenceSeconds": 365.94058478900115,
+            "audioSeconds": 6284.0
+          },
+          "panns@0": {
+            "frame": {
+              "confusion": {
+                "singing": {
+                  "singing": 0,
+                  "humming": 0,
+                  "talk": 0,
+                  "bgm": 0
+                },
+                "talk": {
+                  "singing": 442,
+                  "humming": 0,
+                  "talk": 3943,
+                  "bgm": 551
+                },
+                "bgm": {
+                  "singing": 0,
+                  "humming": 0,
+                  "talk": 0,
+                  "bgm": 0
+                }
+              },
+              "singing_precision": 0.0,
+              "singing_recall": null
+            },
+            "candidates": {
+              "songs": 0,
+              "songs_hit": 0,
+              "recall": null,
+              "false_candidates": 4,
+              "talk_hours": 1.3711111111111112,
+              "false_per_talk_hour": 2.917341977309562
+            },
+            "secondsPer600s": 6.288344776480551,
+            "inferenceSeconds": 65.8599309590063,
+            "audioSeconds": 6284.0
+          }
+        }
+      },
+      "pooled": {
+        "panns@0": {
+          "songs": 32,
+          "songs_hit": 15,
+          "recall": 0.46875,
+          "false_candidates": 5,
+          "talk_hours": 2.651111111111111,
+          "false_per_talk_hour": 1.8860016764459346,
+          "singing_precision": 0.8516333938294011,
+          "singing_recall": 0.6355171830032165,
+          "secondsPer600s": 6.319320590884681
+        },
+        "heuristic@0": {
+          "songs": 32,
+          "songs_hit": 32,
+          "recall": 1.0,
+          "false_candidates": 36,
+          "talk_hours": 2.651111111111111,
+          "false_per_talk_hour": 13.579212070410728,
+          "singing_precision": 0.4075703610587332,
+          "singing_recall": 0.9879803622820382,
+          "secondsPer600s": 35.63242841590852
+        }
+      },
+      "decision": {
+        "passed": false,
+        "chosen": null
+      }
+    }
+  ],
+  "0LG-tokJBaI": {
+    "heuristic@0": {
+      "frame": {
+        "confusion": {
+          "singing": {
+            "singing": 4558,
+            "humming": 0,
+            "talk": 45,
+            "bgm": 0
+          },
+          "talk": {
+            "singing": 80,
+            "humming": 0,
+            "talk": 2,
+            "bgm": 0
+          },
+          "bgm": {
+            "singing": 0,
+            "humming": 0,
+            "talk": 0,
+            "bgm": 0
+          }
+        },
+        "singing_precision": 0.9827511858559724,
+        "singing_recall": 0.9902237671084075
+      },
+      "candidates": {
+        "songs": 23,
+        "songs_hit": 23,
+        "recall": 1.0,
+        "false_candidates": 0,
+        "talk_hours": 0.02277777777777778,
+        "false_per_talk_hour": 0.0
+      },
+      "secondsPer600s": 37.5547927445818,
+      "inferenceSeconds": 471.4378315869835,
+      "audioSeconds": 7532.0
+    },
+    "panns@0": {
+      "frame": {
+        "confusion": {
+          "singing": {
+            "singing": 4,
+            "humming": 3,
+            "talk": 436,
+            "bgm": 4160
+          },
+          "talk": {
+            "singing": 0,
+            "humming": 0,
+            "talk": 8,
+            "bgm": 74
+          },
+          "bgm": {
+            "singing": 0,
+            "humming": 0,
+            "talk": 0,
+            "bgm": 0
+          }
+        },
+        "singing_precision": 1.0,
+        "singing_recall": 0.0008689984792526613
+      },
+      "candidates": {
+        "songs": 23,
+        "songs_hit": 0,
+        "recall": 0.0,
+        "false_candidates": 0,
+        "talk_hours": 0.02277777777777778,
+        "false_per_talk_hour": 0.0
+      },
+      "secondsPer600s": 6.485385345562616,
+      "inferenceSeconds": 81.41320403796271,
+      "audioSeconds": 7532.0
+    }
+  },
+  "ck7vtNHI8mw": {
+    "heuristic@0": {
+      "frame": {
+        "confusion": {
+          "singing": {
+            "singing": 0,
+            "humming": 0,
+            "talk": 0,
+            "bgm": 0
+          },
+          "talk": {
+            "singing": 4302,
+            "humming": 0,
+            "talk": 634,
+            "bgm": 0
+          },
+          "bgm": {
+            "singing": 0,
+            "humming": 0,
+            "talk": 0,
+            "bgm": 0
+          }
+        },
+        "singing_precision": 0.0,
+        "singing_recall": null
+      },
+      "candidates": {
+        "songs": 0,
+        "songs_hit": 0,
+        "recall": null,
+        "false_candidates": 16,
+        "talk_hours": 1.3711111111111112,
+        "false_per_talk_hour": 11.669367909238249
+      },
+      "secondsPer600s": 34.940221335678025,
+      "inferenceSeconds": 365.94058478900115,
+      "audioSeconds": 6284.0
+    },
+    "panns@0": {
+      "frame": {
+        "confusion": {
+          "singing": {
+            "singing": 0,
+            "humming": 0,
+            "talk": 0,
+            "bgm": 0
+          },
+          "talk": {
+            "singing": 0,
+            "humming": 0,
+            "talk": 4050,
+            "bgm": 886
+          },
+          "bgm": {
+            "singing": 0,
+            "humming": 0,
+            "talk": 0,
+            "bgm": 0
+          }
+        },
+        "singing_precision": null,
+        "singing_recall": null
+      },
+      "candidates": {
+        "songs": 0,
+        "songs_hit": 0,
+        "recall": null,
+        "false_candidates": 0,
+        "talk_hours": 1.3711111111111112,
+        "false_per_talk_hour": 0.0
+      },
+      "secondsPer600s": 6.288344776480551,
+      "inferenceSeconds": 65.8599309590063,
+      "audioSeconds": 6284.0
+    }
+  },
+  "Yq579UGqkAU": {
+    "heuristic@0": {
+      "frame": {
+        "confusion": {
+          "singing": {
+            "singing": 1278,
+            "humming": 0,
+            "talk": 26,
+            "bgm": 0
+          },
+          "talk": {
+            "singing": 3846,
+            "humming": 0,
+            "talk": 680,
+            "bgm": 0
+          },
+          "bgm": {
+            "singing": 255,
+            "humming": 0,
+            "talk": 11,
+            "bgm": 0
+          }
+        },
+        "singing_precision": 0.23759063022866703,
+        "singing_recall": 0.9800613496932515
+      },
+      "candidates": {
+        "songs": 9,
+        "songs_hit": 9,
+        "recall": 1.0,
+        "false_candidates": 20,
+        "talk_hours": 1.2572222222222222,
+        "false_per_talk_hour": 15.908086610693768
+      },
+      "secondsPer600s": 34.25969243116822,
+      "inferenceSeconds": 421.3371174159838,
+      "audioSeconds": 7379.0
+    },
+    "panns@0": {
+      "frame": {
+        "confusion": {
+          "singing": {
+            "singing": 3,
+            "humming": 0,
+            "talk": 54,
+            "bgm": 1247
+          },
+          "talk": {
+            "singing": 0,
+            "humming": 0,
+            "talk": 3749,
+            "bgm": 777
+          },
+          "bgm": {
+            "singing": 0,
+            "humming": 0,
+            "talk": 34,
+            "bgm": 232
+          }
+        },
+        "singing_precision": 1.0,
+        "singing_recall": 0.0023006134969325155
+      },
+      "candidates": {
+        "songs": 9,
+        "songs_hit": 0,
+        "recall": 0.0,
+        "false_candidates": 0,
+        "talk_hours": 1.2572222222222222,
+        "false_per_talk_hour": 0.0
+      },
+      "secondsPer600s": 6.1761917503211015,
+      "inferenceSeconds": 75.95686487603234,
+      "audioSeconds": 7379.0
+    }
+  }
+}

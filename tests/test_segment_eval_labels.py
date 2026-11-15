@@ -1,7 +1,17 @@
+from pathlib import Path
+
 import pytest
 
 from setlister.db.models import SegmentLabel
-from setlister.pipeline.segment_eval import Chapter, KeywordRule, LabeledSpan, WeakLabelRules, weak_labels
+from setlister.pipeline.segment_eval import (
+    Chapter,
+    KeywordRule,
+    LabeledSpan,
+    WeakLabelRules,
+    read_labels_csv,
+    weak_labels,
+    write_labels_csv,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -48,3 +58,22 @@ def test_weak_labels_cut_the_core_at_the_chapter_end_for_a_short_chapter() -> No
     spans = weak_labels(chapters, RULES, {"A - B": 200.0, "E - F": 300.0})
 
     assert spans == [_span(15, 85, SegmentLabel.SINGING)]
+
+
+def test_labels_csv_round_trips_with_three_decimals(tmp_path: Path) -> None:
+    spans = [
+        _span(315, 490.5, SegmentLabel.SINGING),
+        _span(600, 900.125, SegmentLabel.TALK),
+        _span(1000, 1040, SegmentLabel.BGM),
+    ]
+    path = tmp_path / "labels.csv"
+
+    write_labels_csv(path, spans)
+
+    assert path.read_text().splitlines() == [
+        "start,end,label",
+        "315.000,490.500,singing",
+        "600.000,900.125,talk",
+        "1000.000,1040.000,bgm",
+    ]
+    assert read_labels_csv(path) == spans

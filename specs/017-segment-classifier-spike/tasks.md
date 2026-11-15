@@ -84,7 +84,7 @@
 - 테스트: unit — tests/test_segment_eval_labels.py::test_labels_csv_round_trips_with_three_decimals
 - 수정 파일: src/setlister/pipeline/segment_eval.py
 - 커밋: feat(pipeline): read and write label CSV files
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T8 정답 구간 위의 1초 프레임으로 혼동 행렬과 singing 정밀도·재현율을 센다
 - AC: AC-10

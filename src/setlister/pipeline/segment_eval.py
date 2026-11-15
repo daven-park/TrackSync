@@ -6,8 +6,10 @@ Pure Python: no audio, no ML library. A classifier only has to produce `SegmentS
 
 from __future__ import annotations
 
+import csv
 import re
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
@@ -80,3 +82,19 @@ def weak_labels(
         if label is not None:
             spans.append(LabeledSpan(start=chapter.start, end=chapter.end, label=label))
     return spans
+
+
+def write_labels_csv(path: Path, spans: Sequence[LabeledSpan]) -> None:
+    """`start,end,label` with seconds to the millisecond, one labeled span per row."""
+    with path.open("w", newline="") as file:
+        writer = csv.writer(file, lineterminator="\n")
+        writer.writerow(["start", "end", "label"])
+        writer.writerows((f"{span.start:.3f}", f"{span.end:.3f}", span.label.value) for span in spans)
+
+
+def read_labels_csv(path: Path) -> list[LabeledSpan]:
+    with path.open(newline="") as file:
+        return [
+            LabeledSpan(start=float(row["start"]), end=float(row["end"]), label=SegmentLabel(row["label"]))
+            for row in csv.DictReader(file)
+        ]

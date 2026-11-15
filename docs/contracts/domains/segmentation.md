@@ -94,5 +94,5 @@ def list_segments(session, source_id: int) -> list[SegmentRecord]   # start_time
 
 | 항목 | 보류 스펙 |
 |---|---|
-| 분류기 후보 비교·선택 (휴리스틱 / inaSpeechSegmenter / PANNs·YAMNet) | 017 |
+| 분류기 후보 비교·선택 (PANNs CNN14 vs librosa 휴리스틱; inaSpeechSegmenter·YAMNet은 사유만) — 진행 중 | [017](../../../specs/017-segment-classifier-spike/spec.md) |
 | 선택한 분류기를 `SegmentClassifier`로 구현, 스텁 교체 | 018 |

@@ -1044,5 +1044,490 @@
       "inferenceSeconds": 75.95686487603234,
       "audioSeconds": 7379.0
     }
+  },
+  "supplementary": {
+    "note": "offline rescoring of cached PANNs probabilities; not R7 runs (spec 017 R7 amendment)",
+    "cells": [
+      {
+        "rule": "singing-only",
+        "singingThreshold": 0.05,
+        "musicThreshold": 0.5,
+        "mergeGapSeconds": 2,
+        "videos": {
+          "0LG-tokJBaI": {
+            "songs": 23,
+            "songs_hit": 14,
+            "false_candidates": 1,
+            "talk_hours": 0.02277777777777778,
+            "recall": 0.6086956521739131,
+            "false_per_talk_hour": 43.90243902439024
+          },
+          "Yq579UGqkAU": {
+            "songs": 9,
+            "songs_hit": 1,
+            "false_candidates": 0,
+            "talk_hours": 1.2572222222222222,
+            "recall": 0.1111111111111111,
+            "false_per_talk_hour": 0.0
+          },
+          "ck7vtNHI8mw": {
+            "songs": 0,
+            "songs_hit": 0,
+            "false_candidates": 4,
+            "talk_hours": 1.3711111111111112,
+            "recall": null,
+            "false_per_talk_hour": 2.917341977309562
+          }
+        },
+        "pooled": {
+          "songs": 32,
+          "songs_hit": 15,
+          "false_candidates": 5,
+          "talk_hours": 2.651111111111111,
+          "recall": 0.46875,
+          "false_per_talk_hour": 1.8860016764459346
+        }
+      },
+      {
+        "rule": "singing-only",
+        "singingThreshold": 0.05,
+        "musicThreshold": 0.5,
+        "mergeGapSeconds": 10,
+        "videos": {
+          "0LG-tokJBaI": {
+            "songs": 23,
+            "songs_hit": 22,
+            "false_candidates": 0,
+            "talk_hours": 0.02277777777777778,
+            "recall": 0.9565217391304348,
+            "false_per_talk_hour": 0.0
+          },
+          "Yq579UGqkAU": {
+            "songs": 9,
+            "songs_hit": 8,
+            "false_candidates": 0,
+            "talk_hours": 1.2572222222222222,
+            "recall": 0.8888888888888888,
+            "false_per_talk_hour": 0.0
+          },
+          "ck7vtNHI8mw": {
+            "songs": 0,
+            "songs_hit": 0,
+            "false_candidates": 5,
+            "talk_hours": 1.3711111111111112,
+            "recall": null,
+            "false_per_talk_hour": 3.646677471636953
+          }
+        },
+        "pooled": {
+          "songs": 32,
+          "songs_hit": 30,
+          "false_candidates": 5,
+          "talk_hours": 2.651111111111111,
+          "recall": 0.9375,
+          "false_per_talk_hour": 1.8860016764459346
+        }
+      },
+      {
+        "rule": "singing-only",
+        "singingThreshold": 0.05,
+        "musicThreshold": 0.5,
+        "mergeGapSeconds": 20,
+        "videos": {
+          "0LG-tokJBaI": {
+            "songs": 23,
+            "songs_hit": 22,
+            "false_candidates": 0,
+            "talk_hours": 0.02277777777777778,
+            "recall": 0.9565217391304348,
+            "false_per_talk_hour": 0.0
+          },
+          "Yq579UGqkAU": {
+            "songs": 9,
+            "songs_hit": 8,
+            "false_candidates": 2,
+            "talk_hours": 1.2572222222222222,
+            "recall": 0.8888888888888888,
+            "false_per_talk_hour": 1.590808661069377
+          },
+          "ck7vtNHI8mw": {
+            "songs": 0,
+            "songs_hit": 0,
+            "false_candidates": 3,
+            "talk_hours": 1.3711111111111112,
+            "recall": null,
+            "false_per_talk_hour": 2.1880064829821717
+          }
+        },
+        "pooled": {
+          "songs": 32,
+          "songs_hit": 30,
+          "false_candidates": 5,
+          "talk_hours": 2.651111111111111,
+          "recall": 0.9375,
+          "false_per_talk_hour": 1.8860016764459346
+        }
+      },
+      {
+        "rule": "singing-only",
+        "singingThreshold": 0.07,
+        "musicThreshold": 0.5,
+        "mergeGapSeconds": 2,
+        "videos": {
+          "0LG-tokJBaI": {
+            "songs": 23,
+            "songs_hit": 3,
+            "false_candidates": 0,
+            "talk_hours": 0.02277777777777778,
+            "recall": 0.13043478260869565,
+            "false_per_talk_hour": 0.0
+          },
+          "Yq579UGqkAU": {
+            "songs": 9,
+            "songs_hit": 0,
+            "false_candidates": 0,
+            "talk_hours": 1.2572222222222222,
+            "recall": 0.0,
+            "false_per_talk_hour": 0.0
+          },
+          "ck7vtNHI8mw": {
+            "songs": 0,
+            "songs_hit": 0,
+            "false_candidates": 2,
+            "talk_hours": 1.3711111111111112,
+            "recall": null,
+            "false_per_talk_hour": 1.458670988654781
+          }
+        },
+        "pooled": {
+          "songs": 32,
+          "songs_hit": 3,
+          "false_candidates": 2,
+          "talk_hours": 2.651111111111111,
+          "recall": 0.09375,
+          "false_per_talk_hour": 0.7544006705783738
+        }
+      },
+      {
+        "rule": "singing-only",
+        "singingThreshold": 0.07,
+        "musicThreshold": 0.5,
+        "mergeGapSeconds": 10,
+        "videos": {
+          "0LG-tokJBaI": {
+            "songs": 23,
+            "songs_hit": 17,
+            "false_candidates": 1,
+            "talk_hours": 0.02277777777777778,
+            "recall": 0.7391304347826086,
+            "false_per_talk_hour": 43.90243902439024
+          },
+          "Yq579UGqkAU": {
+            "songs": 9,
+            "songs_hit": 3,
+            "false_candidates": 0,
+            "talk_hours": 1.2572222222222222,
+            "recall": 0.3333333333333333,
+            "false_per_talk_hour": 0.0
+          },
+          "ck7vtNHI8mw": {
+            "songs": 0,
+            "songs_hit": 0,
+            "false_candidates": 6,
+            "talk_hours": 1.3711111111111112,
+            "recall": null,
+            "false_per_talk_hour": 4.376012965964343
+          }
+        },
+        "pooled": {
+          "songs": 32,
+          "songs_hit": 20,
+          "false_candidates": 7,
+          "talk_hours": 2.651111111111111,
+          "recall": 0.625,
+          "false_per_talk_hour": 2.6404023470243083
+        }
+      },
+      {
+        "rule": "singing-only",
+        "singingThreshold": 0.07,
+        "musicThreshold": 0.5,
+        "mergeGapSeconds": 20,
+        "videos": {
+          "0LG-tokJBaI": {
+            "songs": 23,
+            "songs_hit": 20,
+            "false_candidates": 1,
+            "talk_hours": 0.02277777777777778,
+            "recall": 0.8695652173913043,
+            "false_per_talk_hour": 43.90243902439024
+          },
+          "Yq579UGqkAU": {
+            "songs": 9,
+            "songs_hit": 6,
+            "false_candidates": 0,
+            "talk_hours": 1.2572222222222222,
+            "recall": 0.6666666666666666,
+            "false_per_talk_hour": 0.0
+          },
+          "ck7vtNHI8mw": {
+            "songs": 0,
+            "songs_hit": 0,
+            "false_candidates": 3,
+            "talk_hours": 1.3711111111111112,
+            "recall": null,
+            "false_per_talk_hour": 2.1880064829821717
+          }
+        },
+        "pooled": {
+          "songs": 32,
+          "songs_hit": 26,
+          "false_candidates": 4,
+          "talk_hours": 2.651111111111111,
+          "recall": 0.8125,
+          "false_per_talk_hour": 1.5088013411567476
+        }
+      },
+      {
+        "rule": "music-present",
+        "singingThreshold": 0.3,
+        "musicThreshold": 0.3,
+        "mergeGapSeconds": 2,
+        "videos": {
+          "0LG-tokJBaI": {
+            "songs": 23,
+            "songs_hit": 22,
+            "false_candidates": 0,
+            "talk_hours": 0.02277777777777778,
+            "recall": 0.9565217391304348,
+            "false_per_talk_hour": 0.0
+          },
+          "Yq579UGqkAU": {
+            "songs": 9,
+            "songs_hit": 9,
+            "false_candidates": 5,
+            "talk_hours": 1.2572222222222222,
+            "recall": 1.0,
+            "false_per_talk_hour": 3.977021652673442
+          },
+          "ck7vtNHI8mw": {
+            "songs": 0,
+            "songs_hit": 0,
+            "false_candidates": 8,
+            "talk_hours": 1.3711111111111112,
+            "recall": null,
+            "false_per_talk_hour": 5.834683954619124
+          }
+        },
+        "pooled": {
+          "songs": 32,
+          "songs_hit": 31,
+          "false_candidates": 13,
+          "talk_hours": 2.651111111111111,
+          "recall": 0.96875,
+          "false_per_talk_hour": 4.90360435875943
+        }
+      },
+      {
+        "rule": "music-present",
+        "singingThreshold": 0.3,
+        "musicThreshold": 0.3,
+        "mergeGapSeconds": 10,
+        "videos": {
+          "0LG-tokJBaI": {
+            "songs": 23,
+            "songs_hit": 23,
+            "false_candidates": 0,
+            "talk_hours": 0.02277777777777778,
+            "recall": 1.0,
+            "false_per_talk_hour": 0.0
+          },
+          "Yq579UGqkAU": {
+            "songs": 9,
+            "songs_hit": 9,
+            "false_candidates": 13,
+            "talk_hours": 1.2572222222222222,
+            "recall": 1.0,
+            "false_per_talk_hour": 10.34025629695095
+          },
+          "ck7vtNHI8mw": {
+            "songs": 0,
+            "songs_hit": 0,
+            "false_candidates": 8,
+            "talk_hours": 1.3711111111111112,
+            "recall": null,
+            "false_per_talk_hour": 5.834683954619124
+          }
+        },
+        "pooled": {
+          "songs": 32,
+          "songs_hit": 32,
+          "false_candidates": 21,
+          "talk_hours": 2.651111111111111,
+          "recall": 1.0,
+          "false_per_talk_hour": 7.921207041072925
+        }
+      },
+      {
+        "rule": "music-present",
+        "singingThreshold": 0.3,
+        "musicThreshold": 0.5,
+        "mergeGapSeconds": 2,
+        "videos": {
+          "0LG-tokJBaI": {
+            "songs": 23,
+            "songs_hit": 21,
+            "false_candidates": 0,
+            "talk_hours": 0.02277777777777778,
+            "recall": 0.9130434782608695,
+            "false_per_talk_hour": 0.0
+          },
+          "Yq579UGqkAU": {
+            "songs": 9,
+            "songs_hit": 9,
+            "false_candidates": 3,
+            "talk_hours": 1.2572222222222222,
+            "recall": 1.0,
+            "false_per_talk_hour": 2.3862129916040655
+          },
+          "ck7vtNHI8mw": {
+            "songs": 0,
+            "songs_hit": 0,
+            "false_candidates": 10,
+            "talk_hours": 1.3711111111111112,
+            "recall": null,
+            "false_per_talk_hour": 7.293354943273906
+          }
+        },
+        "pooled": {
+          "songs": 32,
+          "songs_hit": 30,
+          "false_candidates": 13,
+          "talk_hours": 2.651111111111111,
+          "recall": 0.9375,
+          "false_per_talk_hour": 4.90360435875943
+        }
+      },
+      {
+        "rule": "music-present",
+        "singingThreshold": 0.3,
+        "musicThreshold": 0.5,
+        "mergeGapSeconds": 10,
+        "videos": {
+          "0LG-tokJBaI": {
+            "songs": 23,
+            "songs_hit": 23,
+            "false_candidates": 0,
+            "talk_hours": 0.02277777777777778,
+            "recall": 1.0,
+            "false_per_talk_hour": 0.0
+          },
+          "Yq579UGqkAU": {
+            "songs": 9,
+            "songs_hit": 9,
+            "false_candidates": 9,
+            "talk_hours": 1.2572222222222222,
+            "recall": 1.0,
+            "false_per_talk_hour": 7.158638974812196
+          },
+          "ck7vtNHI8mw": {
+            "songs": 0,
+            "songs_hit": 0,
+            "false_candidates": 6,
+            "talk_hours": 1.3711111111111112,
+            "recall": null,
+            "false_per_talk_hour": 4.376012965964343
+          }
+        },
+        "pooled": {
+          "songs": 32,
+          "songs_hit": 32,
+          "false_candidates": 15,
+          "talk_hours": 2.651111111111111,
+          "recall": 1.0,
+          "false_per_talk_hour": 5.6580050293378035
+        }
+      },
+      {
+        "rule": "music-present",
+        "singingThreshold": 0.3,
+        "musicThreshold": 0.7,
+        "mergeGapSeconds": 2,
+        "videos": {
+          "0LG-tokJBaI": {
+            "songs": 23,
+            "songs_hit": 1,
+            "false_candidates": 0,
+            "talk_hours": 0.02277777777777778,
+            "recall": 0.043478260869565216,
+            "false_per_talk_hour": 0.0
+          },
+          "Yq579UGqkAU": {
+            "songs": 9,
+            "songs_hit": 0,
+            "false_candidates": 0,
+            "talk_hours": 1.2572222222222222,
+            "recall": 0.0,
+            "false_per_talk_hour": 0.0
+          },
+          "ck7vtNHI8mw": {
+            "songs": 0,
+            "songs_hit": 0,
+            "false_candidates": 0,
+            "talk_hours": 1.3711111111111112,
+            "recall": null,
+            "false_per_talk_hour": 0.0
+          }
+        },
+        "pooled": {
+          "songs": 32,
+          "songs_hit": 1,
+          "false_candidates": 0,
+          "talk_hours": 2.651111111111111,
+          "recall": 0.03125,
+          "false_per_talk_hour": 0.0
+        }
+      },
+      {
+        "rule": "music-present",
+        "singingThreshold": 0.3,
+        "musicThreshold": 0.7,
+        "mergeGapSeconds": 10,
+        "videos": {
+          "0LG-tokJBaI": {
+            "songs": 23,
+            "songs_hit": 10,
+            "false_candidates": 0,
+            "talk_hours": 0.02277777777777778,
+            "recall": 0.43478260869565216,
+            "false_per_talk_hour": 0.0
+          },
+          "Yq579UGqkAU": {
+            "songs": 9,
+            "songs_hit": 1,
+            "false_candidates": 0,
+            "talk_hours": 1.2572222222222222,
+            "recall": 0.1111111111111111,
+            "false_per_talk_hour": 0.0
+          },
+          "ck7vtNHI8mw": {
+            "songs": 0,
+            "songs_hit": 0,
+            "false_candidates": 3,
+            "talk_hours": 1.3711111111111112,
+            "recall": null,
+            "false_per_talk_hour": 2.1880064829821717
+          }
+        },
+        "pooled": {
+          "songs": 32,
+          "songs_hit": 11,
+          "false_candidates": 3,
+          "talk_hours": 2.651111111111111,
+          "recall": 0.34375,
+          "false_per_talk_hour": 1.1316010058675607
+        }
+      }
+    ]
   }
 }

@@ -127,4 +127,4 @@
 - 테스트: 데이터 — 단위 테스트 없음 (스크립트 글루, 커버리지·mypy 밖). 확인: `uv run ruff check .`, `--rescore` 실행 후 results.json `supplementary`에 두 후보 규칙의 격자가 있음. 네트워크·추론 없음
 - 수정 파일: scripts/spike_017.py, data/spike-017/results.json
 - 커밋: feat(spike): rescore 017 candidates from cached probabilities
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (데이터 태스크, 단위 테스트 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

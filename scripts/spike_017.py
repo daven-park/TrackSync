@@ -28,6 +28,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
+from setlister.db.models import SegmentLabel
 from setlister.pipeline.segment_eval import (
     Chapter,
     WeakLabelRules,
@@ -40,7 +41,7 @@ from setlister.pipeline.segment_eval import (
 from setlister.segmentation.audioset import AudioSetThresholds, labels_from_audioset
 from setlister.segmentation.frames import spans_from_frame_labels
 from setlister.segmentation.heuristic import HEURISTIC_MODEL, heuristic_classifier
-from setlister.segmentation.spans import SegmentSpan, to_source_spans
+from setlister.segmentation.spans import SegmentSpan, candidate_spans, merge_segments, to_source_spans
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "spike-017"
@@ -402,6 +403,97 @@ def update_results(video_id: str, per_model: dict[str, dict], thresholds: AudioS
     RESULTS.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
 
 
+# ---------- supplementary rescoring from cached probabilities (no network, no inference) ----------
+
+
+def cached_probabilities(video_id: str, starts: list[float]) -> np.ndarray:
+    parts = [json.loads(part_path(video_id, "panns", s).read_text()) for s in starts]
+    return np.concatenate([np.asarray(part["probs"], dtype=np.float32) for part in parts])
+
+
+def overlap(start: float, end: float, spans: list) -> float:
+    return sum(max(0.0, min(end, s.end) - max(start, s.start)) for s in spans)
+
+
+def cell_stats(truth: list, candidates: list[SegmentSpan]) -> dict:
+    songs = [t for t in truth if t.label == SegmentLabel.SINGING]
+    talk = [t for t in truth if t.label == SegmentLabel.TALK]
+    hits = sum(overlap(s.start, s.end, candidates) >= (s.end - s.start) / 2 for s in songs)
+    false = sum(overlap(c.start, c.end, talk) >= (c.end - c.start) / 2 for c in candidates)
+    hours = sum(t.end - t.start for t in talk) / 3600
+    return {"songs": len(songs), "songs_hit": hits, "false_candidates": false, "talk_hours": hours}
+
+
+def rates(stats: dict) -> dict:
+    songs, hours = stats["songs"], stats["talk_hours"]
+    return stats | {
+        "recall": stats["songs_hit"] / songs if songs else None,
+        "false_per_talk_hour": stats["false_candidates"] / hours if hours else None,
+    }
+
+
+def rescore(manifest: dict) -> None:
+    """
+    Two candidate rules over small grids, from the cached per-second probabilities. "singing-only" is what 015
+    consumes today. "music-present" folds singing, humming and bgm spans into one label, because PANNs hardly
+    reacts to these streamers' singing but its Music class separates music from talk. Chapters labeled bgm are
+    not graded either way: they are neither songs nor talk.
+    """
+    inputs: dict[str, tuple[np.ndarray, list]] = {}
+    class_names: list[str] = []
+    for entry in manifest["videos"]:
+        video_id = entry["videoId"]
+        starts = chunk_starts(float(entry["durationSeconds"]))
+        inputs[video_id] = (
+            cached_probabilities(video_id, starts),
+            read_labels_csv(LABELS / f"{video_id}.csv"),
+        )
+    from panns_inference import labels  # here, because torch is only installed for this run
+
+    class_names = list(labels)
+    grids = [
+        ("singing-only", {"singing": s, "music": 0.5}, gap) for s in (0.05, 0.07) for gap in (2, 10, 20)
+    ] + [("music-present", {"singing": 0.3, "music": m}, gap) for m in (0.3, 0.5, 0.7) for gap in (2, 10)]
+    cells = []
+    for rule, params, gap in grids:
+        thresholds = AudioSetThresholds(singing=params["singing"], music=params["music"])
+        per_video: dict[str, dict] = {}
+        for video_id, (probs, truth) in inputs.items():
+            frame_labels, confidences = labels_from_audioset(probs, class_names, thresholds)
+            if rule == "music-present":
+                music_on = (SegmentLabel.SINGING, SegmentLabel.HUMMING, SegmentLabel.BGM)
+                frame_labels = [SegmentLabel.SINGING if x in music_on else x for x in frame_labels]
+            spans = spans_from_frame_labels(
+                frame_labels, hop_seconds=1.0, model=PANNS_MODEL, confidences=confidences
+            )
+            per_video[video_id] = cell_stats(truth, candidate_spans(merge_segments(spans, gap=gap)))
+        total = {
+            k: sum(v[k] for v in per_video.values())
+            for k in ("songs", "songs_hit", "false_candidates", "talk_hours")
+        }
+        cells.append(
+            {
+                "rule": rule,
+                "singingThreshold": params["singing"],
+                "musicThreshold": params["music"],
+                "mergeGapSeconds": gap,
+                "videos": {v: rates(s) for v, s in per_video.items()},
+                "pooled": rates(total),
+            }
+        )
+        pooled_cell = cells[-1]["pooled"]
+        print(
+            f"  {rule:13} sing={params['singing']} music={params['music']} gap={gap:2}: "
+            f"recall={pooled_cell['recall']:.2f} false/h={pooled_cell['false_per_talk_hour']:.2f}"
+        )
+    data = json.loads(RESULTS.read_text())
+    data["supplementary"] = {
+        "note": "offline rescoring of cached PANNs probabilities; not R7 runs (spec 017 R7 amendment)",
+        "cells": cells,
+    }
+    RESULTS.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+
+
 # ---------- main ----------
 
 
@@ -453,6 +545,9 @@ def main() -> None:
     parser.add_argument("--video", choices=["A", "B", "C"])
     parser.add_argument("--skip-download", action="store_true")
     parser.add_argument(
+        "--rescore", action="store_true", help="rescore cached probabilities; no network, no inference"
+    )
+    parser.add_argument(
         "--keep-audio", action="store_true", help="do not delete the audio after the video is done"
     )
     for name in ("singing", "humming", "music", "speech"):
@@ -463,6 +558,9 @@ def main() -> None:
     )
 
     manifest = load_manifest()
+    if args.rescore:
+        rescore(manifest)
+        return
     for entry in manifest["videos"]:
         if args.video in (None, entry["id"]):
             process(manifest, entry, thresholds, args.skip_download, args.keep_audio)

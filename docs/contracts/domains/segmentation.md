@@ -94,4 +94,4 @@ def list_segments(session, source_id: int) -> list[SegmentRecord]   # start_time
 | 항목 | 보류 스펙 |
 |---|---|
 | 분류기 후보 비교·선택 — 선택: PANNs CNN14(조건부, 018에서 임계값·후보 규칙 확정) — 017 완료 ([DESIGN.md 3장](../../../DESIGN.md)) | [017](../../../specs/017-segment-classifier-spike/spec.md) |
-| 선택한 분류기를 `SegmentClassifier`로 구현, 스텁 교체 | 018 |
+| 선택한 분류기를 `SegmentClassifier`로 구현, 스텁 교체, 임계값·후보 규칙 확정 — 진행 중 | [018](../../../specs/018-panns-classifier/spec.md) |

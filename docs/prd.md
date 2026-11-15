@@ -59,7 +59,7 @@ MVP는 **개발자 본인 1명이 실제로 쓰는 도구**로 검증한다(DESI
 | FR-11 | 결과 화면에서 트랙을 직접 추가·수정·삭제한다 | 필수 | MVP | [012](../specs/012-track-api/), [013](../specs/013-track-editor/) |
 | FR-12 | 트랙리스트를 유튜브 댓글 포맷으로 미리 보고 한 번에 복사한다 | 필수 | MVP | [014](../specs/014-comment-export/) |
 | FR-13 | 트랙리스트를 TXT/CSV로 내려받는다 | 필수 | MVP | [014](../specs/014-comment-export/) |
-| FR-14 | 노래 구간을 자동으로 찾아 곡명이 빈 트랙 후보로 만든다 | 필수 | MVP (파이프라인) + ML (분류기) | [015](../specs/015-segment-pipeline/), [017](../specs/017-segment-classifier-spike/)(분류기 선택), ML 보류 018 |
+| FR-14 | 노래 구간을 자동으로 찾아 곡명이 빈 트랙 후보로 만든다 | 필수 | MVP (파이프라인) + ML (분류기) | [015](../specs/015-segment-pipeline/), [017](../specs/017-segment-classifier-spike/)(분류기 선택), [018](../specs/018-panns-classifier/)(분류기 구현) |
 | FR-15 | 노래 구간의 곡명·아티스트·신뢰도를 자동으로 채운다 | 필수 | ML | ML 보류 019~021 |
 | FR-16 | 사용자가 기계가 만든 트랙을 고치거나 지운 내역을 기록한다 | 권장 | MVP | [016](../specs/016-correction-log/) |
 | FR-17 | 다크/라이트 테마를 OS 설정에 맞춰 보여준다 | 권장 | MVP | [006](../specs/006-app-shell/), [008](../specs/008-login-page/) |

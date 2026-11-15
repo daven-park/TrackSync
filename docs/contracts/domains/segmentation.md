@@ -2,8 +2,7 @@
 
 **책임**: 오디오에서 "언제 노래했는가"를 찾는다. 결과는 영상 기준 구간(`Segment`) 목록이고, 노래 구간은
 트랙 후보가 된다. 곡이 *무엇인지*는 REC가 맡는다.
-**상태**: 파이프라인(저장·병합·후보 생성)은 015에서 구현 (`src/setlister/segmentation/`). **분류기 모델은 ML 보류** — 선택은 SEG-0 스파이크
-(ML 보류 017), 구현은 018. 그 전까지 처리기 자리는 스텁이고, 테스트는 가짜 분류기를 쓴다.
+**상태**: 파이프라인(저장·병합·후보 생성)은 015에서 구현 (`src/setlister/segmentation/`). **분류기 모델은 PANNs CNN14로 조건부 선택됨(017)** — 구현·임계값 확정은 018. 그 전까지 처리기 자리는 스텁이고, 테스트는 가짜 분류기를 쓴다.
 
 ## 용어
 
@@ -94,5 +93,5 @@ def list_segments(session, source_id: int) -> list[SegmentRecord]   # start_time
 
 | 항목 | 보류 스펙 |
 |---|---|
-| 분류기 후보 비교·선택 (PANNs CNN14 vs librosa 휴리스틱; inaSpeechSegmenter·YAMNet은 사유만) — 진행 중 | [017](../../../specs/017-segment-classifier-spike/spec.md) |
+| 분류기 후보 비교·선택 — 선택: PANNs CNN14(조건부, 018에서 임계값·후보 규칙 확정) — 017 완료 ([DESIGN.md 3장](../../../DESIGN.md)) | [017](../../../specs/017-segment-classifier-spike/spec.md) |
 | 선택한 분류기를 `SegmentClassifier`로 구현, 스텁 교체 | 018 |

@@ -119,8 +119,8 @@
 - AC: AC-13 (문서)
 - 테스트: 문서 — spec-verify에서 DESIGN.md 3장 "구간 분류기 선택"의 표·선택·임계값·탈락 사유·라벨 한계와 segmentation.md ML 경계 표, specs/README.md ML 보류 표를 확인
 - 수정 파일: DESIGN.md, docs/contracts/domains/segmentation.md, specs/README.md
-- 커밋: docs(design): record 017 classifier decision
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- 커밋: docs(design): choose PANNs CNN14 for segment classification
+- [x] RED N/A (문서 태스크)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T13 캐시된 PANNs 확률로 후보 규칙·임계값·병합 간격 격자를 오프라인 재채점한다
 - AC: AC-13 (데이터, 보충)

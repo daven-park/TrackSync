@@ -1,7 +1,7 @@
 ---
 id: "017"
 title: 노래/토크 구간 분류기 선택 스파이크 (PANNs vs librosa 휴리스틱)
-status: Planned
+status: In Progress
 milestone: M3
 domains: [SEG]
 prd: [FR-14, NFR-07]

@@ -42,7 +42,7 @@
 - 테스트: unit — tests/test_segment_frames.py::test_spans_from_frame_labels_groups_runs_and_averages_confidence, ::test_spans_from_frame_labels_rejects_mismatched_lengths_and_accepts_empty
 - 수정 파일: src/setlister/segmentation/frames.py (새 파일; 순수 Python)
 - 커밋: feat(segmentation): turn frame labels into spans
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 AudioSet 프레임별 확률을 singing·humming·bgm·talk 라벨과 신뢰도로 바꾼다
 - AC: AC-3, AC-4

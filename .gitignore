@@ -29,3 +29,6 @@ data/e2e-sources/
 
 # 017 spike: downloaded VOD audio (labels/manifest/results are committed)
 data/spike-017/audio/
+
+# reports external coding agents (Codex) write when a spec run ends; see AGENTS.md
+.agent-reports/

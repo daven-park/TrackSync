@@ -49,7 +49,7 @@
 - 테스트: unit — tests/test_segment_audioset.py::test_labels_from_audioset_applies_the_decision_order (parametrize, 분기마다 한 행: singing·singing이 speech에 짐→talk·humming·bgm·bgm이 speech에 막힘→talk·임계값 인자), ::test_labels_from_audioset_names_the_missing_classes
 - 수정 파일: src/setlister/segmentation/audioset.py (새 파일; numpy)
 - 커밋: feat(segmentation): map AudioSet probabilities to segment labels
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 합성 오디오의 1초 프레임을 휴리스틱으로 singing·talk로 가른다
 - AC: AC-5

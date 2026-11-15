@@ -91,7 +91,7 @@
 - 테스트: unit — tests/test_segment_eval_metrics.py::test_frame_metrics_counts_a_confusion_matrix_over_labeled_frames_only
 - 수정 파일: src/setlister/pipeline/segment_eval.py
 - 커밋: feat(pipeline): measure frame-level confusion of a classifier
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T9 후보 재현율과 토크 시간당 거짓 후보 수를 센다
 - AC: AC-11

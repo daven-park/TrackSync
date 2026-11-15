@@ -7,13 +7,16 @@ Pure Python: no audio, no ML library. A classifier only has to produce `SegmentS
 from __future__ import annotations
 
 import csv
+import math
 import re
+from bisect import bisect_right
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
 from setlister.db.models import SegmentLabel
+from setlister.segmentation.spans import SegmentSpan
 
 
 class Chapter(BaseModel):
@@ -98,3 +101,49 @@ def read_labels_csv(path: Path) -> list[LabeledSpan]:
             LabeledSpan(start=float(row["start"]), end=float(row["end"]), label=SegmentLabel(row["label"]))
             for row in csv.DictReader(file)
         ]
+
+
+class FrameMetrics(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    # truth label (singing/talk/bgm) -> predicted label (all four) -> number of frames
+    confusion: dict[str, dict[str, int]]
+    singing_precision: float | None  # None when nothing was predicted as singing
+    singing_recall: float | None  # None when the truth has no singing
+
+
+def _label_at(time: float, starts: list[float], spans: list[SegmentSpan]) -> SegmentLabel:
+    """The predicted label at `time`; with no covering span the classifier said nothing, i.e. talk."""
+    index = bisect_right(starts, time) - 1
+    if index >= 0 and time < spans[index].end:
+        return spans[index].label
+    return SegmentLabel.TALK
+
+
+def frame_metrics(
+    truth: Sequence[LabeledSpan], predicted: Sequence[SegmentSpan], *, hop_seconds: float = 1.0
+) -> FrameMetrics:
+    """
+    Confusion over the frames whose centre lies inside a labeled span; frames outside every labeled span
+    (the unsure ones) are not counted. Frame i covers [i*hop, (i+1)*hop).
+    """
+    spans = sorted(predicted, key=lambda span: span.start)
+    starts = [span.start for span in spans]
+    confusion = {
+        label.value: dict.fromkeys((member.value for member in SegmentLabel), 0)
+        for label in (SegmentLabel.SINGING, SegmentLabel.TALK, SegmentLabel.BGM)
+    }
+    for item in truth:
+        first = math.ceil(item.start / hop_seconds - 0.5)
+        last = math.ceil(item.end / hop_seconds - 0.5)
+        for frame in range(first, last):
+            guess = _label_at((frame + 0.5) * hop_seconds, starts, spans)
+            confusion[item.label.value][guess.value] += 1
+    sung = sum(confusion["singing"].values())
+    predicted_singing = sum(row["singing"] for row in confusion.values())
+    hits = confusion["singing"]["singing"]
+    return FrameMetrics(
+        confusion=confusion,
+        singing_precision=hits / predicted_singing if predicted_singing else None,
+        singing_recall=hits / sung if sung else None,
+    )

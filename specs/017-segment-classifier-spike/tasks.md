@@ -63,7 +63,7 @@
 - 테스트: unit — tests/test_segment_heuristic.py::test_heuristic_classifier_covers_the_whole_file_with_singing_and_talk
 - 수정 파일: src/setlister/segmentation/heuristic.py
 - 커밋: feat(segmentation): add the heuristic baseline classifier
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 챕터·규칙·원곡 길이로 약한 정답 구간을 만든다
 - AC: AC-7, AC-8

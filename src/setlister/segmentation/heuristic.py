@@ -13,8 +13,11 @@ import math
 import librosa
 import numpy as np
 import numpy.typing as npt
+import soundfile as sf
 
 from setlister.db.models import SegmentLabel
+from setlister.segmentation.frames import spans_from_frame_labels
+from setlister.segmentation.spans import SegmentSpan
 
 HEURISTIC_MODEL = "heuristic@0"
 _HOP_LENGTH = 512
@@ -55,3 +58,15 @@ def heuristic_frame_labels(
         SegmentLabel.SINGING if f <= flatness_max and h >= harmonic_min else SegmentLabel.TALK
         for f, h in zip(flat, share, strict=True)
     ]
+
+
+def heuristic_classifier(path: str) -> list[SegmentSpan]:
+    """
+    A `SegmentClassifier` (ingest's `ChunkProcessor` seam): the file at `path`, mixed down to mono and read at
+    its own sample rate, as 1 second singing/talk spans. Module-level so a worker process can pickle it.
+    """
+    samples, sr = sf.read(path, dtype="float32", always_2d=True)
+    mono = np.asarray(samples.mean(axis=1), dtype=np.float32)
+    return spans_from_frame_labels(
+        heuristic_frame_labels(mono, int(sr)), hop_seconds=1.0, model=HEURISTIC_MODEL
+    )

@@ -98,7 +98,7 @@
 - 테스트: unit — tests/test_segment_eval_metrics.py::test_candidate_metrics_counts_recall_and_false_candidates_per_talk_hour
 - 수정 파일: src/setlister/pipeline/segment_eval.py
 - 커밋: feat(pipeline): measure candidate recall and false candidates
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T10 api·ingest·db가 새 ML 모듈과 평가 파이프라인을 import하지 못하게 막는다
 - AC: AC-12

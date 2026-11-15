@@ -1,7 +1,7 @@
 import pytest
 
 from setlister.db.models import SegmentLabel
-from setlister.pipeline.segment_eval import LabeledSpan, frame_metrics
+from setlister.pipeline.segment_eval import LabeledSpan, candidate_metrics, frame_metrics
 from setlister.segmentation.spans import SegmentSpan
 
 pytestmark = pytest.mark.unit
@@ -50,3 +50,24 @@ def test_frame_metrics_counts_a_confusion_matrix_over_labeled_frames_only() -> N
     wrong = frame_metrics([_truth(0, 10, T)], [_predicted(0, 4, S)])
 
     assert (wrong.singing_precision, wrong.singing_recall) == (0.0, None)
+
+
+def test_candidate_metrics_counts_recall_and_false_candidates_per_talk_hour() -> None:
+    truth = [_truth(0, 200, S), _truth(300, 500, S), _truth(500, 4100, T)]
+    predicted = [
+        _predicted(10, 100, S),  # merges with the next span (1 s apart) into the candidate [10, 190)
+        _predicted(101, 190, S),
+        _predicted(1000, 1040, S),  # a 40 s candidate inside the talk: false
+        _predicted(2000, 2010, S),  # too short to be a candidate at all
+        _predicted(5000, 5100, S),  # a candidate outside every labeled span: neither a hit nor false
+    ]
+
+    metrics = candidate_metrics(truth, predicted)
+
+    assert (metrics.songs, metrics.songs_hit, metrics.recall) == (2, 1, 0.5)
+    assert (metrics.false_candidates, metrics.talk_hours, metrics.false_per_talk_hour) == (1, 1.0, 1.0)
+
+    # Nothing to measure against: the rates are undefined, not zero.
+    empty = candidate_metrics([], predicted)
+
+    assert (empty.songs, empty.recall, empty.talk_hours, empty.false_per_talk_hour) == (0, None, 0.0, None)

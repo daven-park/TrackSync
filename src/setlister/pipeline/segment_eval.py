@@ -16,7 +16,7 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict
 
 from setlister.db.models import SegmentLabel
-from setlister.segmentation.spans import SegmentSpan
+from setlister.segmentation.spans import SegmentSpan, candidate_spans, merge_segments
 
 
 class Chapter(BaseModel):
@@ -146,4 +146,37 @@ def frame_metrics(
         confusion=confusion,
         singing_precision=hits / predicted_singing if predicted_singing else None,
         singing_recall=hits / sung if sung else None,
+    )
+
+
+class CandidateMetrics(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    songs: int  # labeled singing spans
+    songs_hit: int  # ...that a track candidate overlaps by at least half of their length
+    recall: float | None  # None when there are no songs
+    false_candidates: int  # candidates that lie at least half inside labeled talk
+    talk_hours: float
+    false_per_talk_hour: float | None  # None when there is no labeled talk
+
+
+def _overlap(start: float, end: float, spans: Sequence[LabeledSpan | SegmentSpan]) -> float:
+    return sum(max(0.0, min(end, span.end) - max(start, span.start)) for span in spans)
+
+
+def candidate_metrics(truth: Sequence[LabeledSpan], predicted: Sequence[SegmentSpan]) -> CandidateMetrics:
+    """What 015 would make of the predictions: its merged `singing` candidates against the labeled spans."""
+    candidates = candidate_spans(merge_segments(list(predicted)))
+    songs = [item for item in truth if item.label == SegmentLabel.SINGING]
+    talk = [item for item in truth if item.label == SegmentLabel.TALK]
+    hit = sum(_overlap(song.start, song.end, candidates) >= (song.end - song.start) / 2 for song in songs)
+    false = sum(_overlap(c.start, c.end, talk) >= (c.end - c.start) / 2 for c in candidates)
+    talk_hours = sum(item.end - item.start for item in talk) / 3600
+    return CandidateMetrics(
+        songs=len(songs),
+        songs_hit=hit,
+        recall=hit / len(songs) if songs else None,
+        false_candidates=false,
+        talk_hours=talk_hours,
+        false_per_talk_hour=false / talk_hours if talk_hours else None,
     )

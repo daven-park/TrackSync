@@ -56,7 +56,7 @@
 - 테스트: unit — tests/test_segment_heuristic.py::test_heuristic_frame_labels_separates_a_tone_from_noise
 - 수정 파일: src/setlister/segmentation/heuristic.py (새 파일; librosa). `flatness_max`·`harmonic_min` 기본값은 합성 테스트가 안정적으로 통과하도록 정하고 그 값을 실측에도 쓴다
 - 커밋: feat(segmentation): label audio frames with a librosa heuristic
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 오디오 파일 경로 하나로 휴리스틱 구간 목록을 돌려준다 (`SegmentClassifier` 시그니처)
 - AC: AC-6

@@ -33,7 +33,7 @@
 | AC-10 | T8 |
 | AC-11 | T9 |
 | AC-12 | T10 |
-| AC-13 | T11 (데이터·결과), T12 (문서) |
+| AC-13 | T11 (데이터·결과), T13 (보충 재채점), T12 (문서) |
 
 ## 태스크
 
@@ -120,4 +120,11 @@
 - 테스트: 문서 — spec-verify에서 DESIGN.md 3장 "구간 분류기 선택"의 표·선택·임계값·탈락 사유·라벨 한계와 segmentation.md ML 경계 표, specs/README.md ML 보류 표를 확인
 - 수정 파일: DESIGN.md, docs/contracts/domains/segmentation.md, specs/README.md
 - 커밋: docs(design): record 017 classifier decision
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T13 캐시된 PANNs 확률로 후보 규칙·임계값·병합 간격 격자를 오프라인 재채점한다
+- AC: AC-13 (데이터, 보충)
+- 테스트: 데이터 — 단위 테스트 없음 (스크립트 글루, 커버리지·mypy 밖). 확인: `uv run ruff check .`, `--rescore` 실행 후 results.json `supplementary`에 두 후보 규칙의 격자가 있음. 네트워크·추론 없음
+- 수정 파일: scripts/spike_017.py, data/spike-017/results.json
+- 커밋: feat(spike): rescore 017 candidates from cached probabilities
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

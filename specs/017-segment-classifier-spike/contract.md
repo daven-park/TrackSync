@@ -108,12 +108,14 @@ def candidate_metrics(truth: Sequence[LabeledSpan], predicted: Sequence[SegmentS
 
 ## 스파이크 스크립트 — `scripts/spike_017.py` (mypy·커버리지 대상 아님, ruff는 적용)
 
-실행: `uv run --with torch==2.15.0 --with panns-inference==0.1.1 python scripts/spike_017.py [--video A|B|C] [--skip-download]`
+실행: `uv run --with torch==2.15.0 --with panns-inference==0.1.1 python scripts/spike_017.py [--video A|B|C] [--skip-download] [--keep-audio] [--singing/--humming/--music/--speech <임계값>] [--rescore]`
 
 1. manifest의 각 영상에 대해 `yt-dlp --dump-single-json`으로 챕터를 받고, 곡 챕터의 원곡 길이를 iTunes Search API(`country=KR`) →
    MusicBrainz 순으로 조회해 manifest의 `durations`에 캐시한다(이미 있으면 조회하지 않는다).
 2. `weak_labels`로 `data/spike-017/labels/<videoId>.csv`를 쓴다.
-3. `yt-dlp -f bestaudio` → ffmpeg로 32kHz 모노 FLAC `data/spike-017/audio/<videoId>.flac` (gitignore).
+3. `yt-dlp -f bestaudio`로 원본을 받아 `data/spike-017/audio/`(gitignore)에 둔다. FLAC 사본은 만들지 않는다(영상당 500MB 이상이라 디스크가 모자란다).
+   600초 청크마다 ffmpeg로 32kHz 모노 WAV로 디코드해 쓰고, 청크별 결과(스팬·1초 풀링 확률·걸린 시간)를 `<videoId>.<분류기>.<시작초>.json`에
+   캐시해 중단 후 이어서 돌 수 있다. 영상이 끝나면 원본을 지운다(`--keep-audio`로 유지).
 4. 600초 청크(겹침 없음, 015의 청크 길이와 같음)마다 두 분류기를 돌리고 시간을 잰다:
    - `heuristic_classifier`
    - PANNs `Cnn14_DecisionLevelMax`(`panns_inference.SoundEventDetection`, 32kHz, 프레임 0.32초 → 1초로 최대 풀링) →
@@ -129,7 +131,8 @@ def candidate_metrics(truth: Sequence[LabeledSpan], predicted: Sequence[SegmentS
     {"id": "A", "videoId": "0LG-tokJBaI", "title": "...", "durationSeconds": 7532,
      "rules": {"song_pattern": "^(?P<artist>[^|]+?) - (?P<title>[^|]+?)(?: \\|.*)?$",
                "keywords": [{"keyword": "마무리", "label": "talk"}, {"keyword": "방송 시작", "label": null}]},
-     "durations": {"이무진 - 에피소드": 205.0}}
+     "durations": {"이무진 - 에피소드": 205.0},
+     "durationsNotFound": ["장범준 - 노래방에서"]}
   ]
 }
 ```
@@ -140,4 +143,7 @@ start,end,label
 315.000,490.000,singing
 ```
 
-`data/spike-017/results.json`: `{"<videoId>": {"<model>": {"frame": FrameMetrics, "candidates": CandidateMetrics, "secondsPer600s": float}}}`
+`data/spike-017/results.json`: `{"<videoId>": {"<model>": {"frame": FrameMetrics, "candidates": CandidateMetrics, "secondsPer600s": float}}, "runs": [...], "supplementary": {...}}`
+- 영상 키는 계약 기본 임계값 run의 결과. `runs`는 임계값별 run(영상별 결과·합산·R7 판정).
+- `supplementary`: `--rescore`가 캐시된 PANNs 확률만으로 계산한 보충 재채점(후보 규칙 × 임계값 × 병합 간격 격자, 영상별·합산 후보 재현율과
+  토크 시간당 거짓 후보). R7 run이 아니다.

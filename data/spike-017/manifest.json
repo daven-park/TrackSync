@@ -1,0 +1,136 @@
+{
+  "videos": [
+    {
+      "id": "A",
+      "videoId": "0LG-tokJBaI",
+      "title": "[26.05.22] 게릴라 노래 방송 | 유람 다시보기",
+      "durationSeconds": 7532,
+      "rules": {
+        "song_pattern": "^(?P<artist>[^|]+?) - (?P<title>[^|]+?)(?: \\|.*)?$",
+        "keywords": [
+          {
+            "keyword": "목풀기",
+            "label": "singing"
+          },
+          {
+            "keyword": "방송 시작",
+            "label": null
+          },
+          {
+            "keyword": "마이크 ON",
+            "label": null
+          },
+          {
+            "keyword": "유람 등장",
+            "label": null
+          },
+          {
+            "keyword": "게릴라 노래방 START",
+            "label": null
+          },
+          {
+            "keyword": "마무리",
+            "label": "talk"
+          }
+        ]
+      },
+      "durations": {}
+    },
+    {
+      "id": "B",
+      "videoId": "Yq579UGqkAU",
+      "title": "[26.09.25] Drowning 커버곡 공개 + 유람콘 노래방 | 유람 다시보기",
+      "durationSeconds": 7379,
+      "rules": {
+        "song_pattern": "^(?:유람콘 노래방|앵콜) \\| (?:👷‍♂️ )?(?P<title>.+) - (?P<artist>.+)$",
+        "keywords": [
+          {
+            "keyword": "최초 공개",
+            "label": "bgm"
+          },
+          {
+            "keyword": "【COVER】 같이 보기",
+            "label": null
+          },
+          {
+            "keyword": "방송 시작",
+            "label": null
+          },
+          {
+            "keyword": "마이크 ON",
+            "label": null
+          },
+          {
+            "keyword": "사운드 체크",
+            "label": null
+          },
+          {
+            "keyword": "방송 사고",
+            "label": null
+          },
+          {
+            "keyword": "중간 멘트",
+            "label": "talk"
+          },
+          {
+            "keyword": "마무리",
+            "label": "talk"
+          },
+          {
+            "keyword": "예열 저챗",
+            "label": "talk"
+          },
+          {
+            "keyword": "싱드컵 후기",
+            "label": "talk"
+          },
+          {
+            "keyword": "싱드컵 1위 소감",
+            "label": "talk"
+          },
+          {
+            "keyword": "곡 선정 후기",
+            "label": "talk"
+          },
+          {
+            "keyword": "굿즈 같이 보기",
+            "label": "talk"
+          },
+          {
+            "keyword": "선곡 과정",
+            "label": "talk"
+          },
+          {
+            "keyword": "노래방 세팅",
+            "label": "talk"
+          },
+          {
+            "keyword": "유람 등장",
+            "label": "talk"
+          }
+        ]
+      },
+      "durations": {}
+    },
+    {
+      "id": "C",
+      "videoId": "ck7vtNHI8mw",
+      "title": "《2025.07.27》 새벽 저챗, 숨래방 | 숨끼 다시보기",
+      "durationSeconds": 6284,
+      "rules": {
+        "song_pattern": "(?!)",
+        "keywords": [
+          {
+            "keyword": "숨래방",
+            "label": null
+          },
+          {
+            "keyword": "저챗",
+            "label": "talk"
+          }
+        ]
+      },
+      "durations": {}
+    }
+  ]
+}

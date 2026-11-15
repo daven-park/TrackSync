@@ -77,7 +77,7 @@
 - 테스트: unit — tests/test_spike_manifest.py::test_manifest_rules_classify_the_real_chapter_titles (manifest.json을 읽어 A·B·C의 실제 제목 — 곡·하이픈이 든 토크·불확실·bgm — 을 `weak_labels`로 통과시킨다. 네트워크 없음)
 - 수정 파일: data/spike-017/manifest.json (영상 메타·rules·키워드, `durations`는 빈 객체 — T11이 채운다)
 - 커밋: feat(spike): add the 017 manifest with weak-label rules
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (manifest.json를 치운 채 실행 → FileNotFoundError 3건)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 정답 구간 목록을 CSV로 쓰고 같은 목록으로 읽는다
 - AC: AC-9

@@ -70,7 +70,7 @@
 - 테스트: unit — tests/test_segment_eval_labels.py::test_weak_labels_core_keywords_and_unknown_durations, ::test_weak_labels_cut_the_core_at_the_chapter_end_for_a_short_chapter
 - 수정 파일: src/setlister/pipeline/segment_eval.py (새 파일; 순수 Python)
 - 커밋: feat(pipeline): derive weak labels from chapters and song lengths
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 manifest의 곡 패턴·키워드가 실제 챕터 제목을 의도대로 가른다
 - AC: AC-7 (R1·R2의 실제 규칙 검증)

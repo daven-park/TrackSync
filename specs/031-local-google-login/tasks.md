@@ -55,7 +55,7 @@
 - 테스트: integration — tests/test_auth.py::test_google_login_failure_redirects_to_failed (parametrize: `httpx.ConnectError`, `OAuthError`)
 - 수정 파일: src/setlister/api/routers/auth.py (`google_login`의 try/except)
 - 커밋: feat(api): turn google discovery failures into a login page message
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (예외가 그대로 전파)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 콜백의 OAuth 오류는 500 대신 취소·실패 안내로 보낸다
 - AC: AC-4, AC-5, AC-6

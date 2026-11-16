@@ -1,7 +1,9 @@
 from collections.abc import Generator
 from unittest.mock import AsyncMock, patch
 
+import httpx
 import pytest
+from authlib.integrations.starlette_client import OAuthError
 from fastapi.responses import RedirectResponse
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
@@ -197,3 +199,21 @@ def test_app_refuses_to_start_without_a_jwt_secret(monkeypatch: pytest.MonkeyPat
 
     create_all.assert_not_called()
     recover.assert_not_called()
+
+
+@pytest.mark.usefixtures("google_credentials")
+@pytest.mark.parametrize(
+    "failure",
+    [httpx.ConnectError("no network"), OAuthError(error="server_error")],
+    ids=["discovery-unreachable", "oauth-error"],
+)
+def test_google_login_failure_redirects_to_failed(
+    client_with_empty_db: tuple[TestClient, sessionmaker[Session]], failure: Exception
+) -> None:
+    client, _ = client_with_empty_db
+
+    with patch.object(oauth.google, "authorize_redirect", new=AsyncMock(side_effect=failure)):
+        response = client.get("/auth/google/login", follow_redirects=False)
+
+    assert response.status_code == 307
+    assert response.headers["location"] == f"{FRONTEND_URL}/login?error=failed"

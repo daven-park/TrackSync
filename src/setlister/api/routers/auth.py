@@ -4,6 +4,8 @@ import logging
 import os
 from typing import Literal
 
+import httpx
+from authlib.integrations.starlette_client import OAuthError
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import select
@@ -42,8 +44,11 @@ async def google_login(request: Request) -> RedirectResponse:
     if not google_configured():
         return login_error_redirect("not_configured")
     redirect_uri = request.url_for("google_callback")
-    # authlib ships no type stubs: pin its documented return type here so `Any` stops at the boundary.
-    response: RedirectResponse = await oauth.google.authorize_redirect(request, redirect_uri)
+    try:
+        # authlib ships no type stubs: pin its documented return type here so `Any` stops at the boundary.
+        response: RedirectResponse = await oauth.google.authorize_redirect(request, redirect_uri)
+    except (OAuthError, httpx.HTTPError):  # Google's discovery document could not be fetched
+        return login_error_redirect("failed")
     return response
 
 

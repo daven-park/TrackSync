@@ -1,53 +1,30 @@
 ---
-name: StreamTrack AI
+name: TrackSync Studio Dark
 colors:
-  surface: '#0f131d'
-  surface-dim: '#0f131d'
-  surface-bright: '#353944'
-  surface-container-lowest: '#0a0e18'
-  surface-container-low: '#171b26'
-  surface-container: '#1c1f2a'
-  surface-container-high: '#262a35'
-  surface-container-highest: '#313540'
-  on-surface: '#dfe2f1'
-  on-surface-variant: '#cbc3d7'
-  inverse-surface: '#dfe2f1'
-  inverse-on-surface: '#2c303b'
-  outline: '#958ea0'
-  outline-variant: '#494454'
-  surface-tint: '#d0bcff'
-  primary: '#d0bcff'
-  on-primary: '#3c0091'
-  primary-container: '#a078ff'
-  on-primary-container: '#340080'
-  inverse-primary: '#6d3bd7'
-  secondary: '#4cd7f6'
-  on-secondary: '#003640'
-  secondary-container: '#03b5d3'
-  on-secondary-container: '#00424e'
-  tertiary: '#4edea3'
-  on-tertiary: '#003824'
-  tertiary-container: '#00a572'
-  on-tertiary-container: '#00311f'
-  error: '#ffb4ab'
-  on-error: '#690005'
-  error-container: '#93000a'
-  on-error-container: '#ffdad6'
-  primary-fixed: '#e9ddff'
-  primary-fixed-dim: '#d0bcff'
-  on-primary-fixed: '#23005c'
-  on-primary-fixed-variant: '#5516be'
-  secondary-fixed: '#acedff'
-  secondary-fixed-dim: '#4cd7f6'
-  on-secondary-fixed: '#001f26'
-  on-secondary-fixed-variant: '#004e5c'
-  tertiary-fixed: '#6ffbbe'
-  tertiary-fixed-dim: '#4edea3'
-  on-tertiary-fixed: '#002113'
-  on-tertiary-fixed-variant: '#005236'
-  background: '#0f131d'
-  on-background: '#dfe2f1'
-  surface-variant: '#313540'
+  surface: '#16140f'
+  background: '#16140f'
+  on-background: '#ece5d8'
+  surface-container-lowest: '#0f0d0a'
+  surface-container-low: '#1d1a15'
+  surface-container: '#25211b'
+  surface-container-high: '#2f2a23'
+  surface-container-highest: '#3a342c'
+  on-surface: '#ece5d8'
+  on-surface-variant: '#bfb6a4'
+  outline: '#8d8473'
+  outline-variant: '#4b453a'
+  primary: '#f0a53a'
+  on-primary: '#2b1900'
+  primary-container: '#6b4208'
+  on-primary-container: '#ffdcae'
+  secondary: '#7fb4de'
+  on-secondary: '#07263d'
+  tertiary: '#6fcf9f'
+  on-tertiary: '#00311e'
+  error: '#ff8a7a'
+  on-error: '#4a0903'
+  error-container: '#7a1e14'
+  on-error-container: '#ffdad4'
 typography:
   display:
     fontFamily: Plus Jakarta Sans
@@ -142,87 +119,43 @@ spacing:
   space-xl: 2.5rem
 ---
 
-> 출처: Stitch 와이어프레임 `streamtrack_ai/DESIGN.md` 원본 그대로(다크 테마). 이 프로젝트에서 어떤
-> 화면·요소를 쓰고 빼는지는 [DESIGN.md 11장](../../DESIGN.md#11-ui-설계)이 기준이다.
+> 색 값의 기준은 `frontend/src/app/globals.css`이고 이 파일은 그 사본이다(`frontend/src/app/design-tokens-doc.test.ts`가 같은지 확인한다).
+> 컨셉·색 역할·대비 값은 [030 스펙](../../specs/030-studio-palette/spec.md)과 [계약](../../specs/030-studio-palette/contract.md)이 기준이다.
+> 이 파일은 와이어프레임(Stitch) 원본의 보라·시안 팔레트를 대체한다. 와이어프레임 PNG의 **색**은 더 이상 기준이 아니다 — 레이아웃·구성만 기준이다.
+> 어떤 화면·요소를 쓰고 빼는지는 [DESIGN.md 11장](../../DESIGN.md#11-ui-설계)이 기준이다.
 
-## Brand & Style
+## 컨셉: 스튜디오 팔레트 (다크)
 
-This design system embodies the high-octane precision of professional Digital Audio Workstations (DAWs) fused with the sleek, frictionless velocity of modern creator SaaS. Built specifically for live vocal streamers, VTubers, and music creators, the interface delivers hyper-focused clarity under dim studio lighting while projecting an aura of cutting-edge intelligence.
+방송 부스의 조명 아래 믹서 콘솔을 보는 느낌이다. 푸른 기가 도는 "AI 대시보드" 어둠 대신 **따뜻한 먹색**(약간 갈색 기운이 도는 회색) 바탕에 **크림색** 글자를 쓴다.
+강조는 VU 미터와 진공관 불빛의 **앰버** 하나가 맡는다. 보라·인디고·시안, 네온 광채, 그라데이션은 쓰지 않는다.
 
-The visual style blends **Technical Minimalism** with **Luminescent Dark Mode**:
-- **Atmosphere:** Deep void blacks and slate tones preserve night-vision comfort and minimize screen glare during multi-hour streams.
-- **Energy:** Precise, focused neon violet and electric cyan accents provide instant status readability and a futuristic, cyber-audio edge without visual fatigue.
-- **Emotion:** High-fidelity, authoritative, effortless, and creatively empowering.
+## 색
 
-## Colors
+| 역할 | 토큰 | 값 | 어디에 |
+|---|---|---|---|
+| 바탕 | `background`·`surface` | `#16140f` | 페이지, 사이드바 |
+| 바탕 단계 | `surface-container-lowest` → `highest` | `#0f0d0a` … `#3a342c` | 입력칸(가장 어두움) → 카드 → 호버·선택 |
+| 글자 | `on-surface` / `on-surface-variant` | `#ece5d8` / `#bfb6a4` | 본문 / 보조·메타 |
+| 선 | `outline` / `outline-variant` | `#8d8473` / `#4b453a` | 로고 테두리·입력 경계 / 구분선 |
+| 주 동작·진행 중 | `primary` | `#f0a53a` (앰버) | 버튼, 현재 위치, 진행 중 상태 |
+| 완료 | `tertiary` | `#6fcf9f` (눌러 쓴 치지직 초록) | 완료 표시, 복사 성공 |
+| 해야 할 일 | `secondary` | `#7fb4de` (테이프 라벨 청색) | 부분 완료, 곡명이 비어 있는 트랙 |
+| 실패 | `error` | `#ff8a7a` (유튜브 빨강 계열 산호) | 오류, 삭제 |
 
-The palette revolves around deep, multi-tier dark slate surfaces layered with calibrated luminescent emitters:
+글자 토큰은 `background`~`surface-container` 위에서 4.5:1 이상이다(계약의 대비 표).
 
-- **Primary (`#8B5CF6` - Neon Violet):** Directs the primary flow, key interactive triggers, active timeline playheads, and AI generation states. When heightened focus is needed, it gradients toward deep indigo (`#6366F1`).
-- **Secondary (`#06B6D4` - Electric Cyan):** Designates live audio streams, pitch-correction trackers, synchronizer loops, and processing meters.
-- **Tertiary (`#10B981` - Emerald Signal):** Signals active stream health, low-latency sync locks, and real-time audio input readiness.
-- **Neutrals:**
-  - Base Canvas: `#0B0F19` (Deep Abyss)
-  - Surface Elevated: `#111827` (Card and panel backgrounds)
-  - Surface Overlay: `#1E293B` (Dropdowns, modals, and hover states)
-  - Border Subtle: `#1E293B`
-  - Border Interactive: `#334155`
-  - Text High Contrast: `#F8FAFC`
-  - Text Muted / Meta: `#94A3B8`
+## 타이포그래피
 
-## Typography
+본문·제목은 Plus Jakarta Sans, 타임스탬프·수치는 JetBrains Mono. 숫자는 항상 `font-variant-numeric: tabular-nums`. (위 `typography` 블록은 와이어프레임 원본 그대로다.)
 
-The type system prioritizes ergonomic reading during rapid performance scenarios:
-- **Headlines and Body (`Plus Jakarta Sans`):** Balanced geometric geometry with sculpted terminals provides maximum legibility across dense dashboard widgets and low-light viewports.
-- **Data, Timestamps, and Quantizers (`JetBrains Mono`):** Fixed-pitch tabular metrics prevent layout jitter during active audio metering, buffer tracking, and timecode incrementation.
-- Numbers must always render with tabular figures (`font-variant-numeric: tabular-nums`).
+## 레이아웃·간격
 
-## Layout & Spacing
+768px 미만은 단일 열, 이상은 왼쪽 사이드바(280px) + 본문. 간격은 4px 단위(`space-xs`~`space-xl`). 위 `spacing` 블록 그대로.
 
-The layout is built upon a hybrid DAW-SaaS model using a 12-column fluid grid on desktop and dynamic viewports on compact form factors:
+## 깊이
 
-- **Desktop (1280px+):** Fixed collapsible multi-track audio rack / sidebar (280px to 340px) pinned alongside a fluid 12-column live workspace. Margins standardise at `2.5rem` (`margin-desktop`) with a persistent `1.5rem` gutter (`gutter-desktop`).
-- **Tablet (768px - 1279px):** Adapts to an 8-column grid with a collapsible flyout tray for channel strips and audio effects. Canvas margins compress to `1.5rem` (`margin-tablet`).
-- **Mobile (< 768px):** Reflows into a single-column stacked hierarchy focusing on live status toggles, teleprompter/lyrics stream, and quick-gain adjustments. Outer canvas margins drop to `1rem` (`margin`).
-- Spacing internally scales on a 4px base rhythm (`space-xs` through `space-xl`) to enforce alignment across audio track heights, input channel knobs, and parameter stacks.
+그림자·광채 대신 **표면 단계**와 1px 구분선으로 깊이를 만든다: 바탕 → `container-low`(카드) → `container-high`(호버). 흐림 효과(`backdrop-filter`)와 색 광채는 쓰지 않는다.
 
-## Elevation & Depth
+## 모양
 
-Visual depth is achieved through **Tonal Stacking**, **Luminescent Outer Glows**, and **Ultra-fine Hairline Boundaries**:
-
-- **Ground Level (Canvas):** `#0B0F19` flat background.
-- **Level 1 (Cards, Mix Bays, Modules):** `#111827` surface framed with a 1px border of `#1E293B`.
-- **Level 2 (Active Panels, Flyouts, Menus):** `#1E293B` with high-translucency backing (`backdrop-filter: blur(16px)` at 85% opacity) and 1px border of `#334155`.
-- **Level 3 (Modals, Overlays):** `#0B0F19` with a subtle deep ambient shadow: `0 24px 48px -12px rgba(0, 0, 0, 0.7), 0 0 1px 1px #334155`.
-- **Luminescence:** Interactive elements and streaming indicators use chromatic radial shadows instead of generic drop shadows:
-  - Active Play/Stream: `0 0 20px -3px rgba(139, 92, 246, 0.45)`
-  - Active Audio Signal/Sync: `0 0 16px -2px rgba(6, 182, 212, 0.4)`
-
-## Shapes
-
-The design uses balanced, modern radii (0.5rem base) to maintain structural order without harsh corners:
-- Standard buttons, input fields, badges, and channel controls adopt `0.5rem` (8px).
-- Main module panels, audio waveform enclosures, and track rows leverage `rounded-lg` (`1rem` / 16px).
-- Status pills, dynamic live toggles, and transport scrubbers feature pill-shaped geometry (`9999px`).
-
-## Components
-
-- **Buttons:**
-  - *Primary Action:* Rich gradient from `#8B5CF6` to `#6366F1`, white label, 1px border of `rgba(255, 255, 255, 0.15)`, with an ambient violet bloom on hover.
-  - *Secondary / Utility:* Slate fill (`#1E293B`), `#F8FAFC` label, crisp 1px border (`#334155`), transitioning to `#06B6D4` border tone on hover.
-  - *Live / Stream State:* Solid `#10B981` indicator or vibrant pulsing outline.
-- **Chips & Badges:**
-  - Compact padding (`0.25rem 0.625rem`) with semi-transparent background tints (e.g., `rgba(139, 92, 246, 0.12)`).
-  - Paired with monospaced metadata and glowing 6px circular dot markers indicating stream stability, key detection, or latency.
-- **Input Fields & Audio Knobs:**
-  - Inset slate boxes (`#0B0F19`) with `#1E293B` hairline strokes.
-  - Focus state transitions border to `#8B5CF6` accompanied by an inner and outer violet glow.
-- **Lists & Track Queues:**
-  - Alternating hairline divider rows (`#1E293B`) with instant hover elevation to `#1E293B` surface.
-  - Left edge features a 2px vertical neon stripe indicator on the currently performing track.
-- **Cards & Waveform Containers:**
-  - Dark slate base (`#111827`) bounded by clean hairline borders.
-  - Audio waveform areas feature translucent background grids with high-contrast electric cyan visualizer bars and a neon violet tracking head.
-- **Specialized Audio Components:**
-  - *VU Meters & Faders:* Multi-segment vertical or horizontal bars with sharp transitions from cyan (nominal) to violet (peak) to amber/red (clip).
-  - *Latency Badges:* Monospaced numeric readout (`JetBrains Mono`) with subtle green or cyan pulse badges.
+버튼·입력칸 `0.5rem`, 패널 `1rem`, 상태 알약 `9999px`. 위 `rounded` 블록 그대로.

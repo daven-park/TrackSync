@@ -71,7 +71,7 @@
 - 테스트: unit — frontend/src/app/design-tokens-doc.test.ts ("lists the globals.css values in tokens-light.md and tokens-dark.md")
 - 수정 파일: docs/design/tokens-light.md, docs/design/tokens-dark.md
 - 커밋: docs(design): replace the token files with the studio palette
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (옛 문서 값 불일치)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 브라우저가 라이트·다크에서 팔레트를 그린다
 - AC: AC-7

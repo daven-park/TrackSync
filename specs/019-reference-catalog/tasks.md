@@ -119,7 +119,7 @@
 - 테스트: unit — tests/test_api_seed.py::test_seed_loads_catalog_into_database (변경: 6열 CSV, 두 번 실행해도 행 수 같음)
 - 수정 파일: src/setlister/api/seed.py
 - 커밋: feat(api): seed songs from the reference catalog
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (ValidationError: 6열 CSV를 옛 로더가 거절)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T12 실제 카탈로그와 로컬 인덱스를 만든다
 - AC: AC-15

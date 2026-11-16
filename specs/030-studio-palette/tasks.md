@@ -64,7 +64,7 @@
   - 유형: 확인 테스트 — 지금도 통과한다. 가드가 잡는지 임시로 `text-[#fff]`를 넣어 실패를 확인하고 되돌린다.
 - 수정 파일: 없음 (테스트만)
 - 커밋: test(ui): forbid color literals outside the tokens
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (확인 테스트; logo.tsx에 임시 text-[#fff]를 넣어 가드 실패를 확인하고 되돌림)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 디자인 토큰 문서가 새 팔레트와 같다
 - AC: AC-6

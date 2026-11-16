@@ -60,7 +60,7 @@ CHECKPOINT_ENV = "SETLISTER_PANNS_CHECKPOINT"
 DEFAULT_CHECKPOINT = Path.home() / "panns_data" / "Cnn14_DecisionLevelMax.pth"
 PANNS_THRESHOLDS: AudioSetThresholds     # R1 선택 셀의 singing·speech (humming 0.3, music 0.5)
 PANNS_SMOOTH_SECONDS: int                # R1 선택 셀
-PANNS_MUSIC_IS_SINGING: bool             # R1 선택 셀의 규칙이 music-present면 True — bgm 프레임을 singing으로 접는다
+PANNS_MUSIC_IS_SINGING: bool             # R1 선택 셀의 규칙이 music-present면 True — humming·bgm 프레임을 singing으로 접는다 (R1 격자의 "음악 있음"과 같다)
 
 class AudioSetScorer(Protocol):
     @property
@@ -77,7 +77,7 @@ class PannsScorer:                       # AudioSetScorer 구현
         # 30초(PANNS_WINDOW_SECONDS × 32000 샘플) 창마다 inference → (frames, 527) 100fps → 초당 np.maximum.reduceat → 이어 붙임 (017 스크립트와 같음)
 
 def frame_labels(probs: npt.NDArray[np.float32], class_names: Sequence[str]) -> tuple[list[SegmentLabel], list[float]]
-    # 운영 매핑: labels_from_audioset(probs, class_names, PANNS_THRESHOLDS, smooth_seconds=PANNS_SMOOTH_SECONDS); PANNS_MUSIC_IS_SINGING이면 bgm → singing
+    # 운영 매핑: labels_from_audioset(probs, class_names, PANNS_THRESHOLDS, smooth_seconds=PANNS_SMOOTH_SECONDS); PANNS_MUSIC_IS_SINGING이면 humming·bgm → singing
 def classify(audio_path: str, scorer: AudioSetScorer) -> list[SegmentSpan]
     # librosa.load(audio_path, sr=PANNS_SAMPLE_RATE, mono=True) → scorer → frame_labels → spans_from_frame_labels(hop_seconds=1.0, model=PANNS_MODEL, confidences)
 def panns_classifier(audio_path: str) -> list[SegmentSpan]

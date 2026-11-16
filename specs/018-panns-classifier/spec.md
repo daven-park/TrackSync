@@ -37,7 +37,7 @@ depends_on: ["015", "017"]
   `smooth_seconds`의 이동 중앙값(가장자리는 edge 패딩)을 적용한 뒤 규칙을 적용한다. 짝수·0 이하는 거절한다.
 - R3. **분류기.** `panns_classifier(audio_path) -> list[SegmentSpan]`(모듈 최상위 함수, `ChunkProcessor`/`SegmentClassifier`)는 청크 wav를 32kHz 모노로
   읽어 점수화하고, R1에서 고른 설정(임계값·평활화·후보 규칙)으로 1초 프레임 라벨을 만들어 `spans_from_frame_labels`로 스팬을 낸다. 스팬은 청크
-  전체를 빈틈없이 덮고(talk 포함), 모델은 `panns@1`, 신뢰도는 프레임 점수의 평균이다. "음악 있음" 규칙이 뽑히면 bgm 프레임을 singing으로 접고,
+  전체를 빈틈없이 덮고(talk 포함), 모델은 `panns@1`, 신뢰도는 프레임 점수의 평균이다. "음악 있음" 규칙이 뽑히면 humming·bgm 프레임을 singing으로 접고,
   `panns@1`은 bgm을 내지 않는다고 계약에 적는다. 병합 간격 `MERGE_GAP_SECONDS`(015)는 R1이 고른 값으로 바꾼다.
 - R4. **모델 경계.** 점수화는 Protocol `AudioSetScorer`(32kHz 샘플 → (초, 527) 초당 최대 확률 + `class_names`) 뒤에 둔다. 실제 구현 `PannsScorer`는
   `panns_inference.SoundEventDetection(device="cpu")`을 30초 창으로 돌려 100fps 프레임을 초당 최대로 푼다. torch·panns_inference는 그 클래스 안에서만

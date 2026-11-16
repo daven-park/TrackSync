@@ -86,4 +86,4 @@
 - 테스트: 없음 (문서; spec-verify가 확인)
 - 수정 파일: DESIGN.md (11장 "디자인 시스템"), docs/prd.md (FR-17은 spec-define에서 이미 갱신 — 확인만)
 - 커밋: docs(design): describe the studio palette in the design system
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (문서 태스크)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

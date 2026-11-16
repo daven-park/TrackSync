@@ -373,9 +373,15 @@ MVP 진행 순서상 [1] → [4] → [5]가 먼저 완성되고(수동 트랙리
 
 ### 디자인 시스템
 
-- **토큰**: [tokens-dark.md](docs/design/tokens-dark.md)(StreamTrack AI) /
-  [tokens-light.md](docs/design/tokens-light.md)(Modern Audio Tech Light) — 두 벌의 토큰 이름 구조가
+- **토큰**: [tokens-dark.md](docs/design/tokens-dark.md)(TrackSync Studio Dark) /
+  [tokens-light.md](docs/design/tokens-light.md)(TrackSync Studio Light) — 두 벌의 토큰 이름 구조가
   같다(`surface`, `surface-container`, `on-surface`, `primary`, `secondary`, `tertiary`, `outline` …).
+  값의 기준은 `frontend/src/app/globals.css`이고 두 문서는 그 사본이다(테스트가 같은지 확인한다).
+- **색 컨셉 — 스튜디오 팔레트** (2026-11-17, [030](specs/030-studio-palette/spec.md)): 와이어프레임의 보라·시안(다크는 남색 바탕에 네온 보라·시안, 로고는 보라→시안 그라데이션)이
+  "AI 서비스" 같다는 피드백으로 바꿨다. 방송 부스·믹서 콘솔에서 가져온 **따뜻한 먹색(다크) / 종이색(라이트) 바탕 + 앰버 강조**다.
+  역할: `primary` 앰버(주 동작·진행 중) · `tertiary` 초록(완료; 치지직 계열 초록을 눌러 씀) · `secondary` 강청(해야 할 일) · `error` 산호 빨강(실패; 유튜브 빨강 계열).
+  보라·인디고·시안·네온 광채·그라데이션은 쓰지 않는다(테스트가 보라 색상각과 로고의 그라데이션을 막는다). 글자 대비는 WCAG AA 4.5:1 이상.
+  **와이어프레임 PNG의 색은 더 이상 기준이 아니다**(레이아웃·구성만 기준). Twitch의 보라는 일부러 피했다.
 - **테마**: 다크/라이트 둘 다, **OS 설정(`prefers-color-scheme`)을 따른다**. 같은 토큰 이름을
   `frontend/src/app/globals.css`에 CSS 변수로 한 벌 정의하고 값만 테마별로 바꾼 뒤 Tailwind 테마에
   연결한다. 컴포넌트는 토큰 클래스만 쓰고 hex 색을 직접 쓰지 않는다.

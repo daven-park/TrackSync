@@ -58,8 +58,8 @@ def google_configured() -> bool  # GOOGLE_CLIENT_ID·GOOGLE_CLIENT_SECRET 둘 �
 
 | Method | Path | 요청 | 응답 |
 |---|---|---|---|
-| GET | `/auth/google/login` | — | 302 → Google 동의 화면. 자격 증명이 비어 있으면 302 → `{FRONTEND_URL}/login?error=not_configured`, 조회 실패면 `error=failed` (031) |
-| GET | `/auth/google/callback` | Google이 붙이는 쿼리 | 302 → `SETLISTER_FRONTEND_URL`, 세션 쿠키 설정. 프로필 이상 시 502. OAuth 실패는 쿠키 없이 302 → `/login?error=denied`(동의 취소) 또는 `error=failed` (031) |
+| GET | `/auth/google/login` | — | 302 → Google 동의 화면. 자격 증명이 비어 있으면 리디렉션 → `{FRONTEND_URL}/login?error=not_configured`, 조회 실패면 `error=failed` (031) |
+| GET | `/auth/google/callback` | Google이 붙이는 쿼리 | 302 → `SETLISTER_FRONTEND_URL`, 세션 쿠키 설정. 프로필 이상 시 502. OAuth 실패는 쿠키 없이 리디렉션 → `/login?error=denied`(동의 취소) 또는 `error=failed` (031) |
 | GET | `/auth/me` | 쿠키 | 200 `{"id": 1, "email": "a@example.com"}` / 401 |
 | POST | `/auth/logout` | — | 200 `{"status": "logged_out"}`, 쿠키 삭제 |
 

@@ -45,6 +45,11 @@ oauth.register(
 )
 
 
+def google_configured() -> bool:
+    """Both Google credentials are set; otherwise the login would send Google an empty client id (031)."""
+    return bool(oauth.google.client_id and oauth.google.client_secret)
+
+
 class GoogleProfile(BaseModel):
     """The subset of Google's OpenID Connect userinfo claims we rely on."""
 

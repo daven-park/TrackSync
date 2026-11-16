@@ -9,19 +9,19 @@
 
 | 조건 | 응답 |
 |---|---|
-| 자격 증명(`GOOGLE_CLIENT_ID`·`GOOGLE_CLIENT_SECRET`) 중 하나라도 비어 있음 | `302 Location: {SETLISTER_FRONTEND_URL}/login?error=not_configured` |
-| Google 메타데이터 조회 실패(`httpx.HTTPError`) 또는 `OAuthError` | `302 Location: {SETLISTER_FRONTEND_URL}/login?error=failed` |
-| 정상 | `302` → Google 동의 화면 (기존) |
+| 자격 증명(`GOOGLE_CLIENT_ID`·`GOOGLE_CLIENT_SECRET`) 중 하나라도 비어 있음 | `리디렉션(307) Location: {SETLISTER_FRONTEND_URL}/login?error=not_configured` |
+| Google 메타데이터 조회 실패(`httpx.HTTPError`) 또는 `OAuthError` | `리디렉션(307) Location: {SETLISTER_FRONTEND_URL}/login?error=failed` |
+| 정상 | `리디렉션(307)` → Google 동의 화면 (기존) |
 
 ### `GET /auth/google/callback`  (변경)
 - 인증: 불필요. Google이 붙이는 쿼리(`code`, `state`, 또는 `error`).
 
 | 조건 | 응답 |
 |---|---|
-| `OAuthError`, `error == "access_denied"` | `302 → {FRONTEND_URL}/login?error=denied`, 세션 쿠키 없음 |
-| 그 외 `OAuthError`(상태 불일치 `MismatchingStateError` 포함) | `302 → {FRONTEND_URL}/login?error=failed`, 세션 쿠키 없음 |
+| `OAuthError`, `error == "access_denied"` | `리디렉션(307) → {FRONTEND_URL}/login?error=denied`, 세션 쿠키 없음 |
+| 그 외 `OAuthError`(상태 불일치 `MismatchingStateError` 포함) | `리디렉션(307) → {FRONTEND_URL}/login?error=failed`, 세션 쿠키 없음 |
 | 프로필 응답 이상 | `502 {"detail": "invalid profile response from Google"}` (기존, 바꾸지 않음) |
-| 정상 | 사용자 생성·조회 후 `302 → FRONTEND_URL` + 세션 쿠키 (기존) |
+| 정상 | 사용자 생성·조회 후 `리디렉션(307) → FRONTEND_URL` + 세션 쿠키 (기존) |
 
 - `error` 쿼리 값 집합: `not_configured` · `denied` · `failed`. `{FRONTEND_URL}`은 `SETLISTER_FRONTEND_URL`(기본 `http://localhost:3000`).
 - 로그: 실패 시 `logging.getLogger("setlister.auth").warning("google login failed: %s", code)` — `code`는 위 세 값 중 하나(Google이 준 `error`는 `denied` 판정에만 쓴다. 비밀·토큰·이메일은 쓰지 않는다).

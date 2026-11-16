@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import logging
 import os
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -22,6 +24,16 @@ from setlister.db.models import UserRecord
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 FRONTEND_URL = os.environ.get("SETLISTER_FRONTEND_URL", "http://localhost:3000")
+
+logger = logging.getLogger("setlister.auth")
+
+LoginError = Literal["not_configured", "denied", "failed"]
+
+
+def login_error_redirect(code: LoginError) -> RedirectResponse:
+    """Back to the login page, which says what to do for `code` (specs/031). Only the code is logged."""
+    logger.warning("google login failed: %s", code)
+    return RedirectResponse(f"{FRONTEND_URL}/login?error={code}")
 
 
 @router.get("/google/login")

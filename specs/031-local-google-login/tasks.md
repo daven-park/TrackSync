@@ -41,7 +41,7 @@
 - 수정 파일: src/setlister/api/routers/auth.py (`login_error_redirect`), src/setlister/api/auth.py (`google_configured`)
 - 커밋: feat(api): redirect failed google logins back to the login page
 - 메모: `google_configured`는 T2의 테스트가 쓴다. 이 태스크에서는 `login_error_redirect`의 Location(`{FRONTEND_URL}/login?error=<code>`)과 caplog 경고(`setlister.auth`, "google login failed: <code>")를 단언하고, `google_configured`는 `oauth.google.client_id`·`client_secret` 값으로 참·거짓을 단언하는 두 번째 테스트로 덮는다.
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (import 실패)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 자격 증명이 비어 있으면 Google로 가지 않고 설정 안내로 보낸다
 - AC: AC-1, AC-3

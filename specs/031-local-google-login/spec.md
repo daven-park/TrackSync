@@ -1,7 +1,7 @@
 ---
 id: "031"
 title: 로컬 Google 로그인 완성 (설정 확인·실패 안내·로컬 설정 가이드)
-status: Planned
+status: In Progress
 milestone: M2
 domains: [IDN, UI]
 prd: [FR-01, FR-21, NFR-02]
@@ -26,7 +26,7 @@ depends_on: ["008"]
 - 로컬에서 개발하는 사용자로서, 로그인이 안 될 때 흰 화면이나 Google 오류가 아니라 이유와 해야 할 일을 보고 싶다.
 
 ## 요구사항
-- R1. (FR-01) `GET /auth/google/login`은 Google 자격 증명(ID·비밀)이 하나라도 비어 있으면 Google로 가지 않고 `302 {SETLISTER_FRONTEND_URL}/login?error=not_configured`로 보낸다.
+- R1. (FR-01) `GET /auth/google/login`은 Google 자격 증명(ID·비밀)이 하나라도 비어 있으면 Google로 가지 않고 `{SETLISTER_FRONTEND_URL}/login?error=not_configured`로 리디렉션(307)한다.
 - R2. (FR-21) 로그인 시작 중 네트워크·메타데이터 조회 실패(`httpx.HTTPError`, `OAuthError`)는 `…/login?error=failed`로 보낸다.
 - R3. (FR-21) `GET /auth/google/callback`에서 `OAuthError`가 나면 세션 쿠키 없이 `…/login?error=denied`(`error=access_denied`일 때) 또는 `…/login?error=failed`(그 외: 상태 불일치·토큰 오류 등)로 보낸다. 성공 경로는 그대로다.
 - R4. (FR-21) 로그인 화면은 `error` 쿼리가 `not_configured`·`denied`·`failed`이면 해당 안내를 `role="alert"`로 보여 주고 Google 버튼은 그대로 둔다. 알 수 없는 값이나 없으면 아무것도 보이지 않는다.
@@ -40,12 +40,12 @@ depends_on: ["008"]
 
 | ID | 수용 기준 (Given / When / Then) | 요구사항 | 티어 |
 |---|---|---|---|
-| AC-1 | Given 클라이언트 ID나 비밀이 비어 있음, When `GET /auth/google/login`, Then `Google authorize_redirect`를 부르지 않고 `302 → {FRONTEND_URL}/login?error=not_configured` | R1 | integration |
-| AC-2 | Given 자격 증명이 있고 `authorize_redirect`가 `httpx.ConnectError`/`OAuthError`, When `GET /auth/google/login`, Then `302 → …/login?error=failed` | R2 | integration |
+| AC-1 | Given 클라이언트 ID나 비밀이 비어 있음, When `GET /auth/google/login`, Then `Google authorize_redirect`를 부르지 않고 `리디렉션(307) → {FRONTEND_URL}/login?error=not_configured` | R1 | integration |
+| AC-2 | Given 자격 증명이 있고 `authorize_redirect`가 `httpx.ConnectError`/`OAuthError`, When `GET /auth/google/login`, Then `리디렉션(307) → …/login?error=failed` | R2 | integration |
 | AC-3 | Given 자격 증명이 있고 `authorize_redirect`가 성공, When `GET /auth/google/login`, Then Google 주소로 보낸다(기존 동작) | R1 | integration |
-| AC-4 | Given `authorize_access_token`이 `OAuthError("access_denied")`, When `GET /auth/google/callback`, Then `302 → …/login?error=denied`이고 `Set-Cookie`에 세션 쿠키가 없고 `users`가 늘지 않는다 | R3 | integration |
-| AC-5 | Given `MismatchingStateError`/그 외 `OAuthError`, When 콜백, Then `302 → …/login?error=failed`이고 세션 쿠키가 없다 | R3 | integration |
-| AC-6 | Given 정상 토큰, When 콜백, Then 사용자를 만들거나 찾고 세션 쿠키와 `302 → FRONTEND_URL`(기존 동작, 회귀) | R3 | integration |
+| AC-4 | Given `authorize_access_token`이 `OAuthError("access_denied")`, When `GET /auth/google/callback`, Then `리디렉션(307) → …/login?error=denied`이고 `Set-Cookie`에 세션 쿠키가 없고 `users`가 늘지 않는다 | R3 | integration |
+| AC-5 | Given `MismatchingStateError`/그 외 `OAuthError`, When 콜백, Then `리디렉션(307) → …/login?error=failed`이고 세션 쿠키가 없다 | R3 | integration |
+| AC-6 | Given 정상 토큰, When 콜백, Then 사용자를 만들거나 찾고 세션 쿠키와 `리디렉션(307) → FRONTEND_URL`(기존 동작, 회귀) | R3 | integration |
 | AC-7 | Given 로그인 실패(R1~R3)가 일어남, Then 서버 로그에 `error` 코드가 한 줄 남는다 | R6 | unit |
 | AC-8 | Given 비로그인 화면과 `?error=not_configured`·`denied`·`failed`, Then 각각 contract의 안내 문구가 `role="alert"`로 보이고 Google 버튼도 보인다 | R4 | unit |
 | AC-9 | Given `?error=weird` 또는 `error` 없음, Then 안내(alert)가 없다 | R4 | unit |

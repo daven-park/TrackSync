@@ -83,7 +83,7 @@
 - 수정 파일: pyproject.toml, uv.lock (`uv add --group ml torch panns-inference` 뒤 `[tool.uv.sources]`·`[[tool.uv.index]]`·mypy override 수기)
 - 커밋: build(ml): add torch and panns-inference to the ml group
 - 메모: `uv sync` 전 디스크 확인. 맥 휠은 PyPI, Linux만 CPU 인덱스. 설치 후 `uv run python -c "import torch, panns_inference"`가 되는지 본다(`~/panns_data/class_labels_indices.csv`가 있어야 import가 wget을 부르지 않는다).
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 PannsScorer가 30초 창으로 추론해 초당 최대 확률을 돌려준다
 - AC: AC-5

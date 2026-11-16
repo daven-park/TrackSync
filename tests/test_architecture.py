@@ -64,7 +64,12 @@ def test_every_domain_package_is_covered_by_the_layering_guards() -> None:
     assert on_disk == set(ALL_PACKAGES)
 
 
-ML_LIBRARIES = ("librosa", "numpy")
+ML_LIBRARIES = ("librosa", "numpy", "torch", "panns_inference")
+
+
+def _distribution_name(import_name: str) -> str:
+    """`panns_inference` is installed as `panns-inference`; the others are named like their import."""
+    return import_name.replace("_", "-")
 
 
 def _dependency_names(requirements: list[str]) -> set[str]:
@@ -80,9 +85,21 @@ def test_api_ingest_and_db_do_not_import_ml_libraries() -> None:
 def test_ml_libraries_live_in_the_ml_dependency_group() -> None:
     pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())
 
-    assert _dependency_names(pyproject["project"]["dependencies"]).isdisjoint(ML_LIBRARIES)
-    assert set(ML_LIBRARIES) <= _dependency_names(pyproject["dependency-groups"]["ml"])
+    distributions = {_distribution_name(library) for library in ML_LIBRARIES}
+
+    assert _dependency_names(pyproject["project"]["dependencies"]).isdisjoint(distributions)
+    assert distributions <= _dependency_names(pyproject["dependency-groups"]["ml"])
     assert pyproject["tool"]["uv"]["default-groups"] == ["dev", "ml"]
+
+
+def test_torch_comes_from_the_cpu_index_on_linux() -> None:
+    """CI runs on Linux, where the default torch wheel is the multi-GB CUDA build (specs/018 R7)."""
+    tool = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())["tool"]
+    (source,) = tool["uv"]["sources"]["torch"]
+    (index,) = tool["uv"]["index"]
+
+    assert source == {"index": "pytorch-cpu", "marker": "sys_platform == 'linux'"}
+    assert index == {"name": "pytorch-cpu", "url": "https://download.pytorch.org/whl/cpu", "explicit": True}
 
 
 def test_pyproject_enforces_strict_typing_and_bans_any() -> None:

@@ -56,7 +56,7 @@
 - 테스트: unit — frontend/src/app/logo-asset.test.ts ("uses only the studio colors without gradients and matches the design copy")
 - 수정 파일: frontend/public/logo.svg, docs/design/logo.svg
 - 커밋: feat(ui): redraw the logo in the studio palette
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (그라데이션 존재)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 컴포넌트에 색 리터럴이 없다는 것을 가드한다
 - AC: AC-5

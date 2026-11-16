@@ -174,3 +174,12 @@ def test_api_ingest_and_db_do_not_import_the_classifier_or_eval_modules() -> Non
     violations = [v for prefix in heavy for v in _importers_of(prefix, "api", "ingest", "db")]
 
     assert violations == []
+
+
+def test_catalog_stays_free_of_ml_libraries_and_the_api() -> None:
+    """The catalog build runs without the ML stack and below the API layer (specs/019 R9)."""
+    violations = [
+        v for library in (*ML_LIBRARIES, "setlister.api") for v in _importers_of(library, "catalog")
+    ]
+
+    assert violations == []

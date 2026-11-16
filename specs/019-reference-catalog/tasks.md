@@ -145,7 +145,7 @@
   - 유형: 확인 테스트 — T1~T10이 규칙을 지켰다면 처음부터 통과. 가드가 실제로 잡는지 임시로 `catalog/build.py`에 `import numpy`를 넣어 실패를 확인하고 되돌린다.
 - 수정 파일: 없음 (테스트만)
 - 커밋: test(architecture): keep the catalog package free of ML libraries and the API
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (확인 테스트; catalog/build.py에 임시 import numpy·catalog/itunes.py에 import setlister.api를 넣어 가드가 잡는 것을 확인하고 되돌림)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T14 설계·계약·ERD·README에 카탈로그와 보관 원칙을 적는다
 - AC: AC-16

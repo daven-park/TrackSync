@@ -41,6 +41,8 @@
 | 014 댓글 내보내기 | [contract.md](../../specs/014-comment-export/contract.md) | EXP, UI |
 | 015 구간 파이프라인 | [contract.md](../../specs/015-segment-pipeline/contract.md) | SEG, TRK |
 | 016 정정 기록 | [contract.md](../../specs/016-correction-log/contract.md) | TRK |
+| 031 로컬 Google 로그인 | [contract.md](../../specs/031-local-google-login/contract.md) | IDN, UI |
+| 030 스튜디오 팔레트 | [contract.md](../../specs/030-studio-palette/contract.md) | UI |
 | 029 영상 플레이어 재생 동기화 | [contract.md](../../specs/029-video-player-sync/contract.md) | UI |
 | 028 썸네일·채널명 | [contract.md](../../specs/028-video-thumbnail-channel/contract.md) | ING, UI |
 | 027 챕터 줄 | [contract.md](../../specs/027-chapter-track/contract.md) | TRK, EXP |
@@ -51,8 +53,8 @@
 | Method | Path | 상태 | 스펙 |
 |---|---|---|---|
 | GET | `/health` | 구현됨 | 000 |
-| GET | `/auth/google/login` | 구현됨 | 000 |
-| GET | `/auth/google/callback` | 구현됨 | 000 |
+| GET | `/auth/google/login` | 구현됨, 031에서 설정 누락·실패를 `/login?error=`로 안내 | 000, 031 |
+| GET | `/auth/google/callback` | 구현됨, 031에서 OAuth 실패를 `/login?error=`로 안내 | 000, 031 |
 | GET | `/auth/me` | 구현됨 | 000 |
 | POST | `/auth/logout` | 구현됨 | 000 |
 | GET | `/songs`, `/songs/{songId}` | 구현됨 | 000 |

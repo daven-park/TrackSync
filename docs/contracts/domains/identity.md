@@ -43,6 +43,7 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> UserRec
 def issue_session_token(user_id: int) -> str
 def jwt_secret() -> str  # SETLISTER_JWT_SECRET 검증 후 반환. 없거나 32바이트 미만이면 RuntimeError
 def parse_google_profile(userinfo: object) -> GoogleProfile  # 실패 시 HTTPException(502)
+def google_configured() -> bool  # GOOGLE_CLIENT_ID·GOOGLE_CLIENT_SECRET 둘 다 비어 있지 않음 (031)
 ```
 
 ## 소유권 규칙 (모든 도메인이 지킴)
@@ -57,8 +58,8 @@ def parse_google_profile(userinfo: object) -> GoogleProfile  # 실패 시 HTTPEx
 
 | Method | Path | 요청 | 응답 |
 |---|---|---|---|
-| GET | `/auth/google/login` | — | 302 → Google 동의 화면 |
-| GET | `/auth/google/callback` | Google이 붙이는 쿼리 | 302 → `SETLISTER_FRONTEND_URL`, 세션 쿠키 설정. 프로필 이상 시 502 |
+| GET | `/auth/google/login` | — | 302 → Google 동의 화면. 자격 증명이 비어 있으면 302 → `{FRONTEND_URL}/login?error=not_configured`, 조회 실패면 `error=failed` (031) |
+| GET | `/auth/google/callback` | Google이 붙이는 쿼리 | 302 → `SETLISTER_FRONTEND_URL`, 세션 쿠키 설정. 프로필 이상 시 502. OAuth 실패는 쿠키 없이 302 → `/login?error=denied`(동의 취소) 또는 `error=failed` (031) |
 | GET | `/auth/me` | 쿠키 | 200 `{"id": 1, "email": "a@example.com"}` / 401 |
 | POST | `/auth/logout` | — | 200 `{"status": "logged_out"}`, 쿠키 삭제 |
 

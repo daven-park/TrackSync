@@ -46,7 +46,7 @@ MVP는 **개발자 본인 1명이 실제로 쓰는 도구**로 검증한다(DESI
 
 | ID | 요구사항 | 우선순위 | 분류 | 스펙 |
 |---|---|---|---|---|
-| FR-01 | Google 계정으로 로그인·로그아웃한다 | 필수 | MVP | 000 (완료), [006](../specs/006-app-shell/), [008](../specs/008-login-page/), [025](../specs/025-cleanup-bundle/) |
+| FR-01 | Google 계정으로 로그인·로그아웃한다 | 필수 | MVP | 000 (완료), [006](../specs/006-app-shell/), [008](../specs/008-login-page/), [025](../specs/025-cleanup-bundle/), [031](../specs/031-local-google-login/)(로컬 설정) |
 | FR-02 | YouTube 링크로 분석 작업을 만든다 | 필수 | MVP | 001 (완료), [009](../specs/009-upload/) |
 | FR-03 | 영상/오디오 파일 업로드로 분석 작업을 만든다 (드래그 앤 드롭 포함) | 필수 | MVP | 001 (완료), [009](../specs/009-upload/) |
 | FR-04 | 500MB를 넘는 제출은 처리 전에 거절하고 이유를 알린다 | 필수 | MVP | 001 (완료), [009](../specs/009-upload/) |
@@ -62,10 +62,11 @@ MVP는 **개발자 본인 1명이 실제로 쓰는 도구**로 검증한다(DESI
 | FR-14 | 노래 구간을 자동으로 찾아 곡명이 빈 트랙 후보로 만든다 | 필수 | MVP (파이프라인) + ML (분류기) | [015](../specs/015-segment-pipeline/), [017](../specs/017-segment-classifier-spike/)(분류기 선택), [018](../specs/018-panns-classifier/)(분류기 구현) |
 | FR-15 | 노래 구간의 곡명·아티스트·신뢰도를 자동으로 채운다 | 필수 | ML | [019](../specs/019-reference-catalog/)(카탈로그, 완료), ML 보류 020·021 |
 | FR-16 | 사용자가 기계가 만든 트랙을 고치거나 지운 내역을 기록한다 | 권장 | MVP | [016](../specs/016-correction-log/) |
-| FR-17 | 다크/라이트 테마를 OS 설정에 맞춰 보여준다 | 권장 | MVP | [006](../specs/006-app-shell/), [008](../specs/008-login-page/) |
+| FR-17 | 다크/라이트 테마를 OS 설정에 맞춰, 방송·음악 도구다운 스튜디오 팔레트(따뜻한 먹색·종이색 + 앰버)로 보여준다 | 권장 | MVP | [006](../specs/006-app-shell/), [008](../specs/008-login-page/), [030](../specs/030-studio-palette/) |
 | FR-18 | 트랙에 짧은 메모를 남기고, 댓글 내보내기에 반영한다 | 권장 | Post-MVP | [026](../specs/026-track-note/) |
 | FR-19 | 곡 아닌 챕터를 수동으로 추가하고 시간순 댓글에 🎙️ 제목으로 포함한다 | 권장 | Post-MVP | [027](../specs/027-chapter-track/) |
 | FR-20 | 결과 화면에서 유튜브 영상을 재생하며, 트랙을 클릭하면 그 시점으로 이동하고 재생 중인 트랙을 표시한다 | 선택 | Post-MVP | [029](../specs/029-video-player-sync/) |
+| FR-21 | Google 로그인이 설정되지 않았거나 실패하면 흰 화면이나 Google 오류 대신 이유와 할 일을 로그인 화면에서 알려 주고, 로컬 설정 방법을 문서로 제공한다 | 권장 | MVP | [031](../specs/031-local-google-login/) |
 
 ## 5. 비기능 요구사항
 

@@ -1,7 +1,7 @@
 ---
 id: "031"
 title: 로컬 Google 로그인 완성 (설정 확인·실패 안내·로컬 설정 가이드)
-status: Ready
+status: Planned
 milestone: M2
 domains: [IDN, UI]
 prd: [FR-01, FR-21, NFR-02]

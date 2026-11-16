@@ -20,6 +20,8 @@ class PrecomputedFeatureLoader(FeatureExtractor):
     mean-pooled into a single vector.
     """
 
+    model = "precomputed@0"
+
     def extract(self, performance: Performance) -> npt.NDArray[np.floating]:
         if performance.source_path is None:
             raise ValueError(f"no source_path set for performance {performance.performance_id!r}")

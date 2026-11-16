@@ -96,7 +96,7 @@
 - 테스트: unit — tests/test_feature_models.py::test_every_feature_extractor_names_its_model
 - 수정 파일: src/setlister/features/base.py (`model: ClassVar[str]`), src/setlister/features/chroma.py, synthetic.py, datacos_loader.py (세 줄 — 파일 수 원칙을 넘지만 같은 한 줄 속성이라 한 태스크)
 - 커밋: feat(features): name every feature extractor's model
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (AttributeError: model 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T9 인덱스 빌더가 프리뷰를 받아 임베딩하고 오디오를 바로 지운다
 - AC: AC-10, AC-12

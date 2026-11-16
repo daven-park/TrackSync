@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { blockAfter, darkTokens, globalsCss, lightTokens } from "@/test-utils/color-tokens";
+import { blockAfter, darkTokens, globalsCss, hueAndSaturation, lightTokens } from "@/test-utils/color-tokens";
 
 // The required tokens listed in specs/006-app-shell/contract.md.
 const REQUIRED_TOKENS = [
@@ -107,5 +107,16 @@ describe("studio palette", () => {
   it("uses the studio palette values in the light and dark blocks", () => {
     expect(Object.fromEntries(lightTokens())).toEqual(STUDIO.light);
     expect(Object.fromEntries(darkTokens())).toEqual(STUDIO.dark);
+  });
+
+  it("has no purple or indigo token", () => {
+    const PURPLE_TO_INDIGO = [250, 320]; // the hues of the old violet/indigo primary and its gradient
+    for (const [theme, tokens] of [["light", lightTokens()], ["dark", darkTokens()]] as const) {
+      for (const [name, hex] of tokens) {
+        const { hue, saturation } = hueAndSaturation(hex);
+        const purple = saturation > 0.15 && hue >= PURPLE_TO_INDIGO[0] && hue <= PURPLE_TO_INDIGO[1];
+        expect(purple, `${theme} ${name} ${hex}`).toBe(false);
+      }
+    }
   });
 });

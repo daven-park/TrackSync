@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { blockAfter, tokenValues } from "./color-tokens";
+import { blockAfter, hueAndSaturation, tokenValues } from "./color-tokens";
 
 describe("color token test helpers", () => {
   it("reads the block after nested anchors and its hex tokens", () => {
@@ -11,5 +11,13 @@ describe("color token test helpers", () => {
 
   it("names the missing anchor", () => {
     expect(() => blockAfter("a { }", "@theme")).toThrow('globals.css has no "@theme"');
+  });
+
+  it("computes hue and saturation, and none for greys", () => {
+    expect(hueAndSaturation("#ff0000")).toEqual({ hue: 0, saturation: 1 });
+    expect(hueAndSaturation("#00ff00").hue).toBe(120);
+    expect(hueAndSaturation("#0000ff").hue).toBe(240);
+    expect(hueAndSaturation("#7c3aed").hue).toBeCloseTo(262, 0);
+    expect(hueAndSaturation("#808080")).toEqual({ hue: 0, saturation: 0 });
   });
 });

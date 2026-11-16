@@ -24,3 +24,16 @@ export function tokenValues(block: string): Map<string, string> {
 export const lightTokens = () => tokenValues(blockAfter(globalsCss, "@theme static"));
 export const darkTokens = () =>
   tokenValues(blockAfter(globalsCss, "@media (prefers-color-scheme: dark)", ":root"));
+
+// Hue in degrees (0-360) and HSL saturation (0-1) of `#rrggbb`.
+export function hueAndSaturation(hex: string): { hue: number; saturation: number } {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  if (delta === 0) return { hue: 0, saturation: 0 };
+  const lightness = (max + min) / 2;
+  const saturation = delta / (1 - Math.abs(2 * lightness - 1));
+  const sector = max === r ? ((g - b) / delta + 6) % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
+  return { hue: sector * 60, saturation };
+}

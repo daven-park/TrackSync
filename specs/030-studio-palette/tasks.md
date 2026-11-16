@@ -41,7 +41,7 @@
   - 유형: 확인 테스트 — T1 뒤에는 처음부터 통과. RED는 옛 값으로 돌려(`git stash` 금지: 값 하나를 임시로 `#7c3aed`로 바꿔) 실패하는 것을 보고 되돌린다.
 - 수정 파일: 없음 (테스트만)
 - 커밋: test(ui): keep purple and indigo out of the color tokens
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (확인 테스트; secondary를 임시로 #7c3aed로 바꿔 가드 실패를 확인하고 되돌림)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 텍스트 토큰이 표면 위에서 AA 대비를 지킨다
 - AC: AC-2

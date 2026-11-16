@@ -15,6 +15,9 @@ from typing import Protocol
 import numpy as np
 import numpy.typing as npt
 
+from setlister.db.models import SegmentLabel
+from setlister.segmentation.audioset import AudioSetThresholds, labels_from_audioset
+from setlister.segmentation.frames import spans_from_frame_labels
 from setlister.segmentation.spans import SegmentSpan
 
 PANNS_MODEL = "panns@1"
@@ -23,6 +26,11 @@ PANNS_WINDOW_SECONDS = 30
 PANNS_FRAMES_PER_SECOND = 100
 CHECKPOINT_ENV = "SETLISTER_PANNS_CHECKPOINT"
 DEFAULT_CHECKPOINT = Path.home() / "panns_data" / "Cnn14_DecisionLevelMax.pth"
+# The cell specs/018 R1 chose on the cached probabilities of three VODs (DESIGN.md 3; results.json `tuning`).
+# Speech only matters to the bgm rule, which this "singing-only" cell does not use for candidates.
+PANNS_THRESHOLDS = AudioSetThresholds(singing=0.05, speech=0.1)
+PANNS_SMOOTH_SECONDS = 1
+PANNS_MUSIC_IS_SINGING = False  # True for the "music-present" rule: humming and bgm count as singing
 _CHECKPOINT_URL = "https://zenodo.org/record/3987831/files/Cnn14_DecisionLevelMax_mAP%3D0.385.pth?download=1"
 
 
@@ -65,6 +73,28 @@ class PannsScorer:
         return np.concatenate(rows).astype(np.float32, copy=False)
 
 
+def frame_labels(
+    probs: npt.NDArray[np.float32], class_names: Sequence[str]
+) -> tuple[list[SegmentLabel], list[float]]:
+    """The production mapping from per-second probabilities to labels and confidences."""
+    labels, confidences = labels_from_audioset(
+        probs, class_names, PANNS_THRESHOLDS, smooth_seconds=PANNS_SMOOTH_SECONDS
+    )
+    if PANNS_MUSIC_IS_SINGING:
+        music = (SegmentLabel.HUMMING, SegmentLabel.BGM)
+        labels = [SegmentLabel.SINGING if label in music else label for label in labels]
+    return labels, confidences
+
+
+def classify(audio_path: str, scorer: AudioSetScorer) -> list[SegmentSpan]:
+    """Spans that cover the whole file, one frame (second) at a time, made by the production mapping."""
+    import librosa
+
+    samples, _ = librosa.load(audio_path, sr=PANNS_SAMPLE_RATE, mono=True)
+    labels, confidences = frame_labels(scorer(samples), scorer.class_names)
+    return spans_from_frame_labels(labels, hop_seconds=1.0, model=PANNS_MODEL, confidences=confidences)
+
+
 _SCORER: AudioSetScorer | None = None
 
 
@@ -77,5 +107,5 @@ def _scorer() -> AudioSetScorer:
 
 
 def panns_classifier(audio_path: str) -> list[SegmentSpan]:
-    _scorer()
-    return []  # the labeling arrives with the next task
+    """The `ChunkProcessor` ingest runs in a worker process."""
+    return classify(audio_path, _scorer())

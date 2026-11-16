@@ -9,13 +9,24 @@ from typing import ClassVar
 import numpy as np
 import numpy.typing as npt
 import pytest
+import soundfile as sf
 
+from setlister.db.models import SegmentLabel
 from setlister.segmentation import panns
+from setlister.segmentation.audioset import (
+    HUMMING_CLASSES,
+    MUSIC_CLASSES,
+    SINGING_CLASSES,
+    SPEECH_CLASSES,
+)
 from setlister.segmentation.panns import (
     CHECKPOINT_ENV,
     DEFAULT_CHECKPOINT,
+    PANNS_MODEL,
     PANNS_SAMPLE_RATE,
     PannsScorer,
+    classify,
+    frame_labels,
     panns_classifier,
 )
 
@@ -99,9 +110,60 @@ def test_panns_classifier_builds_the_scorer_once(monkeypatch: pytest.MonkeyPatch
     CountingScorer.built = []
     monkeypatch.setattr(panns, "PannsScorer", CountingScorer)
     monkeypatch.setattr(panns, "_SCORER", None)
+    monkeypatch.setattr(panns, "classify", lambda path, scorer: [])
     monkeypatch.setenv(CHECKPOINT_ENV, str(tmp_path / "custom.pth"))
 
     panns_classifier("first.wav")
     panns_classifier("second.wav")
 
     assert CountingScorer.built == [tmp_path / "custom.pth"]
+
+
+GROUP_NAMES = ["Dog", *SINGING_CLASSES, *HUMMING_CLASSES, *SPEECH_CLASSES, *MUSIC_CLASSES]
+
+
+def _probs(*seconds: dict[str, float]) -> npt.NDArray[np.float32]:
+    """One row per second: a class name -> probability, everything else 0."""
+    return np.array([[row.get(name, 0.0) for name in GROUP_NAMES] for row in seconds], dtype=np.float32)
+
+
+class FakeScorer:
+    class_names = GROUP_NAMES
+
+    def __init__(self, probs: npt.NDArray[np.float32]) -> None:
+        self.probs = probs
+        self.heard: list[int] = []
+
+    def __call__(self, samples: npt.NDArray[np.float32]) -> npt.NDArray[np.float32]:
+        self.heard.append(len(samples))
+        return self.probs
+
+
+def test_classify_covers_the_chunk_with_production_labels_and_mean_confidence(tmp_path: Path) -> None:
+    path = tmp_path / "chunk.wav"
+    sf.write(path, np.random.default_rng(0).normal(0.0, 0.1, 3 * 22050), 22050)
+    # singing 0.6 and 0.06 (both over the 0.05 cut-off), then speech
+    scorer = FakeScorer(_probs({"Singing": 0.6}, {"Singing": 0.06}, {"Speech": 0.9}))
+
+    spans = classify(str(path), scorer)
+
+    assert scorer.heard == [3 * PANNS_SAMPLE_RATE]  # the 22.05 kHz file was resampled to 32 kHz
+    assert [(s.start, s.end, s.label, s.model) for s in spans] == [
+        (0, 2, SegmentLabel.SINGING, PANNS_MODEL),
+        (2, 3, SegmentLabel.TALK, PANNS_MODEL),
+    ]
+    assert PANNS_MODEL == "panns@1"
+    assert [s.confidence for s in spans] == pytest.approx([0.33, 0.9])
+
+
+def test_frame_labels_folds_humming_and_bgm_into_singing_only_for_the_music_present_rule(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    probs = _probs({"Humming": 0.5}, {"Music": 0.9}, {"Speech": 0.9})
+
+    singing_only, _ = frame_labels(probs, GROUP_NAMES)
+    monkeypatch.setattr(panns, "PANNS_MUSIC_IS_SINGING", True)
+    music_present, _ = frame_labels(probs, GROUP_NAMES)
+
+    assert singing_only == [SegmentLabel.HUMMING, SegmentLabel.BGM, SegmentLabel.TALK]
+    assert music_present == [SegmentLabel.SINGING, SegmentLabel.SINGING, SegmentLabel.TALK]

@@ -106,7 +106,7 @@
 - 수정 파일: src/setlister/segmentation/panns.py (`PANNS_THRESHOLDS`·`PANNS_SMOOTH_SECONDS`·`PANNS_MUSIC_IS_SINGING` = T3 선택값, `frame_labels`, `classify`), src/setlister/segmentation/spans.py (`MERGE_GAP_SECONDS` = T3 선택값; 2.0이면 변경 없음)
 - 커밋: feat(segmentation): classify chunks with the tuned PANNs mapping
 - 메모: 기존 테스트 변경(위) 참고. 가짜 점수기는 `class_names`에 017 `audioset.py`의 그룹 이름을 모두 포함해야 한다.
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (import 실패)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T8 환경 변수로 분류기를 고르고 API·수집 모듈은 ML 라이브러리 없이 import된다
 - AC: AC-7, AC-10

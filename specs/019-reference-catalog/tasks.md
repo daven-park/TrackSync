@@ -45,7 +45,7 @@
 - 테스트: unit — tests/test_catalog_file.py::test_catalog_round_trips_through_csv, ::test_load_catalog_rejects_wrong_columns_with_the_row_number
 - 수정 파일: src/setlister/catalog/models.py (`CatalogOrigin`, `CatalogEntry`, `ItunesTrack`), src/setlister/catalog/seed_catalog.py (`CATALOG_COLUMNS`, `load_catalog`, `write_catalog`)
 - 커밋: feat(catalog): read and write the reference catalog file
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (import 실패)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 다른 버전 트랙을 가려내고 같은 곡을 같은 키로 묶는다
 - AC: AC-2, AC-3

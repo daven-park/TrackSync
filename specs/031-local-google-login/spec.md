@@ -1,7 +1,7 @@
 ---
 id: "031"
 title: 로컬 Google 로그인 완성 (설정 확인·실패 안내·로컬 설정 가이드)
-status: In Progress
+status: Done
 milestone: M2
 domains: [IDN, UI]
 prd: [FR-01, FR-21, NFR-02]
@@ -72,4 +72,29 @@ AC-13: Google 로그인 버튼 → 동의 → `/`에 도착해 상단바에 이�
 없음.
 
 ## 검증 기록
-spec-verify가 채운다.
+- 날짜: 2026-11-17. 커밋 범위: `f76af6b..HEAD` (030·031 구현 커밋과 이 검증 커밋).
+- 백엔드: ruff·format·mypy(53 파일) 통과. `pytest -m unit` 310 passed, `-m integration` 170 passed, 전체 `480 passed, 5 deselected`, `TOTAL 1871 0 290 0 100%`
+  (`Required test coverage of 100% reached. Total coverage: 100.00%`). e2e(`-m e2e`) `5 passed`.
+- 프런트엔드: lint·typecheck 통과, vitest `36 files, 227 passed`, 구문 603/603·분기 545/545·함수 173/173·라인 521/521(100%), build 통과, Playwright `28 passed`(기존 25 + 이 두 스펙의 3개).
+- 수용 기준:
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | test_auth.py::test_google_login_without_credentials_redirects_to_not_configured | 통과 |
+| AC-2 | test_auth.py::test_google_login_failure_redirects_to_failed[discovery-unreachable, oauth-error] | 통과 |
+| AC-3 | test_auth.py::test_google_login_delegates_to_oauth_client_and_redirects (자격 증명 픽스처) | 통과 |
+| AC-4 | test_auth.py::test_google_callback_denied_redirects_without_a_session | 통과 |
+| AC-5 | test_auth.py::test_google_callback_oauth_errors_redirect_to_failed[state-mismatch, invalid-grant] | 통과 |
+| AC-6 | test_auth.py::test_google_callback_creates_new_user_and_sets_session_cookie 외 기존 콜백 테스트 | 통과 |
+| AC-7 | test_auth_login_errors.py::test_login_error_redirect_points_at_the_login_page_and_logs_the_code | 통과 |
+| AC-8 | login/page.test.tsx "shows the message for the %s login error and keeps the Google link"[3] | 통과 |
+| AC-9 | login/page.test.tsx "shows no message for the query"[3] | 통과 |
+| AC-10 | e2e/login.spec.ts "explains a missing Google configuration after the button is pressed" | 통과 |
+| AC-11 | src/lib/e2e-env.test.ts | 통과 |
+| AC-12 | README "로컬 Google 로그인"·`.env.example`·identity.md·계약 색인을 코드와 대조 | 확인 |
+| AC-13 | 자격 증명을 넣은 로컬 환경에서 Google 로그인 → `/` | **확인 못 함**: Google 클라이언트 ID·비밀이 필요하다(사용자가 README 절차로 만든 뒤 확인) |
+
+- 계약 대조: 응답은 FastAPI 기본 리디렉션(307)이다(스펙·계약의 "302" 표기를 "리디렉션(307)"로 고쳤다). `error` 값 3종·문구·`google_configured`·`login_error_redirect`·`LOGIN_ERRORS`(Map)가 계약과 같다.
+  프로필 이상 502는 그대로. diff에 `Any`·`# type: ignore`·api 방향 import 없음.
+- 직접 재현(구현 전): 자격 증명이 비면 `client_id=`가 빈 Google 주소로, 콜백 취소는 500이었다. 지금은 둘 다 로그인 화면 안내로 간다(e2e와 통합 테스트).
+- 실제 Google 흐름(AC-13)은 확인하지 못했다. 로컬에서 동작하려면 사용자가 Google Cloud Console에서 OAuth 클라이언트를 만들어 `.env`에 넣어야 한다.

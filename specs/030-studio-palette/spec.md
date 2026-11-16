@@ -1,7 +1,7 @@
 ---
 id: "030"
 title: 색 체계 재설계 (스튜디오 팔레트: 따뜻한 먹색·앰버, 라이트·다크 공통)
-status: In Progress
+status: Done
 milestone: M2
 domains: [UI]
 prd: [FR-17, NFR-08, NFR-10]
@@ -65,4 +65,24 @@ depends_on: ["006", "008"]
 없음. (색 값은 팔레트 컨셉이 정해진 뒤 대비 계산으로 정했다. 마음에 안 들면 contract.md 표의 값만 바꾸면 된다.)
 
 ## 검증 기록
-spec-verify가 채운다.
+- 날짜: 2026-11-17. 커밋 범위: `f76af6b..HEAD` (030·031 구현 커밋과 이 검증 커밋).
+- 백엔드: ruff·format·mypy(53 파일) 통과. `pytest -m unit` 310 passed, `-m integration` 170 passed, 전체 `480 passed, 5 deselected`, `TOTAL 1871 0 290 0 100%`
+  (`Required test coverage of 100% reached. Total coverage: 100.00%`). e2e(`-m e2e`) `5 passed`.
+- 프런트엔드: lint·typecheck 통과, vitest `36 files, 227 passed`, 구문 603/603·분기 545/545·함수 173/173·라인 521/521(100%), build 통과, Playwright `28 passed`(기존 25 + 이 두 스펙의 3개).
+- 수용 기준:
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | globals.test.ts "uses the studio palette values in the light and dark blocks" (+ 기존 이름 집합·필수 토큰) | 통과 |
+| AC-2 | globals.test.ts "keeps text tokens at 4.5:1 on their surfaces and outlines at 3:1", logo.test.tsx(3:1) | 통과 |
+| AC-3 | globals.test.ts "has no purple or indigo token" | 통과 |
+| AC-4 | logo-asset.test.ts | 통과 |
+| AC-5 | no-color-literals.test.ts | 통과 |
+| AC-6 | design-tokens-doc.test.ts | 통과 |
+| AC-7 | e2e/theme.spec.ts "paints the studio palette in light"·"in dark" | 통과 |
+| AC-8 | DESIGN.md 11장·PRD FR-17·`docs/design/tokens-*.md`를 코드·계약과 대조 | 확인 |
+| AC-9 | 로그인(안내 표시 상태)·홈·결과 화면을 라이트·다크 × 1280·375px로 캡처해 확인 (12장, `<scratchpad>/030/`, 커밋 안 함; 실제 e2e 백엔드·시드 사용자) | 확인 |
+
+- 계약 대조: 토큰 값 22종(라이트·다크)이 contract.md 표와 같고 로고 색 세 개가 계약과 같다. 컴포넌트·API 변경 없음. 색 외 변경 없음(레이아웃·문구·동작).
+- 화면 확인: 다크는 따뜻한 먹색 바탕에 크림 글자·앰버 강조, 라이트는 종이색 바탕에 잉크 글자·번트 앰버. 진행(앰버)·완료(초록)·실패(산호) 구분이 되고 보라·시안은 남아 있지 않다. 라이트·다크 로고 타일이 배경과 구분된다.
+  375px 가로 스크롤 없음. 콘솔 오류 없음(비로그인 `/auth/me` 401 로그 제외). **확인 못 한 것**: 결과 화면의 부분 완료·실패·진행 중 상태와 곡명 비어 있는 트랙 줄은 e2e 데이터에 없어서 캡처하지 못함(토큰 대비는 테스트로 확인).

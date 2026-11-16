@@ -8,7 +8,8 @@ from sqlalchemy.orm import sessionmaker
 
 from setlister.db.database import Base, make_engine
 from setlister.db.models import ChunkRecord, SegmentLabel, SourceRecord, UserRecord
-from setlister.ingest.orchestrator import process_chunks, stub_processor
+from setlister.ingest.orchestrator import CLASSIFIER_ENV, configured_processor, process_chunks, stub_processor
+from setlister.segmentation.panns import panns_classifier
 from setlister.segmentation.spans import SegmentSpan
 from setlister.segmentation.store import list_segments
 
@@ -157,3 +158,25 @@ def test_process_chunks_replaces_a_chunks_earlier_segments_when_it_runs_again(se
 def test_the_stub_processor_is_a_picklable_module_function_that_finds_no_segments():
     assert pickle.loads(pickle.dumps(stub_processor)) is stub_processor
     assert stub_processor("0.wav") == []
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [(None, panns_classifier), ("panns", panns_classifier), ("stub", stub_processor)],
+)
+def test_configured_processor_reads_the_classifier_env(monkeypatch, value, expected):
+    if value is None:
+        monkeypatch.delenv(CLASSIFIER_ENV, raising=False)
+    else:
+        monkeypatch.setenv(CLASSIFIER_ENV, value)
+
+    assert configured_processor() is expected
+
+
+def test_configured_processor_rejects_an_unknown_classifier(monkeypatch):
+    monkeypatch.setenv(CLASSIFIER_ENV, "other")
+
+    with pytest.raises(
+        ValueError, match="SETLISTER_SEGMENT_CLASSIFIER must be 'panns' or 'stub', got 'other'"
+    ):
+        configured_processor()

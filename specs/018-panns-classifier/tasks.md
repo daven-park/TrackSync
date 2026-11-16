@@ -114,7 +114,7 @@
   - 유형: 두 번째는 확인 테스트 — T8 이후에도 통과해야 하는 가드(함수 안 import). RED는 첫 번째로 잡는다.
 - 수정 파일: src/setlister/ingest/orchestrator.py (`CLASSIFIER_ENV`, `configured_processor`)
 - 커밋: feat(ingest): pick the chunk classifier from the environment
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (import 실패; 서브프로세스 가드는 처음부터 통과 — 확인 테스트)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T9 작업 라우터와 재시작 재처리가 고른 분류기를 넘긴다
 - AC: AC-8, AC-9

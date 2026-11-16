@@ -7,6 +7,7 @@ and ingest packages around it) stays cheap; the model is loaded when a worker fi
 
 from __future__ import annotations
 
+import os
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Protocol
@@ -14,10 +15,15 @@ from typing import Protocol
 import numpy as np
 import numpy.typing as npt
 
+from setlister.segmentation.spans import SegmentSpan
+
 PANNS_MODEL = "panns@1"
 PANNS_SAMPLE_RATE = 32000
 PANNS_WINDOW_SECONDS = 30
 PANNS_FRAMES_PER_SECOND = 100
+CHECKPOINT_ENV = "SETLISTER_PANNS_CHECKPOINT"
+DEFAULT_CHECKPOINT = Path.home() / "panns_data" / "Cnn14_DecisionLevelMax.pth"
+_CHECKPOINT_URL = "https://zenodo.org/record/3987831/files/Cnn14_DecisionLevelMax_mAP%3D0.385.pth?download=1"
 
 
 class AudioSetScorer(Protocol):
@@ -33,6 +39,11 @@ class PannsScorer:
     """`Cnn14_DecisionLevelMax` on the CPU, run over 30 s windows and pooled from 100 fps to 1 fps."""
 
     def __init__(self, checkpoint: Path) -> None:
+        if not checkpoint.exists():
+            raise FileNotFoundError(
+                f"PANNs checkpoint not found at {checkpoint}; set {CHECKPOINT_ENV} or download it: "
+                f'mkdir -p {checkpoint.parent} && curl -L -o {checkpoint} "{_CHECKPOINT_URL}"'
+            )
         from panns_inference import SoundEventDetection, labels
 
         self._detector = SoundEventDetection(checkpoint_path=str(checkpoint), device="cpu")
@@ -52,3 +63,19 @@ class PannsScorer:
             starts = np.arange(0, len(frames), PANNS_FRAMES_PER_SECOND)
             rows.append(np.maximum.reduceat(frames, starts, axis=0))
         return np.concatenate(rows).astype(np.float32, copy=False)
+
+
+_SCORER: AudioSetScorer | None = None
+
+
+def _scorer() -> AudioSetScorer:
+    """One scorer per process: a ProcessPoolExecutor worker imports this module afresh, so once per worker."""
+    global _SCORER
+    if _SCORER is None:
+        _SCORER = PannsScorer(Path(os.environ.get(CHECKPOINT_ENV, DEFAULT_CHECKPOINT)))
+    return _SCORER
+
+
+def panns_classifier(audio_path: str) -> list[SegmentSpan]:
+    _scorer()
+    return []  # the labeling arrives with the next task

@@ -98,7 +98,7 @@
 - 수정 파일: src/setlister/segmentation/panns.py (`DEFAULT_CHECKPOINT`, `CHECKPOINT_ENV`, `_scorer()` 캐시, `panns_classifier` 뼈대)
 - 커밋: feat(segmentation): load the PANNs checkpoint once per worker
 - 메모: 두 번째 테스트는 `monkeypatch.setattr(panns, "PannsScorer", 세는 가짜)`와 `monkeypatch.setattr(panns, "_SCORER", None)`로 전역을 격리한다.
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (import 실패)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 분류기가 청크를 운영 매핑으로 라벨해 빈틈없는 panns@1 스팬을 낸다
 - AC: AC-4

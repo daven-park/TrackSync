@@ -47,6 +47,6 @@ def apply_top_candidate(session, track: TrackRecord, candidates: list[Candidate]
 
 | ID | 내용 | 막힌 이유 |
 |---|---|---|
-| 019 | 레퍼런스 카탈로그 범위 (장르·곡 수·원곡 오디오 출처와 라이선스) | 데이터·라이선스 결정 |
+| 019 | 레퍼런스 카탈로그 (K-pop 400곡, iTunes 프리뷰 → 임베딩만 보관) — 진행 중, [019](../../../specs/019-reference-catalog/spec.md) | (결정됨 2026-11-14) |
 | 020 | `Recognizer` 구현 + 후보 트랙 곡명 채움 + 결과 화면 신뢰도 표시 | 019, 임베딩 모델 |
 | 021 | 실데이터 평가셋, 임베딩 모델 개선(CQTNet/ByteCover류) | 020 |

@@ -169,6 +169,63 @@
       },
       "durations": {},
       "durationsNotFound": []
+    },
+    {
+      "id": "D",
+      "videoId": "Dx3uh5yxPnU",
+      "title": "[26.04.17] 와우! PJX 3인 싱크룸 | 유람 다시보기",
+      "durationSeconds": 7598,
+      "role": "holdout",
+      "rules": {
+        "song_pattern": "^(?:PJX 3인 싱크룸|앵콜) \\| \\S+ (?P<title>.+?) - (?P<artist>.+)$",
+        "keywords": [
+          {
+            "keyword": "방송 시작",
+            "label": null
+          },
+          {
+            "keyword": "마이크 ON",
+            "label": null
+          },
+          {
+            "keyword": "PJX 3인 등장",
+            "label": null
+          },
+          {
+            "keyword": "PJX 3인 싱크룸",
+            "label": null
+          },
+          {
+            "keyword": "마무리",
+            "label": "talk"
+          }
+        ]
+      },
+      "durations": {
+        "PJX 3인 싱크룸 | 💛💙(🩷) 可愛くてごめん(귀여워서 미안해) - HoneyWorks": 215.661,
+        "PJX 3인 싱크룸 | 💙 Marigold - Aimyon": 251.293,
+        "PJX 3인 싱크룸 | 💛(💙🩷) New Face - PSY": 151.532,
+        "PJX 3인 싱크룸 | 💛🩷 걘?아니야 Pt.2 - 페노메코": 219.493,
+        "PJX 3인 싱크룸 | 💛🩷 걘 아니야 Pt.2 - 페노메코": 219.493,
+        "PJX 3인 싱크룸 | 💙💛 踊り子 (무희) - Vaundy": 198.587,
+        "PJX 3인 싱크룸 | 💛💙🩷 Heartbreaker - G-DRAGON": 202.547,
+        "PJX 3인 싱크룸 | 💙🩷 야화 - 안예은": 264.0,
+        "PJX 3인 싱크룸 | 💙 うたたね(선잠) - Leina": 181.022,
+        "PJX 3인 싱크룸 | 💛(🎹) Nothing Better - 브라운 아이드 소울": 215.179,
+        "PJX 3인 싱크룸 | 💙(🎸/🎹) 벚꽃엔딩 - 버스커 버스커": 266.581,
+        "PJX 3인 싱크룸 | 💛🩷 Make Up (Feat. Crush) - 샘김": 207.493,
+        "PJX 3인 싱크룸 | 💛💙🩷(🎸/🎹) 꿈속에 너 (Feat. 전상근) - 에이치코드": 251.538,
+        "PJX 3인 싱크룸 | 💛💙🩷(🎸/🎹) 여수 밤바다 - 버스커 버스커": 282.0,
+        "PJX 3인 싱크룸 | 💛💙(🎸/🎹) 무조건 - 박상철": 215.319,
+        "PJX 3인 싱크룸 | 💛(🎹) 여전히 아름다운지 - 김연우": 253.806,
+        "PJX 3인 싱크룸 | 💙 새봄의 노래(Beginning) - 도영": 208.56,
+        "PJX 3인 싱크룸 | 👽👽👽 Rain Drop - 아이유": 227.386
+      },
+      "durationsNotFound": [
+        "PJX 3인 싱크룸 | 🩷(💛) 바라봐줘요 - 죠지",
+        "PJX 3인 싱크룸 | 💛 0+0 - 한로로",
+        "PJX 3인 싱크룸 | 🩷(🎹) 내일 할 일 - 윤종신, 성시경"
+      ]
     }
   ]
 }

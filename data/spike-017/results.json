@@ -8186,5 +8186,96 @@
       "false_per_talk_hour": 1.8860016764459346
     },
     "targetMet": false
+  },
+  "holdout": {
+    "Dx3uh5yxPnU": {
+      "mapping": {
+        "model": "panns@1",
+        "thresholds": {
+          "singing": 0.05,
+          "humming": 0.3,
+          "music": 0.5,
+          "speech": 0.1
+        },
+        "smoothSeconds": 1,
+        "musicIsSinging": false
+      },
+      "results": {
+        "heuristic@0": {
+          "frame": {
+            "confusion": {
+              "singing": {
+                "singing": 3831,
+                "humming": 0,
+                "talk": 355,
+                "bgm": 0
+              },
+              "talk": {
+                "singing": 107,
+                "humming": 0,
+                "talk": 32,
+                "bgm": 0
+              },
+              "bgm": {
+                "singing": 0,
+                "humming": 0,
+                "talk": 0,
+                "bgm": 0
+              }
+            },
+            "singing_precision": 0.9728288471305231,
+            "singing_recall": 0.9151935021500239
+          },
+          "candidates": {
+            "songs": 22,
+            "songs_hit": 22,
+            "recall": 1.0,
+            "false_candidates": 0,
+            "talk_hours": 0.03861111111111111,
+            "false_per_talk_hour": 0.0
+          },
+          "secondsPer600s": 32.687459834719526,
+          "inferenceSeconds": 413.9321997069983,
+          "audioSeconds": 7598.0
+        },
+        "panns@1": {
+          "frame": {
+            "confusion": {
+              "singing": {
+                "singing": 2005,
+                "humming": 0,
+                "talk": 1049,
+                "bgm": 1132
+              },
+              "talk": {
+                "singing": 18,
+                "humming": 0,
+                "talk": 106,
+                "bgm": 15
+              },
+              "bgm": {
+                "singing": 0,
+                "humming": 0,
+                "talk": 0,
+                "bgm": 0
+              }
+            },
+            "singing_precision": 0.9911023232822541,
+            "singing_recall": 0.4789775441949355
+          },
+          "candidates": {
+            "songs": 22,
+            "songs_hit": 17,
+            "recall": 0.7727272727272727,
+            "false_candidates": 0,
+            "talk_hours": 0.03861111111111111,
+            "false_per_talk_hour": 0.0
+          },
+          "secondsPer600s": 6.498746601131933,
+          "inferenceSeconds": 82.29579445900072,
+          "audioSeconds": 7598.0
+        }
+      }
+    }
   }
 }

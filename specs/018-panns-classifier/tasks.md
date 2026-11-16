@@ -153,7 +153,7 @@
 - 수정 파일: data/spike-017/manifest.json (D 항목), scripts/spike_017.py (PANNs 행이 `panns.frame_labels`·`PANNS_MODEL`을 씀), data/spike-017/labels/Dx3uh5yxPnU.csv, data/spike-017/results.json (D)
 - 커밋: feat(spike): measure the tuned classifier on a held-out video
 - 메모: 디스크 확인 → `uv run python scripts/spike_017.py --video D`. 원곡 길이 조회(iTunes KR→US→MusicBrainz)는 1초 간격이라 몇 분 걸린다. 끝나면 `data/spike-017/audio/Dx3uh5yxPnU.*` 중 오디오가 지워졌는지 본다.
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (매니페스트에 D 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T14 설계·계약·README에 확정값과 홀드아웃 수치를 적는다
 - AC: AC-3, AC-14, AC-15

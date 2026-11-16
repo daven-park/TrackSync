@@ -46,6 +46,13 @@ from setlister.pipeline.segment_eval import (
 from setlister.segmentation.audioset import AudioSetThresholds, labels_from_audioset
 from setlister.segmentation.frames import spans_from_frame_labels
 from setlister.segmentation.heuristic import HEURISTIC_MODEL, heuristic_classifier
+from setlister.segmentation.panns import (
+    PANNS_MODEL,
+    PANNS_MUSIC_IS_SINGING,
+    PANNS_SMOOTH_SECONDS,
+    PANNS_THRESHOLDS,
+    frame_labels,
+)
 from setlister.segmentation.spans import SegmentSpan, candidate_spans, merge_segments, to_source_spans
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -58,7 +65,6 @@ LABELS = DATA / "labels"
 CHUNK_SECONDS = 600
 SAMPLE_RATE = 32000
 PANNS_WINDOW_SECONDS = 30
-PANNS_MODEL = "panns@0"
 MIN_FREE_BYTES = 500 * 1024 * 1024
 FFMPEG = "/opt/homebrew/bin/ffmpeg"
 USER_AGENT = "setlister-spike/0.1 (pch1656@gmail.com)"
@@ -408,6 +414,21 @@ def update_results(video_id: str, per_model: dict[str, dict], thresholds: AudioS
     RESULTS.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
 
 
+def update_holdout(video_id: str, per_model: dict[str, dict]) -> None:
+    """The held-out video is reported on its own (specs/018 R8): nothing is tuned or decided on it."""
+    data = json.loads(RESULTS.read_text())
+    data.setdefault("holdout", {})[video_id] = {
+        "mapping": {
+            "model": PANNS_MODEL,
+            "thresholds": PANNS_THRESHOLDS.model_dump(),
+            "smoothSeconds": PANNS_SMOOTH_SECONDS,
+            "musicIsSinging": PANNS_MUSIC_IS_SINGING,
+        },
+        "results": per_model,
+    }
+    RESULTS.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+
+
 # ---------- supplementary rescoring from cached probabilities (no network, no inference) ----------
 
 
@@ -442,8 +463,8 @@ def load_inputs(manifest: dict, only: str | None = None) -> dict[str, tuple[np.n
     inputs: dict[str, tuple[np.ndarray, list]] = {}
     for entry in manifest["videos"]:
         video_id = entry["videoId"]
-        if only is not None and entry["id"] != only:
-            continue
+        if (only is not None and entry["id"] != only) or entry.get("role") == "holdout":
+            continue  # the held-out video must never take part in picking a setting
         starts = chunk_starts(float(entry["durationSeconds"]))
         if not all(part_path(video_id, "panns", s).exists() for s in starts):
             continue
@@ -625,13 +646,20 @@ def process(
     if not keep_audio and source:
         source.unlink()  # results are cached per chunk; the audio can be fetched again
 
-    labels, confidences = labels_from_audioset(probs, class_names, thresholds)
+    holdout = entry.get("role") == "holdout"
+    if holdout:  # the production mapping of specs/018 R3, not the 017 thresholds
+        labels, confidences = frame_labels(probs, class_names)
+    else:
+        labels, confidences = labels_from_audioset(probs, class_names, thresholds)
     panns_spans = spans_from_frame_labels(labels, hop_seconds=1.0, model=PANNS_MODEL, confidences=confidences)
     per_model = {
         HEURISTIC_MODEL: model_result(truth, heuristic_spans, heuristic_seconds, duration),
         PANNS_MODEL: model_result(truth, panns_spans, panns_seconds, duration),
     }
-    update_results(video_id, per_model, thresholds)
+    if holdout:
+        update_holdout(video_id, per_model)
+    else:
+        update_results(video_id, per_model, thresholds)
     for model, result in per_model.items():
         c, f = result["candidates"], result["frame"]
         print(
@@ -644,7 +672,7 @@ def process(
 def main() -> None:
     defaults = AudioSetThresholds()
     parser = argparse.ArgumentParser()
-    parser.add_argument("--video", choices=["A", "B", "C"])
+    parser.add_argument("--video", choices=["A", "B", "C", "D"])
     parser.add_argument("--skip-download", action="store_true")
     parser.add_argument(
         "--rescore", action="store_true", help="rescore cached probabilities; no network, no inference"
@@ -670,7 +698,7 @@ def main() -> None:
         tune(manifest)
         return
     for entry in manifest["videos"]:
-        if args.video in (None, entry["id"]):
+        if args.video == entry["id"] or (args.video is None and entry.get("role") != "holdout"):
             process(manifest, entry, thresholds, args.skip_download, args.keep_audio)
     save_manifest(manifest)
 

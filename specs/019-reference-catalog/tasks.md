@@ -104,7 +104,7 @@
 - 수정 파일: src/setlister/pipeline/build_catalog_index.py (새 파일: `decode_to_wav`, `download`, `IndexMeta`, `build_catalog_index` 첫 실행 경로)
 - 커밋: feat(pipeline): build the reference index from catalog previews
 - 메모: "오디오가 남지 않음"은 `work_dir=tmp_path/"work"`를 넘기고 끝난 뒤 `list(work_dir.rglob("*")) == []`로 단언한다. 가짜 fetch는 파일을 실제로 쓴다.
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (import 실패)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T10 같은 모델의 인덱스는 이어서 만들고 다른 모델이면 새로 만든다
 - AC: AC-11

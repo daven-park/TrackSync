@@ -112,7 +112,7 @@
 - 수정 파일: src/setlister/pipeline/build_catalog_index.py (이어가기, 25곡마다 저장, `main`)
 - 커밋: feat(pipeline): resume the reference index build
 - 메모: `main`은 가짜 client·http를 주입해 같은 파일에서 한 테스트로 덮는다(필요하면 테스트 함수 하나 더).
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (main import 실패)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T11 시드 CLI가 카탈로그 파일을 songs에 적재한다
 - AC: AC-13

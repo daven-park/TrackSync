@@ -74,5 +74,10 @@ class VectorStore:
         store._ids = ids
         return store
 
+    @property
+    def ids(self) -> list[str]:
+        """The ids in insertion order (a copy)."""
+        return list(self._ids)
+
     def __len__(self) -> int:
         return len(self._ids)

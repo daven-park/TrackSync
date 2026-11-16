@@ -1,15 +1,19 @@
 import json
+import shutil
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
+import httpx
 import numpy as np
 import pytest
 
-from setlister.catalog.models import CatalogEntry, CatalogOrigin, Performance
+from setlister.catalog.models import CatalogEntry, CatalogOrigin, ItunesTrack, Performance
+from setlister.catalog.seed_catalog import write_catalog
 from setlister.features.base import FeatureExtractor
 from setlister.index.vector_store import VectorStore
-from setlister.pipeline.build_catalog_index import build_catalog_index, decode_to_wav
+from setlister.pipeline import build_catalog_index as module
+from setlister.pipeline.build_catalog_index import build_catalog_index, decode_to_wav, main
 
 pytestmark = pytest.mark.unit
 
@@ -111,3 +115,120 @@ def test_build_catalog_index_without_any_embedding_writes_only_the_meta(tmp_path
 
     assert (meta.dim, meta.count, meta.missing) == (0, 0, ["it1"])
     assert sorted(path.name for path in tmp_path.iterdir()) == ["index.meta.json"]
+
+
+class ModelB(FakeExtractor):
+    model = "other@2"
+
+
+def test_build_catalog_index_resumes_for_the_same_model_and_restarts_for_another(tmp_path):
+    out = tmp_path / "index"
+    fetched: list[str] = []
+
+    def spy_fetch(url: str, target: Path) -> None:
+        fetched.append(url)
+        _fetch(url, target)
+
+    def previews_of(*ids: int) -> dict[str, str]:
+        return {f"it{n}": f"https://x/{n}.m4a" for n in ids}
+
+    build_catalog_index(
+        [_entry(f"it{n}") for n in (1, 2, 3)],
+        previews_of(1, 2, 3),
+        FakeExtractor(),
+        out,
+        fetch=_fetch,
+        decode=_decode,
+    )
+
+    more = [_entry(f"it{n}") for n in (1, 2, 3, 4, 5)]
+    resumed = build_catalog_index(
+        more, previews_of(1, 2, 3, 4, 5), FakeExtractor(), out, fetch=spy_fetch, decode=_decode
+    )
+
+    assert fetched == [
+        "https://x/4.m4a",
+        "https://x/5.m4a",
+    ]  # the songs already in the index are not downloaded
+    assert (resumed.model, resumed.dim, resumed.count, resumed.missing) == ("fake@1", 3, 5, [])
+    assert sorted(VectorStore.load(out).ids) == ["it1", "it2", "it3", "it4", "it5"]
+
+    fetched.clear()
+    restarted = build_catalog_index(
+        more, previews_of(1, 2, 3, 4, 5), ModelB(), out, fetch=spy_fetch, decode=_decode
+    )
+
+    assert len(fetched) == 5  # another model's vectors are not comparable: everything is rebuilt
+    assert (restarted.model, restarted.count) == ("other@2", 5)
+    assert json.loads(out.with_suffix(".meta.json").read_text())["model"] == "other@2"
+
+
+def test_build_catalog_index_saves_as_it_goes_so_an_interrupted_build_resumes(tmp_path, monkeypatch):
+    monkeypatch.setattr(module, "SAVE_EVERY", 2)
+    out = tmp_path / "index"
+    entries = [_entry(f"it{n}") for n in (1, 2, 3, 4)]
+    previews = {f"it{n}": f"https://x/{n}.m4a" for n in (1, 2, 3, 4)}
+
+    def interrupted(url: str, target: Path) -> None:
+        if url.endswith("/3.m4a"):
+            raise KeyboardInterrupt  # not an Exception: it ends the build, as Ctrl-C would
+        _fetch(url, target)
+
+    with pytest.raises(KeyboardInterrupt):
+        build_catalog_index(entries, previews, FakeExtractor(), out, fetch=interrupted, decode=_decode)
+
+    assert VectorStore.load(out).ids == ["it1", "it2"]  # saved after the second song
+    fetched: list[str] = []
+    resumed = build_catalog_index(
+        entries,
+        previews,
+        FakeExtractor(),
+        out,
+        fetch=lambda url, target: (fetched.append(url), _fetch(url, target)),
+        decode=_decode,
+    )
+
+    assert fetched == ["https://x/3.m4a", "https://x/4.m4a"]
+    assert resumed.count == 4
+
+
+class FakeClient:
+    def __init__(self, tracks):
+        self.tracks = tracks
+        self.looked_up = []
+
+    def lookup_tracks(self, ids):
+        self.looked_up.append(list(ids))
+        return self.tracks
+
+
+def test_main_looks_up_previews_downloads_them_and_builds_the_index(tmp_path, monkeypatch):
+    catalog = tmp_path / "catalog.csv"
+    write_catalog(catalog, [_entry("it1"), _entry("s001"), _entry("it3")])
+    # the itunes ids are 1, 1 and 3: s001 and it1 share track 1
+    tracks = [
+        ItunesTrack(
+            trackId=1, trackName="A", artistName="X", artistId=1, previewUrl="https://cdn.example/1.m4a"
+        ),
+        ItunesTrack(
+            trackId=3, trackName="C", artistName="X", artistId=1, previewUrl=None
+        ),  # no preview any more
+    ]
+    client = FakeClient(tracks)
+    http = httpx.Client(
+        transport=httpx.MockTransport(lambda request: httpx.Response(200, content=bytes([1]) * 10))
+    )
+
+    def fake_run(command, **options):  # "ffmpeg -i in out": copy the input to the output
+        shutil.copy(command[command.index("-i") + 1], command[-1])
+        return SimpleNamespace(returncode=0, stderr="")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    monkeypatch.setattr(module, "ChromaFeatureExtractor", FakeExtractor)
+
+    main(["--catalog", str(catalog), "--out", str(tmp_path / "index")], client=client, http=http)
+
+    assert client.looked_up == [[1, 1, 3]]
+    meta = json.loads((tmp_path / "index.meta.json").read_text())
+    assert (meta["model"], meta["count"], meta["missing"]) == ("fake@1", 2, ["it3"])
+    assert VectorStore.load(tmp_path / "index").ids == ["it1", "s001"]

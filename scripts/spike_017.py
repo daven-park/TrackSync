@@ -67,7 +67,7 @@ SAMPLE_RATE = 32000
 PANNS_WINDOW_SECONDS = 30
 MIN_FREE_BYTES = 500 * 1024 * 1024
 FFMPEG = "/opt/homebrew/bin/ffmpeg"
-USER_AGENT = "setlister-spike/0.1 (pch1656@gmail.com)"
+USER_AGENT = "setlister-spike/0.1 (+https://github.com/daven-park/TrackSync)"
 # Words that mark another recording than the studio original; skipped unless the chapter title has them too.
 OTHER_VERSIONS = ("inst", "karaoke", "live", "remix", "acoustic", "cover", "mr ", "piano")
 

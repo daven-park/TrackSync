@@ -70,7 +70,7 @@
 - 테스트: unit — frontend/src/app/login/page.test.tsx ("shows the message for each login error and keeps the Google link", "shows no message without a known error")
 - 수정 파일: frontend/src/app/login/page.tsx (`LOGIN_ERRORS`, `Suspense`, `useSearchParams`)
 - 커밋: feat(ui): show why a google login failed on the login page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (안내 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 e2e 백엔드는 자격 증명 없이 뜨고, 버튼을 누르면 설정 안내가 보인다
 - AC: AC-10, AC-11

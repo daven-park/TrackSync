@@ -51,7 +51,7 @@ def login_error_redirect(code: Literal["not_configured", "denied", "failed"]) ->
 ```
 ```ts
 // frontend/src/app/login/page.tsx
-const LOGIN_ERRORS: Record<"not_configured" | "denied" | "failed", string>
+const LOGIN_ERRORS: Map<string, string>   // 키: not_configured · denied · failed. 그 밖의 값은 안내 없음
 ```
 
 ## 환경 변수·e2e

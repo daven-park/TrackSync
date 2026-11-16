@@ -2,7 +2,11 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const replace = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
+const search = vi.hoisted(() => ({ query: "" })); // the page's query string, set per test
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace }),
+  useSearchParams: () => new URLSearchParams(search.query),
+}));
 
 import LoginPage from "./page";
 
@@ -13,6 +17,7 @@ describe("LoginPage", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     replace.mockClear();
+    search.query = "";
   });
 
   it("shows the intro panel and Google sign-in link when signed out", async () => {
@@ -103,5 +108,29 @@ describe("LoginPage", () => {
 
     expect(await screen.findByRole("link", { name: "Google 계정으로 계속하기" })).toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["not_configured", "이 서버에는 Google 로그인이 아직 설정되지 않았어요. README의 '로컬 Google 로그인' 순서대로 설정해 주세요."],
+    ["denied", "로그인을 취소했어요. 다시 시도하려면 아래 버튼을 눌러 주세요."],
+    ["failed", "로그인하지 못했어요. 잠시 후 다시 시도해 주세요."],
+  ])("shows the message for the %s login error and keeps the Google link", async (code, message) => {
+    search.query = `error=${code}`;
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(SIGNED_OUT));
+
+    render(<LoginPage />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(screen.getByRole("link", { name: "Google 계정으로 계속하기" })).toBeInTheDocument();
+  });
+
+  it.each(["", "error=weird", "other=1"])("shows no message for the query %j", async (query) => {
+    search.query = query;
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(SIGNED_OUT));
+
+    render(<LoginPage />);
+    await screen.findByRole("link", { name: "Google 계정으로 계속하기" });
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

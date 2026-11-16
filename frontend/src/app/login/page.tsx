@@ -1,13 +1,34 @@
 "use client";
 
 import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
 import { API_URL, fetchMe, type Me } from "@/lib/auth";
 
+// What the backend's `/login?error=<code>` redirects mean for the user (specs/031 contract); other codes show nothing.
+const LOGIN_ERRORS = new Map([
+  [
+    "not_configured",
+    "이 서버에는 Google 로그인이 아직 설정되지 않았어요. README의 '로컬 Google 로그인' 순서대로 설정해 주세요.",
+  ],
+  ["denied", "로그인을 취소했어요. 다시 시도하려면 아래 버튼을 눌러 주세요."],
+  ["failed", "로그인하지 못했어요. 잠시 후 다시 시도해 주세요."],
+]);
+
+// `useSearchParams` needs a Suspense boundary for the static build.
 export default function LoginPage() {
+  return (
+    <Suspense>
+      <LoginContent />
+    </Suspense>
+  );
+}
+
+function LoginContent() {
   const router = useRouter();
+  const error = useSearchParams().get("error");
+  const errorMessage = (error !== null && LOGIN_ERRORS.get(error)) || null;
   const [me, setMe] = useState<Me | null | undefined>(undefined); // undefined = still checking
 
   useEffect(() => {
@@ -36,6 +57,11 @@ export default function LoginPage() {
         ) : (
           <>
             <h2 className="text-2xl font-semibold text-on-surface">TrackSync 시작하기</h2>
+            {errorMessage && (
+              <p role="alert" className="rounded-lg bg-error-container px-4 py-3 text-sm text-on-error-container">
+                {errorMessage}
+              </p>
+            )}
             <a
               href={`${API_URL}/auth/google/login`}
               className="inline-flex items-center justify-center gap-3 rounded-lg border border-outline bg-surface px-4 py-3 font-semibold text-on-surface"

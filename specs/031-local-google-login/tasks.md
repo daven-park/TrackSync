@@ -84,4 +84,4 @@
 - 테스트: 없음 (문서; spec-verify가 코드와 대조)
 - 수정 파일: README.md ("로컬 Google 로그인" 절), .env.example, docs/contracts/domains/identity.md ("상태" 문장)
 - 커밋: docs(readme): explain local google login setup
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (문서 태스크)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

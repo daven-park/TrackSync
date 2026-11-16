@@ -1,7 +1,7 @@
 # 도메인 계약 — IDN 인증·사용자
 
 **책임**: 누가 요청했는지 식별하고, 리소스가 그 사람 것인지 판단하는 규칙을 다른 도메인에 제공한다.
-**상태**: 구현됨 (`src/setlister/api/auth.py`, `api/routers/auth.py`).
+**상태**: 구현됨 (`src/setlister/api/auth.py`, `api/routers/auth.py`). 031에서 설정 누락·OAuth 실패를 로그인 화면 안내(`/login?error=`)로 처리하고 로컬 설정 절차를 README에 적었다.
 
 ## 용어
 

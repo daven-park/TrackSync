@@ -115,3 +115,18 @@ pnpm --dir frontend dev   # http://localhost:3000
 uv run pytest
 pnpm --dir frontend test
 ```
+
+### 로컬 Google 로그인 (031)
+
+로그인은 Google OAuth만 쓴다(비밀번호·개발용 우회 로그인 없음). 자격 증명은 Google Cloud Console에서 직접 만들어야 하고, 없으면 "Google 계정으로 계속하기"를 눌렀을 때
+로그인 화면에 설정이 필요하다는 안내가 뜬다.
+
+1. Google Cloud Console → 프로젝트 선택 → "API 및 서비스" → "OAuth 동의 화면"(외부, 테스트 사용자에 본인 Google 계정 추가).
+2. "사용자 인증 정보" → "OAuth 클라이언트 ID 만들기" → 유형 "웹 애플리케이션".
+3. 승인된 리디렉션 URI에 `http://localhost:8000/auth/google/callback`, 승인된 JavaScript 원본에 `http://localhost:3000`을 등록한다.
+4. 발급된 클라이언트 ID·보안 비밀을 `.env`의 `GOOGLE_CLIENT_ID`·`GOOGLE_CLIENT_SECRET`에 넣는다(`.env`는 커밋하지 않는다). `SETLISTER_JWT_SECRET`·`SETLISTER_SESSION_SECRET`도 채운다.
+5. 백엔드는 `uv run uvicorn setlister.api.main:app --port 8000 --env-file .env`, 프런트는 `pnpm --dir frontend dev`로 띄운다. 환경 변수는 서버가 시작할 때 읽으므로 `.env`를 고치면 서버를 다시 띄운다.
+6. 브라우저는 반드시 **`http://localhost:3000`**으로 연다(`127.0.0.1`은 안 된다 — 리디렉션 URI와 세션 쿠키가 `localhost`에 묶여 있다).
+7. 확인: "Google 계정으로 계속하기" → 동의 → 홈(`/`)으로 돌아오고 상단바에 이메일이 보이면 성공이다.
+
+로그인 화면의 안내: `이 서버에는 Google 로그인이 아직 설정되지 않았어요` = 3~5번이 빠졌다 · `로그인을 취소했어요` = 동의 화면에서 취소 · `로그인하지 못했어요` = 네트워크 오류나 리디렉션 URI 불일치 같은 실패(서버 로그의 `google login failed` 줄을 본다).

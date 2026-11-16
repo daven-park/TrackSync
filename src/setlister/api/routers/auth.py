@@ -13,6 +13,7 @@ from setlister.api.auth import (
     SESSION_COOKIE_NAME,
     SESSION_TTL,
     get_current_user,
+    google_configured,
     issue_session_token,
     oauth,
     parse_google_profile,
@@ -38,6 +39,8 @@ def login_error_redirect(code: LoginError) -> RedirectResponse:
 
 @router.get("/google/login")
 async def google_login(request: Request) -> RedirectResponse:
+    if not google_configured():
+        return login_error_redirect("not_configured")
     redirect_uri = request.url_for("google_callback")
     # authlib ships no type stubs: pin its documented return type here so `Any` stops at the boundary.
     response: RedirectResponse = await oauth.google.authorize_redirect(request, redirect_uri)

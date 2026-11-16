@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from setlister.api.auth import SESSION_COOKIE_NAME, issue_session_token, oauth
 from setlister.api.main import app
+from setlister.api.routers.auth import FRONTEND_URL
 from setlister.db.database import Base, get_db, make_engine
 from setlister.db.models import UserRecord
 
@@ -111,6 +112,29 @@ def client_with_empty_db() -> Generator[tuple[TestClient, sessionmaker[Session]]
     app.dependency_overrides.clear()
 
 
+@pytest.fixture
+def google_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The test environment has no Google credentials; give the OAuth client some."""
+    monkeypatch.setattr(oauth.google, "client_id", "test-client-id")
+    monkeypatch.setattr(oauth.google, "client_secret", "test-client-secret")
+
+
+def test_google_login_without_credentials_redirects_to_not_configured(
+    client_with_empty_db: tuple[TestClient, sessionmaker[Session]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, _ = client_with_empty_db
+    monkeypatch.setattr(oauth.google, "client_id", "")
+    monkeypatch.setattr(oauth.google, "client_secret", "test-client-secret")
+
+    with patch.object(oauth.google, "authorize_redirect", new=AsyncMock()) as mock_authorize_redirect:
+        response = client.get("/auth/google/login", follow_redirects=False)
+
+    assert response.status_code == 307
+    assert response.headers["location"] == f"{FRONTEND_URL}/login?error=not_configured"
+    mock_authorize_redirect.assert_not_called()  # Google never sees an empty client id
+
+
+@pytest.mark.usefixtures("google_credentials")
 def test_google_login_delegates_to_oauth_client_and_redirects(
     client_with_empty_db: tuple[TestClient, sessionmaker[Session]],
 ) -> None:

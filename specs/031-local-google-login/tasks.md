@@ -48,7 +48,7 @@
 - 테스트: integration — tests/test_auth.py::test_google_login_without_credentials_redirects_to_not_configured, ::test_google_login_delegates_to_oauth_client_and_redirects (변경)
 - 수정 파일: src/setlister/api/routers/auth.py (`google_login`)
 - 커밋: feat(api): explain a missing google configuration instead of sending an empty client id
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (authorize_redirect가 빈 client_id로 불림)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 로그인 시작 중 네트워크·OAuth 오류는 실패 안내로 보낸다
 - AC: AC-2

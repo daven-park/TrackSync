@@ -127,3 +127,14 @@ def test_choose_setting_falls_back_to_the_looser_cap_or_fails() -> None:
     assert choice.target_met is False  # the fallback never claims the target, even at recall >= 0.8
     with pytest.raises(ValueError, match="no tuning cell"):
         choose_setting([_cell(0.95, 2.5), _cell(None, 0.1), _cell(0.9, None)])
+
+
+def test_choose_setting_falls_back_when_the_capped_best_misses_the_recall_target() -> None:
+    """A cell under the cap with almost no recall is not a choice: the looser cap's best is."""
+    useless = _cell(0.09, 0.75)
+    useful = _cell(0.94, 1.9, smooth=1, gap=10)
+
+    choice = choose_setting([useless, useful, _cell(0.99, 2.6)])
+
+    assert choice.cell == useful
+    assert choice.target_met is False

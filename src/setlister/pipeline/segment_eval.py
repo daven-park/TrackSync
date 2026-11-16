@@ -231,12 +231,12 @@ def choose_setting(
 ) -> TuningChoice:
     """
     The specs/018 R1 decision rule. Best recall within `max_false` false candidates per talk hour; the target
-    is met when that recall reaches `min_recall`. With no such cell, the best within `fallback_false`, never
-    "met". With none of those either, there is nothing to choose.
+    is met when that recall reaches `min_recall`. Otherwise (no such cell, or its recall is too low) the best
+    within `fallback_false`, never "met". With none of those either, there is nothing to choose.
     """
     best = _best_under(cells, max_false)
-    if best is not None:
-        return TuningChoice(cell=best, target_met=(best.recall or 0.0) >= min_recall)
+    if best is not None and (best.recall or 0.0) >= min_recall:
+        return TuningChoice(cell=best, target_met=True)
     fallback = _best_under(cells, fallback_false)
     if fallback is None:
         raise ValueError(f"no tuning cell has at most {fallback_false} false candidates per talk hour")

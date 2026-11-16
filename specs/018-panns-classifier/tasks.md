@@ -67,7 +67,7 @@
 - 수정 파일: src/setlister/pipeline/segment_eval.py
 - 커밋: fix(pipeline): fall back to the looser cap when the target is missed
 - 메모: 실제 격자에서 ≤ 1.0 셀의 최대 재현율이 0.09라 옛 규칙은 쓸모없는 셀을 골랐다. spec R1·AC-2·contract를 먼저 고쳤다(docs 커밋).
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 캐시된 확률로 R1 격자를 재채점하고 설정을 고른다
 - AC: AC-3

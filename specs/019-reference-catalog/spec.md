@@ -1,7 +1,7 @@
 ---
 id: "019"
 title: 레퍼런스 카탈로그 (K-pop 400곡 + iTunes 프리뷰 임베딩 인덱스)
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-04]
@@ -90,4 +90,32 @@ DB 스키마 변경 없음. `songs`에 행이 늘어난다(`seed` 실행 시). �
 없음.
 
 ## 검증 기록
-spec-verify가 채운다.
+- 날짜: 2026-11-16. 커밋 범위: `92bd31a..3913877` (구현·수정·문서 17커밋 + 이 검증 커밋).
+- 백엔드: ruff·format·mypy(53 파일) 통과. `pytest -m unit` 305 passed, `-m integration` 164 passed, 전체 `469 passed, 5 deselected`,
+  `TOTAL 1852 0 288 0 100%` (`Required test coverage of 100% reached. Total coverage: 100.00%`). e2e(`-m e2e`) `5 passed`.
+- 프론트엔드(무변경): lint 통과, typecheck 통과(새 체크아웃은 빌드 뒤에 통과 — 018 보고 참고), vitest `31 files, 210 passed`, 구문 566/566·분기 530/530·함수 161/161·라인 490/490, build 통과, Playwright `25 passed`.
+- 수용 기준:
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | test_catalog_file.py::test_catalog_round_trips_through_csv, ::test_load_catalog_rejects_wrong_columns_with_the_row_number[3], ::test_load_catalog_rejects_bad_values | 통과 |
+| AC-2 | test_catalog_itunes.py::test_is_other_version_flags_versions_the_wanted_title_lacks[19] | 통과 |
+| AC-3 | test_catalog_itunes.py::test_song_key_ignores_case_brackets_and_features[8] | 통과 |
+| AC-4 | test_catalog_itunes.py::test_chart_track_ids_reads_the_kr_feed_in_order, ::test_lookup_tracks_batches_ids_and_waits_between_requests (+ country·오류 케이스) | 통과 |
+| AC-5 | test_catalog_itunes.py::test_find_track_picks_the_first_usable_match_from_the_us_store, ::test_find_track_retries_without_brackets_and_returns_none | 통과 |
+| AC-6 | test_catalog_build.py::test_stream_songs_parses_song_chapters_in_order_once | 통과 |
+| AC-7 | test_catalog_build.py::test_assemble_catalog_dedupes_keeps_seed_ids_and_caps, ::test_assemble_catalog_stops_at_the_target_size | 통과 |
+| AC-8 | test_catalog_build.py::test_main_writes_catalog_and_meta_then_reuses_the_cache (+ 실패 재개·목표 크기 정지) | 통과 |
+| AC-9 | test_feature_models.py::test_every_feature_extractor_names_its_model | 통과 |
+| AC-10 | test_build_catalog_index.py::test_build_catalog_index_embeds_each_preview_and_leaves_no_audio | 통과 |
+| AC-11 | test_build_catalog_index.py::test_build_catalog_index_resumes_for_the_same_model_and_restarts_for_another (+ 중단 재개) | 통과 |
+| AC-12 | test_build_catalog_index.py::test_decode_to_wav_calls_ffmpeg_and_reports_failures | 통과 |
+| AC-13 | test_api_seed.py::test_seed_loads_catalog_into_database | 통과 |
+| AC-14 | test_architecture.py::test_catalog_stays_free_of_ml_libraries_and_the_api, ::test_api_ingest_and_db_do_not_import_the_classifier_or_eval_modules | 통과 |
+| AC-15 | `data/catalog.csv` 400행·`origin` 집계가 meta와 같음(stream 30·seed 30·chart 98·artist 242), 인덱스 meta `count 400 + missing 0 = 400`, `data/` 아래 m4a·wav 등 오디오 없음 | 확인 |
+| AC-16 | DESIGN.md 9·10장·recognition.md·erd.md·prd.md·specs/README.md·README를 코드·데이터와 대조 | 확인 |
+
+- 계약 대조: contract.md의 상수·시그니처가 코드와 같다. 실측에서 다른 점 넷은 계약을 먼저 고쳤다(`Found.seed`, 시드 중복 시 시드 id 유지, chart·artist 곡은 `usable(·, "")`로 거름, 프리뷰 lookup의 US 폴백).
+  diff에 `Any`·`# type: ignore`·api 방향 import 없음. 코드·데이터·테스트에 이메일 등 개인 정보 없음, User-Agent는 `setlister/0.1 (+https://github.com/daven-park/TrackSync)`.
+- 카탈로그(실행 결과): 400곡(`TARGET_SIZE`), 출처별 stream 30 · seed 30 · chart 98 · artist 242, `notFound` 14(모두 stream). 인덱스: `chroma@0`, dim 12, count 400, missing 0.
+- 화면 확인: UI 변경 없음.

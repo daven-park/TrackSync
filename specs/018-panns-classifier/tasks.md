@@ -90,7 +90,7 @@
 - 테스트: unit — tests/test_segment_panns.py::test_panns_scorer_pools_100fps_frames_to_seconds_over_30s_windows (가짜 `panns_inference` 모듈을 `sys.modules`에 끼움)
 - 수정 파일: src/setlister/segmentation/panns.py (새 파일: 상수, `AudioSetScorer`, `PannsScorer`)
 - 커밋: feat(segmentation): score audio with PANNs CNN14 behind a scorer protocol
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (import 실패: 모듈 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 체크포인트가 없으면 내려받기 안내와 함께 실패하고, 점수기는 프로세스당 한 번만 만든다
 - AC: AC-6

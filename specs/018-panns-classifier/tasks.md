@@ -145,7 +145,7 @@
 - 수정 파일: 없음 (테스트만; 실패하면 T5~T7을 고친다)
 - 커밋: test(segmentation): run the PANNs classifier on the real checkpoint
 - 메모: 라벨 값은 단언하지 않는다(합성 톤이 무엇으로 나올지는 모델 몫). 덮는 범위·모델·라벨 타입·실행 시간(< 60초)만 본다.
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (구현이 T5~T7에 있는 e2e 확인; 처음부터 통과, 4.5초)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T13 홀드아웃 영상 D를 운영 매핑으로 측정한다
 - AC: AC-14

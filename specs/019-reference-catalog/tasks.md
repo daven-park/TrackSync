@@ -52,7 +52,7 @@
 - 테스트: unit — tests/test_catalog_itunes.py::test_is_other_version_flags_versions_the_wanted_title_lacks (parametrize), ::test_song_key_ignores_case_brackets_and_features (parametrize)
 - 수정 파일: src/setlister/catalog/itunes.py (새 파일: 상수, `is_other_version`, `song_key`, `usable`)
 - 커밋: feat(catalog): recognize other versions and duplicate songs
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (import 실패)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 iTunes 클라이언트가 차트 id를 읽고 곡 정보를 200개씩 조회한다
 - AC: AC-4

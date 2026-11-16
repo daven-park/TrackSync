@@ -63,7 +63,7 @@
 - 수정 파일: src/setlister/api/routers/auth.py (`google_callback`)
 - 커밋: feat(api): answer a cancelled or failed google callback with a login page message
 - 메모: 쿠키 없음은 `SESSION_COOKIE_NAME not in response.cookies`, `users` 수는 세션으로 센다.
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (OAuthError가 500으로 전파)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 로그인 화면이 error 쿼리에 맞는 안내를 보여 준다
 - AC: AC-8, AC-9

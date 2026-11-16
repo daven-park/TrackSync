@@ -54,7 +54,10 @@ async def google_login(request: Request) -> RedirectResponse:
 
 @router.get("/google/callback", name="google_callback")
 async def google_callback(request: Request, db: Session = Depends(get_db)) -> RedirectResponse:
-    token = await oauth.google.authorize_access_token(request)
+    try:
+        token = await oauth.google.authorize_access_token(request)
+    except OAuthError as error:  # the user cancelled on Google's page, or the state/code did not check out
+        return login_error_redirect("denied" if error.error == "access_denied" else "failed")
     profile = parse_google_profile(token.get("userinfo"))
 
     user = db.scalar(select(UserRecord).where(UserRecord.google_sub == profile.sub))

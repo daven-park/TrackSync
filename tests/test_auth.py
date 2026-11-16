@@ -3,6 +3,7 @@ from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
+from authlib.integrations.base_client import MismatchingStateError
 from authlib.integrations.starlette_client import OAuthError
 from fastapi.responses import RedirectResponse
 from fastapi.testclient import TestClient
@@ -217,3 +218,38 @@ def test_google_login_failure_redirects_to_failed(
 
     assert response.status_code == 307
     assert response.headers["location"] == f"{FRONTEND_URL}/login?error=failed"
+
+
+def test_google_callback_denied_redirects_without_a_session(
+    client_with_empty_db: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    client, session_local = client_with_empty_db
+
+    with patch.object(
+        oauth.google, "authorize_access_token", new=AsyncMock(side_effect=OAuthError(error="access_denied"))
+    ):
+        response = client.get("/auth/google/callback?error=access_denied", follow_redirects=False)
+
+    assert response.status_code == 307
+    assert response.headers["location"] == f"{FRONTEND_URL}/login?error=denied"
+    assert SESSION_COOKIE_NAME not in response.cookies
+    with session_local() as session:
+        assert session.query(UserRecord).count() == 0
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [MismatchingStateError(), OAuthError(error="invalid_grant")],
+    ids=["state-mismatch", "invalid-grant"],
+)
+def test_google_callback_oauth_errors_redirect_to_failed(
+    client_with_empty_db: tuple[TestClient, sessionmaker[Session]], failure: Exception
+) -> None:
+    client, _ = client_with_empty_db
+
+    with patch.object(oauth.google, "authorize_access_token", new=AsyncMock(side_effect=failure)):
+        response = client.get("/auth/google/callback", follow_redirects=False)
+
+    assert response.status_code == 307
+    assert response.headers["location"] == f"{FRONTEND_URL}/login?error=failed"
+    assert SESSION_COOKIE_NAME not in response.cookies

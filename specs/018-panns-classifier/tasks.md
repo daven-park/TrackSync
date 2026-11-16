@@ -129,7 +129,7 @@
 - 테스트: unit — tests/test_upload_pipeline.py::test_production_executor_uses_two_workers
 - 수정 파일: src/setlister/ingest/pipeline.py (`MAX_CHUNK_WORKERS`, `CHUNK_EXECUTOR_FACTORY = partial(...)`)
 - 커밋: feat(ingest): cap chunk workers at two for the PANNs classifier
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (워커 수 단언 실패)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T11 e2e 백엔드는 스텁 분류기로 뜨고 환경 변수 예시가 갱신된다
 - AC: AC-15, AC-16

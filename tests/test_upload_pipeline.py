@@ -1,4 +1,4 @@
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from unittest.mock import Mock, patch
 
 import pytest
@@ -14,6 +14,9 @@ from setlister.segmentation.store import list_segments
 from setlister.tracklist.service import list_tracks
 
 pytestmark = pytest.mark.unit
+
+# Read at import, before the autouse fixture below swaps in a thread pool.
+PRODUCTION_EXECUTOR_FACTORY = pipeline_module.CHUNK_EXECUTOR_FACTORY
 
 
 @pytest.fixture(autouse=True)
@@ -356,3 +359,11 @@ def test_default_processor_yields_no_segments(session, tmp_path):
     assert list_segments(db_session, source_id) == []
     assert list_tracks(db_session, source_id) == []
     assert db_session.get_one(SourceRecord, source_id).status == "done"
+
+
+def test_production_executor_uses_two_workers():
+    """Each worker loads torch and a 330 MB checkpoint (specs/018 R6), so the pool stays small."""
+    with PRODUCTION_EXECUTOR_FACTORY() as executor:
+        assert isinstance(executor, ProcessPoolExecutor)
+        assert executor._max_workers == 2
+    assert pipeline_module.MAX_CHUNK_WORKERS == 2

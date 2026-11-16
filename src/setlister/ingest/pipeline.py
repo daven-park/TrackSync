@@ -11,6 +11,7 @@ import shutil
 from collections.abc import Callable
 from concurrent.futures import Executor, ProcessPoolExecutor
 from contextlib import suppress
+from functools import partial
 from pathlib import Path
 
 from sqlalchemy.orm import Session
@@ -38,7 +39,9 @@ DATA_ROOT = data_root()
 # A module setting rather than an argument: the BackgroundTasks entry points
 # take no arguments, so tests swap this for a thread pool instead of
 # spawning real processes (specs/002 contract).
-CHUNK_EXECUTOR_FACTORY: Callable[[], Executor] = ProcessPoolExecutor
+# Two workers: each one loads torch and the 330 MB PANNs checkpoint (specs/018 R6).
+MAX_CHUNK_WORKERS = 2
+CHUNK_EXECUTOR_FACTORY: Callable[[], Executor] = partial(ProcessPoolExecutor, max_workers=MAX_CHUNK_WORKERS)
 
 
 def _get_source_or_raise(session: Session, source_id: int) -> SourceRecord:

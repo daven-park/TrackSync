@@ -32,3 +32,6 @@ data/spike-017/audio
 
 # reports external coding agents (Codex) write when a spec run ends; see AGENTS.md
 .agent-reports/
+
+# 019: external API response cache of the catalog build (specs/019 R5)
+data/catalog-build/

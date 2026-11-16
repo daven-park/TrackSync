@@ -1,0 +1,401 @@
+song_id,title,artist,itunes_track_id,duration_seconds,origin
+it1114767848,Bad Blood,Nao,1114767848,240.6,stream
+it1440892573,There's Nothing Holdin' Me Back,Shawn Mendes,1440892573,199.4,stream
+it1050204626,Photograph,Ed Sheeran,1050204626,259.0,stream
+it1050204631,Thinking Out Loud,Ed Sheeran,1050204631,281.6,stream
+it1544491998,Someone Like You,Adele,1544491998,285.2,stream
+it1562091101,이젠 안녕,015B,1562091101,277.7,stream
+it1743749267,Popcorn,D.O.,1743749267,181.3,stream
+it1689198306,You Were Beautiful,DAY6,1689198306,283.2,stream
+it1369109322,Youngblood,5 Seconds of Summer,1369109322,203.4,stream
+it1294891012,Best Part (feat. Daniel Caesar),H.E.R.,1294891012,209.4,stream
+it1720118400,슬픔이여 이제 안녕,Jaurim,1720118400,207.8,stream
+it1563195471,"Actually, Pt. 2",PENOMECO,1563195471,219.5,stream
+it1560972196,Boat,george,1560972196,192.0,stream
+it1715640928,Hmm-cheat,Crush,1715640928,183.8,stream
+it1580386679,All I Wanna Do (Korean Version) [feat. Hoody & Loco],Jay Park,1580386679,216.8,stream
+it1267148979,아마도 그건,Crush & Loco,1267148979,193.3,stream
+it1615548707,Don’t Forget (feat. TAEYEON),Crush,1615548707,219.1,stream
+it1751892731,可愛くてごめん,アーリャ(CV:上坂すみれ),1751892731,215.7,stream
+it1446781787,Marigold,Aimyon,1446781787,306.6,stream
+it1234834111,New Face,PSY,1234834111,190.2,stream
+it79141577,踊り子,TSUBAKIYA QUARTET,79141577,198.6,stream
+it1337476500,Heartbreaker,G-DRAGON,1337476500,202.5,stream
+it1609939739,Nothing Better,BROWN EYED SOUL,1609939739,263.5,stream
+it1812838901,벚꽃엔딩 (G 남자키),Busker Busker,1812838901,267.9,stream
+it1439893879,Make Up (feat. Crush),SAM KIM,1439893879,207.5,stream
+it1540520786,꿈속에 너 (feat. Jeon Sang Geun),H:CODE,1540520786,251.5,stream
+it1618898625,무조건,Park Sang Chul,1618898625,216.5,stream
+it1870086916,여전히 아름다운지,Toy,1870086916,255.1,stream
+it1740224931,Beginning,DOYOUNG,1740224931,208.6,stream
+it378048661,Rain Drop,IU,378048661,227.4,stream
+s001,Dynamite,BTS,1585073716,197.5,seed
+s002,Kill This Love,BLACKPINK,1551479992,191.1,seed
+s003,Good Day,IU,409076748,233.6,seed
+s004,Attention,NewJeans,1635469694,180.1,seed
+s005,Next Level,aespa,1567326688,221.6,seed
+s006,Fancy,TWICE,1555390187,213.9,seed
+s007,Very Nice,SEVENTEEN,1130828898,192.1,seed
+s008,God's Menu,Stray Kids,1608251966,167.9,seed
+s009,Tomboy,(G)I-DLE,1802621240,174.4,seed
+s010,Wannabe,ITZY,1608253214,191.2,seed
+s011,Psycho,Red Velvet,1491888506,210.6,seed
+s012,Love Shot,EXO,1446231541,200.3,seed
+s013,Gee,Girls' Generation,854911644,202.2,seed
+s014,Fantastic Baby,BIGBANG,1337452979,230.6,seed
+s015,Gangnam Style,PSY,1445144527,219.5,seed
+s016,Love Dive,IVE,1616804152,177.2,seed
+s017,Antifragile,LE SSERAFIM,1647830390,184.4,seed
+s018,Candy,NCT DREAM,1658222132,217.1,seed
+s019,Guerrilla,ATEEZ,1634355469,207.9,seed
+s020,Like Crazy,Jimin,1676947499,212.3,seed
+s021,Seven,Jung Kook,1709555102,184.2,seed
+s022,Sugar Rush Ride,TOMORROW X TOGETHER,1659052638,186.6,seed
+s023,Fine,Taeyeon,1209885620,209.2,seed
+s024,Any Song,Zico,1494673344,227.2,seed
+s025,Born Hater,Epik High,1893867534,90.1,seed
+s026,Siren,Sunmi,1435849571,199.1,seed
+s027,Hip,MAMAMOO,1487928109,195.3,seed
+s028,WA DA DA,Kep1er,1600423431,183.7,seed
+s029,Event Horizon,Younha,1616649362,300.8,seed
+s030,Spring Day,BTS,1596529381,274.1,seed
+it6818511627,체포하겠어,아일릿,6818511627,181.9,chart
+it6820428730,NEON,A2O & A2O LITE,6820428730,208.0,chart
+it6828335406,With,리센느,6828335406,191.0,chart
+it913803072,Love Options,베스티,913803072,192.1,chart
+it6822679368,삐그덕 (feat. 아이유),Crush,6822679368,181.0,chart
+it6828335411,백화요란 (Inside Out),리센느,6828335411,211.0,chart
+it6781521710,꿈꾸던 어른이 되었나요?,머무르,6781521710,207.4,chart
+it6820422075,Looks Can Kill,아이브,6820422075,195.6,chart
+it1764485170,LOVE ATTACK,리센느,1764485170,181.6,chart
+it6830040250,화,Panda Gomm & 양홍원,6830040250,185.0,chart
+it6795782855,SUN KISS,튜이드,6795782855,181.0,chart
+it1887671067,REDRED,코르티스,1887671067,163.0,chart
+it1875146815,RUDE!,Hearts2Hearts,1875146815,200.0,chart
+it1453379466,Rose (feat. Skinny Brown & Homeboy),양홍원,1453379466,267.3,chart
+it942517540,하지하지마,GOT7,942517540,196.7,chart
+it1887194026,It's Me,아일릿,1887194026,138.3,chart
+it6813395915,CRASH,ALLDAY PROJECT,6813395915,173.0,chart
+it6830040251,MOONWALK,Panda Gomm & 양홍원,6830040251,252.0,chart
+it6770401926,BAD,에이티즈,6770401926,156.0,chart
+it6792884088,Nicole Kidman,ADÉLA,6792884088,181.3,chart
+it6805367598,노스탈지아,BIG Naughty,6805367598,195.0,chart
+it1822439986,Deja Vu,리센느,1822439986,184.0,chart
+it1733432325,영원은 그렇듯,리도어,1733432325,237.2,chart
+it1644821665,Ling Ling,검정치마,1644821665,230.0,chart
+it1717383449,생각을 멈추다 보면,최유리,1717383449,196.1,chart
+it6827483717,Boogie Woogie,NCT DREAM,6827483717,192.1,chart
+it6766741789,외사랑 (feat. 최유리),진영,6766741789,196.0,chart
+it1242155573,한시 오분 (1:05),검정치마,1242155573,240.0,chart
+it1543850904,거리에서,성시경,1543850904,279.3,chart
+it6779521286,Lemon Tang,Hearts2Hearts,6779521286,163.0,chart
+it1893599773,LEMONADE,aespa,1893599773,187.0,chart
+it1751254745,사랑은 왜 해,최정철,1751254745,239.0,chart
+it1569920439,And July (feat. DEAN & dj friz),헤이즈,1569920439,226.1,chart
+it6797774239,Pop Off Pop Off,키키,6797774239,141.3,chart
+it1608281417,사랑한 만큼,팀,1608281417,281.4,chart
+it1734500896,Magnetic,아일릿,1734500896,160.7,chart
+it1703196825,사랑하게 될 거야,한로로,1703196825,165.0,chart
+it1702123117,거리에서 (feat. ASH ISLAND),릴러말즈,1702123117,209.2,chart
+it1242155576,EVERYTHING,검정치마,1242155576,293.0,chart
+it1622167332,Vancouver,BIG Naughty,1622167332,216.3,chart
+it1868617347,404 (New Era),키키,1868617347,179.6,chart
+it1828393595,0+0,한로로,1828393595,192.0,chart
+it1573192803,사계,양홍원,1573192803,193.6,chart
+it1764485172,Pinball,리센느,1764485172,193.0,chart
+it1692738275,It's You (feat. NO:EL),한요한,1692738275,248.1,chart
+it585972803,All I Want for Christmas Is You,Mariah Carey,585972803,241.6,chart
+it1613687889,입춘,한로로,1613687889,248.4,chart
+it6763656876,hate that i made you love me,Ariana Grande,6763656876,197.9,chart
+it6786111946,Pretty Girl,리센느,6786111946,210.0,chart
+it1770274550,사랑으로,wave to earth,1770274550,307.8,chart
+it1744448416,How Sweet,뉴진스,1744448416,219.0,chart
+it1806264606,yours,데이먼스 이어,1806264606,165.2,chart
+it6816842803,I SPY,NCT WISH,6816842803,185.0,chart
+it1859904050,그녀가 웃잖아,김형중,1859904050,269.3,chart
+it1635469851,Hype Boy,뉴진스,1635469851,179.0,chart
+it1892954841,Heavy Serenade,NMIXX,1892954841,180.0,chart
+it1841828520,FOCUS,Hearts2Hearts,1841828520,177.1,chart
+it1577892512,Flying High With U,빈첸,1577892512,207.2,chart
+it1772644601,Whiplash,aespa,1772644601,183.2,chart
+it1480802550,"어떻게 이별까지 사랑하겠어, 널 사랑하는 거지",악뮤,1480802550,290.1,chart
+it6816814498,ICONIC HEART (Korean Version),Hearts2Hearts,6816814498,189.0,chart
+it6802901371,퇴사할게여 (Narr. 기안84),소연,6802901371,211.6,chart
+it1702792482,그대만 있다면 (영화 '여름날 우리'),Nerd Connection,1702792482,250.6,chart
+it6819587772,Drip,에이티즈,6819587772,181.8,chart
+it1747314948,Antifreeze,백예린,1747314948,245.8,chart
+it1783280225,toxic till the end,로제,1783280225,156.7,chart
+it1451566361,Heroine,백 넘버,1451566361,270.0,chart
+it1817427565,빌려온 고양이 (Do the Dance),아일릿,1817427565,188.6,chart
+it6823459104,Insomnia,RIIZE,6823459104,194.5,chart
+it1738889871,좋은 밤 좋은 꿈,Nerd Connection,1738889871,266.0,chart
+it1610108181,Love Love Love (feat. 융진),에픽하이,1610108181,231.1,chart
+it1608880079,Trip (feat. Hannah),릴러말즈,1608880079,234.1,chart
+it1461449324,사랑합니다...,팀,1461449324,228.9,chart
+it1715640937,미워,Crush,1715640937,174.5,chart
+it1316404636,Antifreeze,검정치마,1316404636,244.0,chart
+it1780254692,Skrr (feat. 지젤),김하온,1780254692,219.2,chart
+it202117984,Last Christmas (Single Version),Wham!,202117984,263.0,chart
+it854908536,첫 눈,EXO,854908536,207.7,chart
+it1569744573,시차 (feat. 로꼬 & 그레이),우원재,1569744573,196.0,chart
+it1661608702,그대 작은 나의 세상이 되어,카더가든,1661608702,205.8,chart
+it6780548391,Bloody Paradise,엔하이픈,6780548391,131.2,chart
+it1734501146,Lucky Girl Syndrome,아일릿,1734501146,140.0,chart
+it6807315057,Moonride,Hearts2Hearts,6807315057,176.8,chart
+it6828335132,Finest Thing,리센느,6828335132,140.0,chart
+it1796402200,The Chase,Hearts2Hearts,1796402200,178.9,chart
+it6795782863,GRLS,튜이드,6795782863,169.0,chart
+it1345295576,눈사람,정승환,1345295576,236.1,chart
+it6821311337,Bananas,LNGSHOT,6821311337,165.9,chart
+it1819694546,STYLE,Hearts2Hearts,1819694546,209.7,chart
+it1440650961,Beauty and a Beat (feat. Nicki Minaj),Justin Bieber,1440650961,228.0,chart
+it1125891115,Bye Bye My Blue,백예린,1125891115,203.4,chart
+it1567879852,행복하지 말아요,엠씨 더 맥스,1567879852,358.9,chart
+it6828335417,MEME,리센느,6828335417,181.0,chart
+it942517550,A,GOT7,942517550,181.8,chart
+it1658508882,자니 (feat. 다이나믹 듀오),프라이머리,1658508882,234.2,chart
+it1598537212,눈이 오잖아(feat. 헤이즈),이무진,1598537212,232.0,chart
+it6818480774,GO HARD,MEOVV,6818480774,187.8,chart
+it1456103133,주저하는 연인들을 위해,잔나비,1456103133,265.0,chart
+it1779335091,Just Dive,Nao,1779335091,160.3,artist
+it1577553305,Wait,Nao,1577553305,190.4,artist
+it1316683302,Interlude,Nao,1316683302,65.8,artist
+it1670713869,Chocolati (feat. Nao),Azekel,1670713869,140.4,artist
+it6827424278,敗北の少年 covered by nao.,Imgramox Music & Nao,6827424278,217.3,artist
+it6765752507,Stitches,Shawn Mendes,6765752507,206.9,artist
+it1544331899,Fallin' All In You,Shawn Mendes,1544331899,235.7,artist
+it1646729872,Señorita,Shawn Mendes & Camila Cabello,1646729872,191.0,artist
+it1819086411,Oh Cecilia (Breaking My Heart) [feat. Shawn Mendes],The Vamps,1819086411,195.6,artist
+it1705413394,I Don’t Care,Ed Sheeran & Justin Bieber,1705413394,219.9,artist
+it1704671758,Merry Christmas,Ed Sheeran & Elton John,1704671758,208.5,artist
+it1728470959,Perfect,Ed Sheeran,1728470959,263.4,artist
+it1652766767,For My Hand (feat. Ed Sheeran),Burna Boy,1652766767,159.1,artist
+it1051332673,Million Years Ago,Adele,1051332673,227.1,artist
+it1855482843,The Rapture Pt. III / Set Fire to the Rain (Toby Romeo Edit) [Mixed],"&ME, Black Coffee & Adele",1855482843,177.8,artist
+it1590036026,My Little Love,Adele,1590036026,389.1,artist
+it295832771,Chasing Pavements,Adele,295832771,210.5,artist
+it336634515,Water and a Flame (feat. Adele),Daniel Merriweather,336634515,219.2,artist
+it1554442681,눈을 뜨고 꾸는 꿈 (feat. 김뮤지엄),015B,1554442681,203.3,artist
+it1651182268,Netizen,015B,1651182268,255.1,artist
+it1562123888,저 하늘위로,015B,1562123888,255.8,artist
+it1699726457,망고쉐이크 (with 015B) (Monthly Project 2012 July Yoon Jong Shin),윤종신,1699726457,299.3,artist
+it1806024332,"Dream High (From ""쇼뮤지컬 드림하이"") [feat. 임세준 & 윤서빈]","수지, 도경수 & 정동원",1806024332,222.5,artist
+it1743749450,매일의 고백,도경수,1743749450,140.5,artist
+it1576354518,I'm Fine,도경수,1576354518,189.1,artist
+it6807359390,Guitarist,도경수,6807359390,163.0,artist
+it1085024064,Tell Me (What Is Love),유영진 & 도경수,1085024064,282.2,artist
+it6791534453,Small girl (feat. 도경수),이영지,6791534453,189.7,artist
+it1245488404,그럴 텐데,데이식스,1245488404,222.8,artist
+it1483586644,마치 흘러가는 바람처럼,데이식스,1483586644,202.8,artist
+it1403744456,WARNING!,데이식스,1403744456,205.5,artist
+it1741483719,Lighter,"Galantis, David Guetta & 5 Seconds of Summer",1741483719,172.3,artist
+it1850325216,Sick of Myself,5 Seconds of Summer,1850325216,147.1,artist
+it1497417103,No Shame,5 Seconds of Summer,1497417103,192.7,artist
+it1369111065,Empty Wallets,5 Seconds of Summer,1369111065,187.7,artist
+it1837338092,Love The Way (Down For You PT2),"Mobb Deep, Nas & H.E.R.",1837338092,224.8,artist
+it1778079903,B.S. (feat. H.E.R.),Jhené Aiko,1778079903,212.9,artist
+it1693586510,Closer (feat. H.E.R.),Saweetie,1693586510,168.9,artist
+it1872529542,Could've Been (feat. Bryson Tiller) [Mixed],H.E.R.,1872529542,73.6,artist
+it1570826615,Inner City Blues (Make Me Wanna Holler),H.E.R.,1570826615,312.5,artist
+it1648751808,Tired Of You,Yung Bleu & H.E.R.,1648751808,188.4,artist
+it1845453912,no warning,Halle & H.E.R.,1845453912,181.7,artist
+it1571344279,Trauma (feat. Cordae),H.E.R. & Hit-Boy,1571344279,271.0,artist
+it1728924561,Risk It All (From the Original Motion Picture “The Color Purple”),USHER & H.E.R.,1728924561,201.3,artist
+it1822657168,Hold You (Hold Yuh) / Slide (feat. YG) [MXTT HXLL Edit] [Mixed],Gyptian & H.E.R.,1822657168,74.3,artist
+it1849083933,아테나,자우림,1849083933,259.9,artist
+it1486551901,꿈의 택배편,자우림,1486551901,225.6,artist
+it1265711309,왼손잡이,자우림,1265711309,327.2,artist
+it1655641799,"U.F.O (feat. 수란, 우태운 & PENOMECO)",MC 몽,1655641799,213.7,artist
+it1821781256,My Chick (feat. Lil Cherry),페노메코,1821781256,142.1,artist
+it1537918148,Hit it off (feat. 페노메코),박지훈,1537918148,179.8,artist
+it1826668847,ㅋㅋ,페노메코,1826668847,128.2,artist
+it1635552367,White Gold Diamond Ring (feat. PENOMECO),"F.HERO, Patrickananda, YOUNGOHM & FIIXD",1635552367,249.6,artist
+it1608325905,정글 (feat. 페노메코 & 샘김),punchnello,1608325905,218.3,artist
+it1609398406,Thirsty & Empty (feat. PENOMECO),Damian Kang,1609398406,235.5,artist
+it1698630096,BOYPABLO (2019),페노메코,1698630096,191.7,artist
+it1632406651,맵고짜고단거 (feat. 페노메코),다이나믹 듀오,1632406651,217.6,artist
+it1835619697,무사 (feat. 페노메코),허밍어반스테레오,1835619697,154.0,artist
+it1817339978,DEEP,엘로 & 페노메코,1817339978,187.4,artist
+it1754496434,Passion (feat. PENOMECO),인재,1754496434,175.3,artist
+it1456730630,Feeling (feat. PENOMECO),정세운,1456730630,210.0,artist
+it1575198905,Up & Down (feat. Mirani & PENOMECO),Coogie,1575198905,226.6,artist
+it1817339975,LOVE? (feat. GRAY),엘로 & 페노메코,1817339975,223.8,artist
+it1804649056,말해 Yes Or No (feat. 페노메코 & 더콰이엇),ZICO,1804649056,254.0,artist
+it1522828400,Say It (feat. 페노메코),세훈&찬열,1522828400,200.9,artist
+it1673254574,알함브라 궁전의 추억,죠지,1673254574,185.8,artist
+it1680885686,better (feat. Lotionmoney),죠지,1680885686,166.6,artist
+it1560973742,nobodylikeme w/thama,죠지,1560973742,241.0,artist
+it1726888413,Down (with 죠지),보이콜드,1726888413,179.6,artist
+it1588666794,AVENUE (feat. George),TOUT Y EST & DAUL,1588666794,196.4,artist
+it1682906685,"Twinkle! (feat. george, Hiko & vsclm)",THE CONVERSE ALL STARS,1682906685,187.0,artist
+it1579810621,Don't cry (feat. george),릴러말즈,1579810621,220.7,artist
+it1849582205,J U S T F U N (with 죠지),박문치,1849582205,172.4,artist
+it1699109733,What 2 Do (feat. Crush & Jeff Bernat),DEAN,1699109733,224.1,artist
+it1677451318,CIRCLE (feat. Crush),코드 쿤스트,1677451318,185.5,artist
+it1848723958,"가끔 (feat. CRUSH, 기리보이)",긱스,1848723958,260.2,artist
+it1594401356,Red Dress (feat. TAKEONE),Crush,1594401356,276.4,artist
+it1522644882,OHIO,Crush,1522644882,194.5,artist
+it1503651386,어떤 말도,Crush,1503651386,271.4,artist
+it1800640954,If You Were The Rain (feat. Crush),민지운,1800640954,215.5,artist
+it1698683644,"선인장 (Feat. Crush, Beenzino)",Slom,1698683644,158.3,artist
+it1598374764,make her dance (feat. Loopy & Crush) [Mixed],사이먼 도미닉,1598374764,86.4,artist
+it1695141423,White Noise (feat. Crush & EZRA),Cavalier,1695141423,290.5,artist
+it1608325371,만추 (feat. 크러쉬),헤이즈,1608325371,213.1,artist
+it1876144048,PLAYER (feat. Crush),식케이,1876144048,186.0,artist
+it1804640333,The Key (feat. Crush),저스디스 (JUSTHIS) & 팔로알토,1804640333,186.4,artist
+it1558960424,지금이 아니면 (feat. Crush & 우원재),CIFIKA,1558960424,216.9,artist
+it1824139960,순식간에 (feat. Crush),sokodomo,1824139960,201.8,artist
+it1651555066,Touch the Sky (feat. The Quiett),박재범,1651555066,214.3,artist
+it1772185645,Chapter,박재범,1772185645,190.2,artist
+it1604136131,Don′t Try Me (feat. Ugly Duck & GRAY),박재범,1604136131,269.3,artist
+it1664739859,Waiting For You (feat. 박재범),CAMO,1664739859,182.1,artist
+it1678672826,심해 DRIP (feat. 펀치넬로),DJ Wegun & 박재범,1678672826,178.4,artist
+it1655941206,"웰컴 투 서울 (feat. 어글리 덕, pH-1 & 박재범)",WOOGIE,1655941206,236.8,artist
+it1755375779,Unlock It (feat. Kim Petras & Jay Park),Charli xcx,1755375779,232.9,artist
+it1661923172,DEJAVU (feat. Jay Park),이영지,1661923172,218.4,artist
+it1537396832,Nothin' On You (feat. Jay Park),B.o.B,1537396832,265.4,artist
+it1756333919,Got It Like That,Cha Cha Malone & 박재범,1756333919,217.0,artist
+it1625013365,Green Light (feat. Jay Park & pH-1),"박현진, 김다현, YLN FOREIGN & 플루마",1625013365,241.9,artist
+it1760690660,ハナモヨイ,アーリャ(CV:上坂すみれ),1760690660,188.1,artist
+it1752431024,ハレ晴レユカイ,アーリャ(CV:上坂すみれ),1752431024,212.2,artist
+it1751873098,1番輝く星,アーリャ(CV:上坂すみれ),1751873098,232.2,artist
+it1061037966,私に彼氏ができない理由,あいみょん,1061037966,220.3,artist
+it1634772813,Your Heart,aimyon,1634772813,193.5,artist
+it1525540116,Harunohi,aimyon,1525540116,326.9,artist
+it1574482663,빤빠라,싸이,1574482663,197.8,artist
+it1574482922,불장난 (feat. Ray),싸이,1574482922,176.0,artist
+it561856918,처녀논쟁 (feat. Ray Jay),싸이,561856918,211.0,artist
+it1739707823,어른 (feat. 싸이) [Hidden Track],조덕배,1739707823,225.9,artist
+it1600440607,"I Know (feat. Kid X, Faith K & PSY)",DJ Dimplez,1600440607,231.0,artist
+it6763969370,BOITAGUEULE (feat. Psy),Dr.Sht,6763969370,133.8,artist
+it326518244,LOVE CREATURES,TSUBAKIYA QUARTET,326518244,228.4,artist
+it79141536,嵐が丘,TSUBAKIYA QUARTET,79141536,320.4,artist
+it415605797,トワ,TSUBAKIYA QUARTET,415605797,347.9,artist
+it1798155381,GYRO-DROP,G-DRAGON,1798155381,168.8,artist
+it1348187177,늴리리야 (G-DRAGON Version),G-DRAGON,1348187177,172.3,artist
+it1337477085,She's Gone (feat. Kush),G-DRAGON,1337477085,224.5,artist
+it1894805932,WDA (Whole Different Animal) [feat. G-DRAGON],aespa,1894805932,174.0,artist
+it1067924233,Temple (feat. M.I.A. & G-DRAGON),Baauer,1067924233,185.4,artist
+it1229073310,팔레트 (feat. G-DRAGON),아이유,1229073310,217.4,artist
+it1345362022,I Need a Girl (feat. G-DRAGON),태양,1345362022,219.3,artist
+it1686292773,So In Love Pt. 2 (feat. G-DRAGON),김조한,1686292773,260.2,artist
+it1317322833,Stay With Me (feat. G-DRAGON),태양,1317322833,202.7,artist
+it1838368863,Better Together (feat. Mz Double ''O'' & Hookman) [O.S.R Ver.],브라운아이드소울,1838368863,301.1,artist
+it1535889326,그대 (Original Version),브라운아이드소울,1535889326,264.6,artist
+it1792406925,You Are So Beautiful,브라운아이드소울,1792406925,318.6,artist
+it1652813395,"It′s Alright (feat. Brown Eyed Soul, GARY & Jeon Jeduk)",다이나믹 듀오,1652813395,273.5,artist
+it1673932825,주 여호와는 광대하시도다 (feat. Brown Eyed Soul & Dynamicduo),나얼,1673932825,317.3,artist
+it1570572499,전활 거네,버스커버스커,1570572499,191.4,artist
+it1692717943,어쩌다 마주친 그대,버스커버스커,1692717943,203.0,artist
+it1618212713,밤,버스커버스커,1618212713,188.9,artist
+it6781551200,only u (feat. SAM KIM),강지원,6781551200,267.5,artist
+it1545885103,겨울의 우리들,"토이, 정승환, 샘킴, 정재형, 루시드폴, 페퍼톤스, 박새별, 권진아, 이진아, 윤석철, 적재 & 이수정",1545885103,202.8,artist
+it6769374259,네가 나의 세상이라면,샘킴,6769374259,198.0,artist
+it1527236998,NO눈치 (feat. Crush),샘킴,1527236998,219.2,artist
+it1456717359,"So Nice (GMF2017 Ver.) [feat. 구윤회, SAM KIM, O.WHEN, Yun DDan DDan & 마인드유]",그랜드 민트 밴드,1456717359,255.4,artist
+it833027252,그 XX,샘킴,833027252,167.5,artist
+it1560988563,"Bless You (feat. 샘김, WOODZ & pH-1)",프라이머리,1560988563,246.7,artist
+it1651760894,너나 나나 (feat. 샘김),적재,1651760894,201.4,artist
+it1644864076,EVERYDAY (Happy Version),권진아 & 샘킴,1644864076,203.2,artist
+it1644849710,집으로,윤도현 & 샘킴,1644849710,230.0,artist
+it1640640964,낮잠,예리 & 샘킴,1640640964,216.5,artist
+it1613103052,Someday (feat. Sam Kim),Raisa,1613103052,250.0,artist
+it1719772112,Wish,"규현, 권진아 & 샘킴",1719772112,251.2,artist
+it1599488267,Before 4:30 (She Said…),Mew Suppasit & 샘킴,1599488267,231.4,artist
+it1646236925,지친 마음 (feat. 이시은),에이치코드,1646236925,281.8,artist
+it1539262027,그대 없는 밤에 (feat. Jeon Sang Geun) [Piano Version],에이치코드,1539262027,314.8,artist
+it6805290284,나의 밤 (Feat. 전상근),에이치코드,6805290284,294.6,artist
+it349429747,빵빵(Honk Honk),박상철,349429747,225.2,artist
+it1636050485,You are My Man,박상철,1636050485,196.7,artist
+it1618898637,박상철,박상철,1618898637,177.5,artist
+it6819652713,오빠야 (feat. 박상철),욜로,6819652713,197.3,artist
+it1623110817,"Goodbye sun, Goodbye moon (with 이수현 of 악동뮤지션)",토이,1623110817,288.3,artist
+it483520563,흑백사진,토이,483520563,75.5,artist
+it1278405764,Stay In My Life,"태일, 태용 & 도영",1278405764,193.5,artist
+it1815459960,자전거,도영,1815459960,198.0,artist
+it1614044570,인형,백현 & 도영,1614044570,271.3,artist
+it1880615704,What A Love,도영,1880615704,198.0,artist
+it1592638381,Like a Star,도영,1592638381,240.9,artist
+it421111527,Scary Fairy Tale,아이유,421111527,224.5,artist
+it1051977840,새 신발,아이유,1051977840,215.2,artist
+it1570405118,Suga Luv (feat. 아이유),비즈니즈,1570405118,203.4,artist
+it1490826313,첫 겨울이니까,성시경 & 아이유,1490826313,240.9,artist
+it1703639276,Part Of Your World,KIDZ BOP Kids,1703639276,182.3,artist
+it1715947870,Noche De Paz,KIDZ BOP Kids,1715947870,159.8,artist
+it1486659503,The Git Up,KIDZ BOP Kids,1486659503,192.8,artist
+it1644020626,Tally,BLACKPINK,1644020626,184.2,artist
+it1398185835,Forever Young,BLACKPINK,1398185835,239.1,artist
+it6791654432,Club classics / JUMP (Mixed),Charli xcx & BLACKPINK,6791654432,155.1,artist
+it1644021167,Yeah Yeah Yeah,BLACKPINK,1644021167,178.9,artist
+it1753943466,Kiss and Make Up,Dua Lipa & BLACKPINK,1753943466,190.6,artist
+it1705987814,Fearless (feat. Julie Seechuk) / Pink Venom (Mixed),Everen Maxwell & BLACKPINK,1705987814,139.9,artist
+it1500952438,Sour Candy,Lady Gaga & BLACKPINK,1500952438,157.7,artist
+it1695951905,Cool With You,뉴진스,1695951905,147.9,artist
+it1635469854,Cookie,뉴진스,1635469854,235.6,artist
+it6785338024,우리의 밤은 당신의 낮보다 아름답다,뉴진스,6785338024,192.4,artist
+it1833057828,GODS,League of Legends Music & 뉴진스,1833057828,220.9,artist
+it1801933774,Drama,aespa,1801933774,215.0,artist
+it1746192580,Spicy,aespa,1746192580,197.0,artist
+it1640391943,Trouble,TWICE,1640391943,215.4,artist
+it1303321525,ROLLIN’,TWICE,1303321525,192.5,artist
+it1460136417,STUCK IN MY HEAD,TWICE,1460136417,178.3,artist
+it1107471503,Say Yes,세븐틴,1107471503,230.4,artist
+it1344751465,고맙다,세븐틴,1344751465,213.1,artist
+it1774109375,"LOVE, MONEY, FAME (feat. DJ Khaled)",세븐틴,1774109375,186.4,artist
+it1834069786,CEREMONY,Stray Kids,1834069786,164.0,artist
+it1580730405,CHEESE,Stray Kids,1580730405,182.1,artist
+it1490692966,Sunshine,Stray Kids,1490692966,222.3,artist
+it1727258594,Vision,i-dle,1727258594,160.8,artist
+it1687024227,Allergy,i-dle,1687024227,162.8,artist
+it1649270444,Nxde,i-dle,1649270444,178.5,artist
+it1683994650,Expectations,"Anne-Marie, 민니 & i-dle",1683994650,189.1,artist
+it1734524415,This Time Around (feat. (G)I-DLE),Jennifer Lopez,1734524415,238.5,artist
+it1846009100,DYT,ITZY,1846009100,163.0,artist
+it1567322553,In the morning (English Version),ITZY,1567322553,172.4,artist
+it1773728891,FIVE,ITZY,1773728891,201.1,artist
+it1635865436,Break My Heart Myself,Bebe Rexha & ITZY,1635865436,162.3,artist
+it1406353756,Aitai-tai,레드벨벳,1406353756,194.8,artist
+it1199263803,Little Little,레드벨벳,1199263803,239.8,artist
+it1580685473,Pose,레드벨벳,1580685473,200.7,artist
+it1695833442,Another Day,EXO,1695833442,191.1,artist
+it980274717,Baby (Chinese Version),EXO,980274717,238.0,artist
+it1260296042,Going Crazy (Chinese Version),EXO,1260296042,226.1,artist
+it6765800045,Lips (Mixed),소녀시대,6765800045,91.6,artist
+it1266602402,오랜 소원,소녀시대,1266602402,232.6,artist
+it1761081002,My oh My,소녀시대,1761081002,190.4,artist
+it1333032321,바보,BIGBANG,1333032321,225.7,artist
+it1337452976,사랑 먼지,BIGBANG,1337452976,231.8,artist
+it1313176086,쩔어,BIGBANG,1313176086,194.4,artist
+it1339060475,Lollipop,2NE1 & BIGBANG,1339060475,188.0,artist
+it1778059630,Supernova Love,아이브 & David Guetta,1778059630,199.5,artist
+it1680865738,Cherish,아이브,1680865738,194.7,artist
+it1807245320,DARE ME,아이브,1807245320,163.3,artist
+it1766843321,CRAZY (Extended ver.),르세라핌 & David Guetta,1766843321,240.7,artist
+it1682502306,Impurities,르세라핌,1682502306,196.4,artist
+it1763658336,미치지 못하는 이유,르세라핌,1763658336,178.7,artist
+it1870958538,SPAGHETTI (Mixed),j-hope & 르세라핌,1870958538,72.3,artist
+it1565510610,주인공,NCT DREAM,1565510610,204.0,artist
+it1434798294,너와 나,NCT DREAM,1434798294,207.8,artist
+it1615361088,Saturday Drip,NCT DREAM,1615361088,180.6,artist
+it1881858555,Better,에이티즈,1881858555,215.3,artist
+it1778026635,Man on Fire,에이티즈,1778026635,195.8,artist
+it1864877467,Dazzling Light,에이티즈,1864877467,189.6,artist
+it1576494496,Summer Taste,"비, 몬스타엑스, 브레이브걸스 & 에이티즈",1576494496,195.7,artist
+it1676947244,Like Crazy,지민,1676947244,212.2,artist
+it1751773096,Closer Than This,지민,1751773096,223.3,artist
+it1693886756,"Angel Pt. 2 (feat. JVKE, Charlie Puth & Muni Long)",지민,1693886756,176.5,artist
+it1663450003,VIBE (feat. Jimin of BTS),태양,1663450003,175.8,artist
+it1711686919,TOO MUCH,"The Kid LAROI, 정국 & Central Cee",1711686919,203.9,artist
+it1810187584,Left and Right,Charlie Puth & 정국,1810187584,154.5,artist
+it1618838674,Opening Sequence,투모로우바이투게더,1618838674,178.0,artist
+it6773213520,I Love You I Love You too,"수빈, 태현 & 투모로우바이투게더",6773213520,196.3,artist
+it1710293952,물수제비,투모로우바이투게더,1710293952,200.8,artist
+it1545560242,Everlasting Shine,투모로우바이투게더,1545560242,193.6,artist
+it1711875862,PS5,"ilese, 투모로우바이투게더 & Alan Walker",1711875862,152.2,artist
+it6769653199,조각,태연,6769653199,245.0,artist
+it854886011,7989,태연 & 강타,854886011,211.0,artist
+it1854677094,To. X,태연,1854677094,170.4,artist
+it1567180790,If I could tell you (feat. 태연),태민,1567180790,197.6,artist
+it965780785,SHAKE THAT BRASS (feat. TAEYEON),Amber Liu,965780785,193.7,artist
+it1520181978,Summer Hate (feat. RAIN),ZICO,1520181978,184.6,artist
+it1715255664,어떨것같애 (feat. ZICO),meenoi,1715255664,204.2,artist

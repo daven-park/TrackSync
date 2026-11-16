@@ -137,7 +137,7 @@
 - 메모: `uv run python -m setlister.catalog.build` → 곡 수·출처별 수 확인(300 미만이면 원인을 보고서에 적고 `PER_ARTIST`를 올리지 말고 멈춘다) →
   `uv run python -m setlister.pipeline.build_catalog_index` → meta의 `count + len(missing)` = 카탈로그 곡 수, `find data -name "*.m4a" -o -name "*.wav"`에 프리뷰가 없음 확인.
   인덱스 파일은 커밋하지 않는다.
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (데이터 태스크)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T13 카탈로그 패키지와 인덱스 빌더가 계층 규칙을 지킨다
 - AC: AC-14

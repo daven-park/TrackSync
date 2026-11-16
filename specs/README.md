@@ -60,8 +60,8 @@ specs/NNN-이름/
 | [027](027-chapter-track/spec.md) | 챕터 줄 (W-75) | Post-MVP | 012, 013, 014, 016, 026 | Done |
 | [028](028-video-thumbnail-channel/spec.md) | 썸네일·채널명 (W-33·W-51) | Post-MVP | 005, 010, 011 | Done |
 | [029](029-video-player-sync/spec.md) | 영상 플레이어 재생 동기화 (W-56·W-59·W-73 일부) | Post-MVP | 005, 011, 013 | Done |
-| [030](030-studio-palette/spec.md) | 색 체계 재설계 (스튜디오 팔레트) | M2 | 006, 008 | Planned |
-| [031](031-local-google-login/spec.md) | 로컬 Google 로그인 완성 | M2 | 008 | Planned |
+| [030](030-studio-palette/spec.md) | 색 체계 재설계 (스튜디오 팔레트) | M2 | 006, 008 | In Progress |
+| [031](031-local-google-login/spec.md) | 로컬 Google 로그인 완성 | M2 | 008 | In Progress |
 
 **다음 차례: 020 곡 인식 (ML 보류 — 임베딩 모델 결정이 먼저)** — 모델과 무관하게 만들 수 있던 MVP~M4 스펙과 Post-MVP
 026(트랙 메모)·027(챕터 줄)·028(썸네일·채널명)·029(영상 플레이어 재생 동기화)는 완료했다. 017(분류기 선택 스파이크)과 018(PANNs 구간 분류기, 목표 미달 — DESIGN.md 3장)은 완료했다. 019(레퍼런스 카탈로그 400곡)도 완료했고, 남은 ML 보류(020·021)는 임베딩 모델 결정부터다. 006(앱 셸)·007(e2e 로그인 세션)·008(로그인 화면)·009(업로드

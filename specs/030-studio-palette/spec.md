@@ -1,7 +1,7 @@
 ---
 id: "030"
 title: 색 체계 재설계 (스튜디오 팔레트: 따뜻한 먹색·앰버, 라이트·다크 공통)
-status: Planned
+status: In Progress
 milestone: M2
 domains: [UI]
 prd: [FR-17, NFR-08, NFR-10]

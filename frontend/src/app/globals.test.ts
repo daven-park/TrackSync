@@ -1,9 +1,6 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-
-const css = readFileSync(join(__dirname, "globals.css"), "utf8");
+import { blockAfter, darkTokens, globalsCss, lightTokens } from "@/test-utils/color-tokens";
 
 // The required tokens listed in specs/006-app-shell/contract.md.
 const REQUIRED_TOKENS = [
@@ -33,25 +30,13 @@ const REQUIRED_TOKENS = [
   "--color-on-error-container",
 ];
 
-// Body of the first `{ ... }` block found after the anchors, searched in order (no nested braces inside it).
-function blockAfter(...anchors: string[]): string {
-  let from = 0;
-  for (const anchor of anchors) {
-    const at = css.indexOf(anchor, from);
-    if (at === -1) throw new Error(`globals.css has no "${anchor}"`);
-    from = at;
-  }
-  const open = css.indexOf("{", from);
-  return css.slice(open + 1, css.indexOf("}", open));
-}
-
 function colorTokens(block: string): string[] {
   return [...block.matchAll(/(--color-[a-z-]+)\s*:/g)].map((m) => m[1]).sort();
 }
 
 describe("globals.css color tokens", () => {
-  const light = colorTokens(blockAfter("@theme static"));
-  const dark = colorTokens(blockAfter("@media (prefers-color-scheme: dark)", ":root"));
+  const light = colorTokens(blockAfter(globalsCss, "@theme static"));
+  const dark = colorTokens(blockAfter(globalsCss, "@media (prefers-color-scheme: dark)", ":root"));
 
   it("defines the same --color-* names in the light and dark blocks", () => {
     expect(dark).toEqual(light);
@@ -59,5 +44,68 @@ describe("globals.css color tokens", () => {
 
   it("defines every required token", () => {
     expect(light).toEqual(expect.arrayContaining(REQUIRED_TOKENS));
+  });
+});
+
+// specs/030 contract: the studio palette. `surface` equals `background`, `on-background` equals `on-surface`.
+const STUDIO = {
+  light: {
+    "--color-background": "#f6f1e7",
+    "--color-surface": "#f6f1e7",
+    "--color-on-background": "#211d17",
+    "--color-on-surface": "#211d17",
+    "--color-surface-container-lowest": "#fffdf8",
+    "--color-surface-container-low": "#f0eadd",
+    "--color-surface-container": "#e9e1d1",
+    "--color-surface-container-high": "#e0d7c4",
+    "--color-surface-container-highest": "#d6ccb6",
+    "--color-on-surface-variant": "#5a5243",
+    "--color-outline": "#7d7362",
+    "--color-outline-variant": "#cfc5b0",
+    "--color-primary": "#9a4b05",
+    "--color-on-primary": "#ffffff",
+    "--color-primary-container": "#f4c27c",
+    "--color-on-primary-container": "#3a2200",
+    "--color-secondary": "#255f86",
+    "--color-on-secondary": "#ffffff",
+    "--color-tertiary": "#1c6a44",
+    "--color-on-tertiary": "#ffffff",
+    "--color-error": "#b3261e",
+    "--color-on-error": "#ffffff",
+    "--color-error-container": "#f9dcd7",
+    "--color-on-error-container": "#5c0f0a",
+  },
+  dark: {
+    "--color-background": "#16140f",
+    "--color-surface": "#16140f",
+    "--color-on-background": "#ece5d8",
+    "--color-on-surface": "#ece5d8",
+    "--color-surface-container-lowest": "#0f0d0a",
+    "--color-surface-container-low": "#1d1a15",
+    "--color-surface-container": "#25211b",
+    "--color-surface-container-high": "#2f2a23",
+    "--color-surface-container-highest": "#3a342c",
+    "--color-on-surface-variant": "#bfb6a4",
+    "--color-outline": "#8d8473",
+    "--color-outline-variant": "#4b453a",
+    "--color-primary": "#f0a53a",
+    "--color-on-primary": "#2b1900",
+    "--color-primary-container": "#6b4208",
+    "--color-on-primary-container": "#ffdcae",
+    "--color-secondary": "#7fb4de",
+    "--color-on-secondary": "#07263d",
+    "--color-tertiary": "#6fcf9f",
+    "--color-on-tertiary": "#00311e",
+    "--color-error": "#ff8a7a",
+    "--color-on-error": "#4a0903",
+    "--color-error-container": "#7a1e14",
+    "--color-on-error-container": "#ffdad4",
+  },
+};
+
+describe("studio palette", () => {
+  it("uses the studio palette values in the light and dark blocks", () => {
+    expect(Object.fromEntries(lightTokens())).toEqual(STUDIO.light);
+    expect(Object.fromEntries(darkTokens())).toEqual(STUDIO.dark);
   });
 });

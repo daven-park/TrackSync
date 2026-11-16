@@ -1,61 +1,63 @@
 @import "tailwindcss";
 
-/* Color tokens: names and values follow docs/design/tokens-light.md and tokens-dark.md.
-   Light is the default (`@theme static` also emits unused tokens as CSS variables); the dark block
-   only swaps the values under the same names, so `bg-surface` etc. follow the OS setting. */
+/* Color tokens: names follow docs/design/tokens-light.md and tokens-dark.md, values are the studio palette of
+   specs/030 (warm graphite / paper, amber, no purple). Light is the default (`@theme static` also emits unused
+   tokens as CSS variables); the dark block only swaps the values under the same names, so `bg-surface` etc.
+   follow the OS setting. Roles: primary = action / in progress, tertiary = done, secondary = still to do,
+   error = failed. */
 @theme static {
-  --color-background: #f8f9ff;
-  --color-on-background: #0b1c30;
-  --color-surface: #f8f9ff;
-  --color-surface-container-lowest: #ffffff;
-  --color-surface-container-low: #eff4ff;
-  --color-surface-container: #e5eeff;
-  --color-surface-container-high: #dce9ff;
-  --color-surface-container-highest: #d3e4fe;
-  --color-on-surface: #0b1c30;
-  --color-on-surface-variant: #4a4455;
-  --color-outline: #7b7487;
-  --color-outline-variant: #ccc3d8;
-  --color-primary: #630ed4;
+  --color-background: #f6f1e7;
+  --color-on-background: #211d17;
+  --color-surface: #f6f1e7;
+  --color-surface-container-lowest: #fffdf8;
+  --color-surface-container-low: #f0eadd;
+  --color-surface-container: #e9e1d1;
+  --color-surface-container-high: #e0d7c4;
+  --color-surface-container-highest: #d6ccb6;
+  --color-on-surface: #211d17;
+  --color-on-surface-variant: #5a5243;
+  --color-outline: #7d7362;
+  --color-outline-variant: #cfc5b0;
+  --color-primary: #9a4b05;
   --color-on-primary: #ffffff;
-  --color-primary-container: #7c3aed;
-  --color-on-primary-container: #ede0ff;
-  --color-secondary: #00687a;
+  --color-primary-container: #f4c27c;
+  --color-on-primary-container: #3a2200;
+  --color-secondary: #255f86;
   --color-on-secondary: #ffffff;
-  --color-tertiary: #005b3d;
+  --color-tertiary: #1c6a44;
   --color-on-tertiary: #ffffff;
-  --color-error: #ba1a1a;
+  --color-error: #b3261e;
   --color-on-error: #ffffff;
-  --color-error-container: #ffdad6;
-  --color-on-error-container: #93000a;
+  --color-error-container: #f9dcd7;
+  --color-on-error-container: #5c0f0a;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-background: #0f131d;
-    --color-on-background: #dfe2f1;
-    --color-surface: #0f131d;
-    --color-surface-container-lowest: #0a0e18;
-    --color-surface-container-low: #171b26;
-    --color-surface-container: #1c1f2a;
-    --color-surface-container-high: #262a35;
-    --color-surface-container-highest: #313540;
-    --color-on-surface: #dfe2f1;
-    --color-on-surface-variant: #cbc3d7;
-    --color-outline: #958ea0;
-    --color-outline-variant: #494454;
-    --color-primary: #d0bcff;
-    --color-on-primary: #3c0091;
-    --color-primary-container: #a078ff;
-    --color-on-primary-container: #340080;
-    --color-secondary: #4cd7f6;
-    --color-on-secondary: #003640;
-    --color-tertiary: #4edea3;
-    --color-on-tertiary: #003824;
-    --color-error: #ffb4ab;
-    --color-on-error: #690005;
-    --color-error-container: #93000a;
-    --color-on-error-container: #ffdad6;
+    --color-background: #16140f;
+    --color-on-background: #ece5d8;
+    --color-surface: #16140f;
+    --color-surface-container-lowest: #0f0d0a;
+    --color-surface-container-low: #1d1a15;
+    --color-surface-container: #25211b;
+    --color-surface-container-high: #2f2a23;
+    --color-surface-container-highest: #3a342c;
+    --color-on-surface: #ece5d8;
+    --color-on-surface-variant: #bfb6a4;
+    --color-outline: #8d8473;
+    --color-outline-variant: #4b453a;
+    --color-primary: #f0a53a;
+    --color-on-primary: #2b1900;
+    --color-primary-container: #6b4208;
+    --color-on-primary-container: #ffdcae;
+    --color-secondary: #7fb4de;
+    --color-on-secondary: #07263d;
+    --color-tertiary: #6fcf9f;
+    --color-on-tertiary: #00311e;
+    --color-error: #ff8a7a;
+    --color-on-error: #4a0903;
+    --color-error-container: #7a1e14;
+    --color-on-error-container: #ffdad4;
   }
 }
 

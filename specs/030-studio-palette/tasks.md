@@ -33,7 +33,7 @@
 - 수정 파일: frontend/src/app/globals.css
 - 커밋: feat(ui): switch the color tokens to the studio palette
 - 메모: 기대값은 contract.md 표를 테스트 안 객체로 옮겨 적는다(라이트·다크 각 22개 고유 값; `surface`는 `background`와 같고 `on-background`는 `on-surface`와 같다).
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (팔레트 값 불일치)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 보라·인디고 색상각의 토큰이 없다는 것을 가드한다
 - AC: AC-3

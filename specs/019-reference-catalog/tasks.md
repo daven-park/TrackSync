@@ -74,7 +74,7 @@
 - 테스트: unit — tests/test_catalog_build.py::test_stream_songs_parses_song_chapters_in_order_once
 - 수정 파일: src/setlister/catalog/build.py (새 파일: `stream_songs`)
 - 커밋: feat(catalog): list the songs streamers sang in the spike videos
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (import 실패)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 찾은 곡들을 순서·중복·상한 규칙으로 카탈로그 항목으로 만든다
 - AC: AC-7

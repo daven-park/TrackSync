@@ -59,7 +59,7 @@
 - 테스트: unit — tests/test_segment_eval_metrics.py::test_choose_setting_prefers_recall_under_the_false_candidate_cap, ::test_choose_setting_falls_back_to_the_looser_cap_or_fails
 - 수정 파일: src/setlister/pipeline/segment_eval.py (`CandidateRule`, `TuningCell`, `TuningChoice`, `choose_setting`)
 - 커밋: feat(pipeline): choose a classifier setting from tuning cells
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 캐시된 확률로 R1 격자를 재채점하고 설정을 고른다
 - AC: AC-3

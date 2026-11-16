@@ -1,7 +1,7 @@
 ---
 id: "018"
 title: PANNs 구간 분류기 (스텁 교체 + 임계값·후보 규칙 확정)
-status: In Progress
+status: Done
 milestone: M3
 domains: [SEG, ING]
 prd: [FR-14, NFR-07]
@@ -96,4 +96,33 @@ depends_on: ["015", "017"]
 없음. 임계값·후보 규칙은 R1의 결정 규칙이 자동으로 정한다; 목표 미달이면 기록만 하고 진행한다(사용자가 다음 스펙 전에 본다).
 
 ## 검증 기록
-spec-verify가 채운다: 날짜, 커밋 범위, `N passed`, 커버리지, 수용 기준별 결과, R1 선택 셀과 목표 달성 여부, R8 홀드아웃 수치.
+- 날짜: 2026-11-16. 커밋 범위: `0cf13f1..dcff625` (구현 18커밋 + 이 검증 커밋).
+- 백엔드: ruff·format·mypy(50 파일) 통과. `pytest -m unit` 240 passed, `-m integration` 164 passed, 전체 `404 passed, 5 deselected`,
+  `TOTAL 1502 0 222 0 100%` (`Required test coverage of 100% reached. Total coverage: 100.00%`). e2e(`-m e2e`) `5 passed` — 실제 체크포인트 테스트 포함(4.5초).
+- 프론트엔드: lint·typecheck 통과, vitest `31 files, 210 passed`, 커버리지 구문 566/566·분기 530/530·함수 161/161·라인 490/490(100%), build 통과, Playwright `25 passed` (백엔드 `stub`).
+- 수용 기준:
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | test_segment_audioset.py::test_labels_from_audioset_smooths_group_scores_with_a_median_window, ::..._rejects_even_or_non_positive_smoothing[0,-1,2,4] | 통과 |
+| AC-2 | test_segment_eval_metrics.py::test_choose_setting_prefers_recall_under_the_false_candidate_cap, ::..._falls_back_to_the_looser_cap_or_fails, ::..._falls_back_when_the_capped_best_misses_the_recall_target | 통과 |
+| AC-3 | `--tune` 재실행(162셀, `chosen`·`targetMet`), DESIGN.md 3장 "018 확정값" | 확인 |
+| AC-4 | test_segment_panns.py::test_classify_covers_the_chunk_with_production_labels_and_mean_confidence (+ `frame_labels` 접힘 테스트) | 통과 |
+| AC-5 | test_segment_panns.py::test_panns_scorer_pools_100fps_frames_to_seconds_over_30s_windows | 통과 |
+| AC-6 | test_segment_panns.py::test_panns_scorer_names_the_missing_checkpoint_and_env_var, ::test_panns_classifier_builds_the_scorer_once | 통과 |
+| AC-7 | test_orchestrator.py::test_configured_processor_reads_the_classifier_env[None,panns,stub], ::..._rejects_an_unknown_classifier | 통과 |
+| AC-8 | test_jobs_youtube.py::test_create_job_schedules_the_configured_processor, test_jobs_video.py::test_upload_schedules_the_configured_processor | 통과 |
+| AC-9 | test_resume.py::test_reprocess_in_background_uses_the_configured_processor | 통과 |
+| AC-10 | test_architecture_runtime.py::test_api_and_ingest_import_without_ml_libraries | 통과 |
+| AC-11 | test_upload_pipeline.py::test_production_executor_uses_two_workers | 통과 |
+| AC-12 | test_architecture.py::test_ml_libraries_live_in_the_ml_dependency_group, ::test_torch_comes_from_the_cpu_index_on_linux, ::test_api_ingest_and_db_do_not_import_ml_libraries; uv.lock에 Linux `torch 2.15.0+cpu`(download.pytorch.org/whl/cpu), nvidia·triton 없음 | 통과 |
+| AC-13 | test_e2e_panns.py::test_panns_classifier_runs_on_the_real_checkpoint | 통과 |
+| AC-14 | results.json `holdout.Dx3uh5yxPnU`, DESIGN.md 3장 | 확인 |
+| AC-15 | segmentation.md·specs/README.md·README·`.env.example`·e2e-env.ts 대조 | 확인 |
+| AC-16 | Playwright 업로드 흐름(submit·job-progress 등 25개) | 통과 |
+
+- 계약 대조: contract.md의 시그니처·상수·환경 변수가 코드와 같다. 다른 점 둘은 계약을 먼저 고쳤다(`run_youtube_job`·`run_upload_job`의 `processor` 키워드, 음악 있음 규칙의 humming 접힘).
+  diff에 `Any`·`# type: ignore`·api 방향 import 없음.
+- R1 선택: 후보 규칙 singing만, singing 0.05, speech 0.1, 평활화 1초(없음), 병합 간격 10초 → 후보 재현율 0.94(30/32), 토크 시간당 거짓 후보 1.89. **목표 미달**(폴백 셀).
+- R8 홀드아웃(영상 D): panns@1 후보 재현율 0.77(17/22), 토크 시간당 거짓 후보 0.0(토크 라벨 2.3분뿐이라 변별력 없음); 휴리스틱 1.00·0.0.
+- 화면 확인: UI 변경 없음. Playwright e2e가 업로드·진행·결과 화면을 `stub` 분류기로 지나간다.

@@ -38,7 +38,7 @@ class SegmentRecord(Base):  # segments — docs/erd.md. source_id, chunk_index|N
 
 # src/setlister/segmentation/spans.py  (새 도메인 패키지 — 모델과 무관한 순수 로직, setlister.api를 import하지 않는다)
 class SegmentSpan(BaseModel): start: float; end: float; label: SegmentLabel; confidence: float | None; model: str   # frozen, 검증, 피클 가능
-MERGE_GAP_SECONDS = 2.0
+MERGE_GAP_SECONDS = 2.0   # 018이 10.0으로 바꿨다 (segmentation.md)
 MIN_CANDIDATE_SECONDS = 30.0
 def to_source_spans(spans: list[SegmentSpan], chunk_start: float) -> list[SegmentSpan]
 def merge_segments(spans: list[SegmentSpan], gap: float = MERGE_GAP_SECONDS) -> list[SegmentSpan]   # 시작 시각순으로 돌려준다

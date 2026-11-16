@@ -2,7 +2,7 @@
 
 **책임**: 오디오에서 "언제 노래했는가"를 찾는다. 결과는 영상 기준 구간(`Segment`) 목록이고, 노래 구간은
 트랙 후보가 된다. 곡이 *무엇인지*는 REC가 맡는다.
-**상태**: 파이프라인(저장·병합·후보 생성)은 015에서 구현 (`src/setlister/segmentation/`). **분류기 모델은 PANNs CNN14로 조건부 선택됨(017)** — 구현·임계값 확정은 018. 그 전까지 처리기 자리는 스텁이고, 테스트는 가짜 분류기를 쓴다.
+**상태**: 파이프라인(저장·병합·후보 생성)은 015에서 구현 (`src/setlister/segmentation/`). **분류기는 PANNs CNN14(`panns@1`, 017 선택·018 구현)** — `segmentation/panns.py`의 `panns_classifier`가 프로덕션 처리기이고(`SETLISTER_SEGMENT_CLASSIFIER`, 기본 `panns`), `stub_processor`는 테스트·CI·e2e용이다. 임계값·병합 간격은 018이 캐시된 확률로 정했다([DESIGN.md 3장](../../../DESIGN.md)). `panns@1`은 `bgm`을 내지 않는다(singing·talk만; humming은 규칙상 가능하나 라벨이 없어 미측정).
 
 ## 용어
 
@@ -67,7 +67,7 @@ def list_segments(session, source_id: int) -> list[SegmentRecord]   # start_time
 | 규칙 | 값 | 이유 |
 |---|---|---|
 | 오프셋 | 영상 기준 = 청크 기준 + 청크 `start_time` (`start_time`을 모르는 청크는 0) | |
-| 병합 | 같은 라벨 스팬이 겹치거나 맞닿거나 간격이 `MERGE_GAP_SECONDS = 2.0`초 **이하**면 하나로 (2.0초는 합치고 2.01초는 안 합친다). 다른 스팬을 완전히 포함하는 스팬도 하나로. 입력 순서는 상관없다 | 청크 겹침(15초) 구간에서 같은 노래가 두 번 잡히는 것과, 분류기의 짧은 끊김을 없앤다 |
+| 병합 | 같은 라벨 스팬이 겹치거나 맞닿거나 간격이 `MERGE_GAP_SECONDS = 10.0`초 **이하**면 하나로 (018이 2.0에서 올렸다. 10.0초는 합치고 10.01초는 안 합친다). 다른 스팬을 완전히 포함하는 스팬도 하나로. 입력 순서는 상관없다 | 청크 겹침(15초) 구간에서 같은 노래가 두 번 잡히는 것과, 분류기의 짧은 끊김을 없앤다 |
 | 병합 시 경계 | 시작 = 가장 이른 시작, 끝 = 가장 늦은 끝 | |
 | 병합 시 신뢰도 | 합쳐진 원본 스팬 길이로 가중한 평균. 하나라도 null이면 null | |
 | 병합 시 모델 | 든 `model`을 처음 나온 순서로 `+`로 잇는다 (같으면 그대로) | 어느 모델이 낸 구간인지 잃지 않는다 |
@@ -81,7 +81,7 @@ def list_segments(session, source_id: int) -> list[SegmentRecord]   # start_time
 | 끝 상태 처리 순서 | 구간 병합 → 후보 트랙 → 끝 상태 결정 → **한 번에 커밋** → (ML 020 곡 인식) → 오디오 정리(004). 정리는 항상 마지막 | 중간에 죽으면 아무것도 커밋되지 않아 재시작이 처음부터 다시 한다 |
 
 사람이 시각만 고친 곡명 없는 후보는 재처리 때 지워지고 구간 기준으로 다시 만들어진다 — 끝 상태 재처리는 작업이 끝나기 전에 서버가 죽은 경우에만 일어나므로 감수한다.
-두 상수는 분류기가 정해진 뒤(018) 실데이터로 다시 맞춘다.
+`MERGE_GAP_SECONDS`는 018이 실데이터(세 영상의 캐시된 PANNs 확률)로 맞췄다(2초 → 10초: 낮은 singing 임계값에서는 가창 프레임이 쪼개져 2초로는 30초 후보가 안 만들어진다). `MIN_CANDIDATE_SECONDS`(30초)는 그대로다.
 
 027: chapter는 사용자가 추가하며 분류기는 만들지 않는다. 챕터는 후보 재생성 때 보존하고 겹침 억제 대상에서 제외한다.
 
@@ -93,5 +93,5 @@ def list_segments(session, source_id: int) -> list[SegmentRecord]   # start_time
 
 | 항목 | 보류 스펙 |
 |---|---|
-| 분류기 후보 비교·선택 — 선택: PANNs CNN14(조건부, 018에서 임계값·후보 규칙 확정) — 017 완료 ([DESIGN.md 3장](../../../DESIGN.md)) | [017](../../../specs/017-segment-classifier-spike/spec.md) |
-| 선택한 분류기를 `SegmentClassifier`로 구현, 스텁 교체, 임계값·후보 규칙 확정 — 진행 중 | [018](../../../specs/018-panns-classifier/spec.md) |
+| 분류기 후보 비교·선택 — 선택: PANNs CNN14(조건부 → 018에서 확정) — 017 완료 ([DESIGN.md 3장](../../../DESIGN.md)) | [017](../../../specs/017-segment-classifier-spike/spec.md) |
+| 선택한 분류기를 `SegmentClassifier`로 구현, 스텁 교체, 임계값·후보 규칙 확정 — 018 완료(목표 미달, 한계는 DESIGN.md 3장) | [018](../../../specs/018-panns-classifier/spec.md) |

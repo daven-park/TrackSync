@@ -160,4 +160,4 @@
 - 테스트: 없음 (문서; spec-verify가 코드 상수와 대조)
 - 수정 파일: DESIGN.md (3장 "018 확정값"), docs/contracts/domains/segmentation.md (상태, 규칙 표 병합 간격, 포트 주석, ML 경계 표 018 완료), README.md (체크포인트 curl·환경 변수), specs/README.md (018 Done, ML 보류 표, 다음 차례 019), docs/prd.md (FR-14 행 018 링크)
 - 커밋: docs(design): record the 018 classifier settings and holdout result
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (문서 태스크)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

@@ -13,6 +13,8 @@
   청크 처리·완료 상태·오디오 정리까지 연결되어 있다(001~005).
 - **화면(M2, 완료)**: 와이어프레임([docs/design/](docs/design/))을 기반으로 업로드 → 결과 → 수동
   트랙리스트 → 댓글 복사까지 구현되어 있다. 028은 작업 목록 썸네일과 결과 헤더 썸네일·채널명을 추가한다.
+- **구간 분류(M3, 018)**: 청크마다 PANNs CNN14(CPU)가 1초 단위로 노래/토크를 가르고, 노래 구간이 곡명 없는 트랙 후보로
+  잡힌다(015 파이프라인). 체크포인트가 필요하다(아래 "분류기 준비"). 분류기 선택·확정값은 [DESIGN.md 3장](DESIGN.md).
 - **곡 인식 골격(Phase 0)**: 커버곡 임베딩 → 벡터 인덱스 → 최근접 검색 메커니즘과 실오디오 chroma
   베이스라인. 실제 노래 구간에 연결하는 건 M3~M4.
 
@@ -67,11 +69,30 @@
 - `data/catalog_seed.csv` — 예시 곡 카탈로그 30곡 (메타데이터만, 오디오/가사 없음)
 - `data/performances_seed.example.json` — `build_reference_db.py` 입력 스키마 예시 (플레이스홀더)
 
+### 분류기 준비 (PANNs CNN14, 018)
+
+체크포인트(327MB)와 클래스 목록을 한 번 받는다. `panns_inference`는 없으면 `wget`으로 받으려 하는데 macOS에는 wget이 없으므로 curl로 받는다.
+
+```bash
+mkdir -p ~/panns_data
+curl -L -o ~/panns_data/class_labels_indices.csv \
+  https://raw.githubusercontent.com/qiuqiangkong/audioset_tagging_cnn/master/metadata/class_labels_indices.csv
+curl -L -o ~/panns_data/Cnn14_DecisionLevelMax.pth \
+  "https://zenodo.org/record/3987831/files/Cnn14_DecisionLevelMax_mAP%3D0.385.pth?download=1"
+```
+
+| 환경 변수 | 값 | 기본 |
+|---|---|---|
+| `SETLISTER_SEGMENT_CLASSIFIER` | `panns` \| `stub`(구간을 찾지 않는 자리표시자. 테스트·CI·e2e) | `panns` |
+| `SETLISTER_PANNS_CHECKPOINT` | 체크포인트 경로 | `~/panns_data/Cnn14_DecisionLevelMax.pth` |
+
+체크포인트가 없으면 그 청크가 `failed`가 되고 오류 메시지에 위 내려받기 명령이 나온다. 청크 처리 워커는 2개다(워커마다 torch + 체크포인트 약 330MB).
+
 ### 실행
 
 ```bash
 # 백엔드 (ffmpeg 필요 — yt-dlp는 uv sync가 설치)
-uv sync                 # dev + ml 그룹 포함. API 서버만 배포하면 `uv sync --no-group ml`
+uv sync                 # dev + ml 그룹(torch CPU 포함). 분류기를 안 쓰는 환경은 `--no-group ml` + SETLISTER_SEGMENT_CLASSIFIER=stub
 uv run python -m setlister.api.seed
 cp .env.example .env    # 최초 1회: SETLISTER_JWT_SECRET에 32바이트 이상(`openssl rand -hex 32`) — 없으면 서버가 시작하지 않는다
 uv run uvicorn setlister.api.main:app --reload --port 8000 --env-file .env

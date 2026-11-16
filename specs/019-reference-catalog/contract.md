@@ -10,7 +10,7 @@
 | 용도 | 요청 | 쓰는 응답 필드 |
 |---|---|---|
 | 차트 | `GET https://rss.marketingtools.apple.com/api/v2/kr/music/most-played/100/songs.json` (옛 호스트 `rss.applemarketingtools.com`은 301로 여기로 간다 — 새 호스트를 직접 부른다) | `feed.updated`, `feed.results[].id`(곡 id 문자열), `artistId` |
-| 곡 정보 | `GET https://itunes.apple.com/lookup?id=<id,…최대 200>&country=KR` | `results[]`의 `wrapperType=="track"`: `trackId`, `trackName`, `artistName`, `artistId`, `collectionName`, `trackTimeMillis`, `previewUrl` |
+| 곡 정보 | `GET https://itunes.apple.com/lookup?id=<id,…최대 200>&country=KR` (US 스토어 곡은 KR에서 안 나온다 — 검색으로 찾은 stream·seed 곡의 프리뷰는 `country=US`로 다시 받는다, 2026-11-16 실측: 400곡 중 11곡) | `results[]`의 `wrapperType=="track"`: `trackId`, `trackName`, `artistName`, `artistId`, `collectionName`, `trackTimeMillis`, `previewUrl` |
 | 아티스트 곡 | `GET https://itunes.apple.com/lookup?id=<artistId>&entity=song&limit=25&country=KR` | 위와 같음 (`wrapperType=="artist"` 첫 행은 버린다) |
 | 검색 | `GET https://itunes.apple.com/search?term=<artist title>&media=music&entity=song&limit=10&country=US` | 위와 같음 |
 
@@ -52,7 +52,7 @@ def usable(track: ItunesTrack, wanted: str) -> bool
 class ItunesClient:
     def __init__(self, http: httpx.Client, sleep: Callable[[float], None] = time.sleep) -> None   # 첫 요청 전에는 sleep 안 함
     def chart_track_ids(self) -> tuple[str, list[int]]        # (feed.updated, 곡 id 순서대로)
-    def lookup_tracks(self, ids: Sequence[int]) -> list[ItunesTrack]      # 200개씩, country=KR, track 행만, 응답 순서
+    def lookup_tracks(self, ids: Sequence[int], country: str = "KR") -> list[ItunesTrack]      # 200개씩, track 행만, 응답 순서
     def artist_tracks(self, artist_id: int) -> list[ItunesTrack]          # limit=25, country=KR, track 행만
     def find_track(self, artist: str, title: str) -> ItunesTrack | None
         # search country=US. 곡명 토큰(2자 이상) 하나 이상이 trackName에 있고 usable(·, title)인 첫 행. 017 scripts/spike_017.py의 search_terms처럼
@@ -99,7 +99,8 @@ def build_catalog_index(
     # → store.add(song_id). 예외(ffmpeg·HTTP·추출)는 missing에 넣고 계속. previews에 없는 곡도 missing. 디렉터리는 곡마다 지워진다.
     # 25곡마다, 그리고 끝에 store.save(out) + meta 저장(이어가기용). 차원은 첫 임베딩에서 정한다.
 def main(argv: Sequence[str] | None = None, *, client: ItunesClient | None = None, http: httpx.Client | None = None) -> None
-    # --catalog data/catalog.csv --out data/reference_index ; previewUrl은 client.lookup_tracks(모든 itunes_track_id)로 받는다; extractor는 ChromaFeatureExtractor()
+    # --catalog data/catalog.csv --out data/reference_index ; previewUrl은 client.lookup_tracks(모든 itunes_track_id)로 받고, KR에서 안 나온 id는 country="US"로 한 번 더;
+    # extractor는 ChromaFeatureExtractor()
 
 # src/setlister/api/seed.py (변경)
 DEFAULT_CATALOG = Path("data/catalog.csv")       # load_catalog 사용. data/catalog_seed.csv는 카탈로그 빌드의 입력으로 남는다

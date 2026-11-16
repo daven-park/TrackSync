@@ -47,7 +47,7 @@ depends_on: ["017"]
 - R8. **모델 이름.** `FeatureExtractor`는 `model: ClassVar[str]`(`이름@버전`)을 가진다. chroma 기준선은 `chroma@0`, 합성은 `synthetic@0`, 사전 추출 로더는 `precomputed@0`.
 - R9. **인덱스.** `python -m setlister.pipeline.build_catalog_index`는 카탈로그 곡마다 프리뷰를 임시 디렉터리에 받아 ffmpeg로 22050Hz 모노 wav로 풀고, 추출기로
   임베딩해 `VectorStore`에 `song_id`로 넣은 뒤 **받은 파일과 wav를 즉시 지운다**. 결과는 `data/reference_index.{vectors.npy,ids.json,meta.json}`(gitignore).
-  meta에는 `model`, `dim`, `builtAt`, `count`, `missing`(프리뷰를 못 받은 song_id)을 쓴다. 같은 `model`의 인덱스가 이미 있으면 있는 id는 건너뛰고 이어서 만든다;
+  프리뷰 URL은 `lookup`(KR, KR에 없는 곡은 US)으로 받는다. meta에는 `model`, `dim`, `builtAt`, `count`, `missing`(프리뷰를 못 받은 song_id)을 쓴다. 같은 `model`의 인덱스가 이미 있으면 있는 id는 건너뛰고 이어서 만든다;
   `model`이 다르면 처음부터 만든다. 곡 하나의 실패(다운로드·디코드·추출)는 `missing`에 남기고 계속한다.
 - R10. **문서.** DESIGN.md 9·10장에 보관 원칙 확정과 남은 법적 리스크(Apple 프리뷰 이용 조건, 서비스화 전 법률 검토)를, recognition.md에 카탈로그 절과 상태를,
   ERD `songs`에 데이터 출처를, PRD FR-15 행과 specs/README.md(019 Done, 다음 차례 020)를 갱신한다.

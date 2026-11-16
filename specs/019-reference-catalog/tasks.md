@@ -114,6 +114,14 @@
 - 메모: `main`은 가짜 client·http를 주입해 같은 파일에서 한 테스트로 덮는다(필요하면 테스트 함수 하나 더).
 - [x] RED (main import 실패)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
+### T10a 인덱스 빌더는 KR 스토어에 없는 곡의 프리뷰를 US 스토어에서 찾는다 (T12 실행에서 발견한 API 차이)
+- AC: AC-11
+- 테스트: unit — tests/test_catalog_itunes.py::test_lookup_tracks_uses_the_given_country, tests/test_build_catalog_index.py::test_main_looks_up_previews_downloads_them_and_builds_the_index (US 폴백 단언 추가)
+- 수정 파일: src/setlister/catalog/itunes.py (`lookup_tracks(country=)`), src/setlister/pipeline/build_catalog_index.py
+- 커밋: fix(pipeline): look up previews of US-store songs in the US store
+- 메모: 실측으로 stream·seed 곡 중 11곡이 KR lookup에 없었다. 계약·스펙을 먼저 고쳤다(docs 커밋).
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
 ### T11 시드 CLI가 카탈로그 파일을 songs에 적재한다
 - AC: AC-13
 - 테스트: unit — tests/test_api_seed.py::test_seed_loads_catalog_into_database (변경: 6열 CSV, 두 번 실행해도 행 수 같음)

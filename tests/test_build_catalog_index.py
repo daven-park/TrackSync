@@ -193,42 +193,65 @@ def test_build_catalog_index_saves_as_it_goes_so_an_interrupted_build_resumes(tm
 
 
 class FakeClient:
-    def __init__(self, tracks):
-        self.tracks = tracks
+    """The KR store knows `kr` tracks, the US store `us` ones; every lookup is recorded as (ids, country)."""
+
+    def __init__(self, kr, us):
+        self.stores = {"KR": {t.trackId: t for t in kr}, "US": {t.trackId: t for t in us}}
         self.looked_up = []
 
-    def lookup_tracks(self, ids):
-        self.looked_up.append(list(ids))
-        return self.tracks
+    def lookup_tracks(self, ids, country="KR"):
+        self.looked_up.append((list(ids), country))
+        return [self.stores[country][i] for i in ids if i in self.stores[country]]
 
 
-def test_main_looks_up_previews_downloads_them_and_builds_the_index(tmp_path, monkeypatch):
-    catalog = tmp_path / "catalog.csv"
-    write_catalog(catalog, [_entry("it1"), _entry("s001"), _entry("it3")])
-    # the itunes ids are 1, 1 and 3: s001 and it1 share track 1
-    tracks = [
-        ItunesTrack(
-            trackId=1, trackName="A", artistName="X", artistId=1, previewUrl="https://cdn.example/1.m4a"
-        ),
-        ItunesTrack(
-            trackId=3, trackName="C", artistName="X", artistId=1, previewUrl=None
-        ),  # no preview any more
-    ]
-    client = FakeClient(tracks)
-    http = httpx.Client(
-        transport=httpx.MockTransport(lambda request: httpx.Response(200, content=bytes([1]) * 10))
-    )
+def _fake_ffmpeg_and_extractor(monkeypatch):
+    """`ffmpeg -i in out` copies in to out; the index is built with FakeExtractor instead of chroma."""
 
-    def fake_run(command, **options):  # "ffmpeg -i in out": copy the input to the output
+    def fake_run(command, **options):
         shutil.copy(command[command.index("-i") + 1], command[-1])
         return SimpleNamespace(returncode=0, stderr="")
 
     monkeypatch.setattr(subprocess, "run", fake_run)
     monkeypatch.setattr(module, "ChromaFeatureExtractor", FakeExtractor)
 
-    main(["--catalog", str(catalog), "--out", str(tmp_path / "index")], client=client, http=http)
 
-    assert client.looked_up == [[1, 1, 3]]
+def _track(track_id, preview):
+    return ItunesTrack(trackId=track_id, trackName="T", artistName="X", artistId=1, previewUrl=preview)
+
+
+def _http():
+    return httpx.Client(
+        transport=httpx.MockTransport(lambda request: httpx.Response(200, content=b"\x01" * 10))
+    )
+
+
+def test_main_looks_up_previews_downloads_them_and_builds_the_index(tmp_path, monkeypatch):
+    catalog = tmp_path / "catalog.csv"
+    write_catalog(catalog, [_entry("it1"), _entry("s001"), _entry("it3"), _entry("it4"), _entry("it5")])
+    # the itunes ids are 1, 1, 3, 4 and 5: s001 and it1 share track 1
+    client = FakeClient(
+        kr=[_track(1, "https://cdn.example/1.m4a"), _track(5, None)],  # 5: no preview any more
+        us=[_track(3, "https://cdn.example/3.m4a")],  # a song the search found in the US store; 4 is nowhere
+    )
+    _fake_ffmpeg_and_extractor(monkeypatch)
+
+    main(["--catalog", str(catalog), "--out", str(tmp_path / "index")], client=client, http=_http())
+
+    assert client.looked_up == [
+        ([1, 3, 4, 5], "KR"),
+        ([3, 4, 5], "US"),
+    ]  # what KR lacks is asked of the US store
     meta = json.loads((tmp_path / "index.meta.json").read_text())
-    assert (meta["model"], meta["count"], meta["missing"]) == ("fake@1", 2, ["it3"])
-    assert VectorStore.load(tmp_path / "index").ids == ["it1", "s001"]
+    assert (meta["model"], meta["count"], meta["missing"]) == ("fake@1", 3, ["it4", "it5"])
+    assert VectorStore.load(tmp_path / "index").ids == ["it1", "s001", "it3"]
+
+
+def test_main_skips_the_us_lookup_when_the_kr_store_has_every_preview(tmp_path, monkeypatch):
+    catalog = tmp_path / "catalog.csv"
+    write_catalog(catalog, [_entry("it1")])
+    client = FakeClient(kr=[_track(1, "https://cdn.example/1.m4a")], us=[])
+    _fake_ffmpeg_and_extractor(monkeypatch)
+
+    main(["--catalog", str(catalog), "--out", str(tmp_path / "index")], client=client, http=_http())
+
+    assert client.looked_up == [([1], "KR")]

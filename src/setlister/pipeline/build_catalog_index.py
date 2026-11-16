@@ -152,8 +152,14 @@ def main(
     parser.add_argument("--out", type=Path, default=Path("data/reference_index"))
     args = parser.parse_args(argv)
     entries = load_catalog(args.catalog)
-    tracks = (client or default_client()).lookup_tracks([entry.itunes_track_id for entry in entries])
-    preview_of = {track.trackId: track.previewUrl for track in tracks if track.previewUrl}
+    itunes = client or default_client()
+    ids = list(dict.fromkeys(entry.itunes_track_id for entry in entries))
+    preview_of = {t.trackId: t.previewUrl for t in itunes.lookup_tracks(ids) if t.previewUrl}
+    # Songs the catalog found through the US search are not in the KR store: ask the US one for what is left.
+    if left := [i for i in ids if i not in preview_of]:
+        preview_of |= {
+            t.trackId: t.previewUrl for t in itunes.lookup_tracks(left, country="US") if t.previewUrl
+        }
     previews = {e.song_id: preview_of[e.itunes_track_id] for e in entries if e.itunes_track_id in preview_of}
     session = http or httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=30, follow_redirects=True)
     meta = build_catalog_index(

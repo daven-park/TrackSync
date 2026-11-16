@@ -149,12 +149,12 @@ class ItunesClient:
             raise ItunesError(f"{CHART_URL}: unexpected answer: {error}") from error
         return feed.updated, [int(row.id) for row in feed.results]
 
-    def lookup_tracks(self, ids: Sequence[int]) -> list[ItunesTrack]:
-        """Track details by id, `LOOKUP_BATCH` at a time, from the KR store."""
+    def lookup_tracks(self, ids: Sequence[int], country: str = "KR") -> list[ItunesTrack]:
+        """Track details by id, `LOOKUP_BATCH` at a time, from one country's store (default KR)."""
         tracks: list[ItunesTrack] = []
         for first in range(0, len(ids), LOOKUP_BATCH):
             batch = ",".join(str(track_id) for track_id in ids[first : first + LOOKUP_BATCH])
-            tracks += self._tracks(LOOKUP_URL, {"id": batch, "country": "KR"})
+            tracks += self._tracks(LOOKUP_URL, {"id": batch, "country": country})
         return tracks
 
     def find_track(self, artist: str, title: str) -> ItunesTrack | None:

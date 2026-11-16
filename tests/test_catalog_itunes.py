@@ -157,6 +157,14 @@ def test_lookup_tracks_batches_ids_and_waits_between_requests():
     assert {request.headers["User-Agent"] for request in requests} == {USER_AGENT}
 
 
+def test_lookup_tracks_uses_the_given_country():
+    client, requests = _client(lambda request: httpx.Response(200, json={"results": [_row(1)]}))
+
+    client.lookup_tracks([1], country="US")
+
+    assert requests[0].url.params["country"] == "US"
+
+
 def test_artist_tracks_asks_for_songs_of_one_artist_in_the_kr_store():
     def responder(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json={"results": [{"wrapperType": "artist"}, _row(1), _row(2)]})

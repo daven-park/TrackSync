@@ -120,7 +120,7 @@
 - 수정 파일: src/setlister/catalog/itunes.py (`lookup_tracks(country=)`), src/setlister/pipeline/build_catalog_index.py
 - 커밋: fix(pipeline): look up previews of US-store songs in the US store
 - 메모: 실측으로 stream·seed 곡 중 11곡이 KR lookup에 없었다. 계약·스펙을 먼저 고쳤다(docs 커밋).
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (country 인자·US 폴백 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T11 시드 CLI가 카탈로그 파일을 songs에 적재한다
 - AC: AC-13

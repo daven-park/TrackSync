@@ -1,6 +1,16 @@
+import httpx
 import pytest
 
-from setlister.catalog.itunes import is_other_version, song_key, usable
+from setlister.catalog.itunes import (
+    API_INTERVAL_SECONDS,
+    USER_AGENT,
+    ItunesClient,
+    ItunesError,
+    default_client,
+    is_other_version,
+    song_key,
+    usable,
+)
 from setlister.catalog.models import ItunesTrack
 
 pytestmark = pytest.mark.unit
@@ -80,3 +90,123 @@ def _track(**fields) -> ItunesTrack:
 )
 def test_usable_needs_a_preview_a_minute_and_the_original(fields, expected):
     assert usable(_track(**fields), "Hype Boy") is expected
+
+
+CHART_URL = "https://rss.marketingtools.apple.com/api/v2/kr/music/most-played/100/songs.json"
+
+
+def _client(responder, sleeps=None):
+    """An ItunesClient over a fake transport; `requests` collects what it asked for."""
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return responder(request)
+
+    http = httpx.Client(transport=httpx.MockTransport(handler), headers={"User-Agent": USER_AGENT})
+    return ItunesClient(http, sleep=(sleeps if sleeps is not None else []).append), requests
+
+
+def _row(track_id: int, **fields) -> dict:
+    return {
+        "wrapperType": "track",
+        "trackId": track_id,
+        "trackName": f"Song {track_id}",
+        "artistName": "Artist",
+        "artistId": 7,
+        "trackTimeMillis": 180_000,
+        "previewUrl": f"https://audio.example/{track_id}.m4a",
+        "unusedField": "ignored",
+    } | fields
+
+
+def test_chart_track_ids_reads_the_kr_feed_in_order():
+    feed = {
+        "feed": {
+            "updated": "2026-11-16T05:00:00.000Z",
+            "results": [{"id": str(100 + n), "artistId": "1"} for n in range(100)],
+        }
+    }
+    client, requests = _client(lambda request: httpx.Response(200, json=feed))
+
+    updated, ids = client.chart_track_ids()
+
+    assert updated == "2026-11-16T05:00:00.000Z"
+    assert ids == list(range(100, 200))
+    assert [str(request.url) for request in requests] == [CHART_URL]
+    assert requests[0].headers["User-Agent"] == "setlister/0.1 (+https://github.com/daven-park/TrackSync)"
+
+
+def test_lookup_tracks_batches_ids_and_waits_between_requests():
+    def responder(request: httpx.Request) -> httpx.Response:
+        ids = [int(n) for n in request.url.params["id"].split(",")]
+        artist_row = {"wrapperType": "artist", "artistName": "Artist"}  # not a track: dropped
+        return httpx.Response(200, json={"resultCount": len(ids), "results": [artist_row, *map(_row, ids)]})
+
+    sleeps: list[float] = []
+    client, requests = _client(responder, sleeps)
+
+    tracks = client.lookup_tracks(list(range(450)))
+
+    assert [track.trackId for track in tracks] == list(range(450))  # response order is kept
+    assert [len(request.url.params["id"].split(",")) for request in requests] == [200, 200, 50]
+    assert {request.url.params["country"] for request in requests} == {"KR"}
+    assert {request.url.host for request in requests} == {"itunes.apple.com"}
+    assert sleeps == [API_INTERVAL_SECONDS] * 2  # no wait before the first request
+    assert API_INTERVAL_SECONDS == 3.0
+    assert {request.headers["User-Agent"] for request in requests} == {USER_AGENT}
+
+
+def test_artist_tracks_asks_for_songs_of_one_artist_in_the_kr_store():
+    def responder(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"results": [{"wrapperType": "artist"}, _row(1), _row(2)]})
+
+    client, requests = _client(responder)
+
+    tracks = client.artist_tracks(7)
+
+    assert [track.trackId for track in tracks] == [1, 2]
+    assert dict(requests[0].url.params) == {"id": "7", "entity": "song", "limit": "25", "country": "KR"}
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        pytest.param(httpx.Response(503, text="busy"), id="http-error"),
+        pytest.param(httpx.Response(200, text="<html>not json</html>"), id="not-json"),
+        pytest.param(httpx.Response(200, json={"unexpected": 1}), id="unexpected-shape"),
+        pytest.param(
+            httpx.Response(200, json={"results": [{"wrapperType": "track", "trackId": "x"}]}), id="bad-row"
+        ),
+    ],
+)
+def test_a_failed_or_malformed_response_raises_itunes_error(response):
+    client, _ = _client(lambda request: response)
+
+    with pytest.raises(ItunesError):
+        client.lookup_tracks([1])
+
+
+def test_a_chart_without_a_feed_raises_itunes_error():
+    client, _ = _client(lambda request: httpx.Response(200, json={"errors": []}))
+
+    with pytest.raises(ItunesError, match="unexpected answer"):
+        client.chart_track_ids()
+
+
+def test_a_transport_failure_raises_itunes_error():
+    def responder(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("no network", request=request)
+
+    client, _ = _client(responder)
+
+    with pytest.raises(ItunesError, match="no network"):
+        client.artist_tracks(1)
+
+
+def test_default_client_sends_the_contract_user_agent_and_follows_redirects():
+    client = default_client()
+
+    assert client._http.headers["User-Agent"] == USER_AGENT
+    assert client._http.follow_redirects is True
+    assert client._http.timeout == httpx.Timeout(30)

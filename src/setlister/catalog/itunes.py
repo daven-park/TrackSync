@@ -7,12 +7,20 @@ httpx and the standard library only: the catalog package must stay free of numpy
 from __future__ import annotations
 
 import re
+import time
+from collections.abc import Callable, Mapping, Sequence
+
+import httpx
+from pydantic import BaseModel, JsonValue, ValidationError
 
 from .models import ItunesTrack
 
 USER_AGENT = "setlister/0.1 (+https://github.com/daven-park/TrackSync)"
 API_INTERVAL_SECONDS = 3.0
 LOOKUP_BATCH = 200
+CHART_URL = "https://rss.marketingtools.apple.com/api/v2/kr/music/most-played/100/songs.json"
+LOOKUP_URL = "https://itunes.apple.com/lookup"
+SEARCH_URL = "https://itunes.apple.com/search"
 MIN_TRACK_SECONDS = 60.0
 # Marks of another recording than the studio original; ignored when the wanted title carries the same mark.
 OTHER_VERSIONS = (
@@ -72,3 +80,80 @@ def usable(track: ItunesTrack, wanted: str) -> bool:
         and track.trackTimeMillis >= MIN_TRACK_SECONDS * 1000
         and not is_other_version(track.trackName, track.collectionName, wanted)
     )
+
+
+class ItunesError(Exception):
+    """The request failed or the answer was not what the API documents. Never cached as "no such song"."""
+
+
+class _ChartRow(BaseModel):
+    id: str
+
+
+class _ChartFeed(BaseModel):
+    updated: str
+    results: list[_ChartRow]
+
+
+class _Chart(BaseModel):
+    feed: _ChartFeed
+
+
+class _Rows(BaseModel):
+    results: list[dict[str, JsonValue]]
+
+
+class ItunesClient:
+    """
+    The iTunes endpoints the catalog needs. Requests are `API_INTERVAL_SECONDS` apart (the API allows about
+    20 a minute); the sleep is injected so tests only count it. The first request does not wait.
+    """
+
+    def __init__(self, http: httpx.Client, sleep: Callable[[float], None] = time.sleep) -> None:
+        self._http = http
+        self._sleep = sleep
+        self._asked = False
+
+    def _get(self, url: str, params: Mapping[str, str] | None = None) -> httpx.Response:
+        if self._asked:
+            self._sleep(API_INTERVAL_SECONDS)
+        self._asked = True
+        try:
+            response = self._http.get(url, params=params)
+            response.raise_for_status()
+        except httpx.HTTPError as error:
+            raise ItunesError(f"{url}: {error}") from error
+        return response
+
+    def _tracks(self, url: str, params: Mapping[str, str]) -> list[ItunesTrack]:
+        """The `track` rows of a lookup or search answer, in the order given."""
+        try:
+            rows = _Rows.model_validate_json(self._get(url, params).content).results
+            return [ItunesTrack.model_validate(row) for row in rows if row.get("wrapperType") == "track"]
+        except ValidationError as error:
+            raise ItunesError(f"{url}: unexpected answer: {error}") from error
+
+    def chart_track_ids(self) -> tuple[str, list[int]]:
+        """(when the chart was updated, its song ids best first)."""
+        try:
+            feed = _Chart.model_validate_json(self._get(CHART_URL).content).feed
+        except ValidationError as error:
+            raise ItunesError(f"{CHART_URL}: unexpected answer: {error}") from error
+        return feed.updated, [int(row.id) for row in feed.results]
+
+    def lookup_tracks(self, ids: Sequence[int]) -> list[ItunesTrack]:
+        """Track details by id, `LOOKUP_BATCH` at a time, from the KR store."""
+        tracks: list[ItunesTrack] = []
+        for first in range(0, len(ids), LOOKUP_BATCH):
+            batch = ",".join(str(track_id) for track_id in ids[first : first + LOOKUP_BATCH])
+            tracks += self._tracks(LOOKUP_URL, {"id": batch, "country": "KR"})
+        return tracks
+
+    def artist_tracks(self, artist_id: int) -> list[ItunesTrack]:
+        """An artist's songs (the first 25 the store returns), remixes and commentaries included."""
+        params = {"id": str(artist_id), "entity": "song", "limit": "25", "country": "KR"}
+        return self._tracks(LOOKUP_URL, params)
+
+
+def default_client() -> ItunesClient:
+    return ItunesClient(httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=30, follow_redirects=True))

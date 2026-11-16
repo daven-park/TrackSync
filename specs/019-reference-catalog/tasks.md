@@ -60,7 +60,7 @@
 - 수정 파일: src/setlister/catalog/itunes.py (`ItunesError`, `ItunesClient.__init__`·`_get`·`chart_track_ids`·`lookup_tracks`·`artist_tracks`, `default_client`)
 - 커밋: feat(catalog): read the Apple Music KR chart and look up tracks
 - 메모: HTTP 4xx/5xx·JSON 아님 → `ItunesError` 분기를 같은 테스트 파일에서 한 케이스로 덮는다(커버리지 100%).
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (import 실패)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 아티스트·곡명으로 미국 스토어를 검색해 쓸 수 있는 원곡을 고른다
 - AC: AC-5

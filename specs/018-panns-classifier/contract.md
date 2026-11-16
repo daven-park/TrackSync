@@ -101,6 +101,7 @@ CHUNK_EXECUTOR_FACTORY: Callable[[], Executor] = partial(ProcessPoolExecutor, ma
 # src/setlister/api/routers/jobs.py:   background_tasks.add_task(run_youtube_job, source.id, body.url, processor=configured_processor())
 #                                      background_tasks.add_task(run_upload_job, source.id, upload_path, processor=configured_processor())
 # src/setlister/ingest/resume.py:      _reprocess_in_background → reprocess_sources(session, source_ids, processor=configured_processor())
+# src/setlister/ingest/pipeline.py: run_youtube_job / run_upload_job이 `*, processor: ChunkProcessor = stub_processor`를 받아 process_*_job에 넘긴다 (지금은 키워드가 없다).
 # run_youtube_job / run_upload_job / reprocess_sources의 기본값 stub_processor는 그대로다(테스트·015 AC-12).
 ```
 

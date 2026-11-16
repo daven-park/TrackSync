@@ -7,6 +7,9 @@ export const E2E_ENV = {
   SETLISTER_DATA_ROOT: "data/e2e-sources",
   // CI has no PANNs checkpoint, and an upload must still reach `done` (specs/018 R5).
   SETLISTER_SEGMENT_CLASSIFIER: "stub",
+  // Never real Google credentials: the login button must lead to the "not configured" message here (specs/031 R7).
+  GOOGLE_CLIENT_ID: "",
+  GOOGLE_CLIENT_SECRET: "",
 };
 
 export const STORAGE_STATE_PATH = "e2e/.auth/user.json";

@@ -33,6 +33,17 @@ test.describe("signed out", () => {
     expect(overflow).toBe(0);
   });
 
+  test("explains a missing Google configuration after the button is pressed", async ({ page }) => {
+    await page.goto("/login");
+
+    await page.getByRole("link", { name: "Google 계정으로 계속하기" }).click();
+
+    await expect(page).toHaveURL("/login?error=not_configured");
+    // Next.js has its own `role="alert"` route announcer, so pick ours by its text.
+    await expect(page.getByRole("alert").filter({ hasText: "Google 로그인이 아직 설정되지 않았어요" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Google 계정으로 계속하기" })).toBeVisible();
+  });
+
   test("login page shows the Google sign-in link pointing at the backend and no inputs", async ({
     page,
   }) => {

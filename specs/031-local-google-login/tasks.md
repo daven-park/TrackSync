@@ -77,7 +77,7 @@
 - 테스트: unit — frontend/e2e/e2e-env.test.ts는 e2e 폴더 밖이라 vitest가 안 본다 → `frontend/src/lib/e2e-env.test.ts`(vitest, `../../e2e/e2e-env`를 import해 두 값이 `""`임을 단언); e2e — frontend/e2e/login.spec.ts ("explains a missing Google configuration after the button is pressed")
 - 수정 파일: frontend/e2e/e2e-env.ts, frontend/e2e/login.spec.ts
 - 커밋: test(e2e): show the not-configured message when google login is pressed without credentials
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (E2E_ENV에 GOOGLE_* 없음; e2e 자체는 T2 이후 셸에 값이 없으면 통과)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 로컬 Google 로그인 설정을 문서로 남긴다
 - AC: AC-12

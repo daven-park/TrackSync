@@ -137,7 +137,7 @@
   - 유형: 확인 테스트 — T9 이후 `stub` 없이는 체크포인트 없는 환경에서 업로드 작업이 `failed`가 되므로 이 태스크가 그것을 막는다
 - 수정 파일: frontend/e2e/e2e-env.ts (`SETLISTER_SEGMENT_CLASSIFIER: "stub"`), .env.example (두 변수), tests/test_e2e_server.py(서버 env에 `stub`; 업로드를 안 하면 변경 없음)
 - 커밋: chore(e2e): run the e2e backend with the stub classifier
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (확인 테스트: 기존 e2e 25개 통과)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T12 실제 체크포인트로 합성 20초 wav를 분류하면 panns@1 스팬이 파일을 덮는다
 - AC: AC-13

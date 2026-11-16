@@ -5,6 +5,8 @@ export const E2E_ENV = {
   SETLISTER_JWT_SECRET: "e2e-only-secret-not-for-production-use",
   // Uploads run the real pipeline, which writes and deletes `<root>/<job id>`: keep it off the dev data/sources (specs/009).
   SETLISTER_DATA_ROOT: "data/e2e-sources",
+  // CI has no PANNs checkpoint, and an upload must still reach `done` (specs/018 R5).
+  SETLISTER_SEGMENT_CLASSIFIER: "stub",
 };
 
 export const STORAGE_STATE_PATH = "e2e/.auth/user.json";

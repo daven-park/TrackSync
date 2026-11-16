@@ -49,7 +49,7 @@
   - 유형: 확인 테스트 — 계약의 값은 이 기준을 만족하도록 골랐다. 대비 함수가 실제로 잡는지 값 하나를 임시로 낮춰 실패를 확인하고 되돌린다.
 - 수정 파일: 없음 (테스트만; `logo.test.tsx`의 대비 헬퍼를 중복하지 않도록 `src/lib/contrast.ts`로 뽑는다면 그 파일 포함 — 쓰는 곳이 둘이면 뽑는다)
 - 커밋: test(ui): check color token contrast in both themes
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (확인 테스트; light primary를 임시로 #c26a1a로 낮춰 대비 실패를 확인하고 되돌림)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 로고가 그라데이션 없이 앰버와 초록만 쓴다
 - AC: AC-4

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { blockAfter, hueAndSaturation, tokenValues } from "./color-tokens";
+import { blockAfter, contrast, hueAndSaturation, tokenValues } from "./color-tokens";
 
 describe("color token test helpers", () => {
   it("reads the block after nested anchors and its hex tokens", () => {
@@ -19,5 +19,11 @@ describe("color token test helpers", () => {
     expect(hueAndSaturation("#0000ff").hue).toBe(240);
     expect(hueAndSaturation("#7c3aed").hue).toBeCloseTo(262, 0);
     expect(hueAndSaturation("#808080")).toEqual({ hue: 0, saturation: 0 });
+  });
+
+  it("computes the WCAG contrast ratio", () => {
+    expect(contrast("#000000", "#ffffff")).toBeCloseTo(21, 5);
+    expect(contrast("#ffffff", "#000000")).toBeCloseTo(21, 5);
+    expect(contrast("#777777", "#777777")).toBe(1);
   });
 });

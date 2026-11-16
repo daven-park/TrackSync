@@ -1,6 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { blockAfter, darkTokens, globalsCss, hueAndSaturation, lightTokens } from "@/test-utils/color-tokens";
+import {
+  blockAfter,
+  contrast,
+  darkTokens,
+  globalsCss,
+  hueAndSaturation,
+  lightTokens,
+} from "@/test-utils/color-tokens";
 
 // The required tokens listed in specs/006-app-shell/contract.md.
 const REQUIRED_TOKENS = [
@@ -116,6 +123,26 @@ describe("studio palette", () => {
         const { hue, saturation } = hueAndSaturation(hex);
         const purple = saturation > 0.15 && hue >= PURPLE_TO_INDIGO[0] && hue <= PURPLE_TO_INDIGO[1];
         expect(purple, `${theme} ${name} ${hex}`).toBe(false);
+      }
+    }
+  });
+
+  it("keeps text tokens at 4.5:1 on their surfaces and outlines at 3:1", () => {
+    const TEXT = ["on-surface", "on-surface-variant", "primary", "secondary", "tertiary", "error"];
+    const SURFACES = ["background", "surface-container-lowest", "surface-container-low", "surface-container"];
+    const PAIRS = ["primary", "secondary", "tertiary", "error", "primary-container", "error-container"];
+    for (const [theme, tokens] of [["light", lightTokens()], ["dark", darkTokens()]] as const) {
+      const color = (name: string) => tokens.get(`--color-${name}`)!;
+      for (const text of TEXT) {
+        for (const surface of SURFACES) {
+          expect(contrast(color(text), color(surface)), `${theme} ${text} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+      for (const base of PAIRS) {
+        expect(contrast(color(`on-${base}`), color(base)), `${theme} on-${base} on ${base}`).toBeGreaterThanOrEqual(4.5);
+      }
+      for (const surface of ["background", "surface-container-low"]) {
+        expect(contrast(color("outline"), color(surface)), `${theme} outline on ${surface}`).toBeGreaterThanOrEqual(3);
       }
     }
   });

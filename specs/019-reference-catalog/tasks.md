@@ -81,7 +81,7 @@
 - 테스트: unit — tests/test_catalog_build.py::test_assemble_catalog_dedupes_keeps_seed_ids_and_caps (parametrize 불필요; 한 시나리오에 R1·R4·R5 전부), ::test_assemble_catalog_stops_at_the_target_size
 - 수정 파일: src/setlister/catalog/build.py (`TARGET_SIZE`, `PER_ARTIST`, `Found`, `assemble_catalog`)
 - 커밋: feat(catalog): assemble the catalog from its sources
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (import 실패)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 카탈로그 CLI가 출처를 모아 파일과 메타를 쓰고 다시 돌면 캐시를 쓴다
 - AC: AC-8

@@ -67,7 +67,7 @@
 - 테스트: unit — tests/test_catalog_itunes.py::test_find_track_picks_the_first_usable_match_from_the_us_store, ::test_find_track_retries_without_brackets_and_returns_none
 - 수정 파일: src/setlister/catalog/itunes.py (`find_track`)
 - 커밋: feat(catalog): find an original recording by artist and title
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (find_track 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 스파이크 매니페스트에서 스트리머가 부른 곡을 뽑는다
 - AC: AC-6

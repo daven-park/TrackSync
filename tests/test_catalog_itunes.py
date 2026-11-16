@@ -210,3 +210,58 @@ def test_default_client_sends_the_contract_user_agent_and_follows_redirects():
     assert client._http.headers["User-Agent"] == USER_AGENT
     assert client._http.follow_redirects is True
     assert client._http.timeout == httpx.Timeout(30)
+
+
+def _search_answer(*rows):
+    return httpx.Response(200, json={"results": list(rows)})
+
+
+def test_find_track_picks_the_first_usable_match_from_the_us_store():
+    rows = [
+        _row(1, trackName="Hype Boy (Inst.)"),
+        _row(2, trackName="Hype Boy", trackTimeMillis=30_000),
+        _row(3, trackName="Cookie"),  # shares no word with the wanted title
+        _row(4, trackName="Hype Boy", previewUrl=None),
+        _row(5, trackName="Hype Boy"),
+        _row(6, trackName="Hype Boy"),
+    ]
+    client, requests = _client(lambda request: _search_answer(*rows))
+
+    track = client.find_track("NewJeans", "Hype Boy")
+
+    assert track is not None
+    assert track.trackId == 5
+    assert len(requests) == 1
+    assert requests[0].url.host == "itunes.apple.com"
+    assert requests[0].url.path == "/search"
+    assert dict(requests[0].url.params) == {
+        "term": "NewJeans Hype Boy",
+        "media": "music",
+        "entity": "song",
+        "limit": "10",
+        "country": "US",
+    }
+
+
+def test_find_track_retries_without_brackets_and_returns_none():
+    terms: list[str] = []
+
+    def responder(request: httpx.Request) -> httpx.Response:
+        terms.append(request.url.params["term"])
+        found = "(" not in request.url.params["term"] and "Feat" not in request.url.params["term"]
+        return _search_answer(_row(8, trackName="Rainy Day")) if found else _search_answer()
+
+    sleeps: list[float] = []
+    client, _ = _client(responder, sleeps)
+
+    track = client.find_track("YENA (최예나)", "Rainy Day (Feat. Someone) / -1key")
+    nothing = client.find_track("YENA (최예나)", "Nothing Like It (Remix)")
+
+    assert track is not None and track.trackId == 8
+    assert terms[:2] == [
+        "YENA (최예나) Rainy Day",
+        "YENA Rainy Day",
+    ]  # " / ..." and Feat. go first, then brackets
+    assert nothing is None
+    assert terms[2:] == ["YENA (최예나) Nothing Like It (Remix)", "YENA Nothing Like It"]
+    assert len(sleeps) == 3  # one wait before each request except the very first

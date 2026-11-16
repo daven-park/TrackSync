@@ -82,6 +82,14 @@ def usable(track: ItunesTrack, wanted: str) -> bool:
     )
 
 
+def _search_terms(artist: str, title: str) -> list[tuple[str, str]]:
+    """(artist, title) pairs to search: `(Feat. ...)` and ` / ...` removed, then every bracket removed."""
+    title = re.sub(r"\s*/\s.*$", "", title)
+    light = (artist, re.sub(r"\s*\(Feat\.[^)]*\)", "", title, flags=re.IGNORECASE))
+    bare = (re.sub(r"\s*\([^)]*\)", "", artist).strip(), re.sub(r"\s*\([^)]*\)", "", title).strip())
+    return [light] if light == bare else [light, bare]
+
+
 class ItunesError(Exception):
     """The request failed or the answer was not what the API documents. Never cached as "no such song"."""
 
@@ -148,6 +156,25 @@ class ItunesClient:
             batch = ",".join(str(track_id) for track_id in ids[first : first + LOOKUP_BATCH])
             tracks += self._tracks(LOOKUP_URL, {"id": batch, "country": "KR"})
         return tracks
+
+    def find_track(self, artist: str, title: str) -> ItunesTrack | None:
+        """
+        The first usable original of `title` the US store knows (the KR store answers searches with nothing).
+        It asks with `(Feat. ...)` and ` / ...` removed first, then with every bracket removed.
+        """
+        wanted_words = [word for word in re.split(r"\W+", title.casefold()) if len(word) >= 2]
+        for term_artist, term_title in _search_terms(artist, title):
+            params = {
+                "term": f"{term_artist} {term_title}",
+                "media": "music",
+                "entity": "song",
+                "limit": "10",
+                "country": "US",
+            }
+            for track in self._tracks(SEARCH_URL, params):
+                if any(word in track.trackName.casefold() for word in wanted_words) and usable(track, title):
+                    return track
+        return None
 
     def artist_tracks(self, artist_id: int) -> list[ItunesTrack]:
         """An artist's songs (the first 25 the store returns), remixes and commentaries included."""

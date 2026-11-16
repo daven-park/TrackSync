@@ -79,7 +79,7 @@
   - 유형: 확인 테스트 — T1 뒤에는 통과한다. RED는 T1 직전 커밋에서 이 파일만 가져와 돌려(`git show 가.. :css`는 쓰지 않고) 옛 값에서 실패하는 것으로 갈음한다 — 어렵다면 `N/A (T1에서 구현)`.
 - 수정 파일: 없음 (테스트만)
 - 커밋: test(e2e): check the theme colors in a real browser
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (옛 globals.css로 돌리면 배경색 불일치 — 확인 후 복원)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T8 설계 문서와 PRD가 새 컨셉을 설명한다
 - AC: AC-8

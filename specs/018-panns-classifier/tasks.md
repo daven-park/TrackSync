@@ -52,7 +52,7 @@
 - 테스트: unit — tests/test_segment_audioset.py::test_labels_from_audioset_smooths_group_scores_with_a_median_window, ::test_labels_from_audioset_rejects_even_or_non_positive_smoothing
 - 수정 파일: src/setlister/segmentation/audioset.py
 - 커밋: feat(segmentation): smooth AudioSet group scores before labeling
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 튜닝 셀 목록에서 결정 규칙으로 설정 하나를 고른다
 - AC: AC-2

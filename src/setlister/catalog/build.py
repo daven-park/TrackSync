@@ -6,14 +6,19 @@ Standard library, httpx and pydantic only: no numpy, librosa or API layer.
 
 from __future__ import annotations
 
+import argparse
+import json
 import re
 from collections.abc import Mapping, Sequence
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import NamedTuple
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, TypeAdapter
 
-from .itunes import song_key
+from .itunes import ItunesClient, default_client, song_key, usable
 from .models import CatalogEntry, CatalogOrigin, ItunesTrack, Song
+from .seed_catalog import load_seed_catalog, write_catalog
 
 TARGET_SIZE = 400
 PER_ARTIST = 3
@@ -114,3 +119,114 @@ def assemble_catalog(
             )
         )
     return entries
+
+
+class _ChartCache(BaseModel):
+    updated: str
+    tracks: list[ItunesTrack]
+
+
+_FINDS = TypeAdapter(
+    dict[str, ItunesTrack | None]
+)  # "what a search answered": a track, or null for "nothing usable"
+_TRACKS = TypeAdapter(list[ItunesTrack])
+
+
+def _write(path: Path, content: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(content)
+
+
+def _chart(cache: Path, client: ItunesClient) -> _ChartCache:
+    """The KR chart with its tracks in chart order; ids the KR store does not know are dropped."""
+    if cache.exists():
+        return _ChartCache.model_validate_json(cache.read_bytes())
+    updated, ids = client.chart_track_ids()
+    by_id = {track.trackId: track for track in client.lookup_tracks(ids)}
+    chart = _ChartCache(updated=updated, tracks=[by_id[i] for i in ids if i in by_id])
+    _write(cache, chart.model_dump_json(indent=1).encode())
+    return chart
+
+
+def _artist_tracks(cache: Path, client: ItunesClient, artist_id: int) -> list[ItunesTrack]:
+    path = cache / "artists" / f"{artist_id}.json"
+    if path.exists():
+        return _TRACKS.validate_json(path.read_bytes())
+    tracks = client.artist_tracks(artist_id)
+    _write(path, _TRACKS.dump_json(tracks, indent=1))
+    return tracks
+
+
+def _find_all(
+    cache: Path, wanted: Mapping[str, tuple[str, str]], client: ItunesClient
+) -> dict[str, ItunesTrack | None]:
+    """`find_track` for each key -> (artist, title); cached answers are reused, new ones saved at once."""
+    answers = _FINDS.validate_json(cache.read_bytes()) if cache.exists() else {}
+    for key, (artist, title) in wanted.items():
+        if key not in answers:
+            answers[key] = client.find_track(artist, title)
+            _write(cache, _FINDS.dump_json(answers, indent=1))
+    return {key: answers[key] for key in wanted}
+
+
+def main(argv: Sequence[str] | None = None, *, client: ItunesClient | None = None) -> None:
+    """
+    Build `data/catalog.csv` and `data/catalog.meta.json`: streamer songs, seed songs, the KR chart, then more
+    songs of the same artists, until `TARGET_SIZE`. Every iTunes answer is cached under `--cache`, so a run
+    that stops (or fails on a request) continues from there and a finished one needs no network.
+    """
+    parser = argparse.ArgumentParser(description=main.__doc__)
+    parser.add_argument("--manifest", type=Path, default=Path("data/spike-017/manifest.json"))
+    parser.add_argument("--seed", type=Path, default=Path("data/catalog_seed.csv"))
+    parser.add_argument("--out", type=Path, default=Path("data/catalog.csv"))
+    parser.add_argument("--cache", type=Path, default=Path("data/catalog-build"))
+    args = parser.parse_args(argv)
+    itunes = client or default_client()
+
+    streamed = {
+        f"{artist} - {title}": (artist, title)
+        for artist, title in stream_songs(json.loads(args.manifest.read_text()))
+    }
+    seeds = {song.song_id: song for song in load_seed_catalog(args.seed)}
+    stream_found = _find_all(args.cache / "stream.json", streamed, itunes)
+    seed_found = _find_all(
+        args.cache / "seed.json", {i: (s.artist, s.title) for i, s in seeds.items()}, itunes
+    )
+
+    chart = _chart(args.cache / "chart.json", itunes)
+
+    found = [Found(t, CatalogOrigin.STREAM, None) for t in stream_found.values() if t is not None]
+    found += [Found(t, CatalogOrigin.SEED, seeds[i]) for i, t in seed_found.items() if t is not None]
+    found += [Found(t, CatalogOrigin.CHART, None) for t in chart.tracks if usable(t, "")]
+    artist_ids = list(dict.fromkeys(item.track.artistId for item in found))
+    catalog = assemble_catalog(found, target_size=TARGET_SIZE, per_artist=PER_ARTIST)
+    for artist_id in artist_ids:
+        if len(catalog) >= TARGET_SIZE:
+            break
+        tracks = _artist_tracks(args.cache, itunes, artist_id)
+        found += [Found(t, CatalogOrigin.ARTIST, None) for t in tracks if usable(t, "")]
+        catalog = assemble_catalog(found, target_size=TARGET_SIZE, per_artist=PER_ARTIST)
+
+    write_catalog(args.out, catalog)
+    not_found = [
+        {"origin": "stream", "artist": artist, "title": title}
+        for key, (artist, title) in streamed.items()
+        if stream_found[key] is None
+    ] + [
+        {"origin": "seed", "artist": song.artist, "title": song.title}
+        for i, song in seeds.items()
+        if seed_found[i] is None
+    ]
+    meta = {
+        "builtAt": datetime.now(UTC).isoformat(timespec="seconds"),
+        "chartUpdated": chart.updated,
+        "counts": {origin.value: sum(e.origin == origin for e in catalog) for origin in CatalogOrigin},
+        "total": len(catalog),
+        "notFound": not_found,
+    }
+    args.out.with_suffix(".meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n")
+    print(f"{len(catalog)} songs -> {args.out} ({meta['counts']}), {len(not_found)} not found")
+
+
+if __name__ == "__main__":
+    main()

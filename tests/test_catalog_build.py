@@ -1,6 +1,9 @@
+import json
+
 import pytest
 
-from setlister.catalog.build import Found, assemble_catalog, stream_songs
+from setlister.catalog.build import Found, assemble_catalog, main, stream_songs
+from setlister.catalog.itunes import ItunesError
 from setlister.catalog.models import CatalogEntry, CatalogOrigin, ItunesTrack, Song
 
 pytestmark = pytest.mark.unit
@@ -162,3 +165,141 @@ def test_assemble_catalog_stops_at_the_target_size():
     catalog = assemble_catalog(found, target_size=4)
 
     assert [entry.itunes_track_id for entry in catalog] == [0, 1, 2, 3]
+
+
+def _track(track_id, name, artist, artist_id, **fields):
+    return ItunesTrack.model_validate(
+        {
+            "trackId": track_id,
+            "trackName": name,
+            "artistName": artist,
+            "artistId": artist_id,
+            "trackTimeMillis": 200_000,
+            "previewUrl": f"https://audio.example/{track_id}.m4a",
+        }
+        | fields
+    )
+
+
+class FakeClient:
+    """Answers like iTunes from a small fixed world and records every call it gets."""
+
+    def __init__(self, fail_on=None):
+        self.calls: list[tuple] = []
+        self.fail_on = fail_on
+        self.search = {
+            ("IU", "Good Day"): _track(1, "Good Day", "IU", 100),
+            ("BTS", "Dynamite"): _track(2, "Dynamite", "BTS", 200),
+            ("Nobody", "Nothing"): None,
+        }
+        self.store = {
+            11: _track(11, "Hype Boy", "NewJeans", 300),
+            12: _track(12, "Palette", "IU", 100, collectionName="Palette (Sped Up) - Single"),
+        }  # 13 is not in the KR store
+        self.artists = {
+            100: [self.search[("IU", "Good Day")], _track(21, "Love Poem", "IU", 100)],
+            200: [self.search[("BTS", "Dynamite")], _track(22, "Butter", "BTS", 200)],
+            300: [self.store[11], *(_track(n, f"Song {n}", "NewJeans", 300) for n in (23, 24, 25, 26))],
+        }
+
+    def chart_track_ids(self):
+        self.calls.append(("chart",))
+        return "2026-11-16T05:00:00.000Z", [13, 12, 11]
+
+    def lookup_tracks(self, ids):
+        self.calls.append(("lookup", tuple(ids)))
+        return [self.store[i] for i in reversed(ids) if i in self.store]  # not in chart order
+
+    def find_track(self, artist, title):
+        self.calls.append(("find", artist, title))
+        if (artist, title) == self.fail_on:
+            raise ItunesError("503")
+        return self.search[(artist, title)]
+
+    def artist_tracks(self, artist_id):
+        self.calls.append(("artist", artist_id))
+        return self.artists[artist_id]
+
+
+@pytest.fixture
+def inputs(tmp_path):
+    manifest = {
+        "videos": [
+            {
+                "rules": {"song_pattern": r"^(?P<artist>[^|]+?) - (?P<title>[^|]+?)(?: \|.*)?$"},
+                "durations": {"IU - Good Day": 210.0},
+                "durationsNotFound": ["Nobody - Nothing"],
+            }
+        ]
+    }
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest))
+    (tmp_path / "seed.csv").write_text("song_id,title,artist\ns001,Dynamite,BTS\n")
+    return [
+        "--manifest", str(tmp_path / "manifest.json"),
+        "--seed", str(tmp_path / "seed.csv"),
+        "--out", str(tmp_path / "catalog.csv"),
+        "--cache", str(tmp_path / "build"),
+    ]  # fmt: skip
+
+
+def test_main_writes_catalog_and_meta_then_reuses_the_cache(tmp_path, inputs):
+    first = FakeClient()
+
+    main(inputs, client=first)
+
+    rows = (tmp_path / "catalog.csv").read_text().splitlines()
+    assert rows[0] == "song_id,title,artist,itunes_track_id,duration_seconds,origin"
+    assert rows[1:] == [
+        "it1,Good Day,IU,1,200.0,stream",
+        "s001,Dynamite,BTS,2,200.0,seed",
+        "it11,Hype Boy,NewJeans,11,200.0,chart",  # the sped-up album's track is left out
+        "it21,Love Poem,IU,21,200.0,artist",
+        "it22,Butter,BTS,22,200.0,artist",
+        "it23,Song 23,NewJeans,23,200.0,artist",
+        "it24,Song 24,NewJeans,24,200.0,artist",
+        "it25,Song 25,NewJeans,25,200.0,artist",  # three per artist
+    ]
+    meta = json.loads((tmp_path / "catalog.meta.json").read_text())
+    assert meta["chartUpdated"] == "2026-11-16T05:00:00.000Z"
+    assert meta["counts"] == {"stream": 1, "seed": 1, "chart": 1, "artist": 5}
+    assert meta["total"] == 8
+    assert meta["notFound"] == [{"origin": "stream", "artist": "Nobody", "title": "Nothing"}]
+    assert meta["builtAt"].endswith("+00:00")
+    assert ("lookup", (13, 12, 11)) in first.calls
+    assert [call for call in first.calls if call[0] == "artist"] == [
+        ("artist", 100),
+        ("artist", 200),
+        ("artist", 300),
+    ]
+
+    second = FakeClient()
+    main(inputs, client=second)
+
+    assert second.calls == []  # everything came from data/catalog-build
+    assert (tmp_path / "catalog.csv").read_text().splitlines()[1:] == rows[1:]
+
+
+def test_main_does_not_cache_a_failed_lookup_and_resumes_after_it(tmp_path, inputs):
+    with pytest.raises(ItunesError):
+        main(inputs, client=FakeClient(fail_on=("BTS", "Dynamite")))
+
+    assert not (tmp_path / "catalog.csv").exists()
+
+    resumed = FakeClient()
+    main(inputs, client=resumed)
+
+    finds = [call for call in resumed.calls if call[0] == "find"]
+    assert finds == [("find", "BTS", "Dynamite")]  # Good Day and Nothing were already answered
+    assert (tmp_path / "catalog.csv").exists()
+
+
+def test_main_stops_asking_for_artists_at_the_target_size(tmp_path, inputs, monkeypatch):
+    monkeypatch.setattr("setlister.catalog.build.TARGET_SIZE", 3)
+    client = FakeClient()
+
+    main(inputs, client=client)
+
+    assert len((tmp_path / "catalog.csv").read_text().splitlines()) == 1 + 3
+    assert [
+        call for call in client.calls if call[0] == "artist"
+    ] == []  # stream, seed and chart already fill it

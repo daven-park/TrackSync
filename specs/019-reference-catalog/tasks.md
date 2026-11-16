@@ -89,7 +89,7 @@
 - 수정 파일: src/setlister/catalog/build.py (`main`, 캐시 읽기·쓰기)
 - 커밋: feat(catalog): build data/catalog.csv from the chart, streams and seeds
 - 메모: `if __name__ == "__main__": main()`은 커버리지 제외 줄이다(pyproject). 조회 실패(`ItunesError`)는 캐시에 쓰지 않고 예외를 그대로 올린다 — 이 분기도 한 단언으로 덮는다.
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (main import 실패)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T8 모든 특징 추출기가 이름@버전 모델 이름을 가진다
 - AC: AC-9

@@ -65,10 +65,11 @@ PER_ARTIST = 3
 def stream_songs(manifest: Mapping[str, object]) -> list[tuple[str, str]]
     # videos[]마다 rules.song_pattern(정규식, 이름 그룹 artist·title)으로 durations 키와 durationsNotFound를 파싱. 영상·챕터 순서, song_key로 중복 제거.
 class Found(NamedTuple):
-    track: ItunesTrack; origin: CatalogOrigin; seed_id: str | None
+    track: ItunesTrack; origin: CatalogOrigin; seed: Song | None      # seed: 시드 CSV의 곡(origin=seed일 때) — id와 표기를 준다
 def assemble_catalog(found: Sequence[Found], *, target_size: int = TARGET_SIZE, per_artist: int = PER_ARTIST) -> list[CatalogEntry]
-    # 입력 순서대로. trackId 또는 song_key가 이미 있으면 건너뜀. origin=artist는 artistId당 per_artist개까지. target_size에서 멈춤.
-    # song_id = seed_id or f"it{trackId}". title/artist는 시드 곡이면 시드 표기, 아니면 iTunes 표기. duration = trackTimeMillis/1000.
+    # 입력 순서대로. trackId 또는 song_key(iTunes 표기)가 이미 있으면 건너뛰되, 건너뛴 쪽이 시드 곡이면 먼저 들어간 항목의 song_id·title·artist를 시드 것으로 바꾼다
+    # (origin은 처음 출처 그대로; 시드 곡은 항상 시드 id를 가진다). origin=artist는 artistId당 per_artist개까지. target_size에서 멈춤.
+    # song_id = seed.song_id or f"it{trackId}". title/artist는 시드 곡이면 시드 표기, 아니면 iTunes 표기. duration = trackTimeMillis/1000.
 def main(argv: Sequence[str] | None = None, *, client: ItunesClient | None = None) -> None
     # --manifest data/spike-017/manifest.json --seed data/catalog_seed.csv --out data/catalog.csv --cache data/catalog-build
     # 단계별 결과를 cache 디렉터리 JSON에 저장하고 있으면 다시 쓴다: chart.json, stream.json, seed.json, artists/<artistId>.json.

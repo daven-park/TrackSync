@@ -75,7 +75,7 @@
 - 수정 파일: scripts/spike_017.py (`--tune`: 017 `rescore`를 일반화해 162셀 + `choose_setting`), data/spike-017/results.json (`tuning`)
 - 커밋: feat(spike): tune the 018 classifier setting on cached probabilities
 - 메모: 선택 셀(규칙·singing·speech·평활화·간격·재현율·거짓 후보·목표 달성)을 터미널에 출력하고 T7·T14가 그 값을 쓴다. 목표 미달이면 그대로 진행하고 보고서에 적는다.
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (스크립트·데이터 태스크)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 torch와 panns-inference를 ml 그룹에 넣고 Linux는 CPU 인덱스를 쓴다
 - AC: AC-12

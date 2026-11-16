@@ -14,6 +14,8 @@ Outside mypy and coverage on purpose (specs/017): torch and panns-inference are 
 from __future__ import annotations
 
 import argparse
+import csv
+import itertools
 import json
 import re
 import shutil
@@ -30,9 +32,12 @@ import soundfile as sf
 
 from setlister.db.models import SegmentLabel
 from setlister.pipeline.segment_eval import (
+    CandidateRule,
     Chapter,
+    TuningCell,
     WeakLabelRules,
     candidate_metrics,
+    choose_setting,
     frame_metrics,
     read_labels_csv,
     weak_labels,
@@ -432,6 +437,57 @@ def rates(stats: dict) -> dict:
     }
 
 
+def load_inputs(manifest: dict, only: str | None = None) -> dict[str, tuple[np.ndarray, list]]:
+    """Cached per-second probabilities and weak labels of every video in the manifest that has both."""
+    inputs: dict[str, tuple[np.ndarray, list]] = {}
+    for entry in manifest["videos"]:
+        video_id = entry["videoId"]
+        if only is not None and entry["id"] != only:
+            continue
+        starts = chunk_starts(float(entry["durationSeconds"]))
+        if not all(part_path(video_id, "panns", s).exists() for s in starts):
+            continue
+        inputs[video_id] = (
+            cached_probabilities(video_id, starts),
+            read_labels_csv(LABELS / f"{video_id}.csv"),
+        )
+    return inputs
+
+
+def audioset_class_names() -> list[str]:
+    """The 527 AudioSet names in model order; the CSV is the file `panns_inference.labels` reads."""
+    with (Path.home() / "panns_data" / "class_labels_indices.csv").open(newline="") as file:
+        return [row["display_name"] for row in csv.DictReader(file)]
+
+
+def score_cell(
+    inputs: dict[str, tuple[np.ndarray, list]],
+    class_names: list[str],
+    rule: str,
+    thresholds: AudioSetThresholds,
+    smooth_seconds: int,
+    gap: float,
+) -> tuple[dict[str, dict], dict]:
+    """One grid cell: the candidates 015 would make from the cached probabilities, per video and pooled."""
+    per_video: dict[str, dict] = {}
+    for video_id, (probs, truth) in inputs.items():
+        frame_labels, confidences = labels_from_audioset(
+            probs, class_names, thresholds, smooth_seconds=smooth_seconds
+        )
+        if rule == "music-present":
+            music_on = (SegmentLabel.SINGING, SegmentLabel.HUMMING, SegmentLabel.BGM)
+            frame_labels = [SegmentLabel.SINGING if x in music_on else x for x in frame_labels]
+        spans = spans_from_frame_labels(
+            frame_labels, hop_seconds=1.0, model=PANNS_MODEL, confidences=confidences
+        )
+        per_video[video_id] = cell_stats(truth, candidate_spans(merge_segments(spans, gap=gap)))
+    total = {
+        k: sum(v[k] for v in per_video.values())
+        for k in ("songs", "songs_hit", "false_candidates", "talk_hours")
+    }
+    return {v: rates(s) for v, s in per_video.items()}, rates(total)
+
+
 def rescore(manifest: dict) -> None:
     """
     Two candidate rules over small grids, from the cached per-second probabilities. "singing-only" is what 015
@@ -439,52 +495,28 @@ def rescore(manifest: dict) -> None:
     reacts to these streamers' singing but its Music class separates music from talk. Chapters labeled bgm are
     not graded either way: they are neither songs nor talk.
     """
-    inputs: dict[str, tuple[np.ndarray, list]] = {}
-    class_names: list[str] = []
-    for entry in manifest["videos"]:
-        video_id = entry["videoId"]
-        starts = chunk_starts(float(entry["durationSeconds"]))
-        inputs[video_id] = (
-            cached_probabilities(video_id, starts),
-            read_labels_csv(LABELS / f"{video_id}.csv"),
-        )
-    from panns_inference import labels  # here, because torch is only installed for this run
-
-    class_names = list(labels)
+    inputs = load_inputs(manifest)
+    class_names = audioset_class_names()
     grids = [
         ("singing-only", {"singing": s, "music": 0.5}, gap) for s in (0.05, 0.07) for gap in (2, 10, 20)
     ] + [("music-present", {"singing": 0.3, "music": m}, gap) for m in (0.3, 0.5, 0.7) for gap in (2, 10)]
     cells = []
     for rule, params, gap in grids:
         thresholds = AudioSetThresholds(singing=params["singing"], music=params["music"])
-        per_video: dict[str, dict] = {}
-        for video_id, (probs, truth) in inputs.items():
-            frame_labels, confidences = labels_from_audioset(probs, class_names, thresholds)
-            if rule == "music-present":
-                music_on = (SegmentLabel.SINGING, SegmentLabel.HUMMING, SegmentLabel.BGM)
-                frame_labels = [SegmentLabel.SINGING if x in music_on else x for x in frame_labels]
-            spans = spans_from_frame_labels(
-                frame_labels, hop_seconds=1.0, model=PANNS_MODEL, confidences=confidences
-            )
-            per_video[video_id] = cell_stats(truth, candidate_spans(merge_segments(spans, gap=gap)))
-        total = {
-            k: sum(v[k] for v in per_video.values())
-            for k in ("songs", "songs_hit", "false_candidates", "talk_hours")
-        }
+        per_video, total = score_cell(inputs, class_names, rule, thresholds, 1, gap)
         cells.append(
             {
                 "rule": rule,
                 "singingThreshold": params["singing"],
                 "musicThreshold": params["music"],
                 "mergeGapSeconds": gap,
-                "videos": {v: rates(s) for v, s in per_video.items()},
-                "pooled": rates(total),
+                "videos": per_video,
+                "pooled": total,
             }
         )
-        pooled_cell = cells[-1]["pooled"]
         print(
             f"  {rule:13} sing={params['singing']} music={params['music']} gap={gap:2}: "
-            f"recall={pooled_cell['recall']:.2f} false/h={pooled_cell['false_per_talk_hour']:.2f}"
+            f"recall={total['recall']:.2f} false/h={total['false_per_talk_hour']:.2f}"
         )
     data = json.loads(RESULTS.read_text())
     data["supplementary"] = {
@@ -492,6 +524,76 @@ def rescore(manifest: dict) -> None:
         "cells": cells,
     }
     RESULTS.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+
+
+# specs/018 R1 grid: 2 x 3 x 3 x 3 x 3 = 162 cells; humming 0.3 and music 0.5 stay fixed.
+TUNE_RULES: tuple[CandidateRule, ...] = ("singing-only", "music-present")
+TUNE_SINGING = (0.03, 0.05, 0.07)
+TUNE_SPEECH = (0.1, 0.2, 0.3)
+TUNE_SMOOTH_SECONDS = (1, 5, 9)
+TUNE_MERGE_GAPS = (2, 5, 10)
+
+
+def tune(manifest: dict) -> None:
+    """Scores the R1 grid on the cached probabilities, lets `choose_setting` pick one, writes `tuning`."""
+    inputs = load_inputs(manifest, only=None)
+    class_names = audioset_class_names()
+    cells: list[dict] = []
+    scored: list[TuningCell] = []
+    for rule, singing, speech, smooth, gap in itertools.product(
+        TUNE_RULES, TUNE_SINGING, TUNE_SPEECH, TUNE_SMOOTH_SECONDS, TUNE_MERGE_GAPS
+    ):
+        thresholds = AudioSetThresholds(singing=singing, speech=speech)
+        per_video, total = score_cell(inputs, class_names, rule, thresholds, smooth, gap)
+        cells.append(
+            {
+                "rule": rule,
+                "singing": singing,
+                "speech": speech,
+                "smoothSeconds": smooth,
+                "mergeGapSeconds": gap,
+                "videos": per_video,
+                "pooled": total,
+            }
+        )
+        scored.append(
+            TuningCell(
+                rule=rule,
+                singing=singing,
+                speech=speech,
+                smooth_seconds=smooth,
+                merge_gap_seconds=gap,
+                recall=total["recall"],
+                false_per_talk_hour=total["false_per_talk_hour"],
+            )
+        )
+    choice = choose_setting(scored)
+    cell = choice.cell
+    data = json.loads(RESULTS.read_text())
+    data["tuning"] = {
+        "note": "R1 grid over cached PANNs probabilities (A, B, C pooled); bgm chapters are not graded",
+        "cells": cells,
+        "chosen": {
+            "rule": cell.rule,
+            "singing": cell.singing,
+            "speech": cell.speech,
+            "smoothSeconds": cell.smooth_seconds,
+            "mergeGapSeconds": cell.merge_gap_seconds,
+            "recall": cell.recall,
+            "false_per_talk_hour": cell.false_per_talk_hour,
+        },
+        "targetMet": choice.target_met,
+    }
+    RESULTS.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+    print(f"{len(cells)} cells")
+    for rule in TUNE_RULES:
+        best = max(
+            (c for c in scored if c.rule == rule and (c.false_per_talk_hour or 0) <= 1.0),
+            key=lambda c: c.recall or 0,
+            default=None,
+        )
+        print(f"  best within 1.0 false/h for {rule}: {best}")
+    print(f"CHOSEN {cell} target_met={choice.target_met}")
 
 
 # ---------- main ----------
@@ -548,6 +650,9 @@ def main() -> None:
         "--rescore", action="store_true", help="rescore cached probabilities; no network, no inference"
     )
     parser.add_argument(
+        "--tune", action="store_true", help="specs/018 R1: grid over cached probabilities, writes `tuning`"
+    )
+    parser.add_argument(
         "--keep-audio", action="store_true", help="do not delete the audio after the video is done"
     )
     for name in ("singing", "humming", "music", "speech"):
@@ -560,6 +665,9 @@ def main() -> None:
     manifest = load_manifest()
     if args.rescore:
         rescore(manifest)
+        return
+    if args.tune:
+        tune(manifest)
         return
     for entry in manifest["videos"]:
         if args.video in (None, entry["id"]):

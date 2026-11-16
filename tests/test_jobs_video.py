@@ -10,6 +10,7 @@ from setlister.api.main import app
 from setlister.db.database import Base, get_db, make_engine
 from setlister.db.models import SourceRecord, UserRecord
 from setlister.ingest import pipeline as pipeline_module
+from setlister.ingest.orchestrator import CLASSIFIER_ENV, stub_processor
 
 pytestmark = pytest.mark.integration
 
@@ -109,7 +110,8 @@ def test_submit_video_job_without_auth_returns_401():
     app.dependency_overrides.clear()
 
 
-def test_submit_video_job_saves_under_the_pipeline_data_root(authed_client, isolated_data_root):
+def test_submit_video_job_saves_under_the_pipeline_data_root(authed_client, isolated_data_root, monkeypatch):
+    monkeypatch.setenv(CLASSIFIER_ENV, "stub")
     client, _ = authed_client
 
     with patch("setlister.api.routers.jobs.run_upload_job") as mock_run:
@@ -118,7 +120,17 @@ def test_submit_video_job_saves_under_the_pipeline_data_root(authed_client, isol
     job_id = response.json()["jobId"]
     saved = isolated_data_root / str(job_id) / "upload" / "clip.wav"
     assert saved.read_bytes() == b"fake audio bytes"
-    mock_run.assert_called_once_with(job_id, saved)
+    mock_run.assert_called_once_with(job_id, saved, processor=stub_processor)
+
+
+def test_upload_schedules_the_configured_processor(authed_client, monkeypatch):
+    monkeypatch.setenv(CLASSIFIER_ENV, "stub")
+    client, _ = authed_client
+
+    with patch("setlister.api.routers.jobs.run_upload_job") as mock_run:
+        client.post("/jobs/video", files={"file": ("clip.wav", b"fake audio bytes", "audio/wav")})
+
+    assert mock_run.call_args.kwargs == {"processor": stub_processor}
 
 
 def test_submit_video_job_stores_filename_as_title(authed_client):

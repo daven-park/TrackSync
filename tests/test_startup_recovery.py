@@ -12,8 +12,15 @@ from setlister.db.database import Base, make_engine
 from setlister.db.models import ChunkRecord, SourceRecord, UserRecord
 from setlister.ingest import pipeline as pipeline_module
 from setlister.ingest import resume as resume_module
+from setlister.ingest.orchestrator import CLASSIFIER_ENV
 
 pytestmark = pytest.mark.integration
+
+
+@pytest.fixture(autouse=True)
+def stub_classifier(monkeypatch):
+    """Startup recovery picks its classifier from the environment; there is no checkpoint to load here."""
+    monkeypatch.setenv(CLASSIFIER_ENV, "stub")
 
 
 @pytest.fixture(autouse=True)

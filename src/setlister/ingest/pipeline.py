@@ -140,10 +140,10 @@ def process_youtube_job(
         raise
 
 
-def run_youtube_job(source_id: int, url: str) -> None:
+def run_youtube_job(source_id: int, url: str, *, processor: ChunkProcessor = stub_processor) -> None:
     """Entry point for `BackgroundTasks` -- wires its own DB session."""
     with SessionLocal() as session:
-        process_youtube_job(session, source_id, url)
+        process_youtube_job(session, source_id, url, processor=processor)
 
 
 def process_upload_job(
@@ -166,7 +166,9 @@ def process_upload_job(
         raise
 
 
-def run_upload_job(source_id: int, uploaded_path: str | Path) -> None:
+def run_upload_job(
+    source_id: int, uploaded_path: str | Path, *, processor: ChunkProcessor = stub_processor
+) -> None:
     """Entry point for `BackgroundTasks` -- wires its own DB session."""
     with SessionLocal() as session:
-        process_upload_job(session, source_id, uploaded_path)
+        process_upload_job(session, source_id, uploaded_path, processor=processor)

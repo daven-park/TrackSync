@@ -29,6 +29,7 @@ from setlister.db.models import (
     UserRecord,
 )
 from setlister.ingest import pipeline
+from setlister.ingest.orchestrator import configured_processor
 from setlister.ingest.pipeline import run_upload_job, run_youtube_job
 from setlister.ingest.size_check import FREE_TIER_MAX_BYTES, YoutubeProbeError, probe_youtube
 
@@ -112,6 +113,7 @@ def submit_youtube_job(
     user: UserRecord = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> JobCreatedOut:
+    processor = configured_processor()  # a bad SETLISTER_SEGMENT_CLASSIFIER fails before anything is stored
     try:
         probe = probe_youtube(body.url)
     except YoutubeProbeError as error:
@@ -133,7 +135,7 @@ def submit_youtube_job(
     db.commit()
     db.refresh(source)
 
-    background_tasks.add_task(run_youtube_job, source.id, body.url)
+    background_tasks.add_task(run_youtube_job, source.id, body.url, processor=processor)
 
     return JobCreatedOut(jobId=source.id, status=source.status)
 
@@ -145,6 +147,7 @@ async def submit_video_job(
     user: UserRecord = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> JobCreatedOut:
+    processor = configured_processor()
     filename = _safe_upload_name(file.filename)
     source = SourceRecord(
         user_id=user.id, status=SourceStatus.QUEUED, title=filename, platform=Platform.UPLOAD
@@ -174,7 +177,7 @@ async def submit_video_job(
         db.commit()
         raise HTTPException(status_code=413, detail="upload exceeds the free tier size limit")
 
-    background_tasks.add_task(run_upload_job, source.id, upload_path)
+    background_tasks.add_task(run_upload_job, source.id, upload_path, processor=processor)
 
     return JobCreatedOut(jobId=source.id, status=source.status)
 

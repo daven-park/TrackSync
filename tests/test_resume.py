@@ -8,6 +8,7 @@ from setlister.db.database import Base, make_engine
 from setlister.db.models import ChunkRecord, SegmentLabel, SourceRecord, UserRecord
 from setlister.ingest import pipeline as pipeline_module
 from setlister.ingest import resume as resume_module
+from setlister.ingest.orchestrator import CLASSIFIER_ENV, stub_processor
 from setlister.ingest.resume import (
     pending_chunks,
     recover_incomplete_sources,
@@ -24,6 +25,12 @@ pytestmark = pytest.mark.unit
 @pytest.fixture(autouse=True)
 def in_process_chunk_executor(monkeypatch):
     monkeypatch.setattr(pipeline_module, "CHUNK_EXECUTOR_FACTORY", ThreadPoolExecutor)
+
+
+@pytest.fixture(autouse=True)
+def stub_classifier(monkeypatch):
+    """Recovery picks its classifier from the environment; these tests have no checkpoint to load."""
+    monkeypatch.setenv(CLASSIFIER_ENV, "stub")
 
 
 @pytest.fixture(autouse=True)
@@ -223,3 +230,15 @@ def test_reprocess_sources_adds_no_duplicate_segments_or_candidates(session):
 
     assert len(list_segments(db_session, source.id)) == 2
     assert len(list_tracks(db_session, source.id)) == 2
+
+
+def test_reprocess_in_background_uses_the_configured_processor(monkeypatch):
+    reprocess = Mock()
+    monkeypatch.setattr(resume_module, "reprocess_sources", reprocess)
+    monkeypatch.setattr(resume_module, "SessionLocal", sessionmaker(bind=make_engine("sqlite:///:memory:")))
+
+    resume_module._reprocess_in_background([3, 4])
+
+    reprocess.assert_called_once()
+    assert reprocess.call_args.args[1] == [3, 4]
+    assert reprocess.call_args.kwargs == {"processor": stub_processor}

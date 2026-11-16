@@ -122,7 +122,7 @@
 - 수정 파일: src/setlister/api/routers/jobs.py, src/setlister/ingest/resume.py
 - 커밋: feat(ingest): run jobs and recovery with the configured classifier
 - 메모: 기존 테스트 변경(위) 참고.
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (5개 실패: processor kwarg 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T10 프로덕션 청크 실행기는 워커 2개다
 - AC: AC-11

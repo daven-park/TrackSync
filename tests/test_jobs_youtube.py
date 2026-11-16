@@ -9,6 +9,7 @@ from setlister.api.auth import SESSION_COOKIE_NAME, issue_session_token
 from setlister.api.main import app
 from setlister.db.database import Base, get_db, make_engine
 from setlister.db.models import SourceRecord, UserRecord
+from setlister.ingest.orchestrator import CLASSIFIER_ENV, stub_processor
 from setlister.ingest.size_check import YoutubeProbe, YoutubeProbeError
 
 pytestmark = pytest.mark.integration
@@ -100,7 +101,8 @@ def test_submit_youtube_job_without_auth_returns_401() -> None:
     app.dependency_overrides.clear()
 
 
-def test_submit_youtube_job_schedules_background_processing(authed_client) -> None:
+def test_submit_youtube_job_schedules_background_processing(authed_client, monkeypatch) -> None:
+    monkeypatch.setenv(CLASSIFIER_ENV, "stub")
     authed_client, _ = authed_client
     with (
         patch("setlister.api.routers.jobs.probe_youtube", return_value=_probe()),
@@ -109,7 +111,19 @@ def test_submit_youtube_job_schedules_background_processing(authed_client) -> No
         response = authed_client.post("/jobs/youtube", json={"url": "https://youtube.com/watch?v=abc"})
 
     job_id = response.json()["jobId"]
-    mock_run.assert_called_once_with(job_id, "https://youtube.com/watch?v=abc")
+    mock_run.assert_called_once_with(job_id, "https://youtube.com/watch?v=abc", processor=stub_processor)
+
+
+def test_create_job_schedules_the_configured_processor(authed_client, monkeypatch) -> None:
+    monkeypatch.setenv(CLASSIFIER_ENV, "stub")
+    client, _ = authed_client
+    with (
+        patch("setlister.api.routers.jobs.probe_youtube", return_value=_probe()),
+        patch("setlister.api.routers.jobs.run_youtube_job") as mock_run,
+    ):
+        client.post("/jobs/youtube", json={"url": "https://youtube.com/watch?v=abc"})
+
+    assert mock_run.call_args.kwargs == {"processor": stub_processor}
 
 
 def test_submit_youtube_job_stores_video_metadata(authed_client) -> None:

@@ -123,15 +123,17 @@ def test_run_youtube_job_wires_its_own_session(tmp_path, monkeypatch):
         source_id = source.id
 
     chunk_paths = [Chunk(path=tmp_path / "chunk_0000.wav", start_seconds=0.0, end_seconds=615.0)]
+    processor = Mock(return_value=[])
     with (
         patch.object(pipeline_module, "download_youtube_audio", return_value=tmp_path / "source.m4a"),
         patch.object(pipeline_module, "extract_and_chunk", return_value=chunk_paths),
     ):
-        run_youtube_job(source_id, "https://youtube.com/watch?v=abc")
+        run_youtube_job(source_id, "https://youtube.com/watch?v=abc", processor=processor)
 
     with session_local() as check_session:
         source = check_session.get(SourceRecord, source_id)
         assert source.status == "done"
+    processor.assert_called_once_with(str(chunk_paths[0].path))
 
 
 def test_process_youtube_job_processes_chunks_and_finishes(session, tmp_path):

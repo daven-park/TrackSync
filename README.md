@@ -40,12 +40,12 @@
 - `POST /jobs/youtube`, `POST /jobs/video`, `GET /jobs/{jobId}`, `GET /timeline/{videoId}`
 - `GET /auth/google/login`, `GET /auth/me`, `POST /auth/logout` (Google OAuth)
 - `GET /songs`, `GET /songs/{song_id}` — 레퍼런스 카탈로그
-- `seed.py` — `data/catalog_seed.csv`를 SQLite에 적재하는 CLI
+- `seed.py` — `data/catalog.csv`(레퍼런스 카탈로그 400곡)를 SQLite에 적재하는 CLI
 - `e2e_session.py` — e2e 전용 CLI: 테스트 사용자 시드 + 세션 토큰 발급 (`SETLISTER_E2E=1` 필요, API가 import하지 않음)
 
 **곡 인식 골격** (`src/setlister/`)
 
-- `catalog/` — `Song`/`Performance` 데이터 모델, CSV 카탈로그 로더
+- `catalog/` — `Song`/`Performance` 데이터 모델, CSV 카탈로그 로더, iTunes 클라이언트(`itunes.py`)와 카탈로그 빌더(`build.py`)
 - `features/` — `FeatureExtractor` 인터페이스
   - `synthetic.py` — 합성 커버곡 임베딩 생성기 (파이프라인 검증용, 실제 오디오 정보 없음)
   - `chroma.py` — 실제 오디오에서 크로마 특징을 뽑는 베이스라인 (조옮김엔 취약 — 한계는
@@ -66,7 +66,8 @@
 
 **데이터**
 
-- `data/catalog_seed.csv` — 예시 곡 카탈로그 30곡 (메타데이터만, 오디오/가사 없음)
+- `data/catalog_seed.csv` — 예시 곡 카탈로그 30곡 (메타데이터만, 오디오/가사 없음). 카탈로그 빌드의 입력
+- `data/catalog.csv`, `data/catalog.meta.json` — 레퍼런스 카탈로그 K-pop 400곡 (019, 메타데이터만, 오디오 없음)
 - `data/performances_seed.example.json` — `build_reference_db.py` 입력 스키마 예시 (플레이스홀더)
 
 ### 분류기 준비 (PANNs CNN14, 018)
@@ -87,6 +88,16 @@ curl -L -o ~/panns_data/Cnn14_DecisionLevelMax.pth \
 | `SETLISTER_PANNS_CHECKPOINT` | 체크포인트 경로 | `~/panns_data/Cnn14_DecisionLevelMax.pth` |
 
 체크포인트가 없으면 그 청크가 `failed`가 되고 오류 메시지에 위 내려받기 명령이 나온다. 청크 처리 워커는 2개다(워커마다 torch + 체크포인트 약 330MB).
+
+### 레퍼런스 카탈로그 (019)
+
+```bash
+uv run python -m setlister.catalog.build                 # data/catalog.csv + meta (처음 약 8분: iTunes API 간격 3초, 응답은 data/catalog-build에 캐시)
+uv run python -m setlister.api.seed                      # songs 테이블에 적재
+uv run python -m setlister.pipeline.build_catalog_index  # data/reference_index.* (프리뷰를 받자마자 임베딩하고 지운다, 약 3분, ffmpeg 필요)
+```
+
+카탈로그 파일은 커밋돼 있어 인덱스만 다시 만들면 된다. 인덱스는 `FeatureExtractor.model`(`chroma@0`)을 meta에 적고, 모델이 바뀌면 처음부터 다시 만든다.
 
 ### 실행
 

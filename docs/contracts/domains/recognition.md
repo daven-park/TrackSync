@@ -2,8 +2,20 @@
 
 **책임**: 노래 구간이 어떤 곡인지 맞히고, 트랙의 곡명·아티스트·신뢰도를 채운다. 방식은 커버곡 인식
 (DESIGN.md 3장).
-**상태**: **ML 보류.** 레퍼런스 매칭 골격(F-1, `features/`, `index/`, `pipeline/`)만 구현돼 있다. 아래는 다른
-도메인이 미리 맞춰 둘 수 있게 정한 초안이며, 실제 스펙(019~021) 작성 때 확정한다.
+**상태**: **레퍼런스 카탈로그(019)는 구현됨**: `data/catalog.csv` 400곡 + 로컬 임베딩 인덱스(chroma@0). `Recognizer`·후보 곡명 채움(020)과 평가(021)는 **ML 보류**이며
+아래 "포트"·"규칙"은 다른 도메인이 미리 맞춰 둘 수 있게 정한 초안이다.
+
+## 레퍼런스 카탈로그 (019)
+
+| 항목 | 내용 |
+|---|---|
+| 범위 | K-pop 차트 중심 400곡 (`TARGET_SIZE`). 출처 순서: 스트리머가 부른 곡(`stream`, 스파이크 매니페스트) → 시드 30곡(`seed`) → Apple Music KR 인기곡 100(`chart`) → 위 아티스트의 다른 곡 아티스트당 3곡(`artist`) |
+| 원곡 오디오 | iTunes Search API 30초 프리뷰(무인증). 받자마자 임베딩하고 **오디오는 지운다** (DESIGN.md 9·10장) |
+| 파일 | `data/catalog.csv` (`song_id,title,artist,itunes_track_id,duration_seconds,origin`, 커밋), `data/catalog.meta.json` (커밋: 출처별 수·`notFound`), `data/catalog-build/` (외부 응답 캐시, gitignore), `data/reference_index.{vectors.npy,ids.json,meta.json}` (gitignore) |
+| 곡 ID | 시드 곡은 시드 id(`s001`…), 그 외 `it<itunes_track_id>`. `seed` CLI가 `songs`에 적재(`python -m setlister.api.seed`) |
+| 인덱스 meta | `model`(`chroma@0` 등 `FeatureExtractor.model`), `dim`, `builtAt`, `count`, `missing`. 모델이 바뀌면 처음부터 다시 만든다 — 020이 모델을 바꾸면 인덱스를 다시 빌드 |
+| 명령 | `uv run python -m setlister.catalog.build` → `python -m setlister.api.seed` → `python -m setlister.pipeline.build_catalog_index` |
+| 한계 | 12차원 chroma 평균 기준선이라 인식 정확도는 낮다(측정은 021). 스트리머 곡 중 iTunes에서 못 찾은 곡은 카탈로그에 없다 |
 
 ## 용어
 
@@ -37,16 +49,17 @@ def apply_top_candidate(session, track: TrackRecord, candidates: list[Candidate]
 
 | 모듈 | 용도 |
 |---|---|
-| `features/chroma.py` | 실오디오 chroma 베이스라인 임베딩 |
+| `features/chroma.py` | 실오디오 chroma 베이스라인 임베딩 (`model = "chroma@0"`) |
 | `features/datacos_loader.py` | 사전 추출 특징 로더 |
 | `index/vector_store.py` | 코사인 최근접 검색 |
-| `pipeline/build_reference_db.py` | 레퍼런스 인덱스 구축 |
+| `pipeline/build_reference_db.py` | 레퍼런스 인덱스 구축 (사전 추출 특징) |
+| `pipeline/build_catalog_index.py` | 카탈로그 프리뷰 → 임베딩 인덱스 (019, 오디오는 바로 삭제) |
 | `pipeline/evaluate.py` | 검색 정확도 평가 |
 
 ## ML 보류 스펙
 
 | ID | 내용 | 막힌 이유 |
 |---|---|---|
-| 019 | 레퍼런스 카탈로그 (K-pop 400곡, iTunes 프리뷰 → 임베딩만 보관) — 진행 중, [019](../../../specs/019-reference-catalog/spec.md) | (결정됨 2026-11-14) |
+| 019 | 레퍼런스 카탈로그 (K-pop 400곡, iTunes 프리뷰 → 임베딩만 보관) — **완료(2026-11-16)**, [019](../../../specs/019-reference-catalog/spec.md) | (해소) |
 | 020 | `Recognizer` 구현 + 후보 트랙 곡명 채움 + 결과 화면 신뢰도 표시 | 019, 임베딩 모델 |
 | 021 | 실데이터 평가셋, 임베딩 모델 개선(CQTNet/ByteCover류) | 020 |

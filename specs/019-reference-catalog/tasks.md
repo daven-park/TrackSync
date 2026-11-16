@@ -152,4 +152,4 @@
 - 테스트: 없음 (문서)
 - 수정 파일: DESIGN.md (9·10장), docs/contracts/domains/recognition.md (상태, "레퍼런스 카탈로그" 절: 출처·크기·파일·명령·보관 원칙, ML 보류 표 019 완료), docs/erd.md (`songs` 데이터 출처), docs/prd.md (FR-15 행), README.md (실행·파일 목록), specs/README.md (019 Done, 다음 차례 020)
 - 커밋: docs(design): record the reference catalog and the no-audio rule
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (문서 태스크)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

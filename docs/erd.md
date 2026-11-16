@@ -134,6 +134,9 @@ erDiagram
 
 ### songs — 구현됨 (레퍼런스 카탈로그)
 
+데이터 출처: `data/catalog.csv`(019, 400곡, 커밋) — `python -m setlister.api.seed`가 `songs`에 merge한다. 시드 곡은 `s001`…, 그 외 `it<iTunes 트랙 id>`.
+`itunes_track_id`·길이·출처(`origin`)는 CSV에만 있고 이 테이블에는 없다(스키마 변경 없음). 임베딩은 DB가 아니라 `data/reference_index.*`에 있다.
+
 | 컬럼 | 타입 | 제약 | 설명 |
 |---|---|---|---|
 | song_id | TEXT | PK | 카탈로그 곡 ID |

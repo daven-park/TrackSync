@@ -48,7 +48,8 @@ def choose_setting(
     cells: Sequence[TuningCell], *, max_false: float = 1.0, fallback_false: float = 2.0, min_recall: float = 0.8
 ) -> TuningChoice
     # 1) false ≤ max_false 중 recall 최대 (동률: false 작은 쪽 → smooth_seconds 작은 쪽 → merge_gap_seconds 작은 쪽); target_met = recall ≥ min_recall
-    # 2) 없으면 false ≤ fallback_false 중 같은 순서로 최대, target_met=False   3) 없으면 ValueError. recall이 None인 셀은 제외.
+    # 2) 1)이 없거나 recall < min_recall이면 false ≤ fallback_false 중 같은 순서로 최대, target_met=False   3) 그것도 없으면 ValueError.
+    #    recall·false가 None인 셀은 제외. 1)의 최대 재현율이 0.8 미만이면 그 셀에 머물지 않고 2)로 간다(실제 격자에서 ≤ 1.0의 최대 재현율은 0.09였다).
 
 # src/setlister/segmentation/panns.py (새) — torch·panns_inference·librosa는 이 모듈의 함수/메서드 안에서만 import
 PANNS_MODEL = "panns@1"

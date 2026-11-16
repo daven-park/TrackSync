@@ -31,7 +31,7 @@ depends_on: ["015", "017"]
 - R1. **튜닝 절차.** 캐시된 확률(세 영상, 곡 32개, 토크 2.65시간)로 아래 격자를 재채점하고, 결정 규칙으로 **설정 하나**를 고른다.
   격자: 후보 규칙 {singing만, 음악 있음(singing·humming·bgm → singing)} × singing 임계값 {0.03, 0.05, 0.07} × speech 임계값 {0.1, 0.2, 0.3} ×
   평활화 창 {1, 5, 9}초 × 병합 간격 {2, 5, 10}초. humming 0.3, music 0.5는 고정. 결정 규칙: 토크 시간당 거짓 후보 ≤ 1.0인 셀 중 후보 재현율이 가장
-  높은 것(동률이면 거짓 후보 적은 쪽 → 평활화 창 작은 쪽 → 병합 간격 작은 쪽). 그 재현율이 ≥ 0.8이면 "목표 달성". 그런 셀이 없으면 거짓 후보 ≤ 2.0 중
+  높은 것(동률이면 거짓 후보 적은 쪽 → 평활화 창 작은 쪽 → 병합 간격 작은 쪽). 그 재현율이 ≥ 0.8이면 "목표 달성". 아니면(≤ 1.0 셀이 없거나 그 최대 재현율이 0.8 미만이면) 거짓 후보 ≤ 2.0 중
   재현율 최대를 고르고 "목표 미달"로 기록한다. 그래도 없으면 멈추고 보고한다. 격자 전체와 선택은 `data/spike-017/results.json`의 `tuning`에 남긴다.
 - R2. **평활화.** `labels_from_audioset`는 `smooth_seconds`(홀수, 기본 1 = 없음)를 받아 네 그룹 점수(singing·humming·speech·music)에 길이
   `smooth_seconds`의 이동 중앙값(가장자리는 edge 패딩)을 적용한 뒤 규칙을 적용한다. 짝수·0 이하는 거절한다.
@@ -63,7 +63,7 @@ depends_on: ["015", "017"]
 | ID | 수용 기준 (Given / When / Then) | 요구사항 | 티어 |
 |---|---|---|---|
 | AC-1 | Given 가창 점수 열 한가운데 1프레임만 낮은 확률 행렬, When `labels_from_audioset(smooth_seconds=3)`, Then 그 프레임도 singing이고 `smooth_seconds=1`이면 talk이며, 짝수·0은 `ValueError`다 | R2 | unit |
-| AC-2 | Given 거짓 후보·재현율이 다른 셀 목록, When `choose_setting`, Then 거짓 후보 ≤ 1.0 중 재현율 최대(동률은 거짓 후보 → 평활화 → 간격 순)를 고르고 `target_met`는 재현율 ≥ 0.8일 때만 참이며, ≤ 1.0 셀이 없으면 ≤ 2.0 중 최대를 `target_met=False`로 고르고, 그것도 없으면 `ValueError`다 | R1 | unit |
+| AC-2 | Given 거짓 후보·재현율이 다른 셀 목록, When `choose_setting`, Then 거짓 후보 ≤ 1.0 중 재현율 최대(동률은 거짓 후보 → 평활화 → 간격 순)를 고르고 `target_met`는 재현율 ≥ 0.8일 때만 참이며, 그렇지 않으면(≤ 1.0 셀이 없거나 그 최대 재현율이 0.8 미만) ≤ 2.0 중 최대를 같은 순서로 `target_met=False`로 고르고, ≤ 2.0 셀도 없으면 `ValueError`다 | R1 | unit |
 | AC-3 | Given 캐시된 확률, When `scripts/spike_017.py --tune`, Then `results.json["tuning"]`에 162개 셀(영상별·합산 재현율, 거짓 후보/토크시간)과 `chosen`·`targetMet`이 있고 DESIGN.md 3장에 같은 선택이 적혀 있다 | R1, R9 | 문서 (spec-verify에서 확인) |
 | AC-4 | Given (초, 527) 확률을 돌려주는 가짜 점수기와 3초 합성 wav(22050Hz), When `classify`, Then 스팬이 `[0, 3)`을 빈틈없이 덮고 모델은 `panns@1`, 라벨은 운영 매핑 결과, 신뢰도는 프레임 평균이다 | R3 | unit |
 | AC-5 | Given `sys.modules`에 끼운 가짜 `panns_inference`(100fps 프레임을 돌려주는 `SoundEventDetection`, 527개 `labels`), When `PannsScorer`로 70초 샘플을 점수화, Then 30초 창 3개로 나눠 호출되고 결과는 (70, 527) 초당 최대값이며 `class_names`는 그 527개다 | R4 | unit |

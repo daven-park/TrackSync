@@ -61,6 +61,14 @@
 - 커밋: feat(pipeline): choose a classifier setting from tuning cells
 - [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
+### T2a 목표 미달이면 거짓 후보 ≤ 2.0 전체에서 고른다 (T3 격자에서 발견한 규칙 모호성 수정)
+- AC: AC-2
+- 테스트: unit — tests/test_segment_eval_metrics.py::test_choose_setting_falls_back_when_the_capped_best_misses_the_recall_target
+- 수정 파일: src/setlister/pipeline/segment_eval.py
+- 커밋: fix(pipeline): fall back to the looser cap when the target is missed
+- 메모: 실제 격자에서 ≤ 1.0 셀의 최대 재현율이 0.09라 옛 규칙은 쓸모없는 셀을 골랐다. spec R1·AC-2·contract를 먼저 고쳤다(docs 커밋).
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
 ### T3 캐시된 확률로 R1 격자를 재채점하고 설정을 고른다
 - AC: AC-3
 - 테스트: 없음 (스크립트·데이터 태스크, mypy·커버리지 밖. `ruff check .`는 적용)

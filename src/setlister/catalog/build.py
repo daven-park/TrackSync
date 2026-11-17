@@ -7,6 +7,7 @@ Standard library, httpx and pydantic only: no numpy, librosa or API layer.
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import re
 from collections.abc import Mapping, Sequence
@@ -119,6 +120,32 @@ def assemble_catalog(
             )
         )
     return entries
+
+
+OVERRIDE_COLUMNS = ("chapter", "itunes_track_id", "note")
+
+
+def load_overrides(path: str | Path) -> dict[str, int | None]:
+    """
+    The human-reviewed answers for stream songs (specs/032 R1): chapter key -> iTunes track id, or None when
+    the song is not on iTunes (`none`). A bad header, row, value or repeated chapter raises a `ValueError`
+    naming the row (1 is the header).
+    """
+    with Path(path).open(newline="", encoding="utf-8") as f:
+        rows = list(csv.reader(f))
+    if tuple(rows[0] if rows else ()) != OVERRIDE_COLUMNS:
+        raise ValueError(f"row 1: expected the columns {','.join(OVERRIDE_COLUMNS)}")
+    overrides: dict[str, int | None] = {}
+    for number, row in enumerate(rows[1:], start=2):
+        if len(row) != len(OVERRIDE_COLUMNS):
+            raise ValueError(f"row {number}: expected {len(OVERRIDE_COLUMNS)} columns, got {len(row)}")
+        chapter, track_id, _note = row
+        if chapter in overrides:
+            raise ValueError(f"row {number}: {chapter!r} is already overridden")
+        if track_id != "none" and not track_id.isdecimal():
+            raise ValueError(f"row {number}: itunes_track_id must be a number or none, got {track_id!r}")
+        overrides[chapter] = None if track_id == "none" else int(track_id)
+    return overrides
 
 
 class _ChartCache(BaseModel):

@@ -33,7 +33,7 @@
 - 테스트: unit — tests/test_catalog_build.py::test_load_overrides_reads_ids_and_none, ::test_load_overrides_rejects_bad_files_with_the_row_number (parametrize: 열 다름·값 오류·중복)
 - 수정 파일: src/setlister/catalog/build.py (`load_overrides`)
 - 커밋: feat(catalog): read the human-reviewed stream overrides
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (import 실패)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 한국 노래방 반주 표기(남자키·여자키·반주)를 다른 버전으로 거른다
 - AC: AC-2

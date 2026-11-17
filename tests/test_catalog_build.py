@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from setlister.catalog.build import Found, assemble_catalog, main, stream_songs
+from setlister.catalog.build import Found, assemble_catalog, load_overrides, main, stream_songs
 from setlister.catalog.itunes import ItunesError
 from setlister.catalog.models import CatalogEntry, CatalogOrigin, ItunesTrack, Song
 
@@ -303,3 +303,36 @@ def test_main_stops_asking_for_artists_at_the_target_size(tmp_path, inputs, monk
     assert [
         call for call in client.calls if call[0] == "artist"
     ] == []  # stream, seed and chart already fill it
+
+
+def test_load_overrides_reads_ids_and_none(tmp_path):
+    path = tmp_path / "overrides.csv"
+    path.write_text(
+        "chapter,itunes_track_id,note\n"
+        "IU - Good Day,31,right song\n"
+        '"윤종신, 성시경 - 내일 할 일",32,comma in the key\n'
+        "Nobody - Nothing,none,not on iTunes\n"
+    )
+
+    assert load_overrides(path) == {
+        "IU - Good Day": 31,
+        "윤종신, 성시경 - 내일 할 일": 32,
+        "Nobody - Nothing": None,
+    }
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        pytest.param("chapter,id,note\n", "row 1", id="wrong-columns"),
+        pytest.param("chapter,itunes_track_id,note\nA - B,x,\n", "row 2", id="not-an-id"),
+        pytest.param("chapter,itunes_track_id,note\nA - B,none\n", "row 2", id="short-row"),
+        pytest.param("chapter,itunes_track_id,note\nA - B,1,\nA - B,none,\n", "row 3", id="duplicate"),
+    ],
+)
+def test_load_overrides_rejects_bad_files_with_the_row_number(tmp_path, text, message):
+    path = tmp_path / "overrides.csv"
+    path.write_text(text)
+
+    with pytest.raises(ValueError, match=message):
+        load_overrides(path)

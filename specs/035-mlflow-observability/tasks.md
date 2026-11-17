@@ -40,7 +40,7 @@ MLflow 실행 태스크는 실제 로컬 서버/캐시 I/O 확인이므로 RED�
 - 테스트: 실행 — 모델별52query, 총208 평가 Trace 및 assessment 영속 조회·과거순위 및 service_metrics 대조
 - 수정 파일: `scripts/observe_035.py`
 - 커밋: feat(experiments): evaluate cached retrieval with offline scorers
-- [ ] RED N/A (실행 태스크) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (실행 태스크) - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T5 코드 평가 규칙을 수동용 Judge로 등록한다
 - AC: AC-5

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.metadata
 import json
 import os
 import subprocess
@@ -15,8 +16,14 @@ import numpy as np
 from pydantic import BaseModel, ConfigDict, JsonValue
 from spike_033 import Measurement, Results, RunState
 
+from setlister.pipeline.experiment_tracking import QueryOutcome, service_metrics
 from setlister.pipeline.recognition_eval import AnswerKind, load_answers, song_scores
-from setlister.pipeline.recognition_observability import RankedCandidate, RetrievalPrediction
+from setlister.pipeline.recognition_observability import (
+    ExpectedQuery,
+    RankedCandidate,
+    RetrievalPrediction,
+    assess_retrieval,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 EXPERIMENT = "TrackSync/recognition-validation"
@@ -90,10 +97,19 @@ def write_json(path: Path, value: JsonValue) -> None:
 def register_datasets(work: Path, experiment_id: str) -> None:
     from mlflow.exceptions import MlflowException
     from mlflow.genai.datasets import create_dataset, get_dataset
+    from mlflow.tracking import MlflowClient
 
     receipt_path = work / "datasets.json"
     if receipt_path.exists():
-        raise ValueError("dataset receipt already exists; use the saved dataset IDs")
+        previous = json.loads(receipt_path.read_text(encoding="utf-8"))
+        if previous.get("schema_version") == 2:
+            raise ValueError("dataset receipt already exists; use the saved dataset IDs")
+        write_json(work / "datasets-v1.json", previous)
+        (work / "development-records-v1.json").write_bytes((work / "development-records.json").read_bytes())
+        MlflowClient().set_dataset_tags(
+            previous["development"]["dataset_id"],
+            {"status": "superseded", "reason": "MLflow 3.18 cannot assess a top-level null expectation"},
+        )
     answers_path = ROOT / "data" / "spike-017" / "answers.csv"
     label_sha = digest(answers_path)
     development: list[dict[str, JsonValue]] = []
@@ -103,7 +119,7 @@ def register_datasets(work: Path, experiment_id: str) -> None:
         development.append(
             {
                 "inputs": {"query_index": index},
-                "expectations": {"expected_song_id": answer.song_id},
+                "expectations": {"recognition_target": {"expected_song_id": answer.song_id}},
                 "tags": {
                     "video_id": answer.video_id,
                     "chapter": answer.chapter,
@@ -146,7 +162,7 @@ def register_datasets(work: Path, experiment_id: str) -> None:
                 }
             )
     assert len(development) == 52 and len(draft) == 62
-    receipts: dict[str, JsonValue] = {}
+    receipts: dict[str, JsonValue] = {"schema_version": 2}
     for role, records in (("development", development), ("draft_unreviewed", draft)):
         snapshot = work / f"{role}-records.json"
         write_json(snapshot, records)
@@ -293,10 +309,251 @@ def verify_smoke(work: Path, experiment_id: str) -> None:
     print(json.dumps({"trace_id": trace.info.trace_id, "persisted_spans": names}))
 
 
+def make_scorer() -> object:
+    from mlflow.genai.scorers import scorer
+
+    @scorer(name="retrieval_assessment_v1")
+    def retrieval_assessment(outputs: dict[str, object], expectations: dict[str, object]) -> list[object]:
+        from mlflow.entities import Feedback
+
+        from setlister.pipeline.recognition_observability import (
+            ExpectedQuery,
+            RetrievalPrediction,
+            assess_retrieval,
+        )
+
+        assessment = assess_retrieval(
+            ExpectedQuery.model_validate(expectations["recognition_target"]),
+            RetrievalPrediction.model_validate(outputs),
+        )
+        return [
+            Feedback(
+                name=name,
+                value=value,
+                rationale=(
+                    "Deterministic comparison against explicit legacy development labels; "
+                    "null fields are excluded."
+                ),
+            )
+            for name, value in assessment.model_dump().items()
+            if value is not None
+        ]
+
+    return retrieval_assessment
+
+
+def evaluate(work: Path, experiment_id: str, model: str) -> None:
+    import mlflow
+    from mlflow.entities import Feedback, Trace
+    from mlflow.genai.datasets import get_dataset
+
+    assert model in MODELS and (work / "smoke-verified.json").exists()
+    receipt_path = work / f"evaluation-{model}.json"
+    if receipt_path.exists():
+        raise ValueError("evaluation receipt already exists; verify it instead of repeating it")
+    datasets = json.loads((work / "datasets.json").read_text(encoding="utf-8"))
+    dataset = get_dataset(dataset_id=datasets["development"]["dataset_id"])
+    assert dataset.digest == datasets["development"]["native_digest"]
+    record_snapshot = work / "development-records.json"
+    assert digest(record_snapshot) == datasets["development"]["records_sha256"]
+    records = json.loads(record_snapshot.read_text(encoding="utf-8"))
+    expected_by_index = {
+        record["inputs"]["query_index"]: ExpectedQuery.model_validate(
+            record["expectations"]["recognition_target"]
+        )
+        for record in records
+    }
+    predictor = make_predictor(model, "evaluation")
+    cache = ROOT / "data" / "spike-033" / "vectors" / model / "w20h10"
+    source = Results.model_validate_json(
+        (ROOT / "data" / "spike-033" / "results.json").read_text(encoding="utf-8")
+    )
+    assert digest(ROOT / "data" / "spike-017" / "answers.csv") == source.answers.sha256
+    assert digest(ROOT / "data" / "catalog.csv") == source.catalog.sha256
+    measurement = source.runs[0].models[model]
+    assert isinstance(measurement, Measurement)
+    with mlflow.start_run(run_name=f"035-cache-replay-{model}", tags=run_tags(model, "evaluation")) as run:
+        files = {
+            "catalog.csv": ROOT / "data" / "catalog.csv",
+            "answers.csv": ROOT / "data" / "spike-017" / "answers.csv",
+            "results.json": ROOT / "data" / "spike-033" / "results.json",
+            "development-records.json": record_snapshot,
+            "datasets.json": work / "datasets.json",
+            "observe_035.py": Path(__file__),
+            "recognition_eval.py": ROOT / "src" / "setlister" / "pipeline" / "recognition_eval.py",
+            "recognition_observability.py": ROOT
+            / "src"
+            / "setlister"
+            / "pipeline"
+            / "recognition_observability.py",
+            "experiment_tracking.py": ROOT / "src" / "setlister" / "pipeline" / "experiment_tracking.py",
+            **{name: cache / name for name in ("refs.npz", "queries.npz", "state.json")},
+        }
+        for path in files.values():
+            mlflow.log_artifact(str(path), artifact_path="inputs")
+        mlflow.log_dict(
+            {name: {"sha256": digest(path), "bytes": path.stat().st_size} for name, path in files.items()},
+            "input-manifest.json",
+        )
+        mlflow.log_dict(
+            {dist.metadata["Name"]: dist.version for dist in importlib.metadata.distributions()},
+            "environment.json",
+        )
+        mlflow.log_params(
+            {
+                "model": model,
+                "execution_mode": "cached_vector_replay",
+                "distance": "max_chunk_pair_cosine_on_normalized_cached_vectors",
+                "threshold": measurement.rejection.threshold,
+                "window": measurement.chunk.window,
+                "hop": measurement.chunk.hop,
+                "dataset_id": dataset.dataset_id,
+                "dataset_digest": dataset.digest,
+                "model_inference_executed": False,
+                "independent_service_evaluation": False,
+            }
+        )
+        evaluation = mlflow.genai.evaluate(data=dataset, predict_fn=predictor, scorers=[make_scorer()])
+        assert evaluation.run_id == run.info.run_id and evaluation.result_df is not None
+        frame = evaluation.result_df
+        frame.to_json(work / f"evaluation-{model}-rows.json", orient="records", force_ascii=False, indent=2)
+        mlflow.log_artifact(str(work / f"evaluation-{model}-rows.json"))
+        print(json.dumps({"model": model, "rows": len(frame), "columns": frame.columns.tolist()}))
+        assert len(frame) == 52
+        mlflow.flush_trace_async_logging()
+        # Evaluation rows are the authoritative IDs; no trace search or second prediction call.
+        trace_ids = [Trace.from_json(value).info.trace_id for value in frame["trace"]]
+        assert len(set(trace_ids)) == 52
+        outcomes: list[QueryOutcome] = []
+        assessments: list[dict[str, JsonValue]] = []
+        for trace_id in trace_ids:
+            trace = mlflow.get_trace(trace_id)
+            assert trace is not None and str(trace.info.state) == "OK"
+            assert trace.info.trace_location.mlflow_experiment.experiment_id == experiment_id
+            root = trace.data.spans[0]
+            index = root.inputs["query_index"]
+            prediction = RetrievalPrediction.model_validate(root.outputs)
+            expected = expected_by_index[index]
+            assessed = assess_retrieval(expected, prediction)
+            feedback = {
+                item.name: item.value for item in trace.info.assessments if isinstance(item, Feedback)
+            }
+            wanted = {key: value for key, value in assessed.model_dump().items() if value is not None}
+            assert feedback == wanted
+            outcomes.append(
+                QueryOutcome(
+                    expected_song_id=expected.expected_song_id,
+                    predicted_song_id=prediction.candidates[0].song_id,
+                    accepted=prediction.accepted,
+                )
+            )
+            assessments.append(
+                {"trace_id": trace_id, "query_index": index, **assessed.model_dump(mode="json")}
+            )
+        summary = service_metrics(outcomes)
+        top1 = sum(item["top1_correct"] is True for item in assessments) / 46
+        top5 = sum(item["top5_correct"] is True for item in assessments) / 46
+        assert top1 == measurement.rank.top1 and top5 == measurement.rank.top5
+        mlflow.log_metrics(
+            {f"service.{key}": value for key, value in summary.model_dump().items() if value is not None}
+        )
+        mlflow.log_dict(
+            {"assessments": assessments, "service_metrics": summary.model_dump(mode="json")},
+            "verified-assessments.json",
+        )
+        receipt: dict[str, JsonValue] = {
+            "model": model,
+            "run_id": run.info.run_id,
+            "experiment_id": experiment_id,
+            "trace_ids": trace_ids,
+            "native_metrics": evaluation.metrics,
+            "service_metrics": summary.model_dump(mode="json"),
+            "top1": top1,
+            "top5": top5,
+            "verified_assessment_count": sum(
+                5 if item["none_rejected"] is None else 4 for item in assessments
+            ),
+        }
+        write_json(receipt_path, receipt)
+        mlflow.log_artifact(str(receipt_path))
+        print(
+            json.dumps(
+                {key: value for key, value in receipt.items() if key != "trace_ids"}, ensure_ascii=False
+            )
+        )
+
+
+def verify(work: Path, experiment_id: str) -> None:
+    import tempfile
+
+    from mlflow.genai.datasets import get_dataset
+    from mlflow.tracking import MlflowClient
+
+    client = MlflowClient()
+    datasets = json.loads((work / "datasets.json").read_text(encoding="utf-8"))
+    development = get_dataset(dataset_id=datasets["development"]["dataset_id"])
+    draft = get_dataset(dataset_id=datasets["draft_unreviewed"]["dataset_id"])
+    assert len(development.to_df()) == 52 and len(draft.to_df()) == 62
+    assert all(not value for value in draft.to_df()["expectations"])
+    legacy = client.get_run("9c2fc734745a4357ad535e4d39dfc5f1")
+    runs: list[dict[str, JsonValue]] = []
+    trace_ids: set[str] = set()
+    verified_files = 0
+    for model in MODELS:
+        receipt = json.loads((work / f"evaluation-{model}.json").read_text(encoding="utf-8"))
+        run = client.get_run(receipt["run_id"])
+        assert run.info.experiment_id == experiment_id and run.info.status == "FINISHED"
+        assert run.data.tags["model_inference_executed"] == "false"
+        assert run.data.params["dataset_id"] == development.dataset_id
+        assert len(set(receipt["trace_ids"])) == 52
+        trace_ids.update(receipt["trace_ids"])
+        prefix = "development." + model.replace("@", "_").replace("-", "_") + "."
+        for key, value in receipt["service_metrics"].items():
+            assert value == legacy.data.metrics[prefix + "actual_" + key]
+            assert value == run.data.metrics["service." + key]
+        assert receipt["top1"] == legacy.data.metrics[prefix + "rank_top1"]
+        assert receipt["top5"] == legacy.data.metrics[prefix + "rank_top5"]
+        with tempfile.TemporaryDirectory(prefix="035-readback-") as temporary:
+            manifest_path = client.download_artifacts(run.info.run_id, "input-manifest.json", temporary)
+            manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
+            for name, metadata in manifest.items():
+                # Initial execution used a logical alias for the source results.
+                filename = "results.json" if name == "original-results.json" else name
+                downloaded = Path(client.download_artifacts(run.info.run_id, "inputs/" + filename, temporary))
+                assert digest(downloaded) == metadata["sha256"]
+                assert downloaded.stat().st_size == metadata["bytes"]
+                verified_files += 1
+        runs.append(
+            {
+                "model": model,
+                "run_id": run.info.run_id,
+                "legacy_metrics_match": True,
+                "service_metrics": receipt["service_metrics"],
+                "top1": receipt["top1"],
+                "top5": receipt["top5"],
+            }
+        )
+    assert len(trace_ids) == 208
+    result: dict[str, JsonValue] = {
+        "experiment_id": experiment_id,
+        "development_records": 52,
+        "unreviewed_records": 62,
+        "evaluation_traces": len(trace_ids),
+        "verified_feedback": 1016,
+        "verified_input_artifacts": verified_files,
+        "runs": runs,
+    }
+    write_json(work / "verified.json", result)
+    print(json.dumps(result, ensure_ascii=False))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--storage", type=Path, required=True)
-    parser.add_argument("--stage", choices=("datasets", "smoke", "verify-smoke"), required=True)
+    parser.add_argument(
+        "--stage", choices=("datasets", "smoke", "verify-smoke", "evaluate", "verify"), required=True
+    )
+    parser.add_argument("--model", choices=MODELS, default="clews")
     options = parser.parse_args()
     os.environ["MLFLOW_DISABLE_TELEMETRY"] = "true"
     os.environ["MLFLOW_DISABLE_AGENT_HINT"] = "1"
@@ -312,8 +569,12 @@ def main() -> None:
         register_datasets(work, experiment.experiment_id)
     elif options.stage == "smoke":
         smoke(work, experiment.experiment_id)
-    else:
+    elif options.stage == "verify-smoke":
         verify_smoke(work, experiment.experiment_id)
+    elif options.stage == "evaluate":
+        evaluate(work, experiment.experiment_id, options.model)
+    else:
+        verify(work, experiment.experiment_id)
 
 
 if __name__ == "__main__":

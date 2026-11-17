@@ -1,7 +1,7 @@
 ---
 id: "032"
 title: 카탈로그 매칭 교정과 020 정답표
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC]
 prd: [FR-15]
@@ -121,3 +121,28 @@ DB 스키마 변경 없음. 저장소에 `data/catalog_stream_overrides.csv`, `d
 
 ## 미결 사항
 없음.
+
+## 검증 기록
+- 날짜: 2026-11-17. 커밋 범위: `3634899..5d3852d` (구현·데이터·문서 9커밋 + 계약 수정 1커밋 + 이 검증 커밋).
+- 백엔드: ruff·format·mypy(54 파일) 통과. `pytest -m unit` 328 passed, `-m integration` 170 passed, 전체 `498 passed, 5 deselected`,
+  `TOTAL 1991 0 328 0 100%` (`Required test coverage of 100% reached. Total coverage: 100.00%`). e2e(`-m e2e`) `5 passed`.
+- 프론트엔드(무변경, `pnpm install --frozen-lockfile` 뒤): lint 통과, typecheck는 새 체크아웃이라 빌드 전에는 `layout.tsx LayoutProps` 오류, 빌드 뒤 통과(018·019 보고와 같음),
+  vitest `36 files, 227 passed`, 구문 603/603·분기 545/545·함수 173/173·라인 521/521, build 통과.
+  **Playwright e2e는 돌리지 못했다**: 3000 포트를 도커 컨테이너 `setlister-frontend`(내가 띄우지 않음)가 쓰고 있어 `reuseExistingServer`가 그것을 재사용하게 되므로 껐다. 이 스펙은 프론트엔드를 바꾸지 않았다.
+- 수용 기준:
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | test_catalog_build.py::test_load_overrides_reads_ids_and_none, ::test_load_overrides_rejects_bad_files_with_the_row_number[4] | 통과 |
+| AC-2 | test_catalog_itunes.py::test_is_other_version_flags_versions_the_wanted_title_lacks[male-key-backing-track·female-key-backing-track·accompaniment-album·wanted-has-the-key-mark·a-song-named-karaoke] | 통과 |
+| AC-3 | test_catalog_build.py::test_main_applies_overrides_instead_of_searching_and_caches_them | 통과 |
+| AC-4 | test_catalog_build.py::test_main_stops_on_an_override_it_cannot_use[3] | 통과 |
+| AC-5 | test_catalog_answers.py::test_answer_key_maps_song_chapters_to_catalog_ids, ::test_answer_key_refuses_a_chapter_it_cannot_map[2] | 통과 |
+| AC-6 | test_catalog_answers.py::test_main_writes_the_answer_csv_from_cached_answers | 통과 |
+| AC-7 | 스크립트 대조: 교정 16행(id 15 전부 `catalog.csv`에 있음·`none` 1), 옛 곡 4개 없음, 400곡·출처별 수가 meta와 같음(41·30·97·232)·`notFound` 4, `answers.csv` 53행(A 22·B 9·D 22)의 모든 `song_id`가 카탈로그에 있거나 `none`·`skip` | 확인 |
+| AC-8 | 019 spec·contract, recognition.md, DESIGN.md, README.md, specs/README.md를 코드·데이터와 대조 | 확인 |
+
+- 계약 대조: contract.md의 상수·시그니처(`load_overrides`·`stream_tracks`·`answer_key`·`main` 인자·파일 열)가 코드와 같다. 코드에서 `Manifest`·`Video`·`SongRules`가 공개 이름이 되고 `Video.videoId`가 생겼다(계약의 `answers.main`이 매니페스트를 읽는 데 필요, tasks.md T6에 기록).
+  diff에 `Any`·`# type: ignore`·`setlister.api` import 없음. 교정 id 조회 순서(US 먼저, 없으면 KR)와 `ValueError` 조건은 계약과 같다.
+- 화면 확인: UI 변경 없음.
+- 범위 밖 발견: 아티스트 확장에 `[Cover]` 커버 곡이 섞인다(HoneyWorks 8곡) — 백로그에 올림. 로컬 임베딩 인덱스(`data/reference_index.*`, gitignore)는 이 카탈로그 기준이 아니므로 `build_catalog_index`를 다시 돌려야 한다.

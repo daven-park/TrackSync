@@ -39,7 +39,7 @@
 - 테스트: 합성 packet+라벨의 seal/readback·원본bytes/hash·MLflow tooling-validation 등록, 실제 미검수 초안 거절
 - 수정 파일: `scripts/review_036.py`
 - 커밋: feat(experiments): seal declared review evidence before evaluation
-- [ ] RED N/A (I/O 실행 태스크) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (I/O 실행 태스크) - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T5 실제 검수 화면과 후속 평가 게이트를 남긴다
 - AC: AC-6

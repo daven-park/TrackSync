@@ -5,6 +5,7 @@
 [specs/](specs/README.md), 요구사항·데이터·계약은 [docs/](docs/prd.md)
 ([PRD](docs/prd.md), [ERD](docs/erd.md), [계약](docs/contracts/README.md)), 개발 규칙은 [CONTRIBUTING.md](CONTRIBUTING.md).
 기능 작업은 SDD 흐름(스펙 정의 → 태스크 → 구현 → 검증)으로 하며 `sdd` 스킬이 단계를 이어서 실행한다.
+실험 재현·MLflow 로컬 설정·서비스 정확도 검증 절차는 [실험 기록 문서](docs/experiments.md)를 따른다.
 
 ## 현재 상태
 
@@ -58,6 +59,9 @@
   - `compare_audio.py` — 오디오 두 개의 크로마 유사도를 비교하는 CLI
   - `build_reference_db.py` — 사전 추출 특징으로 실제 인덱스를 빌드하는 CLI
   - `recognition_eval.py` — 곡 인식 비교 실험의 정답표·청크 창과 채점 로직 (033)
+  - `experiment_tracking.py` — 입력 bytes의 SHA snapshot·평가 split/검수 참조 검사·실제 수락 지표 (034)
+
+실험용 `scripts/track_034.py`는033 결과를 MLflow에 legacy development로 보존한다. 앱은 MLflow를 import하지 않는다.
 
 **프론트엔드** (`frontend/`) — Next.js(App Router). 디자인 토큰·와이어프레임은 `docs/design/`
 

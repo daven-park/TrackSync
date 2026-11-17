@@ -1,0 +1,175 @@
+# 실험 기록과 서비스 정확도 검증
+
+034는 추론 실험의 입력·코드·결과를 보존하고 평가셋 역할을 검사하는 도구다.
+MLflow가 독립 정답이나 서비스 정확도를 자동으로 보장하지는 않는다.
+033의 개발 비교와 [독립 감사](../specs/034-experiment-provenance/audit/overview.md)를 출발점으로 사용한다.
+
+## 도구 선택
+
+| 도구 | 이 프로젝트에서의 역할 | 현재 적용 |
+|---|---|---|
+| Git | 스펙·코드·작은 카탈로그/라벨·검증 프로토콜 변경 이력 | 사용 |
+| MLflow Tracking | run별 설정·지표·코드/입력 사본·환경·누락 근거·결과 탐색 | 3.18.0, 로컬 SQLite+파일 |
+| SHA-256 snapshot | 사용한 파일 bytes를 해시별로 보존하고 다운로드 시 검증 | `pipeline/experiment_tracking.py` |
+| DVC | 여러 버전의 대용량 벡터/가중치와 별도 저장소의 연결 | 필요해질 때 추가, 현재 미설치 |
+
+MLflow의 `log_input()`은 데이터 계보/스키마를 연결한다. 파일의 실제 보존은 별도 `log_artifact()`로 수행한다.
+현재 CSV는 작아 Git+run artifact 사본으로 충분하다. DVC는 큰 파일의 버전 관리·공유에 유용하지만
+원본 방송/프리뷰를 영구 보관하는 수단으로 쓰지 않는다. 앱에는 MLflow·DVC 의존성을 추가하지 않는다.
+
+공식 근거: [MLflow 데이터 추적](https://mlflow.org/docs/latest/dataset/),
+[Tracking API](https://mlflow.org/docs/latest/tracking/tracking-api/),
+[SQLite/SQL 저장소](https://mlflow.org/docs/latest/self-hosting/architecture/backend-store/),
+[DVC 데이터 관리](https://doc.dvc.org/user-guide).
+
+## 이 PC의 설정
+
+- Windows 10, GTX 1080 8GB, Python3.12.10.
+- `.venv-gpu`(E: junction)에 MLflow3.18.0을 설치했다. 기존69개 GPU 환경 패키지 버전은 constraints로 고정해 유지했다.
+  torch/torchaudio2.7.1+cu126·CUDA·sm_61과 `uv pip check`를 확인했다. 기본 `.venv`와 앱 lock은 그대로다.
+- E: `E:/TrackSync/experiments/mlflow/metadata.db`: run/parameter/metric/tag를 저장하는 SQLite.
+- E: `E:/TrackSync/experiments/mlflow/artifacts`: MLflow run별 파일 사본.
+- E: `E:/TrackSync/experiments/snapshots`: 해시별 입력 사본. `staging`은 처리 중 임시 파일, `receipts`는 run id·URI·검증 영수증.
+- F: `F:/TrackSync/experiment-backups`: 별도 경로의 실험 백업. 모델 가중치 본체는 run마다 복제하지 않고 공식 출처·SHA를 기록한다.
+- MLflow anonymous telemetry는 스크립트 import 전에 끄고 자동 계측은 켜지 않는다. 환경변수 값·.env·오디오는 수집하지 않는다.
+  최초 설치 확인용 import에는 기본 telemetry 설정이 적용됐고, 이후 importer/server는 명시적으로 비활성화했다.
+- Windows MLflow server의 job execution backend는 지원되지 않는다는 경고가 있었다. 이번 구성은 Tracking/UI/API용이며
+  MLflow jobs를 사용하지 않는다. 추론은 기존 GPU Python 스크립트에서 수행한다.
+
+기존 GPU 환경에서 설치 버전을 고정하는 예:
+
+```powershell
+$env:UV_CACHE_DIR = 'E:/TrackSync/sponge-033/uv-cache'
+$env:TEMP = 'E:/TrackSync/sponge-033/temp'
+$env:TMP = $env:TEMP
+$env:PYTHONUTF8 = '1'
+# 설치 전에 기존 패키지 목록을 constraints로 보존한다(환경변수 값은 기록하지 않음).
+& .venv-gpu/Scripts/python.exe -c "import importlib.metadata; from pathlib import Path; Path('gpu-constraints.txt').write_text('\n'.join(sorted(p.metadata['Name']+'=='+p.version for p in importlib.metadata.distributions()))+'\n',encoding='utf-8')"
+uv pip install --python .venv-gpu/Scripts/python.exe --constraint gpu-constraints.txt mlflow==3.18.0
+uv pip check --python .venv-gpu/Scripts/python.exe
+```
+
+GPU 환경을 처음 구성하는 방법은 [033 인계 환경](../specs/033-embedding-bakeoff/HANDOFF.md)을 따른다.
+위 constraints 파일은 로컬 설치 기록이다. 저장 위치를 정해 보관하고 앱 lock에 MLflow를 섞지 않는다.
+
+## 과거033을 기록하는 명령
+
+```powershell
+& .venv-gpu/Scripts/python.exe scripts/track_034.py --import-033 --storage E:/TrackSync/experiments
+```
+
+새 run을 만들고 다음 자료를 저장한다.
+
+1. 실제 catalog/answers/result/spec/contract·현재 남은 preview URL/cache state·감사 자료의 bytes와 SHA-256.
+2. 기록된 source commit의 코드와 실제 collector 코드 사본, 모델/설정/가중치 hash, 당시 모델별 패키지와 오늘 collector 환경.
+3. 동결 evaluation config·protocol digest, 쿼리별 stable row index/video id/label SHA/split와 원점수.
+4. 순위·R7 지표와 실제 수락 정밀도/등록곡 정답수락률/NONE 거절률의 분리된 지표.
+5. `run_kind=legacy_import`, `dataset_role=development`, `provenance_complete=false`와 누락 근거.
+
+`source_revision=285339c`는 당시 결과/코드가 커밋된 참조다. 실행 당시 adapter hash의 증명은 아니다.
+수집 시각은 오늘의 시각이며 과거 실행을 다시 한 것처럼 소급하지 않는다. 당시 API 응답·음원 hash·독립 청취 검수는
+없으므로 누락으로 남긴다. 현재 spec 사본도 오늘의 snapshot으로 보존하며 과거 문서를 조용히 대체하지 않는다.
+원본 `results.json`의 수치는 바꾸지 않는다. 같은 명령을 다시 실행하면 별도 run이 생긴다.
+
+실행 확인 run: `531d304ef7144b03ac08387f82a937fa`. 입력 사본25개를 artifact에서 다시 내려받아 크기·SHA 일치를 확인했다.
+`development.clews.actual_correct_accepted=45`, `actual_incorrect_accepted=1`이며 조건부 `r7_fill=1`과 별도다.
+첫 설치 확인용 run `1298db20594d4904ba4c6a4602675686`도 보존한다. 둘 다 불완전한 historical development import다.
+
+## 로컬 UI
+
+5050 포트가 비어 있는지 확인하고 포그라운드에서 실행한다.
+
+```powershell
+$env:MLFLOW_DISABLE_TELEMETRY = 'true'
+$env:MLFLOW_DISABLE_AGENT_HINT = '1'
+& .venv-gpu/Scripts/python.exe -m mlflow server `
+  --backend-store-uri sqlite:///E:/TrackSync/experiments/mlflow/metadata.db `
+  --default-artifact-root file:///E:/TrackSync/experiments/mlflow/artifacts `
+  --no-serve-artifacts --host 127.0.0.1 --port 5050 --workers 1
+```
+
+브라우저에서 `http://127.0.0.1:5050`을 연다. `TrackSync/recognition-validation` 실험에서 run을 비교한다.
+localhost로만 열고 외부 공개·클라우드 전송을 하지 않는다. 사용 후 Ctrl+C로 종료한다.
+034 확인 시 health·UI HTTP·run 조회 API 모두200이었고 조회된 정답45/오답1도 일치했다.
+HTTP 확인은 렌더링·시각적 UI 검수와 구분한다. 확인용 서버는 종료했다.
+
+## 백업과 복구
+
+MLflow writer와 UI server를 종료한 뒤 SQLite backup API로 일관된 DB 사본을 만들고,
+같은 백업 묶음에 artifacts/snapshots/receipts/candidates를 복사한다. DB만 복사하면 입력 사본은 복구되지 않는다.
+가중치/원본 모델 코드가 있는 `E:/TrackSync/sponge-033/models`는 별도 관리한다(공식 출처·SHA는 run에 있음).
+
+다음 Python 코드는 새 timestamp 디렉터리를 만들며 기존 백업을 덮어쓰지 않는다.
+
+```python
+from datetime import datetime
+from pathlib import Path
+import shutil
+import sqlite3
+
+source = Path("E:/TrackSync/experiments")
+backup = Path("F:/TrackSync/experiment-backups") / datetime.now().strftime("%Y%m%d-%H%M%S")
+backup.mkdir(parents=True, exist_ok=False)
+with sqlite3.connect("file:" + (source / "mlflow/metadata.db").as_posix() + "?mode=ro", uri=True) as original:
+    with sqlite3.connect(backup / "metadata.db") as copied:
+        original.backup(copied)
+for name in ("artifacts",):
+    shutil.copytree(source / "mlflow" / name, backup / name)
+for name in ("snapshots", "receipts", "candidates"):
+    shutil.copytree(source / name, backup / name)
+```
+
+복구할 때는 빈 별도 디렉터리에서 DB integrity_check·run 개수·입력artifact SHA를 검사한 뒤 원래 E: 절대경로로 돌려놓는다.
+artifact URI는 절대경로라 다른 루트로 옮길 때 DB만 연결하면 링크가 끊길 수 있다.
+원본을 지우거나 덮어쓰면서 검증하지 않는다. 실제 다른 호스트/운영체제 복구는 아직 확인하지 않았다.
+로컬 드라이브 백업 외에 장기적으로 NAS/버전 있는 object storage 등 별도 장애영역의 백업을 권장한다.
+034 실행 확인 백업은 `F:/TrackSync/experiment-backups/20261117-210402`다.
+SQLite integrity_check=ok·run2개와 artifact 사본50개 SHA 일치를 확인했다.
+F:가 로컬 고정 NTFS 드라이브인 것은 확인했지만 E:와 물리적 장애영역이 다른지는 별도로 확증하지 않았다.
+
+## 다음 서비스 평가의 사전 프로토콜
+
+033의 A/B/D는 모두 개발 자료다. D를 인식 홀드아웃으로 다시 부르지 않는다.
+034의 split 검사는 video id 겹침과 미검수 test 선언을 거절한다. 같은 곡의 다른 연주는 closed-set 검색에서 가능하지만
+같은 녹음/재업로드 중복과는 구별하고 별도 확인한다.
+
+추론 전에 다음을 고정하고 MLflow artifact로 남긴다.
+
+1. **동결 입력**: catalog CSV/meta, 라벨 사본·검수 기록, 영상 public metadata와 출처/취득시각, API 응답 원문과 요청조건.
+   다운로드·디코드 오디오의 SHA를 스트리밍으로 계산하고 처리가 끝나면 오디오는 삭제한다. 비밀 header/token은 수집하지 않는다.
+2. **설정/모델**: checkpoint·코드·adapter hash, 패키지·GPU·precision, 거리/집계·창/간격·후보 추출 상수.
+   protocol은 이 전체 설정 artifact SHA와 라벨 SHA, threshold를 정한 calibration run 참조를 포함한다.
+3. **개발·보정·test 분리**: 모델·거리 선택은 개발셋, threshold는 calibration, 마지막1회 평가는 점수를 보지 않은 test에서 수행한다.
+   test 결과를 보고 설정을 바꾸면 그 자료는 개발셋으로 내리고 새로운 test를 확보한다. 실험의 재시도·실패도 보존한다.
+4. **실제 후보**: PANNs 운영 상수·병합 규칙으로 생성한 SEG 후보를 사용한다. 정답 챕터의 시작/끝으로 잘라 성공한 부분을 고르는 조건은 별도 진단이다.
+   정답 구간과의 대응 규칙(IoU/시각 오차·다중대응 처리)은 점수 조회 전에 후속 스펙에서 정의하고 테스트한다.
+5. **거리 대조**: 공식 CLEWS raw 제곱유클리드/차원수와033 L2 cosine을 별도 조건으로 돌리고 raw 벡터/norm을 보존한다.
+   공식 추천 길이 조합과 동일 시간·청크 budget 대조를 구분한다. 새 거리에서 .636281을 그대로 쓰지 않는다.
+6. **분모 공개**: 자동채움 precision·전체 정답 곡 recall·후보 recall·중복/오합침·누락·NONE/BGM/talk 오수락을 함께 공개한다.
+   실제 소요시간에는 다운로드·모델 로드·SEG·embedding·검색을 나눠 기록하고 전체 시간도 낸다.
+   곡·가수·영상, 길이·MR/live·변형별 n을 명시한다. 클래스별 작은 n의100%를 성능 보장으로 쓰지 않는다.
+
+## 새 영상 후보와 검수
+
+사용자 URL 지정 응답을 기다리면서 점수 조회 없이 다음 public metadata를 수집했다.
+기준은 기존033 미사용, 기존 채널의2026-09-25 이후 음악 관련 제목·8시간 미만 두 영상과 최신 토크 영상 한 개다.
+8시간 제한은 검수/처리 예산이며 성능에 따른 선별이 아니다. 같은 채널이라 가수 간 일반화까지 보장하지 않는다.
+
+| 후보 | 제안 역할(확정 아님) | 길이 | 챕터 |
+|---|---|---:|---:|
+| [MNGY0OSDY0I](https://www.youtube.com/watch?v=MNGY0OSDY0I), 10/09 후열 노래방 | calibration 후보 |19545초|23|
+| [iStEwGIhjDo](https://www.youtube.com/watch?v=iStEwGIhjDo), 10/03 엄슈타인 콘서트 | test 후보 |23697초|32|
+| [cEcuK4Wb7FI](https://www.youtube.com/watch?v=cEcuK4Wb7FI), 11/15 소통 | test 음성 후보 |7769초|7|
+
+[취득 manifest](experiments/candidates/manifest.json)와 개별JSON에 source URL·시간·원본/정규형SHA·선정 이유를 보존했다.
+Git의 줄바꿈 변환과 무관하게 대조하도록 개별JSON은 sorted-key/compact UTF-8·끝 개행 없는 정규형이다.
+원본 CLI 출력도 E: candidates에 남겨뒀다. 수집한 것은 선택한 public metadata이며 YouTube API 원문 전체와 같다는 뜻은 아니다.
+
+[검수용 CSV](experiments/candidates/review-template.csv)는62개 챕터의 출처·시각·YouTube seek 링크를 제공한다.
+`label`(singing/talk/bgm/uncertain), 실제 가창 경계·expected_song_id 또는 none, 검수자·시각·근거를 채운다.
+chapter 제목을 곡 정답으로 자동 승인하지 않는다. 한 챕터 안의 토크/노래 전환도 별도 구간으로 나눠야 한다.
+프로토콜용 최종 라벨에는 원본 row에서 파생된 stable id를 두고 검수 기록·snapshot SHA를 연결한다.
+
+현재 세 후보는 **모두 unreviewed이며 최종 test에 사용할 수 없다**. 음원 다운로드·인식 점수 조회도 하지 않았다.
+독립 청취 검수와 실제 SEG 대응 평가를 완료하기 전에는 서비스 정확도를 확정하지 않는다.
+이 문서는 그 후속 작업의 사전 조건이며034 도구 구현 완료를 서비스 검증 완료로 바꾸지 않는다.

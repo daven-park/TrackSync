@@ -3,7 +3,8 @@
 기능은 실험용 백엔드 모듈·스크립트와 문서다. 앱/프론트/DB 스키마·pyproject·uv.lock은 변경하지 않는다.
 단위 테스트는 tmp_path와 손으로 만든 metadata/outcome만 사용한다. 실제 MLflow는 T4의 별도 실행 확인에서만 사용한다.
 새 순수 모듈은 mypy·라인/브랜치100% 대상이며 MLflow import는 scripts 안에만 둔다.
-각 코드 태스크 VERIFY: ruff check → format check → mypy → pytest -q(100%). 최종은 고정 전체 파이프라인을 실행한다.
+각 코드 태스크 VERIFY: ruff check → format check → mypy → pytest -q(100%). 최종은 변경한 백엔드의 고정7단계(e2e 포함)를 실행한다.
+034는 프론트 변경이 없어 프론트 파이프라인은 재실행하지 않고033의 직전 검증과 구분해서 보고한다.
 커밋은 로컬만 하며 사용자 별도 지시 없이034를 push하지 않는다. 기존033의 push 허용은 완료된 인계 목표에 한정한다.
 
 ## 수용 기준 → 태스크
@@ -61,6 +62,7 @@
 ### T6 실험 복구와 독립 서비스 평가 절차를 문서화한다
 - AC: AC-7, AC-8
 - 테스트: 문서/실행 —실제MLflow run id와E:경로·버전·재현/백업 명령·비밀/음원 미수집·프로토콜 split·검수·PANNs/공식CLEWS 조건 확인
-- 수정 파일: `docs/experiments.md`, `README.md` (모듈·문서 색인)
+- 수정 파일: `docs/experiments.md`, `README.md` (모듈·문서 색인), `docs/experiments/candidates/` (3개 공용 메타데이터 사본·취득 manifest).
+  후보를 점수 조회 전에 고른 근거·출처를 보존해야 하므로 작은 metadata 사본도 같은 문서 태스크에 포함한다. 음원·모델 결과는 생성하지 않는다.
 - 커밋: docs(experiments): document reproducible runs and service validation
-- [ ] RED N/A (문서 태스크) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (문서 태스크) - [x] GREEN - [x] VERIFY - [x] COMMIT

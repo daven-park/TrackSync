@@ -41,7 +41,7 @@ USER_AGENT = "setlister/0.1 (+https://github.com/daven-park/TrackSync)"
 API_INTERVAL_SECONDS = 3.0
 LOOKUP_BATCH = 200
 MIN_TRACK_SECONDS = 60.0
-OTHER_VERSIONS = ("inst", "instrumental", "karaoke", "mr", "remix", "sped up", "slowed", "live", "acoustic ver", "commentary", "語る")
+OTHER_VERSIONS = ("inst", "instrumental", "karaoke", "mr", "remix", "sped up", "slowed", "live", "acoustic ver", "commentary", "語る", "남자키", "여자키", "반주")      # 뒤 셋은 032에서 더했다
 class ItunesError(Exception)
 def is_other_version(name: str, collection: str, wanted: str) -> bool
     # name/collection(casefold)에 OTHER_VERSIONS 단어가 있고 wanted(casefold)에는 없으면 True. "mr"은 단어 경계로만 본다(`\bmr\b`).
@@ -73,7 +73,7 @@ def assemble_catalog(found: Sequence[Found], *, target_size: int = TARGET_SIZE, 
 def main(argv: Sequence[str] | None = None, *, client: ItunesClient | None = None) -> None
     # --manifest data/spike-017/manifest.json --seed data/catalog_seed.csv --out data/catalog.csv --cache data/catalog-build
     # 단계별 결과를 cache 디렉터리 JSON에 저장하고 있으면 다시 쓴다: chart.json, stream.json, seed.json, artists/<artistId>.json.
-    # stream·seed 곡은 find_track, chart는 lookup_tracks, artist 확장은 (stream, seed, chart 순 첫 등장 artistId)마다 artist_tracks. chart·artist 곡은 `usable(·, "")`로 거른다
+    # stream 곡은 032 `stream_tracks`(교정 `--overrides data/catalog_stream_overrides.csv`가 있으면 find_track 대신 그 id), seed 곡은 find_track, chart는 lookup_tracks, artist 확장은 (stream, seed, chart 순 첫 등장 artistId)마다 artist_tracks. chart·artist 곡은 `usable(·, "")`로 거른다
     # (찾는 곡명이 없으니 곡명·앨범명에 다른 버전 표시가 하나라도 있으면 제외 — 곡명 자신을 wanted로 넘기면 `X (Sped Up)`이 통과한다).
     # artist 확장은 목표 크기에 닿으면 멈춘다(남은 아티스트는 조회하지 않는다). 조회 결과(곡 없음 포함)는 곧바로 캐시에 쓴다. 곡 없음 = 검색은 성공했고 쓸 곡이 없음.
     # 쓰고 나서 catalog.meta.json: {"builtAt", "chartUpdated", "counts": {origin: n}, "total", "notFound": [{"origin","artist","title"}]}

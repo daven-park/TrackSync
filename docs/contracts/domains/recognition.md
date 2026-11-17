@@ -2,7 +2,7 @@
 
 **책임**: 노래 구간이 어떤 곡인지 맞히고, 트랙의 곡명·아티스트·신뢰도를 채운다. 방식은 커버곡 인식
 (DESIGN.md 3장).
-**상태**: **레퍼런스 카탈로그(019)는 구현됨**: `data/catalog.csv` 400곡 + 로컬 임베딩 인덱스(chroma@0). `Recognizer`·후보 곡명 채움(020)과 평가(021)는 **ML 보류**이며
+**상태**: **레퍼런스 카탈로그(019)는 구현됨**: `data/catalog.csv` 400곡 + 로컬 임베딩 인덱스(chroma@0). 스트리머 곡은 사람이 확인한 교정 파일로 고쳤고(032) 020 정답표가 있다. `Recognizer`·후보 곡명 채움(020)과 평가(021)는 **ML 보류**이며
 아래 "포트"·"규칙"은 다른 도메인이 미리 맞춰 둘 수 있게 정한 초안이다.
 
 ## 레퍼런스 카탈로그 (019)
@@ -14,8 +14,10 @@
 | 파일 | `data/catalog.csv` (`song_id,title,artist,itunes_track_id,duration_seconds,origin`, 커밋), `data/catalog.meta.json` (커밋: 출처별 수·`notFound`), `data/catalog-build/` (외부 응답 캐시, gitignore), `data/reference_index.{vectors.npy,ids.json,meta.json}` (gitignore) |
 | 곡 ID | 시드 곡은 시드 id(`s001`…), 그 외 `it<itunes_track_id>`. `seed` CLI가 `songs`에 적재(`python -m setlister.api.seed`) |
 | 인덱스 meta | `model`(`chroma@0` 등 `FeatureExtractor.model`), `dim`, `builtAt`, `count`, `missing`. 모델이 바뀌면 처음부터 다시 만든다 — 020이 모델을 바꾸면 인덱스를 다시 빌드 |
-| 명령 | `uv run python -m setlister.catalog.build` → `python -m setlister.api.seed` → `python -m setlister.pipeline.build_catalog_index` |
-| 한계 | 12차원 chroma 평균 기준선이라 인식 정확도는 낮다(측정은 021). 스트리머 곡 중 iTunes에서 못 찾은 곡은 카탈로그에 없다 |
+| 명령 | `uv run python -m setlister.catalog.build` → `python -m setlister.api.seed` → `python -m setlister.pipeline.build_catalog_index` (정답표: `python -m setlister.catalog.answers`) |
+| 스트림 곡 교정 (032) | `data/catalog_stream_overrides.csv`(`chapter,itunes_track_id,note`, 커밋): 스트림 곡 키 → iTunes 곡 id 또는 `none`. 빌드가 검색 대신 이 id를 쓴다(US 스토어 조회 먼저, 없으면 KR). 없는 키·id는 빌드가 멈춘다. 다시 빌드해도 같은 카탈로그가 나온다 |
+| 020 정답표 (032) | `data/spike-017/answers.csv`(`video_id,start,end,chapter,song_id`, 커밋): 영상 A·B·D 곡 챕터마다 카탈로그 `song_id` / `none`(카탈로그에 없음) / `skip`(매시업, 채점 제외). `python -m setlister.catalog.answers`. 챕터 시작·끝은 `data/spike-017/audio/*.info.json`(gitignore)에서 온다 |
+| 한계 | 12차원 chroma 평균 기준선이라 인식 정확도는 낮다(측정은 021). 스트리머 곡 47개 중 iTunes에 없는 4곡(솔리드 이밤의 끝을 잡고, 빈지노 Aqua Man, 박화요비 이런밤, 박재범 몸매)은 카탈로그에 없다. 아티스트 확장에는 커버·피처링 곡이 섞인다 |
 
 ## 용어
 

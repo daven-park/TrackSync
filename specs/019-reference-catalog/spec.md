@@ -34,8 +34,8 @@ depends_on: ["017"]
   (b) `seed` — `data/catalog_seed.csv` 30곡, (c) `chart` — Apple Music KR 인기곡 100, (d) `artist` — (a)(b)(c)에 나온 아티스트 순서대로 KR 아티스트 곡 목록에서
   필터를 통과한 곡을 아티스트당 최대 `PER_ARTIST = 3`곡.
 - R2. **곡 찾기.** (a)(b)는 iTunes `search`(`country=US`, `entity=song`)로 찾고, 결과 중 곡명 토큰이 겹치고(017 `plausible`과 같은 규칙) 다른 버전이 아닌 첫 곡을 쓴다.
-  못 찾으면 메타의 `notFound`에 남긴다. (c)(d)는 `lookup`(`country=KR`, 한 번에 id 최대 200개)으로 곡 정보를 받는다.
-- R3. **다른 버전 거르기.** 곡명·앨범명에 다른 버전 표시(inst, instrumental, karaoke, mr, remix, sped up, slowed, live, acoustic ver., 커멘터리 `語る`·`commentary`)가
+  못 찾으면 메타의 `notFound`에 남긴다. 스트림 곡은 **교정 파일**(`data/catalog_stream_overrides.csv`)이 검색보다 앞선다 — [032](../032-catalog-corrections/spec.md). (c)(d)는 `lookup`(`country=KR`, 한 번에 id 최대 200개)으로 곡 정보를 받는다.
+- R3. **다른 버전 거르기.** 곡명·앨범명에 다른 버전 표시(inst, instrumental, karaoke, mr, remix, sped up, slowed, live, acoustic ver., 커멘터리 `語る`·`commentary`, 노래방 반주 `남자키`·`여자키`·`반주`(032))가
   있는데 찾는 곡명에는 없으면 제외한다. 길이 60초 미만·프리뷰 없음도 제외한다.
 - R4. **같은 곡 판정.** iTunes 곡 id가 같거나, 정규화 키(아티스트·곡명 casefold, 괄호·`feat.` 제거, 공백·구두점 제거)가 같으면 같은 곡이다.
 - R5. **카탈로그 파일.** `data/catalog.csv`(커밋)의 열은 `song_id,title,artist,itunes_track_id,duration_seconds,origin`이다. `song_id`는 시드 곡이면 시드의 id(`s001` …),
@@ -119,3 +119,4 @@ DB 스키마 변경 없음. `songs`에 행이 늘어난다(`seed` 실행 시). �
   diff에 `Any`·`# type: ignore`·api 방향 import 없음. 코드·데이터·테스트에 이메일 등 개인 정보 없음, User-Agent는 `setlister/0.1 (+https://github.com/daven-park/TrackSync)`.
 - 카탈로그(실행 결과): 400곡(`TARGET_SIZE`), 출처별 stream 30 · seed 30 · chart 98 · artist 242, `notFound` 14(모두 stream). 인덱스: `chroma@0`, dim 12, count 400, missing 0.
 - 화면 확인: UI 변경 없음.
+- 이후 변경(032, 2026-11-17): 스트림 곡 교정 16건과 반주 표기를 반영해 카탈로그를 다시 만들었다 — stream 41 · seed 30 · chart 97 · artist 232(400곡), `notFound` 4. 위 AC-15의 수치는 019 시점 기록이다.

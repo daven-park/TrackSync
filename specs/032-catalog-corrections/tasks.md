@@ -89,4 +89,4 @@
 - 테스트: 문서 — 대조 확인(spec-verify에서 확인). RED 없음.
 - 수정 파일: specs/019-reference-catalog/spec.md·contract.md, docs/contracts/domains/recognition.md, DESIGN.md, specs/README.md, README.md(실행 명령), specs/032-catalog-corrections/spec.md(실행 결과)
 - 커밋: docs(catalog): record the stream corrections and the answer key
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (문서)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

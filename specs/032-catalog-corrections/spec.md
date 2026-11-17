@@ -48,7 +48,7 @@ depends_on: ["019"]
 - R6. **정답표 생성.** `python -m setlister.catalog.answers`가 매니페스트·`info.json`(챕터 시작·끝의 출처, 매니페스트에는 제목과 곡 길이뿐이다)·스트림 곡 해석 결과(R2)·`data/catalog.csv`로
   정답표를 만든다. 챕터 → 곡 해석은 빌드와 같은 코드(교정 포함)를 쓰고 캐시가 다 있으면 네트워크를 쓰지 않는다.
   해석된 곡이 카탈로그에 없으면 `ValueError`(조용히 `none`으로 두지 않는다).
-- R7. **재빌드.** 교정 16건을 담아 `data/catalog.csv`·`catalog.meta.json`을 다시 만든다(`TARGET_SIZE = 400` 그대로, 차트·아티스트 캐시는 재사용).
+- R7. **재빌드.** 교정 16건(id 15·`none` 1)을 담아 `data/catalog.csv`·`catalog.meta.json`을 다시 만든다(`TARGET_SIZE = 400` 그대로, 차트·아티스트 캐시는 재사용. 새 스트림 아티스트의 곡 목록 조회만 네트워크를 쓴다).
   교정으로 스트림 곡이 늘어 밀려난 곡과 새로 들어온 곡을 이 스펙에 기록한다. 정답표도 이 카탈로그 기준으로 다시 만든다.
 - R8. **문서.** 019 spec·contract(곡 찾기·반주 표기 변화), recognition.md, DESIGN.md 10장 카탈로그 줄, specs/README.md(032 행, 다음 차례 033)를 갱신한다.
 
@@ -92,7 +92,7 @@ depends_on: ["019"]
 | AC-4 | Given 스트림 곡에 없는 `chapter`의 교정, 또는 US·KR 어디에도 없는 id, 또는 프리뷰 없는 곡, When `main`, Then `ValueError`이고 `catalog.csv`가 쓰이지 않는다 | R3 | unit |
 | AC-5 | Given 챕터 목록(곡·토크·같은 곡의 키 변주·오타 챕터·곡명만 있는 챕터)과 스트림 곡 해석 결과와 카탈로그, When `answer_key`, Then 곡 챕터만 챕터 순서대로 행이 되고 `song_id`는 카탈로그의 것·미해석은 `none`·매시업은 `skip`이며 같은 곡의 표기·오타 챕터는 같은 `song_id`다. Given 해석된 곡이 카탈로그에 없음, Then `ValueError`다 | R5, R6 | unit |
 | AC-6 | Given tmp 매니페스트·`info.json`·캐시·교정·카탈로그와 가짜 클라이언트, When 정답표 CLI `main`, Then `answers.csv`가 R5의 열 순서로 쓰이고 캐시가 다 있으면 클라이언트를 부르지 않는다 | R5, R6 | unit |
-| AC-7 | Given 실제 재빌드 뒤, Then 교정 16건의 id가 모두 카탈로그에 있고(`none` 제외) 잘못 맞춘 5곡의 옛 곡이 없으며, `catalog.csv`가 400곡이고 meta의 출처별 수와 `notFound`(4곡)가 맞고, `answers.csv`의 행이 영상 A·B·D 곡 챕터 수와 같으며 모든 `song_id`가 카탈로그에 있거나 `none`·`skip`이다 | R5, R7 | 문서 (spec-verify에서 확인) |
+| AC-7 | Given 실제 재빌드 뒤, Then 교정 15건의 id가 모두 카탈로그에 있고(`none` 1건 제외) 잘못 맞춘 곡의 옛 곡 4개(슬픔이여 이제 안녕·TSUBAKIYA 踊り子·アーリャ 可愛くてごめん·벚꽃엔딩 G 남자키)가 없으며(다섯째 Jay Park "All I Wanna Do"는 매시업 챕터의 검색 결과로 남는다), `catalog.csv`가 400곡이고 meta의 출처별 수와 `notFound`(4곡)가 맞고, `answers.csv`의 행이 영상 A·B·D 곡 챕터 수와 같으며 모든 `song_id`가 카탈로그에 있거나 `none`·`skip`이다 | R5, R7 | 문서 (spec-verify에서 확인) |
 | AC-8 | Given 갱신된 문서, Then 019 spec·contract·recognition.md·DESIGN.md·specs/README.md가 코드·데이터와 같다 | R8 | 문서 (spec-verify에서 확인) |
 
 ## 계약
@@ -108,6 +108,16 @@ DB 스키마 변경 없음. 저장소에 `data/catalog_stream_overrides.csv`, `d
 - 매시업 `All I Wanna Do × Click Me`의 카탈로그 항목(검색 결과 그대로 둔다. 채점에서만 뺀다).
 - 곡명에 아티스트가 없는 챕터(`아기 상어`·`아빠와 크레파스`)의 정답.
 - 화면 변경 없음.
+
+## 실행 결과 (T7·T8, 2026-11-17)
+
+- 카탈로그 400곡: stream 41 · seed 30 · chart 97 · artist 232 (019 시점 30·30·98·242). `notFound` 4곡: 박화요비 이런밤, 솔리드 이밤의 끝을 잡고, 박재범 몸매, 빈지노 Aqua Man.
+- 바뀐 곡 76곡(들어온 76 = 나간 76). 나간 곡: 잘못 맞춘 스트림 곡 4(위 AC-7), 그 아티스트(자우림·アーリャ·TSUBAKIYA QUARTET)의 아티스트 확장 곡 9,
+  그리고 **스트림 곡이 늘어 새 아티스트(YENA·이무진·조유리·장범준 등)의 곡이 앞서 들어오면서 밀려난 아티스트 확장 곡 63**(TWICE·세븐틴·Stray Kids·i-dle·ITZY·레드벨벳·EXO·소녀시대·BIGBANG·아이브·르세라핌·NCT DREAM·에이티즈·지민·투모로우바이투게더·태연 등의 곡과 피처링 곡).
+  들어온 곡: 교정된 스트림 곡 14(`0+0`은 chart에서 stream으로 출처만 바뀜), 새 스트림 아티스트의 확장 곡 62.
+- 아티스트 확장에 섞인 커버 곡: HoneyWorks의 `Kawaikutegomen … [Cover]` 8곡이 들어왔다(아티스트 id별 3곡 상한이 커버한 사람마다 따로 적용된다). `cover` 표기 거르기는 이 스펙 범위 밖이라 백로그에 올렸다(specs/README.md).
+- 정답표 53행: 영상 A 22 · B 9 · D 22. `song_id` 46(카탈로그 곡 40개) · `none` 6 · `skip` 1. `none`은 솔리드(1)·박화요비(2)·빈지노(1)·박재범 몸매(2: 영상 B·D).
+  곡명에 아티스트가 없는 챕터(영상 D의 `아기 상어 (발라드 ver.)`·`아빠와 크레파스 (발라드 ver.)`·앙코르 `아기 상어`)는 행이 없다.
 
 ## 미결 사항
 없음.

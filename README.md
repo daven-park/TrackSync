@@ -68,6 +68,8 @@
 
 - `data/catalog_seed.csv` — 예시 곡 카탈로그 30곡 (메타데이터만, 오디오/가사 없음). 카탈로그 빌드의 입력
 - `data/catalog.csv`, `data/catalog.meta.json` — 레퍼런스 카탈로그 K-pop 400곡 (019, 메타데이터만, 오디오 없음)
+- `data/catalog_stream_overrides.csv` — 스트림 곡의 iTunes 매칭을 사람이 고친 표 (032). 빌드가 검색보다 먼저 적용한다
+- `data/spike-017/answers.csv` — 020 정답표: 영상 A·B·D 곡 챕터 → 카탈로그 `song_id` (032)
 - `data/performances_seed.example.json` — `build_reference_db.py` 입력 스키마 예시 (플레이스홀더)
 
 ### 분류기 준비 (PANNs CNN14, 018)
@@ -93,6 +95,7 @@ curl -L -o ~/panns_data/Cnn14_DecisionLevelMax.pth \
 
 ```bash
 uv run python -m setlister.catalog.build                 # data/catalog.csv + meta (처음 약 8분: iTunes API 간격 3초, 응답은 data/catalog-build에 캐시)
+uv run python -m setlister.catalog.answers               # 020 정답표 data/spike-017/answers.csv (032, 위 빌드 캐시와 챕터 info.json 필요)
 uv run python -m setlister.api.seed                      # songs 테이블에 적재
 uv run python -m setlister.pipeline.build_catalog_index  # data/reference_index.* (프리뷰를 받자마자 임베딩하고 지운다, 약 3분, ffmpeg 필요)
 ```

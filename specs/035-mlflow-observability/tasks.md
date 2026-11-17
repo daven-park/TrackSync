@@ -32,7 +32,7 @@ MLflow 실행 태스크는 실제 로컬 서버/캐시 I/O 확인이므로 RED�
 - 테스트: 실행 — smoke ID 즉시 저장, 별도 timeout60초 verify-smoke에서 experiment/시각/실제 span과 입출력 확인
 - 수정 파일: `scripts/observe_035.py`
 - 커밋: feat(experiments): trace live cached-vector retrieval
-- [ ] RED N/A (실행 태스크) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (실행 태스크) - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T4 고정 개발셋 검색을 코드 scorer로 평가한다
 - AC: AC-5

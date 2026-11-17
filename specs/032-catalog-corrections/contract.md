@@ -32,10 +32,13 @@ class AnswerRow(BaseModel):        # frozen, extra="forbid"
 class VideoChapters(NamedTuple):   # 한 영상의 정답표 입력
     video_id: str; song_pattern: str; chapters: Sequence[tuple[float, float, str]]      # (start, end, title)
 def answer_key(
-    videos: Sequence[VideoChapters], resolved: Mapping[str, ItunesTrack | None], catalog: Sequence[CatalogEntry]
+    videos: Sequence[VideoChapters],
+    resolved: Mapping[tuple[str, str], ItunesTrack | None],
+    catalog: Sequence[CatalogEntry],
 ) -> list[AnswerRow]
-    # resolved: 스트림 곡 키 → 해석된 곡(stream_tracks 결과). 곡 챕터 = song_pattern에 match, (artist, title)은 stream_songs와 같게 다듬는다.
-    # 챕터의 곡 = song_key(artist, title)가 같은 resolved 키의 곡. 키가 MASHUPS면 skip, 곡이 None이면 none,
+    # resolved: 스트림 곡 (artist, title) → 해석된 곡(main이 stream_tracks 결과를 이 모양으로 바꾼다).
+    # 곡 챕터 = song_pattern에 match(parse_song_chapter, stream_songs와 같은 다듬기). 챕터의 곡 = song_key(artist, title)가 같은 resolved 항목
+    # (없으면 ValueError). 챕터 키 f"{artist} - {title}"가 MASHUPS면 skip, 곡이 None이면 none,
     # 아니면 catalog에서 itunes_track_id가 같은 항목의 song_id (없으면 ValueError). 영상·챕터 순서.
 def main(argv=None, *, client=None) -> None
     # --manifest data/spike-017/manifest.json --audio data/spike-017/audio --cache data/catalog-build
@@ -43,7 +46,7 @@ def main(argv=None, *, client=None) -> None
     # 영상마다 <audio>/<videoId>.info.json의 chapters[{start_time,end_time,title}]를 읽는다. 스트림 곡은 stream_tracks(…)로 해석 — 빌드를 먼저 돌려 캐시가 차 있어야 네트워크를 안 쓴다.
 ```
 
-- `stream_songs`의 곡명·아티스트 다듬기(`/ …` 꼬리 제거)는 `answers.py`가 같은 헬퍼를 쓴다(복사하지 않는다).
+- `stream_songs`의 곡명·아티스트 다듬기(`/ …` 꼬리 제거)는 `build.py`의 `parse_song_chapter(pattern, chapter) -> tuple[str, str] | None`로 뽑아 `answers.py`가 같이 쓴다(복사하지 않는다).
 - `catalog/`는 httpx·pydantic·stdlib만(019 AC-14가 계속 지킨다).
 - 테스트는 실제 네트워크·`data/`를 쓰지 않는다: 가짜 `ItunesClient`, tmp 경로, 작은 인라인 `info.json`.
 

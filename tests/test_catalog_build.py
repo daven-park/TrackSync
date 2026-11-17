@@ -199,7 +199,10 @@ class FakeClient:
             12: _track(12, "Palette", "IU", 100, collectionName="Palette (Sped Up) - Single"),
             32: _track(32, "Only Here", "KR", 320),
         }  # 13 is not in the KR store
-        self.us_store = {31: _track(31, "Good Day", "IU", 100)}  # what search finds, the KR store lacks
+        self.us_store = {
+            31: _track(31, "Good Day", "IU", 100),
+            33: _track(33, "No Preview", "IU", 100, previewUrl=None),
+        }  # what search finds, the KR store lacks
         self.artists = {
             100: [self.search[("IU", "Good Day")], _track(21, "Love Poem", "IU", 100)],
             200: [self.search[("BTS", "Dynamite")], _track(22, "Butter", "BTS", 200)],
@@ -401,3 +404,20 @@ def test_main_applies_overrides_instead_of_searching_and_caches_them(tmp_path):
     main(args, client=second)
 
     assert second.calls == []  # overrides.json and the other caches answer everything
+
+
+@pytest.mark.parametrize(
+    ("override", "message"),
+    [
+        pytest.param("Ghost - Song,31,a typo in the key", "Ghost - Song", id="chapter-not-in-the-stream"),
+        pytest.param("IU - Good Day,999,in no store", "999", id="id-in-neither-store"),
+        pytest.param("IU - Good Day,33,no preview", "33", id="track-without-a-preview"),
+    ],
+)
+def test_main_stops_on_an_override_it_cannot_use(tmp_path, override, message):
+    args = _inputs(tmp_path, overrides=f"chapter,itunes_track_id,note\n{override}\n")
+
+    with pytest.raises(ValueError, match=message):
+        main(args, client=FakeClient())
+
+    assert not (tmp_path / "catalog.csv").exists()

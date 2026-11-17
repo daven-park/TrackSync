@@ -218,13 +218,19 @@ def stream_tracks(
 ) -> dict[str, ItunesTrack | None]:
     """
     The iTunes track for each stream song key (artist - title): the override's track when the song has one
-    (`None` for `none`), otherwise what the search finds. Overridden songs are not searched.
+    (`None` for `none`), otherwise what the search finds. Overridden songs are not searched. An override for a
+    song that is not in `wanted`, or for an id without a track and preview, is a `ValueError`: a human decided
+    it, so it is never guessed around.
     """
+    if unknown := [key for key in overrides if key not in wanted]:
+        raise ValueError(f"overrides for songs that are not streamer songs: {unknown}")
     searched = _find_all(
         cache / "stream.json", {key: pair for key, pair in wanted.items() if key not in overrides}, client
     )
     ids = [i for key, i in overrides.items() if key in wanted and i is not None]
     pinned = _override_tracks(cache / "overrides.json", ids, client)
+    if lost := [i for i in ids if i not in pinned or pinned[i].previewUrl is None]:
+        raise ValueError(f"override ids not found in the US or KR store, or without a preview: {lost}")
     tracks: dict[str, ItunesTrack | None] = {}
     for key in wanted:
         if key not in overrides:

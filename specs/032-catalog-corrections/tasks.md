@@ -54,7 +54,7 @@
 - 테스트: unit — tests/test_catalog_build.py::test_main_stops_on_an_override_it_cannot_use (parametrize: 모르는 chapter·US·KR에 없는 id·프리뷰 없는 곡)
 - 수정 파일: src/setlister/catalog/build.py (`stream_tracks`)
 - 커밋: feat(catalog): stop the build on an override that cannot be used
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (3 케이스 실패)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 챕터 목록에서 곡 챕터마다 카탈로그 곡 id·none·skip을 정답으로 돌려준다
 - AC: AC-5

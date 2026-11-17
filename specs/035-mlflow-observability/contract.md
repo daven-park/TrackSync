@@ -35,6 +35,10 @@ span은 cache load(벡터값 대신 shape/hash), retrieval(곡별maxcosine top5)
 source_spec `033`, collector_spec `035`, provenance_complete `false`를 run/trace에 표시한다.
 code scorer는 SONG top1/top5, decision_correct, correct_accepted, false_accepted, none_rejected다.
 해당하지 않는 SONG/NONE scorer는 빈 feedback 목록으로 적용 제외한다. LLM API를 사용하지 않는다.
+하나의 `retrieval_assessment_v1` 코드 scorer가 적용 가능한6개 필드의 Feedback을 반환한다.
+같은 함수의 소스를 Judges registry에 등록하지만 sample/monitor/start 작업은 실행하지 않는다.
+로컬127.0.0.1 서버에서만 `MLFLOW_SERVER_ENABLE_CUSTOM_SCORERS=true`로 명시적으로 허용한다.
+등록은 외부 공급자나 LLM 자격 증명이 필요 없고, 원격 서버로 공개하지 않는다.
 run별 service_metrics 분모/분자를 별도 남긴다. 전체 판정 정확도와 accepted precision은 다른 수치다.
 
 MLflow artifact: Dataset JSON·실제 predictions/assessments·소스/라벨/설정 JSON·벡터 hashes·환경·실행 제한.
@@ -45,5 +49,5 @@ stage 결과 receipts는 `E:/TrackSync/experiments/observability-035/`에 저장
 
 GenAI view에서 Traces·Datasets·Evaluation runs·Dashboard를 조회한다.
 native Dashboard의 실행시간/오류와 평가 지표는 이번 cache 검색 측정이다. 모델 추론 latency나 비용으로 표시하지 않는다.
-Judges/Issues의 자동작업은 연결하지 않는다. Windows 로컬 MLflow의 background job 제한도 기록한다.
+Judges의 코드 규칙은 등록하고 Judges/Issues의 자동작업은 연결하지 않는다. Windows 로컬 MLflow의 background job 제한도 기록한다.
 F: backup은 SQLite online backup API·artifact/snapshot/receipt 사본을 사용하며 기존 backup을 지우지 않는다.

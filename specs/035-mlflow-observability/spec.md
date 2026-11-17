@@ -25,7 +25,8 @@ native evaluation Dataset·실행 Trace·assessment가 없어 Dataset/Traces/Das
 - R3. 정답이 없는 상태와 명시적 NONE을 구별한다. 정답 없이 평가하면 오류다. SONG top1/top5,
   정답 수락·오답 수락·NONE 거절·전체 판정 정확도를 코드 기반 scorer로 남긴다. 빈 분모는 적용 제외다. (FR-15, NFR-10)
 - R4. 4모델 각각52개 재검색을 offline GenAI evaluation run으로 기록하고 Dataset·Trace·assessment와 연결한다.
-  034의 service_metrics와 대조하고 당시 top1/top5와 불일치하면 실패한다. threshold는 기존값으로 고정하며 최적화하지 않는다. (FR-15, NFR-10)
+  034의 service_metrics와 대조하고 당시 top1/top5와 불일치하면 실패한다. threshold는 기존값으로 고정하며 최적화하지 않는다.
+  같은 코드 평가 규칙을 Judges registry에 수동 실행용으로 등록한다. 외부 LLM과 자동 monitor는 사용하지 않는다. (FR-15, NFR-10)
 - R5. run에 Git revision/dirty·코드/입력/벡터 SHA·환경·실행모드·제한을 보존하고 UI의 Dataset/Traces/Evaluation runs/Dashboard를 실제 확인한다.
   E:의 DB/artifact를 유지하고 F:에 일관된 SQLite backup과 artifact를 복사한다. (FR-15, NFR-04)
 
@@ -37,7 +38,7 @@ native evaluation Dataset·실행 Trace·assessment가 없어 Dataset/Traces/Das
 | AC-2 | Given SONG 정답/오답/거절 및 NONE 수락/거절, When 평가, Then top1/top5와 수락·판정 결과가 분모에 맞고 NONE의 SONG 지표는 null이다 | R3 | unit |
 | AC-3 | Given 기존 입력과 미검수 후보, When 등록, Then 개발 Dataset52개와 draft62개가 조회되며 draft에는 기대값/출력이 없고 unreviewed다 | R1 | 실행 확인 |
 | AC-4 | Given 대표 쿼리, When 실제 캐시 검색, Then trace ID를 즉시 저장하고 60초 이내 persisted readback으로 실제 검색 span·시각·실험을 확인한다 | R2 | 실행 확인 |
-| AC-5 | Given 고정 캐시4개, When 코드 기반 평가, Then 모델별52개 Trace·assessment·연결 run이 남고 기존 순위·service_metrics와 일치한다 | R2, R3, R4 | 실행 확인 |
+| AC-5 | Given 고정 캐시4개, When 코드 기반 평가, Then 모델별52개 Trace·assessment·연결 run이 남고 기존 순위·service_metrics와 일치하며 코드 규칙이 수동용 Judge로 조회된다 | R2, R3, R4 | 실행 확인 |
 | AC-6 | Given 저장된 실행, When UI 조회·복구자료 확인, Then Dataset/Traces/Evaluation runs/Dashboard의 실제 기록과 입력 hash·backup 무결성이 확인된다 | R5 | 실행/문서 확인 |
 
 ## 범위·결정

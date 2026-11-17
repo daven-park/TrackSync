@@ -82,7 +82,7 @@
 - 테스트: 문서 — 실행 결과 확인(행 수·song_id 집합). RED 없음.
 - 수정 파일: data/spike-017/answers.csv (새)
 - 커밋: feat(spike): add the 020 answer key for videos A, B and D
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (데이터)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T9 문서를 코드·데이터와 맞춘다
 - AC: AC-8

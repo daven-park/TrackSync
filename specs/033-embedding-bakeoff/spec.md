@@ -127,5 +127,14 @@ EDA(2026-11-17)로 확인한 데이터 성격:
 - Windows 선행 검증 정렬 뒤 기본 pytest 523 passed, 5 deselected·라인/브랜치 100%, Vitest 227 passed·네 지표 100%,
   프로덕션 빌드와 Playwright 28 passed. 이는 환경·T7 확인이며 아래 최종 spec-verify는 T11 뒤에 수행한다.
 
+### T8 VINet·CQTNet 스모크 (2026-11-17, GTX 1080)
+- Discogs-VINet 공식 ISMIR2024 코드(`3029d61c6f8e6ef9991acd2f0e4743e748134d9a`)와 포함된 가중치를 사용했다.
+  프리뷰 1곡에서 CUDA로 (1, 512) 벡터를 생성했다. Essentia는 오디오 I/O만 ffmpeg·soundfile로 대체하고 CQT 전처리는 그대로 따랐다.
+- Sony 코드(`517de18676e08799b51c6597a0f2af61f7a70799`), Zenodo `cqtnet.zip`의 DVI best 가중치·YAML을 사용했다.
+  필요한 ZIP 멤버만 나눠 받고 크기·CRC를 확인했다. CUDA에서 (1, 300) 벡터를 생성했다.
+- 두 벡터 모두 L2 norm 1이고 임시 프리뷰·WAV는 남지 않았다. 체크포인트 SHA-256·코드 커밋·추가 패키지는 캐시에 기록한다.
+- 기본 창은 공식 문맥을 따라 VINet 약 185.76초·CQTNet 150초, hop 10초다. 결과의 모델별 chunk에 실제 길이와 패딩을 명시한다.
+  수동 `--window`는 이 기본값을 덮어쓴다. 전체 측정·모델 선택은 아직 T10 전이다.
+
 ## 검증 기록
 spec-verify가 채운다: 날짜, 커밋 범위, `N passed`, 커버리지, 수용 기준별 결과.

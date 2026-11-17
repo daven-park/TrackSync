@@ -84,6 +84,20 @@ python scripts/spike_033.py --cleanup-audio    # 모든 모델 실행 뒤 영상
 `--phase all|references|queries`(기본 all), `--limit`(한 번에 처리할 항목 수), `--video A|B|D`로
 10분 이내의 재개 가능한 실행으로 나눈다. 청크 벡터와 처리 시간은 항목마다 저장하고 합친 `refs.npz`·`queries.npz`도 갱신한다.
 카탈로그·정답표 해시가 달라진 캐시는 재사용하지 않는다. `chroma@0`의 실제 장치는 요청 장치와 관계없이 cpu다.
+`--window`를 생략하면 기본 20초를 쓰되, Discogs-VINet은 공식 ISMIR2024 청크 문맥(8000 CQT 프레임,
+`8000 * 512 / 22050`초), CQTNet은 Sony DVI 설정의 기본 150초를 따른다. CLEWS는 기본 20초다.
+`--window 30`처럼 명시하면 모델별 기본 길이를 덮어쓴다. hop 기본 10초는 유지한다.
+모델별 실제 창·짧은 입력의 공식 패딩 방식·체크포인트 해시·코드 커밋을 결과에 적는다.
+GTX 1080은 FP32·창 하나씩 추론한다. Essentia가 담당하던 VINet의 오디오 로딩은 이미 디코드한 mono 22050Hz WAV를
+soundfile로 읽고, CQT→float16 왕복→8000 프레임 패딩→20배 평균 다운샘플→정규화는 공식 코드를 그대로 따른다.
+Sony 모델은 Zenodo의 `dvi-<model>/checkpoint_best.ckpt`와 `configuration.yaml`을 쓴다.
+필요한 ZIP 멤버만 범위 요청으로 받아도 되며, 크기·ZIP CRC를 검증하고 체크포인트 SHA-256을 기록한다.
+불필요한 SHS·last 체크포인트와 코드 백업 전체는 받지 않는다. LICENSE는 각 모델 디렉터리에 둔다.
+`--checkpoint <경로>`로 준비한 체크포인트 위치를 명시할 수도 있다.
+기본 코드 경로는 `models/discogs-vinet`(공식 ISMIR2024 태그), `models/sony-clews`다.
+기본 체크포인트는 전자의 `logs/checkpoints/Discogs-VINet/model_checkpoint.pth`,
+`models/cqtnet/dvi-cqtnet/checkpoint_best.ckpt`, `models/clews/dvi-clews/checkpoint_best.ckpt`다.
+각 체크포인트 옆의 공식 YAML을 검증해 읽고 가중치를 엄격하게 로드한다. 메모리 매핑으로 사용하지 않는 옵티마이저 텐서는 읽지 않는다.
 
 단계 (모델마다, 단계별 캐시로 중단 후 재개):
 1. 디스크 여유 5GB 미만이면 멈춘다. `clews` 모델 준비 전에는 25GB 미만이면 멈춘다.

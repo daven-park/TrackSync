@@ -124,7 +124,7 @@ T2a·T6a·T6b는 경로·서버 준비 대기·클립보드 표기만 정렬하�
   한 모델이 끝내 돌지 않으면 사유를 적고 그 모델은 T10에서 `{"error": …}`로 남긴다
 - 수정 파일: scripts/spike_033.py
 - 커밋: feat(spike): add Discogs-VINet and CQTNet chunk embedders
-- [ ] RED N/A (스크립트 태스크)  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (스크립트 태스크)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T9 CLEWS 어댑터를 스크립트에 더한다
 - AC: AC-11 (스크립트)

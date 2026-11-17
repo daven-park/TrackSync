@@ -74,6 +74,8 @@ GPU 환경을 처음 구성하는 방법은 [033 인계 환경](../specs/033-emb
 실행 확인 run: `531d304ef7144b03ac08387f82a937fa`. 입력 사본25개를 artifact에서 다시 내려받아 크기·SHA 일치를 확인했다.
 `development.clews.actual_correct_accepted=45`, `actual_incorrect_accepted=1`이며 조건부 `r7_fill=1`과 별도다.
 첫 설치 확인용 run `1298db20594d4904ba4c6a4602675686`도 보존한다. 둘 다 불완전한 historical development import다.
+최종 코드의 clean collector run은 `9c2fc734745a4357ad535e4d39dfc5f1`이며25개 입력 사본을 같은 방법으로 검증했다.
+모든 run은 legacy development이고 새 서비스 테스트 수치가 아니다.
 
 ## 로컬 UI
 
@@ -126,6 +128,8 @@ artifact URI는 절대경로라 다른 루트로 옮길 때 DB만 연결하면 �
 034 실행 확인 백업은 `F:/TrackSync/experiment-backups/20261117-210402`다.
 SQLite integrity_check=ok·run2개와 artifact 사본50개 SHA 일치를 확인했다.
 F:가 로컬 고정 NTFS 드라이브인 것은 확인했지만 E:와 물리적 장애영역이 다른지는 별도로 확증하지 않았다.
+최종 확인 백업 `F:/TrackSync/experiment-backups/20261117-211558`에는4개run·검증한artifact 사본100개가 있다.
+같은 폴더의 `repository.bundle`도 Git 전체 이력과HEAD19dff2a를 검증했다.
 
 ## 다음 서비스 평가의 사전 프로토콜
 
@@ -151,7 +155,7 @@ F:가 로컬 고정 NTFS 드라이브인 것은 확인했지만 E:와 물리적 
 
 ## 새 영상 후보와 검수
 
-사용자 URL 지정 응답을 기다리면서 점수 조회 없이 다음 public metadata를 수집했다.
+사용자 요청에 따라 점수 조회 없이 다음 public metadata를 수집했고 공개챕터 영상 선정 방식은2026-11-17에 승인받았다.
 기준은 기존033 미사용, 기존 채널의2026-09-25 이후 음악 관련 제목·8시간 미만 두 영상과 최신 토크 영상 한 개다.
 8시간 제한은 검수/처리 예산이며 성능에 따른 선별이 아니다. 같은 채널이라 가수 간 일반화까지 보장하지 않는다.
 

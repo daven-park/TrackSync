@@ -50,5 +50,8 @@
       "source_snapshot_sha256": "ec80dfc08d9ba22f64efb1f8d51498ab40f348c72ac30f07f85b3711f7fe58a6"
     }
   ],
-  "canonicalization": "UTF-8 JSON sorted keys, compact separators, no trailing newline"
+  "canonicalization": "UTF-8 JSON sorted keys, compact separators, no trailing newline",
+  "selection_approved_by_user": true,
+  "selection_approval_date": "2026-11-17",
+  "selection_approval_is_label_review": false
 }

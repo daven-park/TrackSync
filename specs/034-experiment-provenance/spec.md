@@ -1,7 +1,7 @@
 ---
 id: "034"
 title: 실험 입력 스냅샷과 서비스 검증 프로토콜
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC, SEG]
 prd: [FR-14, FR-15, NFR-01, NFR-04, NFR-10]
@@ -85,4 +85,108 @@ MLflow는 실험용 GPU 환경에만 설치하고 앱의 pyproject.toml·uv.lock
 
 ## 검증 기록
 
-spec-verify가 채운다.
+2026-11-17, 구현 검증 범위 `1641a50..19dff2a`. T1–T7 체크·커밋 후 깨끗한 작업 트리에서 시작했다.
+백엔드 고정 순서 ruff check→format(257 files)→mypy(56 source files)→unit→integration→coverage→e2e 전 단계 exit0.
+최종 계약 대조에서 Windows 대소문자 환경파일 거절을 T7 RED→GREEN으로 보강한 뒤 전체7단계를 다시 실행했다.
+
+```text
+============== 381 passed, 175 deselected, 8 warnings in 11.64s ===============
+=============== 170 passed, 386 deselected, 2 warnings in 7.83s ===============
+========== 4 passed, 1 skipped, 551 deselected, 2 warnings in 8.68s ===========
+```
+
+커버리지 원문 전체:
+
+```text
+Name                                            Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------------------------------------
+src\setlister\__init__.py                           0      0      0      0   100%
+src\setlister\api\__init__.py                       0      0      0      0   100%
+src\setlister\api\auth.py                          52      0      8      0   100%
+src\setlister\api\e2e_session.py                   32      0      6      0   100%
+src\setlister\api\main.py                          29      0      0      0   100%
+src\setlister\api\ownership.py                     16      0      2      0   100%
+src\setlister\api\routers\__init__.py               0      0      0      0   100%
+src\setlister\api\routers\auth.py                  55      0      4      0   100%
+src\setlister\api\routers\jobs.py                  95      0     16      0   100%
+src\setlister\api\routers\songs.py                 17      0      2      0   100%
+src\setlister\api\routers\timeline.py              13      0      0      0   100%
+src\setlister\api\routers\tracks.py                34      0      2      0   100%
+src\setlister\api\schemas.py                       80      0      0      0   100%
+src\setlister\api\seed.py                          17      0      2      0   100%
+src\setlister\catalog\__init__.py                   0      0      0      0   100%
+src\setlister\catalog\answers.py                   75      0     14      0   100%
+src\setlister\catalog\build.py                    170      0     56      0   100%
+src\setlister\catalog\itunes.py                    96      0     12      0   100%
+src\setlister\catalog\models.py                    36      0      0      0   100%
+src\setlister\catalog\seed_catalog.py              25      0      6      0   100%
+src\setlister\db\__init__.py                        0      0      0      0   100%
+src\setlister\db\database.py                       22      0      4      0   100%
+src\setlister\db\models.py                        109      0      0      0   100%
+src\setlister\features\__init__.py                  0      0      0      0   100%
+src\setlister\features\base.py                      8      0      0      0   100%
+src\setlister\features\chroma.py                   18      0      2      0   100%
+src\setlister\features\datacos_loader.py           17      0      6      0   100%
+src\setlister\features\synthetic.py                26      0      2      0   100%
+src\setlister\index\__init__.py                     0      0      0      0   100%
+src\setlister\index\vector_store.py                59      0     18      0   100%
+src\setlister\ingest\__init__.py                    0      0      0      0   100%
+src\setlister\ingest\ffmpeg.py                     31      0      6      0   100%
+src\setlister\ingest\orchestrator.py               33      0      6      0   100%
+src\setlister\ingest\pipeline.py                   84      0      8      0   100%
+src\setlister\ingest\resume.py                     40      0     10      0   100%
+src\setlister\ingest\retry.py                      13      0      4      0   100%
+src\setlister\ingest\size_check.py                 31      0      8      0   100%
+src\setlister\ingest\youtube.py                    19      0      6      0   100%
+src\setlister\pipeline\__init__.py                  0      0      0      0   100%
+src\setlister\pipeline\build_catalog_index.py      83      0     16      0   100%
+src\setlister\pipeline\build_reference_db.py       28      0      2      0   100%
+src\setlister\pipeline\compare_audio.py            18      0      0      0   100%
+src\setlister\pipeline\evaluate.py                 42      0     12      0   100%
+src\setlister\pipeline\experiment_tracking.py     102      0     20      0   100%
+src\setlister\pipeline\recognition_eval.py         87      0     20      0   100%
+src\setlister\pipeline\segment_eval.py            127      0     20      0   100%
+src\setlister\segmentation\__init__.py              0      0      0      0   100%
+src\setlister\segmentation\audioset.py             50      0     14      0   100%
+src\setlister\segmentation\frames.py               17      0      6      0   100%
+src\setlister\segmentation\heuristic.py            34      0      2      0   100%
+src\setlister\segmentation\panns.py                60      0      8      0   100%
+src\setlister\segmentation\spans.py                40      0      8      0   100%
+src\setlister\segmentation\store.py                21      0      0      0   100%
+src\setlister\tracklist\__init__.py                 0      0      0      0   100%
+src\setlister\tracklist\schemas.py                 50      0      4      0   100%
+src\setlister\tracklist\service.py                 70      0     26      0   100%
+-------------------------------------------------------------------------------------------
+TOTAL                                            2181      0    368      0   100%
+Required test coverage of 100% reached. Total coverage: 100.00%
+551 passed, 5 deselected, 8 warnings in 26.06s
+```
+
+| AC | 실제 실행한 검사 | 결과 |
+|---|---|---|
+| AC-1 | `test_snapshot_input_preserves_bytes_and_versions` | unit PASSED |
+| AC-2 | `test_snapshot_input_rejects_forbidden_or_corrupt_inputs` 7조건(audio/env/env_json/env_upper/outside/corrupt/empty_role) | unit PASSED |
+| AC-3 | `test_protocol_digest_is_stable_for_valid_splits`, `test_protocol_rejects_leakage_and_unreviewed_tests` 15조건 | unit PASSED |
+| AC-4 | `test_service_metrics_count_all_accepted_queries`, `test_service_metrics_keep_empty_denominators_null` 3조건 | unit PASSED |
+| AC-5 | 033 legacy run의 development metrics/tags·CSV/행 순서·실제video·label SHA·코드·패키지·누락 확인, artifact25개 다운로드 SHA | 실행 PASS |
+| AC-6 |119/119 Git diff·기존result불변·공식거리/개발셋/조건부fill/검수 미확인 문서 대조 | 문서 PASS |
+| AC-7 | E: SQLite/artifacts, 실제 MLflow health/UI HTTP/run API200·45정답1오답조회, F:backup DB integrity와 artifact SHA 확인 | 실행 PASS |
+| AC-8 | 개발/보정/test·검수·실제SEG·거리별 조건·지표분모·신규3영상62챕터미검수metadata/출처SHA 확인 | 문서/데이터 PASS |
+
+
+MLflow3.18.0·torch2.7.1+cu126, 기존GPU69패키지 버전 불변·pip check·sm_61 확인.
+최종 clean collector run `9c2fc734745a4357ad535e4d39dfc5f1`: source_revision285339c, collector_revision19dff2a17a12d4f538afeea8ce220d6482ab395a,
+provenance_complete=false, snapshots25개 다운로드 SHA 일치. development 쿼리52개씩·실제 수락 지표를 원래R7과 분리해 저장했다.
+초기 확인 run1298db20594d4904ba4c6a4602675686·531d304ef7144b03ac08387f82a937fa·670e12c7620b40179caf64fe0ff69c7d도 별도로 보존한다.
+F: backup `F:\TrackSync\experiment-backups\20261117-211558`: SQLite integrity=ok, runs=4,
+검증한artifact 사본=100. E/F의 물리적 장애영역 독립성 및 다른OS 복구는 확인하지 않았다.
+
+앱API/DB/프론트·pyproject/uv.lock과 기존catalog/answers/results는 변경하지 않았다. MLflow import는scripts에만 있다.
+실험 스크립트는mypy/coverage 밖·ruff 적용, 순수 모듈은라인/브랜치100%다. 새Any·맨컬렉션·type ignore·도메인→API 의존·단일구현추상화 없음.
+프론트 변경이 없어034에서 프론트 검증을 재실행하지 않았다. 직전033은Vitest227·Playwright28·네커버리지100%였다(이번 실행 수치와 구분).
+MLflow UI는HTTP200만 확인했으며 시각적 렌더링 검수는 하지 않았다. 앱UI 변경 스펙은 아니다.
+기본DB sources=[]를읽기전용확인,3000/8000/8099포트비어있을때전용e2e DB/root·stub로실행했다. 자체서버는종료했다.
+기존PANNs 실체크포인트E2E1개는미설치로SKIP다. MLflowWindows job backend는미지원경고가있지만Tracking은정상이다.
+
+034 완료는 실험기록·검증준비 도구의 완료다. 신규공개영상3개의 라벨은unreviewed이며62개행에정답을임의로채우지않았다.
+사용자는공개챕터영상선정을승인했지만라벨검수를승인한것은아니다. 독립청취·공식raw거리·실제SEG end-to-end평가는후속이며서비스정확도완료를주장하지않는다.

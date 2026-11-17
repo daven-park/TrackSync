@@ -191,22 +191,30 @@ class FakeClient:
             ("IU", "Good Day"): _track(1, "Good Day", "IU", 100),
             ("BTS", "Dynamite"): _track(2, "Dynamite", "BTS", 200),
             ("Nobody", "Nothing"): None,
+            ("Jay", "Wrong"): _track(41, "Wrong", "Jay", 410),  # a wrong match an override replaces
+            ("KR", "Only"): None,
         }
         self.store = {
             11: _track(11, "Hype Boy", "NewJeans", 300),
             12: _track(12, "Palette", "IU", 100, collectionName="Palette (Sped Up) - Single"),
+            32: _track(32, "Only Here", "KR", 320),
         }  # 13 is not in the KR store
+        self.us_store = {31: _track(31, "Good Day", "IU", 100)}  # what search finds, the KR store lacks
         self.artists = {
             100: [self.search[("IU", "Good Day")], _track(21, "Love Poem", "IU", 100)],
             200: [self.search[("BTS", "Dynamite")], _track(22, "Butter", "BTS", 200)],
             300: [self.store[11], *(_track(n, f"Song {n}", "NewJeans", 300) for n in (23, 24, 25, 26))],
+            320: [self.store[32]],
         }
 
     def chart_track_ids(self):
         self.calls.append(("chart",))
         return "2026-11-16T05:00:00.000Z", [13, 12, 11]
 
-    def lookup_tracks(self, ids):
+    def lookup_tracks(self, ids, country="KR"):
+        if country == "US":
+            self.calls.append(("lookup", tuple(ids), "US"))
+            return [self.us_store[i] for i in ids if i in self.us_store]
         self.calls.append(("lookup", tuple(ids)))
         return [self.store[i] for i in reversed(ids) if i in self.store]  # not in chart order
 
@@ -221,25 +229,35 @@ class FakeClient:
         return self.artists[artist_id]
 
 
-@pytest.fixture
-def inputs(tmp_path):
+NO_OVERRIDES = "chapter,itunes_track_id,note\n"
+SONG_PATTERN = r"^(?P<artist>[^|]+?) - (?P<title>[^|]+?)(?: \|.*)?$"
+
+
+def _inputs(tmp_path, *, durations=None, overrides=NO_OVERRIDES):
     manifest = {
         "videos": [
             {
-                "rules": {"song_pattern": r"^(?P<artist>[^|]+?) - (?P<title>[^|]+?)(?: \|.*)?$"},
-                "durations": {"IU - Good Day": 210.0},
+                "rules": {"song_pattern": SONG_PATTERN},
+                "durations": durations or {"IU - Good Day": 210.0},
                 "durationsNotFound": ["Nobody - Nothing"],
             }
         ]
     }
     (tmp_path / "manifest.json").write_text(json.dumps(manifest))
     (tmp_path / "seed.csv").write_text("song_id,title,artist\ns001,Dynamite,BTS\n")
+    (tmp_path / "overrides.csv").write_text(overrides)
     return [
         "--manifest", str(tmp_path / "manifest.json"),
         "--seed", str(tmp_path / "seed.csv"),
+        "--overrides", str(tmp_path / "overrides.csv"),
         "--out", str(tmp_path / "catalog.csv"),
         "--cache", str(tmp_path / "build"),
     ]  # fmt: skip
+
+
+@pytest.fixture
+def inputs(tmp_path):
+    return _inputs(tmp_path)
 
 
 def test_main_writes_catalog_and_meta_then_reuses_the_cache(tmp_path, inputs):
@@ -336,3 +354,50 @@ def test_load_overrides_rejects_bad_files_with_the_row_number(tmp_path, text, me
 
     with pytest.raises(ValueError, match=message):
         load_overrides(path)
+
+
+def test_main_applies_overrides_instead_of_searching_and_caches_them(tmp_path):
+    args = _inputs(
+        tmp_path,
+        durations={"IU - Good Day": 210.0, "Jay - Wrong": 180.0, "KR - Only": 200.0},
+        overrides=(
+            "chapter,itunes_track_id,note\n"
+            "IU - Good Day,31,the search found another recording\n"
+            "Jay - Wrong,none,not on iTunes\n"
+            "KR - Only,32,only the KR store has it\n"
+        ),
+    )
+    first = FakeClient()
+
+    main(args, client=first)
+
+    assert (tmp_path / "catalog.csv").read_text().splitlines()[1:] == [
+        "it31,Good Day,IU,31,200.0,stream",
+        "it32,Only Here,KR,32,200.0,stream",
+        "s001,Dynamite,BTS,2,200.0,seed",
+        "it11,Hype Boy,NewJeans,11,200.0,chart",
+        "it21,Love Poem,IU,21,200.0,artist",
+        "it22,Butter,BTS,22,200.0,artist",
+        "it23,Song 23,NewJeans,23,200.0,artist",
+        "it24,Song 24,NewJeans,24,200.0,artist",
+        "it25,Song 25,NewJeans,25,200.0,artist",
+    ]
+    meta = json.loads((tmp_path / "catalog.meta.json").read_text())
+    assert meta["notFound"] == [
+        {"origin": "stream", "artist": "Jay", "title": "Wrong"},  # `none` is a decision, still not found
+        {"origin": "stream", "artist": "Nobody", "title": "Nothing"},
+    ]
+    assert [call for call in first.calls if call[0] == "find"] == [
+        ("find", "Nobody", "Nothing"),  # the overridden songs are never searched
+        ("find", "BTS", "Dynamite"),
+    ]
+    # Ids are asked of the US store first, and only what it lacks of the KR store.
+    assert [call for call in first.calls if call[0] == "lookup"][:2] == [
+        ("lookup", (31, 32), "US"),
+        ("lookup", (32,)),
+    ]
+
+    second = FakeClient()
+    main(args, client=second)
+
+    assert second.calls == []  # overrides.json and the other caches answer everything

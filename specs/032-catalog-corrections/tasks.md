@@ -47,7 +47,7 @@
 - 테스트: unit — tests/test_catalog_build.py::test_main_applies_overrides_instead_of_searching_and_caches_them
 - 수정 파일: src/setlister/catalog/build.py (`stream_tracks`, `main --overrides`, 교정 id 캐시 `overrides.json`)
 - 커밋: feat(catalog): apply stream overrides in the catalog build
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (--overrides 인자 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 쓸 수 없는 교정(없는 chapter·없는 id·프리뷰 없음)은 카탈로그를 쓰지 않고 멈춘다
 - AC: AC-4

@@ -157,6 +157,7 @@ _FINDS = TypeAdapter(
     dict[str, ItunesTrack | None]
 )  # "what a search answered": a track, or null for "nothing usable"
 _TRACKS = TypeAdapter(list[ItunesTrack])
+_BY_ID = TypeAdapter(dict[int, ItunesTrack])
 
 
 def _write(path: Path, content: bytes) -> None:
@@ -196,6 +197,45 @@ def _find_all(
     return {key: answers[key] for key in wanted}
 
 
+def _override_tracks(cache: Path, ids: Sequence[int], client: ItunesClient) -> dict[int, ItunesTrack]:
+    """
+    The iTunes tracks of the override ids. The US store is asked first (the stream songs were found there, so
+    their names match), the KR store for the ids it lacks. Answers are cached by track id.
+    """
+    known = _BY_ID.validate_json(cache.read_bytes()) if cache.exists() else {}
+    for country in ("US", "KR"):
+        if left := [i for i in ids if i not in known]:
+            known |= {t.trackId: t for t in client.lookup_tracks(left, country=country)}
+            _write(cache, _BY_ID.dump_json(known, indent=1))
+    return known
+
+
+def stream_tracks(
+    cache: Path,
+    wanted: Mapping[str, tuple[str, str]],
+    overrides: Mapping[str, int | None],
+    client: ItunesClient,
+) -> dict[str, ItunesTrack | None]:
+    """
+    The iTunes track for each stream song key (artist - title): the override's track when the song has one
+    (`None` for `none`), otherwise what the search finds. Overridden songs are not searched.
+    """
+    searched = _find_all(
+        cache / "stream.json", {key: pair for key, pair in wanted.items() if key not in overrides}, client
+    )
+    ids = [i for key, i in overrides.items() if key in wanted and i is not None]
+    pinned = _override_tracks(cache / "overrides.json", ids, client)
+    tracks: dict[str, ItunesTrack | None] = {}
+    for key in wanted:
+        if key not in overrides:
+            tracks[key] = searched[key]
+        elif (track_id := overrides[key]) is None:
+            tracks[key] = None
+        else:
+            tracks[key] = pinned[track_id]
+    return tracks
+
+
 def main(argv: Sequence[str] | None = None, *, client: ItunesClient | None = None) -> None:
     """
     Build `data/catalog.csv` and `data/catalog.meta.json`: streamer songs, seed songs, the KR chart, then more
@@ -205,6 +245,7 @@ def main(argv: Sequence[str] | None = None, *, client: ItunesClient | None = Non
     parser = argparse.ArgumentParser(description=main.__doc__)
     parser.add_argument("--manifest", type=Path, default=Path("data/spike-017/manifest.json"))
     parser.add_argument("--seed", type=Path, default=Path("data/catalog_seed.csv"))
+    parser.add_argument("--overrides", type=Path, default=Path("data/catalog_stream_overrides.csv"))
     parser.add_argument("--out", type=Path, default=Path("data/catalog.csv"))
     parser.add_argument("--cache", type=Path, default=Path("data/catalog-build"))
     args = parser.parse_args(argv)
@@ -215,7 +256,7 @@ def main(argv: Sequence[str] | None = None, *, client: ItunesClient | None = Non
         for artist, title in stream_songs(json.loads(args.manifest.read_text()))
     }
     seeds = {song.song_id: song for song in load_seed_catalog(args.seed)}
-    stream_found = _find_all(args.cache / "stream.json", streamed, itunes)
+    stream_found = stream_tracks(args.cache, streamed, load_overrides(args.overrides), itunes)
     seed_found = _find_all(
         args.cache / "seed.json", {i: (s.artist, s.title) for i, s in seeds.items()}, itunes
     )

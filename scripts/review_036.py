@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import shutil
 from pathlib import Path
 from typing import Literal
 
@@ -145,6 +146,7 @@ def make_packet(candidates: Path, catalog: Path, output: Path, synthetic: bool) 
         if previous != packet:
             raise ValueError("review packet already exists with different inputs; use a new output directory")
     write_json(destination, packet.model_dump(mode="json"))
+    shutil.copyfile(Path(__file__).with_suffix(".html"), output / "index.html")
     print(
         json.dumps(
             {

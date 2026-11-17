@@ -32,7 +32,7 @@
 - 테스트: 합성 packet의 브라우저 수동곡검색/구간추가·삭제/JSON내보내기·불러오기·오류/로컬초안복구, 실제 packet0/62 유지
 - 수정 파일: `scripts/review_036.html`, `scripts/review_036.py`
 - 커밋: feat(experiments): add the blind listening review workspace
-- [ ] RED N/A (브라우저 실행 태스크) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (브라우저 실행 태스크) - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T4 검증된 사람 선언 라벨을 해시별로 봉인한다
 - AC: AC-5

@@ -16,7 +16,9 @@
 
 ## 기존 테스트 변경
 
-없음. `tests/test_catalog_build.py`의 기존 단언은 그대로 두고 T1이 테스트를 더한다. T5는 `tests/test_architecture.py`에 테스트 함수를 하나 더한다.
+033 기능의 기존 단언은 그대로 둔다. `tests/test_catalog_build.py`는 T1이 테스트를 더하고,
+T5는 `tests/test_architecture.py`에 테스트 함수를 하나 더한다. Windows PC 선행 검증을 위해
+T2a·T6a·T6b는 경로·서버 준비 대기·클립보드 표기만 정렬하고, T6c는 썸네일 픽스처의 외부 재생을 제거한다.
 
 ## 수용 기준 → 태스크
 
@@ -93,6 +95,20 @@
 - 수정 파일: tests/test_e2e_server.py (준비 상태 폴링이 연결·응답 시간 초과도 재시도)
 - 커밋: test(e2e): retry timeouts while the server starts on Windows
 - [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
+
+### T6b 프론트 E2E가 Windows 경로와 클립보드 줄바꿈을 같은 의미로 비교한다
+- AC: — (선행 환경 정렬: 경로 구분자와 OS 클립보드의 CRLF가 기존 LF 기대값과 다름)
+- 테스트: e2e — frontend/e2e/data-root.spec.ts의 `points the pipeline at the e2e data root`, frontend/e2e/manual-tracklist.spec.ts의 `copies and edits a chapter alongside songs` (기존 실패를 RED로 사용)
+- 수정 파일: frontend/e2e/data-root.spec.ts, frontend/e2e/manual-tracklist.spec.ts (경로·줄바꿈 비교 정규화, 앱 코드는 그대로)
+- 커밋: test(e2e): normalize Windows paths and clipboard newlines
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
+
+### T6c 썸네일 픽스처가 실제 YouTube 플레이어를 띄우지 않는다
+- AC: — (선행 검증 정렬: 028의 가짜 `fixture` 영상 id가 029의 실제 외부 플레이어로 넘어가 콘솔 오류를 냄)
+- 테스트: e2e — frontend/e2e/thumbnail.spec.ts의 `keeps the result thumbnail fixed-size at 1280px`·`375px` (실제 `Invalid video id` 실패를 RED로 사용)
+- 수정 파일: frontend/e2e/thumbnail.spec.ts (썸네일만 검증하는 메타데이터 픽스처의 sourceUrl을 null로 둠)
+- 커밋: test(e2e): keep thumbnail fixtures independent of YouTube playback
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
 ### T7 스파이크 스크립트가 레퍼런스·쿼리 청크 벡터를 만들어 캐시한다 (chroma@0)
 - AC: AC-11 (스크립트)

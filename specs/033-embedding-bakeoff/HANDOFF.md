@@ -65,7 +65,9 @@ AGENTS.md의 맥 전용 내용은 적용하지 않는다: 메인 저장소 경�
 - PowerShell 세션마다 `. ./.agent-reports/033-env.ps1`로 E: 캐시 경로와 `PYTHONUTF8=1`을
   적용한다. 이 파일과 설치 로그는 로컬 전용이며, 재현에 필요한 최종 환경은 REPORT.md에도 적는다.
 
-현재 Windows 진행: **T1–T9 완료, 다음은 T10 전체 비교**. T2a·T6a·T6b·T6c는 기존 검증의 Windows 경로·연결 대기·클립보드와
+현재 Windows 진행: **T1–T11·최종 검증 완료, 033 Done**. CLEWS DVI best(창 20초·간격 10초),
+top-1 45/46·top-5 46/46, 임계값 시작값 0.6362808346748352를 선택했다. 결과는 [REPORT.md](REPORT.md)와
+`data/spike-033/results.json`에 있다. 020·021은 시작하지 않는다. T2a·T6a·T6b·T6c는 기존 검증의 Windows 경로·연결 대기·클립보드와
 외부 플레이어 픽스처를 정렬한 선행 태스크다. 기본 검증 523 passed·백엔드 라인/브랜치 100%,
 Vitest 227 passed·네 지표 100%, 프로덕션 빌드·Playwright 28 passed를 확인했다.
 T7은 프리뷰 5곡과 영상 A 챕터 1개로 파일 생성·정규화·임시 WAV 삭제를 확인했다. 전체 측정은 T10에서 한다.

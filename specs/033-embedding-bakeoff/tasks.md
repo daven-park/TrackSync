@@ -4,7 +4,7 @@
 (CONTRIBUTING.md 5.1). 모든 수용 기준은 아래 표에서 태스크 하나 이상에 연결돼야 한다.
 
 공통
-- 백엔드만 바뀐다 (프론트엔드 무변경). VERIFY: `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest -q` (라인+브랜치 100%).
+- 기능은 백엔드만 바뀐다. 프론트 앱 코드는 그대로이며 T6b·T6c는 기존 E2E의 Windows 표기·픽스처만 정렬한다. VERIFY: `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest -q` (라인+브랜치 100%).
 - **어디서 하나**: T1–T2는 맥에서 끝냈다(캐시가 맥에만 있음). T3부터는 GPU 컴퓨터에서 한다 — 환경·순서·멈출 지점은 [HANDOFF.md](HANDOFF.md).
 - 테스트는 네트워크·실제 `data/`·실제 오디오·torch를 쓰지 않는다. 벡터는 손으로 만든 작은 단위 벡터(`np.float32`).
 - `recognition_eval`은 numpy·pydantic·표준 라이브러리만. torch·모델 코드는 `scripts/spike_033.py`와 `data/spike-033/models/`(gitignore)에서만.

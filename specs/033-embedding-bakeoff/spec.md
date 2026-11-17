@@ -1,7 +1,7 @@
 ---
 id: "033"
 title: 곡 인식 임베딩 모델 비교 스파이크 (Discogs-VINet · CQTNet · CLEWS vs chroma@0)
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-04]
@@ -171,4 +171,151 @@ EDA(2026-11-17)로 확인한 데이터 성격:
   D도 이번 모델 선택에 포함했으므로 인식 홀드아웃이 아니다. 독립 평가와 임계값 확정은 021에서 한다.
 
 ## 검증 기록
-spec-verify가 채운다: 날짜, 커밋 범위, `N passed`, 커버리지, 수용 기준별 결과.
+
+2026-11-17, Windows 10·GTX 1080 8GB. 구현 검증 범위 `a077797..f4a8e17` (첫 구현 T1의 부모부터).
+이번 Windows 흐름은 `b9be16b..f4a8e17`다. T1–T11과 Windows 선행 태스크가 모두 체크·커밋됐고, 검증 시작 시 작업 트리가 깨끗했다.
+
+고정 순서: backend ruff check → format check(245 files) → mypy(55 source files) → unit → integration → coverage → e2e,
+frontend lint → typecheck → Vitest → build → Playwright. 전 단계 exit 0.
+
+```text
+============== 353 passed, 175 deselected, 8 warnings in 13.32s ===============
+=============== 170 passed, 358 deselected, 2 warnings in 9.62s ===============
+========== 4 passed, 1 skipped, 523 deselected, 2 warnings in 9.68s ===========
+```
+
+백엔드 커버리지 원문:
+
+```text
+Name                                            Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------------------------------------
+src\setlister\__init__.py                           0      0      0      0   100%
+src\setlister\api\__init__.py                       0      0      0      0   100%
+src\setlister\api\auth.py                          52      0      8      0   100%
+src\setlister\api\e2e_session.py                   32      0      6      0   100%
+src\setlister\api\main.py                          29      0      0      0   100%
+src\setlister\api\ownership.py                     16      0      2      0   100%
+src\setlister\api\routers\__init__.py               0      0      0      0   100%
+src\setlister\api\routers\auth.py                  55      0      4      0   100%
+src\setlister\api\routers\jobs.py                  95      0     16      0   100%
+src\setlister\api\routers\songs.py                 17      0      2      0   100%
+src\setlister\api\routers\timeline.py              13      0      0      0   100%
+src\setlister\api\routers\tracks.py                34      0      2      0   100%
+src\setlister\api\schemas.py                       80      0      0      0   100%
+src\setlister\api\seed.py                          17      0      2      0   100%
+src\setlister\catalog\__init__.py                   0      0      0      0   100%
+src\setlister\catalog\answers.py                   75      0     14      0   100%
+src\setlister\catalog\build.py                    170      0     56      0   100%
+src\setlister\catalog\itunes.py                    96      0     12      0   100%
+src\setlister\catalog\models.py                    36      0      0      0   100%
+src\setlister\catalog\seed_catalog.py              25      0      6      0   100%
+src\setlister\db\__init__.py                        0      0      0      0   100%
+src\setlister\db\database.py                       22      0      4      0   100%
+src\setlister\db\models.py                        109      0      0      0   100%
+src\setlister\features\__init__.py                  0      0      0      0   100%
+src\setlister\features\base.py                      8      0      0      0   100%
+src\setlister\features\chroma.py                   18      0      2      0   100%
+src\setlister\features\datacos_loader.py           17      0      6      0   100%
+src\setlister\features\synthetic.py                26      0      2      0   100%
+src\setlister\index\__init__.py                     0      0      0      0   100%
+src\setlister\index\vector_store.py                59      0     18      0   100%
+src\setlister\ingest\__init__.py                    0      0      0      0   100%
+src\setlister\ingest\ffmpeg.py                     31      0      6      0   100%
+src\setlister\ingest\orchestrator.py               33      0      6      0   100%
+src\setlister\ingest\pipeline.py                   84      0      8      0   100%
+src\setlister\ingest\resume.py                     40      0     10      0   100%
+src\setlister\ingest\retry.py                      13      0      4      0   100%
+src\setlister\ingest\size_check.py                 31      0      8      0   100%
+src\setlister\ingest\youtube.py                    19      0      6      0   100%
+src\setlister\pipeline\__init__.py                  0      0      0      0   100%
+src\setlister\pipeline\build_catalog_index.py      83      0     16      0   100%
+src\setlister\pipeline\build_reference_db.py       28      0      2      0   100%
+src\setlister\pipeline\compare_audio.py            18      0      0      0   100%
+src\setlister\pipeline\evaluate.py                 42      0     12      0   100%
+src\setlister\pipeline\recognition_eval.py         87      0     20      0   100%
+src\setlister\pipeline\segment_eval.py            127      0     20      0   100%
+src\setlister\segmentation\__init__.py              0      0      0      0   100%
+src\setlister\segmentation\audioset.py             50      0     14      0   100%
+src\setlister\segmentation\frames.py               17      0      6      0   100%
+src\setlister\segmentation\heuristic.py            34      0      2      0   100%
+src\setlister\segmentation\panns.py                60      0      8      0   100%
+src\setlister\segmentation\spans.py                40      0      8      0   100%
+src\setlister\segmentation\store.py                21      0      0      0   100%
+src\setlister\tracklist\__init__.py                 0      0      0      0   100%
+src\setlister\tracklist\schemas.py                 50      0      4      0   100%
+src\setlister\tracklist\service.py                 70      0     26      0   100%
+-------------------------------------------------------------------------------------------
+TOTAL                                            2079      0    348      0   100%
+Required test coverage of 100% reached. Total coverage: 100.00%
+523 passed, 5 deselected, 8 warnings in 31.52s
+```
+
+프론트엔드 Vitest 원문:
+
+```text
+> frontend@0.1.0 test C:\Users\user\orca\workspaces\TrackSync\sponge\frontend
+> vitest run --coverage
+
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v5.0.0 C:/Users/user/orca/workspaces/TrackSync/sponge/frontend
+      Coverage enabled with v8
+
+
+ Test Files  36 passed (36)
+      Tests  227 passed (227)
+   Start at  19:59:51
+   Duration  48.41s (environment 73%, setup 13%, tests 8%, import 3%, worker 1%, transform 1%)
+
+Environment  jsdom was created 36 times · 219.83s total, 73% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+-------------------|---------|----------|---------|---------|-------------------
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 100% ( 603/603 )
+Branches     : 100% ( 545/545 )
+Functions    : 100% ( 173/173 )
+Lines        : 100% ( 521/521 )
+================================================================================
+```
+
+Playwright 원문 통과 수:
+
+```text
+  28 passed (1.6m)
+```
+
+| AC | 실제 실행한 테스트·검사 | 결과 |
+|---|---|---|
+| AC-1 | `test_catalog_build.py::test_artist_finds_keep_only_the_expanded_artists_own_tracks` | unit PASSED |
+| AC-2 | `test_catalog_build.py::test_assemble_catalog_dedupes_keeps_seed_ids_and_caps` 및 기존 catalog 테스트 | unit PASSED |
+| AC-3 | 400곡·032 stream id 41개 유지·artist Cover/covered by 0·정답 53행, 인계 이후 CSV 불변 | 데이터 검사 PASS |
+| AC-4 | `test_recognition_eval.py::test_load_answers_reads_song_none_and_skip_rows` | unit PASSED |
+| AC-5 | `test_recognition_eval.py::test_chunk_windows_align_the_last_window_to_the_end` 11개 매개변수 | unit PASSED |
+| AC-6 | `test_recognition_eval.py::test_song_scores_take_the_best_chunk_pair_per_song` | unit PASSED |
+| AC-7 | `test_recognition_eval.py::test_rank_metrics_count_song_queries_only` | unit PASSED |
+| AC-8 | `test_recognition_eval.py::test_rejection_metrics_find_the_lowest_threshold_at_the_precision` 8개 매개변수 | unit PASSED |
+| AC-9 | `test_recognition_eval.py::test_best_without_drops_the_answer_song` | unit PASSED |
+| AC-10 | `test_architecture.py::test_recognition_eval_imports_no_api_ingest_db_or_torch` | unit PASSED |
+| AC-11 | 네 모델 각각 refs 400·queries 52·누락 0, JSON 모든 지표·분류·chosen·provenance, R9 별도 대조·문서 대조·오디오 삭제·git 추적 검사 | 데이터·문서 PASS |
+
+
+계약 대조: `recognition_eval`의 타입·동점 song_id 정렬·누락 rank·양성/음성·경계값이 contract.md와 일치한다.
+채점 모듈은 numpy·pydantic·표준 라이브러리만 의존한다. 새 코드에 `Any`·맨 컬렉션·type ignore·도메인→API 의존·단일 구현용 추상화가 없다.
+API·DB 스키마·제품 화면 변경은 없다. 모델별 공식 창 예외, FP32·짧은 입력 패딩, 타이밍 범위, 실패/진행 중 결과와 선택 보류를 계약에 명시했다.
+pyproject.toml·uv.lock·카탈로그·정답표는 인계 이후 불변이다.
+
+기본 DB를 읽기 전용으로 확인한 결과 sources=[]였고, 3000·8000·8099가 비어 있을 때 E2E를 시작했다.
+백엔드는 `data/e2e.db`·`data/e2e-sources`·stub 설정으로 실행했다. 자체 서버는 테스트 종료 후 정리됐다.
+기존 PANNs 실모델 E2E 1개는 체크포인트 미설치로 SKIP이며 그 모델의 실추론은 이번 PC에서 확인하지 못했다.
+033의 VINet·CQTNet·CLEWS는 실제 CUDA 전체 평가를 완료했다.
+
+033은 UI 변경 스펙이 아니어서 별도의 수동 라이트·다크 화면 스크린샷을 만들지 않았다.
+기존 화면 회귀는 Playwright 28개(375px·1280px 썸네일, 클립보드·편집·로그인·진행·내역 등)로 확인했다.
+모델 일반화·독립 홀드아웃·운영 임계값·학습 데이터 중복은 021에서 확인할 일이며 이번 완료 범위에 포함하지 않는다.

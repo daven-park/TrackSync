@@ -64,7 +64,7 @@ specs/NNN-이름/
 | [031](031-local-google-login/spec.md) | 로컬 Google 로그인 완성 | M2 | 008 | Done |
 | [032](032-catalog-corrections/spec.md) | 카탈로그 매칭 교정과 020 정답표 | M4 | 019 | Done |
 | [033](033-embedding-bakeoff/spec.md) | 곡 인식 임베딩 모델 비교 스파이크 (Discogs-VINet · CQTNet · CLEWS vs chroma@0) + 아티스트 확장 커버 제외 | M4 | 019, 032 | Done |
-| [034](034-experiment-provenance/spec.md) | 실험 입력 스냅샷과 서비스 검증 프로토콜 | M4 | 018, 019, 032, 033 | Planned |
+| [034](034-experiment-provenance/spec.md) | 실험 입력 스냅샷과 서비스 검증 프로토콜 | M4 | 018, 019, 032, 033 | In Progress |
 
 **다음 차례: 034 실험 입력 스냅샷·MLflow·서비스 검증 프로토콜**. 사용자가 033 독립 감사와 추가 검증을 요청했다.
 CLEWS는 현 개발셋의 우선 후보이며 공식 거리·독립 라벨·실제 SEG 후보 검증 뒤 020 연결을 결정한다. 033은 완료했고 020을 자동으로 시작하지 않는다

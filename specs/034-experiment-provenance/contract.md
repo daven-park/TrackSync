@@ -13,6 +13,7 @@ class InputSnapshot(BaseModel):  # frozen, extra forbid
     sha256: str
     size: int
 
+
 def snapshot_input(root: Path, source: Path, destination: Path, *, role: str) -> InputSnapshot: ...
 ```
 
@@ -29,9 +30,11 @@ class DatasetRole(StrEnum):
     CALIBRATION = "calibration"
     TEST = "test"
 
+
 class ReviewStatus(StrEnum):
     UNREVIEWED = "unreviewed"
     REVIEWED = "reviewed"
+
 
 class EvaluationSplit(BaseModel):  # frozen
     role: DatasetRole
@@ -39,6 +42,7 @@ class EvaluationSplit(BaseModel):  # frozen
     review_status: ReviewStatus
     label_snapshot_sha256: str  # 64자리 소문자 hex
     review_evidence: str | None = None  # 검수 기록 artifact/문서 참조
+
 
 class EvaluationProtocol(BaseModel):  # frozen
     name: str
@@ -51,6 +55,7 @@ class EvaluationProtocol(BaseModel):  # frozen
     evaluation_config_sha256: str  # catalog/model/checkpoint/distance/threshold 등 동결 설정 artifact의 hash
     calibration_reference: str  # 임계값을 정한 split/run 또는 legacy 기록 참조
     splits: list[EvaluationSplit]
+
 
 def validate_protocol(protocol: EvaluationProtocol) -> str: ...  # canonical JSON SHA-256
 ```
@@ -69,6 +74,7 @@ class QueryOutcome(BaseModel):  # frozen
     predicted_song_id: str
     accepted: bool
 
+
 class ServiceMetrics(BaseModel):  # frozen
     total: int
     song_queries: int
@@ -79,6 +85,7 @@ class ServiceMetrics(BaseModel):  # frozen
     accepted_precision: float | None
     correct_song_recall: float | None
     none_rejection: float | None
+
 
 def service_metrics(outcomes: Sequence[QueryOutcome]) -> ServiceMetrics: ...
 ```

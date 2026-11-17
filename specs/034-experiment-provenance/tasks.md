@@ -26,7 +26,7 @@
 - 테스트: unit — `tests/test_experiment_tracking.py::test_snapshot_input_preserves_bytes_and_versions`, `::test_snapshot_input_rejects_forbidden_or_corrupt_inputs`(parametrize)
 - 수정 파일: `src/setlister/pipeline/experiment_tracking.py` (`InputSnapshot`, `snapshot_input`)
 - 커밋: feat(pipeline): preserve experiment input snapshots by content hash
-- [ ] RED - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T2 평가 split과 라벨 검수 상태를 검사한다
 - AC: AC-3

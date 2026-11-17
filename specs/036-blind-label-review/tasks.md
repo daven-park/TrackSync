@@ -25,7 +25,7 @@
 - 테스트: 실제 metadata로 packet 생성,62챕터/400곡/원본SHA·개발영상 비중복·모델출력 없음 확인
 - 수정 파일: `scripts/review_036.py`
 - 커밋: feat(experiments): freeze blind review packets
-- [ ] RED N/A (I/O 실행 태스크) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (I/O 실행 태스크) - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T3 검수 화면에서 구간별 초안을 편집하고 저장한다
 - AC: AC-4

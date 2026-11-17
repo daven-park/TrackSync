@@ -87,6 +87,13 @@
 - 커밋: feat(pipeline): measure how well top scores reject songs outside the catalog
 - [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
+### T6a Windows 서버 준비 중 연결 시간 초과도 재시도한다
+- AC: — (선행 환경 정렬: Windows에서는 서버가 뜨기 전 연결이 ConnectError 대신 ConnectTimeout을 냄)
+- 테스트: e2e — tests/test_e2e_server.py::test_health_endpoint_responds_over_real_http (기존 실패를 RED로 사용, 실제 준비 뒤 HTTP 200 확인)
+- 수정 파일: tests/test_e2e_server.py (준비 상태 폴링이 연결·응답 시간 초과도 재시도)
+- 커밋: test(e2e): retry timeouts while the server starts on Windows
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
+
 ### T7 스파이크 스크립트가 레퍼런스·쿼리 청크 벡터를 만들어 캐시한다 (chroma@0)
 - AC: AC-11 (스크립트)
 - 테스트: 스크립트 — 단위 테스트 없음 (커버리지·mypy 밖). 확인: `uv run ruff check .`, `--model chroma` 실행으로 `data/spike-033/vectors/chroma@0/w20h10/{refs,queries}.npz`가 생기고 프리뷰·청크 wav가 남지 않음.

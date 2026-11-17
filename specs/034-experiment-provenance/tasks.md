@@ -33,7 +33,7 @@
 - 테스트: unit — `tests/test_experiment_tracking.py::test_protocol_digest_is_stable_for_valid_splits`, `::test_protocol_rejects_leakage_and_unreviewed_tests`(parametrize)
 - 수정 파일: `src/setlister/pipeline/experiment_tracking.py` (protocol DTO·enum·validate)
 - 커밋: feat(pipeline): guard evaluation splits and reviewed test labels
-- [ ] RED - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T3 실제 쿼리의 수락·오답·거절을 분모별로 집계한다
 - AC: AC-4

@@ -1,7 +1,7 @@
 ---
 id: "035"
 title: MLflow Dataset·Trace·코드 평가 연결
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-04, NFR-10]
@@ -59,3 +59,4 @@ OSS Dataset은 새 digest 이름으로 만들고 JSON 사본을 artifact에 저�
 ## 검증 기록
 
 미실행.
+

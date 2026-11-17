@@ -35,3 +35,6 @@ data/spike-017/audio
 
 # 019: external API response cache of the catalog build (specs/019 R5)
 data/catalog-build/
+
+# GPU-only venv for spike scripts (specs/033 HANDOFF.md)
+.venv-gpu/

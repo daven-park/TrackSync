@@ -1,6 +1,6 @@
 ---
 id: "033"
-title: 곡 인식 임베딩 모델 비교 스파이크 (Discogs-VINet · CQTNet vs chroma@0)
+title: 곡 인식 임베딩 모델 비교 스파이크 (Discogs-VINet · CQTNet · CLEWS vs chroma@0)
 status: In Progress
 milestone: M4
 domains: [REC]
@@ -16,9 +16,11 @@ depends_on: ["019", "032"]
 (`data/spike-017/answers.csv`, 53행: `song_id` 46 · `none` 6 · `skip` 1)를 만들었으므로 실제 데이터로 후보를 잴 수 있다.
 
 사용자 결정(2026-11-17): 바로 구현하지 않고 **비교 스파이크로 먼저 고른다**. 후보는 **Discogs-VINet**(raraz15/Discogs-VINet,
-MIT, 가중치가 저장소에 있음)과 **CQTNet**(MIT; Sony CLEWS Zenodo 레코드 15045900의 `cqtnet.zip` 1.6GB, 같은 MIT 레코드), 기준선은
-`chroma@0`. CLEWS(8.7GB)는 디스크(16GB M1, 여유 약 23GB) 때문에 뺐고, CoverHunter(공식 저장소에 LICENSE 없음)·MOVE(AGPL-3.0)는
-라이선스로 뺐다(2026-11-16 LICENSE 파일·Zenodo 레코드 직접 확인). 추론 환경은 Mac CPU/MPS.
+MIT, 가중치가 저장소에 있음), **CQTNet**(MIT; Sony CLEWS Zenodo 레코드 15045900의 `cqtnet.zip` 1.6GB, 같은 MIT 레코드),
+**CLEWS**(sony/clews, MIT; 같은 Zenodo 레코드의 `clews.zip` 8.7GB), 기준선은 `chroma@0`. CLEWS는 처음에 디스크(16GB M1) 때문에 뺐다가,
+실행을 **GPU 컴퓨터(GTX 1080 Ti 11GB VRAM, 용량 넉넉)**로 옮기면서 다시 넣었다(사용자 결정 2026-11-17). CoverHunter(공식 저장소에 LICENSE 없음)·
+MOVE(AGPL-3.0)는 라이선스로 뺐다(2026-11-16 LICENSE 파일·Zenodo 레코드 직접 확인). T1–T2는 맥에서 끝냈고 T3부터는 GPU 컴퓨터에서 한다
+([HANDOFF.md](HANDOFF.md)). 추론 장치는 cuda(없으면 cpu).
 
 EDA(2026-11-17)로 확인한 데이터 성격:
 - 쿼리는 **사람이 부른 커버**(스트리머 라이브), 레퍼런스는 **원곡 iTunes 30초 프리뷰**. 챕터 길이 중앙값 279초 — 앞뒤 멘트가 섞인다.
@@ -53,9 +55,9 @@ EDA(2026-11-17)로 확인한 데이터 성격:
 - R7. **거절 지표.** "1위가 정답인 쿼리의 1위 점수"(양성)와 "카탈로그에 정답이 없는 쿼리의 1위 점수"(음성)로 AUC를 내고, 정밀도가
   0.9 이상이 되는 가장 낮은 임계값과 그때의 채움 비율(양성 중 임계값 이상 비율)을 낸다. 음성은 `none` 쿼리와, 정답이 `song_id`인
   쿼리마다 **그 정답 곡을 뺀 인덱스로 다시 잰 1위 점수**(leave-one-out)다. 양성이나 음성이 비면 AUC·임계값은 `null`.
-- R8. **실행.** 세 모델(`chroma@0`, Discogs-VINet, CQTNet) × 정답표 쿼리 전부를 같은 청크 설정으로 잰다. 레퍼런스는 카탈로그 400곡
+- R8. **실행.** 네 모델(`chroma@0`, Discogs-VINet, CQTNet, CLEWS) × 정답표 쿼리 전부를 같은 청크 설정으로 잰다. 레퍼런스는 카탈로그 400곡
   프리뷰다. 모델마다 R6·R7 수치, 영상별(A·B·D)·반주별(D의 🎸/🎹 챕터 = `live`, 그 밖 = `mr`)·변형별(`plain`/`modified`) 나눈 top-1,
-  인덱스 빌드 시간, 쿼리 오디오 1분당 처리 시간, 장치(cpu/mps)를 `data/spike-033/results.json`에 남긴다. (FR-15)
+  인덱스 빌드 시간, 쿼리 오디오 1분당 처리 시간, 장치(cpu/mps/cuda)·GPU 이름을 `data/spike-033/results.json`에 남긴다. (FR-15)
   청크 기본값은 창 20초·간격 10초. 모델 저장소가 권장하는 청크 길이가 있으면 그 모델만 그것을 쓰고 results에 적는다.
 - R9. **결정 규칙(미리 정함).** 승자 = top-1이 가장 높은 후보 모델. 단 `chroma@0`보다 top-1이 **0.15 이상** 높아야 한다.
   두 후보의 top-1 차가 0.05 미만이면 쿼리 1분당 처리 시간이 짧은 쪽. 아무 후보도 조건을 넘지 못하면 "선택 없음"으로 기록하고
@@ -82,7 +84,7 @@ EDA(2026-11-17)로 확인한 데이터 성격:
 | AC-8 | Given 양성 점수 [0.9, 0.8]과 음성 점수 [0.85, 0.3], When 거절 지표, Then AUC = 0.75, 정밀도 0.9 이상 최저 임계값 = 0.9, 채움 비율 = 0.5. 음성이 비면 AUC·임계값이 `null` | R7 | unit |
 | AC-9 | Given 곡 점수와 정답 곡, When leave-one-out 1위 점수, Then 정답 곡을 뺀 나머지 중 최댓값이다 | R7 | unit |
 | AC-10 | Given 채점 모듈 소스, Then `setlister.api`·`setlister.ingest`·`setlister.db`·`torch`를 import하지 않는다 | R12 | unit |
-| AC-11 | Given 스파이크 실행 뒤, Then `data/spike-033/results.json`에 세 모델의 R6·R7 수치·영상별·반주별·변형별 top-1·빌드 시간·분당 처리 시간·장치·청크 설정과 `chosen`·`runs`가 있고, DESIGN.md 3장·recognition.md·specs/README.md가 그 결정으로 갱신돼 있으며, git에 오디오·벡터·체크포인트 파일이 없다 | R8, R9, R10, R11 | 문서 (spec-verify에서 확인) |
+| AC-11 | Given 스파이크 실행 뒤, Then `data/spike-033/results.json`에 네 모델의 R6·R7 수치·영상별·반주별·변형별 top-1·빌드 시간·분당 처리 시간·장치·청크 설정과 `chosen`·`runs`가 있고, DESIGN.md 3장·recognition.md·specs/README.md가 그 결정으로 갱신돼 있으며, git에 오디오·벡터·체크포인트 파일이 없다 | R8, R9, R10, R11 | 문서 (spec-verify에서 확인) |
 
 ## 계약
 [contract.md](contract.md). 도메인 계약: [docs/contracts/domains/recognition.md](../../docs/contracts/domains/recognition.md).
@@ -94,13 +96,14 @@ EDA(2026-11-17)로 확인한 데이터 성격:
 ## 범위 밖
 - 모델을 `FeatureExtractor`·`Recognizer`로 구현하고 파이프라인에 끼우기, 결과 화면 신뢰도 표시 — 020.
 - 학습·파인튜닝, 홀드아웃 영상 평가, 임계값 확정 — 021.
-- CLEWS·CoverHunter·MOVE 실행.
+- CoverHunter·MOVE 실행. Sony가 재학습한 `bytecover2x`·`coverhunterc`·`dvinetp` 체크포인트(같은 Zenodo 레코드).
 - 카탈로그 밖 4곡(이런밤·이밤의 끝을 잡고·몸매·Aqua Man) 찾기, 장르 확장.
 
 ## 미결 사항
 없음. 실행 중 판단(모델이 끝내 돌지 않음 등)은 아래 규칙으로 정한다.
 - 후보 모델 하나가 가중치·코드 문제로 돌지 않으면 그 모델을 "실행 불가"로 사유와 함께 기록하고 나머지로 R9를 적용한다.
-- 모델 코드에 필요한 패키지가 `ml` 그룹에 없으면 pyproject를 바꾸지 않고 `uv run --with <패키지>`로 스크립트만 돌리며 results에 적는다.
+- 모델 코드에 필요한 패키지가 `ml` 그룹에 없으면 pyproject·uv.lock을 바꾸지 않는다. GPU 컴퓨터의 별도 venv(`.venv-gpu`, HANDOFF.md)에만 설치하고 results의 `extraPackages`에 적는다.
+- CLEWS가 VRAM(11GB)에 안 들어가면 배치·청크 수를 줄여 다시 하고, 그래도 안 되면 CPU로 돈다. CPU로 쿼리 1분당 60초를 넘기면 "실행 불가(속도)"로 기록한다.
 
 ## 실행 결과
 

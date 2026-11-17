@@ -74,14 +74,15 @@ class RejectionMetrics(BaseModel):  # frozen
 ### 스파이크 스크립트 — `scripts/spike_033.py` (mypy·커버리지 밖, ruff 적용)
 
 ```
-uv run python scripts/spike_033.py --model chroma|vinet|cqtnet [--window 20 --hop 10] [--run-label …]
-uv run python scripts/spike_033.py --report          # 캐시된 벡터로 results.json만 다시 계산 (네트워크·추론 없음)
+python scripts/spike_033.py --model chroma|vinet|cqtnet|clews [--window 20 --hop 10] [--run-label …] [--device cuda|cpu|mps]
+python scripts/spike_033.py --report          # 캐시된 벡터로 results.json만 다시 계산 (네트워크·추론 없음)
 ```
 
 단계 (모델마다, 단계별 캐시로 중단 후 재개):
-1. 디스크 여유 5GB 미만이면 멈춘다.
+1. 디스크 여유 5GB 미만이면 멈춘다. `clews` 모델 준비 전에는 25GB 미만이면 멈춘다.
 2. **모델 준비** — `data/spike-033/models/<model>/`(gitignore)에 코드·가중치. Discogs-VINet은 `git clone https://github.com/raraz15/Discogs-VINet`,
-   CQTNet은 Zenodo 레코드 15045900의 `cqtnet.zip`(CLEWS 저장소의 CQTNet 재학습 기준선; 로더는 sony/clews 코드를 따름). 각 디렉터리에 LICENSE를 둔다.
+   CQTNet은 Zenodo 레코드 15045900의 `cqtnet.zip`(CLEWS 저장소의 CQTNet 재학습 기준선; 로더는 sony/clews 코드를 따름),
+   CLEWS는 `git clone https://github.com/sony/clews` + 같은 레코드의 `clews.zip`. 압축은 풀고 zip은 지운다. 각 디렉터리에 LICENSE를 둔다.
 3. **레퍼런스** — `data/catalog.csv` 400곡의 프리뷰 URL을 019 `build_catalog_index.main`과 같은 방식(KR 조회, 없으면 US)으로 얻고, 곡마다 받기 →
    `decode_to_wav` → 청크 임베딩 → **즉시 삭제**. 벡터는 `data/spike-033/vectors/<model>/<run>/refs.npz`(`vectors`, `ids`).
 4. **쿼리** — 영상 A·B·D 오디오를 017 `ensure_audio`(yt-dlp, `data/spike-017/audio/`)로 받고, `answers.csv`의 `skip` 아닌 챕터를
@@ -110,7 +111,7 @@ uv run python scripts/spike_033.py --report          # 캐시된 벡터로 resul
       "window": 20, "hop": 10,
       "models": {
         "chroma@0": {
-          "device": "cpu", "chunk": {"window": 20, "hop": 10, "note": null},
+          "device": "cuda", "gpu": "NVIDIA GeForce GTX 1080 Ti", "chunk": {"window": 20, "hop": 10, "note": null},
           "rank": {"n": 46, "top1": 0.0, "top5": 0.0, "mrr": 0.0},
           "rejection": {"positives": 0, "negatives": 0, "auc": null, "threshold": null, "fill": null},
           "top1By": {"video": {"A": 0.0, "B": 0.0, "D": 0.0}, "accompaniment": {"mr": 0.0, "live": 0.0}, "variant": {"plain": 0.0, "modified": 0.0}},
@@ -118,12 +119,13 @@ uv run python scripts/spike_033.py --report          # 캐시된 벡터로 resul
           "extraPackages": []
         },
         "discogs-vinet": {"…": "같은 형식, 실행 불가면 {\"error\": \"사유\"}"},
-        "cqtnet": {"…": "같은 형식"}
+        "cqtnet": {"…": "같은 형식"},
+        "clews": {"…": "같은 형식"}
       }
     }
   ],
   "perQuery": {"<run>/<model>": [{"chapter": "…", "answer": "it…", "rank": 1, "top1": "it…", "score": 0.0, "accompaniment": "mr", "variant": "plain"}]},
-  "chosen": {"model": "discogs-vinet | cqtnet | null", "run": "w20h10", "reason": "…", "threshold": 0.0}
+  "chosen": {"model": "discogs-vinet | cqtnet | clews | null", "run": "w20h10", "reason": "…", "threshold": 0.0}
 }
 ```
 

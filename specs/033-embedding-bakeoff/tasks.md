@@ -5,11 +5,12 @@
 
 공통
 - 백엔드만 바뀐다 (프론트엔드 무변경). VERIFY: `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest -q` (라인+브랜치 100%).
+- **어디서 하나**: T1–T2는 맥에서 끝냈다(캐시가 맥에만 있음). T3부터는 GPU 컴퓨터에서 한다 — 환경·순서·멈출 지점은 [HANDOFF.md](HANDOFF.md).
 - 테스트는 네트워크·실제 `data/`·실제 오디오·torch를 쓰지 않는다. 벡터는 손으로 만든 작은 단위 벡터(`np.float32`).
 - `recognition_eval`은 numpy·pydantic·표준 라이브러리만. torch·모델 코드는 `scripts/spike_033.py`와 `data/spike-033/models/`(gitignore)에서만.
-  pyproject는 바꾸지 않는다. 추가 패키지는 `uv run --with`로만, results의 `extraPackages`에 적는다.
+  pyproject·uv.lock은 바꾸지 않는다. CUDA torch와 모델 전용 패키지는 GPU 컴퓨터의 `.venv-gpu`에만 넣고 results의 `extraPackages`에 적는다.
 - `scripts/spike_033.py`는 mypy·커버리지 밖이지만 ruff는 적용된다.
-- 실행(T9~T10)은 디스크 여유 5GB 미만이면 멈춘다. 오디오·벡터·체크포인트는 커밋하지 않는다. 프리뷰는 임베딩 직후 지운다.
+- 실행(T7~T10)은 디스크 여유 5GB 미만이면 멈춘다(CLEWS 준비 전에는 25GB). 오디오·벡터·체크포인트는 커밋하지 않는다. 프리뷰는 임베딩 직후 지운다.
 - 한 명령이 10분을 넘길 것 같으면 모델별·단계별로 나눠 돌린다(스크립트 캐시로 재개).
 - R9 재측정은 청크 설정 한 번 바꾸기까지. 시도마다 results.json `runs`에 남긴다.
 
@@ -31,7 +32,7 @@
 | AC-8 | T6 |
 | AC-9 | T6 |
 | AC-10 | T5 |
-| AC-11 | T7, T8 (스크립트), T9 (실행·데이터), T10 (문서) |
+| AC-11 | T7, T8, T9 (스크립트), T10 (실행·데이터), T11 (문서) |
 
 ## 태스크
 
@@ -90,12 +91,20 @@
 ### T8 Discogs-VINet·CQTNet 어댑터를 스크립트에 더한다
 - AC: AC-11 (스크립트)
 - 테스트: 스크립트 — 단위 테스트 없음. 확인: `uv run ruff check .`, 프리뷰 1곡으로 각 어댑터가 창마다 L2 정규화 벡터를 내는지 스모크 실행(결과는 커밋하지 않음).
-  한 모델이 끝내 돌지 않으면 사유를 적고 그 모델은 T9에서 `{"error": …}`로 남긴다
+  한 모델이 끝내 돌지 않으면 사유를 적고 그 모델은 T10에서 `{"error": …}`로 남긴다
 - 수정 파일: scripts/spike_033.py
 - 커밋: feat(spike): add Discogs-VINet and CQTNet chunk embedders
 - [ ] RED N/A (스크립트 태스크)  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
-### T9 세 모델로 정답표 전체를 재고 결정 규칙으로 고른다
+### T9 CLEWS 어댑터를 스크립트에 더한다
+- AC: AC-11 (스크립트)
+- 테스트: 스크립트 — 단위 테스트 없음. 확인: `ruff check .`, 디스크 25GB 이상 확인 뒤 sony/clews 코드 + `clews.zip`(Zenodo 15045900) 준비, 프리뷰 1곡 스모크로 창마다 L2 정규화 벡터·VRAM 사용량 확인.
+  VRAM이 모자라면 spec.md "미결 사항" 규칙(배치 줄이기 → CPU → 실행 불가)
+- 수정 파일: scripts/spike_033.py
+- 커밋: feat(spike): add the CLEWS chunk embedder
+- [ ] RED N/A (스크립트 태스크)  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T10 네 모델로 정답표 전체를 재고 결정 규칙으로 고른다
 - AC: AC-11 (데이터)
 - 테스트: 데이터 — 확인: 모델마다 실행 뒤 `--report`로 `data/spike-033/results.json`에 R8 수치 전부와 `chosen`이 있음. R9 적용(재측정은 청크 설정 1회까지).
   끝나면 영상 오디오를 지우고(info.json 유지) `git status`에 오디오·npz·체크포인트가 없음
@@ -103,7 +112,7 @@
 - 커밋: feat(spike): run the 033 embedding comparison
 - [ ] RED N/A (실험·데이터 태스크)  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
-### T10 DESIGN.md·recognition.md·README에 임베딩 모델 결정을 기록한다
+### T11 DESIGN.md·recognition.md·README에 임베딩 모델 결정을 기록한다
 - AC: AC-11 (문서)
 - 테스트: 문서 — spec-verify에서 DESIGN.md 3장 "곡 인식 임베딩 모델"의 표·선택·임계값 시작값·탈락 사유·한계, recognition.md 상태·한계, specs/README.md(033 Done, 020 행과 다음 차례)를 확인
 - 수정 파일: DESIGN.md, docs/contracts/domains/recognition.md, specs/README.md

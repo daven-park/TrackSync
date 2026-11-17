@@ -18,7 +18,7 @@ MLflow 실행 태스크는 실제 로컬 서버/캐시 I/O 확인이므로 RED�
 - 테스트: unit `tests/test_recognition_observability.py::test_expected_query_requires_explicit_label`, `::test_assess_retrieval_distinguishes_rank_and_acceptance` (parametrize)
 - 수정 파일: `src/setlister/pipeline/recognition_observability.py`
 - 커밋: feat(pipeline): assess retrieval decisions with explicit expectations
-- [ ] RED - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T2 개발셋과 미검수 후보를 native Dataset으로 등록한다
 - AC: AC-3

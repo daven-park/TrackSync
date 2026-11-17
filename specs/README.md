@@ -65,7 +65,7 @@ specs/NNN-이름/
 | [032](032-catalog-corrections/spec.md) | 카탈로그 매칭 교정과 020 정답표 | M4 | 019 | Done |
 | [033](033-embedding-bakeoff/spec.md) | 곡 인식 임베딩 모델 비교 스파이크 (Discogs-VINet · CQTNet · CLEWS vs chroma@0) + 아티스트 확장 커버 제외 | M4 | 019, 032 | Done |
 | [034](034-experiment-provenance/spec.md) | 실험 입력 스냅샷과 서비스 검증 프로토콜 | M4 | 018, 019, 032, 033 | Done |
-| [035](035-mlflow-observability/spec.md) | MLflow Dataset·Trace·코드 평가 연결 | M4 | 033, 034 | Planned |
+| [035](035-mlflow-observability/spec.md) | MLflow Dataset·Trace·코드 평가 연결 | M4 | 033, 034 | In Progress |
 
 **다음 차례: 새 공개영상 독립 라벨 검수 → 후속 서비스 평가 스펙 정의 → 020 연결 결정**. 034의 실험 기록·MLflow·검증 준비는 완료했다.
 공개영상3개·62챕터 [검수 자료](../docs/experiments/candidates/review-template.csv)는 모두 unreviewed이며 독립 서비스 성능은 아직 미확정이다.

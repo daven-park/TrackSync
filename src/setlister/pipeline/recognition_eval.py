@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import csv
+from collections.abc import Sequence
 from enum import StrEnum
 from pathlib import Path
 
+import numpy as np
+import numpy.typing as npt
 from pydantic import BaseModel, ConfigDict
 
 
@@ -60,3 +63,42 @@ def chunk_windows(duration: float, *, window: float, hop: float) -> list[tuple[f
     if windows[-1][1] < duration:
         windows.append((duration - window, duration))
     return windows
+
+
+def song_scores(
+    query: npt.NDArray[np.float32],
+    references: npt.NDArray[np.float32],
+    reference_ids: Sequence[str],
+) -> list[tuple[str, float]]:
+    """Rank songs by their best query/reference chunk pair, breaking ties by song id."""
+    chunk_scores = (query @ references.T).max(axis=0)
+    best: dict[str, float] = {}
+    for song_id, score in zip(reference_ids, chunk_scores, strict=True):
+        best[song_id] = max(best.get(song_id, float("-inf")), float(score))
+    return sorted(best.items(), key=lambda item: (-item[1], item[0]))
+
+
+def rank_of(scores: Sequence[tuple[str, float]], song_id: str) -> int | None:
+    return next((rank for rank, (candidate, _) in enumerate(scores, start=1) if candidate == song_id), None)
+
+
+class RankMetrics(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    n: int
+    top1: float | None
+    top5: float | None
+    mrr: float | None
+
+
+def rank_metrics(ranks: Sequence[int | None]) -> RankMetrics:
+    """The caller supplies only SONG queries; missing ranks contribute zero."""
+    n = len(ranks)
+    if not n:
+        return RankMetrics(n=0, top1=None, top5=None, mrr=None)
+    return RankMetrics(
+        n=n,
+        top1=sum(rank == 1 for rank in ranks) / n,
+        top5=sum(rank is not None and rank <= 5 for rank in ranks) / n,
+        mrr=sum(1 / rank if rank is not None else 0.0 for rank in ranks) / n,
+    )

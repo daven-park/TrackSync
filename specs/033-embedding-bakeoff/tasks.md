@@ -71,7 +71,7 @@
 - 테스트: unit — tests/test_recognition_eval.py::test_song_scores_take_the_best_chunk_pair_per_song (동점 → song_id 오름차순 포함), ::test_rank_metrics_count_song_queries_only (`rank_of` 없음 → None, 빈 입력 → None)
 - 수정 파일: src/setlister/pipeline/recognition_eval.py (`song_scores`, `rank_of`, `RankMetrics`, `rank_metrics`)
 - 커밋: feat(pipeline): rank catalog songs by their best chunk match
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 채점 모듈이 API·수집·DB·torch에 의존하지 않음을 지킨다
 - AC: AC-10

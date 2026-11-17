@@ -1,8 +1,16 @@
 from pathlib import Path
 
+import numpy as np
 import pytest
 
-from setlister.pipeline.recognition_eval import AnswerKind, chunk_windows, load_answers
+from setlister.pipeline.recognition_eval import (
+    AnswerKind,
+    chunk_windows,
+    load_answers,
+    rank_metrics,
+    rank_of,
+    song_scores,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -57,3 +65,29 @@ def test_chunk_windows_align_the_last_window_to_the_end(
             chunk_windows(duration, window=window, hop=hop)
     else:
         assert chunk_windows(duration, window=window, hop=hop) == expected
+
+
+def test_song_scores_take_the_best_chunk_pair_per_song() -> None:
+    queries = np.array([[1, 0, 0], [0, 1, 0]], dtype=np.float32)
+    references = np.array([[0.6, 0, 0.8], [0, 0.8, 0.6], [1, 0, 0], [0, 0.8, 0.6]], dtype=np.float32)
+
+    scores = song_scores(queries, references, ["a", "a", "b", "c"])
+
+    assert [song_id for song_id, _ in scores] == ["b", "a", "c"]
+    assert [score for _, score in scores] == pytest.approx([1, 0.8, 0.8])
+    assert all(isinstance(score, float) for _, score in scores)
+
+
+def test_rank_metrics_count_song_queries_only() -> None:
+    scores = [("a", 0.9), ("b", 0.7), ("c", 0.5)]
+    ranks = [rank_of(scores, "a"), rank_of(scores, "c"), rank_of(scores, "outside")]
+
+    metrics = rank_metrics(ranks)
+
+    assert ranks == [1, 3, None]
+    assert metrics.n == 3
+    assert metrics.top1 == pytest.approx(1 / 3)
+    assert metrics.top5 == pytest.approx(2 / 3)
+    assert metrics.mrr == pytest.approx((1 + 1 / 3) / 3)
+    assert rank_metrics([]).model_dump() == dict(n=0, top1=None, top5=None, mrr=None)
+    assert rank_metrics([6]).model_dump() == dict(n=1, top1=0.0, top5=0.0, mrr=1 / 6)

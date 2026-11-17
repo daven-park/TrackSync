@@ -18,7 +18,7 @@
 - 테스트: unit `tests/test_label_review.py::test_review_digest_preserves_explicit_none_and_uncertainty`, `::test_review_rejects_incomplete_or_biased_labels`(parametrize)
 - 수정 파일: `src/setlister/pipeline/label_review.py`
 - 커밋: feat(pipeline): validate independent temporal label reviews
-- [ ] RED - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T2 모델 예측 없는 검수 packet을 만든다
 - AC: AC-3

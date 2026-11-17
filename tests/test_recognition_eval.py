@@ -5,10 +5,12 @@ import pytest
 
 from setlister.pipeline.recognition_eval import (
     AnswerKind,
+    best_without,
     chunk_windows,
     load_answers,
     rank_metrics,
     rank_of,
+    rejection_metrics,
     song_scores,
 )
 
@@ -91,3 +93,42 @@ def test_rank_metrics_count_song_queries_only() -> None:
     assert metrics.mrr == pytest.approx((1 + 1 / 3) / 3)
     assert rank_metrics([]).model_dump() == dict(n=0, top1=None, top5=None, mrr=None)
     assert rank_metrics([6]).model_dump() == dict(n=1, top1=0.0, top5=0.0, mrr=1 / 6)
+
+
+@pytest.mark.parametrize(
+    ("positives", "negatives", "precision", "auc", "threshold", "fill"),
+    [
+        ([0.9, 0.8], [0.85, 0.3], 0.9, 0.75, 0.9, 0.5),
+        ([0.5], [0.5], 0.5, 0.5, 0.5, 1.0),
+        ([0.5], [0.5], 0.9, 0.5, None, None),
+        ([0.3], [0.8], 0.9, 0.0, None, None),
+        ([], [0.8], 0.9, None, None, None),
+        ([0.9], [], 0.9, None, None, None),
+        ([], [], 0.9, None, None, None),
+        ([0.9, 0.9], [0.3], 0.9, 1.0, 0.9, 1.0),
+    ],
+)
+def test_rejection_metrics_find_the_lowest_threshold_at_the_precision(
+    positives: list[float],
+    negatives: list[float],
+    precision: float,
+    auc: float | None,
+    threshold: float | None,
+    fill: float | None,
+) -> None:
+    metrics = rejection_metrics(positives, negatives, precision=precision)
+
+    assert metrics.positives == len(positives)
+    assert metrics.negatives == len(negatives)
+    assert metrics.auc == auc
+    assert metrics.threshold == threshold
+    assert metrics.fill == fill
+
+
+def test_best_without_drops_the_answer_song() -> None:
+    scores = [("answer", 0.9), ("b", 0.8), ("c", 0.7)]
+
+    assert best_without(scores, "answer") == 0.8
+    assert best_without(scores, "outside") == 0.9
+    assert best_without([("answer", 0.9)], "answer") is None
+    assert best_without([], "answer") is None

@@ -85,7 +85,7 @@
 - 테스트: unit — tests/test_recognition_eval.py::test_rejection_metrics_find_the_lowest_threshold_at_the_precision (AC-8 값, 동점 0.5, 양성/음성 비면 None, 만족하는 t 없음 → None), ::test_best_without_drops_the_answer_song (남는 곡 없음 → None)
 - 수정 파일: src/setlister/pipeline/recognition_eval.py (`best_without`, `RejectionMetrics`, `rejection_metrics`)
 - 커밋: feat(pipeline): measure how well top scores reject songs outside the catalog
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 스파이크 스크립트가 레퍼런스·쿼리 청크 벡터를 만들어 캐시한다 (chroma@0)
 - AC: AC-11 (스크립트)

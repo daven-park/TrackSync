@@ -1,7 +1,7 @@
 ---
 id: "036"
 title: 독립 청취 라벨 검수와 평가 입력 봉인
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC, SEG]
 prd: [FR-14, FR-15, NFR-04, NFR-10]

@@ -110,7 +110,8 @@ Sony 모델은 Zenodo의 `dvi-<model>/checkpoint_best.ckpt`와 `configuration.ya
    `answers.csv`의 `skip` 아닌 챕터를 ffmpeg로 잘라 모노로 디코드 → 청크 임베딩. 벡터는 `…/queries.npz`(`vectors`, `chapter_index`).
    영상 오디오는 모델 사이에서 재사용하고 실험이 끝나면 `--cleanup-audio`로 지운다(info.json은 남김).
    프리뷰·챕터 wav는 항목별 임시 디렉터리를 빠져나올 때 바로 지운다. 인덱스 시간은 다운로드·디코드·임베딩을,
-   쿼리 처리 시간은 챕터 디코드·임베딩을 포함한다(영상 다운로드는 제외).
+   쿼리 처리 시간은 챕터 디코드·임베딩을 포함한다(영상 다운로드는 제외). 두 시간 모두 항목별 벡터 캐시 저장을 포함하고,
+   모델·가중치 준비와 프리뷰 URL 메타데이터 조회는 제외한다.
 5. **채점** — `song_scores` → SONG 쿼리 `rank_of`·`rank_metrics`, 양성(1위가 정답인 SONG 쿼리의 1위 점수)·음성(NONE 쿼리의 1위 점수 +
    SONG 쿼리마다 `best_without`) → `rejection_metrics`. 영상별·반주별·변형별 top-1을 함께 낸다.
 
@@ -125,6 +126,14 @@ Sony 모델은 Zenodo의 `dvi-<model>/checkpoint_best.ckpt`와 `configuration.ya
 
 ### `data/spike-033/results.json` (커밋)
 
+`--report`는 네트워크·추론 없이 캐시에서 다시 계산한다. 진행 중에는 `decisionReady: false`와
+모델별 `status: incomplete | not_run`·사유를 적고 선택하지 않는다. 최종 커밋은 기준선 전체 측정과
+각 후보의 전체 측정 또는 명시적인 실행 불가(`status: unavailable`) 기록이 준비돼 `decisionReady: true`일 때 한다.
+카탈로그·정답표 해시와 refs의 곡 id·queries의 챕터 index가 상태 파일의 완료 항목과 일치해야 한다.
+`measuredAt`(UTC), `missingReasons`, `provenance`(코드·설정·체크포인트 해시),
+`peakCudaBytes`·`peakCudaReservedBytes`도 남긴다. 인덱스 시간에는 실패한 프리뷰 시도 시간도 포함한다.
+run의 window/hop은 요청한 설정이며, 실제 모델별 창은 각 모델의 chunk에 적는다.
+
 ```json
 {
   "catalog": {"count": 400, "builtAt": "…"},
@@ -135,7 +144,7 @@ Sony 모델은 Zenodo의 `dvi-<model>/checkpoint_best.ckpt`와 `configuration.ya
       "window": 20, "hop": 10,
       "models": {
         "chroma@0": {
-          "device": "cuda", "gpu": "NVIDIA GeForce GTX 1080 Ti", "chunk": {"window": 20, "hop": 10, "note": null},
+          "device": "cpu", "gpu": null, "chunk": {"window": 20, "hop": 10, "note": null},
           "rank": {"n": 46, "top1": 0.0, "top5": 0.0, "mrr": 0.0},
           "rejection": {"positives": 0, "negatives": 0, "auc": null, "threshold": null, "fill": null},
           "top1By": {"video": {"A": 0.0, "B": 0.0, "D": 0.0}, "accompaniment": {"mr": 0.0, "live": 0.0}, "variant": {"plain": 0.0, "modified": 0.0}},

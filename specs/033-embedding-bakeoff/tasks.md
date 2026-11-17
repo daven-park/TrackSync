@@ -140,7 +140,7 @@ T2a·T6a·T6b는 경로·서버 준비 대기·클립보드 표기만 정렬하�
   끝나면 영상 오디오를 지우고(info.json 유지) `git status`에 오디오·npz·체크포인트가 없음
 - 수정 파일: scripts/spike_033.py (필요 시), data/spike-033/results.json, specs/033-embedding-bakeoff/spec.md ("실행 결과")
 - 커밋: feat(spike): run the 033 embedding comparison
-- [ ] RED N/A (실험·데이터 태스크)  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (실험·데이터 태스크)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T11 DESIGN.md·recognition.md·README에 임베딩 모델 결정을 기록한다
 - AC: AC-11 (문서)

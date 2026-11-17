@@ -44,7 +44,9 @@ def test_snapshot_input_preserves_bytes_and_versions(tmp_path: Path) -> None:
     assert (destination / changed.path).read_bytes() == source.read_bytes()
 
 
-@pytest.mark.parametrize("case", ["audio", "env", "env_json", "outside", "corrupt", "empty_role"])
+@pytest.mark.parametrize(
+    "case", ["audio", "env", "env_json", "env_upper", "outside", "corrupt", "empty_role"]
+)
 def test_snapshot_input_rejects_forbidden_or_corrupt_inputs(tmp_path: Path, case: str) -> None:
     root = tmp_path / "inputs"
     root.mkdir()
@@ -58,6 +60,8 @@ def test_snapshot_input_rejects_forbidden_or_corrupt_inputs(tmp_path: Path, case
         source = root / ".env"
     elif case == "env_json":
         source = root / ".env.production.json"
+    elif case == "env_upper":
+        source = root / ".ENV.production.json"
     elif case == "outside":
         source = tmp_path / "outside.json"
     elif case == "empty_role":

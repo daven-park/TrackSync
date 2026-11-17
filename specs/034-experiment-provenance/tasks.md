@@ -11,7 +11,7 @@
 
 | AC | 태스크 |
 |---|---|
-| AC-1, AC-2 | T1 |
+| AC-1, AC-2 | T1, T7(AC-2) |
 | AC-3 | T2 |
 | AC-4 | T3 |
 | AC-5, AC-7 | T4 |
@@ -66,3 +66,11 @@
   후보를 점수 조회 전에 고른 근거·출처를 보존해야 하므로 작은 metadata 사본도 같은 문서 태스크에 포함한다. 음원·모델 결과는 생성하지 않는다.
 - 커밋: docs(experiments): document reproducible runs and service validation
 - [x] RED N/A (문서 태스크) - [x] GREEN - [x] VERIFY - [x] COMMIT
+
+### T7 fix: 환경 파일 이름을 대소문자와 무관하게 거절한다
+- AC: AC-2
+- 테스트: unit — `tests/test_experiment_tracking.py::test_snapshot_input_rejects_forbidden_or_corrupt_inputs[env_upper]`
+  (Windows 파일명 대소문자 비구분과 명시적 .env 미수집 계약 대조에서 발견)
+- 수정 파일: `src/setlister/pipeline/experiment_tracking.py`
+- 커밋: fix(pipeline): reject environment metadata names regardless of case
+- [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT

@@ -17,7 +17,7 @@ class InputSnapshot(BaseModel):  # frozen, extra forbid
 def snapshot_input(root: Path, source: Path, destination: Path, *, role: str) -> InputSnapshot: ...
 ```
 
-허용 확장자 `.csv .json .yaml .yml .md .txt`, 이름 `.env`/`.env.*`는 읽기 전에 거절한다.
+허용 확장자 `.csv .json .yaml .yml .md .txt`, 이름 `.env`/`.env.*`는 대소문자와 무관하게 읽기 전에 거절한다.
 source의 resolved path는 root 내부여야 한다. destination은 입력 root 밖이어도 된다(E: artifact snapshot).
 동일 hash/이름 경로의 기존 사본은 크기·hash를 검증해 재사용한다. 변조돼 있으면 ValueError, 덮어쓰지 않는다.
 원본을 읽은 바이트를 그대로 저장하므로 복사와 hash 계산 사이에 다시 읽어 다른 버전이 섞이지 않는다.

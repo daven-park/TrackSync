@@ -31,7 +31,7 @@ def snapshot_input(root: Path, source: Path, destination: Path, *, role: str) ->
     if (
         not role
         or not source.is_relative_to(root)
-        or source.name.startswith(".env")
+        or source.name.lower().startswith(".env")
         or source.suffix.lower() not in {".csv", ".json", ".yaml", ".yml", ".md", ".txt"}
     ):
         raise ValueError(f"not an allowed metadata input: {source}")

@@ -61,4 +61,4 @@ MLflow 실행 태스크는 실제 로컬 서버/캐시 I/O 확인이므로 RED�
 - 테스트: 실행/문서 — Orca 브라우저 Dataset/Traces/Evaluation runs/Dashboard 표시 확인, SQLite backup integrity·artifact SHA 대조
 - 수정 파일: `docs/experiments.md`, `specs/035-mlflow-observability/REPORT.md`
 - 커밋: docs(experiments): document connected MLflow evaluation and recovery
-- [ ] RED N/A (문서/실행 태스크) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (문서/실행 태스크) - [x] GREEN - [x] VERIFY - [x] COMMIT

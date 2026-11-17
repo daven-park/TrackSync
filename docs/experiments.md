@@ -4,6 +4,77 @@
 MLflow가 독립 정답이나 서비스 정확도를 자동으로 보장하지는 않는다.
 033의 개발 비교와 [독립 감사](../specs/034-experiment-provenance/audit/overview.md)를 출발점으로 사용한다.
 
+## 035에서 연결한 화면 (2026-11-18)
+
+[MLflow GenAI](http://127.0.0.1:5050/#/experiments/1/overview?workflowType=genai)에서 아래 기록을 볼 수 있다.
+로컬 Python 서버는 Orca의 MLflow 터미널에서 포그라운드로 실행 중이다. 재부팅 후에는 아래 명령으로 다시 시작한다.
+
+| 메뉴 | 실제 연결 내용 |
+|---|---|
+| Datasets | 개발셋52개 `tracksync_035_development_f5b674d5668f`, 검수 대기62개 `tracksync_035_draft_unreviewed_9b850a531f9c` |
+| Traces | 4모델×52개 실제 캐시 검색 요청208개, query 식별자·벡터 shape/hash·상위5곡·고정 임계값 판정 |
+| Evaluation runs | 4개의 완료 run, 코드 평가 Feedback1,016개, SONG/NONE 분모와 서비스 지표 |
+| Dashboard | Usage의 요청 수·instrumented cache latency·실행 예외, Quality의 평가별 집계 |
+| Judges | `retrieval_assessment_v1` Custom code Version1, 재조회/실행 검증, Evaluating traces OFF |
+| Issues | 개발셋 오답 수락1건을 CODE 근거로 수동 등록, 검색/판정 span에 연결, pending(Open) |
+
+4개 완료 run만 보려면 Evaluation runs 검색에 다음을 넣는다. 과거 import·실패·smoke 기록도 그대로 보존했다.
+
+```text
+tags.run_kind = 'cached_vector_replay' and tags.stage = 'evaluation' and attributes.status = 'FINISHED'
+```
+
+| 모델 | run id | SONG top1 | SONG top5 | 정답 수락 | 오답 수락 | 거절 |
+|---|---|---:|---:|---:|---:|---:|
+| chroma@0 | `7c467205712f4eaea3e9394c50d383bf` | 7/46 | 12/46 | 2 | 0 | 50 |
+| Discogs-VINet | `1cd9b6ccad1c45b192e53638cabc73ce` | 18/46 | 25/46 | 1 | 0 | 51 |
+| CQTNet | `341762ed66f046f7ae2a5f1e2ab1e731` | 32/46 | 41/46 | 24 | 0 | 28 |
+| CLEWS | `dae3a64286504761974a89d1aeb83382` | 45/46 | 46/46 | 45 | 1 | 6 |
+
+전체52개=SONG46+NONE6. 이번 기록은 `cached_vector_replay/development`다.
+기존 벡터로 검색을 새로 수행했으며 모델 추론·오디오 디코딩·SEG·추가학습은 수행하지 않았다.
+4모델의 과거033 top1/top5와034의 모든 actual 지표를 원격 run 조회로 대조했고, 입력artifact48개를 다운로드해 SHA·size를 확인했다.
+대표 Trace `tr-671cda02c6aba43b8204f8eaf54d1427`는 요청 직후 ID를 저장했고 별도60초 제한 프로세스에서4개 span·입출력·시각·experiment를 확인했다.
+
+`correct_accepted/mean`은 전체52개 중 정답 수락 비율이다. `service.accepted_precision`은 수락한 쿼리만 분모로 사용한다.
+`top1_correct/mean`, `top5_correct/mean`은 SONG46개, `none_rejected/mean`은 NONE6개만 분모로 사용한다.
+Dashboard Errors는 검색 실행 예외를 집계한다. 오인식은 false_accepted와 service.incorrect_accepted로 확인한다.
+MLflow3.18 Quality의 boolean Feedback은 count 중심으로 표시되어 Average Value가 `-`일 수 있다. 정확한 비율은 Evaluation runs의 `/mean`과 `service.*`에 있다.
+캐시 latency에는 계측·로깅 및 동시 실행 영향이 포함된다. 모델 추론 성능이나 서비스 처리 시간의 근거로 사용하지 않는다.
+
+Issue `iss-8e0844c91c904e319afc1138ffd94b0b`는 개발셋 row13의 Best Part 정답(`it1294891012`)에
+Don’t Forget(`it1615548707`)을 score0.6572502851≥threshold0.6362808347로 수락한 요청이다.
+Trace `tr-e94221165eb46d7cf0fffe1cea4c6638`의 검색·판정 span을 evidence로 연결했다.
+원인과 기존 라벨의 독립 청취 검수가 남아 있어 pending이다. 자동 AI issue detection·LLM judge·자동 monitor는 실행하지 않았다.
+
+새 방송62챕터는 기대값·예측 없이 등록했다. NONE은 명시적 정답이고 unreviewed는 정답 미확정이다.
+MLflow3.18은 최상위 null Expectation을 평가에서 거절하므로 개발 기대값은
+`{"recognition_target":{"expected_song_id":null}}` 구조로 NONE을 보존한다.
+최초 단순 null Dataset(`…24872186868b`)은 `status=superseded`로 보존하고 실패 run도 남겼다.
+SDK가 expectation을 HUMAN source로 표시하는 경우에도 `independent_review=unverified_legacy_labels`이며 독립 검수를 뜻하지 않는다.
+
+도구는 [035 스펙](../specs/035-mlflow-observability/spec.md)과 `scripts/observe_035.py`다.
+기록 영수증·원본 Dataset JSON·쿼리별 결과는 `E:/TrackSync/experiments/observability-035`에 있다.
+run에는 당시 스크립트·순수 평가 코드·카탈로그·라벨·설정/환경·벡터 자체와 hash를 남겼다.
+실행 당시 미커밋 변경은 collector_dirty=true와 코드 artifact로 명시했다. 뒤의 정리 커밋을 당시 실행 revision으로 소급하지 않는다.
+원본033 catalog/answers/results/cache는 변경하지 않았다.
+
+기존 기록을 확인하는 명령(새 예측 실행 없음):
+
+```powershell
+.venv-gpu/Scripts/python.exe scripts/observe_035.py --storage E:/TrackSync/experiments --stage verify
+.venv-gpu/Scripts/python.exe scripts/observe_035.py --storage E:/TrackSync/experiments --stage judge
+.venv-gpu/Scripts/python.exe scripts/observe_035.py --storage E:/TrackSync/experiments --stage issues
+```
+
+`datasets`, `smoke`, `evaluate --model clews`는 새 기록 생성 단계다. 저장된 영수증이 있으면 중복 실행을 거절한다.
+독립 서비스 평가에는 별도의 검수 라벨과 스펙이 필요하다. CLI에 test 평가 옵션은 없다.
+
+이번 backup: `F:/TrackSync/experiment-backups/20261118-001018`.
+SQLite online backup integrity_check=ok,10개run, artifact/후보/snapshot/receipt/035 결과240개 파일의 SHA 일치를 확인했다.
+Git 전체 이력은 `F:/TrackSync/experiment-backups/repository-035-61685d8.bundle`(구현까지)에도 보존했다.
+복구 시 DB와 artifact의 E: 절대경로 관계를 유지한다. F:의 물리적 디스크 독립성과 다른 호스트 복구는 아직 확인하지 않았다.
+
 ## 도구 선택
 
 | 도구 | 이 프로젝트에서의 역할 | 현재 적용 |
@@ -84,6 +155,7 @@ GPU 환경을 처음 구성하는 방법은 [033 인계 환경](../specs/033-emb
 ```powershell
 $env:MLFLOW_DISABLE_TELEMETRY = 'true'
 $env:MLFLOW_DISABLE_AGENT_HINT = '1'
+$env:MLFLOW_SERVER_ENABLE_CUSTOM_SCORERS = 'true'
 & .venv-gpu/Scripts/python.exe -m mlflow server `
   --backend-store-uri sqlite:///E:/TrackSync/experiments/mlflow/metadata.db `
   --default-artifact-root file:///E:/TrackSync/experiments/mlflow/artifacts `
@@ -92,13 +164,21 @@ $env:MLFLOW_DISABLE_AGENT_HINT = '1'
 
 브라우저에서 `http://127.0.0.1:5050`을 연다. `TrackSync/recognition-validation` 실험에서 run을 비교한다.
 localhost로만 열고 외부 공개·클라우드 전송을 하지 않는다. 사용 후 Ctrl+C로 종료한다.
+035의 코드 Judge 등록에는 서버의 custom scorer opt-in이 필요하다. CLI의 judge stage도 재구성 전에 같은 설정을 적용한다.
+현재 Orca MLflow 터미널은 Git Bash라 위 PowerShell 문법 대신 아래 명령으로 실행했다.
+
+```bash
+MLFLOW_DISABLE_TELEMETRY=true MLFLOW_DISABLE_AGENT_HINT=1 MLFLOW_SERVER_ENABLE_CUSTOM_SCORERS=true MSYS_NO_PATHCONV=1 .venv-gpu/Scripts/python.exe -m mlflow server --backend-store-uri sqlite:///E:/TrackSync/experiments/mlflow/metadata.db --default-artifact-root file:///E:/TrackSync/experiments/mlflow/artifacts --no-serve-artifacts --host 127.0.0.1 --port 5050 --workers 1
+```
+
 034 확인 시 health·UI HTTP·run 조회 API 모두200이었고 조회된 정답45/오답1도 일치했다.
-HTTP 확인은 렌더링·시각적 UI 검수와 구분한다. 확인용 서버는 종료했다.
+HTTP 확인은 렌더링·시각적 UI 검수와 구분한다. 035에서는 실제 렌더링과 각 메뉴의 기록을 확인했으며 사용자 확인용 서버는 실행 중이다.
 
 ## 백업과 복구
 
-MLflow writer와 UI server를 종료한 뒤 SQLite backup API로 일관된 DB 사본을 만들고,
-같은 백업 묶음에 artifacts/snapshots/receipts/candidates를 복사한다. DB만 복사하면 입력 사본은 복구되지 않는다.
+새 평가·artifact 쓰기를 완료한 뒤 SQLite backup API로 일관된 DB 사본을 만들고,
+같은 백업 묶음에 artifacts/snapshots/receipts/candidates/observability-035를 복사한다. DB만 복사하면 입력 사본은 복구되지 않는다.
+035 백업은 쓰기 작업이 끝난 상태에서 조회용 서버를 유지한 채 수행했다. online backup 중에도 artifact writer는 실행하지 않는다.
 가중치/원본 모델 코드가 있는 `E:/TrackSync/sponge-033/models`는 별도 관리한다(공식 출처·SHA는 run에 있음).
 
 다음 Python 코드는 새 timestamp 디렉터리를 만들며 기존 백업을 덮어쓰지 않는다.
@@ -117,7 +197,7 @@ with sqlite3.connect("file:" + (source / "mlflow/metadata.db").as_posix() + "?mo
         original.backup(copied)
 for name in ("artifacts",):
     shutil.copytree(source / "mlflow" / name, backup / name)
-for name in ("snapshots", "receipts", "candidates"):
+for name in ("snapshots", "receipts", "candidates", "observability-035"):
     shutil.copytree(source / name, backup / name)
 ```
 

@@ -47,7 +47,7 @@ MLflow 실행 태스크는 실제 로컬 서버/캐시 I/O 확인이므로 RED�
 - 테스트: 실행 — loopback 서버 custom scorer opt-in, registry readback의 이름·버전·함수 코드와 UI 표시 대조, monitor 미실행
 - 수정 파일: `scripts/observe_035.py`
 - 커밋: feat(experiments): register the deterministic retrieval judge
-- [ ] RED N/A (실행 태스크) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (실행 태스크) - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T6 실제 오답 수락을 pending Issue로 연결한다
 - AC: AC-7

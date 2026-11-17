@@ -547,11 +547,48 @@ def verify(work: Path, experiment_id: str) -> None:
     print(json.dumps(result, ensure_ascii=False))
 
 
+def register_judge(work: Path, experiment_id: str) -> None:
+    # Both server registration and local reconstruction require explicit opt-in.
+    os.environ["MLFLOW_SERVER_ENABLE_CUSTOM_SCORERS"] = "true"
+    from mlflow.genai.scorers import get_scorer, list_scorers
+
+    name = "retrieval_assessment_v1"
+    if name in [item.name for item in list_scorers(experiment_id=experiment_id)]:
+        registered = get_scorer(name=name, experiment_id=experiment_id)
+    else:
+        registered = make_scorer().register(name=name, experiment_id=experiment_id)
+    saved = get_scorer(name=name, experiment_id=experiment_id)
+    assert saved.name == name and saved.scorer_version == registered.scorer_version
+    examples = [
+        ({"expected_song_id": "a"}, {"candidates": [{"song_id": "a", "score": 0.8}], "accepted": True}),
+        ({"expected_song_id": None}, {"candidates": [{"song_id": "a", "score": 0.8}], "accepted": False}),
+    ]
+    for target, prediction in examples:
+        expected = assess_retrieval(
+            ExpectedQuery.model_validate(target), RetrievalPrediction.model_validate(prediction)
+        )
+        feedback = saved(outputs=prediction, expectations={"recognition_target": target})
+        assert {item.name: item.value for item in feedback} == {
+            key: value for key, value in expected.model_dump().items() if value is not None
+        }
+    receipt: dict[str, JsonValue] = {
+        "name": saved.name,
+        "version": saved.scorer_version,
+        "kind": saved.kind.value,
+        "automatic_monitoring_started": False,
+        "external_llm_used": False,
+        "collector_revision": git("rev-parse", "HEAD"),
+        "scorer_dependency_sha256": digest(ROOT / "src/setlister/pipeline/recognition_observability.py"),
+    }
+    write_json(work / "judge.json", receipt)
+    print(json.dumps(receipt))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--storage", type=Path, required=True)
     parser.add_argument(
-        "--stage", choices=("datasets", "smoke", "verify-smoke", "evaluate", "verify"), required=True
+        "--stage", choices=("datasets", "smoke", "verify-smoke", "evaluate", "verify", "judge"), required=True
     )
     parser.add_argument("--model", choices=MODELS, default="clews")
     options = parser.parse_args()
@@ -573,8 +610,10 @@ def main() -> None:
         verify_smoke(work, experiment.experiment_id)
     elif options.stage == "evaluate":
         evaluate(work, experiment.experiment_id, options.model)
-    else:
+    elif options.stage == "verify":
         verify(work, experiment.experiment_id)
+    else:
+        register_judge(work, experiment.experiment_id)
 
 
 if __name__ == "__main__":

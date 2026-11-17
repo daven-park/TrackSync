@@ -25,7 +25,7 @@ MLflow 실행 태스크는 실제 로컬 서버/캐시 I/O 확인이므로 RED�
 - 테스트: 실행 — datasets stage 후 native API readback에서52/62개와 기대값 분리·digest를 대조
 - 수정 파일: `scripts/observe_035.py`
 - 커밋: feat(experiments): register development and draft MLflow datasets
-- [ ] RED N/A (실행 태스크) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (실행 태스크) - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T3 실제 캐시 검색의 Trace를 남긴다
 - AC: AC-4

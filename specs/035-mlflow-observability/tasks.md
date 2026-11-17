@@ -11,7 +11,8 @@ MLflow 실행 태스크는 실제 로컬 서버/캐시 I/O 확인이므로 RED�
 | AC-3 | T2 |
 | AC-4 | T3 |
 | AC-5 | T4, T5 |
-| AC-6 | T6 |
+| AC-6 | T7 |
+| AC-7 | T6 |
 
 ### T1 검색 결과를 라벨 유무와 분모에 맞게 평가한다
 - AC: AC-1, AC-2
@@ -48,7 +49,14 @@ MLflow 실행 태스크는 실제 로컬 서버/캐시 I/O 확인이므로 RED�
 - 커밋: feat(experiments): register the deterministic retrieval judge
 - [ ] RED N/A (실행 태스크) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
 
-### T6 UI에서 연결 기록과 백업을 확인한다
+### T6 실제 오답 수락을 pending Issue로 연결한다
+- AC: AC-7
+- 테스트: 실행 — CLEWS 평가의 false_accepted Trace만 선택, Issue/IssueReference readback과 실제 예측·정답 대조
+- 수정 파일: `scripts/observe_035.py`
+- 커밋: feat(experiments): link observed false acceptance to an MLflow issue
+- [ ] RED N/A (실행 태스크) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+
+### T7 UI에서 연결 기록과 백업을 확인한다
 - AC: AC-6
 - 테스트: 실행/문서 — Orca 브라우저 Dataset/Traces/Evaluation runs/Dashboard 표시 확인, SQLite backup integrity·artifact SHA 대조
 - 수정 파일: `docs/experiments.md`, `specs/035-mlflow-observability/REPORT.md`

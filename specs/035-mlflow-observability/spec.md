@@ -29,6 +29,8 @@ native evaluation Dataset·실행 Trace·assessment가 없어 Dataset/Traces/Das
   같은 코드 평가 규칙을 Judges registry에 수동 실행용으로 등록한다. 외부 LLM과 자동 monitor는 사용하지 않는다. (FR-15, NFR-10)
 - R5. run에 Git revision/dirty·코드/입력/벡터 SHA·환경·실행모드·제한을 보존하고 UI의 Dataset/Traces/Evaluation runs/Dashboard를 실제 확인한다.
   E:의 DB/artifact를 유지하고 F:에 일관된 SQLite backup과 artifact를 복사한다. (FR-15, NFR-04)
+- R6. 검증된 CLEWS 오답 수락 Trace가 있으면 코드로 관측한 개발셋 오류라는 근거와 함께 수동 Issue로 연결한다.
+  원인을 확정하거나 독립 서비스 오류율로 일반화하지 않는다. 자동 AI issue detection은 사용하지 않는다. (FR-15, NFR-10)
 
 ## 수용 기준
 
@@ -40,6 +42,7 @@ native evaluation Dataset·실행 Trace·assessment가 없어 Dataset/Traces/Das
 | AC-4 | Given 대표 쿼리, When 실제 캐시 검색, Then trace ID를 즉시 저장하고 60초 이내 persisted readback으로 실제 검색 span·시각·실험을 확인한다 | R2 | 실행 확인 |
 | AC-5 | Given 고정 캐시4개, When 코드 기반 평가, Then 모델별52개 Trace·assessment·연결 run이 남고 기존 순위·service_metrics와 일치하며 코드 규칙이 수동용 Judge로 조회된다 | R2, R3, R4 | 실행 확인 |
 | AC-6 | Given 저장된 실행, When UI 조회·복구자료 확인, Then Dataset/Traces/Evaluation runs/Dashboard의 실제 기록과 입력 hash·backup 무결성이 확인된다 | R5 | 실행/문서 확인 |
+| AC-7 | Given 검증된 오답 수락 결과, When 수동 Issue 생성, Then 해당 run/Trace의 실제 예측·정답·고정threshold 근거가 연결되고 독립 검수 전 pending이다 | R6 | 실행 확인 |
 
 ## 범위·결정
 

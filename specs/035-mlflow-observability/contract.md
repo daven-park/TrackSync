@@ -23,7 +23,9 @@ tracking URI `http://127.0.0.1:5050`, experiment `TrackSync/recognition-validati
 stage `datasets`, `smoke`, `verify-smoke`, `evaluate`, `verify`로 분리해 재개한다.
 verify-smoke는 외부 subprocess timeout60초로 제한하며 저장한 ID를 사용한다. 인증/429 등은 중단한다.
 
-native 개발 Dataset:52records, `inputs={query_index:int}`, expectations에 expected_song_id(str|null),
+native 개발 Dataset:52records, `inputs={query_index:int}`, expectations는
+`{"recognition_target":{"expected_song_id":str|null}}`이다. MLflow3.18 Expectation이 최상위 null을 거절하므로
+명시적 NONE을 객체 내부에 보존한다. 최초 단순 null Dataset은 superseded 태그로 이력을 남긴다.
 tags에 video_id/chapter/label SHA/development. SKIP은 제외한다.
 draft Dataset:62records, 입력video_id/chapter_index/start/end, tags에 챕터제목·unreviewed·검수링크·proposed_role,
 expectations와 outputs는 넣지 않는다. 독립 검수가 끝나기 전 평가 입력으로 쓰지 않는다.
@@ -50,4 +52,7 @@ stage 결과 receipts는 `E:/TrackSync/experiments/observability-035/`에 저장
 GenAI view에서 Traces·Datasets·Evaluation runs·Dashboard를 조회한다.
 native Dashboard의 실행시간/오류와 평가 지표는 이번 cache 검색 측정이다. 모델 추론 latency나 비용으로 표시하지 않는다.
 Judges의 코드 규칙은 등록하고 Judges/Issues의 자동작업은 연결하지 않는다. Windows 로컬 MLflow의 background job 제한도 기록한다.
+실제 CLEWS false_accepted Trace에 한해 `mlflow.genai.create_issue`로 correctness/pending 수동 Issue를 만들고
+IssueReference assessment로 연결한다. 원인은 미확정이며 legacy 정답의 독립 검수도 미완료라고 설명한다.
+CLI `issues` stage는 저장된 평가 ID와 assessment를 읽고 생성하며 검색을 다시 실행하지 않는다.
 F: backup은 SQLite online backup API·artifact/snapshot/receipt 사본을 사용하며 기존 backup을 지우지 않는다.

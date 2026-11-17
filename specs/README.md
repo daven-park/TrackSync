@@ -66,9 +66,11 @@ specs/NNN-이름/
 | [033](033-embedding-bakeoff/spec.md) | 곡 인식 임베딩 모델 비교 스파이크 (Discogs-VINet · CQTNet · CLEWS vs chroma@0) + 아티스트 확장 커버 제외 | M4 | 019, 032 | Done |
 | [034](034-experiment-provenance/spec.md) | 실험 입력 스냅샷과 서비스 검증 프로토콜 | M4 | 018, 019, 032, 033 | Done |
 | [035](035-mlflow-observability/spec.md) | MLflow Dataset·Trace·코드 평가 연결 | M4 | 033, 034 | Done |
-| [036](036-blind-label-review/spec.md) | 독립 청취 라벨 검수와 평가 입력 봉인 | M4 | 034, 035 | In Progress |
+| [036](036-blind-label-review/spec.md) | 독립 청취 라벨 검수와 평가 입력 봉인 | M4 | 034, 035 | Done |
 
 **다음 차례: 새 공개영상 독립 라벨 검수 → 후속 서비스 평가 스펙 정의 → 020 연결 결정**. 034·035의 실험 기록·MLflow Dataset/Trace/코드 평가·Judge/Issue 연결은 완료했다.
+036의 [독립 검수 화면](http://127.0.0.1:8765/)·입력 봉인 도구는 완료했다. 사용자가 직접 검수하기로 했으며,
+검수 JSON 수령 후 요청된 후속 평가를 이어간다. 새 진행 의사를 다시 묻지 않는다. 실제 독립 라벨/평가/020 연결 완료는 별도로 판단한다.
 공개영상3개·62챕터 [검수 자료](../docs/experiments/candidates/review-template.csv)는 모두 unreviewed이며 독립 서비스 성능은 아직 미확정이다.
 CLEWS는 현 개발셋의 우선 후보이며 공식 거리·독립 라벨·실제 SEG 후보 검증 뒤 020 연결을 결정한다. 033은 완료했고 020을 자동으로 시작하지 않는다
 ([HANDOFF](033-embedding-bakeoff/HANDOFF.md)). 임계값 시작값은 0.6362808346748352이며 독립 평가 전이다. 모델과 무관하게 만들 수 있던 MVP~M4 스펙과 Post-MVP

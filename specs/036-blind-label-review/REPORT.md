@@ -46,3 +46,17 @@ TrackSync 앱 API/DB/프론트/lock은 변경하지 않았다. 별도 scripts �
 | AC-6 | 실제 검수 화면과 docs/experiments.md 후속 게이트 | 확인 |
 
 최종 고정7단계 검증 원문과 커밋은 spec.md 검증 기록과 `.agent-reports/036.md`에 남긴다.
+
+## 최종 검증과 백업
+
+고정7단계 모두 exit0. unit420 passed, integration170 passed, 전체590 passed/5 deselected, E2E4 passed/1 skipped.
+라인·브랜치 TOTAL2299문장/누락0/406브랜치/부분0/100%. 포맷272파일·mypy58파일.
+F:/TrackSync/experiment-backups/20261118-072415: SQLite integrity ok,11개run,259파일 SHA 일치.
+브라우저 localStorage는 백업하지 않았으므로 JSON도 저장해야 한다. E/F 물리적 장애영역 독립성과 타 호스트 복구는 미확인.
+| 태스크 | RED / GREEN | 커밋 |
+|---|---|---|
+| T1 | import 실패 RED → 32 passed GREEN |29a1b76|
+| T2 | N/A I/O 실행 → 실제 packet62/400 |c1aa3dc|
+| T3 | N/A 브라우저 실행 → 합성 편집/입출력/복구·light/dark/375px |b4c1c4b|
+| T4 | N/A I/O 실행 → 합성 seal/MLflow 사본2·실제 미검수 거절 |bd0c7d2|
+| T5 | N/A 문서/실행 → 실제 검수 화면·후속 게이트 |c4deb28|

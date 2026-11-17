@@ -1,7 +1,7 @@
 ---
 id: "034"
 title: 실험 입력 스냅샷과 서비스 검증 프로토콜
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC, SEG]
 prd: [FR-14, FR-15, NFR-01, NFR-04, NFR-10]

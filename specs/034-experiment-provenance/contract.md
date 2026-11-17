@@ -37,6 +37,8 @@ class EvaluationSplit(BaseModel):  # frozen
     role: DatasetRole
     video_ids: list[str]
     review_status: ReviewStatus
+    label_snapshot_sha256: str  # 64자리 소문자 hex
+    review_evidence: str | None = None  # 검수 기록 artifact/문서 참조
 
 class EvaluationProtocol(BaseModel):  # frozen
     name: str
@@ -46,6 +48,8 @@ class EvaluationProtocol(BaseModel):  # frozen
     window: float
     hop: float
     unit: str
+    evaluation_config_sha256: str  # catalog/model/checkpoint/distance/threshold 등 동결 설정 artifact의 hash
+    calibration_reference: str  # 임계값을 정한 split/run 또는 legacy 기록 참조
     splits: list[EvaluationSplit]
 
 def validate_protocol(protocol: EvaluationProtocol) -> str: ...  # canonical JSON SHA-256
@@ -53,6 +57,8 @@ def validate_protocol(protocol: EvaluationProtocol) -> str: ...  # canonical JSO
 
 중복 role/영상ID, 빈 영상ID, split 간 영상 중복, unreviewed test, 양수가 아닌 window/hop은 ValueError로 거절한다.
 빈 split 목록은 데이터 미설정으로 거절하고 development만 있는 legacy import는 허용한다.
+reviewed split은 비어 있지 않은 review_evidence를 요구한다. hash 필드는64자리 hex이며 설정·라벨 사본을 연결한다.
+이는 검수 선언의 형식 검사이지 실제로 사람이 청취했다는 보장은 아니다. test 지표 기록 경로는 이번 스크립트에 제공하지 않는다.
 동일 protocol은 dict key 순서와 무관한 정규 JSON(sort_keys, UTF-8, compact separators)으로 digest를 만든다.
 
 ## 실제 수락 지표
@@ -99,6 +105,8 @@ legacy import tags: `run_kind=legacy_import`, `dataset_role=development`, `prove
 metrics는 `development.<model>.*`로 저장하고 분모 있는 서비스 지표도 별도 이름으로 남긴다. R7 fill을 accuracy로 바꾸지 않는다.
 누락 근거는 당시 API 응답, source/decode audio hash, 독립 청취 검수, adapter 실행 시점 hash다.
 manifest에 수집 시각·현재 Git revision/dirty 상태·패키지 버전·source hash·누락을 기록한다.
+쿼리별 artifact는 정답 CSV의 stable row index·실제 video_id·label snapshot SHA·split role를 포함한다.
+원래 결과의 챕터/정답/순서가 CSV와 일치하는지 대조한 뒤 저장한다. 개발 결과를 test로 지정하는 CLI 옵션은 없다.
 
 run 종료 후 MLflow client로 run과 artifact를 가져와 다운로드한 입력 snapshot과 manifest의 SHA-256이 일치하는지 확인한다.
 같은 입력을 다시 import하면 별도 run으로 남기고 과거 run을 바꾸지 않는다. run id와 storage URI를 로컬 실행 영수증에 기록한다.

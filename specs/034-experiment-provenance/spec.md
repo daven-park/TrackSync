@@ -33,13 +33,15 @@ MLflow는 실험용 GPU 환경에만 설치하고 앱의 pyproject.toml·uv.lock
   역할·원본 경로·상대 snapshot경로·바이트수·SHA-256을 기록한다. 오디오·비밀·경로 이탈·변경된 기존 snapshot은 거절한다. (FR-15, NFR-04)
 - R2. 프로토콜은 이름·버전·가설·거리·청크·평가 단위·개발/보정/테스트 영상과 라벨 검수 상태를 담는다.
   서로 다른 split의 video id가 겹치면 거절하고 최종 test는 reviewed 라벨만 허용한다.
-  프로토콜 JSON의 정규형 hash를 기록한다. 같은 곡의 다른 연주는 closed-set 검색에서 허용하되 영상 중복과 구별한다. (FR-14, FR-15, NFR-10)
+  라벨 snapshot·동결 catalog/model/checkpoint/threshold 설정의 hash와 검수/보정 기록 참조를 포함해 정규형 protocol hash를 기록한다.
+  같은 곡의 다른 연주는 closed-set 검색에서 허용하되 영상 중복과 구별한다. 선언된 검수 상태가 실제 청취를 증명하지는 않는다. (FR-14, FR-15, NFR-10)
 - R3. 실제 쿼리별 정답·예측·수락 여부로 정답 수락·오답 수락·거절·등록곡 정답수락률·수락정밀도·NONE거절률을 낸다.
   1위 정답만 양성으로 삼는 R7 fill과 다른 이름·분모를 쓴다. 빈 분모는 null이다. (FR-15, NFR-10)
 - R4. MLflow run에 protocol·snapshot manifest·Git revision·환경 패키지·모델/가중치/설정 hash·거리함수·청크·장치·지표·쿼리별 결과를 남긴다.
   Python 앱에는 MLflow를 import하지 않고 별도 스크립트에서 사용한다. 원본오디오는 artifact로 올리지 않는다. (FR-15, NFR-04)
 - R5. 033을 legacy import할 때 당시 실행과 오늘의 수집을 구별하고 누락된 API/오디오 hash/청취 검수 근거를 명시한다.
-  development 지표로만 기록하며 provenance_complete=false다. 나중에 완전한 실험으로 소급 승격하지 않는다. (FR-15, NFR-10)
+  development 지표로만 기록하며 provenance_complete=false다. 쿼리별 row/video/label snapshot 식별자를 대조해 저장한다.
+  이번 CLI는 test 기록 옵션을 제공하지 않고 나중에 완전한 실험으로 소급 승격하지 않는다. (FR-15, NFR-10)
 - R6. 감사 보고서·독립 에이전트 근거를 저장하고 기존 문서의119/120 오류와 CLEWS 우선후보/공식 거리/홀드아웃 한계를 정정한다. (FR-15, NFR-10)
 - R7. E:의 SQLite와 artifact 경로를 쓰는 로컬 MLflow 설정·시작 명령·복구/백업 절차를 문서화하고 실제 run 조회·artifact 다운로드를 확인한다.
   기존 base/GPU 환경 버전은 보존하며 모델 의존성과 MLflow 설치 버전을 명시한다. DVC는 대용량 버전 관리가 필요해질 때의 선택지로 문서화한다. (FR-15, NFR-01)

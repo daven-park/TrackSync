@@ -1,0 +1,135 @@
+# 033 계약 — 임베딩 모델 비교 스파이크
+
+API·화면 없음. 내부 인터페이스와 데이터 파일 형식만 정한다. 카탈로그·정답표 형식은
+[recognition.md](../../docs/contracts/domains/recognition.md)의 019·032 행을 따른다.
+
+## 내부 인터페이스
+
+### 아티스트 확장 후보 — `src/setlister/catalog/build.py`
+
+```python
+def artist_finds(tracks: Sequence[ItunesTrack], artist_id: int) -> list[Found]
+    # `usable(t, "")`이고 `t.artistId == artist_id`인 트랙만 `Found(t, CatalogOrigin.ARTIST, None)`으로, 순서 그대로.
+    # main의 아티스트 확장 루프가 지금의 리스트 컴프리헨션 대신 이것을 쓴다. assemble_catalog는 바꾸지 않는다.
+```
+
+### 채점 — `src/setlister/pipeline/recognition_eval.py` (numpy + 표준 라이브러리, `ml` 그룹)
+
+```python
+class AnswerKind(StrEnum):
+    SONG = "song"      # 정답이 카탈로그 song_id
+    NONE = "none"      # 카탈로그에 정답 없음
+    SKIP = "skip"      # 채점 제외 (매시업)
+
+class Answer(BaseModel):  # frozen
+    video_id: str
+    start: float
+    end: float
+    chapter: str
+    kind: AnswerKind
+    song_id: str | None   # kind == SONG일 때만 값
+
+def load_answers(path: Path) -> list[Answer]
+    # answers.csv(`video_id,start,end,chapter,song_id`)의 행 순서 그대로. song_id 칸이 `none`/`skip`이면 그 kind, 그 밖은 SONG.
+
+def chunk_windows(duration: float, *, window: float, hop: float) -> list[tuple[float, float]]
+    # start = 0, hop, 2·hop … 중 start + window <= duration인 창. 마지막 창 끝이 duration보다 작으면 (duration - window, duration)을 더한다.
+    # duration < window면 [(0, duration)]. window·hop <= 0 또는 duration <= 0이면 ValueError.
+
+def song_scores(
+    query: npt.NDArray[np.float32],        # (q, d) 쿼리 청크 벡터, L2 정규화됨
+    references: npt.NDArray[np.float32],   # (r, d) 레퍼런스 청크 벡터, L2 정규화됨
+    reference_ids: Sequence[str],          # 길이 r, 청크마다 song_id (같은 곡이 여러 번 나옴)
+) -> list[tuple[str, float]]
+    # 곡마다 max(query @ references[곡 청크].T). 점수 내림차순, 같으면 song_id 오름차순.
+
+def rank_of(scores: Sequence[tuple[str, float]], song_id: str) -> int | None   # 1부터, 없으면 None
+
+def rank_metrics(ranks: Sequence[int | None]) -> RankMetrics
+    # SONG 쿼리들의 정답 순위로 top1, top5, mrr (순위 없음 = 역수 0). 빈 입력 → 모두 None.
+
+def best_without(scores: Sequence[tuple[str, float]], song_id: str) -> float | None
+    # song_id를 뺀 1위 점수 (leave-one-out 음성). 남는 곡이 없으면 None.
+
+def rejection_metrics(positives: Sequence[float], negatives: Sequence[float], *, precision: float = 0.9) -> RejectionMetrics
+    # auc = P(양성 > 음성) + 0.5·P(같음). threshold = 관측 점수 중 "점수 >= t인 것의 정밀도 >= precision"을 만족하는 가장 낮은 t,
+    # fill = 양성 중 t 이상 비율. 양성이나 음성이 비면 auc·threshold·fill 모두 None. 만족하는 t가 없으면 threshold·fill None.
+
+class RankMetrics(BaseModel):       # frozen
+    n: int
+    top1: float | None
+    top5: float | None
+    mrr: float | None
+
+class RejectionMetrics(BaseModel):  # frozen
+    positives: int
+    negatives: int
+    auc: float | None
+    threshold: float | None
+    fill: float | None
+```
+
+`Any`·맨 컬렉션 금지. numpy 반환값은 `float(...)`·`npt.NDArray[np.float32]`로 감싼다.
+
+### 스파이크 스크립트 — `scripts/spike_033.py` (mypy·커버리지 밖, ruff 적용)
+
+```
+uv run python scripts/spike_033.py --model chroma|vinet|cqtnet [--window 20 --hop 10] [--run-label …]
+uv run python scripts/spike_033.py --report          # 캐시된 벡터로 results.json만 다시 계산 (네트워크·추론 없음)
+```
+
+단계 (모델마다, 단계별 캐시로 중단 후 재개):
+1. 디스크 여유 5GB 미만이면 멈춘다.
+2. **모델 준비** — `data/spike-033/models/<model>/`(gitignore)에 코드·가중치. Discogs-VINet은 `git clone https://github.com/raraz15/Discogs-VINet`,
+   CQTNet은 Zenodo 레코드 15045900의 `cqtnet.zip`(CLEWS 저장소의 CQTNet 재학습 기준선; 로더는 sony/clews 코드를 따름). 각 디렉터리에 LICENSE를 둔다.
+3. **레퍼런스** — `data/catalog.csv` 400곡의 프리뷰 URL을 019 `build_catalog_index.main`과 같은 방식(KR 조회, 없으면 US)으로 얻고, 곡마다 받기 →
+   `decode_to_wav` → 청크 임베딩 → **즉시 삭제**. 벡터는 `data/spike-033/vectors/<model>/<run>/refs.npz`(`vectors`, `ids`).
+4. **쿼리** — 영상 A·B·D 오디오를 017 `ensure_audio`(yt-dlp, `data/spike-017/audio/`)로 받고, `answers.csv`의 `skip` 아닌 챕터를
+   ffmpeg로 잘라 모노로 디코드 → 청크 임베딩. 벡터는 `…/queries.npz`(`vectors`, `chapter_index`). 끝나면 영상 오디오는 지운다(info.json은 남김).
+5. **채점** — `song_scores` → SONG 쿼리 `rank_of`·`rank_metrics`, 양성(1위가 정답인 SONG 쿼리의 1위 점수)·음성(NONE 쿼리의 1위 점수 +
+   SONG 쿼리마다 `best_without`) → `rejection_metrics`. 영상별·반주별·변형별 top-1을 함께 낸다.
+
+모델 어댑터(스크립트 안, 모델마다 함수 하나): `embed(wav: Path, windows: list[tuple[float, float]]) -> npt.NDArray[np.float32]` (창마다 L2 정규화 벡터).
+`chroma@0`은 `ChromaFeatureExtractor`와 같은 계산(chroma_cqt 평균)을 창마다 한다.
+
+쿼리 분류 (스크립트 안 규칙, results에 그대로 적는다):
+- 반주: 영상 D이고 챕터 제목에 `🎸` 또는 `🎹`가 있으면 `live`, 그 밖은 `mr`.
+- 변형: 챕터 제목이 `-\d\s*key`, `ver\.`, `english`, `remix`, `리믹스`, `휘파람`, `st\b`, `효과`, `A/S`, `세팅 테스트` 중 하나와 맞으면(대소문자 무시) `modified`, 아니면 `plain`.
+
+## 데이터 파일
+
+### `data/spike-033/results.json` (커밋)
+
+```json
+{
+  "catalog": {"count": 400, "builtAt": "…"},
+  "answers": {"song": 46, "none": 6, "skip": 1},
+  "runs": [
+    {
+      "label": "w20h10",
+      "window": 20, "hop": 10,
+      "models": {
+        "chroma@0": {
+          "device": "cpu", "chunk": {"window": 20, "hop": 10, "note": null},
+          "rank": {"n": 46, "top1": 0.0, "top5": 0.0, "mrr": 0.0},
+          "rejection": {"positives": 0, "negatives": 0, "auc": null, "threshold": null, "fill": null},
+          "top1By": {"video": {"A": 0.0, "B": 0.0, "D": 0.0}, "accompaniment": {"mr": 0.0, "live": 0.0}, "variant": {"plain": 0.0, "modified": 0.0}},
+          "indexSeconds": 0.0, "secondsPerQueryMinute": 0.0, "missing": [],
+          "extraPackages": []
+        },
+        "discogs-vinet": {"…": "같은 형식, 실행 불가면 {\"error\": \"사유\"}"},
+        "cqtnet": {"…": "같은 형식"}
+      }
+    }
+  ],
+  "perQuery": {"<run>/<model>": [{"chapter": "…", "answer": "it…", "rank": 1, "top1": "it…", "score": 0.0, "accompaniment": "mr", "variant": "plain"}]},
+  "chosen": {"model": "discogs-vinet | cqtnet | null", "run": "w20h10", "reason": "…", "threshold": 0.0}
+}
+```
+
+### gitignore에 더할 것
+
+```
+data/spike-033/*
+!data/spike-033/results.json
+```

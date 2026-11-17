@@ -63,8 +63,9 @@ specs/NNN-이름/
 | [030](030-studio-palette/spec.md) | 색 체계 재설계 (스튜디오 팔레트) | M2 | 006, 008 | Done |
 | [031](031-local-google-login/spec.md) | 로컬 Google 로그인 완성 | M2 | 008 | Done |
 | [032](032-catalog-corrections/spec.md) | 카탈로그 매칭 교정과 020 정답표 | M4 | 019 | Done |
+| [033](033-embedding-bakeoff/spec.md) | 곡 인식 임베딩 모델 비교 스파이크 (Discogs-VINet · CQTNet vs chroma@0) + 아티스트 확장 커버 제외 | M4 | 019, 032 | Planned |
 
-**다음 차례: 033 임베딩 모델 비교 스파이크 (ML 보류 — Discogs-VINet·CQTNet vs `chroma@0`, 정답표는 032가 준비) → 020 곡 인식** — 모델과 무관하게 만들 수 있던 MVP~M4 스펙과 Post-MVP
+**다음 차례: 033 임베딩 모델 비교 스파이크 (Planned — 사용자 결정 2026-11-17: Discogs-VINet·CQTNet vs `chroma@0`, 정답표는 032) → 020 곡 인식** — 모델과 무관하게 만들 수 있던 MVP~M4 스펙과 Post-MVP
 026(트랙 메모)·027(챕터 줄)·028(썸네일·채널명)·029(영상 플레이어 재생 동기화)는 완료했다. 017(분류기 선택 스파이크)과 018(PANNs 구간 분류기, 목표 미달 — DESIGN.md 3장)은 완료했다. 019(레퍼런스 카탈로그 400곡)도 완료했고, 남은 ML 보류(020·021)는 임베딩 모델 결정부터다. 006(앱 셸)·007(e2e 로그인 세션)·008(로그인 화면)·009(업로드
 화면)·010(최근 작업 목록)·011(결과 화면 — 진행 상태와 헤더)·012(트랙 API)·013(트랙 편집 화면)·014(유튜브 댓글
 내보내기)·015(구간 분류 파이프라인)·016(정정 기록)·022(설계 원칙 정렬)·023(JWT 비밀키 필수화)·024(진행 표시
@@ -80,7 +81,7 @@ specs/NNN-이름/
 | 017 | 노래/토크 분류기 선택 스파이크 — **완료(2026-11-15)**: PANNs CNN14 조건부 선택. 스펙은 [017](017-segment-classifier-spike/spec.md) | (해소) | DESIGN.md 3장 결정 기록 |
 | 018 | 선택한 분류기(PANNs CNN14)를 `SegmentClassifier`로 구현, 스텁 교체. 후보 규칙·임계값·병합 간격 확정 — **완료(2026-11-16)**: singing만·0.05·병합 10초, 목표 미달(재현율 0.94, 거짓 후보 1.89/h). 스펙은 [018](018-panns-classifier/spec.md) | (해소: 017 완료, PANNs CNN14) | 015의 처리기 자리 |
 | 019 | 레퍼런스 카탈로그 범위 — **완료(2026-11-16)**: K-pop 차트 중심 400곡, iTunes Search API 30초 프리뷰, 임베딩·메타데이터만 보관(오디오 미보관). 스펙은 [019](019-reference-catalog/spec.md) | (해소) | REC 도메인 |
-| 033 | 020용 임베딩 모델 비교 스파이크: Discogs-VINet·CQTNet vs `chroma@0`, 정답은 [032](032-catalog-corrections/spec.md)의 `answers.csv` | 후보 모델·평가 방식 결정(CoverHunter는 라이선스 없음, MOVE는 AGPL) | 020의 모델 선택 |
+| 033 | 020용 임베딩 모델 비교 스파이크 — **스펙 작성(2026-11-17, Planned)**: Discogs-VINet·CQTNet vs `chroma@0`. 스펙은 [033](033-embedding-bakeoff/spec.md) | (해소: 후보·평가 방식·결정 규칙 확정. CoverHunter는 LICENSE 없음, MOVE는 AGPL — 2026-11-16 직접 확인) | 020의 모델 선택 |
 | 020 | 곡 인식 `Recognizer` + 후보 트랙 곡명·신뢰도 자동 채움 + 신뢰도 표시 | 019, 임베딩 모델 | 015 끝 상태 처리, 013 화면 |
 | 021 | 실데이터 평가셋, 임베딩 모델 개선 | 020 | `pipeline/evaluate.py` |
 

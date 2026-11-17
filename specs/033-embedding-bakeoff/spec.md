@@ -1,0 +1,109 @@
+---
+id: "033"
+title: 곡 인식 임베딩 모델 비교 스파이크 (Discogs-VINet · CQTNet vs chroma@0)
+status: Planned
+milestone: M4
+domains: [REC]
+prd: [FR-15, NFR-04]
+depends_on: ["019", "032"]
+---
+
+# 033 곡 인식 임베딩 모델 비교 스파이크
+
+## 배경
+020(곡 인식)은 임베딩 모델을 정해야 시작할 수 있다. 지금 카탈로그 인덱스는 12차원 chroma 평균(`features/chroma.py`,
+`chroma@0`)이라 커버곡을 가르지 못한다(recognition.md "한계"). 032가 사람이 확인한 정답표
+(`data/spike-017/answers.csv`, 53행: `song_id` 46 · `none` 6 · `skip` 1)를 만들었으므로 실제 데이터로 후보를 잴 수 있다.
+
+사용자 결정(2026-11-17): 바로 구현하지 않고 **비교 스파이크로 먼저 고른다**. 후보는 **Discogs-VINet**(raraz15/Discogs-VINet,
+MIT, 가중치가 저장소에 있음)과 **CQTNet**(MIT; Sony CLEWS Zenodo 레코드 15045900의 `cqtnet.zip` 1.6GB, 같은 MIT 레코드), 기준선은
+`chroma@0`. CLEWS(8.7GB)는 디스크(16GB M1, 여유 약 23GB) 때문에 뺐고, CoverHunter(공식 저장소에 LICENSE 없음)·MOVE(AGPL-3.0)는
+라이선스로 뺐다(2026-11-16 LICENSE 파일·Zenodo 레코드 직접 확인). 추론 환경은 Mac CPU/MPS.
+
+EDA(2026-11-17)로 확인한 데이터 성격:
+- 쿼리는 **사람이 부른 커버**(스트리머 라이브), 레퍼런스는 **원곡 iTunes 30초 프리뷰**. 챕터 길이 중앙값 279초 — 앞뒤 멘트가 섞인다.
+- 영상 A·B(유람)는 노래방 MR 반주로 보이고(PANNs 악기 확률 ≈0), D(PJX 3인)는 챕터 제목에 🎸/🎹가 있으면 라이브 기타·피아노
+  반주다(악기 확률 0.15~0.26). 3인이 번갈아 부르고 말소리가 많다. 난이도 B < A < D로 예상.
+- 변형: `-1key`(키 변경) 1, English ver. 2, 휘파람·리믹스 1, 스타일 흉내(…st, …효과, 목 풀린 ver.) 3.
+- 정답 표본이 작다(챕터 46, 고유 곡 40). top-1 95% 신뢰구간 폭이 ±14%p 안팎이라 그보다 작은 차이는 우열로 보지 않는다.
+
+**카탈로그 전제 문제**: 032 재빌드 뒤 아티스트 확장(`origin = artist`)에 다른 가수의 커버가 9곡 들어왔다
+(`Kawaikutegomen … [Cover]` 8곡, `敗北の少年 covered by nao.` 1곡). 아티스트당 3곡 상한이 트랙의 `artistId`(커버한 사람)마다 따로
+세지기 때문이다. 커버곡 모델은 같은 곡의 커버를 원곡만큼 가깝게 놓도록 학습됐으므로, 이 곡들이 있으면 맞힌 답이 다른 `song_id`라
+오답으로 채점된다. 그래서 비교 전에 확장 규칙을 고친다.
+
+이 스펙은 **실험**이다. 산출물은 (1) 카탈로그 확장 규칙 수정과 재빌드, (2) 재사용할 채점 로직(테스트 포함), (3) 측정 수치와
+결정이 적힌 `data/spike-033/results.json`과 DESIGN.md 3장이다. 모델을 `FeatureExtractor`/`Recognizer`로 끼우는 일은 020이 한다.
+
+## 사용자 스토리
+- 020을 구현할 개발자로서, 어느 임베딩 모델을 어떤 청크 설정과 자동 채움 임계값으로 쓸지와 그 근거 수치를 문서에서 바로 읽고 싶다.
+- 021을 할 개발자로서, 같은 정답표와 같은 채점 코드로 모델을 바꿔 가며 다시 잴 수 있기를 원한다.
+
+## 요구사항
+- R1. **아티스트 확장은 그 아티스트 본인의 곡만.** `origin = artist` 후보는 확장 대상 아티스트의 iTunes `artistId`와 트랙의
+  `artistId`가 같을 때만 넣는다. 다른 출처(stream·seed·chart)는 그대로다. (FR-15)
+- R2. **재빌드.** `data/catalog-build/` 캐시로 카탈로그를 다시 만들고(400곡 유지), 정답표를 다시 만든다. 스트림 곡의 `song_id`는
+  바뀌지 않아야 하고, 빠지고 들어온 곡을 spec.md "실행 결과"에 적는다. (FR-15)
+- R3. **정답표 읽기.** `answers.csv`를 읽어 챕터마다 (영상, 시작, 끝, 챕터, 정답)으로 돌려준다. 정답은 `song_id`·`none`·`skip` 셋 중 하나다.
+- R4. **청크 창.** 길이 `duration`인 오디오를 창 `window`·간격 `hop`으로 나눈 (시작, 끝) 목록을 만든다. 마지막 창은 끝에 맞추고,
+  `duration < window`면 창 하나 `(0, duration)`이다.
+- R5. **곡 점수.** 쿼리 청크 벡터들과 레퍼런스 청크 벡터들(곡 id가 붙음)에서, 곡마다 "쿼리 청크 × 그 곡 청크" 코사인의 최댓값을 곡
+  점수로 내고 점수 내림차순으로 돌려준다.
+- R6. **순위 지표.** 정답이 `song_id`인 쿼리들로 top-1·top-5·MRR을 낸다. `none`·`skip`은 넣지 않는다.
+- R7. **거절 지표.** "1위가 정답인 쿼리의 1위 점수"(양성)와 "카탈로그에 정답이 없는 쿼리의 1위 점수"(음성)로 AUC를 내고, 정밀도가
+  0.9 이상이 되는 가장 낮은 임계값과 그때의 채움 비율(양성 중 임계값 이상 비율)을 낸다. 음성은 `none` 쿼리와, 정답이 `song_id`인
+  쿼리마다 **그 정답 곡을 뺀 인덱스로 다시 잰 1위 점수**(leave-one-out)다. 양성이나 음성이 비면 AUC·임계값은 `null`.
+- R8. **실행.** 세 모델(`chroma@0`, Discogs-VINet, CQTNet) × 정답표 쿼리 전부를 같은 청크 설정으로 잰다. 레퍼런스는 카탈로그 400곡
+  프리뷰다. 모델마다 R6·R7 수치, 영상별(A·B·D)·반주별(D의 🎸/🎹 챕터 = `live`, 그 밖 = `mr`)·변형별(`plain`/`modified`) 나눈 top-1,
+  인덱스 빌드 시간, 쿼리 오디오 1분당 처리 시간, 장치(cpu/mps)를 `data/spike-033/results.json`에 남긴다. (FR-15)
+  청크 기본값은 창 20초·간격 10초. 모델 저장소가 권장하는 청크 길이가 있으면 그 모델만 그것을 쓰고 results에 적는다.
+- R9. **결정 규칙(미리 정함).** 승자 = top-1이 가장 높은 후보 모델. 단 `chroma@0`보다 top-1이 **0.15 이상** 높아야 한다.
+  두 후보의 top-1 차가 0.05 미만이면 쿼리 1분당 처리 시간이 짧은 쪽. 아무 후보도 조건을 넘지 못하면 "선택 없음"으로 기록하고
+  020은 ML 보류로 남긴다. 재측정은 청크 설정 한 번 바꾸기(예: 창 30초)까지만 허용하고 시도마다 `runs`에 남긴다.
+  R7의 임계값은 020의 시작값으로 기록할 뿐 선택 조건이 아니다.
+- R10. **기록.** DESIGN.md 3장 "곡 인식 임베딩 모델"에 수치 표·선택·탈락 사유·한계(같은 쿼리로 청크를 고름, 표본 크기,
+  노래방 MR 편향)를 적고, recognition.md·specs/README.md(033 Done, 020 다음 차례와 모델)를 갱신한다.
+- R11. **원곡 오디오 미보관.** 프리뷰는 임베딩 직후 지운다(019 `build_catalog_index`와 같은 방식). 영상 오디오·체크포인트·청크
+  벡터는 gitignore 아래(`data/spike-017/audio/`, `data/spike-033/`)에만 둔다. 커밋하는 것은 `results.json`뿐이다. (NFR-04)
+- R12. **경계.** 채점 모듈은 numpy와 표준 라이브러리만 쓰고 `setlister.api`·`ingest`·`db`를 import하지 않는다. torch와 모델 코드는
+  `scripts/spike_033.py`와 gitignore된 모델 디렉터리에서만 쓴다.
+
+## 수용 기준
+
+| ID | 수용 기준 (Given / When / Then) | 요구사항 | 티어 |
+|---|---|---|---|
+| AC-1 | Given 확장 대상 아티스트 id 1과 그 곡 목록에 `artistId` 1인 곡 2개·`artistId` 2인 커버 1개, When 아티스트 확장 후보를 고른다, Then `artistId` 1인 곡만 남는다 | R1 | unit |
+| AC-2 | Given stream·seed·chart 후보의 `artistId`가 확장 아티스트와 다름, When `assemble_catalog`, Then 그 후보들은 그대로 들어간다 (기존 테스트 유지) | R1 | unit |
+| AC-3 | Given 재빌드한 카탈로그, Then 400곡이고, 제목에 `[Cover]`·`covered by`가 있는 `artist` 곡이 없고, 032의 스트림 곡 41개 `song_id`가 모두 있으며, 다시 만든 `answers.csv`가 032와 같은 53행·같은 정답이다 | R2 | 문서 (spec-verify에서 확인) |
+| AC-4 | Given `video_id,start,end,chapter,song_id` CSV(`song_id`·`none`·`skip` 행), When 정답표를 읽는다, Then 행마다 같은 값이 돌아오고 정답 종류가 셋으로 갈린다 | R3 | unit |
+| AC-5 | Given `duration` 45·`window` 20·`hop` 10, When 청크 창, Then `(0,20) (10,30) (20,40) (25,45)`. `duration` 12면 `(0,12)` 하나 (parametrize) | R4 | unit |
+| AC-6 | Given 쿼리 청크 2개와 곡 a 청크 2개·곡 b 청크 1개(코사인 값을 아는 단위 벡터), When 곡 점수, Then 곡마다 최댓값이고 점수 내림차순이다 | R5 | unit |
+| AC-7 | Given 정답 순위가 1·3·없음(top-5 밖)인 세 쿼리와 `none` 쿼리 하나, When 순위 지표, Then top-1 = 1/3, top-5 = 2/3, MRR = (1 + 1/3 + 0)/3 이고 `none`은 세지 않는다 | R6 | unit |
+| AC-8 | Given 양성 점수 [0.9, 0.8]과 음성 점수 [0.85, 0.3], When 거절 지표, Then AUC = 0.75, 정밀도 0.9 이상 최저 임계값 = 0.9, 채움 비율 = 0.5. 음성이 비면 AUC·임계값이 `null` | R7 | unit |
+| AC-9 | Given 곡 점수와 정답 곡, When leave-one-out 1위 점수, Then 정답 곡을 뺀 나머지 중 최댓값이다 | R7 | unit |
+| AC-10 | Given 채점 모듈 소스, Then `setlister.api`·`setlister.ingest`·`setlister.db`·`torch`를 import하지 않는다 | R12 | unit |
+| AC-11 | Given 스파이크 실행 뒤, Then `data/spike-033/results.json`에 세 모델의 R6·R7 수치·영상별·반주별·변형별 top-1·빌드 시간·분당 처리 시간·장치·청크 설정과 `chosen`·`runs`가 있고, DESIGN.md 3장·recognition.md·specs/README.md가 그 결정으로 갱신돼 있으며, git에 오디오·벡터·체크포인트 파일이 없다 | R8, R9, R10, R11 | 문서 (spec-verify에서 확인) |
+
+## 계약
+[contract.md](contract.md). 도메인 계약: [docs/contracts/domains/recognition.md](../../docs/contracts/domains/recognition.md).
+
+## 데이터 변경
+없음 (DB 스키마 그대로). `data/catalog.csv`·`catalog.meta.json`·`data/spike-017/answers.csv`를 다시 만들고
+`data/spike-033/results.json`을 더한다.
+
+## 범위 밖
+- 모델을 `FeatureExtractor`·`Recognizer`로 구현하고 파이프라인에 끼우기, 결과 화면 신뢰도 표시 — 020.
+- 학습·파인튜닝, 홀드아웃 영상 평가, 임계값 확정 — 021.
+- CLEWS·CoverHunter·MOVE 실행.
+- 카탈로그 밖 4곡(이런밤·이밤의 끝을 잡고·몸매·Aqua Man) 찾기, 장르 확장.
+
+## 미결 사항
+없음. 실행 중 판단(모델이 끝내 돌지 않음 등)은 아래 규칙으로 정한다.
+- 후보 모델 하나가 가중치·코드 문제로 돌지 않으면 그 모델을 "실행 불가"로 사유와 함께 기록하고 나머지로 R9를 적용한다.
+- 모델 코드에 필요한 패키지가 `ml` 그룹에 없으면 pyproject를 바꾸지 않고 `uv run --with <패키지>`로 스크립트만 돌리며 results에 적는다.
+
+## 실행 결과
+spec-implement가 채운다.
+
+## 검증 기록
+spec-verify가 채운다: 날짜, 커밋 범위, `N passed`, 커버리지, 수용 기준별 결과.

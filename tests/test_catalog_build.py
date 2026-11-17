@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from setlister.catalog.build import Found, assemble_catalog, load_overrides, main, stream_songs
+from setlister.catalog.build import Found, artist_finds, assemble_catalog, load_overrides, main, stream_songs
 from setlister.catalog.itunes import ItunesError
 from setlister.catalog.models import CatalogEntry, CatalogOrigin, ItunesTrack, Song
 
@@ -421,3 +421,14 @@ def test_main_stops_on_an_override_it_cannot_use(tmp_path, override, message):
         main(args, client=FakeClient())
 
     assert not (tmp_path / "catalog.csv").exists()
+
+
+def test_artist_finds_keep_only_the_expanded_artists_own_tracks():
+    own = _track(1, "Own Song", "HoneyWorks", 7)
+    cover = _track(2, "Kawaikutegomen (feat. HoneyWorks & capi) [Cover]", "影翁", 8)
+    other_version = _track(3, "Own Song (Instrumental)", "HoneyWorks", 7)
+    second = _track(4, "Second Song", "HoneyWorks", 7)
+
+    finds = artist_finds([own, cover, other_version, second], 7)
+
+    assert finds == [Found(own, CatalogOrigin.ARTIST, None), Found(second, CatalogOrigin.ARTIST, None)]

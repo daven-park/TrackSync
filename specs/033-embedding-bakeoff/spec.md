@@ -1,7 +1,7 @@
 ---
 id: "033"
 title: 곡 인식 임베딩 모델 비교 스파이크 (Discogs-VINet · CQTNet vs chroma@0)
-status: Planned
+status: In Progress
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-04]

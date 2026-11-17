@@ -40,7 +40,7 @@
 - 테스트: unit — tests/test_catalog_build.py::test_artist_finds_keep_only_the_expanded_artists_own_tracks (커버·다른 artistId 제외, `usable` 아닌 곡 제외, 순서 유지), 기존 `assemble_catalog` 테스트 통과로 AC-2
 - 수정 파일: src/setlister/catalog/build.py (`artist_finds` 추가, main의 확장 루프가 사용)
 - 커밋: feat(catalog): expand an artist only with that artist's own tracks
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 카탈로그와 정답표를 다시 만들고 바뀐 곡을 기록한다
 - AC: AC-3

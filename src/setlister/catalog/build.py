@@ -165,6 +165,14 @@ _TRACKS = TypeAdapter(list[ItunesTrack])
 _BY_ID = TypeAdapter(dict[int, ItunesTrack])
 
 
+def artist_finds(tracks: Sequence[ItunesTrack], artist_id: int) -> list[Found]:
+    """
+    The `artist` finds of one expanded artist: its usable tracks whose `artistId` is that artist, in order.
+    An artist's track list also holds other singers' covers that feature it; those are not its songs (033).
+    """
+    return [Found(t, CatalogOrigin.ARTIST, None) for t in tracks if t.artistId == artist_id and usable(t, "")]
+
+
 def _write(path: Path, content: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(content)
@@ -282,8 +290,7 @@ def main(argv: Sequence[str] | None = None, *, client: ItunesClient | None = Non
     for artist_id in artist_ids:
         if len(catalog) >= TARGET_SIZE:
             break
-        tracks = _artist_tracks(args.cache, itunes, artist_id)
-        found += [Found(t, CatalogOrigin.ARTIST, None) for t in tracks if usable(t, "")]
+        found += artist_finds(_artist_tracks(args.cache, itunes, artist_id), artist_id)
         catalog = assemble_catalog(found, target_size=TARGET_SIZE, per_artist=PER_ARTIST)
 
     write_catalog(args.out, catalog)

@@ -1,7 +1,7 @@
 ---
 id: "032"
 title: 카탈로그 매칭 교정과 020 정답표
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC]
 prd: [FR-15]

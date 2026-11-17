@@ -61,3 +61,12 @@ Orca MLflow 터미널에서 계속 실행 중이다. Docker/상주 서비스 등
 | AC-7 | issues stage+IssueReference+Orca evidence |pending1건·실제2span 연결|
 
 최종 고정7단계·커버리지 원문·커밋 목록은 [spec.md 검증 기록](spec.md)과 로컬 `.agent-reports/035.md`에 기록한다.
+
+2026-11-18 고정7단계 모두 통과: ruff check·format265파일·mypy57파일,
+unit388 passed, integration170 passed, coverage558 passed/5 deselected,
+E2E4 passed/1 skipped(PANNs checkpoint 부재). 커버리지 TOTAL2209문장/누락0/368브랜치/부분0/100%.
+앱 프론트는 변경하지 않아 이번 파이프라인에서 재실행하지 않았다. MLflow UI의6개 메뉴는 별도로 실제 확인했다.
+
+태스크 커밋: T1 fa17571(RED→7 passed), T2 f0bd95b(native Dataset), T3 dba33ba(persisted trace),
+T4 3a73a9b(offline evaluation), T5 9fc91fc(code Judge), T6 61685d8(Issue), T7 b083338(UI/복구 문서).
+다음 차례는 독립 라벨 검수→후속 서비스 평가 스펙→020 연결 결정이다. 로컬 커밋만 수행했다.

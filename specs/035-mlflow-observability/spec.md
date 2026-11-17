@@ -167,5 +167,3 @@ UI Dataset62/개발52·평가4run·Traces·Dashboard·Judge Version1/OFF·Issue1
 스크린샷은 `.agent-reports/035/`. 외부 MLflow UI를 사용했고 TrackSync 화면 자체는 변경하지 않았다.
 backup `F:/TrackSync/experiment-backups/20261118-001018`: DB integrity ok·10run·240파일 SHA 일치.
 다음 차례는 독립 라벨 검수→서비스 평가 스펙→020 연결 결정이며 자동으로020/021을 시작하지 않는다.
-
-

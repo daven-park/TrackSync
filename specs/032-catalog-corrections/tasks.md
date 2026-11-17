@@ -40,7 +40,7 @@
 - 테스트: unit — tests/test_catalog_itunes.py::test_is_other_version_flags_versions_the_wanted_title_lacks (parametrize에 케이스 추가: 남자키·여자키·반주(앨범)·Karaoke 곡명)
 - 수정 파일: src/setlister/catalog/itunes.py (`OTHER_VERSIONS`)
 - 커밋: feat(catalog): reject korean karaoke backing tracks as other versions
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (3 케이스 실패)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 빌드가 교정된 스트림 곡을 검색하지 않고 교정 id로 채운다
 - AC: AC-3

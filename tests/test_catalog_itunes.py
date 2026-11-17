@@ -35,6 +35,13 @@ pytestmark = pytest.mark.unit
         pytest.param("Hype Boy (Acoustic Version)", "", "Hype Boy", True, id="acoustic-version"),
         pytest.param("Hype Boy (Commentary)", "", "Hype Boy", True, id="commentary"),
         pytest.param("Hype Boy 語る", "", "Hype Boy", True, id="cjk-commentary-needs-no-word-boundary"),
+        pytest.param("벚꽃엔딩 (G 남자키)", "", "벚꽃엔딩", True, id="male-key-backing-track"),
+        pytest.param("벚꽃엔딩 (여자키)", "", "벚꽃엔딩", True, id="female-key-backing-track"),
+        pytest.param(
+            "벚꽃엔딩", "원곡가수의 키별 엘프반주곡 제06집", "벚꽃엔딩", True, id="accompaniment-album"
+        ),
+        pytest.param("벚꽃엔딩 (남자키)", "", "벚꽃엔딩 (남자키)", False, id="wanted-has-the-key-mark"),
+        pytest.param("Karaoke", "Jang Beom June 3rd", "Karaoke", False, id="a-song-named-karaoke"),
         pytest.param("Hype Boy (Remix)", "", "Hype Boy (Remix)", False, id="wanted-has-the-mark-too"),
         pytest.param("Love (Live)", "", "love live", False, id="wanted-title-mentions-live"),
         pytest.param(

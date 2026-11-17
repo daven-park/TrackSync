@@ -35,6 +35,9 @@ OTHER_VERSIONS = (
     "acoustic ver",
     "commentary",
     "語る",
+    "남자키",
+    "여자키",
+    "반주",
 )
 
 

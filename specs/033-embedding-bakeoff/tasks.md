@@ -132,7 +132,7 @@ T2a·T6a·T6b는 경로·서버 준비 대기·클립보드 표기만 정렬하�
   VRAM이 모자라면 spec.md "미결 사항" 규칙(배치 줄이기 → CPU → 실행 불가)
 - 수정 파일: scripts/spike_033.py
 - 커밋: feat(spike): add the CLEWS chunk embedder
-- [ ] RED N/A (스크립트 태스크)  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (스크립트 태스크)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T10 네 모델로 정답표 전체를 재고 결정 규칙으로 고른다
 - AC: AC-11 (데이터)

@@ -97,7 +97,7 @@ Sony 모델은 Zenodo의 `dvi-<model>/checkpoint_best.ckpt`와 `configuration.ya
 기본 코드 경로는 `models/discogs-vinet`(공식 ISMIR2024 태그), `models/sony-clews`다.
 기본 체크포인트는 전자의 `logs/checkpoints/Discogs-VINet/model_checkpoint.pth`,
 `models/cqtnet/dvi-cqtnet/checkpoint_best.ckpt`, `models/clews/dvi-clews/checkpoint_best.ckpt`다.
-각 체크포인트 옆의 공식 YAML을 검증해 읽고 가중치를 엄격하게 로드한다. 메모리 매핑으로 사용하지 않는 옵티마이저 텐서는 읽지 않는다.
+각 체크포인트 옆의 공식 YAML을 검증해 읽고 가중치를 엄격하게 로드한다. 메모리 매핑으로 옵티마이저 텐서의 불필요한 메모리 적재를 피한다.
 
 단계 (모델마다, 단계별 캐시로 중단 후 재개):
 1. 디스크 여유 5GB 미만이면 멈춘다. `clews` 모델 준비 전에는 25GB 미만이면 멈춘다.

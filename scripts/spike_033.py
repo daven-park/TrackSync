@@ -272,13 +272,14 @@ def vinet_adapter(options: Options) -> Adapter:
 
 def sony_adapter(options: Options, name: str) -> Adapter:
     import torch
-    import yaml
     from omegaconf import OmegaConf
 
     code = DATA / "models" / "sony-clews"
     checkpoint = options.checkpoint or DATA / "models" / name / f"dvi-{name}" / "checkpoint_best.ckpt"
     config_path = checkpoint.parent / "configuration.yaml"
-    config = SonyConfig.model_validate(yaml.safe_load(config_path.read_text(encoding="utf-8")))
+    # The upstream numeric resolver also reads scientific notation such as epsilon: 1e-6 as a float.
+    loaded = OmegaConf.load(config_path)
+    config = SonyConfig.model_validate(OmegaConf.to_container(loaded, resolve=True))
     shingling = Shingling.model_validate(config.model["shingling"])
     sys.path.insert(0, str(code))
     module = importlib.import_module(f"models.{name}")
@@ -326,9 +327,7 @@ def load_adapter(options: Options) -> Adapter:
         return Adapter("chroma@0", "cpu", None, chroma_embed)
     if options.model == "vinet":
         return vinet_adapter(options)
-    if options.model == "cqtnet":
-        return sony_adapter(options, "cqtnet")
-    raise RuntimeError(f"{options.model}: adapter not yet prepared")
+    return sony_adapter(options, options.model)
 
 
 def preview_urls(entries: list[CatalogEntry]) -> dict[str, str]:
@@ -597,9 +596,16 @@ def main() -> None:
     if adapter.device == "cuda":
         import torch
 
-        state.peak_cuda_bytes = int(torch.cuda.max_memory_allocated())
-        state.peak_cuda_reserved_bytes = int(torch.cuda.max_memory_reserved())
+        state.peak_cuda_bytes = max(state.peak_cuda_bytes or 0, int(torch.cuda.max_memory_allocated()))
+        state.peak_cuda_reserved_bytes = max(
+            state.peak_cuda_reserved_bytes or 0, int(torch.cuda.max_memory_reserved())
+        )
         save_state(state_path, state)
+        print(
+            f"CUDA peak allocated/reserved: {state.peak_cuda_bytes / 1024**2:.1f}/"
+            f"{state.peak_cuda_reserved_bytes / 1024**2:.1f} MiB",
+            flush=True,
+        )
     print(
         f"cached: {len(state.reference_seconds)} references, "
         f"{len(state.missing)} missing, {len(state.query_seconds)} queries",

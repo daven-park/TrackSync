@@ -63,7 +63,7 @@ specs/NNN-이름/
 | [030](030-studio-palette/spec.md) | 색 체계 재설계 (스튜디오 팔레트) | M2 | 006, 008 | Done |
 | [031](031-local-google-login/spec.md) | 로컬 Google 로그인 완성 | M2 | 008 | Done |
 | [032](032-catalog-corrections/spec.md) | 카탈로그 매칭 교정과 020 정답표 | M4 | 019 | Done |
-| [033](033-embedding-bakeoff/spec.md) | 곡 인식 임베딩 모델 비교 스파이크 (Discogs-VINet · CQTNet · CLEWS vs chroma@0) + 아티스트 확장 커버 제외 | M4 | 019, 032 | In Progress (T1–T7·Windows 환경 정렬 완료, GTX 1080에서 T8부터 — [HANDOFF](033-embedding-bakeoff/HANDOFF.md)) |
+| [033](033-embedding-bakeoff/spec.md) | 곡 인식 임베딩 모델 비교 스파이크 (Discogs-VINet · CQTNet · CLEWS vs chroma@0) + 아티스트 확장 커버 제외 | M4 | 019, 032 | In Progress (T1–T9·Windows 환경 정렬 완료, GTX 1080에서 T10 전체 비교부터 — [HANDOFF](033-embedding-bakeoff/HANDOFF.md)) |
 
 **다음 차례: 033 임베딩 모델 비교 스파이크 (In Progress — 목표·멈출 지점은 [033/HANDOFF.md](033-embedding-bakeoff/HANDOFF.md). Discogs-VINet·CQTNet·CLEWS vs `chroma@0`, 정답표는 032) → 020 곡 인식** — 모델과 무관하게 만들 수 있던 MVP~M4 스펙과 Post-MVP
 026(트랙 메모)·027(챕터 줄)·028(썸네일·채널명)·029(영상 플레이어 재생 동기화)는 완료했다. 017(분류기 선택 스파이크)과 018(PANNs 구간 분류기, 목표 미달 — DESIGN.md 3장)은 완료했다. 019(레퍼런스 카탈로그 400곡)도 완료했고, 남은 ML 보류(020·021)는 임베딩 모델 결정부터다. 006(앱 셸)·007(e2e 로그인 세션)·008(로그인 화면)·009(업로드

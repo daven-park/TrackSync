@@ -147,4 +147,4 @@ T2a·T6a·T6b는 경로·서버 준비 대기·클립보드 표기만 정렬하�
 - 테스트: 문서 — spec-verify에서 DESIGN.md 3장 "곡 인식 임베딩 모델"의 표·선택·임계값 시작값·탈락 사유·한계, recognition.md 상태·한계, specs/README.md(033 Done, 020 행과 다음 차례)를 확인
 - 수정 파일: DESIGN.md, docs/contracts/domains/recognition.md, specs/README.md
 - 커밋: docs(design): choose the embedding model for song recognition
-- [ ] RED N/A (문서 태스크)  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (문서 태스크)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

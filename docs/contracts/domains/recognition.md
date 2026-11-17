@@ -1,9 +1,13 @@
-# 도메인 계약 — REC 곡 인식 (ML 보류, 초안)
+# 도메인 계약 — REC 곡 인식 (모델 선택 완료, 구현 전 초안)
 
 **책임**: 노래 구간이 어떤 곡인지 맞히고, 트랙의 곡명·아티스트·신뢰도를 채운다. 방식은 커버곡 인식
 (DESIGN.md 3장).
-**상태**: **레퍼런스 카탈로그(019)는 구현됨**: `data/catalog.csv` 400곡 + 로컬 임베딩 인덱스(chroma@0). 스트리머 곡은 사람이 확인한 교정 파일로 고쳤고(032) 020 정답표가 있다. 임베딩 모델은 [033](../../../specs/033-embedding-bakeoff/spec.md) 비교 스파이크(Discogs-VINet·CQTNet vs chroma@0)로 고른다. `Recognizer`·후보 곡명 채움(020)과 평가(021)는 **ML 보류**이며
-아래 "포트"·"규칙"은 다른 도메인이 미리 맞춰 둘 수 있게 정한 초안이다.
+**상태**: **레퍼런스 카탈로그(019)는 구현됨**: `data/catalog.csv` 400곡 + 로컬 임베딩 인덱스(chroma@0).
+스트리머 곡 교정·정답표(032), 아티스트 본인 곡만 확장하는 규칙과 네 모델 비교(033)를 완료했다.
+[033 결과](../../../data/spike-033/results.json)는 **CLEWS DVI best, 창 20초·간격 10초**, 자동 채움 임계값 시작값
+**0.6362808346748352**를 선택했다(SONG top-1 45/46, top-5 46/46, GTX 1080 CUDA).
+`Recognizer`·후보 곡명 채움(020)과 독립 평가(021)는 아직 구현하지 않았다. 020은 사용자 결정 뒤 스펙부터 정의하며
+선택한 모델로 인덱스를 다시 만든다. 아래 "포트"·"규칙"은 그 구현을 위한 초안이다.
 
 ## 레퍼런스 카탈로그 (019)
 
@@ -17,7 +21,16 @@
 | 명령 | `uv run python -m setlister.catalog.build` → `python -m setlister.api.seed` → `python -m setlister.pipeline.build_catalog_index` (정답표: `python -m setlister.catalog.answers`) |
 | 스트림 곡 교정 (032) | `data/catalog_stream_overrides.csv`(`chapter,itunes_track_id,note`, 커밋): 스트림 곡 키 → iTunes 곡 id 또는 `none`. 빌드가 검색 대신 이 id를 쓴다(US 스토어 조회 먼저, 없으면 KR). 없는 키·id는 빌드가 멈춘다. 다시 빌드해도 같은 카탈로그가 나온다 |
 | 020 정답표 (032) | `data/spike-017/answers.csv`(`video_id,start,end,chapter,song_id`, 커밋): 영상 A·B·D 곡 챕터마다 카탈로그 `song_id` / `none`(카탈로그에 없음) / `skip`(매시업, 채점 제외). `python -m setlister.catalog.answers`. 챕터 시작·끝은 `data/spike-017/audio/*.info.json`(gitignore)에서 온다 |
-| 한계 | 12차원 chroma 평균 기준선이라 인식 정확도는 낮다(측정은 021). 스트리머 곡 47개 중 iTunes에 없는 4곡(솔리드 이밤의 끝을 잡고, 빈지노 Aqua Man, 박화요비 이런밤, 박재범 몸매)은 카탈로그에 없다. 아티스트 확장에는 커버·피처링 곡이 섞인다 |
+| 한계 | 운영 인덱스는 아직 12차원 chroma 평균 기준선이다. 033의 CLEWS 결과는 실험용 별도 청크 인덱스에서 측정했다. 스트리머 곡 47개 중 iTunes에 없는 4곡(솔리드 이밤의 끝을 잡고, 빈지노 Aqua Man, 박화요비 이런밤, 박재범 몸매)은 카탈로그에 없다. 033은 다른 artistId의 커버·피처링 곡을 제외했지만 본인 명의 기악 편곡은 남는다 |
+
+## 033 결정과 평가 한계
+
+- CLEWS는 chroma@0 대비 top-1 +0.8261, CQTNet 대비 +0.2826으로 사전 R9 규칙에 따라 선택됐다.
+  비교한 네 모델의 수치·탈락 사유·처리 시간은 [DESIGN.md 3장](../../../DESIGN.md#곡-인식-임베딩-모델)에 있다.
+- 46 SONG(40곡)·6 NONE·1 SKIP의 같은 정답표로 모델과 임계값을 골랐다. D도 인식 선택에 포함해 독립 홀드아웃이 아니다.
+  MR 39개·live 7개라 편향이 있다. R7 채움 비율 1.0은 올바른 1위 45개 중 비율이며 운영 정밀도를 보장하지 않는다.
+- 임계값은 020의 시작값이다. 실제 SEG 후보에 연결한 결과와 독립 영상의 자동 채움 정밀도·재현율은 021에서 검증한다.
+  033은 운영 파이프라인·API·DB 스키마를 바꾸지 않았다.
 
 ## 용어
 
@@ -44,7 +57,7 @@ def apply_top_candidate(session, track: TrackRecord, candidates: list[Candidate]
 ## 규칙 (초안)
 
 - 인식은 `title = null`인 후보 트랙에만 적용한다. 사람이 곡명을 넣은 트랙은 덮어쓰지 않는다.
-- 1위 점수가 임계값 미만이면 곡명을 채우지 않고 후보로 남긴다 (임계값은 평가 후 결정).
+- 1위 점수가 임계값 미만이면 곡명을 채우지 않고 후보로 남긴다 (033 시작값 0.6362808346748352, 독립 평가 후 확정).
 - 처리 시점: 오디오가 지워지기 전(004의 정리 전)이어야 한다 → ING의 끝 상태 처리 안에서 SEG 다음 단계.
 
 ## 재사용할 기존 코드
@@ -57,11 +70,12 @@ def apply_top_candidate(session, track: TrackRecord, candidates: list[Candidate]
 | `pipeline/build_reference_db.py` | 레퍼런스 인덱스 구축 (사전 추출 특징) |
 | `pipeline/build_catalog_index.py` | 카탈로그 프리뷰 → 임베딩 인덱스 (019, 오디오는 바로 삭제) |
 | `pipeline/evaluate.py` | 검색 정확도 평가 |
+| `pipeline/recognition_eval.py` | 정답표·청크 창·곡별 최고 코사인·순위·leave-one-out 거절 지표 (numpy·pydantic·표준 라이브러리만) |
 
 ## ML 보류 스펙
 
 | ID | 내용 | 막힌 이유 |
 |---|---|---|
 | 019 | 레퍼런스 카탈로그 (K-pop 400곡, iTunes 프리뷰 → 임베딩만 보관) — **완료(2026-11-16)**, [019](../../../specs/019-reference-catalog/spec.md) | (해소) |
-| 020 | `Recognizer` 구현 + 후보 트랙 곡명 채움 + 결과 화면 신뢰도 표시 | 019, 임베딩 모델 |
+| 020 | `Recognizer` 구현 + 후보 트랙 곡명 채움 + 결과 화면 신뢰도 표시 | 019·033 완료, CLEWS 선택. 사용자 결정 뒤 스펙 정의 |
 | 021 | 실데이터 평가셋, 임베딩 모델 개선(CQTNet/ByteCover류) | 020 |

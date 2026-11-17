@@ -1,0 +1,59 @@
+from pathlib import Path
+
+import pytest
+
+from setlister.pipeline.recognition_eval import AnswerKind, chunk_windows, load_answers
+
+pytestmark = pytest.mark.unit
+
+
+def test_load_answers_reads_song_none_and_skip_rows(tmp_path: Path) -> None:
+    path = tmp_path / "answers.csv"
+    path.write_text(
+        "video_id,start,end,chapter,song_id\n"
+        'A,1.5,25,"가수 - 노래, 라이브",it123\n'
+        "B,30,50,카탈로그 밖,none\n"
+        "D,55,80,매시업,skip\n",
+        encoding="utf-8",
+    )
+
+    answers = load_answers(path)
+
+    assert [answer.model_dump() for answer in answers] == [
+        dict(
+            video_id="A",
+            start=1.5,
+            end=25.0,
+            chapter="가수 - 노래, 라이브",
+            kind=AnswerKind.SONG,
+            song_id="it123",
+        ),
+        dict(video_id="B", start=30.0, end=50.0, chapter="카탈로그 밖", kind=AnswerKind.NONE, song_id=None),
+        dict(video_id="D", start=55.0, end=80.0, chapter="매시업", kind=AnswerKind.SKIP, song_id=None),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("duration", "window", "hop", "expected"),
+    [
+        (45, 20, 10, [(0, 20), (10, 30), (20, 40), (25, 45)]),
+        (12, 20, 10, [(0, 12)]),
+        (40, 20, 10, [(0, 20), (10, 30), (20, 40)]),
+        (20, 20, 10, [(0, 20)]),
+        (45, 20, 100, [(0, 20), (25, 45)]),
+        (0, 20, 10, None),
+        (-1, 20, 10, None),
+        (45, 0, 10, None),
+        (45, -1, 10, None),
+        (45, 20, 0, None),
+        (45, 20, -1, None),
+    ],
+)
+def test_chunk_windows_align_the_last_window_to_the_end(
+    duration: float, window: float, hop: float, expected: list[tuple[float, float]] | None
+) -> None:
+    if expected is None:
+        with pytest.raises(ValueError):
+            chunk_windows(duration, window=window, hop=hop)
+    else:
+        assert chunk_windows(duration, window=window, hop=hop) == expected

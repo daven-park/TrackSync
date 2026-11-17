@@ -64,7 +64,7 @@
 - 테스트: unit — tests/test_recognition_eval.py::test_load_answers_reads_song_none_and_skip_rows (tmp_path CSV), ::test_chunk_windows_align_the_last_window_to_the_end (parametrize: 45/20/10, 12/20/10, 40/20/10, 잘못된 인자 → ValueError)
 - 수정 파일: src/setlister/pipeline/recognition_eval.py (새 파일: `AnswerKind`, `Answer`, `load_answers`, `chunk_windows`)
 - 커밋: feat(pipeline): read the answer key and cut audio into chunk windows
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 청크 벡터로 곡 점수를 내고 정답 순위로 top-1·top-5·MRR을 낸다
 - AC: AC-6, AC-7

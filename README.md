@@ -57,6 +57,7 @@
   - `evaluate.py` — 합성 데이터로 Top-1/Top-5 검색 정확도 측정
   - `compare_audio.py` — 오디오 두 개의 크로마 유사도를 비교하는 CLI
   - `build_reference_db.py` — 사전 추출 특징으로 실제 인덱스를 빌드하는 CLI
+  - `recognition_eval.py` — 곡 인식 비교 실험의 정답표·청크 창과 채점 로직 (033)
 
 **프론트엔드** (`frontend/`) — Next.js(App Router). 디자인 토큰·와이어프레임은 `docs/design/`
 

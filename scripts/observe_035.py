@@ -584,11 +584,123 @@ def register_judge(work: Path, experiment_id: str) -> None:
     print(json.dumps(receipt))
 
 
+def link_issues(work: Path, experiment_id: str) -> None:
+    import mlflow
+    from mlflow.entities import AssessmentSource, AssessmentSourceType
+    from mlflow.entities.assessment import IssueReference
+    from mlflow.entities.issue import IssueCategory, IssueSeverity
+    from mlflow.entities.issue_evidence import IssueEvidence, IssueEvidenceStep
+
+    receipt = json.loads((work / "evaluation-clews.json").read_text(encoding="utf-8"))
+    rows = json.loads((work / "evaluation-clews-rows.json").read_text(encoding="utf-8"))
+    records = json.loads((work / "development-records.json").read_text(encoding="utf-8"))
+    expected_by_index = {
+        row["inputs"]["query_index"]: row["expectations"]["recognition_target"] for row in records
+    }
+    linked: list[dict[str, JsonValue]] = []
+    for row in rows:
+        if row.get("false_accepted/value") is not True:
+            continue
+        assert row["trace_id"] in receipt["trace_ids"]
+        trace = mlflow.get_trace(row["trace_id"])
+        assert trace is not None
+        index = trace.data.spans[0].inputs["query_index"]
+        prediction = RetrievalPrediction.model_validate(trace.data.spans[0].outputs)
+        expected = ExpectedQuery.model_validate(expected_by_index[index])
+        assert assess_retrieval(expected, prediction).false_accepted
+        retrieval = next(span for span in trace.data.spans if span.name == "rank_songs_by_max_cosine")
+        decision = next(span for span in trace.data.spans if span.name == "apply_frozen_threshold")
+        name = f"CLEWS 개발셋 오답 수락 — query {index}"
+        existing = mlflow.genai.search_issues(
+            experiment_id=experiment_id,
+            filter_string=f"source_run_id = '{receipt['run_id']}'",
+            name=name,
+        )
+        predicted = prediction.candidates[0]
+        description = (
+            f"캐시 벡터 검색에서 legacy 정답 `{expected.expected_song_id}` 대신 "
+            f"`{predicted.song_id}`를 1위로 수락했다. score={predicted.score:.10f}, "
+            f"고정 threshold={decision.inputs['threshold']:.10f}.\n\n"
+            f"개발셋 row {index}, run `{receipt['run_id']}`, trace `{trace.info.trace_id}`. "
+            "정답의 독립 청취 검수는 미완료다. 원인·라벨 타당성은 추가 검수가 필요하다. "
+            "서비스/독립 test 오류율은 미확정이다. 모델 추론·SEG는 이번에 실행하지 않았다."
+        )
+        issue = (
+            existing[0]
+            if existing
+            else mlflow.genai.create_issue(
+                name,
+                severity=IssueSeverity.MEDIUM,
+                description=description,
+                categories=[IssueCategory.CORRECTNESS],
+                source_run_id=receipt["run_id"],
+                experiment_id=experiment_id,
+                last_seen_timestamp=trace.info.request_time,
+                metadata={
+                    "origin": "deterministic_label_comparison",
+                    "dataset_role": "development",
+                    "independent_review": "unverified_legacy_labels",
+                },
+            )
+        )
+        references = [item for item in trace.info.assessments if isinstance(item, IssueReference)]
+        if not any(item.issue_id == issue.issue_id for item in references):
+            mlflow.log_issue(
+                trace_id=trace.info.trace_id,
+                issue_id=issue.issue_id,
+                run_id=receipt["run_id"],
+                source=AssessmentSource(source_type=AssessmentSourceType.CODE, source_id="tracksync-035"),
+                evidence=IssueEvidence(
+                    summary="개발셋 정답과 다른 1위 후보를 고정 임계값으로 수락했다. 독립 청취 검수 전이다.",
+                    primary_span_id=decision.span_id,
+                    steps=[
+                        IssueEvidenceStep(
+                            span_id=retrieval.span_id,
+                            text=f"1위 {predicted.song_id}; legacy 정답 {expected.expected_song_id}.",
+                            highlights=[predicted.song_id, str(expected.expected_song_id)],
+                            highlight_tone="error",
+                        ),
+                        IssueEvidenceStep(
+                            span_id=decision.span_id,
+                            text=(
+                                f"score {predicted.score:.10f} >= threshold "
+                                f"{decision.inputs['threshold']:.10f}; accepted=true."
+                            ),
+                            highlights=["accepted=true"],
+                            highlight_tone="error",
+                        ),
+                    ],
+                ),
+            )
+        saved = mlflow.genai.get_issue(issue.issue_id, experiment_id=experiment_id)
+        updated = mlflow.get_trace(trace.info.trace_id)
+        assert str(saved.status) == "pending" and saved.source_run_id == receipt["run_id"]
+        references = [item for item in updated.info.assessments if isinstance(item, IssueReference)]
+        assert any(item.issue_id == issue.issue_id for item in references)
+        linked.append(
+            {
+                "issue_id": saved.issue_id,
+                "trace_id": trace.info.trace_id,
+                "query_index": index,
+                "expected_song_id": expected.expected_song_id,
+                "predicted_song_id": predicted.song_id,
+                "score": predicted.score,
+                "threshold": decision.inputs["threshold"],
+                "status": str(saved.status),
+            }
+        )
+    assert len(linked) == receipt["service_metrics"]["incorrect_accepted"]
+    write_json(work / "issues.json", linked)
+    print(json.dumps(linked, ensure_ascii=False))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--storage", type=Path, required=True)
     parser.add_argument(
-        "--stage", choices=("datasets", "smoke", "verify-smoke", "evaluate", "verify", "judge"), required=True
+        "--stage",
+        choices=("datasets", "smoke", "verify-smoke", "evaluate", "verify", "judge", "issues"),
+        required=True,
     )
     parser.add_argument("--model", choices=MODELS, default="clews")
     options = parser.parse_args()
@@ -612,8 +724,10 @@ def main() -> None:
         evaluate(work, experiment.experiment_id, options.model)
     elif options.stage == "verify":
         verify(work, experiment.experiment_id)
-    else:
+    elif options.stage == "judge":
         register_judge(work, experiment.experiment_id)
+    else:
+        link_issues(work, experiment.experiment_id)
 
 
 if __name__ == "__main__":

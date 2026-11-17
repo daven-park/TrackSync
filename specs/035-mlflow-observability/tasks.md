@@ -54,7 +54,7 @@ MLflow 실행 태스크는 실제 로컬 서버/캐시 I/O 확인이므로 RED�
 - 테스트: 실행 — CLEWS 평가의 false_accepted Trace만 선택, Issue/IssueReference readback과 실제 예측·정답 대조
 - 수정 파일: `scripts/observe_035.py`
 - 커밋: feat(experiments): link observed false acceptance to an MLflow issue
-- [ ] RED N/A (실행 태스크) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (실행 태스크) - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T7 UI에서 연결 기록과 백업을 확인한다
 - AC: AC-6

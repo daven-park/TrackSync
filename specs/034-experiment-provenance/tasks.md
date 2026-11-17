@@ -40,7 +40,7 @@
 - 테스트: unit — `tests/test_experiment_tracking.py::test_service_metrics_count_all_accepted_queries`, `::test_service_metrics_keep_empty_denominators_null`(parametrize)
 - 수정 파일: `src/setlister/pipeline/experiment_tracking.py` (`QueryOutcome`, `ServiceMetrics`, `service_metrics`)
 - 커밋: feat(pipeline): report accepted-query precision and song recall
-- [ ] RED - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T4 기존033 결과를 누락근거와 함께 MLflow에 기록한다
 - AC: AC-5, AC-7

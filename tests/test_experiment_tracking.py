@@ -6,7 +6,9 @@ from setlister.pipeline.experiment_tracking import (
     DatasetRole,
     EvaluationProtocol,
     EvaluationSplit,
+    QueryOutcome,
     ReviewStatus,
+    service_metrics,
     snapshot_input,
     validate_protocol,
 )
@@ -179,3 +181,45 @@ def test_protocol_rejects_leakage_and_unreviewed_tests(case: str) -> None:
 
     with pytest.raises(ValueError):
         validate_protocol(EvaluationProtocol.model_validate(value))
+
+
+def test_service_metrics_count_all_accepted_queries() -> None:
+    outcomes = [
+        QueryOutcome(expected_song_id="a", predicted_song_id="a", accepted=True),
+        QueryOutcome(expected_song_id="b", predicted_song_id="wrong", accepted=True),
+        QueryOutcome(expected_song_id="c", predicted_song_id="c", accepted=False),
+        QueryOutcome(expected_song_id=None, predicted_song_id="guess", accepted=False),
+        QueryOutcome(expected_song_id=None, predicted_song_id="guess", accepted=True),
+    ]
+
+    metrics = service_metrics(outcomes)
+
+    assert metrics.model_dump() == {
+        "total": 5,
+        "song_queries": 3,
+        "none_queries": 2,
+        "correct_accepted": 1,
+        "incorrect_accepted": 2,
+        "rejected": 2,
+        "accepted_precision": 1 / 3,
+        "correct_song_recall": 1 / 3,
+        "none_rejection": 1 / 2,
+    }
+
+
+@pytest.mark.parametrize("case", ["empty", "none_only", "song_only"])
+def test_service_metrics_keep_empty_denominators_null(case: str) -> None:
+    outcomes = []
+    if case != "empty":
+        outcomes.append(
+            QueryOutcome(
+                expected_song_id=None if case == "none_only" else "a", predicted_song_id="a", accepted=False
+            )
+        )
+
+    metrics = service_metrics(outcomes)
+
+    assert metrics.total == len(outcomes)
+    assert metrics.accepted_precision is None
+    assert metrics.correct_song_recall == (0 if case == "song_only" else None)
+    assert metrics.none_rejection == (1 if case == "none_only" else None)

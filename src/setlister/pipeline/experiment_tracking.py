@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Sequence
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
@@ -115,3 +116,49 @@ def validate_protocol(protocol: EvaluationProtocol) -> str:
         protocol.model_dump(mode="json"), sort_keys=True, ensure_ascii=False, separators=(",", ":")
     )
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+class QueryOutcome(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    expected_song_id: str | None
+    predicted_song_id: str
+    accepted: bool
+
+
+class ServiceMetrics(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    total: int
+    song_queries: int
+    none_queries: int
+    correct_accepted: int
+    incorrect_accepted: int
+    rejected: int
+    accepted_precision: float | None
+    correct_song_recall: float | None
+    none_rejection: float | None
+
+
+def service_metrics(outcomes: Sequence[QueryOutcome]) -> ServiceMetrics:
+    """Count actual accepted queries, including wrong SONG guesses and accepted NONE queries."""
+    total = len(outcomes)
+    song_queries = sum(row.expected_song_id is not None for row in outcomes)
+    none_queries = total - song_queries
+    accepted = sum(row.accepted for row in outcomes)
+    correct = sum(
+        row.accepted and row.expected_song_id is not None and row.expected_song_id == row.predicted_song_id
+        for row in outcomes
+    )
+    none_rejected = sum(row.expected_song_id is None and not row.accepted for row in outcomes)
+    return ServiceMetrics(
+        total=total,
+        song_queries=song_queries,
+        none_queries=none_queries,
+        correct_accepted=correct,
+        incorrect_accepted=accepted - correct,
+        rejected=total - accepted,
+        accepted_precision=correct / accepted if accepted else None,
+        correct_song_recall=correct / song_queries if song_queries else None,
+        none_rejection=none_rejected / none_queries if none_queries else None,
+    )

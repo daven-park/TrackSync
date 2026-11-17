@@ -52,6 +52,13 @@
 - 커밋: feat(catalog): rebuild the catalog without other singers' covers
 - [x] RED N/A (데이터 태스크)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
+### T2a Windows에서 기존 검증을 실행할 수 있게 경로 표기를 맞춘다
+- AC: — (선행 환경 정렬: GPU PC가 Windows이며, 기존 구조 검사가 POSIX 경로 문자열을 가정해 실패함)
+- 테스트: unit — tests/test_architecture.py::test_job_ownership_is_checked_in_one_dependency (기존 실패를 RED로 사용)
+- 수정 파일: tests/test_architecture.py (파일 경로 비교는 OS와 무관한 POSIX 표기로 정규화), specs/033-embedding-bakeoff/HANDOFF.md (실제 GPU·드라이브·설치 환경)
+- 커밋: test(architecture): normalize ownership paths on Windows
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
+
 ### T3 정답표를 읽고 오디오 길이를 청크 창으로 나눈다
 - AC: AC-4, AC-5
 - 테스트: unit — tests/test_recognition_eval.py::test_load_answers_reads_song_none_and_skip_rows (tmp_path CSV), ::test_chunk_windows_align_the_last_window_to_the_end (parametrize: 45/20/10, 12/20/10, 40/20/10, 잘못된 인자 → ValueError)

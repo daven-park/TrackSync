@@ -46,6 +46,22 @@ AGENTS.md의 맥 전용 내용은 적용하지 않는다: 메인 저장소 경�
 
 ### 준비
 
+#### Windows GTX 1080 실행 환경 (2026-11-17)
+
+- 실제 인계받은 PC는 Windows 10, **GTX 1080 8GB**다. 위의 1080 Ti 11GB는 기존 가정이다.
+  CLEWS는 작은 배치부터 시작하고, VRAM 부족 시 아래 CPU 전환 규칙을 따른다.
+- 사용자 승인에 따라 큰 파일은 **`E:\TrackSync\sponge-033`**에 둔다. 가상환경은 그 아래
+  `venv`·`venv-gpu`이고, 저장소의 `.venv`·`.venv-gpu`는 NTFS junction으로 연결한다.
+  패키지 캐시·임시 파일·프론트엔드 의존성·모델·오디오·벡터도 E:를 사용한다.
+  디스크 중단 기준은 실제 파일을 저장하는 E:의 여유 공간으로 판단한다.
+- Python 3.12.10, Node 22.12.0, 드라이버 582.28, uv 0.9.18로 시작한다. pnpm은
+  `frontend/package.json`의 10.30.1을 E:에 설치한다. 프로젝트 의존성 파일은 바꾸지 않는다.
+- Windows에서는 `.venv-gpu\Scripts\python.exe`로 실행한다. CUDA용 torch·torchaudio는
+  공식 **2.7.1 / cu126** 조합에서 `sm_61` 포함, 행렬곱·합성곱(CPU 결과 대조)·STFT 실행을 확인했다.
+  NumPy 2.5.2와 CUDA 텐서 왕복도 확인했다. 기본 검증 venv의 torch 2.15.0과는 분리한다.
+- PowerShell 세션마다 `. ./.agent-reports/033-env.ps1`로 E: 캐시 경로와 `PYTHONUTF8=1`을
+  적용한다. 이 파일과 설치 로그는 로컬 전용이며, 재현에 필요한 최종 환경은 REPORT.md에도 적는다.
+
 ```bash
 git clone https://github.com/daven-park/TrackSync.git && cd TrackSync
 git checkout 033-embedding-bakeoff

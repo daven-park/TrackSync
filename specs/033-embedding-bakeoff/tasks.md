@@ -78,7 +78,7 @@
 - 테스트: unit — tests/test_architecture.py::test_recognition_eval_imports_no_api_ingest_db_or_torch (기존 import 검사 도우미 재사용)
 - 수정 파일: tests/test_architecture.py
 - 커밋: test(architecture): keep the recognition eval free of the API and torch
-- [ ] RED N/A (가드 테스트: 처음부터 통과해야 함. 일부러 import를 넣어 실패하는지 한 번 확인하고 되돌린다)  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (가드 테스트: 처음부터 통과해야 함. 일부러 import를 넣어 실패하는지 한 번 확인하고 되돌린다)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 leave-one-out 음성과 거절 지표(AUC·정밀도 0.9 임계값·채움 비율)를 낸다
 - AC: AC-8, AC-9

@@ -52,8 +52,11 @@ AGENTS.md의 맥 전용 내용은 적용하지 않는다: 메인 저장소 경�
   CLEWS는 작은 배치부터 시작하고, VRAM 부족 시 아래 CPU 전환 규칙을 따른다.
 - 사용자 승인에 따라 큰 파일은 **`E:\TrackSync\sponge-033`**에 둔다. 가상환경은 그 아래
   `venv`·`venv-gpu`이고, 저장소의 `.venv`·`.venv-gpu`는 NTFS junction으로 연결한다.
-  패키지 캐시·임시 파일·프론트엔드 의존성·모델·오디오·벡터도 E:를 사용한다.
+  패키지 캐시·임시 파일·모델·오디오·벡터도 E:를 사용한다.
   디스크 중단 기준은 실제 파일을 저장하는 E:의 여유 공간으로 판단한다.
+- 프론트엔드 `node_modules`는 C: 저장소 안에 일반 설치하고 pnpm 저장소만 E:에 둔다.
+  다른 드라이브의 `node_modules`를 junction으로 연결하면 Turbopack이 파일시스템 루트 밖이라며 거부한다.
+  최초 설치 뒤 `pnpm --dir frontend exec next typegen`으로 `LayoutProps` 등 생성 타입을 준비한다.
 - Python 3.12.10, Node 22.12.0, 드라이버 582.28, uv 0.9.18로 시작한다. pnpm은
   `frontend/package.json`의 10.30.1을 E:에 설치한다. 프로젝트 의존성 파일은 바꾸지 않는다.
 - Windows에서는 `.venv-gpu\Scripts\python.exe`로 실행한다. CUDA용 torch·torchaudio는

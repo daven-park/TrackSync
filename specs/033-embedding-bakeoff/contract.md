@@ -13,7 +13,7 @@ def artist_finds(tracks: Sequence[ItunesTrack], artist_id: int) -> list[Found]
     # main의 아티스트 확장 루프가 지금의 리스트 컴프리헨션 대신 이것을 쓴다. assemble_catalog는 바꾸지 않는다.
 ```
 
-### 채점 — `src/setlister/pipeline/recognition_eval.py` (numpy + 표준 라이브러리, `ml` 그룹)
+### 채점 — `src/setlister/pipeline/recognition_eval.py` (numpy + pydantic + 표준 라이브러리, `ml` 그룹)
 
 ```python
 class AnswerKind(StrEnum):

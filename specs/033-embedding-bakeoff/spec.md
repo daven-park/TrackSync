@@ -67,7 +67,7 @@ EDA(2026-11-17)로 확인한 데이터 성격:
   노래방 MR 편향)를 적고, recognition.md·specs/README.md(033 Done, 020 다음 차례와 모델)를 갱신한다.
 - R11. **원곡 오디오 미보관.** 프리뷰는 임베딩 직후 지운다(019 `build_catalog_index`와 같은 방식). 영상 오디오·체크포인트·청크
   벡터는 gitignore 아래(`data/spike-017/audio/`, `data/spike-033/`)에만 둔다. 커밋하는 것은 `results.json`뿐이다. (NFR-04)
-- R12. **경계.** 채점 모듈은 numpy와 표준 라이브러리만 쓰고 `setlister.api`·`ingest`·`db`를 import하지 않는다. torch와 모델 코드는
+- R12. **경계.** 채점 모듈은 numpy·pydantic·표준 라이브러리만 쓰고 `setlister.api`·`ingest`·`db`를 import하지 않는다. torch와 모델 코드는
   `scripts/spike_033.py`와 gitignore된 모델 디렉터리에서만 쓴다.
 
 ## 수용 기준

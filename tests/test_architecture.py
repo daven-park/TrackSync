@@ -183,3 +183,14 @@ def test_catalog_stays_free_of_ml_libraries_and_the_api() -> None:
     ]
 
     assert violations == []
+
+
+def test_recognition_eval_imports_no_api_ingest_db_or_torch() -> None:
+    imports = _imported_modules(SRC_ROOT / "setlister" / "pipeline" / "recognition_eval.py")
+    forbidden = ("setlister.api", "setlister.ingest", "setlister.db", "torch")
+
+    assert not {
+        name
+        for name in imports
+        if any(name == prefix or name.startswith(f"{prefix}.") for prefix in forbidden)
+    }

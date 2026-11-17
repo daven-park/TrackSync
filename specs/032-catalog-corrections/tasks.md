@@ -66,9 +66,9 @@
 ### T6 정답표 CLI가 info.json·교정·캐시·카탈로그로 answers.csv를 쓴다
 - AC: AC-6
 - 테스트: unit — tests/test_catalog_answers.py::test_main_writes_the_answer_csv_from_cached_answers
-- 수정 파일: src/setlister/catalog/answers.py (`main`, CSV 쓰기)
+- 수정 파일: src/setlister/catalog/answers.py (`main`, CSV 쓰기), src/setlister/catalog/build.py (`Manifest`·`Video`·`SongRules` 공개, `Video.videoId`)
 - 커밋: feat(catalog): write the 020 answer key csv
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (import 실패)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 교정 16건을 커밋하고 카탈로그를 다시 만든다
 - AC: AC-7

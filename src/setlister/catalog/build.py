@@ -25,24 +25,25 @@ TARGET_SIZE = 400
 PER_ARTIST = 3
 
 
-class _SongRules(BaseModel):
+class SongRules(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     song_pattern: str
 
 
-class _Video(BaseModel):
+class Video(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
-    rules: _SongRules
+    videoId: str = ""
+    rules: SongRules
     durations: dict[str, float] = {}
     durationsNotFound: list[str] = []
 
 
-class _Manifest(BaseModel):
+class Manifest(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
-    videos: list[_Video]
+    videos: list[Video]
 
 
 def parse_song_chapter(pattern: re.Pattern[str], chapter: str) -> tuple[str, str] | None:
@@ -62,7 +63,7 @@ def stream_songs(manifest: Mapping[str, object]) -> list[tuple[str, str]]:
     """
     songs: list[tuple[str, str]] = []
     seen: set[str] = set()
-    for video in _Manifest.model_validate(manifest).videos:
+    for video in Manifest.model_validate(manifest).videos:
         pattern = re.compile(video.rules.song_pattern)
         for chapter in (*video.durations, *video.durationsNotFound):
             if (song := parse_song_chapter(pattern, chapter)) and (key := song_key(*song)) not in seen:

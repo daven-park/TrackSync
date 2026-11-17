@@ -1,7 +1,10 @@
+import json
+
 import pytest
 
-from setlister.catalog.answers import AnswerRow, VideoChapters, answer_key
+from setlister.catalog.answers import AnswerRow, VideoChapters, answer_key, main
 from setlister.catalog.models import CatalogEntry, CatalogOrigin, ItunesTrack
+from setlister.catalog.seed_catalog import write_catalog
 
 pytestmark = pytest.mark.unit
 
@@ -92,3 +95,70 @@ def test_answer_key_maps_song_chapters_to_catalog_ids():
 def test_answer_key_refuses_a_chapter_it_cannot_map(resolved, catalog, message):
     with pytest.raises(ValueError, match=message):
         answer_key(VIDEOS[:1], resolved, catalog)
+
+
+class FakeClient:
+    def __init__(self):
+        self.calls = []
+
+    def find_track(self, artist, title):
+        self.calls.append(("find", artist, title))
+        return None
+
+    def lookup_tracks(self, ids, country="KR"):
+        self.calls.append(("lookup", tuple(ids), country))
+        return [
+            ItunesTrack(trackId=31, trackName="Good Day", artistName="IU", artistId=1, previewUrl="https://p")
+        ]
+
+
+class NoNetwork:
+    def find_track(self, artist, title):
+        raise AssertionError("the cache should answer")
+
+    lookup_tracks = find_track
+
+
+def test_main_writes_the_answer_csv_from_cached_answers(tmp_path):
+    manifest = {
+        "videos": [
+            {
+                "videoId": "vidA",
+                "rules": {"song_pattern": SONG_PATTERN},
+                "durations": {"IU - Good Day": 200.0},
+                "durationsNotFound": ["Nobody - Nothing"],
+            }
+        ]
+    }
+    chapters = [
+        {"start_time": 0, "end_time": 100, "title": "방송 시작"},
+        {"start_time": 100, "end_time": 200, "title": "IU - Good Day"},
+        {"start_time": 200, "end_time": 300, "title": "Nobody - Nothing"},
+    ]
+    (tmp_path / "audio").mkdir()
+    (tmp_path / "audio" / "vidA.info.json").write_text(json.dumps({"id": "vidA", "chapters": chapters}))
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest))
+    (tmp_path / "overrides.csv").write_text("chapter,itunes_track_id,note\nIU - Good Day,31,pinned\n")
+    write_catalog(tmp_path / "catalog.csv", [_entry("it31", 31)])
+    args = [
+        "--manifest", str(tmp_path / "manifest.json"),
+        "--audio", str(tmp_path / "audio"),
+        "--cache", str(tmp_path / "build"),
+        "--overrides", str(tmp_path / "overrides.csv"),
+        "--catalog", str(tmp_path / "catalog.csv"),
+        "--out", str(tmp_path / "answers.csv"),
+    ]  # fmt: skip
+    expected = [
+        "video_id,start,end,chapter,song_id",
+        "vidA,100.000,200.000,IU - Good Day,it31",
+        "vidA,200.000,300.000,Nobody - Nothing,none",
+    ]
+
+    main(args, client=FakeClient())
+
+    assert (tmp_path / "answers.csv").read_text().splitlines() == expected
+
+    (tmp_path / "answers.csv").unlink()
+    main(args, client=NoNetwork())  # the first run left every answer in the cache
+
+    assert (tmp_path / "answers.csv").read_text().splitlines() == expected

@@ -1,38 +1,18 @@
 {
-  "builtAt": "2026-11-16T04:01:18+00:00",
+  "builtAt": "2026-11-17T03:30:58+00:00",
   "chartUpdated": "Mon, 16 Nov 2026 03:58:08 +0000",
   "counts": {
-    "stream": 30,
+    "stream": 41,
     "seed": 30,
-    "chart": 98,
-    "artist": 242
+    "chart": 97,
+    "artist": 232
   },
   "total": 400,
   "notFound": [
     {
       "origin": "stream",
-      "artist": "YENA (최예나)",
-      "title": "캐치 캐치"
-    },
-    {
-      "origin": "stream",
-      "artist": "이무진",
-      "title": "에피소드"
-    },
-    {
-      "origin": "stream",
-      "artist": "이무진",
-      "title": "청혼하지 않을 이유를 못 찾았어"
-    },
-    {
-      "origin": "stream",
       "artist": "박화요비",
       "title": "이런밤"
-    },
-    {
-      "origin": "stream",
-      "artist": "장범준",
-      "title": "노래방에서"
     },
     {
       "origin": "stream",
@@ -41,43 +21,13 @@
     },
     {
       "origin": "stream",
-      "artist": "원슈타인",
-      "title": "적외선 카메라"
+      "artist": "박재범",
+      "title": "몸매 (Feat. Crush)"
     },
     {
       "origin": "stream",
       "artist": "빈지노",
       "title": "Aqua Man"
-    },
-    {
-      "origin": "stream",
-      "artist": "안예은",
-      "title": "야화"
-    },
-    {
-      "origin": "stream",
-      "artist": "Leina",
-      "title": "うたたね(선잠)"
-    },
-    {
-      "origin": "stream",
-      "artist": "버스커 버스커",
-      "title": "여수 밤바다"
-    },
-    {
-      "origin": "stream",
-      "artist": "죠지",
-      "title": "바라봐줘요"
-    },
-    {
-      "origin": "stream",
-      "artist": "한로로",
-      "title": "0+0"
-    },
-    {
-      "origin": "stream",
-      "artist": "윤종신, 성시경",
-      "title": "내일 할 일"
     }
   ]
 }

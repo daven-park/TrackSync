@@ -75,7 +75,7 @@
 - 테스트: 문서 — 실행 결과 확인(spec-verify에서 확인). 데이터 태스크라 RED 없음(`RED N/A (데이터)`).
 - 수정 파일: data/catalog_stream_overrides.csv (새), data/catalog.csv, data/catalog.meta.json
 - 커밋: feat(catalog): correct stream matches and rebuild the catalog
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (데이터)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T8 재빌드한 카탈로그로 020 정답표를 만든다
 - AC: AC-7

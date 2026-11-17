@@ -103,7 +103,16 @@ EDA(2026-11-17)로 확인한 데이터 성격:
 - 모델 코드에 필요한 패키지가 `ml` 그룹에 없으면 pyproject를 바꾸지 않고 `uv run --with <패키지>`로 스크립트만 돌리며 results에 적는다.
 
 ## 실행 결과
-spec-implement가 채운다.
+
+### T2 카탈로그 재빌드 (2026-11-17, 맥, `data/catalog-build/` 캐시 사용)
+- 400곡 유지. 출처별 stream 41 · seed 30 · chart 97 · artist 232 (032와 같은 수). `notFound` 4곡 그대로.
+- **120곡 교체(모두 `artist`)**. 빠진 곡은 (1) 다른 가수의 커버 9곡(`Kawaikutegomen … [Cover]` 8, `敗北の少年 covered by nao.` 1)과
+  (2) 확장 아티스트가 **피처링으로만** 참여한 남의 곡 111곡(예: `Baauer - Temple (feat. M.I.A. & G-DRAGON)`, `헤이즈 - 만추 (feat. 크러쉬)`).
+  들어온 곡은 차트 아티스트 본인의 곡(TWICE·세븐틴·BIGBANG·레드벨벳·아이브 등)이다. R1의 "본인 곡만" 규칙이 의도한 결과다.
+- 같은 아티스트 오답 후보는 줄었다(예: Crush·PENOMECO 피처링 곡이 빠짐). 본인 곡은 남는다.
+- 남은 주의점: `Epikase Orchestra`의 K-pop 기악 편곡 3곡이 들어왔다(본인 트랙이라 규칙에 안 걸림). 기악이라 가창 커버와 헷갈릴 가능성은 낮지만
+  채점 결과에서 이 곡들이 상위에 자주 오면 results에 적는다.
+- `data/spike-017/answers.csv`는 바뀌지 않았다(`git diff` 비어 있음): 53행, `song_id` 46 · `none` 6 · `skip` 1.
 
 ## 검증 기록
 spec-verify가 채운다: 날짜, 커밋 범위, `N passed`, 커버리지, 수용 기준별 결과.

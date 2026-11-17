@@ -49,7 +49,7 @@
   빠진/들어온 곡 목록을 spec.md "실행 결과"에 적는다
 - 수정 파일: data/catalog.csv, data/catalog.meta.json, (바뀌면) data/spike-017/answers.csv, specs/033-embedding-bakeoff/spec.md
 - 커밋: feat(catalog): rebuild the catalog without other singers' covers
-- [ ] RED N/A (데이터 태스크)  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (데이터 태스크)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 정답표를 읽고 오디오 길이를 청크 창으로 나눈다
 - AC: AC-4, AC-5

@@ -46,4 +46,4 @@
 - 테스트: 실제62챕터 미검수 화면·metadata/검수 절차/역할·거리·test/020 게이트·백업 확인
 - 수정 파일: `docs/experiments.md`, `specs/036-blind-label-review/REPORT.md`
 - 커밋: docs(evaluation): document independent review and service evaluation gates
-- [ ] RED N/A (문서/실행 태스크) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (문서/실행 태스크) - [x] GREEN - [x] VERIFY - [x] COMMIT

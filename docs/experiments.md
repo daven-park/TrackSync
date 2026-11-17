@@ -75,6 +75,63 @@ SQLite online backup integrity_check=ok,10개run, artifact/후보/snapshot/recei
 Git 전체 이력은 `F:/TrackSync/experiment-backups/repository-035-61685d8.bundle`(구현까지)에도 보존했다.
 복구 시 DB와 artifact의 E: 절대경로 관계를 유지한다. F:의 물리적 디스크 독립성과 다른 호스트 복구는 아직 확인하지 않았다.
 
+## 036 독립 검수 시작 (2026-11-18)
+
+사용자가 직접 청취 검수를 맡기로 했다. [검수 화면](http://127.0.0.1:8765/)은 별도 Orca `독립 라벨 검수` 터미널에서 실행 중이다.
+Chromium이5060/5061을 차단하므로8765를 사용한다. MLflow5050 서버는 그대로다.
+
+1. 검수자 이름을 입력하고 영상/챕터를 선택한다. `원본 열기`로 해당 시각부터 직접 재생한다.
+2. 가창·토크·배경음악·불확실 구간을 나눈다. 시각은 영상 기준 절대 초다. `이 시각에서 나누기`와 구간 시작/끝을 사용한다.
+3. 가창 곡은 전체400곡 목록에서 직접 선택한다. 확인한 곡이 카탈로그 밖이면 제목·아티스트를 기록한다.
+   곡명을 모를 때는 `곡 미확정`, 구간 종류를 못 정하면 `구간 종류 불확실`로 남기고 이유를 적는다.
+   이를 카탈로그 밖 NONE으로 바꾸지 않는다. 후속 평가에서 제외량·불확실 구간의 수락도 별도로 공개한다.
+4. 구간별 청취 근거를 적고 챕터 검수 완료를 표시한다. 구간은 챕터 전체를 빈틈/겹침 없이 덮어야 한다.
+   제목만 보고 완료 처리하거나 듣지 않은 구간을 정답으로 채우지 않는다.
+5. 직접 청취/모델 예측 미열람 선언은 실제 검수 내용에 맞게 선택한다. 여러 번 나눠 작업해도 된다.
+   자동 저장은 같은 브라우저·같은 origin·packet ID 안에서만 유지된다. 다른 브라우저에는 자동으로 옮겨지지 않는다.
+6. `초안 JSON 저장`으로 수시로 내려받는다. 저장된 파일명은 `tracksync-review-e7d540472a-<시각>.json`이다.
+   기존 초안을 불러와 계속할 수 있다. 저장 자체는 검수 완료·봉인이 아니다.
+7. 전체 자료를 검수한 JSON의 경로를 전달한다. 에이전트가 검증/봉인 후 실제 SEG 기반 평가를 이어간다.
+
+검수 자료는62챕터·400곡, packet SHA `e7d540472a85176959320d33b38ab2bc910c9fd0705ccd4837167d17a62cec35`다.
+폴더는 `E:/TrackSync/experiments/review-036`이며 모델 점수·예측·SEG 후보·자동정답은 없다.
+MNGY0OSDY0I는 calibration, iStEwGIhjDo/cEcuK4Wb7FI는 test 역할로 미리 고정했다.
+기존 A/B/D와 영상 ID가 겹치지 않는다. 후보 선정상의 ‘토크 영상’도 실제 라벨로 자동 변환하지 않는다.
+원본 metadata/카탈로그 SHA와 packet bytes를 연결한다. 실제 오디오 사본은 만들지 않는다.
+
+화면을 다시 띄우는 명령(PowerShell):
+
+```powershell
+uv run python scripts/review_036.py --stage packet --output E:/TrackSync/experiments/review-036
+& .venv/Scripts/python.exe -m http.server 8765 --bind 127.0.0.1 --directory E:/TrackSync/experiments/review-036
+```
+
+자료가 바뀌면 기존 packet을 덮어쓰지 않고 새 디렉터리를 요구한다. 브라우저도 packet SHA별로 초안을 분리한다.
+봉인은 다음 명령으로 수행한다. source JSON은 명시적으로 선택한 파일만 읽고 `.env*`는 거절한다.
+
+```powershell
+& .venv-gpu/Scripts/python.exe scripts/review_036.py --stage seal --output E:/TrackSync/experiments/review-036 --review 'C:/Users/user/Downloads/tracksync-review-실제파일.json'
+```
+
+미검수/검수자 없음/예측 열람/시간 공백·겹침/중복·누락/없는 곡ID/자료 hash 불일치는 거절된다.
+성공하면 `sealed/<review_digest>`에 원본 검수 bytes·packet·manifest를 해시별로 저장하고 MLflow에 등록한다.
+실제 청취의 근거는 사람의 선언과 검수 기록이다. 프로그램이 청취 사실을 자동 증명한다고 주장하지 않는다.
+실제 검수 입력이 없는 상태에서는 실제 라벨 등록·새 방송의 성능 평가를 실행하지 않았다.
+
+UI 동작·봉인 검증은 **별도 합성2챕터/2곡**으로만 수행했다.
+MLflow `TrackSync/tooling-validation`의 run `63e8379e2c9241c4be4962f8a38399f8`은 synthetic=true,
+recognition_scored=false이며 입력 사본2개의 SHA/size 다운로드 대조를 통과했다. 실제 서비스 성능 run이 아니다.
+실제 미검수 초안의 봉인 거절과 동일 검수의 재등록 방지도 확인했다.
+
+후속 평가는 봉인 입력을 사용해 별도 스펙으로 진행한다. primary는 공식 CLEWS raw 제곱유클리드/차원수,
+033 L2 cosine은 사전 선언한 진단 비교로 구별한다. 실제 PANNs 후보를 사용하고 후보 미검출·분할·오합침도 보고한다.
+기존 development에서 설정을 정하고 calibration에서 threshold를 선택한 뒤 설정/라벨을 동결해 test를1회 평가한다.
+새 test 결과를 본 뒤 조정하면 그 test는 개발셋으로 내려야 한다. 서비스 기준은 PRD에 미확정이므로
+수치를 보장하지 않고 실제 결과를 근거로020의 모델/거리/자동채움 조건을 결정한다.
+사용자는 세 단계의 진행을 요청했다. 데이터가 준비되면 그 승인에 따라 후속 작업을 이어가며 새 진행 의사를 다시 묻지 않는다.
+
+036 도구 완료는 1단계의 실제 정답 검수 완료를 뜻하지 않는다. 검수 결과를 받기 전에는2단계 실제평가와3단계 서비스 연결을 완료로 표시하지 않는다.
+
 ## 도구 선택
 
 | 도구 | 이 프로젝트에서의 역할 | 현재 적용 |

@@ -65,6 +65,12 @@ AGENTS.md의 맥 전용 내용은 적용하지 않는다: 메인 저장소 경�
 - PowerShell 세션마다 `. ./.agent-reports/033-env.ps1`로 E: 캐시 경로와 `PYTHONUTF8=1`을
   적용한다. 이 파일과 설치 로그는 로컬 전용이며, 재현에 필요한 최종 환경은 REPORT.md에도 적는다.
 
+현재 Windows 진행: **T1–T7 완료, 다음은 T8**. T2a·T6a·T6b·T6c는 기존 검증의 Windows 경로·연결 대기·클립보드와
+외부 플레이어 픽스처를 정렬한 선행 태스크다. 기본 검증 523 passed·백엔드 라인/브랜치 100%,
+Vitest 227 passed·네 지표 100%, 프로덕션 빌드·Playwright 28 passed를 확인했다.
+T7은 프리뷰 5곡과 영상 A 챕터 1개로 파일 생성·정규화·임시 WAV 삭제를 확인했다. 전체 측정은 T10에서 한다.
+`data/spike-033/{models,vectors,work,cache}`와 `data/spike-017/audio`는 E:의 해당 디렉터리로 연결돼 있다.
+
 ```bash
 git clone https://github.com/daven-park/TrackSync.git && cd TrackSync
 git checkout 033-embedding-bakeoff

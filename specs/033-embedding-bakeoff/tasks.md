@@ -116,7 +116,7 @@ T2a·T6a·T6b는 경로·서버 준비 대기·클립보드 표기만 정렬하�
   .gitignore에 `data/spike-033/*`, `!data/spike-033/results.json`
 - 수정 파일: scripts/spike_033.py (새 파일), .gitignore
 - 커밋: feat(spike): embed catalog previews and answer-key chapters in chunks
-- [ ] RED N/A (스크립트 태스크)  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (스크립트 태스크)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T8 Discogs-VINet·CQTNet 어댑터를 스크립트에 더한다
 - AC: AC-11 (스크립트)

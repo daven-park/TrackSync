@@ -117,5 +117,15 @@ EDA(2026-11-17)로 확인한 데이터 성격:
   채점 결과에서 이 곡들이 상위에 자주 오면 results에 적는다.
 - `data/spike-017/answers.csv`는 바뀌지 않았다(`git diff` 비어 있음): 53행, `song_id` 46 · `none` 6 · `skip` 1.
 
+### T7 Windows 실행 준비와 캐시 스모크 (2026-11-17)
+- 실제 환경: Windows 10, GTX 1080 8GB, 드라이버 582.28. 기본 검증 venv와 GPU venv·대용량 캐시는 E:에 분리했다.
+- GPU venv는 torch·torchaudio 2.7.1+cu126. `sm_61`, CUDA 행렬곱·합성곱(CPU 결과 대조), STFT·NumPy 텐서 왕복을 확인했다.
+- chroma 기준선 프리뷰 5곡 → `refs.npz` (10, 12), 영상 A 첫 챕터 → `queries.npz` (19, 12).
+  각 벡터의 L2 norm 1, id/index 길이 일치와 작업 디렉터리에 프리뷰·챕터 WAV가 남지 않음을 확인했다.
+- 곡·챕터별 캐시와 카탈로그·정답표 해시로 재개한다. `--phase`·`--limit`·`--video`로 실행을 나눈다.
+  모델 사이에 재사용할 영상 오디오는 E:에만 두고 실험 종료 시 `--cleanup-audio`로 삭제한다.
+- Windows 선행 검증 정렬 뒤 기본 pytest 523 passed, 5 deselected·라인/브랜치 100%, Vitest 227 passed·네 지표 100%,
+  프로덕션 빌드와 Playwright 28 passed. 이는 환경·T7 확인이며 아래 최종 spec-verify는 T11 뒤에 수행한다.
+
 ## 검증 기록
 spec-verify가 채운다: 날짜, 커밋 범위, `N passed`, 커버리지, 수용 기준별 결과.

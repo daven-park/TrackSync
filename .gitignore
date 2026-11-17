@@ -38,3 +38,7 @@ data/catalog-build/
 
 # GPU-only venv for spike scripts (specs/033 HANDOFF.md)
 .venv-gpu/
+
+# 033 experiment caches/checkpoints (only the final metrics are committed)
+data/spike-033/*
+!data/spike-033/results.json

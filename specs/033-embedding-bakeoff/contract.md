@@ -76,7 +76,14 @@ class RejectionMetrics(BaseModel):  # frozen
 ```
 python scripts/spike_033.py --model chroma|vinet|cqtnet|clews [--window 20 --hop 10] [--run-label …] [--device cuda|cpu|mps]
 python scripts/spike_033.py --report          # 캐시된 벡터로 results.json만 다시 계산 (네트워크·추론 없음)
+python scripts/spike_033.py --model chroma --phase references --limit 25  # 완료된 곡을 건너뛰고 다음 25곡
+python scripts/spike_033.py --model chroma --phase queries --video A --limit 10
+python scripts/spike_033.py --cleanup-audio    # 모든 모델 실행 뒤 영상 오디오만 삭제
 ```
+
+`--phase all|references|queries`(기본 all), `--limit`(한 번에 처리할 항목 수), `--video A|B|D`로
+10분 이내의 재개 가능한 실행으로 나눈다. 청크 벡터와 처리 시간은 항목마다 저장하고 합친 `refs.npz`·`queries.npz`도 갱신한다.
+카탈로그·정답표 해시가 달라진 캐시는 재사용하지 않는다. `chroma@0`의 실제 장치는 요청 장치와 관계없이 cpu다.
 
 단계 (모델마다, 단계별 캐시로 중단 후 재개):
 1. 디스크 여유 5GB 미만이면 멈춘다. `clews` 모델 준비 전에는 25GB 미만이면 멈춘다.
@@ -85,8 +92,11 @@ python scripts/spike_033.py --report          # 캐시된 벡터로 results.json
    CLEWS는 `git clone https://github.com/sony/clews` + 같은 레코드의 `clews.zip`. 압축은 풀고 zip은 지운다. 각 디렉터리에 LICENSE를 둔다.
 3. **레퍼런스** — `data/catalog.csv` 400곡의 프리뷰 URL을 019 `build_catalog_index.main`과 같은 방식(KR 조회, 없으면 US)으로 얻고, 곡마다 받기 →
    `decode_to_wav` → 청크 임베딩 → **즉시 삭제**. 벡터는 `data/spike-033/vectors/<model>/<run>/refs.npz`(`vectors`, `ids`).
-4. **쿼리** — 영상 A·B·D 오디오를 017 `ensure_audio`(yt-dlp, `data/spike-017/audio/`)로 받고, `answers.csv`의 `skip` 아닌 챕터를
-   ffmpeg로 잘라 모노로 디코드 → 청크 임베딩. 벡터는 `…/queries.npz`(`vectors`, `chapter_index`). 끝나면 영상 오디오는 지운다(info.json은 남김).
+4. **쿼리** — 영상 A·B·D 오디오를 017 `ensure_audio`와 같은 yt-dlp 다운로드·기존 파일 재사용 방식(`data/spike-017/audio/`)으로 받고,
+   `answers.csv`의 `skip` 아닌 챕터를 ffmpeg로 잘라 모노로 디코드 → 청크 임베딩. 벡터는 `…/queries.npz`(`vectors`, `chapter_index`).
+   영상 오디오는 모델 사이에서 재사용하고 실험이 끝나면 `--cleanup-audio`로 지운다(info.json은 남김).
+   프리뷰·챕터 wav는 항목별 임시 디렉터리를 빠져나올 때 바로 지운다. 인덱스 시간은 다운로드·디코드·임베딩을,
+   쿼리 처리 시간은 챕터 디코드·임베딩을 포함한다(영상 다운로드는 제외).
 5. **채점** — `song_scores` → SONG 쿼리 `rank_of`·`rank_metrics`, 양성(1위가 정답인 SONG 쿼리의 1위 점수)·음성(NONE 쿼리의 1위 점수 +
    SONG 쿼리마다 `best_without`) → `rejection_metrics`. 영상별·반주별·변형별 top-1을 함께 낸다.
 

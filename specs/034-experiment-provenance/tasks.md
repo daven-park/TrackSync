@@ -56,7 +56,7 @@
 - 수정 파일: `DESIGN.md`, `specs/033-embedding-bakeoff/spec.md`, `docs/contracts/domains/recognition.md`
   (같은 감사 결론을 세 기준문서에 일치시켜야 하므로 문서3파일)
 - 커밋: docs(evaluation): qualify the 033 findings after independent audit
-- [ ] RED N/A (문서 태스크) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (문서 태스크) - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T6 실험 복구와 독립 서비스 평가 절차를 문서화한다
 - AC: AC-7, AC-8

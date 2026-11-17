@@ -108,7 +108,7 @@ T2a·T6a·T6b는 경로·서버 준비 대기·클립보드 표기만 정렬하�
 - 테스트: e2e — frontend/e2e/thumbnail.spec.ts의 `keeps the result thumbnail fixed-size at 1280px`·`375px` (실제 `Invalid video id` 실패를 RED로 사용)
 - 수정 파일: frontend/e2e/thumbnail.spec.ts (썸네일만 검증하는 메타데이터 픽스처의 sourceUrl을 null로 둠)
 - 커밋: test(e2e): keep thumbnail fixtures independent of YouTube playback
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 스파이크 스크립트가 레퍼런스·쿼리 청크 벡터를 만들어 캐시한다 (chroma@0)
 - AC: AC-11 (스크립트)

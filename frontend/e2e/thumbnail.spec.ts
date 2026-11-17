@@ -17,11 +17,11 @@ for (const width of [1280, 375]) {
       contentType: "image/svg+xml",
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="purple"/></svg>',
     }));
-    // Keep the real completed upload job; only the metadata and external thumbnail are fixtures.
+    // Keep the real completed upload job; the thumbnail fixture does not start external video playback.
     await page.route(`http://localhost:8000/timeline/${jobId}`, (route) => route.fulfill({
       json: {
         segments: [], tracks: [], sourceTitle: "썸네일 크기 확인", platform: "youtube",
-        sourceUrl: "https://www.youtube.com/watch?v=fixture", thumbnailUrl,
+        sourceUrl: null, thumbnailUrl,
         channelName: "검증 채널", durationSeconds: 3,
       },
     }));

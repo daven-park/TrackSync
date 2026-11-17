@@ -45,6 +45,14 @@ class _Manifest(BaseModel):
     videos: list[_Video]
 
 
+def parse_song_chapter(pattern: re.Pattern[str], chapter: str) -> tuple[str, str] | None:
+    """(artist, title) of a song chapter, None for any other. `Title / -1key` is the plain song."""
+    found = pattern.match(chapter)
+    if found is None:
+        return None
+    return found["artist"].strip(), re.sub(r"\s*/\s.*$", "", found["title"]).strip()
+
+
 def stream_songs(manifest: Mapping[str, object]) -> list[tuple[str, str]]:
     """
     The songs streamers sang in the 017/018 spike videos, as (artist, title). A video's song chapters are the
@@ -57,13 +65,9 @@ def stream_songs(manifest: Mapping[str, object]) -> list[tuple[str, str]]:
     for video in _Manifest.model_validate(manifest).videos:
         pattern = re.compile(video.rules.song_pattern)
         for chapter in (*video.durations, *video.durationsNotFound):
-            found = pattern.match(chapter)
-            if found is None:
-                continue
-            artist, title = found["artist"].strip(), re.sub(r"\s*/\s.*$", "", found["title"]).strip()
-            if (key := song_key(artist, title)) not in seen:
+            if (song := parse_song_chapter(pattern, chapter)) and (key := song_key(*song)) not in seen:
                 seen.add(key)
-                songs.append((artist, title))
+                songs.append(song)
     return songs
 
 

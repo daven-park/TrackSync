@@ -61,7 +61,7 @@
 - 테스트: unit — tests/test_catalog_answers.py::test_answer_key_maps_song_chapters_to_catalog_ids, ::test_answer_key_refuses_a_resolved_song_that_is_not_in_the_catalog
 - 수정 파일: src/setlister/catalog/answers.py (새: `AnswerRow`, `VideoChapters`, `answer_key`, `MASHUPS`), src/setlister/catalog/build.py (곡명 다듬기 헬퍼를 `stream_songs`와 공유)
 - 커밋: feat(catalog): derive the 020 answer key from chapters and the catalog
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (import 실패)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 정답표 CLI가 info.json·교정·캐시·카탈로그로 answers.csv를 쓴다
 - AC: AC-6

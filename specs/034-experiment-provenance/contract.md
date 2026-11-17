@@ -106,6 +106,7 @@ SQLite `mlflow/metadata.db`, artifact `mlflow/artifacts`, 입력 snapshot stagin
 실험명은 `TrackSync/recognition-validation`이다. MLflow에 manifest/protocol·카탈로그·정답 CSV·결과 JSON·코드·감사 문서를
 명시적으로 열거해 artifact로 저장한다. 모델 가중치 본체는 hash와 출처를 기록하고 run마다 중복 복사하지 않는다.
 log_input만으로 snapshot을 대신하지 않는다. 환경변수 값이나 .env는 수집하지 않는다.
+MLflow import 전에 `MLFLOW_DISABLE_TELEMETRY=true`를 적용하고 자동 계측은 켜지 않는다.
 
 legacy import tags: `run_kind=legacy_import`, `dataset_role=development`, `provenance_complete=false`,
 `source_revision=285339c`, `source_spec=033`이다. 당시 run을 재실행한 것처럼 시각을 소급하지 않는다.

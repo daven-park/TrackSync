@@ -48,7 +48,7 @@
   client로run·params·metrics·tags 조회 및 입력artifact 다운로드 SHA 대조. base/GPU 기존 패키지 버전 불변·pip check·sm_61 확인.
 - 수정 파일: `scripts/track_034.py` (mypy·coverage 밖, ruff 적용)
 - 커밋: feat(experiments): archive the 033 comparison in MLflow
-- [ ] RED N/A (실험용 스크립트·실행 태스크) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (실험용 스크립트·실행 태스크) - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T5 감사에서 확인한 기존 기록을 정정한다
 - AC: AC-6

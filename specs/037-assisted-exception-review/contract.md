@@ -8,7 +8,8 @@ window_agreement(0~1), threshold, margin_threshold(default0.05). 점수는 finit
 `DraftDisposition`: auto_deferred / needs_review / auto_suggested.
 `triage(candidate) -> TriageResult(disposition, reasons:list[str])`:
 score<threshold이면 자동 보류(곡명 비움). 그 외 margin<0.05, top1!=secondary, window_agreement<0.7이면 확인 필요.
-나머지는 자동 초안이며 human_confirmed가 아니다. 경계는 >= 통과한다. processing_error는 별도 task 상태로 취급한다.
+나머지는 자동 초안이며 human_confirmed가 아니다. 경계는 >= 통과하며 margin 비교는1e-12 부동소수 허용오차를 쓴다.
+processing_error는 별도 task 상태로 취급한다.
 `audit_windows(video_id, duration, seed=37, count=3, length=30) -> list[AuditWindow]`는 hash seed 기반으로
 영상의 세 시간층에서 각각 하나를 고른다. 너무 짧은 영상은 한 구간이다. metadata/설정과 함께 추론 전에 저장한다.
 

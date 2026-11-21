@@ -1,0 +1,72 @@
+import pytest
+
+from setlister.pipeline.assisted_review import DraftCandidate, DraftDisposition, triage
+
+pytestmark = pytest.mark.unit
+
+
+def candidate(**changes: str | float | None) -> DraftCandidate:
+    return DraftCandidate.model_validate(
+        {
+            "item_id": "item-a",
+            "video_id": "video-a",
+            "start": 0,
+            "end": 60,
+            "top1_id": "song-a",
+            "top2_id": "song-b",
+            "score": 0.8,
+            "second_score": 0.6,
+            "secondary_id": "song-a",
+            "window_agreement": 0.9,
+            "threshold": 0.6,
+            **changes,
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    ("changes", "disposition", "reasons"),
+    [
+        ({}, DraftDisposition.AUTO_SUGGESTED, []),
+        ({"score": 0.7, "second_score": 0.65}, DraftDisposition.AUTO_SUGGESTED, []),
+        (
+            {"score": 0.59, "second_score": 0.58, "secondary_id": None},
+            DraftDisposition.AUTO_DEFERRED,
+            ["below_threshold"],
+        ),
+        ({"score": 0.6, "second_score": 0.5, "window_agreement": 0.7}, DraftDisposition.AUTO_SUGGESTED, []),
+        ({"score": 0.75, "second_score": 0.74}, DraftDisposition.NEEDS_REVIEW, ["small_margin"]),
+        ({"secondary_id": "song-b"}, DraftDisposition.NEEDS_REVIEW, ["model_disagreement"]),
+        ({"secondary_id": None}, DraftDisposition.NEEDS_REVIEW, ["secondary_unavailable"]),
+        ({"window_agreement": 0.69}, DraftDisposition.NEEDS_REVIEW, ["window_disagreement"]),
+        (
+            {"score": 0.75, "second_score": 0.74, "secondary_id": "song-b", "window_agreement": 0.5},
+            DraftDisposition.NEEDS_REVIEW,
+            ["small_margin", "model_disagreement", "window_disagreement"],
+        ),
+    ],
+)
+def test_triage_defers_weak_matches_and_explains_risky_acceptance(
+    changes: dict[str, str | float | None], disposition: DraftDisposition, reasons: list[str]
+) -> None:
+    result = triage(candidate(**changes))
+    assert result.disposition == disposition
+    assert result.reasons == reasons
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"score": float("nan")},
+        {"start": -1},
+        {"end": 0},
+        {"end": -1},
+        {"start": 61},
+        {"score": 0.5, "second_score": 0.6},
+        {"window_agreement": 1.1},
+        {"margin_threshold": -1},
+    ],
+)
+def test_triage_rejects_invalid_candidates(changes: dict[str, str | float | None]) -> None:
+    with pytest.raises(ValueError):
+        candidate(**changes)

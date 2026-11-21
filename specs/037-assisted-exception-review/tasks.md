@@ -18,7 +18,7 @@ src 순수 로직은 TDD·mypy·100% coverage, scripts I/O/ML/UI는 실제 실�
 - 테스트: unit tests/test_assisted_review.py::test_triage_defers_weak_matches_and_explains_risky_acceptance, ::test_triage_rejects_invalid_candidates
 - 수정 파일: src/setlister/pipeline/assisted_review.py
 - 커밋: feat(pipeline): prioritize risky automatic song suggestions
-- [ ] RED - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T2 점수와 무관한 시간층별 표본을 고정한다
 - AC: AC-2

@@ -59,4 +59,4 @@ backend VERIFY는 ruff→format→mypy→pytest-q, 최종 고정7단계. 시험�
 - 테스트: 원본hash·기존action prefix·export·등록대기·음원미취득·백업
 - 수정 파일: docs/experiments.md, specs/039-review-song-search/REPORT.md, specs/README.md, README.md
 - 커밋: docs(evaluation): document review catalog additions
-- [ ] RED N/A (문서/실행) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (문서/실행) - [x] GREEN - [x] VERIFY - [x] COMMIT

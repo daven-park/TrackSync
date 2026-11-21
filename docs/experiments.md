@@ -12,6 +12,27 @@ MLflow가 독립 정답이나 서비스 정확도를 자동으로 보장하지�
 `판정 기록`에서 수정할 수 있고 `기록 내려받기`는 선택형 백업이다.
 `자동 정리`의 초안·보류와 `품질 표본 · 선택`은 기본 검수 목록과 분리했다.
 
+039에서 목록에 없는 곡도 검색해 추가할 수 있다. `다른 곡이에요` 또는 `곡을 알아요` → 곡명/가수 입력 →
+`온라인 검색` → 가수·앨범·길이 확인 → `추가하고 이 곡으로 저장`을 누른다.
+기본 iTunes 미국 목록이며 한국/일본도 선택할 수 있다. 기존에 등록된 track ID는 원래 ID를 재사용하고
+`이 곡으로 저장`으로 표시한다. 검색 결과는 최대20곡이며 검색 실패와 결과 없음은 별도 상태다.
+프리뷰가 없어도 metadata로 교정할 수 있다. 검색 중 영상 iframe은 바뀌지 않는다.
+
+추가 곡은 검수와 다른 구간 교정에 즉시 쓸 수 있지만 **자동 인식 반영 대기**다.
+별도 `catalog-additions.jsonl`에 provider ID·제목·가수·앨범·길이·국가·추가 시각·기존 packet SHA·응답 SHA를
+append/fsync한다. 재시작 뒤에도 유지되며 기존400곡 config/catalog/reference와83개 자동 후보는 바꾸지 않는다.
+자동 인식에 넣으려면 후속 레퍼런스 취득/임베딩/인덱스 버전 검증이 필요하다. 이번 작업은 학습이나 인덱스 재빌드가 아니다.
+검색/lookup의 공개 metadata 응답 bytes는 `receipts/catalog-http/<sha>.body`, 요청 URL·상태·시각은 요청별JSON으로 보존한다.
+음원/프리뷰 오디오를 내려받지 않는다. 같은 검색어/국가의 성공 결과는600초 cache, 외부 요청은 기존3초 간격을 따른다.
+
+추가 후 판정 실패 시 곡 metadata는 유지되고 재시도 안내가 나온다. 저장 여부가 모호하면 `판정 기록`을 확인한다.
+`기록 내려받기`의 catalog는 기존+추가 목록이며 `catalog_additions`, `current_catalog_version`,
+`inference_catalog_size=400`, `reference_registration_pending`을 함께 낸다.
+MLflow action artifact와 feedback에 원래400곡 포함 여부와 catalog version·등록 대기 상태를 연결한다.
+`review_catalog_additions`는 metadata 추가 수이며 정확도가 아니다. 판정이 없어도 추가만 있으면 동기화한다.
+MLflow 장애가 나도 로컬 metadata/판정은 유지하고 재시도한다. 검수로 추가한 곡을 넣어 과거400곡 비교 성적을 소급 변경하지 않는다.
+API·원본 보존·실행 증거는 [039 보고서](../specs/039-review-song-search/REPORT.md)를 따른다.
+
 038에서 영상을 항목 안에 바로 표시하도록 고쳤다. 공식 YouTube IFrame API로 준비 상태를 확인하고
 `해당20초 재생` 버튼으로 지정 구간을 재생한다(표본은30초). 소리를 자동으로 틀지 않는다.
 세 방송 모두 실제 PLAYING/시간 진행을 확인했다. 준비됨·재생 중·구간 종료·오류는 별도로 안내한다.

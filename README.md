@@ -61,9 +61,12 @@
   - `recognition_eval.py` — 곡 인식 비교 실험의 정답표·청크 창과 채점 로직 (033)
   - `experiment_tracking.py` — 입력 bytes의 SHA snapshot·평가 split/검수 참조 검사·실제 수락 지표 (034)
   - `assisted_review.py` — 위험 후보 분류·사전 고정 표본·간편 판정 검증, 자동 초안과 사람 입력 구분 (037)
+  - `review_catalog.py` — 검수 추가 곡 metadata·기존 별칭 ID 재사용·카탈로그 버전 검증 (039)
 
 실험용 `scripts/track_034.py`는033 결과를 MLflow에 legacy development로 보존한다. 앱은 MLflow를 import하지 않는다.
 `scripts/assist_037.py`·`assist_037_server.py`·`assist_037.html`은 실제 자동 분석과 예외 중심 검수를 제공한다.
+`scripts/review_catalog_039.py`는 검수 중 온라인 곡 검색·metadata 추가·provider 응답 보존을 맡는다.
+추가 곡은 검수 교정에 즉시 사용하며 자동 인식에는 반영 대기로 관리한다. 고정400곡 인식 결과는 유지한다.
 [현재 검수 절차](docs/experiments.md#현재-사용-037-간편-검수-2026-11-21)에서 실행·저장·평가 한계를 확인한다.
 
 **프론트엔드** (`frontend/`) — Next.js(App Router). 디자인 토큰·와이어프레임은 `docs/design/`

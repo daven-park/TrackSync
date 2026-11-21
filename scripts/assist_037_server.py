@@ -3,15 +3,19 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
+from urllib.request import Request, url2pathname, urlopen
 
-from assist_037 import DraftRecord, load_config
+from assist_037 import DraftRecord, load_config, write_json
 from pydantic import JsonValue, ValidationError
 
 from setlister.pipeline.assisted_review import ReviewAction, validate_action
@@ -23,6 +27,142 @@ class ReviewStore:
         self.legacy = legacy.resolve()
         self.config = load_config(root)
         self.lock = threading.Lock()
+        self.executor = ThreadPoolExecutor(max_workers=1)
+        self.sync_lock = threading.Lock()
+        self.sync_queued = False
+
+    def request_sync(self) -> None:
+        with self.sync_lock:
+            if not self.sync_queued:
+                self.sync_queued = True
+                self.executor.submit(self.sync_mlflow)
+
+    def sync_mlflow(self) -> None:
+        path = self.root / "mlflow-sync.json"
+        synchronized: dict[str, str] = {}
+        receipt: dict[str, JsonValue] = {}
+        try:
+            with self.lock:
+                actions = self.actions()
+            if not actions:
+                return
+            receipt_path = self.root / "mlflow-receipt.json"
+            if not receipt_path.exists():
+                write_json(path, {"status": "pending", "detail": "analysis snapshot not published yet"})
+                return
+            receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+            previous = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+            if previous.get("run_id") == receipt["run_id"]:
+                synchronized = previous.get("synced_actions", {})
+            if (
+                previous.get("run_id") == receipt["run_id"]
+                and previous.get("status") == "synced"
+                and previous.get("action_count") == len(actions)
+            ):
+                return
+            traces = receipt.get("traces_by_item", {})
+            for action in actions:
+                checksum = hashlib.sha256(action.model_dump_json().encode()).hexdigest()
+                if checksum in synchronized:
+                    continue
+                trace_id = traces.get(action.item_id)
+                if trace_id is not None:
+                    timestamp = action.recorded_at.isoformat()
+                    body = {
+                        "assessment": {
+                            "assessment_name": "assisted_review_decision",
+                            "trace_id": trace_id,
+                            "source": {
+                                "source_type": "CODE" if self.config.synthetic else "HUMAN",
+                                "source_id": "037-synthetic-ui-test"
+                                if self.config.synthetic
+                                else action.actor,
+                            },
+                            "create_time": timestamp,
+                            "last_update_time": timestamp,
+                            "feedback": {"value": action.decision.value},
+                            "metadata": {
+                                "dataset_role": "assisted_review",
+                                "eligible_for_independent_test": "false",
+                                "review_scope": "displayed_window_identity_only",
+                                "song_id": action.song_id or "",
+                                "action_sha256": checksum,
+                                "synthetic": str(self.config.synthetic).lower(),
+                            },
+                        }
+                    }
+                    request = Request(
+                        f"http://127.0.0.1:5050/api/3.0/mlflow/traces/{trace_id}/assessments",
+                        data=json.dumps(body).encode(),
+                        headers={"Content-Type": "application/json"},
+                    )
+                    with urlopen(request, timeout=5) as response:
+                        assessment = json.load(response)
+                    synchronized[checksum] = assessment["assessment"]["assessment_id"]
+                else:
+                    synchronized[checksum] = "action_artifact_only"
+                write_json(
+                    path, {"status": "pending", "run_id": receipt["run_id"], "synced_actions": synchronized}
+                )
+            uri = urlsplit(str(receipt["artifact_uri"]))
+            target = Path(url2pathname(uri.path)).resolve()
+            allowed = Path("E:/TrackSync/experiments/mlflow/artifacts").resolve()
+            if uri.scheme != "file" or not target.is_relative_to(allowed):
+                raise ValueError("unexpected MLflow artifact location")
+            write_json(
+                target / "review/actions.json",
+                {
+                    "dataset_role": "assisted_review",
+                    "eligible_for_independent_test": False,
+                    "review_scope": "displayed_window_identity_only",
+                    "synthetic": self.config.synthetic,
+                    "actions": [a.model_dump(mode="json") for a in actions],
+                },
+            )
+            latest = {a.item_id: a for a in actions}
+            confirmed = sum(a.decision.value != "unsure" for a in latest.values())
+            metrics = {
+                "human_actions": len(actions),
+                "human_decided_items": confirmed,
+                "human_unsure_items": len(latest) - confirmed,
+            }
+            body = {
+                "run_id": receipt["run_id"],
+                "metrics": [
+                    {"key": key, "value": value, "timestamp": int(time.time() * 1000), "step": len(actions)}
+                    for key, value in metrics.items()
+                ],
+            }
+            request = Request(
+                "http://127.0.0.1:5050/api/2.0/mlflow/runs/log-batch",
+                data=json.dumps(body).encode(),
+                headers={"Content-Type": "application/json"},
+            )
+            with urlopen(request, timeout=5) as response:
+                response.read()
+            write_json(
+                path,
+                {
+                    "status": "synced",
+                    "run_id": receipt["run_id"],
+                    "synced_actions": synchronized,
+                    "action_count": len(actions),
+                    "updated_at": datetime.now(UTC).isoformat(),
+                },
+            )
+        except (OSError, ValueError, KeyError) as error:
+            write_json(
+                path,
+                {
+                    "status": "error",
+                    "detail": str(error),
+                    "run_id": receipt.get("run_id"),
+                    "synced_actions": synchronized,
+                },
+            )
+        finally:
+            with self.sync_lock:
+                self.sync_queued = False
 
     def records(self) -> list[DraftRecord]:
         return [
@@ -56,6 +196,10 @@ class ReviewStore:
                 for path in sorted((self.root / "jobs").glob("*.json"))
             ],
             "source_packet_sha256": self.config.source_packet_sha256,
+            "human_review_scope": "displayed_window_identity_only",
+            "mlflow_sync": json.loads((self.root / "mlflow-sync.json").read_text(encoding="utf-8"))
+            if (self.root / "mlflow-sync.json").exists()
+            else {"status": "idle"},
         }
 
     def save(self, action: ReviewAction) -> ReviewAction:
@@ -75,6 +219,7 @@ class ReviewStore:
             stream.write(action.model_dump_json() + "\n")
             stream.flush()
             os.fsync(stream.fileno())
+        self.request_sync()
         return action
 
 
@@ -93,6 +238,7 @@ def handler_for(store: ReviewStore) -> type[BaseHTTPRequestHandler]:
             path = urlsplit(self.path).path
             try:
                 if path in ("/api/state", "/api/export"):
+                    store.request_sync()
                     self.reply(200, store.state())
                     return
                 files = {
@@ -153,6 +299,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8765)
     options = parser.parse_args()
     store = ReviewStore(options.root, options.legacy)
+    store.request_sync()
     with ThreadingHTTPServer(("127.0.0.1", options.port), handler_for(store)) as server:
         print(f"Assisted review: http://127.0.0.1:{options.port}/", flush=True)
         server.serve_forever()

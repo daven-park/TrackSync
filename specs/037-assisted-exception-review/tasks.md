@@ -60,7 +60,7 @@ src 순수 로직은 TDD·mypy·100% coverage, scripts I/O/ML/UI는 실제 실�
 - 테스트: 합성 브라우저 원클릭확인/교정/비가창/미확정·자동저장/재개/오류·light/dark/375px, 실제화면의분모/계보/진행상태
 - 수정 파일: scripts/assist_037.html, scripts/assist_037_server.py
 - 커밋: feat(experiments): simplify review to exceptions and one-click decisions
-- [ ] RED N/A (UI 실행) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (UI 실행) - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T8 변경된 검수 방식과 평가 한계를 문서화한다
 - AC: AC-6

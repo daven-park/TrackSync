@@ -15,7 +15,7 @@ src/앱 프론트 변경 없음. 각 태스크 backend VERIFY는 ruff→format�
 - 테스트: 합성 HTTP307/root200/두 Origin POST200/외부·잘못된 포트403/legacy200·원본 action 보존
 - 수정 파일: scripts/assist_037_server.py
 - 커밋: fix(experiments): use localhost for embedded review playback
-- [ ] RED N/A (I/O; 기존127 재생150·localhost PLAYING과 HTTP 미연결 확인) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED (HTTP307 기대에200) - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T2 항목에 공식 플레이어를 바로 표시한다
 - AC: AC-1,AC-2,AC-3,AC-4,AC-5

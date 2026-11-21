@@ -230,6 +230,7 @@ def handler_for(store: ReviewStore) -> type[BaseHTTPRequestHandler]:
             self.send_response(code)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
+            self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -237,6 +238,13 @@ def handler_for(store: ReviewStore) -> type[BaseHTTPRequestHandler]:
         def do_GET(self) -> None:
             path = urlsplit(self.path).path
             try:
+                if path == "/" and urlsplit("http://" + self.headers.get("Host", "")).hostname == "127.0.0.1":
+                    self.send_response(307)
+                    self.send_header("Location", f"http://localhost:{self.server.server_port}/")
+                    self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
                 if path in ("/api/state", "/api/export"):
                     store.request_sync()
                     self.reply(200, store.state())
@@ -257,6 +265,7 @@ def handler_for(store: ReviewStore) -> type[BaseHTTPRequestHandler]:
                     "application/json" if source.suffix == ".json" else "text/html; charset=utf-8",
                 )
                 self.send_header("Cache-Control", "no-store")
+                self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
@@ -268,7 +277,10 @@ def handler_for(store: ReviewStore) -> type[BaseHTTPRequestHandler]:
                 self.reply(404, {"detail": "not found"})
                 return
             origin = self.headers.get("Origin")
-            if origin is not None and origin != f"http://127.0.0.1:{self.server.server_port}":
+            allowed_origins = {
+                f"http://{host}:{self.server.server_port}" for host in ("127.0.0.1", "localhost")
+            }
+            if origin is not None and origin not in allowed_origins:
                 self.reply(403, {"detail": "origin rejected"})
                 return
             try:

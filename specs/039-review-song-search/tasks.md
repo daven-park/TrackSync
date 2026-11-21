@@ -17,7 +17,7 @@ backend VERIFY는 ruff→format→mypy→pytest-q, 최종 고정7단계. 시험�
 - 테스트: unit tests/test_review_catalog.py::test_review_catalog_metadata, ::test_review_catalog_metadata_rejects_invalid_input
 - 수정 파일: src/setlister/pipeline/review_catalog.py
 - 커밋: feat(pipeline): validate review catalog metadata
-- [ ] RED - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T2 기존 별칭 ID와 catalog version을 보존한다
 - AC: AC-2,AC-4,AC-5

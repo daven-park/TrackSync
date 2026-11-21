@@ -70,7 +70,7 @@ specs/NNN-이름/
 | [037](037-assisted-exception-review/spec.md) | 자동 초안과 예외 중심 간편 검수 | M4 | 033, 035, 036 | Done |
 | [038](038-review-inline-player/spec.md) | 간편 검수 화면의 인라인 영상 재생 | M4 | 037 | Done |
 | [039](039-review-song-search/spec.md) | 검수 중 온라인 곡 검색과 추가 | M4 | 037, 038 | Done |
-| [040](040-review-youtube-source/spec.md) | 검수 검색 국가 대체와 YouTube 음원 출처 | M4 | 039 | Ready |
+| [040](040-review-youtube-source/spec.md) | 검수 검색 국가 대체와 YouTube 음원 출처 | M4 | 039 | Planned |
 
 **다음 차례: 037의 예외 항목 간편 검수 → 보류·오류 원인 진단과 별도 독립 검증 설계 → 020 연결 결정**.
 사용자의 2026-11-21 요청으로62챕터 전수 입력 게이트를 간편 검수에서 없앴다.

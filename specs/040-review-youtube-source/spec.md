@@ -1,7 +1,7 @@
 ---
 id: "040"
 title: 검수 검색 국가 대체와 YouTube 음원 출처
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC]
 prd: [FR-16, NFR-04, NFR-10]

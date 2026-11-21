@@ -66,3 +66,108 @@ T3 최초 RED 명령이 아직 실행 중인데 구현을 먼저 적용한 순�
 
 근거: [Apple Search API](https://performance-partners.apple.com/search-api),
 [039 계약](contract.md). 다음은 예외 검수·보류 원인 진단과 별도 독립 평가 설계이며020/021 보류는 유지한다.
+
+## 최종 검증 기록 (2026-11-21)
+
+커밋 범위 `4af30b3f64708eb67e705261e92bc1f14025310f..f33eaf9ec1436f97c50f4597ab438e4e64269615`. 고정7단계 ruff→format→mypy→unit→integration→coverage→e2e 통과.
+ruff All checks passed;291 files already formatted;Success: no issues found in60 source files.
+앱 frontend/lock/DB는 변경하지 않았으므로 프론트 파이프라인은 실행하지 않았다. 실험 HTML은 Node syntax와 Orca 브라우저로 검증했다.
+e2e의1skip은 기본 경로의 PANNs 체크포인트 미설치다. 모델 검증/추론을 새로 한 것으로 표시하지 않는다.
+
+```text
+============== 491 passed, 175 deselected, 8 warnings in 12.16s ===============
+=============== 170 passed, 496 deselected, 2 warnings in 8.72s ===============
+661 passed, 5 deselected, 8 warnings in 26.57s
+========== 4 passed, 1 skipped, 661 deselected, 2 warnings in 9.76s ===========
+
+Name                                                  Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------------------------------------------
+src\setlister\__init__.py                                 0      0      0      0   100%
+src\setlister\api\__init__.py                             0      0      0      0   100%
+src\setlister\api\auth.py                                52      0      8      0   100%
+src\setlister\api\e2e_session.py                         32      0      6      0   100%
+src\setlister\api\main.py                                29      0      0      0   100%
+src\setlister\api\ownership.py                           16      0      2      0   100%
+src\setlister\api\routers\__init__.py                     0      0      0      0   100%
+src\setlister\api\routers\auth.py                        55      0      4      0   100%
+src\setlister\api\routers\jobs.py                        95      0     16      0   100%
+src\setlister\api\routers\songs.py                       17      0      2      0   100%
+src\setlister\api\routers\timeline.py                    13      0      0      0   100%
+src\setlister\api\routers\tracks.py                      34      0      2      0   100%
+src\setlister\api\schemas.py                             80      0      0      0   100%
+src\setlister\api\seed.py                                17      0      2      0   100%
+src\setlister\catalog\__init__.py                         0      0      0      0   100%
+src\setlister\catalog\answers.py                         75      0     14      0   100%
+src\setlister\catalog\build.py                          170      0     56      0   100%
+src\setlister\catalog\itunes.py                          98      0     12      0   100%
+src\setlister\catalog\models.py                          36      0      0      0   100%
+src\setlister\catalog\seed_catalog.py                    25      0      6      0   100%
+src\setlister\db\__init__.py                              0      0      0      0   100%
+src\setlister\db\database.py                             22      0      4      0   100%
+src\setlister\db\models.py                              109      0      0      0   100%
+src\setlister\features\__init__.py                        0      0      0      0   100%
+src\setlister\features\base.py                            8      0      0      0   100%
+src\setlister\features\chroma.py                         18      0      2      0   100%
+src\setlister\features\datacos_loader.py                 17      0      6      0   100%
+src\setlister\features\synthetic.py                      26      0      2      0   100%
+src\setlister\index\__init__.py                           0      0      0      0   100%
+src\setlister\index\vector_store.py                      59      0     18      0   100%
+src\setlister\ingest\__init__.py                          0      0      0      0   100%
+src\setlister\ingest\ffmpeg.py                           31      0      6      0   100%
+src\setlister\ingest\orchestrator.py                     33      0      6      0   100%
+src\setlister\ingest\pipeline.py                         84      0      8      0   100%
+src\setlister\ingest\resume.py                           40      0     10      0   100%
+src\setlister\ingest\retry.py                            13      0      4      0   100%
+src\setlister\ingest\size_check.py                       31      0      8      0   100%
+src\setlister\ingest\youtube.py                          19      0      6      0   100%
+src\setlister\pipeline\__init__.py                        0      0      0      0   100%
+src\setlister\pipeline\assisted_review.py               101      0     42      0   100%
+src\setlister\pipeline\build_catalog_index.py            83      0     16      0   100%
+src\setlister\pipeline\build_reference_db.py             28      0      2      0   100%
+src\setlister\pipeline\compare_audio.py                  18      0      0      0   100%
+src\setlister\pipeline\evaluate.py                       42      0     12      0   100%
+src\setlister\pipeline\experiment_tracking.py           102      0     20      0   100%
+src\setlister\pipeline\label_review.py                   90      0     38      0   100%
+src\setlister\pipeline\recognition_eval.py               87      0     20      0   100%
+src\setlister\pipeline\recognition_observability.py      28      0      0      0   100%
+src\setlister\pipeline\review_catalog.py                 67      0     14      0   100%
+src\setlister\pipeline\segment_eval.py                  127      0     20      0   100%
+src\setlister\segmentation\__init__.py                    0      0      0      0   100%
+src\setlister\segmentation\audioset.py                   50      0     14      0   100%
+src\setlister\segmentation\frames.py                     17      0      6      0   100%
+src\setlister\segmentation\heuristic.py                  34      0      2      0   100%
+src\setlister\segmentation\panns.py                      60      0      8      0   100%
+src\setlister\segmentation\spans.py                      40      0      8      0   100%
+src\setlister\segmentation\store.py                      21      0      0      0   100%
+src\setlister\tracklist\__init__.py                       0      0      0      0   100%
+src\setlister\tracklist\schemas.py                       50      0      4      0   100%
+src\setlister\tracklist\service.py                       70      0     26      0   100%
+-------------------------------------------------------------------------------------------------
+TOTAL                                                  2469      0    462      0   100%
+```
+
+| AC | 실행한 검증 | 결과 |
+|---|---|---|
+|AC-1|test_review_catalog_metadata*·test_search_tracks* / store·HTTP·실제검색·브라우저empty/error|통과|
+|AC-2|test_review_catalog_deduplicates_and_versions·versions_are_stable_and_bound_to_inputs / HTTP Lookup·위조/중복·동시추가|통과|
+|AC-3|브라우저 혜성 추가/교정/기록→서버 재시작→다른 표본에 추가곡 저장 / partial failure / same iframe|통과|
+|AC-4|89입력 SHA 동일·기존action prefix·pending badge / inference catalog400 / 원래83후보 유지|통과|
+|AC-5|raw response SHA/receipt·export metadata/version·metadata-only MLflow·CODE nativefeedback·F backup|통과|
+|AC-6|unit 입력/오류 / HTTP400·403·404·502 / UI 오류·stale·취소·프리뷰없음|통과|
+
+
+|태스크|RED / GREEN|커밋|
+|---|---|---|
+|T1|20invalid/preview metadata RED→GREEN|0a4158e|
+|T2|missing functions RED→GREEN|c74248b|
+|T3|confirmed3failed AttributeError→53passed|33055ca|
+|T4|RED N/A I/O / provider·dedup·cache·receipt GREEN|f9d4943|
+|T5|RED N/A I/O / HTTP·metadata-only MLflow·CODE feedback GREEN|9a331b3|
+|T6|RED N/A UI / real search·negative injection·restart·375 GREEN|780997d|
+|T7|RED N/A docs / 89SHA·prefix·F backup GREEN|f33eaf9|
+
+
+계약 검토: GET/POST 입력·상태·화면 상태·metadata/version·action37·원래400곡 경계가 계약과 일치한다.
+새 src에 Any/맨 컬렉션/type ignore·도메인→API 의존·구현 하나뿐인 추상화 없음.
+375px 라이트/다크 스크린샷을 직접 열어 확인했다. 브라우저 console errors0이며 외부 장애/부분실패는 합성 주입과 구분했다.
+실제곡/전체 가창 경계 청취 검증·자동 인식 추가 반영·서로 다른 호스트 복구는 확인하지 않았다.

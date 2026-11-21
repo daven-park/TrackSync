@@ -38,7 +38,7 @@ backend VERIFY는 ruff→format→mypy→pytest-q, 최종 고정7단계. 시험�
 - 테스트: 합성 provider/실제조회·lookup·동시중복·fsync/재시작·응답SHA·오류/empty/cache분리
 - 수정 파일: scripts/review_catalog_039.py
 - 커밋: feat(experiments): persist searched review songs separately
-- [ ] RED N/A (I/O 실행) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (I/O 실행) - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T5 추가 곡을 검수 저장과 export에 연결한다
 - AC: AC-1,AC-2,AC-3,AC-4,AC-5,AC-6

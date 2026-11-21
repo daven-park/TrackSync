@@ -184,6 +184,13 @@ class ItunesClient:
         params = {"id": str(artist_id), "entity": "song", "limit": "25", "country": "KR"}
         return self._tracks(LOOKUP_URL, params)
 
+    def search_tracks(self, term: str, country: str = "US") -> list[ItunesTrack]:
+        """Song choices for a human reviewer, retaining album/version and missing-preview metadata."""
+        return self._tracks(
+            SEARCH_URL,
+            {"term": term, "media": "music", "entity": "song", "limit": "20", "country": country},
+        )
+
 
 def default_client() -> ItunesClient:
     return ItunesClient(httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=30, follow_redirects=True))

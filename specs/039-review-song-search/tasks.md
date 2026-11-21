@@ -31,7 +31,7 @@ backend VERIFY는 ruff→format→mypy→pytest-q, 최종 고정7단계. 시험�
 - 테스트: unit tests/test_catalog_itunes.py::test_search_tracks_returns_song_choices, ::test_search_tracks_preserves_upstream_errors
 - 수정 파일: src/setlister/catalog/itunes.py
 - 커밋: feat(catalog): search song metadata for manual review
-- [ ] RED - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T4 추가 곡과 provider 응답을 내구성 있게 보존한다
 - AC: AC-1,AC-2,AC-5,AC-6

@@ -280,3 +280,32 @@ def test_find_track_retries_without_brackets_and_returns_none():
     assert nothing is None
     assert terms[2:] == ["YENA (최예나) Nothing Like It (Remix)", "YENA Nothing Like It"]
     assert len(sleeps) == 3  # one wait before each request except the very first
+
+
+def test_search_tracks_returns_song_choices():
+    sleeps: list[float] = []
+    client, requests = _client(
+        lambda request: _search_answer(_row(1), _row(2, previewUrl=None, collectionName="다른 앨범")), sleeps
+    )
+    rows = client.search_tracks("윤하 혜성", country="JP")
+    assert [row.trackId for row in rows] == [1, 2]
+    assert rows[1].previewUrl is None and rows[1].collectionName == "다른 앨범"
+    assert dict(requests[0].url.params) == {
+        "term": "윤하 혜성",
+        "media": "music",
+        "entity": "song",
+        "limit": "20",
+        "country": "JP",
+    }
+    client.search_tracks("Artist Song")
+    assert requests[1].url.params["country"] == "US"
+    assert sleeps == [API_INTERVAL_SECONDS]
+    empty, _ = _client(lambda request: _search_answer())
+    assert empty.search_tracks("not found") == []
+
+
+@pytest.mark.parametrize("response", [httpx.Response(503), httpx.Response(200, content=b"bad json")])
+def test_search_tracks_preserves_upstream_errors(response: httpx.Response):
+    client, _ = _client(lambda request: response)
+    with pytest.raises(ItunesError):
+        client.search_tracks("song")

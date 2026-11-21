@@ -15,6 +15,7 @@ from pathlib import Path
 import httpx
 from assist_037 import write_json
 from pydantic import JsonValue, ValidationError
+from review_youtube_040 import YoutubeReviewStore
 
 from setlister.catalog.itunes import USER_AGENT, ItunesClient, ItunesError
 from setlister.catalog.models import CatalogEntry, ItunesTrack
@@ -28,6 +29,7 @@ from setlister.pipeline.review_catalog import (
     existing_song_id,
     song_from_track,
 )
+from setlister.pipeline.review_youtube import YoutubeSelection, YoutubeSong, youtube_catalog_version
 
 
 class ReviewCatalogStore:
@@ -56,6 +58,7 @@ class ReviewCatalogStore:
         self.cache: dict[tuple[str, str], tuple[float, list[ItunesTrack]]] = {}
         self.last_response_sha256 = ""
         self.last_response_content = b""
+        self.youtube = YoutubeReviewStore(root, base_sha, synthetic=synthetic)
 
     def close(self) -> None:
         self.http.close()
@@ -115,11 +118,16 @@ class ReviewCatalogStore:
                 raise ValueError("duplicate provider ID in review catalog additions")
             return records
 
-    def entries(self) -> list[CatalogEntry | ReviewSong]:
-        return [*self.base, *(record.song for record in self.additions())]
+    def entries(self) -> list[CatalogEntry | ReviewSong | YoutubeSong]:
+        return [
+            *self.base,
+            *(record.song for record in self.additions()),
+            *(record.song for record in self.youtube.records()),
+        ]
 
     def snapshot(self) -> dict[str, JsonValue]:
         records = self.additions()
+        youtube = self.youtube.records()
         entries = [
             {
                 **entry.model_dump(mode="json"),
@@ -137,12 +145,23 @@ class ReviewCatalogStore:
             }
             for record in records
         ]
+        entries += [
+            {
+                **record.song.model_dump(mode="json"),
+                "origin": "user_added",
+                "original_catalog_match": False,
+                "reference_state": record.reference_state,
+            }
+            for record in youtube
+        ]
         return {
             "catalog": entries,
-            "catalog_additions": [record.model_dump(mode="json") for record in records],
-            "current_catalog_version": catalog_version(self.base_sha, records),
+            "catalog_additions": [record.model_dump(mode="json") for record in [*records, *youtube]],
+            "current_catalog_version": youtube_catalog_version(
+                self.base_sha, catalog_version(self.base_sha, records), youtube
+            ),
             "inference_catalog_size": len(self.base),
-            "reference_registration_pending": len(records),
+            "reference_registration_pending": len(records) + len(youtube),
         }
 
     def search(self, query: CatalogQuery) -> dict[str, JsonValue]:
@@ -159,11 +178,22 @@ class ReviewCatalogStore:
                         raise ItunesError("provider returned a non-song result")
                     self._song(track, query.country)
                 self.cache[key] = (self.clock(), tracks)
+        if not tracks and query.country != StoreCountry.US:
+            fallback = self.search(CatalogQuery(term=query.term, country=StoreCountry.US))
+            return {
+                **fallback,
+                "requested_country": query.country.value,
+                "searched_countries": [query.country.value, "US"],
+                "note": f"{query.country.value} 목록에 결과가 없어 미국 목록도 검색했어요.",
+            }
         records = self.additions()
         base_ids = {entry.itunes_track_id for entry in self.base}
         return {
             "query": query.term,
             "country": query.country.value,
+            "requested_country": query.country.value,
+            "searched_countries": [query.country.value],
+            "note": "",
             "results": [
                 {
                     "song": self._song(track, query.country).model_dump(mode="json"),
@@ -219,3 +249,7 @@ class ReviewCatalogStore:
                 stream.flush()
                 os.fsync(stream.fileno())
             return self._registered(song.song_id, True)
+
+    def add_youtube(self, selection: YoutubeSelection) -> dict[str, JsonValue]:
+        song, added = self.youtube.add(selection)
+        return self._registered(song.song_id, added)

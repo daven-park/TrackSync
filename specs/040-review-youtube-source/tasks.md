@@ -30,7 +30,7 @@ backend VERIFY는 ruff→format→mypy→pytest-q, 최종 고정7단계다. 시�
 - 테스트: 합성 provider/process·KRempty→US·US오류·cache·timeout·출처거절·동시중복·fsync/재시작·receiptSHA / 실제관객이될게조회
 - 수정 파일: scripts/review_youtube_040.py,scripts/review_catalog_039.py
 - 커밋: feat(experiments): persist youtube sources and country fallback
-- [ ] RED N/A (I/O 실행) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (I/O 실행) - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T4 YouTube ID를 검수와 MLflow에 연결한다
 - AC: AC-2,AC-3,AC-4

@@ -31,7 +31,8 @@ segment의 --count는1~5개 청크를 같은 프로세스에서 순차 실행하
 log는 완료된 실제 출력/설정/실행 영수증/입력 hash를 MLflow에 기록한다. trace는 실제 추론의 재실행이 아닌
 recorded_output 게시임을 태그에 표시하고, 정답/정확도 없이 자동 초안·보류·사람 판정 수만 기록한다.
 초안이 나오기 전 임의의 정상/보류 숫자를 채우지 않는다. pending/running/error/done과 에러 원문을 기록한다.
-CLEWS/CQTNet은 기존033의 L2 cosine 단위 인덱스, threshold0.6362808346748352 /0.40718525648117065를 사용한다.
+CLEWS/CQTNet은 기존033의 L2 cosine 단위 인덱스를 사용한다. 수락/보류 기준은 primary CLEWS의
+threshold0.6362808346748352다. CQTNet은 top1 비교용이며 별도 threshold를 적용하지 않는다.
 이는 서비스 보정값이 아니다. checkpoint/CUDA/패키지는 별도 GPU 환경에서 고정하고 앱 lock을 변경하지 않는다.
 PANNs checkpoint 공식 Zenodo3987831 Cnn14_DecisionLevelMax_mAP=0.385.pth, publisher MD5
 70539c43c18b6a289b3199c503a82c5a와 SHA256/size를 확인한다.

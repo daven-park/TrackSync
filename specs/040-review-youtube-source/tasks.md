@@ -23,7 +23,7 @@ backend VERIFY는 ruff→format→mypy→pytest-q, 최종 고정7단계다. 시�
 - 테스트: unit tests/test_review_youtube.py::test_youtube_catalog_versions,::test_youtube_catalog_rejects_foreign_base
 - 수정 파일: src/setlister/pipeline/review_youtube.py
 - 커밋: feat(pipeline): version youtube review additions
-- [ ] RED - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T3 대체 국가와 YouTube metadata를 조회하고 저장한다
 - AC: AC-1,AC-2,AC-3,AC-4

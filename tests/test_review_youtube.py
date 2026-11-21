@@ -124,3 +124,27 @@ def test_youtube_invalid_metadata(target: str, changes: dict[str, JsonValue]) ->
                         **changes,
                     }
                 )
+
+
+def test_youtube_catalog_versions() -> None:
+    from setlister.pipeline.review_youtube import youtube_catalog_version
+
+    assert youtube_catalog_version("a" * 64, "b" * 64, []) == "b" * 64
+    first = YoutubeAddition(
+        song=youtube_song(metadata()), base_packet_sha256="a" * 64, source_response_sha256="c" * 64
+    )
+    second = first.model_copy(update={"song": youtube_song(metadata(id="aaaaaaaaaaa"))})
+    version = youtube_catalog_version("a" * 64, "b" * 64, [first, second])
+    assert len(version) == 64 and version != "b" * 64
+    assert version == youtube_catalog_version("a" * 64, "b" * 64, [second, first])
+    assert version != youtube_catalog_version("a" * 64, "d" * 64, [first, second])
+
+
+def test_youtube_catalog_rejects_foreign_base() -> None:
+    from setlister.pipeline.review_youtube import youtube_catalog_version
+
+    addition = YoutubeAddition(
+        song=youtube_song(metadata()), base_packet_sha256="a" * 64, source_response_sha256="c" * 64
+    )
+    with pytest.raises(ValueError, match="different base"):
+        youtube_catalog_version("z" * 64, "b" * 64, [addition])

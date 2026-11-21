@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Literal
@@ -110,3 +113,20 @@ def youtube_song(video: YoutubeMetadata) -> YoutubeSong:
         source_url=f"https://www.youtube.com/watch?v={video.id}",
         music_url=f"https://music.youtube.com/watch?v={video.id}",
     )
+
+
+def youtube_catalog_version(base_sha: str, itunes_version: str, additions: Sequence[YoutubeAddition]) -> str:
+    if any(record.base_packet_sha256 != base_sha for record in additions):
+        raise ValueError("YouTube additions belong to a different base packet")
+    if not additions:
+        return itunes_version
+    content = {
+        "itunes_version": itunes_version,
+        "youtube": [
+            record.model_dump(mode="json")
+            for record in sorted(additions, key=lambda record: record.song.youtube_video_id)
+        ],
+    }
+    return hashlib.sha256(
+        json.dumps(content, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()

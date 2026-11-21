@@ -1,7 +1,7 @@
 ---
 id: "039"
 title: 검수 중 온라인 곡 검색과 추가
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC]
 prd: [FR-16, NFR-04, NFR-08, NFR-10]

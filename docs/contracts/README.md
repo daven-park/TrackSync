@@ -109,3 +109,10 @@ FastAPI 기본 형식을 쓴다.
 - 색·폰트는 [DESIGN.md 11장](../../DESIGN.md#11-ui-설계)의 토큰만 쓴다.
 - 모든 데이터 영역은 **로딩 / 비어 있음 / 에러 / 정상** 4가지 상태를 계약에 적는다.
 - 사용자에게 보이는 문구는 한국어.
+
+## 로컬 실험 검수 도구
+
+앱 API와 별도로 loopback8765에서 제공하는 metadata 검수 도구다.
+[037](../../specs/037-assisted-exception-review/contract.md)·[038](../../specs/038-review-inline-player/contract.md)·
+[039 온라인 곡 검색/추가](../../specs/039-review-song-search/contract.md)의 API·파일 저장 계약을 따른다.
+앱 DB/ERD를 변경하지 않는다.

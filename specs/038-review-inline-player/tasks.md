@@ -29,4 +29,4 @@ src/앱 프론트 변경 없음. 각 태스크 backend VERIFY는 ruff→format�
 - 테스트: 원본 config/candidates/action hash 대조, 재생이 판정을 생성하지 않음·직접 원본 링크/legacy 출처·백업
 - 수정 파일: docs/experiments.md, specs/038-review-inline-player/REPORT.md, specs/README.md
 - 커밋: docs(evaluation): record working inline review playback
-- [ ] RED N/A (문서/실행) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (문서/실행) - [x] GREEN - [x] VERIFY - [x] COMMIT

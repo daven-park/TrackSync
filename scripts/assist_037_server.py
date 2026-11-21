@@ -12,20 +12,30 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, url2pathname, urlopen
 
 from assist_037 import DraftRecord, load_config, write_json
 from pydantic import JsonValue, ValidationError
+from review_catalog_039 import ReviewCatalogStore
 
+from setlister.catalog.itunes import ItunesError
 from setlister.pipeline.assisted_review import ReviewAction, validate_action
+from setlister.pipeline.review_catalog import CatalogQuery, CatalogSelection
 
 
 class ReviewStore:
-    def __init__(self, root: Path, legacy: Path) -> None:
+    def __init__(self, root: Path, legacy: Path, catalog_store: ReviewCatalogStore | None = None) -> None:
         self.root = root.resolve()
         self.legacy = legacy.resolve()
         self.config = load_config(root)
+        self.catalog_store = (
+            catalog_store
+            if catalog_store is not None
+            else ReviewCatalogStore(
+                root, self.config.catalog, self.config.source_packet_sha256, synthetic=self.config.synthetic
+            )
+        )
         self.lock = threading.Lock()
         self.executor = ThreadPoolExecutor(max_workers=1)
         self.sync_lock = threading.Lock()
@@ -44,7 +54,8 @@ class ReviewStore:
         try:
             with self.lock:
                 actions = self.actions()
-            if not actions:
+            catalog = self.catalog_store.snapshot()
+            if not actions and not catalog["catalog_additions"]:
                 return
             receipt_path = self.root / "mlflow-receipt.json"
             if not receipt_path.exists():
@@ -58,6 +69,7 @@ class ReviewStore:
                 previous.get("run_id") == receipt["run_id"]
                 and previous.get("status") == "synced"
                 and previous.get("action_count") == len(actions)
+                and previous.get("catalog_version") == catalog["current_catalog_version"]
             ):
                 return
             traces = receipt.get("traces_by_item", {})
@@ -88,6 +100,15 @@ class ReviewStore:
                                 "song_id": action.song_id or "",
                                 "action_sha256": checksum,
                                 "synthetic": str(self.config.synthetic).lower(),
+                                "catalog_version": str(catalog["current_catalog_version"]),
+                                "original_catalog_match": str(
+                                    action.song_id in {s.song_id for s in self.config.catalog}
+                                ).lower(),
+                                "reference_state": "indexed_snapshot"
+                                if action.song_id in {s.song_id for s in self.config.catalog}
+                                else "registration_pending"
+                                if action.song_id is not None
+                                else "not_applicable",
                             },
                         }
                     }
@@ -117,6 +138,19 @@ class ReviewStore:
                     "review_scope": "displayed_window_identity_only",
                     "synthetic": self.config.synthetic,
                     "actions": [a.model_dump(mode="json") for a in actions],
+                    "catalog_additions": catalog["catalog_additions"],
+                    "catalog_version": catalog["current_catalog_version"],
+                    "inference_catalog_size": len(self.config.catalog),
+                    "catalog_targets": {
+                        song.song_id: {
+                            "title": song.title,
+                            "artist": song.artist,
+                            "original_catalog_match": song.song_id
+                            in {base.song_id for base in self.config.catalog},
+                        }
+                        for song in self.catalog_store.entries()
+                        if song.song_id in {a.song_id for a in actions}
+                    },
                 },
             )
             latest = {a.item_id: a for a in actions}
@@ -125,6 +159,7 @@ class ReviewStore:
                 "human_actions": len(actions),
                 "human_decided_items": confirmed,
                 "human_unsure_items": len(latest) - confirmed,
+                "review_catalog_additions": catalog["reference_registration_pending"],
             }
             body = {
                 "run_id": receipt["run_id"],
@@ -147,6 +182,7 @@ class ReviewStore:
                     "run_id": receipt["run_id"],
                     "synced_actions": synchronized,
                     "action_count": len(actions),
+                    "catalog_version": catalog["current_catalog_version"],
                     "updated_at": datetime.now(UTC).isoformat(),
                 },
             )
@@ -187,7 +223,7 @@ class ReviewStore:
             "eligible_for_independent_test": False,
             "synthetic": self.config.synthetic,
             "videos": [video.model_dump(mode="json") for video in self.config.videos],
-            "catalog": [song.model_dump(mode="json") for song in self.config.catalog],
+            **self.catalog_store.snapshot(),
             "audit": [window.model_dump(mode="json") for window in self.config.audit],
             "candidates": [record.model_dump(mode="json") for record in self.records()],
             "actions": [action.model_dump(mode="json") for action in actions],
@@ -213,7 +249,9 @@ class ReviewStore:
             if record is not None and record.triage.disposition != "auto_deferred"
             else None
         )
-        validate_action(action, action.item_id, suggestion, {song.song_id for song in self.config.catalog})
+        validate_action(
+            action, action.item_id, suggestion, {song.song_id for song in self.catalog_store.entries()}
+        )
         action = action.model_copy(update={"recorded_at": datetime.now(UTC)})
         with self.lock, (self.root / "actions.jsonl").open("a", encoding="utf-8", newline="\n") as stream:
             stream.write(action.model_dump_json() + "\n")
@@ -249,6 +287,26 @@ def handler_for(store: ReviewStore) -> type[BaseHTTPRequestHandler]:
                     store.request_sync()
                     self.reply(200, store.state())
                     return
+                if path == "/api/catalog/search":
+                    try:
+                        parameters = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
+                        if set(parameters) - {"q", "country"} or any(
+                            len(values) != 1 for values in parameters.values()
+                        ):
+                            raise ValueError("invalid search parameters")
+                        query = CatalogQuery(
+                            term=parameters.get("q", [""])[0], country=parameters.get("country", ["US"])[0]
+                        )
+                    except ValueError:
+                        self.reply(400, {"detail": "검색어와 국가를 확인해 주세요."})
+                        return
+                    try:
+                        self.reply(200, store.catalog_store.search(query))
+                    except ItunesError:
+                        self.reply(
+                            502, {"detail": "곡 검색 서비스에 연결하지 못했어요. 잠시 후 다시 시도해 주세요."}
+                        )
+                    return
                 files = {
                     "/": Path(__file__).with_name("assist_037.html"),
                     "/legacy/": store.legacy / "index.html",
@@ -273,7 +331,8 @@ def handler_for(store: ReviewStore) -> type[BaseHTTPRequestHandler]:
                 self.reply(500, {"detail": str(error)})
 
         def do_POST(self) -> None:
-            if urlsplit(self.path).path != "/api/review":
+            path = urlsplit(self.path).path
+            if path not in ("/api/review", "/api/catalog/add"):
                 self.reply(404, {"detail": "not found"})
                 return
             origin = self.headers.get("Origin")
@@ -290,16 +349,31 @@ def handler_for(store: ReviewStore) -> type[BaseHTTPRequestHandler]:
                     or self.headers.get("Content-Type", "").split(";")[0] != "application/json"
                 ):
                     raise ValueError("expected a small JSON review action")
-                action = ReviewAction.model_validate_json(self.rfile.read(length))
-                saved = store.save(action)
+                content = self.rfile.read(length)
+                if path == "/api/catalog/add":
+                    selection = CatalogSelection.model_validate_json(content)
+                    result = store.catalog_store.add(selection)
+                    store.request_sync()
+                else:
+                    action = ReviewAction.model_validate_json(content)
+                    result = store.save(action).model_dump(mode="json")
+            except ItunesError:
+                self.reply(502, {"detail": "곡 정보를 확인하지 못했어요. 잠시 후 다시 시도해 주세요."})
             except KeyError:
-                self.reply(404, {"detail": "unknown review item"})
+                self.reply(
+                    404,
+                    {
+                        "detail": "provider song not found"
+                        if path == "/api/catalog/add"
+                        else "unknown review item"
+                    },
+                )
             except (ValueError, ValidationError) as error:
                 self.reply(400, {"detail": str(error)})
             except OSError as error:
                 self.reply(500, {"detail": f"save failed: {error}"})
             else:
-                self.reply(200, saved.model_dump(mode="json"))
+                self.reply(200, result)
 
     return Handler
 
@@ -314,7 +388,11 @@ def main() -> None:
     store.request_sync()
     with ThreadingHTTPServer(("127.0.0.1", options.port), handler_for(store)) as server:
         print(f"Assisted review: http://127.0.0.1:{options.port}/", flush=True)
-        server.serve_forever()
+        try:
+            server.serve_forever()
+        finally:
+            store.executor.shutdown(wait=True)
+            store.catalog_store.close()
 
 
 if __name__ == "__main__":

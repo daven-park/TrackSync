@@ -45,7 +45,7 @@ backend VERIFY는 ruff→format→mypy→pytest-q, 최종 고정7단계. 시험�
 - 테스트: 합성 HTTP search/add/review/export·400/403/404/502·추가ID 교정·원본보존·MLflow metadata/추가만동기화
 - 수정 파일: scripts/assist_037_server.py, scripts/assist_037.py
 - 커밋: feat(experiments): connect review song additions and provenance
-- [ ] RED N/A (I/O 실행) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (I/O 실행) - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T6 온라인 곡을 골라 추가하고 현재 항목에 저장한다
 - AC: AC-1,AC-3,AC-4,AC-6

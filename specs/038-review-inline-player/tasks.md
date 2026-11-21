@@ -22,7 +22,7 @@ src/앱 프론트 변경 없음. 각 태스크 backend VERIFY는 ruff→format�
 - 테스트: 실제8765 origin/iframe 즉시 표시·3방송 ready/PLAYING·preview시각/끝/다시재생·전환 정리·API 실패/150/153/차단 합성 callback·polling/검색·light/dark375
 - 수정 파일: scripts/assist_037.html
 - 커밋: fix(experiments): show a ready inline video player for review
-- [ ] RED N/A (UI; 기존 지연 iframe/재생 오류 직접 확인) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (UI; 기존 지연 iframe/재생 오류 직접 확인) - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T3 현재 재생 절차와 검증 범위를 기록한다
 - AC: AC-4,AC-6

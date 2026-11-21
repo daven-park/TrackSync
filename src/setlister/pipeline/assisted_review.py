@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import math
 from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -59,3 +61,35 @@ def triage(candidate: DraftCandidate) -> TriageResult:
         disposition=DraftDisposition.NEEDS_REVIEW if reasons else DraftDisposition.AUTO_SUGGESTED,
         reasons=reasons,
     )
+
+
+class AuditWindow(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    item_id: str
+    video_id: str
+    start: float
+    end: float
+
+
+def audit_windows(
+    video_id: str, duration: float, *, seed: int = 37, count: int = 3, length: float = 30
+) -> list[AuditWindow]:
+    if duration <= 0 or count <= 0 or length <= 0 or not math.isfinite(duration) or not math.isfinite(length):
+        raise ValueError("audit budgets must be finite and positive")
+    actual_count = min(count, max(1, int(duration / length)))
+    width = duration / actual_count
+    windows: list[AuditWindow] = []
+    for index in range(actual_count):
+        token = hashlib.sha256(f"{seed}:{video_id}:{index}".encode()).digest()
+        fraction = int.from_bytes(token[:8], "big") / (2**64 - 1)
+        start = index * width + fraction * max(0.0, width - length)
+        windows.append(
+            AuditWindow(
+                item_id=f"audit:{video_id}:{index}",
+                video_id=video_id,
+                start=start,
+                end=min(duration, start + length),
+            )
+        )
+    return windows

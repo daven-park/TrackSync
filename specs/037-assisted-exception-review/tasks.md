@@ -25,7 +25,7 @@ src 순수 로직은 TDD·mypy·100% coverage, scripts I/O/ML/UI는 실제 실�
 - 테스트: unit tests/test_assisted_review.py::test_audit_windows_are_reproducible_and_stratified, ::test_audit_windows_reject_invalid_budgets
 - 수정 파일: src/setlister/pipeline/assisted_review.py
 - 커밋: feat(pipeline): select deterministic blind spot-check windows
-- [ ] RED - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T3 원클릭 검수 판정을 검증한다
 - AC: AC-3

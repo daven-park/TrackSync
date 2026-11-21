@@ -70,3 +70,30 @@ def test_triage_defers_weak_matches_and_explains_risky_acceptance(
 def test_triage_rejects_invalid_candidates(changes: dict[str, str | float | None]) -> None:
     with pytest.raises(ValueError):
         candidate(**changes)
+
+
+def test_audit_windows_are_reproducible_and_stratified() -> None:
+    from setlister.pipeline.assisted_review import audit_windows
+
+    windows = audit_windows("video-a", 300)
+    assert windows == audit_windows("video-a", 300)
+    assert windows != audit_windows("video-b", 300)
+    assert windows != audit_windows("video-a", 300, seed=38)
+    assert len(windows) == 3
+    for index, window in enumerate(windows):
+        assert index * 100 <= window.start <= (index + 1) * 100 - 30
+        assert window.end - window.start == pytest.approx(30)
+    short = audit_windows("short", 15)
+    assert len(short) == 1 and short[0].start == 0 and short[0].end == 15
+    assert len(audit_windows("short", 45)) == 1
+
+
+@pytest.mark.parametrize(
+    ("duration", "count", "length"),
+    [(0, 3, 30), (-1, 3, 30), (float("nan"), 3, 30), (300, 0, 30), (300, 3, 0), (300, 3, float("inf"))],
+)
+def test_audit_windows_reject_invalid_budgets(duration: float, count: int, length: float) -> None:
+    from setlister.pipeline.assisted_review import audit_windows
+
+    with pytest.raises(ValueError):
+        audit_windows("video-a", duration, count=count, length=length)

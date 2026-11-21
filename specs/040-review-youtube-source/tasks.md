@@ -44,7 +44,7 @@ backend VERIFY는 ruff→format→mypy→pytest-q, 최종 고정7단계다. 시�
 - 테스트: 합성 브라우저 실제KR검색/미국결과저장·YouTube검색/음원추가·링크/출처·없음/오류/지연취소/부분실패·sameiframe·375light/dark
 - 수정 파일: scripts/assist_037.html
 - 커밋: feat(experiments): expose youtube music review search
-- [ ] RED N/A (UI 실행) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (UI 실행) - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T6 실제 검색 원인과 출처 보존을 기록한다
 - AC: AC-1,AC-4,AC-5

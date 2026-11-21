@@ -13,8 +13,9 @@ score<threshold이면 자동 보류(곡명 비움). 그 외 margin<0.05, top1!=s
 영상의 세 시간층에서 각각 하나를 고른다. 너무 짧은 영상은 한 구간이다. metadata/설정과 함께 추론 전에 저장한다.
 
 `ReviewDecision`: confirm/correct/not_singing/unsure.
-`ReviewAction`: item_id, decision, song_id(str|null), actor(str default local_operator), recorded_at(aware datetime).
-`validate_action(action, candidate, catalog_ids)`는 confirm일 때 제안 곡과 일치, correct는 알려진 ID,
+`ReviewAction`: item_id, decision, song_id(str|null), actor(str default local_operator), recorded_at(aware datetime),
+audit_label(singing/talk/bgm/uncertain|null). audit label은 표본의 가창 유무를 별도로 보존한다.
+`validate_action(action, item_id, suggestion_id:str|null, catalog_ids)`는 confirm일 때 제안 곡과 일치, correct는 알려진 ID,
 not_singing/unsure는 null만 허용한다. 미확정은 NONE이 아니다. 실제청취·독립검수 여부를 자동 주장하지 않는다.
 
 ## 실행기·자료

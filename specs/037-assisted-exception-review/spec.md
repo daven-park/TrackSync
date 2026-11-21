@@ -1,7 +1,7 @@
 ---
 id: "037"
 title: 자동 초안과 예외 중심 간편 검수
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC, SEG]
 prd: [FR-14, FR-15, FR-16, NFR-04, NFR-10]

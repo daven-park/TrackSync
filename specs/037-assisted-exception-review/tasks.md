@@ -46,7 +46,7 @@ src 순수 로직은 TDD·mypy·100% coverage, scripts I/O/ML/UI는 실제 실�
 - 테스트: 합성 서버 GET/state·POST/review 정상/400/404/403·append/readback·audit 제안 미노출·legacy보존
 - 수정 파일: scripts/assist_037_server.py
 - 커밋: feat(experiments): persist assisted review actions locally
-- [ ] RED N/A (I/O 실행) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (I/O 실행) - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T6 새 방송의 자동 분석을 실행한다
 - AC: AC-4

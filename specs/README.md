@@ -67,7 +67,7 @@ specs/NNN-이름/
 | [034](034-experiment-provenance/spec.md) | 실험 입력 스냅샷과 서비스 검증 프로토콜 | M4 | 018, 019, 032, 033 | Done |
 | [035](035-mlflow-observability/spec.md) | MLflow Dataset·Trace·코드 평가 연결 | M4 | 033, 034 | Done |
 | [036](036-blind-label-review/spec.md) | 독립 청취 라벨 검수와 평가 입력 봉인 | M4 | 034, 035 | Done |
-| [037](037-assisted-exception-review/spec.md) | 자동 초안과 예외 중심 간편 검수 | M4 | 033, 035, 036 | In Progress |
+| [037](037-assisted-exception-review/spec.md) | 자동 초안과 예외 중심 간편 검수 | M4 | 033, 035, 036 | Done |
 
 **다음 차례: 037의 예외 항목 간편 검수 → 보류·오류 원인 진단과 별도 독립 검증 설계 → 020 연결 결정**.
 사용자의 2026-11-21 요청으로62챕터 전수 입력 게이트를 간편 검수에서 없앴다.

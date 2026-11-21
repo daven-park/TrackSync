@@ -52,7 +52,7 @@ backend VERIFY는 ruff→format→mypy→pytest-q, 최종 고정7단계. 시험�
 - 테스트: 합성 브라우저 실제검색/추가/판정/재선택·기존ID·오류/없음/지연취소/부분실패·player·light/dark375
 - 수정 파일: scripts/assist_037.html
 - 커밋: feat(experiments): add online song search to review
-- [ ] RED N/A (UI 실행) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (UI 실행) - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T7 metadata 추가의 평가 범위와 현재 절차를 기록한다
 - AC: AC-4,AC-5

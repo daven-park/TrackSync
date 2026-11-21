@@ -167,7 +167,7 @@ def initialize(root: Path, packet_path: Path) -> None:
     else:
         write_json(path, config.model_dump(mode="json"))
         write_json(root / "source-packet.json", packet.model_dump(mode="json"))
-    for name in ("audio", "frames", "segments", "candidates", "jobs", "temporary", "receipts"):
+    for name in ("audio", "frames", "segments", "candidates", "vectors", "jobs", "temporary", "receipts"):
         (root / name).mkdir(exist_ok=True)
     print(
         json.dumps(
@@ -196,6 +196,12 @@ def audio_path(root: Path, video_id: str) -> Path | None:
 
 def download(root: Path, video_id: str) -> None:
     video = video_for(root, video_id)
+    previous_path = job_path(root, video_id)
+    previous_sha = (
+        json.loads(previous_path.read_text(encoding="utf-8")).get("audio_sha256")
+        if previous_path.exists()
+        else None
+    )
     update_job(root, video_id, download_status="running", error=None)
     source = audio_path(root, video_id)
     if source is None:
@@ -225,13 +231,17 @@ def download(root: Path, video_id: str) -> None:
         source = audio_path(root, video_id)
     if source is None:
         raise RuntimeError("downloader produced no audio")
+    current_sha = digest(source)
+    if previous_sha is not None and previous_sha != current_sha:
+        raise ValueError("downloaded audio changed; cached analysis must use a new workspace")
     update_job(
         root,
         video_id,
         download_status="done",
-        audio_sha256=digest(source),
+        audio_sha256=current_sha,
         audio_bytes=source.stat().st_size,
         audio_file=source.name,
+        audio_deleted=False,
     )
     print(f"downloaded {video_id}: {source.stat().st_size} bytes", flush=True)
 
@@ -350,6 +360,7 @@ def recognize(root: Path, video_id: str, limit: int) -> None:
     video_for(root, video_id)
     config = load_config(root)
     path = root / "segments" / f"{video_id}.json"
+    (root / "vectors").mkdir(exist_ok=True)
     if not path.exists():
         raise ValueError("all segmentation chunks must finish before recognition")
     spans = [SegmentSpan.model_validate(row) for row in json.loads(path.read_text(encoding="utf-8"))]
@@ -358,7 +369,10 @@ def recognize(root: Path, video_id: str, limit: int) -> None:
         item_id = (
             "c_" + hashlib.sha256(f"{video_id}:{span.start:.3f}:{span.end:.3f}".encode()).hexdigest()[:20]
         )
-        if not (root / "candidates" / (item_id + ".json")).exists():
+        if (
+            not (root / "candidates" / (item_id + ".json")).exists()
+            or not (root / "vectors" / (item_id + ".npz")).exists()
+        ):
             todo.append((item_id, span))
     update_job(root, video_id, recognition_status="running", error=None)
     if todo:
@@ -371,6 +385,7 @@ def recognize(root: Path, video_id: str, limit: int) -> None:
         stores = {}
         for model in ("clews", "cqtnet"):
             with np.load(VECTOR_ROOT / model / "w20h10/refs.npz", allow_pickle=False) as file:
+                assert set(file["ids"].tolist()) == {song.song_id for song in config.catalog}
                 stores[model] = (file["vectors"], file["ids"].tolist())
         for item_id, span in todo[:limit]:
             began = time.perf_counter()
@@ -413,6 +428,13 @@ def recognize(root: Path, video_id: str, limit: int) -> None:
                     query_windows=len(windows),
                     elapsed_seconds=time.perf_counter() - began,
                 )
+                np.savez_compressed(
+                    root / "vectors" / (item_id + ".npz"),
+                    clews=query,
+                    cqtnet=secondary_query,
+                    windows=np.asarray(windows),
+                    decoded_sha256=np.asarray(digest(wav)),
+                )
                 write_json(root / "candidates" / (item_id + ".json"), record.model_dump(mode="json"))
                 print(
                     json.dumps(
@@ -440,11 +462,170 @@ def recognize(root: Path, video_id: str, limit: int) -> None:
         update_job(root, video_id, audio_deleted=True)
 
 
+def log_mlflow(root: Path) -> None:
+    os.environ["MLFLOW_DISABLE_TELEMETRY"] = "true"
+    os.environ["MLFLOW_DISABLE_AGENT_HINT"] = "1"
+    import mlflow
+    from mlflow.exceptions import MlflowException
+    from mlflow.genai.datasets import create_dataset, get_dataset
+    from mlflow.tracking import MlflowClient
+
+    config = load_config(root)
+    jobs = [json.loads(path.read_text(encoding="utf-8")) for path in sorted((root / "jobs").glob("*.json"))]
+    if len(jobs) != len(config.videos) or any(job.get("recognition_status") != "done" for job in jobs):
+        raise ValueError("finish all actual analyses before publishing a completed snapshot")
+    records = [
+        DraftRecord.model_validate_json(path.read_text(encoding="utf-8"))
+        for path in sorted((root / "candidates").glob("*.json"))
+    ]
+    actions_path = root / "actions.jsonl"
+    actions = (
+        [json.loads(line) for line in actions_path.read_text(encoding="utf-8").splitlines()]
+        if actions_path.exists()
+        else []
+    )
+    snapshot = {
+        "config": config.model_dump(mode="json"),
+        "jobs": jobs,
+        "records": [record.model_dump(mode="json") for record in records],
+        "actions": actions,
+    }
+    snapshot_path = root / "mlflow-snapshot.json"
+    write_json(snapshot_path, snapshot)
+    checksum = digest(snapshot_path)
+    receipt_path = root / "mlflow-receipt.json"
+    if receipt_path.exists():
+        previous = json.loads(receipt_path.read_text(encoding="utf-8"))
+        if previous["snapshot_sha256"] == checksum:
+            print(json.dumps(previous), flush=True)
+            return
+    mlflow.set_tracking_uri("http://127.0.0.1:5050")
+    client = MlflowClient()
+    name = "TrackSync/tooling-validation" if config.synthetic else "TrackSync/recognition-validation"
+    experiment = client.get_experiment_by_name(name)
+    assert experiment is not None
+    mlflow.set_experiment(experiment_id=experiment.experiment_id)
+    tags = {
+        "source_spec": "037",
+        "dataset_role": "assisted_review",
+        "eligible_for_independent_test": "false",
+        "eligible_for_final_test": "false",
+        "recognition_scored": "false",
+        "synthetic": str(config.synthetic).lower(),
+        "run_kind": "recorded_output",
+        "snapshot_sha256": checksum,
+        "human_labels_are_independent_gold": "false",
+    }
+    with mlflow.start_run(
+        experiment_id=experiment.experiment_id, run_name="037-assisted-exception-review", tags=tags
+    ) as run:
+        mlflow.log_params(
+            {
+                "primary_model": "clews",
+                "secondary_model": "cqtnet",
+                "distance": "L2-normalized cosine",
+                "threshold": config.threshold,
+                "margin_threshold": config.margin_threshold,
+                "window_agreement": config.window_agreement,
+                "seed": config.seed,
+                "chunk_seconds": config.chunk_seconds,
+            }
+        )
+        counts = {
+            disposition: sum(record.triage.disposition == disposition for record in records)
+            for disposition in ("needs_review", "auto_suggested", "auto_deferred")
+        }
+        mlflow.log_metrics(
+            {
+                **counts,
+                "actual_candidates": len(records),
+                "human_actions": len(actions),
+                "optional_audit_windows": len(config.audit),
+                "source_videos": len(config.videos),
+            }
+        )
+        traces = []
+        for record in records:
+            with mlflow.start_span("037-recorded-draft", span_type="RETRIEVER") as span:
+                span.set_inputs(
+                    {
+                        "item_id": record.candidate.item_id,
+                        "video_id": record.candidate.video_id,
+                        "start": record.candidate.start,
+                        "end": record.candidate.end,
+                    }
+                )
+                span.set_outputs(record.model_dump(mode="json"))
+                span.set_attributes(
+                    {
+                        "observation_type": "recorded_output",
+                        "model_inference_reexecuted_in_trace": False,
+                        "human_confirmed": False,
+                        "eligible_for_independent_test": False,
+                    }
+                )
+            traces.append(mlflow.get_last_active_trace_id())
+        dataset_records = [
+            {
+                "inputs": {
+                    "item_id": r.candidate.item_id,
+                    "video_id": r.candidate.video_id,
+                    "start": r.candidate.start,
+                    "end": r.candidate.end,
+                },
+                "tags": {"dataset_role": "assisted_review", "gold_available": "false"},
+            }
+            for r in records
+        ]
+        dataset_name = f"tracksync_037_assisted_{checksum[:12]}"
+        try:
+            dataset = get_dataset(name=dataset_name)
+        except MlflowException as error:
+            if error.error_code != "RESOURCE_DOES_NOT_EXIST":
+                raise
+            dataset = create_dataset(
+                name=dataset_name,
+                experiment_id=experiment.experiment_id,
+                tags={**tags, "expectations_available": "false"},
+            )
+        dataset.merge_records(dataset_records)
+        assert len(get_dataset(dataset_id=dataset.dataset_id).to_df()) == len(records)
+        manifest: dict[str, str] = {}
+        for directory in ("frames", "vectors", "candidates", "segments", "jobs", "receipts"):
+            for path in sorted((root / directory).rglob("*")):
+                if path.is_file():
+                    relative = path.relative_to(root).as_posix()
+                    manifest[relative] = digest(path)
+                    mlflow.log_artifact(
+                        str(path), artifact_path=(Path("evidence") / Path(relative).parent).as_posix()
+                    )
+        mlflow.log_artifact(str(snapshot_path))
+        mlflow.log_dict(manifest, "evidence-manifest.json")
+        mlflow.log_artifact(str(Path(__file__)), artifact_path="code")
+        receipt = {
+            "run_id": run.info.run_id,
+            "dataset_id": dataset.dataset_id,
+            "snapshot_sha256": checksum,
+            "trace_ids": traces,
+            "traces_by_item": {
+                record.candidate.item_id: trace for record, trace in zip(records, traces, strict=True)
+            },
+            "artifact_uri": run.info.artifact_uri,
+            "counts": counts,
+            "eligible_for_independent_test": False,
+            "url": f"http://127.0.0.1:5050/#/experiments/{experiment.experiment_id}/runs/{run.info.run_id}",
+        }
+        write_json(receipt_path, receipt)
+        mlflow.log_artifact(str(receipt_path))
+        mlflow.flush_trace_async_logging()
+        print(json.dumps(receipt), flush=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path("E:/TrackSync/experiments/review-037"))
     parser.add_argument(
-        "--stage", choices=("init", "download", "segment", "recognize", "status"), required=True
+        "--stage", choices=("init", "download", "segment", "recognize", "status", "log"), required=True
     )
     parser.add_argument(
         "--packet", type=Path, default=Path("E:/TrackSync/experiments/review-036/review-data.json")
@@ -475,12 +656,32 @@ def main() -> None:
     environment_sha = hashlib.sha256(json.dumps(packages, sort_keys=True).encode()).hexdigest()
     write_json(root / "receipts/environments" / (environment_sha + ".json"), packages)
     command["environment_sha256"] = environment_sha
+    dependencies: dict[str, str] = {}
+    for relative in (
+        "src/setlister/segmentation/panns.py",
+        "src/setlister/segmentation/audioset.py",
+        "src/setlister/segmentation/frames.py",
+        "src/setlister/segmentation/spans.py",
+        "src/setlister/pipeline/assisted_review.py",
+        "src/setlister/pipeline/recognition_eval.py",
+        "scripts/spike_033.py",
+    ):
+        path = ROOT / relative
+        checksum = digest(path)
+        dependencies[relative] = checksum
+        archive = root / "receipts/dependencies" / checksum / path.name
+        archive.parent.mkdir(parents=True, exist_ok=True)
+        if not archive.exists():
+            archive.write_bytes(path.read_bytes())
+    command["dependency_sha256"] = dependencies
     try:
         if options.stage == "init":
             initialize(root, options.packet.resolve())
         elif options.stage == "status":
             for path in sorted((root / "jobs").glob("*.json")):
                 print(path.read_text(encoding="utf-8"))
+        elif options.stage == "log":
+            log_mlflow(root)
         elif options.video is None:
             parser.error("--video is required")
         elif options.stage == "download":

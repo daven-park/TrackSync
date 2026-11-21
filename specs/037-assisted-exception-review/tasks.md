@@ -53,7 +53,7 @@ src 순수 로직은 TDD·mypy·100% coverage, scripts I/O/ML/UI는 실제 실�
 - 테스트: 영상별/600초 청크별 실제실행·성공과실패원문·자료hash·후보분모·음원삭제/재개·MLflow 계보 확인
 - 수정 파일: 실행기 범위의 수정은 scripts/assist_037.py만. 결과는 E:로 보존하고 원본 data는 수정하지 않음.
 - 커밋: docs(experiments): record automatic assisted-review analysis
-- [ ] RED N/A (실제 실행) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (실제 실행) - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T7 예외 중심의 간편 검수 화면을 연결한다
 - AC: AC-5,AC-6

@@ -115,4 +115,5 @@ FastAPI 기본 형식을 쓴다.
 앱 API와 별도로 loopback8765에서 제공하는 metadata 검수 도구다.
 [037](../../specs/037-assisted-exception-review/contract.md)·[038](../../specs/038-review-inline-player/contract.md)·
 [039 온라인 곡 검색/추가](../../specs/039-review-song-search/contract.md)의 API·파일 저장 계약을 따른다.
+[040 국가 대체·YouTube 음원](../../specs/040-review-youtube-source/contract.md)은 추가 source의 API/metadata 계약이다.
 앱 DB/ERD를 변경하지 않는다.

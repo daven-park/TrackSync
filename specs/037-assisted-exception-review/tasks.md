@@ -68,4 +68,4 @@ src 순수 로직은 TDD·mypy·100% coverage, scripts I/O/ML/UI는 실제 실�
 - 수정 파일: docs/experiments.md, specs/037-assisted-exception-review/REPORT.md, specs/README.md
   (workflow 바뀜을 README 다음차례에도 함께 정정)
 - 커밋: docs(evaluation): document exception review and assisted-data provenance
-- [ ] RED N/A (문서/실행) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (문서/실행) - [x] GREEN - [x] VERIFY - [x] COMMIT

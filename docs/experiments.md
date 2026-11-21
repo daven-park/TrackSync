@@ -4,6 +4,74 @@
 MLflow가 독립 정답이나 서비스 정확도를 자동으로 보장하지는 않는다.
 033의 개발 비교와 [독립 감사](../specs/034-experiment-provenance/audit/overview.md)를 출발점으로 사용한다.
 
+## 현재 사용: 037 간편 검수 (2026-11-21)
+
+[간편 검수](http://127.0.0.1:8765/)에서 확인 필요 항목을 하나씩 짧게 듣고
+`맞아요 / 다른 곡이에요 / 노래 아님 / 모르겠어요` 중 선택한다. 서버가 자동 저장하므로
+이름·근거·시간·JSON을 매번 입력하지 않는다. 교정할 때만 곡 검색을 연다.
+`판정 기록`에서 수정할 수 있고 `기록 내려받기`는 선택형 백업이다.
+`자동 정리`의 초안·보류와 `품질 표본 · 선택`은 기본 검수 목록과 분리했다.
+
+| 방송 ID | 실제 PANNs 후보 | 확인 필요 | 자동 초안 | 곡명 보류 |
+|---|---:|---:|---:|---:|
+| MNGY0OSDY0I |35|3|0|32|
+| iStEwGIhjDo |41|5|2|34|
+| cEcuK4Wb7FI |7|0|0|7|
+| 합계 |83|8|2|73|
+
+이 표는 초기 자동 분류다. 사람의 정답이나 정확도가 아니다. 낮은 검색 점수는 곡명을 비워 보류하며
+노래 없음/NONE으로 바꾸지 않는다. 기준을 넘은 후보 중 작은 점수 차·두 모델 불일치·구간별 곡명 충돌만
+기본 확인 목록에 보낸다. 자동 초안2개도 검수 전이다. 보류73개를 사람이 반드시 검수할 필요는 없다.
+공통 오답·미검출은 예외 목록만으로 보장할 수 없어 점수 조회 전에 고정한30초 표본9개를 선택형으로 제공한다.
+전체62챕터 완료 조건은 이 모드에 없다.
+
+원클릭 판정은 재생한 부분의 곡 동일성 확인(`displayed_window_identity_only`)이다.
+전체 가창 경계·긴 구간 안의 모든 곡·청취 완료를 프로그램이 인증하지 않는다.
+정답을 보고 만들어진 값과 혼동하지 않도록 자동 결과와 사용자 판정을 별개로 보존한다.
+이번3개 영상은 `assisted_review`, `eligible_for_independent_test=false`다. 036의 미소비 test 제안 역할은
+이 새 진행에서 승계하지 않는다. 036 packet/원본 양식은 당시 기록으로 보존하며 자동 정답으로 덮어쓰지 않는다.
+기존 브라우저 초안 저장 키도 건드리지 않고 [이전 상세 화면](http://127.0.0.1:8765/legacy/)으로 연결한다.
+
+실제 오디오를 내려받아600초 청크86개를 PANNs 운영 매핑/병합 규칙으로 분석했다.
+CLEWS·CQTNet은 기존400곡 인덱스의 L2-normalized cosine,20초 창/10초 간격을 사용했다.
+CLEWS 시작 임계값0.6362808346748352·margin0.05·window agreement0.7은 초안 규칙이며 새 정답에 맞춰 보정하지 않았다.
+서로 다른 모델도 같은 오답을 낼 수 있고 이 설정은 검증된 서비스 보정값이 아니다.
+원본 catalog·기존 answers·모델 configuration SHA와 Sony 소스 commit/깨끗함을 확인했다.
+83개 query vector로 두 모델의 순위를 재계산해 저장된 top5와 일치함을 확인했다. 이 재현 검사는 정확도 평가가 아니다.
+분석 완료 후 원본/임시 오디오는 삭제하고 frame 확률·query vector·decoded SHA·설정·코드·패키지·실행 로그를 남겼다.
+토크 영상 마지막 청크의 ffmpeg Opus 메시지는 원문 로그에 남겼다. 종료 코드0·길이 검증은 통과했지만 말미 청취 검증은 하지 않았다.
+
+MLflow [실제 분석 run](http://127.0.0.1:5050/#/experiments/1/runs/ed176f9d78b246118f5874436033137d),
+Dataset `d-b22d5b29de31436a8d1a5eb73f179164`에 기대 정답 없는83개 입력을 연결했다.
+Trace83개는 `recorded_output` 게시이며 실제 추론을 그 시각에 다시 한 기록이나 추론 지연 측정으로 표시하지 않는다.
+원본 증거306개와 추가 실행 로그/도구 코드33개의 SHA를 보존했다.
+실제 검수 action은 E:에 먼저 append/fsync한 뒤 같은 run의 action artifact·현재 판정 수·해당 trace feedback으로 연결한다.
+MLflow 장애는 로컬 저장 성공을 취소하지 않는다. 동기화 상태/오류를 보존하고 다음 조회/서버 재시작 시 재시도한다.
+실제 사용자만 HUMAN source, 합성 UI 시험은 CODE source다. 표본 판정은 action artifact에 남긴다.
+자동 초안을 독립 expectation으로 채우거나 새 정확도·100% 수치를 만들지 않는다.
+
+자료는 `E:/TrackSync/experiments/review-037`에 있다. `config.json`은 초기 입력/규칙/표본,
+`jobs/`는 실제 진행·실패, `candidates/`는 자동 분류, `vectors/`는 두 모델 query/decoded SHA,
+`receipts/`는 버전별 코드·실행/패키지·로그, `actions.jsonl`은 사람 판정 이력이다.
+`mlflow-sync.json`은 동기화 상태이며 자동값과 사람 입력을 섞어 덮어쓰지 않는다.
+
+현재 서버를 다시 시작할 때(PowerShell, 저장소 루트):
+
+```powershell
+& .venv/Scripts/python.exe scripts/assist_037_server.py --root E:/TrackSync/experiments/review-037 --port 8765
+```
+
+분석 재개는 GPU 환경에서 영상·청크별로 한다. `segment --count`는1~5개 청크를 순차 실행한다.
+`recognize --limit`는 남은 후보 수를 제한하며 완료한 파일은 재사용한다.
+완료 후 `--stage log`는 동일 snapshot을 중복 등록하지 않는다. 사람 판정 후 새 snapshot을 명시적으로 남길 수도 있다.
+저장소의 앱 API/DB/프론트/lock은 변경하지 않았다. 학습·외부 LLM 호출·020/021 구현은 하지 않았다.
+
+PANNs GPU 환경에 `panns-inference==0.1.1`, `torchlibrosa==0.1.0`만 추가했고 기존125개 패키지 버전은 유지했다.
+공식 [PANNs 체크포인트](https://zenodo.org/records/3987831)의 publisher MD5
+`70539c43c18b6a289b3199c503a82c5a` 및 SHA256
+`dd3b4043a87d4ec13df8082c0fcfee3fb5084151808e47e060987a95eabdd142`를 확인했다.
+설정은 [037 스펙](../specs/037-assisted-exception-review/spec.md)·[실행 보고](../specs/037-assisted-exception-review/REPORT.md)에 있다.
+
 ## 035에서 연결한 화면 (2026-11-18)
 
 [MLflow GenAI](http://127.0.0.1:5050/#/experiments/1/overview?workflowType=genai)에서 아래 기록을 볼 수 있다.
@@ -77,7 +145,9 @@ Git 전체 이력은 `F:/TrackSync/experiment-backups/repository-035-61685d8.bun
 
 ## 036 독립 검수 시작 (2026-11-18)
 
-사용자가 직접 청취 검수를 맡기로 했다. [검수 화면](http://127.0.0.1:8765/)은 별도 Orca `독립 라벨 검수` 터미널에서 실행 중이다.
+아래는036 당시의 전수 독립 검수 절차다. 현재 기본 화면은 위037 간편 검수이며62개 전수 입력을 요구하지 않는다.
+예측을 이미 사용한 이번3개 영상은037에서 독립 test로 승격하지 않는다.
+사용자가 직접 청취 검수를 맡기로 했던 [상세 화면](http://127.0.0.1:8765/legacy/)은 보존한다.
 Chromium이5060/5061을 차단하므로8765를 사용한다. MLflow5050 서버는 그대로다.
 
 1. 검수자 이름을 입력하고 영상/챕터를 선택한다. `원본 열기`로 해당 시각부터 직접 재생한다.
@@ -103,7 +173,8 @@ MNGY0OSDY0I는 calibration, iStEwGIhjDo/cEcuK4Wb7FI는 test 역할로 미리 고
 
 ```powershell
 uv run python scripts/review_036.py --stage packet --output E:/TrackSync/experiments/review-036
-& .venv/Scripts/python.exe -m http.server 8765 --bind 127.0.0.1 --directory E:/TrackSync/experiments/review-036
+# 상세 화면만 별도 확인할 때의 선택형 서버. 기존8765 서버와 충돌하지 않게8767을 쓴다.
+& .venv/Scripts/python.exe -m http.server 8767 --bind 127.0.0.1 --directory E:/TrackSync/experiments/review-036
 ```
 
 자료가 바뀌면 기존 packet을 덮어쓰지 않고 새 디렉터리를 요구한다. 브라우저도 packet SHA별로 초안을 분리한다.
@@ -311,6 +382,8 @@ Git의 줄바꿈 변환과 무관하게 대조하도록 개별JSON은 sorted-key
 chapter 제목을 곡 정답으로 자동 승인하지 않는다. 한 챕터 안의 토크/노래 전환도 별도 구간으로 나눠야 한다.
 프로토콜용 최종 라벨에는 원본 row에서 파생된 stable id를 두고 검수 기록·snapshot SHA를 연결한다.
 
-현재 세 후보는 **모두 unreviewed이며 최종 test에 사용할 수 없다**. 음원 다운로드·인식 점수 조회도 하지 않았다.
-독립 청취 검수와 실제 SEG 대응 평가를 완료하기 전에는 서비스 정확도를 확정하지 않는다.
-이 문서는 그 후속 작업의 사전 조건이며034 도구 구현 완료를 서비스 검증 완료로 바꾸지 않는다.
+034 선정 당시 세 후보는 모두 unreviewed였고 음원 다운로드·인식 점수 조회 전이었다.
+037에서는 사용자 요청에 따라 실제 분석과 예측 노출을 진행했으므로 현재는 세 영상 모두 assisted_review다.
+독립 test로 재사용하지 않으며 당시 manifest/CSV는 이력으로 보존한다. 위의037 절이 현재 검수 절차다.
+독립 정답과 실제 SEG 대응 성능 검증 전에는 서비스 정확도를 확정하지 않는다.
+034·037 도구/자동 분석 완료를 서비스 검증 완료로 바꾸지 않는다.

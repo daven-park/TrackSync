@@ -39,7 +39,7 @@ src 순수 로직은 TDD·mypy·100% coverage, scripts I/O/ML/UI는 실제 실�
 - 테스트: init audit/config/inputSHA, GPU환경 기존버전 유지, official checkpoint MD5/SHA, 실제 audio download→chunk segmentation→후보 recognition/resume/error 상태 확인
 - 수정 파일: scripts/assist_037.py
 - 커밋: feat(experiments): generate resumable automatic review drafts
-- [ ] RED N/A (ML/I/O 실행) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (ML/I/O 실행) - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T5 로컬 검수 action을 자동 저장한다
 - AC: AC-3,AC-6

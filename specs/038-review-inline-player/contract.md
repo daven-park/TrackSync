@@ -14,7 +14,12 @@ onAutoplayBlocked는 ‘영상 안의 재생 버튼을 눌러 주세요’로 �
 항목 전환/목록 이동/판정 후 player.destroy(), 타이머 정리, generation 비교로 오래된 비동기 callback을 무시한다.
 동일 항목에서 단순 polling/검색/테마 변경은 iframe을 교체하지 않는다.
 검수 버튼/서버 API/action/036 legacy 저장 키는 그대로다. 영상 재생은 검수 완료/청취 인증이 아니다.
-사용자용8765 URL은 유지한다. API/데이터가 바뀌지 않아037 schema_version=37/assisted_review는 유지한다.
+포트8765는 유지하며127.0.0.1 문서 GET /는307 Location http://localhost:<port>/로 연결한다.
+localhost 문서와 API는 같은 서버/데이터를 사용한다. POST /api/review Origin 허용 집합은
+http://127.0.0.1:<port>와 http://localhost:<port>의 정확한 두 값이며 외부/다른 포트는403이다.
+Origin 없는 로컬 CLI는 기존처럼 허용한다. 응답에 Referrer-Policy: strict-origin-when-cross-origin을 보낸다.
+legacy 링크는 http://127.0.0.1:<port>/legacy/로 연결하고 /legacy/ 자체는 redirect하지 않는다.
+037 schema_version=37/assisted_review와 action bytes/기존036 저장 키는 유지한다.
 
 공식 근거:
 - https://developers.google.com/youtube/iframe_api_reference

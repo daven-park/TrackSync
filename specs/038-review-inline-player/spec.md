@@ -1,7 +1,7 @@
 ---
 id: "038"
 title: 간편 검수 화면의 인라인 영상 재생
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC]
 prd: [FR-16, NFR-04, NFR-08, NFR-09]

@@ -32,6 +32,7 @@ from setlister.pipeline.assisted_review import (
 from setlister.pipeline.label_review import ReviewChapter
 from setlister.pipeline.recognition_eval import chunk_windows, song_scores
 from setlister.pipeline.review_catalog import CatalogAddition, catalog_version
+from setlister.pipeline.review_youtube import YoutubeAddition, youtube_catalog_version
 
 ROOT = Path(__file__).resolve().parent.parent
 MODEL_ROOT = ROOT / "data/spike-033/models"
@@ -500,11 +501,26 @@ def log_mlflow(root: Path) -> None:
         if additions_path.exists()
         else []
     )
-    if additions:
+    youtube_path = root / "catalog-youtube-additions.jsonl"
+    youtube_additions = (
+        [
+            YoutubeAddition.model_validate_json(line)
+            for line in youtube_path.read_text(encoding="utf-8").splitlines()
+        ]
+        if youtube_path.exists()
+        else []
+    )
+    if additions or youtube_additions:
         snapshot.update(
             {
-                "catalog_additions": [record.model_dump(mode="json") for record in additions],
-                "current_catalog_version": catalog_version(config.source_packet_sha256, additions),
+                "catalog_additions": [
+                    record.model_dump(mode="json") for record in [*additions, *youtube_additions]
+                ],
+                "current_catalog_version": youtube_catalog_version(
+                    config.source_packet_sha256,
+                    catalog_version(config.source_packet_sha256, additions),
+                    youtube_additions,
+                ),
                 "inference_catalog_size": len(config.catalog),
                 "original_catalog_match": {
                     str(action["song_id"]): action["song_id"] in {s.song_id for s in config.catalog}
@@ -565,7 +581,7 @@ def log_mlflow(root: Path) -> None:
                 "human_actions": len(actions),
                 "optional_audit_windows": len(config.audit),
                 "source_videos": len(config.videos),
-                "review_catalog_additions": len(additions),
+                "review_catalog_additions": len(additions) + len(youtube_additions),
             }
         )
         traces = []
@@ -689,6 +705,7 @@ def main() -> None:
         "src/setlister/pipeline/assisted_review.py",
         "src/setlister/pipeline/recognition_eval.py",
         "src/setlister/pipeline/review_catalog.py",
+        "src/setlister/pipeline/review_youtube.py",
         "scripts/spike_033.py",
     ):
         path = ROOT / relative

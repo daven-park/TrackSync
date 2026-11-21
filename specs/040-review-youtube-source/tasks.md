@@ -37,7 +37,7 @@ backend VERIFY는 ruff→format→mypy→pytest-q, 최종 고정7단계다. 시�
 - 테스트: 합성 HTTP search/add/correct/export·400/403/502·confirm제한·MLflow metadata/CODE feedback
 - 수정 파일: scripts/assist_037_server.py,scripts/assist_037.py
 - 커밋: feat(experiments): connect youtube review identities
-- [ ] RED N/A (I/O 실행) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (I/O 실행) - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T5 검수 화면에서 음원 출처를 선택한다
 - AC: AC-1,AC-2,AC-4,AC-5

@@ -18,10 +18,12 @@ from urllib.request import Request, url2pathname, urlopen
 from assist_037 import DraftRecord, load_config, write_json
 from pydantic import JsonValue, ValidationError
 from review_catalog_039 import ReviewCatalogStore
+from review_youtube_040 import YoutubeCatalogError
 
 from setlister.catalog.itunes import ItunesError
 from setlister.pipeline.assisted_review import ReviewAction, validate_action
 from setlister.pipeline.review_catalog import CatalogQuery, CatalogSelection
+from setlister.pipeline.review_youtube import YoutubeSelection
 
 
 class ReviewStore:
@@ -287,10 +289,11 @@ def handler_for(store: ReviewStore) -> type[BaseHTTPRequestHandler]:
                     store.request_sync()
                     self.reply(200, store.state())
                     return
-                if path == "/api/catalog/search":
+                if path in ("/api/catalog/search", "/api/catalog/youtube/search"):
                     try:
                         parameters = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
-                        if set(parameters) - {"q", "country"} or any(
+                        allowed = {"q"} if path == "/api/catalog/youtube/search" else {"q", "country"}
+                        if set(parameters) - allowed or any(
                             len(values) != 1 for values in parameters.values()
                         ):
                             raise ValueError("invalid search parameters")
@@ -301,8 +304,13 @@ def handler_for(store: ReviewStore) -> type[BaseHTTPRequestHandler]:
                         self.reply(400, {"detail": "검색어와 국가를 확인해 주세요."})
                         return
                     try:
-                        self.reply(200, store.catalog_store.search(query))
-                    except ItunesError:
+                        self.reply(
+                            200,
+                            store.catalog_store.youtube.search(query)
+                            if path == "/api/catalog/youtube/search"
+                            else store.catalog_store.search(query),
+                        )
+                    except (ItunesError, YoutubeCatalogError):
                         self.reply(
                             502, {"detail": "곡 검색 서비스에 연결하지 못했어요. 잠시 후 다시 시도해 주세요."}
                         )
@@ -332,7 +340,7 @@ def handler_for(store: ReviewStore) -> type[BaseHTTPRequestHandler]:
 
         def do_POST(self) -> None:
             path = urlsplit(self.path).path
-            if path not in ("/api/review", "/api/catalog/add"):
+            if path not in ("/api/review", "/api/catalog/add", "/api/catalog/youtube/add"):
                 self.reply(404, {"detail": "not found"})
                 return
             origin = self.headers.get("Origin")
@@ -354,10 +362,13 @@ def handler_for(store: ReviewStore) -> type[BaseHTTPRequestHandler]:
                     selection = CatalogSelection.model_validate_json(content)
                     result = store.catalog_store.add(selection)
                     store.request_sync()
+                elif path == "/api/catalog/youtube/add":
+                    result = store.catalog_store.add_youtube(YoutubeSelection.model_validate_json(content))
+                    store.request_sync()
                 else:
                     action = ReviewAction.model_validate_json(content)
                     result = store.save(action).model_dump(mode="json")
-            except ItunesError:
+            except (ItunesError, YoutubeCatalogError):
                 self.reply(502, {"detail": "곡 정보를 확인하지 못했어요. 잠시 후 다시 시도해 주세요."})
             except KeyError:
                 self.reply(

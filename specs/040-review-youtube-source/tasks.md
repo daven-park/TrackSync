@@ -51,4 +51,4 @@ backend VERIFY는 ruff→format→mypy→pytest-q, 최종 고정7단계다. 시�
 - 테스트: 원본SHA/actionprefix·E증거/F백업·기존039version보존·실서버읽기조회
 - 수정 파일: docs/experiments.md,README.md,specs/README.md,specs/040-review-youtube-source/REPORT.md (문서색인/보고 묶음)
 - 커밋: docs(evaluation): document youtube review evidence
-- [ ] RED N/A (문서/실행) - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A (문서/실행) - [x] GREEN - [x] VERIFY - [x] COMMIT

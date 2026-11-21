@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from setlister.catalog.models import ItunesTrack
+from setlister.catalog.models import CatalogEntry, ItunesTrack
 
 
 class StoreCountry(StrEnum):
@@ -81,3 +84,30 @@ def song_from_track(track: ItunesTrack, country: StoreCountry) -> ReviewSong:
         country=country,
         has_preview=bool(track.previewUrl),
     )
+
+
+def existing_song_id(
+    track_id: int, base: Sequence[CatalogEntry], additions: Sequence[CatalogAddition]
+) -> str | None:
+    for entry in base:
+        if entry.itunes_track_id == track_id:
+            return entry.song_id
+    for addition in additions:
+        if addition.song.itunes_track_id == track_id:
+            return addition.song.song_id
+    return None
+
+
+def catalog_version(base_sha: str, additions: Sequence[CatalogAddition]) -> str:
+    if any(addition.base_packet_sha256 != base_sha for addition in additions):
+        raise ValueError("review additions belong to a different base packet")
+    content = {
+        "base_packet_sha256": base_sha,
+        "additions": [
+            addition.model_dump(mode="json")
+            for addition in sorted(additions, key=lambda item: item.song.itunes_track_id)
+        ],
+    }
+    return hashlib.sha256(
+        json.dumps(content, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()

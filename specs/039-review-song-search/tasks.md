@@ -24,7 +24,7 @@ backend VERIFY는 ruff→format→mypy→pytest-q, 최종 고정7단계. 시험�
 - 테스트: unit tests/test_review_catalog.py::test_review_catalog_deduplicates_and_versions, ::test_review_catalog_versions_are_stable_and_bound_to_inputs
 - 수정 파일: src/setlister/pipeline/review_catalog.py
 - 커밋: feat(pipeline): preserve review song identities and versions
-- [ ] RED - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T3 iTunes 곡 목록을 검색한다
 - AC: AC-1,AC-6

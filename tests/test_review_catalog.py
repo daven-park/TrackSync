@@ -3,13 +3,15 @@ from datetime import UTC, datetime
 import pytest
 from pydantic import BaseModel, JsonValue, ValidationError
 
-from setlister.catalog.models import ItunesTrack
+from setlister.catalog.models import CatalogEntry, ItunesTrack
 from setlister.pipeline.review_catalog import (
     CatalogAddition,
     CatalogQuery,
     CatalogSelection,
     ReviewSong,
     StoreCountry,
+    catalog_version,
+    existing_song_id,
     song_from_track,
 )
 
@@ -87,3 +89,43 @@ def test_review_catalog_metadata_rejects_invalid_input(
         ).model_dump(mode="json")
     with pytest.raises(ValidationError):
         model.model_validate({**valid, **changes})
+
+
+def test_review_catalog_deduplicates_and_versions() -> None:
+    base = [
+        CatalogEntry(
+            song_id="s015",
+            title="기존",
+            artist="가수",
+            itunes_track_id=123,
+            duration_seconds=123,
+            origin="seed",
+        )
+    ]
+    added = CatalogAddition(
+        song=song_from_track(track().model_copy(update={"trackId": 456}), StoreCountry.US),
+        base_packet_sha256="a" * 64,
+        source_response_sha256="b" * 64,
+    )
+    assert existing_song_id(123, base, []) == "s015"
+    assert existing_song_id(123, base, [added]) == "s015"
+    assert existing_song_id(456, base, [added]) == "it456"
+    assert existing_song_id(789, base, [added]) is None
+    assert existing_song_id(789, [], []) is None
+
+
+def test_review_catalog_versions_are_stable_and_bound_to_inputs() -> None:
+    one = CatalogAddition(
+        song=song_from_track(track(), StoreCountry.US),
+        base_packet_sha256="a" * 64,
+        source_response_sha256="b" * 64,
+    )
+    two = one.model_copy(
+        update={"song": song_from_track(track().model_copy(update={"trackId": 456}), StoreCountry.US)}
+    )
+    assert catalog_version("a" * 64, [one, two]) == catalog_version("a" * 64, [two, one])
+    assert len(catalog_version("a" * 64, [])) == 64
+    assert catalog_version("a" * 64, []) != catalog_version("b" * 64, [])
+    assert catalog_version("a" * 64, []) != catalog_version("a" * 64, [one])
+    with pytest.raises(ValueError, match="base"):
+        catalog_version("c" * 64, [one])

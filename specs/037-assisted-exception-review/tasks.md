@@ -32,7 +32,7 @@ src 순수 로직은 TDD·mypy·100% coverage, scripts I/O/ML/UI는 실제 실�
 - 테스트: unit tests/test_assisted_review.py::test_review_actions_preserve_explicit_human_decisions, ::test_review_actions_reject_invalid_items_and_targets
 - 수정 파일: src/setlister/pipeline/assisted_review.py
 - 커밋: feat(pipeline): validate assisted review decisions
-- [ ] RED - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T4 실제 분석 입력과 청크별 모델 실행을 보존한다
 - AC: AC-4

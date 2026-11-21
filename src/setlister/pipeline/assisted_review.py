@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import hashlib
 import math
+from datetime import UTC, datetime
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+
+from setlister.pipeline.label_review import ReviewKind
 
 
 class DraftDisposition(StrEnum):
@@ -93,3 +96,48 @@ def audit_windows(
             )
         )
     return windows
+
+
+class ReviewDecision(StrEnum):
+    CONFIRM = "confirm"
+    CORRECT = "correct"
+    NOT_SINGING = "not_singing"
+    UNSURE = "unsure"
+
+
+class ReviewAction(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid", str_strip_whitespace=True)
+
+    item_id: str = Field(min_length=1, max_length=200)
+    decision: ReviewDecision
+    song_id: str | None = None
+    actor: str = Field(default="local_operator", min_length=1, max_length=80)
+    recorded_at: AwareDatetime = Field(default_factory=lambda: datetime.now(UTC))
+    audit_label: ReviewKind | None = None
+
+
+def validate_action(
+    action: ReviewAction, item_id: str, suggestion_id: str | None, catalog_ids: set[str]
+) -> None:
+    if action.item_id != item_id:
+        raise ValueError("unknown review item")
+    if action.decision in (ReviewDecision.CONFIRM, ReviewDecision.CORRECT):
+        if action.song_id not in catalog_ids:
+            raise ValueError("review requires a known catalog song")
+        if action.decision == ReviewDecision.CONFIRM and action.song_id != suggestion_id:
+            raise ValueError("confirmation must match the displayed suggestion")
+    elif action.song_id is not None:
+        raise ValueError("non-singing and unsure decisions must have a null song ID")
+    if item_id.startswith("audit:"):
+        if action.audit_label is None:
+            raise ValueError("audit windows require an explicit audible label")
+        if action.decision in (ReviewDecision.CONFIRM, ReviewDecision.CORRECT):
+            if action.audit_label != ReviewKind.SINGING:
+                raise ValueError("a song target requires audible singing")
+        elif action.decision == ReviewDecision.NOT_SINGING:
+            if action.audit_label not in (ReviewKind.TALK, ReviewKind.BGM):
+                raise ValueError("non-singing audit decisions must distinguish talk and background music")
+        elif action.audit_label not in (ReviewKind.SINGING, ReviewKind.UNCERTAIN):
+            raise ValueError("uncertain audit decisions cannot silently become negative gold")
+    elif action.audit_label is not None:
+        raise ValueError("audible audit labels belong to blind spot-check windows")

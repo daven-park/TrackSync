@@ -97,3 +97,58 @@ def test_audit_windows_reject_invalid_budgets(duration: float, count: int, lengt
 
     with pytest.raises(ValueError):
         audit_windows("video-a", duration, count=count, length=length)
+
+
+@pytest.mark.parametrize(
+    ("item", "decision", "song", "audit"),
+    [
+        ("item-a", "confirm", "song-a", None),
+        ("item-a", "correct", "song-b", None),
+        ("item-a", "not_singing", None, None),
+        ("item-a", "unsure", None, None),
+        ("audit:video:0", "correct", "song-a", "singing"),
+        ("audit:video:0", "not_singing", None, "talk"),
+        ("audit:video:0", "not_singing", None, "bgm"),
+        ("audit:video:0", "unsure", None, "singing"),
+        ("audit:video:0", "unsure", None, "uncertain"),
+    ],
+)
+def test_review_actions_preserve_explicit_human_decisions(
+    item: str, decision: str, song: str | None, audit: str | None
+) -> None:
+    from setlister.pipeline.assisted_review import ReviewAction, validate_action
+
+    action = ReviewAction.model_validate(
+        {"item_id": item, "decision": decision, "song_id": song, "audit_label": audit}
+    )
+    validate_action(action, item, "song-a", {"song-a", "song-b"})
+    assert action.recorded_at.tzinfo is not None
+    assert action.actor == "local_operator"
+    assert action.song_id == song
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"item_id": "other"},
+        {"decision": "confirm", "song_id": "song-b"},
+        {"decision": "confirm", "song_id": None},
+        {"decision": "correct", "song_id": "unknown"},
+        {"decision": "not_singing", "song_id": "song-a"},
+        {"decision": "unsure", "song_id": "song-a"},
+        {"actor": "  "},
+        {"decision": "invented"},
+        {"audit_label": "singing"},
+        {"item_id": "audit:video:0", "decision": "correct", "song_id": "song-a", "audit_label": None},
+        {"item_id": "audit:video:0", "decision": "correct", "song_id": "song-a", "audit_label": "talk"},
+        {"item_id": "audit:video:0", "decision": "not_singing", "song_id": None, "audit_label": "singing"},
+        {"item_id": "audit:video:0", "decision": "unsure", "song_id": None, "audit_label": "talk"},
+    ],
+)
+def test_review_actions_reject_invalid_items_and_targets(changes: dict[str, str | None]) -> None:
+    from setlister.pipeline.assisted_review import ReviewAction, validate_action
+
+    payload = {"item_id": "item-a", "decision": "confirm", "song_id": "song-a", **changes}
+    expected_item = "audit:video:0" if str(payload["item_id"]).startswith("audit:") else "item-a"
+    with pytest.raises(ValueError):
+        validate_action(ReviewAction.model_validate(payload), expected_item, "song-a", {"song-a", "song-b"})

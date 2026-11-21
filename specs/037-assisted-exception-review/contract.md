@@ -25,6 +25,7 @@ not_singing/unsure는 null만 허용한다. 미확정은 NONE이 아니다. 실�
 serve --port 8765 / status. 저장루트 E:/TrackSync/experiments/review-037.
 video 목록·chapter/csv/모델인덱스 hash·audit windows·고정 threshold·거리·seed를 init에서 동결한다.
 각600초 청크별 PANNs1초 frame cache→전체 영상 merge/candidate_spans(MIN30, gap10)→각실제후보20초/10초 windows 검색이다.
+segment의 --count는1~5개 청크를 같은 프로세스에서 순차 실행하며, 각 청크의 파일/진행/재개 지점은 별개다.
 원본 입력은 모델용 임시파일이며 완료 후 삭제한다. vector/score/작은metadata/hash만 보존한다.
 초안이 나오기 전 임의의 정상/보류 숫자를 채우지 않는다. pending/running/error/done과 에러 원문을 기록한다.
 CLEWS/CQTNet은 기존033의 L2 cosine 단위 인덱스, threshold0.6362808346748352 /0.40718525648117065를 사용한다.

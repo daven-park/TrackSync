@@ -42,6 +42,11 @@ PANNs checkpoint 공식 Zenodo3987831 Cnn14_DecisionLevelMax_mAP=0.385.pth, publ
 POST /api/review는 ReviewAction을 검증해 JSONL에 append하고200/유효action을 반환한다.
 잘못된 JSON/동작/ID/actor는400, 없는 item은404, 다른 Origin은403이다. GET /api/export는 assisted JSON을 내려준다.
 기록은 schema_version=37, dataset_role=assisted_review, eligible_for_independent_test=false다.
+사람의 원클릭 판정 범위는 displayed_window_identity_only다. 짧게 재생한 곡의 동일성 확인이며,
+전체 가창 경계·긴 구간의 모든 곡·실제 청취 완료를 자동 인증하지 않는다.
+로컬 저장 후 기존037 MLflow run에 action 사본·현재 판정 수·해당 trace feedback을 비동기로 연결한다.
+MLflow 장애가 로컬 저장을 실패로 바꾸지 않는다. sync 상태/오류를 보존하고 다음 조회/서버 재시작 시 재시도한다.
+합성 화면의 feedback은 CODE source이고 실제 사용자 action만 HUMAN source다. 표본은 action artifact에 남긴다.
 기존036 JSON·localStorage key는 그대로 둔다. /legacy/에서 기존 화면/packet을 제공하며 자동 변환해 덮어쓰지 않는다.
 
 ## 화면

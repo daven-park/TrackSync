@@ -117,4 +117,5 @@ FastAPI 기본 형식을 쓴다.
 [039 온라인 곡 검색/추가](../../specs/039-review-song-search/contract.md)의 API·파일 저장 계약을 따른다.
 [040 국가 대체·YouTube 음원](../../specs/040-review-youtube-source/contract.md)은 추가 source의 API/metadata 계약이다.
 [041 Music 음원 전용](../../specs/041-music-only-review/contract.md)은040 경로의허용범위를Music오디오로좁힌다.
+[042 검수 진단/개발 비교](../../specs/042-review-catalog-diagnostics/contract.md)는실험입력/출력계약이며앱API/DB를바꾸지않는다.
 앱 DB/ERD를 변경하지 않는다.

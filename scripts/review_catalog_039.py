@@ -62,6 +62,7 @@ class ReviewCatalogStore:
 
     def close(self) -> None:
         self.http.close()
+        self.youtube.close()
 
     def _archive_response(self, response: httpx.Response) -> None:
         content = response.read()

@@ -11,19 +11,21 @@ import threading
 import time
 import uuid
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 
+import httpx
 from assist_037 import write_json
 from pydantic import JsonValue
 
 from setlister.pipeline.review_catalog import CatalogQuery
 from setlister.pipeline.review_youtube import (
-    SourceEvidence,
     YoutubeAddition,
     YoutubeMetadata,
     YoutubeSelection,
     YoutubeSong,
+    music_song,
     youtube_catalog_version,
     youtube_song,
 )
@@ -40,6 +42,7 @@ class YoutubeReviewStore:
         base_sha: str,
         synthetic: bool = False,
         runner: Callable[[list[str]], subprocess.CompletedProcess[str]] | None = None,
+        music_http: httpx.Client | None = None,
     ) -> None:
         self.root = root
         self.base_sha = base_sha
@@ -48,6 +51,72 @@ class YoutubeReviewStore:
         self.request_lock = threading.Lock()
         self.metadata_lock = threading.RLock()
         self.cache: dict[str, tuple[float, list[YoutubeSong]]] = {}
+        self.music_http = music_http if music_http is not None else httpx.Client(timeout=8)
+        self.music_cache: dict[str, tuple[float, YoutubeSong | None, str]] = {}
+
+    def close(self) -> None:
+        self.music_http.close()
+
+    def _music_lookup(self, video_id: str) -> tuple[YoutubeSong | None, str]:
+        with self.metadata_lock:
+            cached = self.music_cache.get(video_id)
+            if cached is not None and time.monotonic() - cached[0] < 600:
+                return cached[1], cached[2]
+        body: dict[str, JsonValue] = {
+            "context": {
+                "client": {
+                    "clientName": "WEB_REMIX",
+                    "clientVersion": "1.20261118.01.00",
+                    "hl": "en",
+                    "gl": "KR",
+                }
+            },
+            "videoId": video_id,
+        }
+        directory = self.root / "receipts/catalog-music"
+        directory.mkdir(parents=True, exist_ok=True)
+        receipt: dict[str, JsonValue] = {
+            "schema_version": 41,
+            "synthetic": self.synthetic,
+            "url": "https://music.youtube.com/youtubei/v1/player",
+            "request": body,
+            "retrieved_at": datetime.now(UTC).isoformat(),
+            "metadata_only": True,
+        }
+        try:
+            response = self.music_http.post("https://music.youtube.com/youtubei/v1/player", json=body)
+            checksum = hashlib.sha256(response.content).hexdigest()
+            path = directory / (checksum + ".json")
+            temporary = directory / (uuid.uuid4().hex + ".tmp")
+            with temporary.open("wb") as stream:
+                stream.write(response.content)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, path)
+            receipt.update({"status_code": response.status_code, "response_sha256": checksum})
+            response.raise_for_status()
+            data = response.json()
+            details = data.get("videoDetails", {})
+            if details.get("videoId") != video_id:
+                raise ValueError("Music metadata identity/type unavailable")
+            song = None
+            if (
+                details.get("musicVideoType") == "MUSIC_VIDEO_TYPE_ATV"
+                and not details.get("isPrivate")
+                and not details.get("isLiveContent")
+            ):
+                song = music_song(data)
+            receipt["status"] = "music_audio" if song is not None else "excluded_non_audio"
+            with self.metadata_lock:
+                self.music_cache[video_id] = (time.monotonic(), song, checksum)
+            return song, checksum
+        except (httpx.HTTPError, ValueError, AttributeError) as error:
+            receipt.update({"status": "error", "error": str(error)})
+            raise YoutubeCatalogError(
+                "YouTube Music 음원 정보를 확인하지 못했어요. 다시 시도해 주세요."
+            ) from error
+        finally:
+            write_json(directory / ("request-" + uuid.uuid4().hex + ".json"), receipt)
 
     @staticmethod
     def _execute(arguments: list[str]) -> subprocess.CompletedProcess[str]:
@@ -162,12 +231,19 @@ class YoutubeReviewStore:
                 entries = data.get("entries")
                 if not isinstance(entries, list):
                     raise YoutubeCatalogError("invalid YouTube search response")
-                songs = [self._song(row) for row in entries]
+                try:
+                    ids = [YoutubeSelection(video_id=row["id"]).video_id for row in entries]
+                except (KeyError, TypeError, ValueError) as error:
+                    raise YoutubeCatalogError("invalid search candidate metadata") from error
+                with ThreadPoolExecutor(max_workers=3) as executor:
+                    checked = list(executor.map(self._music_lookup, dict.fromkeys(ids)))
+                songs = [song for song, _ in checked if song is not None]
                 self.cache[key] = (time.monotonic(), songs)
         registered = {record.song.song_id for record in self.records()}
         return {
             "query": query.term,
-            "provider": "youtube",
+            "provider": "youtube_music",
+            "search_scope": "music_audio_only",
             "results": [
                 {
                     "song": song.model_dump(mode="json"),
@@ -180,18 +256,11 @@ class YoutubeReviewStore:
 
     def add(self, selection: YoutubeSelection) -> tuple[YoutubeSong, bool]:
         song_id = "yt:" + selection.video_id
-        with self.metadata_lock:
-            known = next((row.song for row in self.records() if row.song.song_id == song_id), None)
-            if known is not None:
-                return known, False
         with self.request_lock:
-            data, checksum = self._call("https://www.youtube.com/watch?v=" + selection.video_id, False)
-            song = self._song(data)
-            if song.youtube_video_id != selection.video_id:
-                raise ValueError("YouTube 응답 ID가 선택한 영상과 달라요.")
-            if song.source_evidence == SourceEvidence.UNVERIFIED:
+            song, checksum = self._music_lookup(selection.video_id)
+            if song is None:
                 raise ValueError(
-                    "공식 채널 또는 유통 음원 출처를 확인하지 못했어요. 다른 음원을 선택해 주세요."
+                    "YouTube Music에 등록된 오디오 음원만 추가할 수 있어요. 일반 영상은 제외했어요."
                 )
         with self.metadata_lock:
             known = next((row.song for row in self.records() if row.song.song_id == song_id), None)

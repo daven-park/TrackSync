@@ -15,7 +15,7 @@ AC-1→T1,T2 / AC-2→T2,T3 / AC-3→T2,T3,T4. backend VERIFY ruff/format/mypy/p
 - 테스트: 합성provider ATV/OMV/UGC/누락/private/live/장애·기존ID우회·실제IU조회·동시/cache/receipt/재시작
 - 수정 파일: scripts/review_youtube_040.py,scripts/review_catalog_039.py
 - 커밋: feat(experiments): restrict review sources to music audio
-- [ ] RED N/A I/O - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A I/O - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T3 Music 음원 전용 결과를 표시한다
 - AC: AC-2,AC-3

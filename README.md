@@ -63,6 +63,7 @@
   - `assisted_review.py` — 위험 후보 분류·사전 고정 표본·간편 판정 검증, 자동 초안과 사람 입력 구분 (037)
   - `review_catalog.py` — 검수 추가 곡 metadata·기존 별칭 ID 재사용·카탈로그 버전 검증 (039)
   - `review_youtube.py` — YouTube 음원 출처 단서·metadata·추가 목록 버전 검증 (040)
+  - `review_diagnostics.py` — 검수 곡과 카탈로그의 동일성 단서·검수 분모·수락 가드 진단 (042)
 
 실험용 `scripts/track_034.py`는033 결과를 MLflow에 legacy development로 보존한다. 앱은 MLflow를 import하지 않는다.
 `scripts/assist_037.py`·`assist_037_server.py`·`assist_037.html`은 실제 자동 분석과 예외 중심 검수를 제공한다.
@@ -70,6 +71,8 @@
 추가 곡은 검수 교정에 즉시 사용하며 자동 인식에는 반영 대기로 관리한다. 고정400곡 인식 결과는 유지한다.
 040은 빈 국가 검색의 미국 대체와 `scripts/review_youtube_040.py`의 YouTube metadata 검색·출처 재확인을 추가한다.
 041은 이 경로의결과/추가를YouTube Music 등록오디오로좁힌다. 일반영상/뮤직비디오·라이브클립은제외한다.
+042의 `diagnose_042.py`·`compare_042.py`·`log_042.py`는 동결된 판정으로 별도400/405곡 개발 비교를 기록한다.
+[실측 보고](specs/042-review-catalog-diagnostics/REPORT.md)와 [사용자 할 일](specs/042-review-catalog-diagnostics/USER_ACTIONS.md)을 따른다.
 [현재 검수 절차](docs/experiments.md#현재-사용-037-간편-검수-2026-11-21)에서 실행·저장·평가 한계를 확인한다.
 
 **프론트엔드** (`frontend/`) — Next.js(App Router). 디자인 토큰·와이어프레임은 `docs/design/`

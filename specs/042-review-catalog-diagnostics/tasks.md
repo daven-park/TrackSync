@@ -51,4 +51,4 @@ src는unit TDD/mypy/line·branch100%,실험I/O는합성입력과실제재현으�
 - 테스트: 실측수치/독립평가범위대조·사용자필수/선택·F백업·원본SHA/actionprefix
 - 수정 파일: docs/experiments.md,README.md,specs/README.md,specs/042-review-catalog-diagnostics/{REPORT.md,USER_ACTIONS.md} (보고/색인문서 묶음)
 - 커밋: docs(evaluation): document diagnostics and reviewer next steps
-- [ ] RED N/A 문서 - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A 문서 - [x] GREEN - [x] VERIFY - [x] COMMIT

@@ -74,7 +74,9 @@ specs/NNN-이름/
 | [041](041-music-only-review/spec.md) | YouTube Music 음원만 검수 검색 | M4 | 040 | Done |
 | [042](042-review-catalog-diagnostics/spec.md) | 판정 기반 카탈로그 진단과 확장 인덱스 개발 비교 | M4 | 037, 041 | In Progress |
 
-**다음 차례: 037의 예외 항목 간편 검수 → 보류·오류 원인 진단과 별도 독립 검증 설계 → 020 연결 결정**.
+**다음 차례: 042 진단 후 재생창 불일치·카탈로그 밖 곡 거절/구간 집계 보정 프로토콜 → 별도 독립 검증 → 020 연결 결정**.
+예외8개 판정과400/405곡 개발 비교는 [042 보고](042-review-catalog-diagnostics/REPORT.md), 사용자의 필수/선택 작업은
+[USER_ACTIONS.md](042-review-catalog-diagnostics/USER_ACTIONS.md)에 정리한다. 이번6개는독립평가자료가아니다.
 사용자의 2026-11-21 요청으로62챕터 전수 입력 게이트를 간편 검수에서 없앴다.
 [간편 검수 화면](http://localhost:8765/)은 실제 PANNs 후보83개를 분석해 확인 필요8개·자동 초안2개·곡명 보류73개로 나눈다.
 038에서 공식 인라인 영상 재생을 연결했다. 기존127.0.0.1:8765 주소도 localhost로 자동 연결하며 판정 자료는 같은 서버 파일을 쓴다.

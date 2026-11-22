@@ -4,6 +4,35 @@
 MLflow가 독립 정답이나 서비스 정확도를 자동으로 보장하지는 않는다.
 033의 개발 비교와 [독립 감사](../specs/034-experiment-provenance/audit/overview.md)를 출발점으로 사용한다.
 
+## 042 검수 후 진단과 개발 인덱스 비교 (2026-11-22)
+
+확인 필요8개는 사용자 판정1confirm/5correct/2unsure로 저장됐다. [042 보고서](../specs/042-review-catalog-diagnostics/REPORT.md)와
+[사용자 할 일](../specs/042-review-catalog-diagnostics/USER_ACTIONS.md)에 실측 수치와 다음 검증을 정리했다.
+교정한5곡의 같은 제목/가수는 기존400곡 메타데이터에서 확인되지 않았고, provider 단서에 따라 프리뷰5개를 별도 임베딩했다.
+두 모델의 원래83개 top5를 재현한 뒤400곡 prefix를 유지한405곡 실험 인덱스로 비교했다. 임계값/모델/질의벡터는 바꾸지 않았다.
+
+사람이 판정한 원래 재생창6개에서 CLEWS1/6→4/6, CQTNet0/6→3/6이었다. CLEWS는 긴 구간 전체의 max를 고르면6/6이지만
+이는 주 지표가 아니다. 미확정2와 미검수75를 기대 정답으로 채우지 않았고, 정답을 보고 레퍼런스를 추가한 개발 진단이다.
+실제 서비스 정확도/독립 test/모델 학습 성능으로 표시하지 않는다. 새 인덱스의 자동 초안4개에도 미확정1·미검수2가 있어 운영 승격하지 않았다.
+
+[MLflow run](http://127.0.0.1:5050/#/experiments/1/runs/4ff96bcc519b47ec85b1bdba950e965d)에 원본/확장 결과·83 recorded_output trace·
+재생창 사람 판정6개 Dataset을 보존했다. 모두 assisted_development_diagnostic/eligible_for_independent_test=false다.
+레퍼런스용 임시 프리뷰는 즉시 삭제했고, 원래400곡 인덱스·83후보·사용자 판정·입력 SHA는 유지했다.
+
+재현(PowerShell, 기존 동결 snapshot 재사용):
+
+```powershell
+. ./.agent-reports/033-env.ps1
+uv run python scripts/diagnose_042.py --stage prepare
+& .venv-gpu/Scripts/python.exe scripts/compare_042.py --model clews
+& .venv-gpu/Scripts/python.exe scripts/compare_042.py --model cqtnet
+uv run python scripts/compare_042.py --model combine
+& .venv-gpu/Scripts/python.exe scripts/log_042.py
+```
+
+사용자가 나중에 저장하는 새 판정은 원래action에 append하며 이번 실험의 동결 라벨을 소급 수정하지 않는다.
+다음은 남은 재생창 불일치·카탈로그 밖 곡 거절/구간 집계 보정 프로토콜과 별도 독립 평가 설계다.020/021은 자동 착수하지 않는다.
+
 ## 현재 사용: 037 간편 검수 (2026-11-21)
 
 [간편 검수](http://localhost:8765/)에서 확인 필요 항목을 하나씩 짧게 듣고

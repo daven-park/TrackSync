@@ -309,9 +309,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT)
     parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
-    parser.add_argument("--stage", choices=["prepare"], required=True)
+    parser.add_argument("--stage", choices=["prepare", "compare"], required=True)
     options = parser.parse_args()
-    prepare(options.root.resolve(), options.source.resolve())
+    if options.stage == "prepare":
+        prepare(options.root.resolve(), options.source.resolve())
+    else:
+        from compare_042 import combine, compare
+
+        for model in ("clews", "cqtnet"):
+            compare(options.root.resolve(), model, 5)
+        combine(options.root.resolve())
 
 
 if __name__ == "__main__":

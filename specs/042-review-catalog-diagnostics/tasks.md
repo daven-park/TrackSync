@@ -37,7 +37,7 @@ src는unit TDD/mypy/line·branch100%,실험I/O는합성입력과실제재현으�
 - 테스트: 실제GPU두모델·83개원래top5재현·baseprefix/원본SHA·preview/full분리·임시음원삭제·실패보존
 - 수정 파일: scripts/compare_042.py,scripts/diagnose_042.py
 - 커밋: feat(experiments): compare expanded review references
-- [ ] RED N/A GPU I/O - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A GPU I/O - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T5 진단 결과를 MLflow에 보존한다
 - AC: AC-4

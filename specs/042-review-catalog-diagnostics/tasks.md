@@ -30,7 +30,7 @@ src는unit TDD/mypy/line·branch100%,실험I/O는합성입력과실제재현으�
 - 테스트: 합성metadata직접ID/유일후보/오류·실제5곡대조·입력SHA·재개時snapshot변경거절
 - 수정 파일: scripts/diagnose_042.py
 - 커밋: feat(experiments): freeze reviewed diagnostic inputs
-- [ ] RED N/A I/O - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A I/O - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T4 확장 인덱스의 개발 결과를 재계산한다
 - AC: AC-2,AC-3,AC-4

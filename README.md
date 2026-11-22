@@ -69,6 +69,7 @@
 `scripts/review_catalog_039.py`는 검수 중 온라인 곡 검색·metadata 추가·provider 응답 보존을 맡는다.
 추가 곡은 검수 교정에 즉시 사용하며 자동 인식에는 반영 대기로 관리한다. 고정400곡 인식 결과는 유지한다.
 040은 빈 국가 검색의 미국 대체와 `scripts/review_youtube_040.py`의 YouTube metadata 검색·출처 재확인을 추가한다.
+041은 이 경로의결과/추가를YouTube Music 등록오디오로좁힌다. 일반영상/뮤직비디오·라이브클립은제외한다.
 [현재 검수 절차](docs/experiments.md#현재-사용-037-간편-검수-2026-11-21)에서 실행·저장·평가 한계를 확인한다.
 
 **프론트엔드** (`frontend/`) — Next.js(App Router). 디자인 토큰·와이어프레임은 `docs/design/`

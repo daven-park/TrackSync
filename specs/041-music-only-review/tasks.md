@@ -29,4 +29,4 @@ AC-1→T1,T2 / AC-2→T2,T3 / AC-3→T2,T3,T4. backend VERIFY ruff/format/mypy/p
 - 테스트: 원본SHA/기존action prefix/E증거/F백업
 - 수정 파일: docs/experiments.md,README.md,specs/README.md,specs/041-music-only-review/REPORT.md (문서 묶음)
 - 커밋: docs(evaluation): document music only review
-- [ ] RED N/A 문서 - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A 문서 - [x] GREEN - [x] VERIFY - [x] COMMIT

@@ -52,6 +52,16 @@ metadata 출처를 검수/export/MLflow에 연결하고 자동인식 반영대�
 실제 `아이유 관객이 될게` 검색과 `_ZfT3M6ZKEM` 유통 음원(앨범The Winning·193초)을 확인했다.
 상세 결과/한계는 [040 보고서](../specs/040-review-youtube-source/REPORT.md)를 따른다.
 
+041부터 이 검색은 **YouTube Music 등록 오디오만** 허용한다. 일반 검색8개는후보발견만담당하고
+Music도메인의 player metadata `musicVideoType=MUSIC_VIDEO_TYPE_ATV`를각각재조회한다.
+뮤직비디오(OMV)·일반사용자영상(UGC)·라이브영상·동일IDmetadata에Music유형이없는영상은제외한다.
+가수의공식채널/제목Official만으로허용하지않는다. 기존일반영상ID도추가검사를우회하지못한다.
+기존기록은이력으로보존하되저장된곡선택에는Music검증표시가있는새음원만노출한다.
+화면에는Music링크만제공한다. Music로그인/Premium재생제한과metadata음원등록은구분한다.
+이환경의Music전용검색은빈응답이어서공개후보발견→Music등록검증을사용하며 Music카탈로그전체검색으로주장하지않는다.
+Music에등록된라이브앨범오디오도ATV라면음원이지만공연영상클립은허용하지않는다.
+원본metadata응답·요청조건/조회시각/SHA를 `receipts/catalog-music`에기록하고기존400곡/83후보와학습/인덱스는유지한다.
+
 038에서 영상을 항목 안에 바로 표시하도록 고쳤다. 공식 YouTube IFrame API로 준비 상태를 확인하고
 `해당20초 재생` 버튼으로 지정 구간을 재생한다(표본은30초). 소리를 자동으로 틀지 않는다.
 세 방송 모두 실제 PLAYING/시간 진행을 확인했다. 준비됨·재생 중·구간 종료·오류는 별도로 안내한다.

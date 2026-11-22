@@ -72,7 +72,7 @@ specs/NNN-이름/
 | [039](039-review-song-search/spec.md) | 검수 중 온라인 곡 검색과 추가 | M4 | 037, 038 | Done |
 | [040](040-review-youtube-source/spec.md) | 검수 검색 국가 대체와 YouTube 음원 출처 | M4 | 039 | Done |
 | [041](041-music-only-review/spec.md) | YouTube Music 음원만 검수 검색 | M4 | 040 | Done |
-| [042](042-review-catalog-diagnostics/spec.md) | 판정 기반 카탈로그 진단과 확장 인덱스 개발 비교 | M4 | 037, 041 | In Progress |
+| [042](042-review-catalog-diagnostics/spec.md) | 판정 기반 카탈로그 진단과 확장 인덱스 개발 비교 | M4 | 037, 041 | Done |
 
 **다음 차례: 042 진단 후 재생창 불일치·카탈로그 밖 곡 거절/구간 집계 보정 프로토콜 → 별도 독립 검증 → 020 연결 결정**.
 예외8개 판정과400/405곡 개발 비교는 [042 보고](042-review-catalog-diagnostics/REPORT.md), 사용자의 필수/선택 작업은

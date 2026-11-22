@@ -23,7 +23,7 @@ src는unit TDD/mypy/line·branch100%,실험I/O는합성입력과실제재현으�
 - 테스트: unit tests/test_review_diagnostics.py::test_reviewed_summary,::test_reviewed_summary_exclusions
 - 수정 파일: src/setlister/pipeline/review_diagnostics.py
 - 커밋: feat(pipeline): summarize reviewed acceptance diagnostics
-- [ ] RED - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T3 판정과 레퍼런스 후보를 동결한다
 - AC: AC-1,AC-2,AC-3

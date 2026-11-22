@@ -44,7 +44,7 @@ src는unit TDD/mypy/line·branch100%,실험I/O는합성입력과실제재현으�
 - 테스트: 실제diagnostic新run parent/split·원본/새결과/실패artifact·미확정제외·재실행idempotency
 - 수정 파일: scripts/log_042.py
 - 커밋: feat(experiments): log reviewed development diagnostics
-- [ ] RED N/A I/O - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A I/O - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T6 다음 단계와 사용자 작업을 정리한다
 - AC: AC-3,AC-5

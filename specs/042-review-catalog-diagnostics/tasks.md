@@ -16,7 +16,7 @@ src는unit TDD/mypy/line·branch100%,실험I/O는합성입력과실제재현으�
 - 테스트: unit tests/test_review_diagnostics.py::test_catalog_evidence,::test_catalog_ambiguity
 - 수정 파일: src/setlister/pipeline/review_diagnostics.py
 - 커밋: feat(pipeline): audit reviewed catalog identities
-- [ ] RED - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T2 검수된 분모와 수락 가드를 구분한다
 - AC: AC-2

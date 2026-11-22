@@ -1,7 +1,7 @@
 ---
 id: "042"
 title: 판정 기반 카탈로그 진단과 확장 인덱스 개발 비교
-status: Planned
+status: In Progress
 milestone: M4
 domains: [REC]
 prd: [FR-16, NFR-04, NFR-10]

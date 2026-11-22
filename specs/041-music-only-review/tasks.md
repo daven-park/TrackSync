@@ -22,7 +22,7 @@ AC-1→T1,T2 / AC-2→T2,T3 / AC-3→T2,T3,T4. backend VERIFY ruff/format/mypy/p
 - 테스트: 합성root 실제검색/추가/교정/export/MLflow·Music링크만·iframe·375light/dark·오류
 - 수정 파일: scripts/assist_037.html
 - 커밋: feat(experiments): show music only review results
-- [ ] RED N/A UI - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A UI - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T4 음원 제한과 보존 결과를 기록한다
 - AC: AC-3

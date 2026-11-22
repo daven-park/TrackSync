@@ -121,8 +121,8 @@ function chooser(item){
   closeChooser();choosing=true;
   $('chooser').innerHTML=`<div class="chooser"><label for="search">들린 곡 찾기</label><input id="search" maxlength="120" placeholder="곡명 또는 가수 검색" autocomplete="off">
     <div class="online-tools"><select id="country" aria-label="온라인 검색 국가"><option value="US">미국</option><option value="KR">한국</option><option value="JP">일본</option></select><button id="online-search">음원 목록 검색</button></div>
-    <button id="youtube-search" class="youtube-search">YouTube 음원 검색</button>
-    <p class="quiet">음원 목록은 iTunes에서 찾아요. 없으면 YouTube에서 곡명과 가수로 검색하세요. 한국·일본 목록이 비면 미국도 확인해요.</p>
+    <button id="youtube-search" class="youtube-search">YouTube Music 음원 검색</button>
+    <p class="quiet">음원 목록은 iTunes에서 찾아요. YouTube Music에 등록된 오디오 음원만 추가할 수 있어요. 한국·일본 목록이 비면 미국도 확인해요.</p>
     <select id="songs" size="4" aria-label="저장된 곡 선택"></select><p id="search-note" class="quiet"></p>
     <div id="online-results" hidden><label for="online-songs">온라인 검색 결과</label><select id="online-songs" size="4" aria-label="온라인 곡 선택"></select><p id="song-detail" class="quiet"></p><p id="source-links" class="quiet"></p></div>
     <p id="online-status" class="quiet" role="status" aria-live="polite"></p>
@@ -134,15 +134,15 @@ function chooser(item){
   const selected=()=>online?results[Number($('online-songs').value)]:null;
   const detail=()=>{
     const choice=selected();
-    if(choice){const s=(choice.existing_song_id&&catalog(choice.existing_song_id))||choice.song;const yt=Boolean(s.youtube_video_id);const evidence={distributed_audio:'배급사 제공·자동 생성 음원 표기',official_candidate:'인증 채널·공식 명칭 후보',unverified:'음원 출처 재확인 필요'};
+    if(choice){const s=(choice.song.source_evidence==="youtube_music_audio"?choice.song:(choice.existing_song_id&&catalog(choice.existing_song_id)))||choice.song;const yt=Boolean(s.youtube_video_id);const evidence={youtube_music_audio:"YouTube Music 등록 음원",distributed_audio:'배급사 제공·자동 생성 음원 표기',official_candidate:'인증 채널·공식 명칭 후보',unverified:'음원 출처 재확인 필요'};
       $('song-detail').textContent=`${s.title} · ${s.artist} · ${s.album||'앨범 정보 없음'} · ${clock(s.duration_seconds)} · ${yt?`${s.channel} · ${evidence[s.source_evidence]}`:s.has_preview?'프리뷰 제공':'프리뷰 없음'} · ${choice.original_catalog_match?'기존 인식 목록':'자동 인식 반영 대기'}`;
-      $('source-links').innerHTML=yt?`<a href="https://www.youtube.com/watch?v=${encodeURIComponent(s.youtube_video_id)}" target="_blank" rel="noreferrer">YouTube에서 출처 확인 ↗</a> · <a href="https://music.youtube.com/watch?v=${encodeURIComponent(s.youtube_video_id)}" target="_blank" rel="noreferrer">YouTube Music에서 확인 ↗</a><br>가수·곡이 맞는지 확인하세요. 선택하면 서버에서 출처를 다시 조회해요.`:'';
+      $('source-links').innerHTML=yt?`<a href="https://music.youtube.com/watch?v=${encodeURIComponent(s.youtube_video_id)}" target="_blank" rel="noreferrer">YouTube Music에서 확인 ↗</a><br>Music 오디오 등록을 확인했어요. 재생은 Music 로그인·이용권 상태에 따라 제한될 수 있어요.`:'';
     }
     $('choose').textContent=choice&&!choice.existing_song_id?'추가하고 이 곡으로 저장':'이 곡으로 저장';
     $('choose').disabled=adding||(online?!choice:!$('songs').value);
   };
   const refresh=()=>{
-    const query=$('search').value.trim().toLocaleLowerCase();const matches=state.catalog.filter(s=>(s.title+' '+s.artist).toLocaleLowerCase().includes(query));
+    const query=$('search').value.trim().toLocaleLowerCase();const matches=state.catalog.filter(s=>(!s.youtube_video_id||s.source_evidence==="youtube_music_audio")&&(s.title+' '+s.artist).toLocaleLowerCase().includes(query));
     $('songs').innerHTML=matches.map(s=>`<option value="${escape(s.song_id)}">${escape(s.title)} · ${escape(s.artist)}${s.reference_state==='registration_pending'?' · 반영 대기':''}</option>`).join('');
     $('songs').selectedIndex=matches.length?0:-1;$('songs').hidden=!matches.length;
     $('search-note').textContent=matches.length?`저장된 목록 ${matches.length}곡`:'저장된 목록에 없어요. 온라인 검색으로 찾아보세요.';detail();
@@ -153,14 +153,14 @@ function chooser(item){
   const searchOnline=async(provider)=>{
     invalidate();refresh();const term=$('search').value.trim();if(!term){$('online-status').textContent='곡명이나 가수를 입력해 주세요.';return}
     const ticket=epoch;const requestController=new AbortController();controller=requestController;const timer=setTimeout(()=>requestController.abort(),45000);
-    $('online-search').disabled=true;$('youtube-search').disabled=true;$('choose').disabled=true;$('online-status').textContent=provider==='youtube'?'YouTube에서 곡과 음원 출처를 찾고 있어요…':'iTunes 음원 목록에서 찾고 있어요…';
+    $('online-search').disabled=true;$('youtube-search').disabled=true;$('choose').disabled=true;$('online-status').textContent=provider==='youtube'?'YouTube Music 등록 음원을 확인하고 있어요…':'iTunes 음원 목록에서 찾고 있어요…';
     try{
       const response=await fetch((provider==='youtube'?'/api/catalog/youtube/search?':'/api/catalog/search?')+new URLSearchParams(provider==='youtube'?{q:term}:{q:term,country:$('country').value}),{signal:requestController.signal});const data=await response.json();
       if(!response.ok)throw new Error(data.detail||'검색 실패');if(!live()||ticket!==epoch)return;
       results=data.results;online=true;$('online-results').hidden=!results.length;
-      $('online-songs').innerHTML=results.map((r,i)=>`<option value="${i}">${escape(r.song.title)} · ${escape(r.song.artist)} · ${escape(r.song.youtube_video_id?r.song.channel:r.song.album||'앨범 정보 없음')}</option>`).join('');
+      $('online-songs').innerHTML=results.map((r,i)=>`<option value="${i}">${escape(r.song.title)} · ${escape(r.song.artist)} · ${escape(r.song.youtube_video_id?"YouTube Music 음원":r.song.album||'앨범 정보 없음')}</option>`).join('');
       $('online-songs').selectedIndex=results.length?0:-1;
-      $('online-status').textContent=(data.note?data.note+' ':'')+(results.length?`${results.length}개 · ${provider==='youtube'?'채널·음원 출처와 가수를':'앨범과 가수를'} 확인하고 선택하세요.`:provider==='youtube'?'YouTube 검색 결과가 없어요. 곡명과 가수를 함께 입력해 보세요.':'iTunes 목록에 결과가 없어요. 곡이 없다는 뜻은 아니에요. YouTube 음원 검색을 눌러보세요.');detail();
+      $('online-status').textContent=(data.note?data.note+' ':'')+(results.length?`${results.length}개 · ${provider==='youtube'?'곡명과 가수를':'앨범과 가수를'} 확인하고 선택하세요.`:provider==='youtube'?'YouTube Music 등록 음원을 찾지 못했어요. 곡명과 가수를 함께 입력해 보세요.':'iTunes 목록에 결과가 없어요. 곡이 없다는 뜻은 아니에요. YouTube Music 음원 검색을 눌러보세요.');detail();
     }catch(e){if(live()&&ticket===epoch){$('online-status').textContent=e.name==='AbortError'?'검색 시간이 길어졌어요. 다시 검색해 주세요.':`검색하지 못했어요. ${e.message}`;detail()}}
     finally{clearTimeout(timer);if(live()&&ticket===epoch){$('online-search').disabled=false;$('youtube-search').disabled=false}}
   };

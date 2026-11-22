@@ -3,7 +3,7 @@
 기존 /api/catalog/youtube/search·add는호환경로를유지하되Music음원전용으로좁힌다.
 일반YouTube 검색8개는후보ID발견만한다. Music WEB_REMIX player metadata를Music도메인에직접요청하고
 videoDetails.musicVideoType=MUSIC_VIDEO_TYPE_ATV,동일ID,nonprivate/nonlive인후보만반환한다.
-OMV/UGC/podcast는정상제외,유형누락/metadata오류/외부장애는502이며empty로숨기지않는다.
+OMV/UGC/podcast·동일ID의유효metadata에Music유형이없는일반영상은정상제외한다. ID/metadata오류/외부장애는502이며empty로숨기지않는다.
 추가요청은같은검증을먼저하고기존ID도예외없이적용한다. 검사캐시600초,최대3동시/8초timeout.
 응답provider=youtube_music,search_scope=music_audio_only. 같은videoID/기존schema40은유지한다.
 

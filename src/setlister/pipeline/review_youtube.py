@@ -9,10 +9,11 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue, model_validator
 
 
 class SourceEvidence(StrEnum):
+    MUSIC_AUDIO = "youtube_music_audio"
     DISTRIBUTED_AUDIO = "distributed_audio"
     OFFICIAL_CANDIDATE = "official_candidate"
     UNVERIFIED = "unverified"
@@ -130,3 +131,36 @@ def youtube_catalog_version(base_sha: str, itunes_version: str, additions: Seque
     return hashlib.sha256(
         json.dumps(content, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     ).hexdigest()
+
+
+class MusicDetails(BaseModel):
+    model_config = ConfigDict(frozen=True, str_strip_whitespace=True)
+
+    videoId: str = Field(pattern=r"^[A-Za-z0-9_-]{11}$")
+    title: str = Field(min_length=1, max_length=500)
+    author: str = Field(min_length=1, max_length=500)
+    channelId: str = Field(pattern=r"^UC[A-Za-z0-9_-]{22}$")
+    lengthSeconds: float = Field(gt=0, allow_inf_nan=False)
+    musicVideoType: Literal["MUSIC_VIDEO_TYPE_ATV"]
+    isPrivate: Literal[False] = False
+    isLiveContent: Literal[False] = False
+
+
+class MusicResponse(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    videoDetails: MusicDetails
+
+
+def music_song(payload: dict[str, JsonValue]) -> YoutubeSong:
+    details = MusicResponse.model_validate(payload).videoDetails
+    song = youtube_song(
+        YoutubeMetadata(
+            id=details.videoId,
+            title=details.title,
+            channel=details.author,
+            channel_id=details.channelId,
+            duration=details.lengthSeconds,
+        )
+    )
+    return song.model_copy(update={"source_evidence": SourceEvidence.MUSIC_AUDIO})

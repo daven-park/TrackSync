@@ -8,7 +8,7 @@ AC-1→T1,T2 / AC-2→T2,T3 / AC-3→T2,T3,T4. backend VERIFY ruff/format/mypy/p
 - 테스트: unit tests/test_review_music.py::test_music_audio,::test_reject_non_music_audio
 - 수정 파일: src/setlister/pipeline/review_youtube.py
 - 커밋: feat(pipeline): validate music audio tracks
-- [ ] RED - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T2 검색과 추가를 Music 오디오로 제한한다
 - AC: AC-1,AC-2,AC-3

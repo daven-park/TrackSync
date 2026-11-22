@@ -1,7 +1,7 @@
 ---
 id: "041"
 title: YouTube Music 음원만 검수 검색
-status: Planned
+status: In Progress
 milestone: M4
 domains: [REC]
 prd: [FR-16, NFR-04, NFR-10]

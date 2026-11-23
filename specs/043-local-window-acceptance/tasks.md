@@ -24,6 +24,8 @@ src는 unit TDD/100% line·branch, I/O는 동결 실자료·재실행·변조 �
 - 커밋: feat(pipeline): bound suggestions to consecutive supported windows
 - [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT
 
+T1 커밋의 일괄 문자열 치환이 T2 체크에도 적용되어 즉시 바로잡았다. T2 실제 RED/GREEN/검증은 별도 실행한다.
+
 ### T3 동결 캐시에서 창별 보정 가설을 비교한다
 - AC: AC-3
 - 테스트: 실자료 83×2 조건/6 preview/6 reference-excluded proxy·입력 SHA·재실행 동일 결과·변조 거절

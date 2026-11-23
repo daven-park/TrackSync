@@ -1,7 +1,7 @@
 ---
 id: "043"
 title: 창별 수락과 연속 지지 구간 개발 검증
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC]
 prd: [FR-16, NFR-04, NFR-10]
@@ -36,3 +36,4 @@ threshold 0.6362808346748352 / margin 0.05 / 20초 창·10초 hop / 연속 최�
 
 ## 검증 기록
 미실행.
+

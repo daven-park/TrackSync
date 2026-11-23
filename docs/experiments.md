@@ -33,6 +33,22 @@ uv run python scripts/compare_042.py --model combine
 사용자가 나중에 저장하는 새 판정은 원래action에 append하며 이번 실험의 동결 라벨을 소급 수정하지 않는다.
 다음은 남은 재생창 불일치·카탈로그 밖 곡 거절/구간 집계 보정 프로토콜과 별도 독립 평가 설계다.020/021은 자동 착수하지 않는다.
 
+## 043 창별 수락 개발 진단 (2026-11-23)
+
+[043 보고서](../specs/043-local-window-acceptance/REPORT.md): 83개×663개 창을 400/405곡 인덱스로 재검색했다.
+405곡에서 확정 검수창6개 중2개 수락/2개 맞음/4개 보류다. 미검수·미확정은 별도이며 서비스 정확도가 아니다.
+정답 reference 제외 proxy6개는 threshold만5개 수락, 동일창 margin/모델 합의까지 쓰면0개 수락이었다.
+실제 unknown/BGM/talk 평가와 구분하며 지원 창의 외곽을 가창 경계로 표시하지 않는다.
+결과는 `E:/TrackSync/experiments/review-043`, 실패 시도는 `review-043-attempt-1`에 보존했다.
+
+```powershell
+. ./.agent-reports/033-env.ps1
+uv run python scripts/replay_043.py
+& .venv-gpu/Scripts/python.exe scripts/log_043.py
+```
+
+다음 단계는 점수 미노출 새 자료의 작은 독립 청취 준비다. 기존 정규화 캐시는 raw 공식 거리 복원이 불가능하다.
+
 ## 현재 사용: 037 간편 검수 (2026-11-21)
 
 [간편 검수](http://localhost:8765/)에서 확인 필요 항목을 하나씩 짧게 듣고

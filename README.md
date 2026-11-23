@@ -64,6 +64,7 @@
   - `review_catalog.py` — 검수 추가 곡 metadata·기존 별칭 ID 재사용·카탈로그 버전 검증 (039)
   - `review_youtube.py` — YouTube 음원 출처 단서·metadata·추가 목록 버전 검증 (040)
   - `review_diagnostics.py` — 검수 곡과 카탈로그의 동일성 단서·검수 분모·수락 가드 진단 (042)
+  - `window_acceptance.py` — 동일 창의 두 모델 근거와 연속 검색 지지 범위 (043, 개발 검증)
 
 실험용 `scripts/track_034.py`는033 결과를 MLflow에 legacy development로 보존한다. 앱은 MLflow를 import하지 않는다.
 `scripts/assist_037.py`·`assist_037_server.py`·`assist_037.html`은 실제 자동 분석과 예외 중심 검수를 제공한다.
@@ -72,6 +73,7 @@
 040은 빈 국가 검색의 미국 대체와 `scripts/review_youtube_040.py`의 YouTube metadata 검색·출처 재확인을 추가한다.
 041은 이 경로의결과/추가를YouTube Music 등록오디오로좁힌다. 일반영상/뮤직비디오·라이브클립은제외한다.
 042의 `diagnose_042.py`·`compare_042.py`·`log_042.py`는 동결된 판정으로 별도400/405곡 개발 비교를 기록한다.
+043의 `replay_043.py`·`log_043.py`는 창별 수락·연속 지지 범위와 reference 제외 proxy를 개발 진단으로 기록한다.
 [실측 보고](specs/042-review-catalog-diagnostics/REPORT.md)와 [사용자 할 일](specs/042-review-catalog-diagnostics/USER_ACTIONS.md)을 따른다.
 [현재 검수 절차](docs/experiments.md#현재-사용-037-간편-검수-2026-11-21)에서 실행·저장·평가 한계를 확인한다.
 

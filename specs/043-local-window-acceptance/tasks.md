@@ -39,5 +39,5 @@ T1 커밋의 일괄 문자열 치환이 T2 체크에도 적용되어 즉시 바�
 - 수정 파일: scripts/log_043.py, specs/043-local-window-acceptance/REPORT.md
 - 부수 문서: README.md 구성, docs/experiments.md, specs/README.md (색인)
 - 커밋: feat(experiments): preserve local acceptance diagnostics
-- [ ] RED N/A I/O·문서 - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A I/O·문서 - [x] GREEN - [x] VERIFY - [x] COMMIT
 

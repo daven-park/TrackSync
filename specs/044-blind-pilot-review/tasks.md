@@ -7,7 +7,7 @@ I/O/화면 태스크 RED N/A, 합성 자료는 별도 root/port/synthetic=true�
 |AC|태스크|
 |---|---|
 |AC-1|T1|
-|AC-2,AC-4|T2|
+|AC-2,AC-4|T2,T3a|
 |AC-3|T3|
 |AC-5|T4|
 
@@ -31,6 +31,14 @@ I/O/화면 태스크 RED N/A, 합성 자료는 별도 root/port/synthetic=true�
 - 수정 파일: scripts/blind_044.html
 - 커밋: feat(review): simplify blind pilot listening
 - [x] RED N/A UI - [x] GREEN - [x] VERIFY - [x] COMMIT
+
+### T3a 판정 보존 경계를 정식 회귀 테스트로 남긴다
+- AC: AC-2,AC-4
+- 유형: 확인 테스트 — T2의 합성 HTTP 실행을 CI에서 재실행 가능하게 보존
+- 테스트: e2e tests/test_e2e_blind_review.py::test_blind_review_persists_attested_labels_and_seals_after_restart
+- 수정 파일: 없음 (테스트만 추가)
+- 커밋: test(evaluation): preserve blind review persistence checks
+- [ ] RED N/A T2에서 구현 - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
 
 ### T4 준비 상태와 사람 작업을 보존한다
 - AC: AC-5

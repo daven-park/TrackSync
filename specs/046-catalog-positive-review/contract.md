@@ -58,6 +58,23 @@ verify_packet/BlindStore/status_044.py를 별도 root로 재사용한다. 기존
 신규추론0/정확도없음/synthetic=false/eligible_for_independent_test=false를표시한다.
 eligible이false인이유는아직청취·봉인이없고다음조건잠금이필요하기때문이다.
 동일manifest게시재실행은기존run을재사용하고같은이름의다른실험을덮지않는다. 실제추론시간으로trace길이를표시하지않는다.
-045/044원본불변과E/F SHA백업을검증하고 USER_ACTIONS/HANDOFF에청취10창/봉인만요청한다.
+045/044원본불변과E/F SHA백업을검증하고 USER_ACTIONS/HANDOFF에새청취5창/봉인만요청한다.
 후속은봉인상태만확인→calibration만읽기→raw규칙/평가조건동결→test1회다.
 test정답을lock전에읽거나045의거절규칙을test결과에맞춰다시튜닝하지않는다.
+
+## 최종 수집 모드: 보정용 재사용 + 새 독립test
+
+위초기두새방송모드의부족결과와모든응답을보존한다. 최종실행은
+`--stage test-packet --parent E:/TrackSync/experiments/review-046-attempt-3`다.
+이전discovery응답SHA를검증·별도root에복사하고현코드/원래입력계보로새manifest를만든다.
+후보순서상첫eligible방송을test로지정하고같은3단서+2전역/20초규칙으로새5창/100초를동결한다.
+공개packet에는test영상1개만있고기존6개보정라벨은넣지않는다.
+원래045 inputs/calibration.json·원래packet·calibration-results.json과SHA를private/calibration-lineage.json에참조하고
+원본라벨bytes를private/reused-calibration.json으로복사한다. 원래packet SHA/검수자/선언을바꾸지않는다.
+이자료는이미점수를본보정/개발자료로명시하며045 test는복사/참조하지않는다.
+과거configuration lock은이번새test의조건잠금이아니다. 새평가스펙에서해석/운영점조건을고정해야한다.
+045보정실패(overlap/reject_all)를숨기지않고새test결과를보고조건을다시고르지않는다.
+
+최종화면은5개/100초,최종준비Dataset도5행/expectations0/Trace5개다.
+초기10개/200초설명과두새방송모드는실패조사이력이며실제검수묶음의크기로표현하지않는다.
+status_044.py가새packet의calibration0/test5를표시하는것은정상이다. 별도로재사용하는045 calibration6과혼동하지않는다.

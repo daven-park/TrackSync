@@ -28,7 +28,7 @@ src 순수선정로직은 unit TDD/strict mypy/100% line·branch. 실험 I/O는 
 
 ### T2 점수 없는 새 청취 packet을 동결한다
 - AC: AC-2,AC-4
-- 테스트: 합성 discovery/목록변조/부족/재실행 거절·실제 최신360/첫24조사·405불변/10창/비중복/split/공개비노출·원본봉인SHA
+- 테스트: 합성 discovery/목록변조/부족/재실행거절·보조검색·최종새test5창/보정6계보·실제405불변/비중복/공개비노출·원본봉인SHA
 - 수정 파일: scripts/prepare_046.py
 - 커밋: feat(experiments): freeze catalog-enriched listening windows from new broadcasts
 - [ ] RED N/A 실험 I/O - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
@@ -43,7 +43,7 @@ src 순수선정로직은 unit TDD/strict mypy/100% line·branch. 실험 I/O는 
 
 ### T4 미검수 준비 이력을 보존한다
 - AC: AC-4
-- 테스트: 새MLflow run/Dataset10행 expectations0/Trace10개·재게시재사용·원본044/045불변·E/F SHA백업
+- 테스트: 새MLflow run/Dataset5행 expectations0/Trace5개·재게시재사용·원본044/045불변·E/F SHA백업
 - 수정 파일: scripts/log_046.py, specs/046-catalog-positive-review/HANDOFF.md
 - 부수 문서: README.md 구성, docs/experiments.md, specs/README.md
 - 커밋: feat(experiments): preserve unlabeled positive-collection lineage

@@ -1,7 +1,7 @@
 ---
 id: "046"
 title: 고정 카탈로그 양성 후보의 점수 없는 청취 준비
-status: Planned
+status: In Progress
 milestone: M4
 domains: [REC]
 prd: [FR-15, FR-16, NFR-04, NFR-10]

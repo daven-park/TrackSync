@@ -15,7 +15,7 @@ src 순수선정로직은 unit TDD/strict mypy/100% line·branch. 실험 I/O는 
 - 테스트: unit tests/test_catalog_sampling.py::test_catalog_chapter_hints, ::test_hints_preserve_inputs_and_deduplicate_per_video
 - 수정 파일: src/setlister/pipeline/catalog_sampling.py
 - 커밋: feat(evaluation): select strict catalog chapter hints without gold labels
-- [ ] RED - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T2 점수 없는 새 청취 packet을 동결한다
 - AC: AC-2,AC-4

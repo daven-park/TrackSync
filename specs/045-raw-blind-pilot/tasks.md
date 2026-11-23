@@ -39,7 +39,7 @@ backend VERIFY ruff→format→mypy→pytest-q, 최종고정7단계. UI/앱DB변
 - 테스트: 실제calibration파생매핑·405ID lookup/응답SHA·test미파싱·재실행동일/변조거절·봉인F백업
 - 수정 파일: scripts/prepare_045.py
 - 커밋: feat(experiments): freeze sealed pilot inputs and reference plan
-- [ ] RED N/A I/O - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A I/O - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T5 새 raw reference와 query를 추출한다
 - AC: AC-2,AC-5

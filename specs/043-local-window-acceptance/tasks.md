@@ -31,7 +31,7 @@ T1 커밋의 일괄 문자열 치환이 T2 체크에도 적용되어 즉시 바�
 - 테스트: 실자료 83×2 조건/6 preview/6 reference-excluded proxy·입력 SHA·재실행 동일 결과·변조 거절
 - 수정 파일: scripts/replay_043.py
 - 커밋: feat(experiments): replay local acceptance and withheld-song proxies
-- [ ] RED N/A I/O - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A I/O - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T4 개발 결과와 독립 검증 조건을 보존한다
 - AC: AC-4

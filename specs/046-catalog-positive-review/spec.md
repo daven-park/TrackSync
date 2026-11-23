@@ -1,7 +1,7 @@
 ---
 id: "046"
 title: 고정 카탈로그 양성 후보의 점수 없는 청취 준비
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC]
 prd: [FR-15, FR-16, NFR-04, NFR-10]
@@ -41,7 +41,24 @@ depends_on: ["044", "045"]
 양성이부족하면부족한대로보고하며정답을맞추려후보를소급대체하지않는다.
 
 ## 검증 기록
-미실행.
+2026-11-24, 구현직전 `4ce0c48`부터구현완료 `80cd798`까지를검증했다.
+ruff check통과/355files포맷/mypy66 source files → unit615 passed → integration170 passed →
+전체785 passed,6 deselected(2832 Stmts/0 Miss/554 Branch/0 BrPart/100%) → e2e5 passed,1 skipped,785 deselected.
+PANNs e2e1개는기본checkpoint경로부재로skip됐다. 앱프론트/기존HTML변경없음으로Next.js검증은대상아님.
+
+| AC | 실제실행근거 | 결과 |
+|---|---|---|
+| AC-1 | test_catalog_chapter_hints/test_hints_preserve_inputs_and_deduplicate_per_video/test_unmarked_hints_require_explicit_context | 18 unit passed |
+| AC-2 | 046-T2-check.py/046-T2-final-check.log,046-actual-check.py/json | 합성보호검사·실제새test5/재사용cal6/405곡불변·비중복·원본봉인불변 |
+| AC-3 | test_blind_review_persists_attested_labels_and_seals_after_restart,실제HTTP/Orca | e2e통과·0of5/private404·iframe ready·375px light/dark·콘솔오류0 |
+| AC-4 | 046-mlflow-check.py/json,재게시재사용·F백업 | 새run FINISHED/Dataset5 expectations0/준비Trace5·F2759파일SHA/SQLite ok |
+
+계약/설계대조: source/API/DB/ERD/기존UI변경없음,strict mypy·금지타입/의존성위반없음.
+새순수선정모듈은frozen DTO/StrEnum이며모델점수/정답을생성하지않는다.
+실제iframe ready와desktop light/375px light·dark는스크린샷으로확인했고실제오디오청취/곡확정은하지않았다.
+화면의기존로딩/빈/에러는044그대로재사용하며새정상자료/테마/폭·HTTP저장복구e2e를검증했다.
+전체파일별커버리지표·RED/GREEN·결정·실패·백업은 `.agent-reports/046.md`.
+준비완료시사람판정0/5·새추론0이며서비스승인/정확도판정은대기다.
 
 ## 점수 조회 전 수집 절차 조정
 

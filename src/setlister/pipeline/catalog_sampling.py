@@ -3,11 +3,17 @@
 import re
 import unicodedata
 from collections.abc import Sequence
+from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
 
 from setlister.catalog.models import CatalogEntry
 from setlister.pipeline.label_review import ReviewChapter
+
+
+class HintFormat(StrEnum):
+    MARKED = "marked"
+    UNMARKED = "unmarked"
 
 
 class CatalogChapterHint(BaseModel):
@@ -18,10 +24,11 @@ class CatalogChapterHint(BaseModel):
     song_id: str
     start: float
     end: float
+    format: HintFormat
 
 
 def catalog_chapter_hints(
-    chapters: Sequence[ReviewChapter], catalog: Sequence[CatalogEntry]
+    chapters: Sequence[ReviewChapter], catalog: Sequence[CatalogEntry], *, allow_unmarked: bool = False
 ) -> list[CatalogChapterHint]:
     def normalized(text: str) -> str:
         return re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", text).casefold())
@@ -29,10 +36,16 @@ def catalog_chapter_hints(
     hints: list[CatalogChapterHint] = []
     seen: set[tuple[str, str]] = set()
     for chapter in sorted(chapters, key=lambda c: (c.video_id, c.start, c.chapter_index)):
-        match = re.search(r"🎤\s*(.+)$", chapter.title)
-        if chapter.end - chapter.start < 60 or match is None:
+        if chapter.end - chapter.start < 60:
             continue
-        fields = re.split(r"\s+[-–—]\s+", match[1])
+        match = re.search(r"🎤\s*(.+)$", chapter.title)
+        if match is None:
+            if not allow_unmarked or any(token in chapter.title for token in ("|", "♬", "🎵", "🎧")):
+                continue
+            text, hint_format = chapter.title, HintFormat.UNMARKED
+        else:
+            text, hint_format = match[1], HintFormat.MARKED
+        fields = re.split(r"\s+[-–—]\s+", text)
         if len(fields) != 2:
             continue
         pair = (normalized(fields[0]), normalized(fields[1]))
@@ -55,6 +68,7 @@ def catalog_chapter_hints(
                 song_id=song_id,
                 start=chapter.start,
                 end=chapter.end,
+                format=hint_format,
             )
         )
     return hints

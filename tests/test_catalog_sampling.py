@@ -66,3 +66,19 @@ def test_hints_preserve_inputs_and_deduplicate_per_video() -> None:
     ]
     assert [c.model_dump_json() for c in chapters] == before and catalog == [song()]
     assert catalog_chapter_hints([], catalog) == []
+
+
+@pytest.mark.parametrize(
+    "prefix,expected", [("", True), ("♬ ", False), ("🎵 ", False), ("🎧 ", False), ("노래 | ", False)]
+)
+def test_unmarked_hints_require_explicit_context(prefix: str, expected: bool) -> None:
+    chapter = ReviewChapter(
+        video_id="video", chapter_index=1, start=0, end=100, title=prefix + "Song - Artist"
+    )
+    assert catalog_chapter_hints([chapter], [song()]) == []
+    hints = catalog_chapter_hints([chapter], [song()], allow_unmarked=True)
+    assert bool(hints) is expected
+    if expected:
+        assert hints[0].format == "unmarked"
+    marked = chapter.model_copy(update={"title": "🎤 Song - Artist"})
+    assert catalog_chapter_hints([marked], [song()], allow_unmarked=True)[0].format == "marked"

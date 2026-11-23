@@ -24,7 +24,7 @@ src 순수선정로직은 unit TDD/strict mypy/100% line·branch. 실험 I/O는 
 - 수정 파일: src/setlister/pipeline/catalog_sampling.py
 - 추가 이유: T2 실제공개metadata에서신청곡챕터는🎤표식이없음. 제목/가수엄격조건은유지한다.
 - 커밋: feat(evaluation): recognize unmarked chapter hints in explicit music context
-- [ ] RED - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T2 점수 없는 새 청취 packet을 동결한다
 - AC: AC-2,AC-4

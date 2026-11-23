@@ -57,3 +57,14 @@ Dataset `d-31de6357dd85424ebac84c239a5e4ef1`의 입력12개·빈 expectations·�
 기존 정규화 캐시로 raw를 복원하거나 기존 cosine threshold를 raw에 적용하지 않는다.
 표본이 부족하면 그 부족을 보고하며, 이12개만으로 전체 SEG 경계/누락/BGM 오수락률이나 서비스 승인 수치를 만들지 않는다.
 020/021·모델 학습·운영 승격은 진행하지 않았다.
+
+## 최종 소프트웨어 검증
+
+```text
+============== 566 passed, 176 deselected, 8 warnings in 35.31s ===============
+============== 170 passed, 572 deselected, 2 warnings in 14.94s ===============
+736 passed, 6 deselected, 8 warnings in 63.65s (0:01:03)
+========== 5 passed, 1 skipped, 736 deselected, 2 warnings in 19.69s ==========
+```
+
+src 라인·브랜치100%(2701 statements/514 branches, miss0/partial0). 파일별 원문표와AC 대조는[spec 검증 기록](spec.md)에 있다.

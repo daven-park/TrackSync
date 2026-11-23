@@ -1,7 +1,7 @@
 ---
 id: "044"
 title: 새 방송의 짧은 블라인드 청취 준비
-status: Planned
+status: In Progress
 milestone: M4
 domains: [REC, UI]
 prd: [FR-15, FR-16, NFR-04, NFR-08, NFR-09, NFR-10]

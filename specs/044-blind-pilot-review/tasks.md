@@ -16,7 +16,7 @@ I/O/화면 태스크 RED N/A, 합성 자료는 별도 root/port/synthetic=true�
 - 테스트: 실제 metadata12창/405곡/시간·비중복·구영상배제·SHA·재실행 동일·변조 거절, synthetic fixture
 - 수정 파일: scripts/blind_044.py
 - 커밋: feat(evaluation): freeze a short blind listening packet
-- [ ] RED N/A I/O - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A I/O - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T2 명시적 사람 판정을 검증해 저장한다
 - AC: AC-2,AC-4

@@ -24,7 +24,7 @@
 - 테스트: 합성prelock/변조/미완전입력/재사용거절·실제cal6동일성/lock→GPU5창→test1회·전체순위/분모/오디오삭제/재채점없음
 - 수정 파일: scripts/evaluate_047.py; 기존embed_045.py/adapter는수정없이실행
 - 커밋: feat(experiments): evaluate the newly sealed positive pilot once
-- [ ] RED N/A I/O - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A I/O - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T3 독립 평가 근거와 한계를 보존한다
 - AC: AC-5

@@ -23,7 +23,7 @@ I/O/화면 태스크 RED N/A, 합성 자료는 별도 root/port/synthetic=true�
 - 테스트: 실제 HTTP synthetic 정상/잘못된종류·ID·선언·hash/중복/변경/재시작/미완료·완료 봉인/Origin·Host·경로·본문
 - 수정 파일: scripts/blind_044_server.py
 - 커밋: feat(evaluation): persist explicit blind listening decisions
-- [ ] RED N/A I/O - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A I/O - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T3 한 화면에서 짧게 듣고 저장한다
 - AC: AC-3

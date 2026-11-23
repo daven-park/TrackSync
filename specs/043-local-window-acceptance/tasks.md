@@ -15,14 +15,14 @@ src는 unit TDD/100% line·branch, I/O는 동결 실자료·재실행·변조 �
 - 테스트: unit tests/test_window_acceptance.py::test_local_acceptance,::test_invalid_vote_or_policy
 - 수정 파일: src/setlister/pipeline/window_acceptance.py
 - 커밋: feat(pipeline): gate same-window retrieval evidence
-- [ ] RED - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T2 연속 지지 창만 구간으로 묶는다
 - AC: AC-2
 - 테스트: unit tests/test_window_acceptance.py::test_supported_spans,::test_unsorted_windows_are_rejected
 - 수정 파일: src/setlister/pipeline/window_acceptance.py
 - 커밋: feat(pipeline): bound suggestions to consecutive supported windows
-- [ ] RED - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T3 동결 캐시에서 창별 보정 가설을 비교한다
 - AC: AC-3
@@ -38,3 +38,4 @@ src는 unit TDD/100% line·branch, I/O는 동결 실자료·재실행·변조 �
 - 부수 문서: README.md 구성, docs/experiments.md, specs/README.md (색인)
 - 커밋: feat(experiments): preserve local acceptance diagnostics
 - [ ] RED N/A I/O·문서 - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+

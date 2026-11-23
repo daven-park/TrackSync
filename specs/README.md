@@ -76,8 +76,9 @@ specs/NNN-이름/
 | [043](043-local-window-acceptance/spec.md) | 창별 수락과 연속 지지 구간 개발 검증 | M4 | 042 | Done |
 | [044](044-blind-pilot-review/spec.md) | 새 방송의 짧은 블라인드 청취 준비 | M4 | 036, 043 | Done |
 | [045](045-raw-blind-pilot/spec.md) | 봉인 판정 대조와 공식 raw 거리 블라인드 파일럿 | M4 | 043, 044 | Done |
+| [046](046-catalog-positive-review/spec.md) | 고정 카탈로그 양성 후보의 점수 없는 청취 준비 | M4 | 044, 045 | Ready |
 
-**다음 차례: 새 양성층화 수집 스펙 정의(아직 미정의) → 새 calibration/test 직접 청취 → 서비스 품질 기준·020 연결 판단(보류)**.
+**다음 차례: 046 고정 카탈로그 양성 후보 청취 준비 → 새 calibration/test 직접 청취 → 서비스 품질 기준·020 연결 판단(보류)**.
 045는12창봉인·새raw추출·lock뒤test1회·기록/백업까지완료했다. [045 결과](045-raw-blind-pilot/REPORT.md) ·
 [후속 HANDOFF](045-raw-blind-pilot/HANDOFF.md). 보정거리겹침으로모두거절했고test known0이므로정확도를확정하지않는다.
 [기존 봉인 화면](http://localhost:8766/)은완료이력이다. 기존12창/62개재검수는요구하지않으며소비한test를독립test로재사용하지않는다.

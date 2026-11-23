@@ -40,7 +40,8 @@ Host는 localhost/127.0.0.1만, POST Origin은 동일 로컬 포트만 허용한
 
 ## 화면
 
-`scripts/blind_044.html`: 외부 JS 의존 없이 localhost iframe, 자동재생 없음. 사용자 클릭으로 정확한 start/end 링크를 표시한다.
+`scripts/blind_044.html`: 038과 같은 공식 YouTube Iframe API 외 별도 UI 프레임워크 없이 localhost iframe을 제공한다.
+자동재생 없이 준비하고 사용자가 클릭하면 소수초 start/end로20초를 재생한다. API/영상 연결 실패는 재연결·원본 링크를 표시한다.
 최초 '이 화면의 구간을 직접 듣고 모델 결과 없이 판단합니다' 체크와 검수자(기본 local_operator)를 요구한다.
 한 항목씩 노래/말소리/배경음악/섞임·모름, 노래일 때만405곡 수동 검색/목록 밖 제목·가수/곡명 모름을 선택한다.
 선택되지 않은 기본값은 gold로 저장하지 않는다. 저장 성공 후 다음 미검수, 마지막엔 봉인 버튼과 완료 안내.

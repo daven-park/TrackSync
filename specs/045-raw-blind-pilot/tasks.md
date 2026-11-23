@@ -18,7 +18,7 @@ backend VERIFY ruff→format→mypy→pytest-q, 최종고정7단계. UI/앱DB변
 - 테스트: unit tests/test_blind_pilot.py::test_resolve_identity,::test_declared_known_id_must_exist
 - 수정 파일: src/setlister/pipeline/blind_pilot.py
 - 커밋: feat(evaluation): resolve declared identities without rewriting reviews
-- [ ] RED - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T2 정규화 전 벡터의 공식 거리를 계산한다
 - AC: AC-2

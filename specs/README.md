@@ -75,7 +75,7 @@ specs/NNN-이름/
 | [042](042-review-catalog-diagnostics/spec.md) | 판정 기반 카탈로그 진단과 확장 인덱스 개발 비교 | M4 | 037, 041 | Done |
 | [043](043-local-window-acceptance/spec.md) | 창별 수락과 연속 지지 구간 개발 검증 | M4 | 042 | Done |
 | [044](044-blind-pilot-review/spec.md) | 새 방송의 짧은 블라인드 청취 준비 | M4 | 036, 043 | Done |
-| [045](045-raw-blind-pilot/spec.md) | 봉인 판정 대조와 공식 raw 거리 블라인드 파일럿 | M4 | 043, 044 | Planned |
+| [045](045-raw-blind-pilot/spec.md) | 봉인 판정 대조와 공식 raw 거리 블라인드 파일럿 | M4 | 043, 044 | In Progress |
 
 **다음 차례: 045 봉인 판정 대조·공식 raw 거리 파일럿 → 부족한 검증 근거 확인 → 020 연결 결정**.
 [새 청취 화면](http://localhost:8766/) · [사용자 작업](044-blind-pilot-review/USER_ACTIONS.md) · [후속 HANDOFF](044-blind-pilot-review/HANDOFF.md). 후속 상태는 `scripts/status_044.py`로 확인하며 test 정답은 configuration lock 전 열지 않는다.

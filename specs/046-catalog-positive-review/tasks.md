@@ -6,6 +6,7 @@ src 순수선정로직은 unit TDD/strict mypy/100% line·branch. 실험 I/O는 
 | AC | 태스크 |
 |---|---|
 | AC-1 | T1 |
+| AC-1 | T1a |
 | AC-2 | T2 |
 | AC-3 | T3 |
 | AC-4 | T2,T4 |
@@ -17,9 +18,17 @@ src 순수선정로직은 unit TDD/strict mypy/100% line·branch. 실험 I/O는 
 - 커밋: feat(evaluation): select strict catalog chapter hints without gold labels
 - [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT
 
+### T1a 명시적 문맥에서 무표식 노래 챕터를 인식한다
+- AC: AC-1
+- 테스트: unit tests/test_catalog_sampling.py::test_unmarked_hints_require_explicit_context
+- 수정 파일: src/setlister/pipeline/catalog_sampling.py
+- 추가 이유: T2 실제공개metadata에서신청곡챕터는🎤표식이없음. 제목/가수엄격조건은유지한다.
+- 커밋: feat(evaluation): recognize unmarked chapter hints in explicit music context
+- [ ] RED - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+
 ### T2 점수 없는 새 청취 packet을 동결한다
 - AC: AC-2,AC-4
-- 테스트: 합성 discovery/목록변조/부족/재실행 거절·실제 최신180/첫20조사·405불변/10창/비중복/split/공개비노출·원본봉인SHA
+- 테스트: 합성 discovery/목록변조/부족/재실행 거절·실제 최신360/첫24조사·405불변/10창/비중복/split/공개비노출·원본봉인SHA
 - 수정 파일: scripts/prepare_046.py
 - 커밋: feat(experiments): freeze catalog-enriched listening windows from new broadcasts
 - [ ] RED N/A 실험 I/O - [ ] GREEN - [ ] VERIFY - [ ] COMMIT

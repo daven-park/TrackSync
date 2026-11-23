@@ -2,24 +2,28 @@
 
 ## 순수 선정 단서
 
-`pipeline/catalog_sampling.py::catalog_chapter_hints(chapters:Sequence[ReviewChapter],catalog:Sequence[CatalogEntry])->list[CatalogChapterHint]`.
-`CatalogChapterHint`: frozen/extra forbid, video_id:str, source_chapter_index:int, song_id:str, start:float,end:float.
-각 ReviewChapter의 title에서 🎤 뒤 텍스트만 가져온다. 공백으로 둘러싼 `-`/`–`/`—`로 분리한 정확히2개 필드를
+`pipeline/catalog_sampling.py::catalog_chapter_hints(chapters:Sequence[ReviewChapter],catalog:Sequence[CatalogEntry],*,allow_unmarked:bool=False)->list[CatalogChapterHint]`.
+`CatalogChapterHint`: frozen/extra forbid, video_id:str, source_chapter_index:int, song_id:str, start:float,end:float, format:HintFormat.
+`HintFormat`은 StrEnum(marked/unmarked). 각 ReviewChapter의 title에서 🎤 뒤 텍스트를 가져온다.
+allow_unmarked=True일때만🎤없는챕터전체도허용하되♬/🎵/🎧/파이프문자포함은배제한다.
+공백으로 둘러싼 `-`/`–`/`—`로 분리한 정확히2개 필드를
 제목/가수 또는 가수/제목 순으로 대조한다. 각 필드는 NFKC/casefold/공백·구두점 제거만 한다.
-60초미만·🎤없음·형식불일치·유일하지않은곡ID는 제외한다. 정렬은 video_id/start/chapter_index,
+60초미만·허용하지않은무표식·형식불일치·유일하지않은곡ID는 제외한다. 정렬은 video_id/start/chapter_index,
 한 영상의 같은song_id는 먼저나온챕터만 남긴다. 원래 입력/카탈로그를 변경하지 않는다. 단서는 정답/예측이 아니다.
 
 ## 실자료 준비
 
 `scripts/prepare_046.py --stage discover|packet --root E:/TrackSync/experiments/review-046`.
-discover는 YouTube 채널 UCNeOSEW0pgQE0Pr6IbjI63A 최신180개 목록과
-제목에 `노래방|콘서트|노래|신청곡|팝송|커버|카라오케`가 있는 첫20개 미사용영상 metadata를 저장한다.
+discover는 YouTube 채널 UCNeOSEW0pgQE0Pr6IbjI63A 최신360개 목록과
+제목에 `노래방|콘서트|노래|신청곡|팝송|커버|카라오케`가 있는 첫24개 미사용영상 metadata를 저장한다.
+metadata응답당timeout45초/동시3개로한명령의최대대기예산을10분미만으로제한한다.
 033 manifest/037 config/044 packet의 video ID는 제외한다. 응답은 yt-dlp 선정필드 snapshot이며 API원문전체와같다고하지않는다.
 모든 결과·실패/버전/취득시각/URL을 private에 저장하고 discovery-manifest로 SHA를 고정한다.
 이미 있는 discovery는 해시검증 재사용한다. 부분실패는 기록하고 packet은 두 eligible 방송이 없으면 거절한다.
 
 packet은045 inputs/packet.json의405곡을 그대로 쓰고 raw reference checksum도 계보로 기록한다.
-단서3개이상 첫2방송을 calibration/test로 지정한다. 각방송의단서는 SHA256(`46:video_id:source_chapter_index`)순서앞3곡,
+음악관련제목으로선정된방송에allow_unmarked=True를적용하고단서3개이상 첫2방송을 calibration/test로 지정한다.
+각방송의단서는 SHA256(`46:video_id:source_chapter_index`)순서앞3곡,
 각공개챕터중앙20초를쓴다. 전역표본은기존audit_windows seed46부터145까지 2창을생성해단서/서로중복이없는첫seed를쓴다.
 영상/창/단서수가부족하면거절하며목록추가/alias추정/기존영상재사용으로메우지않는다.
 

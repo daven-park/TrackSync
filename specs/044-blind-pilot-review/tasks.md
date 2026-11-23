@@ -43,7 +43,8 @@ I/O/화면 태스크 RED N/A, 합성 자료는 별도 root/port/synthetic=true�
 ### T4 준비 상태와 사람 작업을 보존한다
 - AC: AC-5
 - 테스트: MLflow 준비 run12 unlabeled/인식·정답 Dataset 없음/재게시 동일·후속 게이트·원본보존·백업
-- 수정 파일: scripts/log_044.py, specs/044-blind-pilot-review/USER_ACTIONS.md
+- 수정 파일: scripts/log_044.py, scripts/status_044.py
+- 부수 문서: specs/044-blind-pilot-review/USER_ACTIONS.md, HANDOFF.md
 - 부수 문서: README.md 구성, docs/experiments.md, specs/README.md
 - 커밋: feat(evaluation): record blind pilot readiness and handoff
 - [ ] RED N/A I/O·문서 - [ ] GREEN - [ ] VERIFY - [ ] COMMIT

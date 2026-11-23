@@ -50,6 +50,11 @@ Host는 localhost/127.0.0.1만, POST Origin은 동일 로컬 포트만 허용한
 
 ## 평가 잠금
 
+`scripts/status_044.py --root ...`는 검수 내용 없이 split별 저장 수·봉인 여부만 출력하는 후속 진입점이다.
+봉인된 경우에만 기존 review를 검증해 `sealed/<review_sha>/splits/{calibration,test}-review.json`과 SHA manifest로 분리한다.
+test 내용을 터미널에 표시하지 않는다. 후속 에이전트는 전체 `/api/state`·`/api/export`·reviews.jsonl을 출력하지 않고
+이 명령으로 준비 상태를 확인한 뒤 calibration 파일만 사용한다. test 파일은 별도 configuration lock 후에만 연다.
+
 새 두 방송은 아직 점수 미열람인 독립 수집 후보이며 실제 선언 완료 전 gold가 아니다.
 calibration과 test의 라벨 파일/통계를 구분하고, 후속 평가는 calibration으로만 조건을 결정해lock을기록한뒤 test1회.
 raw CLEWS `sum((q-r)^2)/dimension`를 primary로 새로 추출하고 raw/norm·코드/checkpoint·audioSHA를 보존한다.

@@ -47,4 +47,4 @@ I/O/화면 태스크 RED N/A, 합성 자료는 별도 root/port/synthetic=true�
 - 부수 문서: specs/044-blind-pilot-review/USER_ACTIONS.md, HANDOFF.md
 - 부수 문서: README.md 구성, docs/experiments.md, specs/README.md
 - 커밋: feat(evaluation): record blind pilot readiness and handoff
-- [ ] RED N/A I/O·문서 - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A I/O·문서 - [x] GREEN - [x] VERIFY - [x] COMMIT

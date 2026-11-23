@@ -74,6 +74,8 @@
 041은 이 경로의결과/추가를YouTube Music 등록오디오로좁힌다. 일반영상/뮤직비디오·라이브클립은제외한다.
 042의 `diagnose_042.py`·`compare_042.py`·`log_042.py`는 동결된 판정으로 별도400/405곡 개발 비교를 기록한다.
 043의 `replay_043.py`·`log_043.py`는 창별 수락·연속 지지 범위와 reference 제외 proxy를 개발 진단으로 기록한다.
+044의 `blind_044.py`·`blind_044_server.py`·`blind_044.html`은 새 방송12개 짧은 청취와 선언 판정 저장을 제공한다.
+`status_044.py`는 테스트 정답을 표시하지 않고 준비 상태/봉인된 split 파일을 확인하며, `log_044.py`는 정답 없는 준비 기록을 보존한다.
 [실측 보고](specs/042-review-catalog-diagnostics/REPORT.md)와 [사용자 할 일](specs/042-review-catalog-diagnostics/USER_ACTIONS.md)을 따른다.
 [현재 검수 절차](docs/experiments.md#현재-사용-037-간편-검수-2026-11-21)에서 실행·저장·평가 한계를 확인한다.
 

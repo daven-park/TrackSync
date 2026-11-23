@@ -49,6 +49,27 @@ uv run python scripts/replay_043.py
 
 다음 단계는 점수 미노출 새 자료의 작은 독립 청취 준비다. 기존 정규화 캐시는 raw 공식 거리 복원이 불가능하다.
 
+## 044 새 방송의 짧은 독립 청취 준비 (2026-11-23)
+
+[새 청취 화면](http://localhost:8766/) · [사용자 작업](../specs/044-blind-pilot-review/USER_ACTIONS.md) ·
+[후속 실행 규칙](../specs/044-blind-pilot-review/HANDOFF.md).
+기존 방송을 제외하고2E5P68G2Qd4를calibration, Vo_S64wox3U를test로 동결했다.
+각 방송은 공개 노래 챕터 기반4개+전역표본2개, 각20초로 총12개/240초다. 제목·예측을 정답으로 복사하지 않는다.
+packet SHA는 `7b28a0ec5b7b05386f0207e700dc4341cd338e74a6ad7e0db75c2cc248ee5cba`이며 reference405곡을 먼저 고정했다.
+
+선언 판정은append/fsync하고 미확정은unresolved로남긴다. 미검수 봉인은거절한다.
+미래 에이전트는 아래 명령으로 내용 없는 저장 수만 확인한다. test는 calibration configuration lock 뒤1회만 연다.
+
+```powershell
+. ./.agent-reports/033-env.ps1
+uv run python scripts/status_044.py
+& .venv-gpu/Scripts/python.exe scripts/log_044.py
+```
+
+MLflow에는12개 unlabeled Dataset/collection_preparation Trace를 기록하며 expectations는0개다.
+실제 인식 추론·정확도·HUMAN 피드백을 생성하지 않았다. 봉인된 사람 자료와 별도로 구분한다.
+이 작은 pilot는 전체 SEG 가창 경계나 서비스 합격을 입증하지 않는다. 020/021은 계속 보류한다.
+
 ## 현재 사용: 037 간편 검수 (2026-11-21)
 
 [간편 검수](http://localhost:8765/)에서 확인 필요 항목을 하나씩 짧게 듣고

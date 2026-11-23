@@ -1,7 +1,7 @@
 ---
 id: "045"
 title: 봉인 판정 대조와 공식 raw 거리 블라인드 파일럿
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC]
 prd: [FR-15, FR-16, NFR-04, NFR-10]
@@ -41,3 +41,4 @@ depends_on: ["043", "044"]
 
 ## 검증 기록
 미실행.
+

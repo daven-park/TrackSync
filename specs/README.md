@@ -74,7 +74,7 @@ specs/NNN-이름/
 | [041](041-music-only-review/spec.md) | YouTube Music 음원만 검수 검색 | M4 | 040 | Done |
 | [042](042-review-catalog-diagnostics/spec.md) | 판정 기반 카탈로그 진단과 확장 인덱스 개발 비교 | M4 | 037, 041 | Done |
 | [043](043-local-window-acceptance/spec.md) | 창별 수락과 연속 지지 구간 개발 검증 | M4 | 042 | Done |
-| [044](044-blind-pilot-review/spec.md) | 새 방송의 짧은 블라인드 청취 준비 | M4 | 036, 043 | Ready |
+| [044](044-blind-pilot-review/spec.md) | 새 방송의 짧은 블라인드 청취 준비 | M4 | 036, 043 | Planned |
 
 **다음 차례: 044 새 자료 독립 청취 준비 → 020 연결 결정**.
 예외8개 판정과400/405곡 개발 비교는 [042 보고](042-review-catalog-diagnostics/REPORT.md), 사용자의 필수/선택 작업은
@@ -159,6 +159,7 @@ CLEWS는 개발 우선 후보이며 공식 거리·독립 라벨·실제 SEG 성
 | SEG-0, SEG-4 | ML 보류 017, 018 |
 | REC-0~3 | ML 보류 019~021, 정정 기록은 016 |
 | F-1~F-5 | [000 tasks.md](000-foundation/tasks.md) (ID 유지) |
+
 
 
 

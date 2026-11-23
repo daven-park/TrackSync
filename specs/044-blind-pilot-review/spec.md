@@ -1,7 +1,7 @@
 ---
 id: "044"
 title: 새 방송의 짧은 블라인드 청취 준비
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC, UI]
 prd: [FR-15, FR-16, NFR-04, NFR-08, NFR-09, NFR-10]
@@ -38,3 +38,4 @@ depends_on: ["036", "043"]
 
 ## 검증 기록
 미실행.
+

@@ -1,0 +1,141 @@
+"""Real HTTP protection for durable human labels, using an isolated synthetic packet."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import socket
+import subprocess
+import sys
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+
+import httpx
+import pytest
+from pydantic import JsonValue
+
+pytestmark = pytest.mark.e2e
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts/blind_044_server.py"
+
+
+@contextmanager
+def running_blind_server(root: Path) -> Iterator[httpx.Client]:
+    with socket.socket() as reservation:
+        reservation.bind(("127.0.0.1", 0))
+        port = reservation.getsockname()[1]
+    with (root / "server.log").open("a", encoding="utf-8") as log:
+        process = subprocess.Popen(
+            [sys.executable, str(SCRIPT), "--root", str(root), "--port", str(port)],
+            stdout=log,
+            stderr=subprocess.STDOUT,
+        )
+        try:
+            with httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=3) as client:
+                for _ in range(100):
+                    try:
+                        if client.get("/health").status_code == 200:
+                            break
+                    except httpx.ConnectError:
+                        pass
+                    assert process.poll() is None, (root / "server.log").read_text(encoding="utf-8")
+                    time.sleep(0.1)
+                else:
+                    pytest.fail("isolated blind server did not become ready")
+                yield client
+        finally:
+            process.terminate()
+            process.wait(timeout=10)
+
+
+def test_blind_review_persists_attested_labels_and_seals_after_restart(tmp_path: Path) -> None:
+    payload: dict[str, JsonValue] = {
+        "schema_version": 1,
+        "synthetic": True,
+        "sources": {"synthetic_fixture": "0" * 64},
+        "videos": [
+            {
+                "video_id": "synthetic01",
+                "title": "synthetic fixture",
+                "url": "https://example.com",
+                "assigned_split": "calibration",
+            }
+        ],
+        "chapters": [
+            {
+                "video_id": "synthetic01",
+                "chapter_index": 0,
+                "start": 0.0,
+                "end": 20.0,
+                "title": "synthetic window",
+            }
+        ],
+        "catalog": [
+            {
+                "song_id": "synthetic-track",
+                "title": "synthetic song",
+                "artist": "synthetic artist",
+                "itunes_track_id": 1,
+                "duration_seconds": 120.0,
+                "origin": "seed",
+            }
+        ],
+    }
+    canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    packet_sha = hashlib.sha256(canonical.encode()).hexdigest()
+    packet = {"packet_sha256": packet_sha, "payload": payload}
+    (tmp_path / "review-data.json").write_text(json.dumps(packet), encoding="utf-8")
+    (tmp_path / "protocol.json").write_text(json.dumps({"synthetic": True}), encoding="utf-8")
+    manifest = {
+        "packet_sha256": packet_sha,
+        "synthetic": True,
+        "files": {
+            name: hashlib.sha256((tmp_path / name).read_bytes()).hexdigest()
+            for name in ("review-data.json", "protocol.json")
+        },
+    }
+    (tmp_path / "packet-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    request: dict[str, JsonValue] = {
+        "packet_sha256": packet_sha,
+        "video_id": "synthetic01",
+        "chapter_index": 0,
+        "reviewer": "synthetic_e2e_operator",
+        "kind": "singing",
+        "target": "catalog_song",
+        "song_id": "synthetic-track",
+        "title": "",
+        "artist": "",
+        "listened_independently": True,
+        "predictions_seen": False,
+    }
+    with running_blind_server(tmp_path) as client:
+        assert client.post("/api/seal", json={}).status_code == 422
+        for field, value in (
+            ("song_id", "unknown"),
+            ("listened_independently", False),
+            ("predictions_seen", True),
+            ("kind", "talk"),
+            ("packet_sha256", "0" * 64),
+        ):
+            assert client.post("/api/review", json={**request, field: value}).status_code == 422
+        assert (
+            client.post("/api/review", json=request, headers={"Origin": "https://example.com"}).status_code
+            == 403
+        )
+        assert client.get("/health", headers={"Host": "example.com"}).status_code == 403
+        assert client.get("/protocol.json").status_code == 404
+        assert client.post("/api/review", json=request).json()["duplicate"] is False
+        assert client.post("/api/review", json=request).json()["duplicate"] is True
+        assert len((tmp_path / "reviews.jsonl").read_text(encoding="utf-8").splitlines()) == 1
+        uncertain = {**request, "kind": "uncertain", "target": "unresolved", "song_id": None}
+        assert client.post("/api/review", json=uncertain).status_code == 200
+        seal = client.post("/api/seal", json={}).json()
+        assert seal["sealed"] and seal["synthetic"]
+    with running_blind_server(tmp_path) as client:
+        assert client.get("/api/state").json()["reviewed"] == 1
+        assert client.post("/api/seal", json={}).json() == seal
+        document = client.get("/api/export").json()
+        assert document["chapters"][0]["spans"][0]["target"] == "unresolved"
+    snapshot = tmp_path / "sealed" / seal["review_sha256"]
+    assert json.loads((snapshot / "manifest.json").read_text())["label_source"] == "synthetic_fixture"

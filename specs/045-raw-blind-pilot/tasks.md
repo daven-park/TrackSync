@@ -9,7 +9,7 @@ backend VERIFY ruff→format→mypy→pytest-q, 최종고정7단계. UI/앱DB변
 |AC-2|T2,T5|
 |AC-3|T3|
 |AC-4|T4|
-|AC-5|T5|
+|AC-5|T5,T6|
 |AC-6|T6|
 |AC-7|T7|
 
@@ -43,13 +43,14 @@ backend VERIFY ruff→format→mypy→pytest-q, 최종고정7단계. UI/앱DB변
 
 ### T5 새 raw reference와 query를 추출한다
 - AC: AC-2,AC-5
-- 테스트: 실제GTX1080·raw/norm·공식torch거리수식대조·405ID완전성·각SHA/오디오삭제·test잠금거절·재개
+- 테스트: 실제GTX1080·raw/norm·공식torch거리수식대조·405ID완전성·calibration6창·각SHA/오디오삭제·test잠금거절·재개
+- 실제test6창추출은T6의calibration lock뒤확인한다.
 - 수정 파일: scripts/raw_045_adapter.py, scripts/embed_045.py
 - 커밋: feat(experiments): preserve raw Sony embeddings and audio provenance
-- [ ] RED N/A GPU I/O - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A GPU I/O - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T6 잠긴 조건으로 test를 한 번 평가한다
-- AC: AC-6
+- AC: AC-5,AC-6
 - 테스트: 합성lock변경/미완전입력거절·실제calibration lock→test평가·전체순위·정답분모·재실행동일결과재사용
 - 수정 파일: scripts/evaluate_045.py
 - 커밋: feat(experiments): evaluate a locked blind distance pilot

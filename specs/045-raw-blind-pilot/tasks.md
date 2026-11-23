@@ -54,7 +54,7 @@ backend VERIFY ruff→format→mypy→pytest-q, 최종고정7단계. UI/앱DB변
 - 테스트: 합성lock변경/미완전입력거절·실제calibration lock→test평가·전체순위·정답분모·재실행동일결과재사용
 - 수정 파일: scripts/evaluate_045.py
 - 커밋: feat(experiments): evaluate a locked blind distance pilot
-- [ ] RED N/A I/O - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A I/O - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T7 사람 선언과 파일럿 결과를 보존한다
 - AC: AC-7

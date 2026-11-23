@@ -73,9 +73,9 @@ specs/NNN-이름/
 | [040](040-review-youtube-source/spec.md) | 검수 검색 국가 대체와 YouTube 음원 출처 | M4 | 039 | Done |
 | [041](041-music-only-review/spec.md) | YouTube Music 음원만 검수 검색 | M4 | 040 | Done |
 | [042](042-review-catalog-diagnostics/spec.md) | 판정 기반 카탈로그 진단과 확장 인덱스 개발 비교 | M4 | 037, 041 | Done |
-| [043](043-local-window-acceptance/spec.md) | 창별 수락과 연속 지지 구간 개발 검증 | M4 | 042 | In Progress |
+| [043](043-local-window-acceptance/spec.md) | 창별 수락과 연속 지지 구간 개발 검증 | M4 | 042 | Done |
 
-**다음 차례: 043 창별 수락·연속 지지 구간 개발 검증 → 새 자료 독립 검증 준비 → 020 연결 결정**.
+**다음 차례: 044 새 자료 독립 청취 준비 → 020 연결 결정**.
 예외8개 판정과400/405곡 개발 비교는 [042 보고](042-review-catalog-diagnostics/REPORT.md), 사용자의 필수/선택 작업은
 [USER_ACTIONS.md](042-review-catalog-diagnostics/USER_ACTIONS.md)에 정리한다. 이번6개는독립평가자료가아니다.
 사용자의 2026-11-21 요청으로62챕터 전수 입력 게이트를 간편 검수에서 없앴다.

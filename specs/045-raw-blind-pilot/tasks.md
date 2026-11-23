@@ -25,7 +25,7 @@ backend VERIFY ruff→format→mypy→pytest-q, 최종고정7단계. UI/앱DB변
 - 테스트: unit tests/test_raw_distance.py::test_raw_geometry,::test_invalid_raw_inputs
 - 수정 파일: src/setlister/pipeline/raw_distance.py
 - 커밋: feat(evaluation): rank songs by raw squared distance
-- [ ] RED - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T3 보정용 자료에서만 pilot 거절 규칙을 고정한다
 - AC: AC-3

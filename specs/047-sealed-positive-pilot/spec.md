@@ -1,7 +1,7 @@
 ---
 id: "047"
 title: 봉인된 새 양성 후보의 고정 조건 독립 평가
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC]
 prd: [FR-15, FR-16, NFR-04, NFR-10]
@@ -37,4 +37,23 @@ depends_on: ["045", "046"]
 두정책의운영점은이번보정gap기준/과거cosine기준으로비대칭이므로수락결과로거리우열을주장하지않는다.
 
 ## 검증 기록
-미실행.
+2026-11-24, 구현직전76563c3..d937298의고정7단계를통과했다.
+ruff check/363files포맷/mypy66 source files → unit615 passed → integration170 passed →
+전체785 passed,6 deselected(2832 Stmts/0 Miss/554 Branch/0 BrPart/100%) → e2e5 passed,1 skipped,785 deselected.
+PANNs e2e1개는기본checkpoint경로부재로skip됐다. 프론트/UI변경이없어브라우저/Next검증은대상아님.
+
+| AC | 실제검증근거 | 결과 |
+|---|---|---|
+| AC-1 | 047-T1-check.py/json,모델/봉인/별도context manifest | test text차단·SHA/원본불변·변조/잠금전추출거절·F봉인백업 |
+| AC-2 | 047-calibrate-guard.py/log,calibration-comparison.json | cal6재계산동일·최대차이0·새test미파싱·새lock |
+| AC-3 | 실제GTX1080/047-extraction-check.json | 새raw5/실패0/norm·SHA·시간/길이·오디오0 |
+| AC-4 | 047-T2-control.py/log,047-reuse-check.py,실제receipt | 합성잠금/누락/변조거절·실제1회·재실행미채점 |
+| AC-5 | 047-mlflow-check.py/json,실제백업 | 사람선언Dataset5/recorded_output5+readiness/Issue·준비Dataset불변·F2322SHA/SQLiteok |
+
+계약/설계대조: 기존검증된순수계산을공유하고src/서비스API/DB/ERD/UI는바꾸지않았다.
+금지타입/의존/단일구현추상화추가없음,strictmypy/line+branch100%통과.
+최초고정결과는known1/raw13위·cosine5위,raw수락0/cosine수락1이다.
+두입력의철자/악센트정체확인은post-test제안으로만보존했고원본/최초결과는변경하지않았다.
+cosine수락창도그확인대상이므로실제음악오수락으로단정하지않는다. 서비스승인은보류다.
+전체커버리지원문/RED·GREEN/결정·백업은 `.agent-reports/047.md`,
+상세한계는[REPORT.md](REPORT.md),의미확인후절차는[HANDOFF.md](HANDOFF.md).

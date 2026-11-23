@@ -32,4 +32,4 @@
 - 수정 파일: scripts/log_047.py, specs/047-sealed-positive-pilot/REPORT.md
 - 부수 문서: HANDOFF.md, specs/README.md, docs/experiments.md
 - 커밋: feat(experiments): preserve independent pilot evidence and readiness limits
-- [ ] RED N/A I/O - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A I/O - [x] GREEN - [x] VERIFY - [x] COMMIT

@@ -78,7 +78,9 @@ specs/NNN-이름/
 | [045](045-raw-blind-pilot/spec.md) | 봉인 판정 대조와 공식 raw 거리 블라인드 파일럿 | M4 | 043, 044 | Done |
 | [046](046-catalog-positive-review/spec.md) | 고정 카탈로그 양성 후보의 점수 없는 청취 준비 | M4 | 044, 045 | In Progress |
 
-**다음 차례: 046 고정 카탈로그 양성 후보 청취 준비 → 새 calibration/test 직접 청취 → 서비스 품질 기준·020 연결 판단(보류)**.
+**다음 차례: 046 새5창 직접청취·봉인 → 045 보정용6개만으로 새평가조건 잠금 → 새test1회평가 → 서비스 품질 기준·020 연결 판단(보류)**.
+[새검수화면](http://localhost:8768/)은5개/100초다. [사용자작업](046-catalog-positive-review/USER_ACTIONS.md) ·
+[046 후속 HANDOFF](046-catalog-positive-review/HANDOFF.md). 실제정답은아직없으며기존보정용은이미점수를본개발자료로재사용한다.
 045는12창봉인·새raw추출·lock뒤test1회·기록/백업까지완료했다. [045 결과](045-raw-blind-pilot/REPORT.md) ·
 [후속 HANDOFF](045-raw-blind-pilot/HANDOFF.md). 보정거리겹침으로모두거절했고test known0이므로정확도를확정하지않는다.
 [기존 봉인 화면](http://localhost:8766/)은완료이력이다. 기존12창/62개재검수는요구하지않으며소비한test를독립test로재사용하지않는다.

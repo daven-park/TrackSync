@@ -4,6 +4,16 @@
 MLflow가 독립 정답이나 서비스 정확도를 자동으로 보장하지는 않는다.
 033의 개발 비교와 [독립 감사](../specs/034-experiment-provenance/audit/overview.md)를 출발점으로 사용한다.
 
+## 046 새 양성 후보 청취 준비 (2026-11-24)
+
+후속046은[새검수화면](http://localhost:8768/)에5창/100초를준비했다.
+고정405곡·엄격제목/가수기준으로47개공개후보를조사했으나eligible방송은1개여서,
+기존045보정용6개를이미점수를본보정/개발역할로재사용하고그새방송5창을독립test로분리했다.
+045의test를재사용하지않으며실제새정답/새추론은0회다.
+3개공개곡목단서는정답으로승인하지않았다. 준비Dataset은5행/expectations0/Trace5개다.
+[사용자작업](../specs/046-catalog-positive-review/USER_ACTIONS.md)·[후속접근규칙](../specs/046-catalog-positive-review/HANDOFF.md)을따른다.
+준비원본/과거조사시도/SHA는E:/TrackSync/experiments/review-046과-attempt-1/2/3에있다.
+
 ## 045 봉인 판정과 공식 raw 거리 파일럿 (2026-11-23)
 
 [045 결과와 한계](../specs/045-raw-blind-pilot/REPORT.md): 사람이 봉인한 12창으로 고정405곡의 새 raw 검색을 평가했다.

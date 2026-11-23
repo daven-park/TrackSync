@@ -67,6 +67,7 @@
   - `window_acceptance.py` — 동일 창의 두 모델 근거와 연속 검색 지지 범위 (043, 개발 검증)
   - `blind_pilot.py` — 봉인된 사람 선언의 엄격 카탈로그 대조·보정용 자료만으로 고정하는 pilot 거절 규칙 (045)
   - `raw_distance.py` — 정규화 전 CLEWS 벡터의 제곱유클리드/차원수 검색 (045)
+  - `catalog_sampling.py` — 엄격 공개 곡명·가수 단서로 검수 후보를 선정 (046, 정답 자동 생성 없음)
 
 실험용 `scripts/track_034.py`는033 결과를 MLflow에 legacy development로 보존한다. 앱은 MLflow를 import하지 않는다.
 `scripts/assist_037.py`·`assist_037_server.py`·`assist_037.html`은 실제 자동 분석과 예외 중심 검수를 제공한다.

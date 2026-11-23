@@ -48,4 +48,4 @@ src 순수선정로직은 unit TDD/strict mypy/100% line·branch. 실험 I/O는 
 - 수정 파일: scripts/log_046.py, specs/046-catalog-positive-review/HANDOFF.md
 - 부수 문서: README.md 구성, docs/experiments.md, specs/README.md
 - 커밋: feat(experiments): preserve unlabeled positive-collection lineage
-- [ ] RED N/A 실험 I/O - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A 실험 I/O - [x] GREEN - [x] VERIFY - [x] COMMIT

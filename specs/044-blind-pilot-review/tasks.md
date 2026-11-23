@@ -30,7 +30,7 @@ I/O/화면 태스크 RED N/A, 합성 자료는 별도 root/port/synthetic=true�
 - 테스트: synthetic 실제 브라우저 전체 흐름/오류·재시도·완료, 실제 packet미입력/iframe, 라이트/다크/375px/콘솔
 - 수정 파일: scripts/blind_044.html
 - 커밋: feat(review): simplify blind pilot listening
-- [ ] RED N/A UI - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A UI - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T4 준비 상태와 사람 작업을 보존한다
 - AC: AC-5

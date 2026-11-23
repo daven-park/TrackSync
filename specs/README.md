@@ -77,7 +77,7 @@ specs/NNN-이름/
 | [044](044-blind-pilot-review/spec.md) | 새 방송의 짧은 블라인드 청취 준비 | M4 | 036, 043 | Done |
 | [045](045-raw-blind-pilot/spec.md) | 봉인 판정 대조와 공식 raw 거리 블라인드 파일럿 | M4 | 043, 044 | Done |
 | [046](046-catalog-positive-review/spec.md) | 고정 카탈로그 양성 후보의 점수 없는 청취 준비 | M4 | 044, 045 | Done |
-| [047](047-sealed-positive-pilot/spec.md) | 봉인된 새 양성 후보의 고정 조건 독립 평가 | M4 | 045, 046 | Ready |
+| [047](047-sealed-positive-pilot/spec.md) | 봉인된 새 양성 후보의 고정 조건 독립 평가 | M4 | 045, 046 | Planned |
 
 **다음 차례: 047 봉인된새5창의고정조건평가 → 서비스품질기준·020연결판단(보류)**.
 [새검수화면](http://localhost:8768/)은5개/100초다. [사용자작업](046-catalog-positive-review/USER_ACTIONS.md) ·

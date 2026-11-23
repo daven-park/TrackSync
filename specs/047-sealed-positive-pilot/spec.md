@@ -1,7 +1,7 @@
 ---
 id: "047"
 title: 봉인된 새 양성 후보의 고정 조건 독립 평가
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC]
 prd: [FR-15, FR-16, NFR-04, NFR-10]

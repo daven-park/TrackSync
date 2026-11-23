@@ -53,7 +53,7 @@ PANNs e2e1개는기본checkpoint경로부재로skip됐다. 앱프론트/기존HT
 | AC-3 | test_blind_review_persists_attested_labels_and_seals_after_restart,실제HTTP/Orca | e2e통과·0of5/private404·iframe ready·375px light/dark·콘솔오류0 |
 | AC-4 | 046-mlflow-check.py/json,재게시재사용·F백업 | 새run FINISHED/Dataset5 expectations0/준비Trace5·F2759파일SHA/SQLite ok |
 
-계약/설계대조: source/API/DB/ERD/기존UI변경없음,strict mypy·금지타입/의존성위반없음.
+계약/설계대조: 기존서비스API/DB/ERD/기존UI변경없음,strict mypy·금지타입/의존성위반없음.
 새순수선정모듈은frozen DTO/StrEnum이며모델점수/정답을생성하지않는다.
 실제iframe ready와desktop light/375px light·dark는스크린샷으로확인했고실제오디오청취/곡확정은하지않았다.
 화면의기존로딩/빈/에러는044그대로재사용하며새정상자료/테마/폭·HTTP저장복구e2e를검증했다.

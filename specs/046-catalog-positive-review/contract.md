@@ -77,4 +77,4 @@ test정답을lock전에읽거나045의거절규칙을test결과에맞춰다시�
 
 최종화면은5개/100초,최종준비Dataset도5행/expectations0/Trace5개다.
 초기10개/200초설명과두새방송모드는실패조사이력이며실제검수묶음의크기로표현하지않는다.
-status_044.py가새packet의calibration0/test5를표시하는것은정상이다. 별도로재사용하는045 calibration6과혼동하지않는다.
+status_044.py가새packet의test5만표시하는것은정상이다. 별도로재사용하는045 calibration6과혼동하지않는다.

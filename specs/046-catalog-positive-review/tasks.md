@@ -40,7 +40,7 @@ src 순수선정로직은 unit TDD/strict mypy/100% line·branch. 실험 I/O는 
 - VERIFY: backend소스변경없음으로T2전체게이트를재사용하고기존e2e/실제HTTP·브라우저를확인한다.
 - 수정 파일: specs/046-catalog-positive-review/USER_ACTIONS.md (실행 URL/방법), 기존 서버 런타임만 시작
 - 커밋: docs(review): prepare the catalog-positive listening screen
-- [ ] RED N/A 044 재사용 - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A 044 재사용 - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T4 미검수 준비 이력을 보존한다
 - AC: AC-4

@@ -4,6 +4,29 @@
 MLflow가 독립 정답이나 서비스 정확도를 자동으로 보장하지는 않는다.
 033의 개발 비교와 [독립 감사](../specs/034-experiment-provenance/audit/overview.md)를 출발점으로 사용한다.
 
+## 045 봉인 판정과 공식 raw 거리 파일럿 (2026-11-23)
+
+[045 결과와 한계](../specs/045-raw-blind-pilot/REPORT.md): 사람이 봉인한 12창으로 고정405곡의 새 raw 검색을 평가했다.
+calibration은 known1/목록밖선언4/미확정1, test는 known0/목록밖선언2/비가창3/미확정1이다.
+원래목록밖선언중Shawn곡1개는엄격제목·가수일치로파생known연결했으며원래판정은보존했다.
+calibration known거리1.482480과밖선언최소거리1.479797이겹쳐사전규칙대로reject_all을고정했다.
+test의두정책수락0은정확도100%가아니며known식별정확도/수락precision은분모가없다.
+
+GTX1080에서 reference405곡/810창과 query12창을 새로 추출해raw/norm·모델/코드·오디오SHA·실제단계별시간을보존했다.
+공식raw거리와동일raw의cosine순위를비교했지만수락운영점은새calibration규칙/과거임계값으로서로다르다.
+configuration-lock이후test를1회계산하고재실행은검증후기존결과를쓴다. 소모된test로다시독립성능을주장하지않는다.
+새MLflow run과calibration/test각6행Dataset,recorded_output trace/준비한계Issue를만들고044준비Dataset은수정하지않는다.
+원본/전체순위/lock/실행환경은E:/TrackSync/experiments/review-045,runID는mlflow-receipt.json에있다.
+
+```powershell
+. ./.agent-reports/033-env.ps1
+uv run python scripts/evaluate_045.py --stage test
+& .venv-gpu/Scripts/python.exe scripts/log_045.py
+```
+
+위명령은완료결과를검증·재사용한다. 체크포인트전체hash확인시간과MLflow게시시간은실제추론지연시간이아니다.
+후속수집·새양성검증·020보류조건은[045 HANDOFF](../specs/045-raw-blind-pilot/HANDOFF.md)를따른다.
+
 ## 042 검수 후 진단과 개발 인덱스 비교 (2026-11-22)
 
 확인 필요8개는 사용자 판정1confirm/5correct/2unsure로 저장됐다. [042 보고서](../specs/042-review-catalog-diagnostics/REPORT.md)와

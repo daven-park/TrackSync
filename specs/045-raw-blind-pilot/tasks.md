@@ -62,4 +62,4 @@ backend VERIFY ruff→format→mypy→pytest-q, 최종고정7단계. UI/앱DB변
 - 수정 파일: scripts/log_045.py, specs/045-raw-blind-pilot/REPORT.md
 - 부수 문서: README.md 구성, docs/experiments.md, specs/README.md, HANDOFF.md
 - 커밋: feat(experiments): preserve sealed pilot evidence and limitations
-- [ ] RED N/A I/O·문서 - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A I/O·문서 - [x] GREEN - [x] VERIFY - [x] COMMIT

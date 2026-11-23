@@ -1,0 +1,43 @@
+---
+id: "045"
+title: 봉인 판정 대조와 공식 raw 거리 블라인드 파일럿
+status: Ready
+milestone: M4
+domains: [REC]
+prd: [FR-15, FR-16, NFR-04, NFR-10]
+depends_on: ["043", "044"]
+---
+
+# 045 봉인 판정 대조와 공식 raw 거리 블라인드 파일럿
+
+044의12창이 모두 직접청취/예측미열람 선언으로 봉인됐다. 보정용6창만 확인했으며 test는 아직 열지 않았다.
+보정용은 사용자선택 out_of_catalog5창/uncertain1창이지만 그중Shawn Mendes의 곡은405목록에같은제목/가수로있다.
+사용자가목록에서못찾은것과음악작품이카탈로그에없는것을구분하고 원래판정은고치지않는다.
+
+- R1(FR-16,NFR-10): 보정용/향후test의 직접 곡명·가수와동결405곡의엄격한정규형을대조해파생매핑을남긴다.
+  유일한제목+가수일치만known으로연결하고다중후보/미상은제외한다. live/version/feat 단어를지우거나새alias를상상하지않는다.
+- R2(FR-15,NFR-10): 공식 CLEWS raw 제곱유클리드/차원수를주조건으로,같은새raw입력의L2cosine을고정비교조건으로계산한다.
+  기존정규화캐시를raw로복원하거나raw에cosine threshold를재사용하지않는다.
+- R3(NFR-04): 고정405곡/providerID를유지해새reference를만들고12창을소량씩재개가능하게추출한다.
+  raw/norm·source/decoded SHA·checkpoint/코드/요청조건·실패·시간을보존하고오디오는매항목즉시삭제한다.
+- R4(NFR-10): 보정용만으로사전명시한gap기준의pilot threshold를고정한뒤test를1회평가한다.
+  양성/음성없음·known1위오류·거리겹침은reject_all로고정하며test보고바꾸지않는다. 이것은운영승인기준이아니다.
+- R5(NFR-10): 봉인 원본/파생매핑/전체실패·순위·UNKNOWN/미확정분모·소표본/동일곡중복·MLflow계보와백업을보존한다.
+  test를열기전lock을검증하며준비Dataset은수정하지않는다. 결과부족/실패도공개한다.
+
+|AC|Given/When/Then|R|티어|
+|---|---|---|---|
+|AC-1|declared known/명시적outside의유일일치·중복·불일치·미확정·talk/BGM을정확히분류하고원본을고치지않는다|R1|unit/실자료|
+|AC-2|raw거리의스케일·다중창/song min·tie·잘못된shape/ID/비유한입력에서공식수식과일치하거나거절한다|R2|unit/공식코드대조|
+|AC-3|positive/negative gap midpoint·분모없음·known오류·overlap·잘못된값에서pilot rule을고정한다|R4|unit|
+|AC-4|봉인/packet/split/코드·405providerID를동결하고test는hash복사만하며변경을거절한다|R1,R3,R5|합성/실자료|
+|AC-5|GTX1080에서새raw/norm추출·405ID완전성·source/decoded SHA·temporary삭제·재개/실패를검증한다|R2,R3|실제GPU/합성I/O|
+|AC-6|동일raw에서두거리비교·calibration only lock·test1회·재실행재사용·부족분모를기록한다|R2,R4|합성/실제파일럿|
+|AC-7|새MLflow run·선언기반Dataset·recorded_output Trace·원본/준비run보존·E/F백업·해석한계를명시한다|R5|실자료/문서|
+
+미결 사항: 없음.
+모델훈련·정답이후카탈로그추가·실제SEG전체경계/재현율·서비스승인·020/021은범위밖이다.
+서비스승인용표본수/품질기준은이번작은pilot로대신정하지않는다.
+
+## 검증 기록
+미실행.

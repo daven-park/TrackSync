@@ -18,6 +18,7 @@ reference.npz/reference-manifest/model-plan/reference-plan은원래405곡/raw by
 `scripts/evaluate_047.py --stage calibrate|test`.
 calibrate는045 evaluate_045.rows_for(calibration)의고정함수를재사용해cal6만재계산하고
 기존045 calibration-results와전체rows/summary/rule이같은지검증한다. 별칭/버전처리/카탈로그/임계값을바꾸지않는다.
+라벨/ID/순위/요약/규칙은정확히같아야하며부동소수점거리는atol1e-6/rtol1e-7으로대조한다.
 그결과와입력/공유코드/047평가코드SHA를묶은새configuration-lock과별도lock receipt를쓴다.
 기존045 lock을새test의조건잠금으로간주하지않는다. cal의원래packet/라벨SHA를유지한다.
 

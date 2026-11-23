@@ -1,8 +1,8 @@
 # 047 태스크
 
-新規src/フロント変更なし。純粋計算は045のTDD済み関数を共有する。
-실험I/Oは合成保護검사/실제GPU・資料로검증하고RED N/A.
-각코드태스크ruff→format→mypy→pytest-q; 最終固定7단계.
+새src/프론트변경없음. 순수계산은045의TDD검증함수를공유한다.
+실험I/O는합성보호검사/실제GPU·자료로검증하고RED N/A.
+각코드태스크ruff→format→mypy→pytest-q; 최종고정7단계.
 
 | AC | 태스크 |
 |---|---|
@@ -17,7 +17,7 @@
 - 테스트: 실제packet/봉인manifest/모델/reference/calibration SHA·test미파싱·재실행/변조거절·F봉인백업
 - 수정 파일: scripts/prepare_047.py
 - 커밋: feat(experiments): freeze sealed test and reused calibration contexts
-- [ ] RED N/A I/O - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A I/O - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T2 새 잠금으로 독립test를 평가한다
 - AC: AC-2,AC-3,AC-4
@@ -28,7 +28,7 @@
 
 ### T3 독립 평가 근거와 한계를 보존한다
 - AC: AC-5
-- 테스트: 새MLflow run/Dataset5 human宣言/recorded_output5・기존보정/준비Dataset不변·재게시再利用·E/F SHA/Git bundle
+- 테스트: 새MLflow run/Dataset5 사람선언/recorded_output5·기존보정/준비Dataset불변·재게시재사용·E/F SHA/Git bundle
 - 수정 파일: scripts/log_047.py, specs/047-sealed-positive-pilot/REPORT.md
 - 부수 문서: HANDOFF.md, specs/README.md, docs/experiments.md
 - 커밋: feat(experiments): preserve independent pilot evidence and readiness limits

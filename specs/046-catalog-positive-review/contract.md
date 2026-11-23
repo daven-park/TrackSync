@@ -33,6 +33,17 @@ private metadata/selection/discovery/준비코드와 protocol.json/review-data.j
 verify_packet/BlindStore/status_044.py를 별도 root로 재사용한다. 기존 schema_version=44는 저장 형식 버전으로 유지한다.
 044 HTML은 그대로 사용하며 내보낸파일명의044도 기존형식표시다. 실제packet SHA와root로자료를구분한다.
 
+### 보조 채널 조사
+
+첫채널의두방송이부족할때만 `--stage fallback --parent <이전root>`를쓴다.
+이전manifest의응답SHA를검증하고새root에보존한다. 순서대로
+`고세구 노래방 다시보기 풀버전`, `아이네 노래방 다시보기 풀버전`, `징버거 노래방 다시보기 풀버전`
+각YouTube검색첫8결과를고정한다. 세검색은90초timeout/동시3, metadata는45초/동시3으로쪼개10분미만예산으로실행한다.
+검색raw응답/시각/실패·중복제외를보존한다. 기존조사ID/금지ID/원래채널재등장은제외한다.
+기존1차후보뒤에검색순서대로결과를합치고같은엄격제목/가수조건으로첫2eligible방송을선정한다.
+새로선정된방송이모델학습에없었음을증명하지않으며공개metadata선정은대표표본이아니다.
+이범위에서도두eligible방송을확보하지못하면새packet/성능/가짜정답을만들지않고조사결과로멈춘다.
+
 ## 화면/HTTP 재사용
 
 `scripts/blind_044_server.py --root E:/TrackSync/experiments/review-046 --port 8768`.

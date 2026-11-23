@@ -32,7 +32,7 @@ backend VERIFY ruff→format→mypy→pytest-q, 최종고정7단계. UI/앱DB변
 - 테스트: unit tests/test_blind_pilot.py::test_calibration_rule,::test_invalid_calibration_values
 - 수정 파일: src/setlister/pipeline/blind_pilot.py
 - 커밋: feat(evaluation): fit a conservative calibration-only pilot rule
-- [ ] RED - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T4 봉인된 입력과 reference 계획을 동결한다
 - AC: AC-1,AC-4

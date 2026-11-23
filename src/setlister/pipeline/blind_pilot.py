@@ -1,9 +1,11 @@
 """Derived identity mappings and pilot decisions keep the original listening declaration intact."""
 
+import math
 import re
 import unicodedata
 from collections.abc import Sequence
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -62,3 +64,53 @@ def resolve_identity(span: ReviewSpan, catalog: Sequence[CatalogEntry]) -> Resol
     if matches:
         return result(ResolvedKind.AMBIGUOUS, "multiple_exact_title_artist", matches)
     return result(ResolvedKind.UNKNOWN, "declared_outside_without_exact_metadata_match", [])
+
+
+class PilotReason(StrEnum):
+    SEPARATED = "separated_calibration_gap"
+    NO_POSITIVE = "no_positive"
+    NO_NEGATIVE = "no_negative"
+    KNOWN_RANK_ERROR = "known_rank_error"
+    OVERLAP = "overlap"
+
+
+class PilotRule(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    threshold: float | None
+    reject_all: bool
+    positives: int
+    negatives: int
+    reason: PilotReason
+    service_approved: Literal[False] = False
+
+
+def fit_raw_rule(
+    positive_distances: Sequence[float],
+    negative_distances: Sequence[float],
+    positive_top1_correct: Sequence[bool],
+) -> PilotRule:
+    if len(positive_distances) != len(positive_top1_correct) or any(
+        not math.isfinite(d) or d < 0 for d in [*positive_distances, *negative_distances]
+    ):
+        raise ValueError("calibration distances must be finite, nonnegative and paired with known ranks")
+    threshold = None
+    if not positive_distances:
+        reason = PilotReason.NO_POSITIVE
+    elif not negative_distances:
+        reason = PilotReason.NO_NEGATIVE
+    elif not all(positive_top1_correct):
+        reason = PilotReason.KNOWN_RANK_ERROR
+    elif max(positive_distances) >= min(negative_distances):
+        reason = PilotReason.OVERLAP
+    else:
+        reason = PilotReason.SEPARATED
+        lower, upper = max(positive_distances), min(negative_distances)
+        threshold = lower + (upper - lower) / 2
+    return PilotRule(
+        threshold=threshold,
+        reject_all=threshold is None,
+        positives=len(positive_distances),
+        negatives=len(negative_distances),
+        reason=reason,
+    )

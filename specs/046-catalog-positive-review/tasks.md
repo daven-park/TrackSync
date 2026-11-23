@@ -31,12 +31,13 @@ src 순수선정로직은 unit TDD/strict mypy/100% line·branch. 실험 I/O는 
 - 테스트: 합성 discovery/목록변조/부족/재실행거절·보조검색·최종새test5창/보정6계보·실제405불변/비중복/공개비노출·원본봉인SHA
 - 수정 파일: scripts/prepare_046.py
 - 커밋: feat(experiments): freeze catalog-enriched listening windows from new broadcasts
-- [ ] RED N/A 실험 I/O - [ ] GREEN - [ ] VERIFY - [ ] COMMIT
+- [x] RED N/A 실험 I/O - [x] GREEN - [x] VERIFY - [x] COMMIT
 
 ### T3 기존 검수 도구를 새 packet으로 확인한다
 - AC: AC-3
 - 테스트: tests/test_e2e_blind_review.py::test_blind_review_persists_attested_labels_and_seals_after_restart; 실제 root 읽기전용 HTTP·브라우저 light/dark/375px·private차단
 - 유형: 확인 테스트 — 기존044에서 저장/복구/봉인/화면을 구현했다. 새기능/새UI를만들지않는다.
+- VERIFY: backend소스변경없음으로T2전체게이트를재사용하고기존e2e/실제HTTP·브라우저를확인한다.
 - 수정 파일: specs/046-catalog-positive-review/USER_ACTIONS.md (실행 URL/방법), 기존 서버 런타임만 시작
 - 커밋: docs(review): prepare the catalog-positive listening screen
 - [ ] RED N/A 044 재사용 - [ ] GREEN - [ ] VERIFY - [ ] COMMIT

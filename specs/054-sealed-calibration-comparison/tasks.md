@@ -37,17 +37,18 @@ backend 태스크는 ruff→format→mypy→pytest-q(100%). 최종 고정7단계
 
 ### T4 새 보정창만 재개 가능한 GPU 추론으로 추출한다
 - AC: AC-3
-- 테스트: 합성 run-lock/입력변조와 실제 GTX1080 12창·기존공식adapter/기간·cleanup·재개/실패 기록
+- 테스트: 합성 run-lock/입력변조와 실제 GTX1080 첫창·기존공식adapter/기간·cleanup·재개/실패 기록; 전체12창 완료·불변 검사는 T5의 평가 전제에서 확인
+- 실행 분리 근거: bounded wrapper의 첫 실제추출을검증한뒤 동일코드로남은데이터를추출하는동안 T5를합성자료로검증하고, 실제평가는12개완료시만허용한다.
 - 수정 파일: scripts/run_054.py
 - 유형: 확인 테스트 — 기존045 추출 재사용 및 새 보정 입력 gate 연동
 - 커밋: `feat(experiment): extract only locked calibration windows`
-- [ ] RED — N/A
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A (기존045 추출 재사용 + 새run-lock 확인)
+- [x] GREEN — 합성bounds/fixture실추론거절/잠금변조·재사용; GTX1080 첫20초 1/12·실패0·norm유한·임시오디오삭제
+- [x] VERIFY — ruff/format/mypy72,931 passed/100%; 모델/810참조불변·참조추론0; 나머지12완료전제는T5
+- [x] COMMIT
 
 ### T5 새 보정 결과와 후보의 한계를 동결한다
-- AC: AC-4
+- AC: AC-3, AC-4
 - 테스트: 합성/실자료 I/O — .agent-reports/054-evaluate-control.py / 실제12 전체순위·frontier·영상별·051차단/재사용·변조
 - 수정 파일: scripts/evaluate_054.py
 - 커밋: `feat(experiment): preserve calibration comparison and blocked precision gate`
@@ -84,6 +85,6 @@ backend 태스크는 ruff→format→mypy→pytest-q(100%). 최종 고정7단계
 | AC-1 | T1 |
 | AC-2 | T2 |
 | AC-2a | T3 |
-| AC-3 | T4 |
+| AC-3 | T4,T5 |
 | AC-4 | T5 |
 | AC-5 | T6,T7 |

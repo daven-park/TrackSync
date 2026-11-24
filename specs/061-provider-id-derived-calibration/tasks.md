@@ -9,10 +9,10 @@
 - 테스트: 합성/실자료 I/O — .agent-reports/061-derive-control.py /동일ID·다른ID거절/모호·버전·가수·모델오답에도동일연결/원문·순위불변/재사용·변조거절
 - 수정 파일: scripts/derive_061.py
 - 커밋: `feat(experiment): derive approved provider-ID identities`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — derive_061 없음 ModuleNotFoundError
+- [x] GREEN — 동일providerID 검증·5outside중1연결·모호/버전/가수/ID불일치 거절·오답예측독립·원문/순위불변·재사용/변조거절
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T2 파생 보정 후보를 다음 검증 조건으로 고정한다
 - AC: AC-2

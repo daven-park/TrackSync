@@ -201,3 +201,45 @@ def test_catalog_search_is_metadata_only_and_does_not_rewrite_seals(tmp_path: Pa
         assert client.get("/reviews.jsonl").status_code == 404
         assert client.get("/api/state").json() == state_before
         assert {p.relative_to(tmp_path): p.read_bytes() for p in tmp_path.rglob("*.json*")} == before
+
+
+def test_blind_search_uses_verified_metadata_aliases(tmp_path: Path) -> None:
+    packet_sha = write_synthetic_packet(tmp_path, "Catch Catch", "YENA")
+    bundle = {
+        "schema_version": 1,
+        "packet_sha256": packet_sha,
+        "aliases": [{"song_id": "synthetic-track", "title": "캐치 캐치", "artist": "최예나"}],
+    }
+    (tmp_path / "catalog-search-aliases.json").write_text(json.dumps(bundle), encoding="utf-8")
+    (tmp_path / "catalog-search-source.json").write_text("[]", encoding="utf-8")
+    manifest = {
+        "packet_sha256": packet_sha,
+        "files": {
+            name: hashlib.sha256((tmp_path / name).read_bytes()).hexdigest()
+            for name in ("catalog-search-aliases.json", "catalog-search-source.json")
+        },
+    }
+    (tmp_path / "catalog-search-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    before = {p.name: p.read_bytes() for p in tmp_path.glob("*.json*")}
+    with running_blind_server(tmp_path) as client:
+        for query in ("캐치", "최예나", "catch 최예나", "캐치 yena"):
+            result = client.get("/api/catalog-search", params={"q": query}).json()
+            assert result["total"] == 1 and result["metadata_only"]
+            assert result["matches"] == [
+                {"song_id": "synthetic-track", "title": "Catch Catch", "artist": "YENA", "match_kind": "text"}
+            ]
+        assert client.get("/api/state").json()["reviewed"] == 0
+        assert client.get("/catalog-search-aliases.json").status_code == 404
+        assert client.get("/catalog-search-source.json").status_code == 404
+        assert (
+            client.get("/api/catalog-search?q=캐치", headers={"Host": "foreign.example"}).status_code == 403
+        )
+    assert {p.name: p.read_bytes() for p in tmp_path.glob("*.json*")} == before
+    assert not (tmp_path / "reviews.jsonl").exists()
+    (tmp_path / "catalog-search-aliases.json").write_text("{}", encoding="utf-8")
+    failed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--root", str(tmp_path), "--port", "0"],
+        capture_output=True,
+        timeout=20,
+    )
+    assert failed.returncode != 0 and b"catalog alias sidecar changed" in failed.stderr

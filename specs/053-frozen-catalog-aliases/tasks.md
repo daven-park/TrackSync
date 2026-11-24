@@ -28,10 +28,10 @@ Backend는각태스크 ruff→format→mypy→pytest-q(100%)를통과한다. scr
 - 테스트: e2e — tests/test_e2e_blind_review.py::test_blind_search_uses_verified_metadata_aliases; Node기존4/실제HTTP·Orca검색/실제0
 - 수정 파일: scripts/blind_044_server.py
 - 커밋: `feat(review): connect verified aliases to local catalog search`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — 최초기본marker제외는증거제외; e2e명시선택후 별칭검색0!=1 실패
+- [x] GREEN — 격리HTTP e2e3 passed; 실제별칭55개/동일ID·중복0·판정0/사이드카404/Host403
+- [x] VERIFY — ruff/format/mypy70,900 passed/8 deselected,3094Stmts/616Branch/100%; Node4 passed; Orca 합성375px/선택빈값/console0·실제0
+- [x] COMMIT
 
 ### T4 검색 조건과 사람 청취 경계를 보존한다
 - AC: AC-4

@@ -16,6 +16,7 @@ from assist_037 import write_json
 from blind_044 import DEFAULT_ROOT, verify_packet
 from diagnose_042 import sha
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError
+from review_aliases_053 import load_aliases
 
 from setlister.pipeline.label_review import (
     ChapterReview,
@@ -59,6 +60,7 @@ class BlindStore:
     def __init__(self, root: Path) -> None:
         self.root = root.resolve()
         self.packet = verify_packet(root)
+        self.aliases = load_aliases(root, self.packet)
         self.lock = threading.RLock()
         self.chapters = {(c.video_id, c.chapter_index): c for c in self.packet.payload.chapters}
         self.catalog_ids = {s.song_id for s in self.packet.payload.catalog}
@@ -277,7 +279,9 @@ def make_server(root: Path, port: int) -> ThreadingHTTPServer:
                     parameters = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
                     if set(parameters) - {"q"} or len(parameters.get("q", [])) > 1:
                         raise ValueError("검색어 q 하나만 사용할 수 있어요.")
-                    result = search_review_catalog(store.packet.payload.catalog, parameters.get("q", [""])[0])
+                    result = search_review_catalog(
+                        store.packet.payload.catalog, parameters.get("q", [""])[0], aliases=store.aliases
+                    )
                     self.send_json(200, result.model_dump(mode="json"))
                 except ValueError as error:
                     self.send_json(422, {"detail": str(error)})

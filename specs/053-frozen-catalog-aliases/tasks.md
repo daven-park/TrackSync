@@ -39,10 +39,10 @@ Backend는각태스크 ruff→format→mypy→pytest-q(100%)를통과한다. scr
 - 수정 파일: specs/053-frozen-catalog-aliases/REPORT.md, HANDOFF.md
 - 유형: 확인 테스트 — T1~T3의실자료·문서증거대조
 - 커밋: `docs(review): preserve alias provenance and listening handoff`
-- [ ] RED — N/A
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A (T1~T3 확인 테스트)
+- [x] GREEN — 별칭55/원래052파일56·보호199/부모5run·4Dataset·2Issue 불변; E/F 원문·조건·양테마캡처
+- [x] VERIFY — preservation.py/HTTP55·실제0/12·목표95미달성표시·사람청취경계/F6SHA/최종bundle계획 대조
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

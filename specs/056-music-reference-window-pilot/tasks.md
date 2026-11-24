@@ -49,10 +49,10 @@ unit합성 규칙→metadata-only→사전잠금→실제GPU→비교→native�
 - 수정 파일: scripts/embed_056.py
 - 유형: 확인 테스트 — 기존 raw_045_adapter를 새잠금조건으로 실행
 - 커밋: `feat(experiment): extract bounded Music reference windows`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A 기존 raw adapter 연동 확인
+- [x] GREEN — GTX1080 6곡12벡터/실패0·cleanup0·재개모델로드0·원본171/보호199불변·399곡798행byte동일
+- [x] VERIFY — ruff/format/mypy74·970 passed/100%; strict7/metadata8·변조3종거절·baseline차0
+- [x] COMMIT
 
 ### T6 새 참조 조건의 추적과 복원 근거를 보존한다
 - AC: AC-6

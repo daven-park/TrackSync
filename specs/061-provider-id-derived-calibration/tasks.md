@@ -19,10 +19,10 @@
 - 테스트: 합성/실자료 I/O — .agent-reports/061-evaluation-control.py /060재현·curated주후보/host누수0·원문과분모구분·검증조건SHA/재사용·변조거절
 - 수정 파일: scripts/evaluate_061.py
 - 커밋: `feat(validation): freeze the approved derived validation candidate`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — evaluate_061 없음 ModuleNotFoundError
+- [x] GREEN — 060원래뷰 재현·ID파생주후보·host누수0·후보/배제목록 잠금·원문/점수불변·재사용/변조거절
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T3 승인 근거와 파생 후보의 계보를 보존한다
 - AC: AC-3

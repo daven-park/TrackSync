@@ -1,7 +1,7 @@
 ---
 id: "060"
 title: 새 참조의 개발 보정후보와 방송인별 안정성 분석
-status: Planned
+status: In Progress
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]

@@ -90,7 +90,7 @@ specs/NNN-이름/
 | [057](057-fresh-locked-pilot-review/spec.md) | 고정 참조 조건의 새 performer 방송 검수 준비 | M4 | 051, 053, 056 | Done |
 | [058](058-sealed-locked-pilot/spec.md) | 봉인된 새 방송의 잠금 정책 파일럿 평가 | M4 | 051, 057 | Done |
 | [059](059-fresh-reference-audit/spec.md) | 새 방송 실패곡의 참조 감사와 고정 구간 보강 비교 | M4 | 058 | Done |
-| [060](060-reference-policy-calibration/spec.md) | 새 참조의 개발 보정후보와 방송인별 안정성 분석 | M4 | 059 | Planned |
+| [060](060-reference-policy-calibration/spec.md) | 새 참조의 개발 보정후보와 방송인별 안정성 분석 | M4 | 059 | In Progress |
 
 **다음 차례: 060 새 참조의 개발 보정후보·performer 안정성 분석 → 새 자료 검증 준비 → 020/021 판단(ML보류)**.
 057의 새12개는 사용자가 봉인했고 058에서 고정 평가했다. 재검수는 필요없다.

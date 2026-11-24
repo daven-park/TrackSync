@@ -9,10 +9,10 @@
 - 테스트: 합성/실자료 I/O — .agent-reports/060-prepare-control.py /24개·SHA/shape·중복/코호트·같은catalog·3host/재사용·변조거절
 - 수정 파일: scripts/prepare_060.py
 - 커밋: `feat(experiment): freeze the consumed calibration cohorts`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — prepare_060 없음 ModuleNotFoundError
+- [x] GREEN — 24개중복거절·동일405/810·원문/metadata·3host·SHA/shape·재사용·변조거절·추론0
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T2 원문 우선 후보와 라벨 해석 민감도를 계산한다
 - AC: AC-2

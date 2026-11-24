@@ -20,10 +20,10 @@
 - 파일수 예외: publisher와결과/인계문서
 - 유형: 확인 테스트 — 기존native연동
 - 커밋: `feat(tracking): preserve the unreviewed rejection diagnostics`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A — 기존native연동 확인 테스트·중복키린트수정/최초게시본보존
+- [x] GREEN — Dataset8빈정답·Trace8+요약/Issue·부모14/7/10·2437/199SHA불변·재게시0·최초producer보존·F73SHA/SQLite37run
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

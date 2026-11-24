@@ -51,10 +51,10 @@ HTML은Node DOM/실제HTTP/Orca,최종고정7단계와375px/테마/콘솔·F보�
 - 수정 파일: specs/052-fresh-calibration-review/REPORT.md, USER_ACTIONS.md, HANDOFF.md
 - 파일수 예외: 산출물보고/사용자행동/에이전트멈춤경계의문서3개를함께보존하며실행코드추가없음
 - 커밋: `docs(review): preserve pending calibration handoff`
-- [ ] RED — N/A
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A (문서·증거 대조)
+- [x] GREEN — 최대12개/240초, 기존 재검수 없음, pending/보정 한계/봉인 후 경계/검색 별칭 후속 명시
+- [x] VERIFY — 실제0/12, 목표95 선택·Dataset 빈정답/부모불변·F백업121개와 대조
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

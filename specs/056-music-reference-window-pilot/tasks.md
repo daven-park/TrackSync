@@ -61,10 +61,10 @@ unit합성 규칙→metadata-only→사전잠금→실제GPU→비교→native�
 - 파일수 예외: native publisher 한개와 사람이 읽는 결과/재개경계 문서 두개
 - 유형: 확인 테스트 — 기존 native API 연동
 - 커밋: `feat(tracking): preserve exploratory reference pilot evidence`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A 기존native API 연동 확인
+- [x] GREEN — 새run/참조Trace6+요약1/Issue·이전7run/5Dataset/4Issue·4DB테이블불변/재게시0
+- [x] VERIFY — ruff/format/mypy74·970 passed/100%; F1132SHA·SQLiteok30run/원본171·보호199불변
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

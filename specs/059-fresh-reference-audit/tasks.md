@@ -52,10 +52,10 @@
 - 수정 파일: scripts/run_059.py
 - 유형: 확인 테스트 — 기존 embed_056.run/adapter 재사용
 - 커밋: `feat(experiment): extract the locked fresh-reference windows`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A 기존 extractor 확인; control 전송실패는T4a로 분리
+- [x] GREEN — GTX1080 3곡6벡터·control held·19.993초/cleanup·재개추론0·baseline오차0·804행불변·고정비교/재사용·변조거절
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T5 개발 비교의 추적과 복원 근거를 남긴다
 - AC: AC-5

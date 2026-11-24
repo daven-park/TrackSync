@@ -8,10 +8,10 @@ backend 태스크마다 ruff→format→mypy→pytest-q(100%),최종고정7단�
 - 테스트: unit — tests/test_calibration_audit.py::test_source_holdout_keeps_complete_sources_out, ::test_source_holdout_handles_empty_or_invalid_evidence
 - 수정 파일: src/setlister/pipeline/calibration_audit.py
 - 커밋: `feat(recognition): audit calibration with held-out sources`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — calibration_audit 모듈 없음
+- [x] GREEN — 두방향/전체source분리·ID무교집합/빈학습·분모/오답·검증9 passed
+- [x] VERIFY — ruff/format/mypy73,940 passed,3209Stmts/630Branch/100%
+- [x] COMMIT
 
 ### T2 단조 신뢰도 규칙의 분리 한계를 찾는다
 - AC: AC-2

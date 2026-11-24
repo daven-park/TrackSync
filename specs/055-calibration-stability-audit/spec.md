@@ -1,7 +1,7 @@
 ---
 id: "055"
 title: 저장 보정점수의 방송 분리 안정성과 신뢰도 한계 진단
-status: Planned
+status: In Progress
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]

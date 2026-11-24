@@ -51,10 +51,10 @@ backend 태스크마다 ruff→format→mypy→pytest-q(100%),최종고정7단�
 - 파일수 예외: 결과·재개경계·검토가능한후속조건의문서3개,실행코드추가없음
 - 유형: 확인 테스트
 - 커밋: `docs(experiment): preserve stability evidence and next condition proposal`
-- [ ] RED — N/A
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A (문서·근거 대조)
+- [x] GREEN — OOF3/8·조건부단조상한4/8·길이/offset미확인·6곡예산고정제안과사용자선택/결정SHA 보존
+- [x] VERIFY — native부모/DB dataset4테이블원문불변·보호199/054source80/052source63/F63SHA·SQLiteok29run/복원계보 대조
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

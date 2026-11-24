@@ -8,10 +8,10 @@
 - 테스트: 임시/실자료 I/O — .agent-reports/058-prepare-control.py / 원본봉인·기록일치·미봉인/변조거절·재사용
 - 수정 파일: scripts/prepare_058.py
 - 커밋: `feat(experiment): freeze sealed fresh pilot inputs`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — prepare_058 모듈없음
+- [x] GREEN — 봉인/append·원문/고정조건 검증·입력복사/재사용·변조/미봉인거절·원본137파일불변
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T2 고정 정책의 파일럿 지표와 적격성을 집계한다
 - AC: AC-2

@@ -110,6 +110,8 @@ def prepare(root: Path = ROOT) -> Document:
                 Path("scripts/blind_044.html"),
                 Path("scripts/blind_044_server.py"),
                 Path("scripts/review_aliases_053.py"),
+                Path("scripts/review_062_server.py"),
+                Path("specs/062-fresh-accepted-sample-review/review-batch-protocol.md"),
             ]
         },
     }
@@ -145,13 +147,26 @@ def prepare(root: Path = ROOT) -> Document:
         )
         folder = root / "review/batch-01"
         folder.mkdir(parents=True)
+        write_once(
+            folder / "protocol.json",
+            {
+                "scope": "displayed_20s_windows",
+                "recognition_scored": True,
+                "predictions_exposed_to_reviewer": False,
+                "label_status": "unreviewed",
+                "condition_sha256": sha(root / "condition.json"),
+                "frame_sha256": sha(root / "frame-lock.json"),
+                "sample_plan_sha256": sha(root / "private/sample-plan.json"),
+                "inference_receipt_sha256": sha(root / "inference-receipt.json"),
+            },
+        )
         write_once(folder / "review-data.json", packet.model_dump(mode="json"))
         write_once(
             folder / "packet-manifest.json",
             {
                 "packet_sha256": packet.packet_sha256,
                 "synthetic": False,
-                "files": {"review-data.json": sha(folder / "review-data.json")},
+                "files": {name: sha(folder / name) for name in ("review-data.json", "protocol.json")},
             },
         )
         verify_packet(folder)

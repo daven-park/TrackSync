@@ -38,10 +38,10 @@
 - 테스트: 합성 I/O·E2E — .agent-reports/062-seal-control.py / 빈검수봉인거절·합성8개저장/봉인/재로드·모델추론사실/예측비노출·protocolSHA
 - 수정 파일: scripts/sample_062.py, scripts/review_062_server.py
 - 커밋: `fix(review): bind accepted batches to their truthful review protocol`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — review_062_server 없음 ModuleNotFoundError
+- [x] GREEN — 합성8개저장/봉인/재로드/재봉인·미검수거절·prior inference=true/예측비노출·protocolSHA
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T5 검수 전 표본과 추론 계보를 보존한다
 - AC: AC-4

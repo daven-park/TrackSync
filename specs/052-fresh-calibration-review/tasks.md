@@ -40,10 +40,10 @@ HTML은Node DOM/실제HTTP/Orca,최종고정7단계와375px/테마/콘솔·F보�
 - 수정 파일: scripts/log_052.py
 - 유형: 확인 테스트 — 기존검수/추적native API와새packet의실제연동
 - 커밋: `feat(tracking): record pending calibration review preparation`
-- [ ] RED — N/A
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A (기존 native API와 새 패킷 연동 확인)
+- [x] GREEN — Dataset 12개 정답 비어 있음, 준비 Trace12, 실제0/합성1 저장, iframe3 준비 완료
+- [x] VERIFY — ruff/format/mypy70,886 passed/100%; 375px 양 테마/console0/Host403/private404; 부모4run/3dataset/2issue 불변; F121files/SQLiteok27runs
+- [x] COMMIT
 
 ### T5 사용자 최소작업과 자료 한계를 보존한다
 - AC: AC-5

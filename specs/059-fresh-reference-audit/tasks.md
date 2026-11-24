@@ -9,10 +9,10 @@
 - 테스트: 합성/실자료 I/O — .agent-reports/059-audit-control.py / 원본ID·2행·preview-local구간·벡터/결과 SHA·입력 변조 거절·재사용
 - 수정 파일: scripts/audit_059.py
 - 커밋: `feat(audit): trace the four fresh-pilot reference sources`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — audit_059 없음 ModuleNotFoundError
+- [x] GREEN — 4곡8행 원래parts와 동일·preview구간·유한norm/계보·불일치/변조 거절·재사용
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T2 metadata로 확인한 Music 참조 조건을 동결한다
 - AC: AC-2

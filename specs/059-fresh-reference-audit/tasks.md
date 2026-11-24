@@ -64,10 +64,10 @@
 - 파일수 예외: native publisher와 최종 결과/재개 경계 문서 두개
 - 유형: 확인 테스트 — 기존 native API 연동
 - 커밋: `feat(tracking): preserve the fresh-reference development comparison`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A 기존 native 연동 확인
+- [x] GREEN — 새run·참조Trace3/실패1/비교1·Issue·새Dataset0·부모10/7/6·1077/199불변·재게시0·F1301SHA/SQLiteok33runs
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

@@ -82,7 +82,7 @@ specs/NNN-이름/
 | [049](049-confirmed-identity-diagnostic/spec.md) | 사용자 확인 곡 정체의 별도 사후 진단 | M4 | 047, 048 | Done |
 | [050](050-retrieval-failure-audit/spec.md) | 저장 벡터 기반 검색 실패 원인과 검증 준비 진단 | M4 | 047, 049 | Done |
 | [051](051-precision-validation-gate/spec.md) | 정밀도95%의 불확실성과 독립성 검증 게이트 | M4 | 049, 050 | Done |
-| [052](052-fresh-calibration-review/spec.md) | 새 방송의 점수 없는 보정자료 검수 준비 | M4 | 048, 051 | Ready |
+| [052](052-fresh-calibration-review/spec.md) | 새 방송의 점수 없는 보정자료 검수 준비 | M4 | 048, 051 | Planned |
 
 **다음 차례: 052 점수없는새보정자료/최소검수패킷준비 → 보정/새test조건잠금 → 020/021 판단(ML보류)**.
 051에서정확이항/독립성·누수게이트를구현했고사후1/1도자동차단했다. 목표95%는아직달성한실측값이아니다.

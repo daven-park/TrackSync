@@ -16,7 +16,7 @@ root E:/TrackSync/experiments/review-052,발견입력은046의원본*-metadata.j
 동률은SHA/경로의안정순서로결정한다. 점수/오디오/ReviewDocument/모델출력을읽지않는다.
 금지영상은spike017manifest 및044/046 packet videos의합집합이다. 영상ID11자형식/유효기간·chapter를검증한다.
 hint>=2인새영상3개를seed52 hash순으로고르고각각hint2개를같은seedhash순으로고른다.
-hint창은chapter중앙20초,대조2창은seed52 고정uniform시각에서선택한다. 같은영상내20초창끼리겹치지않는다.
+hint창은chapter중앙20초,대조2창은seed52 고정uniform 정수초grid에서선택한다. 같은영상내20초창끼리겹치지않는다.
 균일대조가실제negative라는뜻은아니다. 모든내용의정체는사람검수전미확정이다.
 
 ReviewPacket(schema1/기존044호환)/protocol.json/packet-manifest.json과private metadata/selection을만든다.

@@ -1,7 +1,7 @@
 ---
 id: "052"
 title: 새 방송의 점수 없는 보정자료 검수 준비
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC, UI]
 prd: [FR-15, FR-16, NFR-04, NFR-10]

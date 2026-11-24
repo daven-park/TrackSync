@@ -1,6 +1,6 @@
 # 051 태스크
 
-통계·적격성은합성case로unit검증한다. synthetic=true설명은테스트fixture의범위이며실제정답Dataset으로게시하지않는다.
+통계·적격성은합성case로unit검증한다. 합성fixture는실제정답Dataset으로게시하지않는다.
 실제049사후자료는read-only 투영/I/O control로차단을검증한다. 모델/기존코드/원본은바꾸지않는다.
 backend태스크마다ruff→format→mypy→pytest-q,최종고정7단계를거친다.
 
@@ -30,10 +30,10 @@ backend태스크마다ruff→format→mypy→pytest-q,최종고정7단계를거�
 - 수정 파일: specs/051-precision-validation-gate/REPORT.md, HANDOFF.md
 - 유형: 확인 테스트 — T1/T2 산출물
 - 커밋: `docs(validation): preserve precision gate readiness`
-- [ ] RED — N/A
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A (T1/T2 산출물 확인)
+- [x] GREEN — 실제1/1의7차단사유·합성경계·후속새보정패킷경계 문서화
+- [x] VERIFY — F4파일SHA·보호199불변·원래MLflow/모델변경0
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

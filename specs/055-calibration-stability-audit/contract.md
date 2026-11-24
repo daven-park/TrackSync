@@ -24,6 +24,7 @@ unresolved는오답근거로쓰지않고ID중복은거절한다. catalog ID는�
 `--reference-parts-root`는원래045의part근거위치이며합성검사에서임시fixture를주입할수있다.
 054 calibration-results/receipt/input·identity·analysis잠금의SHA와참조SHA를검증하고원본을읽기만한다.
 source의raw/cosine상위점수와동일한metadata-resolved label로두방향source_holdout을계산한다.
+1·2위차이계산에는catalog와각ranking에최소2개후보가필요하며부족하면진단을거절한다.
 core코드/입력SHA와전체fold/지배근거를manifest와audit.json에보존한다. 재실행은SHA검증후재사용한다.
 원래strictknown7/metadata8과선택/평가가동일보정자료인것을보존한다.
 참조길이는원래045parts/refs의각NPZ·metadata와054참조의해당vectors가일치하는경우만사용하고

@@ -18,10 +18,10 @@
 - 테스트: unit — tests/test_public_timeline.py::test_public_timeline_requires_unique_complete_title, ::test_public_timeline_rejects_invalid_timestamps
 - 수정 파일: src/setlister/pipeline/public_timeline.py
 - 커밋: `feat(validation): parse explicit public timeline hints`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — public_timeline 모듈없음
+- [x] GREEN — 9unit·명시시각/완전제목·유일ID/버전·부분문자·범위·중복·순서거절
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T2 새 방송과 고정 정책의 미검수 packet을 잠근다
 - AC: AC-2

@@ -33,6 +33,8 @@ depends_on: ["058"]
 | AC-4 | 같은12query로 baseline을 재현하고 고정 정책의 개선/회귀를 모두 저장하며 원문outside·개발 역할·재사용/변조 거절을 유지한다 | R4,R5 | 합성/실자료 I/O |
 | AC-5 | 새run/Trace·Issue·F백업을 남기고 기존10run/7Dataset/6Issue·원본/보호199·재게시0/SQLite/bundle을 검증한다 | R5 | native/실자료 I/O |
 
+전송실패 후 별도 완료조건/검증된부분 재사용은 [RECOVERY.md](RECOVERY.md)의 추가 계약을 따른다.
+
 미결 사항: 없음.
 선택 곡은058 결과에 근거한 사후 선택이며, 새 음원/구간 선택 규칙은 새 참조 점수를 보기 전에 고정한다.
 Music 신원은 metadata 근거이며 직접 청취/동일 녹음의 음성 검증이라고 부르지 않는다.

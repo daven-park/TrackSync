@@ -35,6 +35,17 @@
 - [x] VERIFY — ruff/format/mypy76·986 passed/100%
 - [x] COMMIT
 
+### T4a 전송 실패 시 원래 시도와 완료 부분을 별도 조건으로 보존한다
+- AC: AC-2, AC-3, AC-4
+- 테스트: 합성/실자료 I/O — .agent-reports/059-recovery-control.py / source·model·parts 일치/불일치거절·원래 파일 불변·6벡터재사용·held1·새추론0·재사용
+- 수정 파일: scripts/resume_059.py
+- 유형: 확인 테스트 — 기존 prepare/extractor lock에 실패 복구 계보 연결
+- 커밋: `feat(experiment): preserve a recovered partial reference condition`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
 ### T4 고정 Music 구간만 GTX1080으로 추론한다
 - AC: AC-3, AC-4
 - 테스트: 실제GPU I/O — .agent-reports/059-extraction-check.py / 최대8참조·길이/float32/SHA·cleanup·재개0·구간 고정·실제 baseline 재현/고정 비교/재사용·변조 거절
@@ -61,7 +72,7 @@
 | AC | 태스크 |
 |---|---|
 | AC-1 | T1 |
-| AC-2 | T2 |
-| AC-3 | T4 |
-| AC-4 | T3, T4 |
+| AC-2 | T2, T4a |
+| AC-3 | T4a, T4 |
+| AC-4 | T3, T4a, T4 |
 | AC-5 | T5 |

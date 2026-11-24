@@ -8,10 +8,10 @@
 - 테스트: 합성 I/O·E2E — .agent-reports/063-control.py / source별최고점/무작위·중복/수락거절·블라인드packet·SHA/재사용/변조; 기존062-seal-control; 실제HTTP/UI
 - 수정 파일: scripts/prepare_063.py
 - 커밋: `feat(review): freeze eight blind rejected-query diagnostics`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — prepare_063 없음 ModuleNotFoundError
+- [x] GREEN — source각최고거절1+무작위1·8개/중복0·예측없음·SHA/재사용/변조거절·실제0/8/미검수봉인거절·iframe/light/dark375/1440/console0
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T2 검수 전 진단 자료의 계보를 보존한다
 - AC: AC-3

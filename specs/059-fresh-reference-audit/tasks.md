@@ -30,10 +30,10 @@
 - 테스트: 합성 I/O — .agent-reports/059-comparison-control.py / 고정정책 오답/무수락·방송별·개발역할·참조행 교체/불변. 실제 baseline/출력 검증은T4
 - 수정 파일: scripts/evaluate_059.py
 - 커밋: `feat(validation): compare the fresh references under the fixed rule`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — evaluate_059 없음 ModuleNotFoundError
+- [x] GREEN — 고정 정책 오답known/outside·무수락/빈분모·방송별·개발역할·행불변 합성검증
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T4 고정 Music 구간만 GTX1080으로 추론한다
 - AC: AC-3, AC-4

@@ -9,10 +9,10 @@ src/앱/UI는 변경하지 않는다. 스크립트 태스크의 ruff→format→
 - 테스트: 합성 I/O — .agent-reports/049-control.py::test_diagnostic_guards_and_reuses_frozen_inputs, ::test_diagnostic_counts_keep_original_and_confirmed_identities_separate; 실제보호199SHA
 - 수정 파일: scripts/audit_049.py
 - 커밋: `feat(audit): record confirmed post-test identity diagnostic`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — audit_049 모듈 없음
+- [x] GREEN — control2함수/11거절·점수수치독립·재사용무변경, 실제5행진단/확인2개
+- [x] VERIFY — ruff/format/mypy,807 passed,line+branch100%,원본199SHA불변
+- [x] COMMIT
 
 ### T2 사후 진단을 별도 MLflow 기록으로 연결한다
 - AC: AC-4

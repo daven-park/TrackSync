@@ -79,7 +79,7 @@ specs/NNN-이름/
 | [046](046-catalog-positive-review/spec.md) | 고정 카탈로그 양성 후보의 점수 없는 청취 준비 | M4 | 044, 045 | Done |
 | [047](047-sealed-positive-pilot/spec.md) | 봉인된 새 양성 후보의 고정 조건 독립 평가 | M4 | 045, 046 | Done |
 | [048](048-review-metadata-search/spec.md) | 블라인드 검수의 표기 차이 검색과 명시적 곡 선택 | M4 | 044, 047 | Done |
-| [049](049-confirmed-identity-diagnostic/spec.md) | 사용자 확인 곡 정체의 별도 사후 진단 | M4 | 047, 048 | Planned |
+| [049](049-confirmed-identity-diagnostic/spec.md) | 사용자 확인 곡 정체의 별도 사후 진단 | M4 | 047, 048 | In Progress |
 
 **다음 차례: 049 두곡 정체 확인 후 별도 post-test 진단 → 서비스 품질/020 판단(보류)**.
 사용자가 두 곡 정체를 명시적으로 확인했다. 원본봉인/최초평가는 보존하고 사후진단만 별도로 추가한다.

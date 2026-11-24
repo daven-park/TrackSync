@@ -18,10 +18,10 @@
 - 테스트: 합성I/O — .agent-reports/058-evaluation-control.py / outside원문·오답·무수락·미확정·그룹/게이트·재사용/변조
 - 수정 파일: scripts/evaluate_058.py
 - 커밋: `feat(validation): evaluate the preregistered pilot policy`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — evaluate_058 없음
+- [x] GREEN — 합성고정정책·오답/목록밖/미확정수락·빈분모/그룹·051차단·outside재매핑0
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T3 봉인된 query만 고정 모델로 추론한다
 - AC: AC-3

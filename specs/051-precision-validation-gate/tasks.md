@@ -9,7 +9,7 @@ backend태스크마다ruff→format→mypy→pytest-q,최종고정7단계를거�
 - 테스트: unit — tests/test_precision_validation.py::test_exact_binomial_tail_matches_direct_probabilities (parameter), ::test_precision_gate_requires_prospective_independent_evidence (parameter)
 - 수정 파일: src/setlister/pipeline/precision_validation.py
 - 커밋: `feat(validation): gate precision with uncertainty and provenance`
-- [x] RED — precision_validation モジュール없음
+- [x] RED — precision_validation 모듈없음
 - [x] GREEN — 합성48사례/직접조합확률·58/59·99/100·적격성/누수·미확정차단
 - [x] VERIFY — ruff/format/mypy69,868 passed,3051Stmts/602Branch/100%
 - [x] COMMIT
@@ -19,10 +19,10 @@ backend태스크마다ruff→format→mypy→pytest-q,최종고정7단계를거�
 - 테스트: 실제/합성 I/O — .agent-reports/051-control.py,실제1/1차단·source해시·미변경재사용/변조거절
 - 수정 파일: scripts/validate_051.py
 - 커밋: `feat(validation): preserve blocked retrospective precision checks`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — validate_051 모듈없음
+- [x] GREEN — 실제1/1과raw수락0차단·원본/재사용불변·입력결합/출력변조거절
+- [x] VERIFY — ruff/format/mypy69,868 passed,line+branch100%
+- [x] COMMIT
 
 ### T3 판정의 경계와 후속 자료 준비를 보존한다
 - AC: AC-5

@@ -92,6 +92,7 @@ specs/NNN-이름/
 | [059](059-fresh-reference-audit/spec.md) | 새 방송 실패곡의 참조 감사와 고정 구간 보강 비교 | M4 | 058 | Done |
 | [060](060-reference-policy-calibration/spec.md) | 새 참조의 개발 보정후보와 방송인별 안정성 분석 | M4 | 059 | Done |
 | [061](061-provider-id-derived-calibration/spec.md) | 승인된 제공자 ID 규칙의 파생 보정과 검증 조건 고정 | M4 | 060 | Done |
+| [062](062-fresh-accepted-sample-review/spec.md) | 고정 후보의 새 방송 수락 표본 검수 준비 | M4 | 061 | Ready |
 
 **다음 차례: 062 고정 후보의 새 방송 검증 준비 → 독립 검수/평가 → 020/021 판단(ML 보류)**.
 057의 새12개는 사용자가 봉인했고 058에서 고정 평가했다. 재검수는 필요없다.

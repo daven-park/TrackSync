@@ -1,7 +1,7 @@
 ---
 id: "062"
 title: 고정 후보의 새 방송 수락 표본 검수 준비
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]

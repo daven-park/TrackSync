@@ -1,0 +1,52 @@
+# 062 태스크
+
+기존 모델/원시 adapter/BlindStore/alias search를 재사용한다. scripts 합성·실자료 I/O 제어 확인은 pytest coverage와 별도다.
+각 태스크 ruff→format→mypy→pytest-q100%, 최종 고정7단계/e2e 및 화면검증이다.
+
+### T1 공개 metadata에서 점수 없는 새 프레임을 고정한다
+- AC: AC-1
+- 테스트: 합성 I/O·E2E — .agent-reports/062-frame-control.py — 제외/중복·timestamp 전체·catalog독립·선정/변조/재사용
+- 수정 파일: scripts/discover_062.py, scripts/prepare_062.py
+- 커밋: `feat(experiment): freeze the fresh score-blind source frame`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T2 고정 프레임의 새 query를 추론한다
+- AC: AC-2
+- 테스트: 합성 I/O·E2E — .agent-reports/062-inference-control.py — 고정score/threshold·실패/재개/변조·단위/정리; 실제GTX1080
+- 수정 파일: scripts/embed_062.py
+- 커밋: `feat(experiment): score the locked fresh query frame`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T3 수락 프레임의 무작위 표본을 블라인드 검수로 제공한다
+- AC: AC-3
+- 테스트: 합성 I/O·E2E — .agent-reports/062-sample-control.py — 경계N/정확확률·SRS/불완료거절/재사용/변조·실제UI
+- 수정 파일: scripts/sample_062.py
+- 커밋: `feat(review): prepare a fixed random accepted sample`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T4 검수 전 표본과 추론 계보를 보존한다
+- AC: AC-4
+- 테스트: 합성 I/O·E2E — .agent-reports/062-publication-check.py — nativeTrace/Issue/Dataset·부모불변/재게시0/F/SQLite/bundle
+- 수정 파일: scripts/log_062.py, specs/062-fresh-accepted-sample-review/REPORT.md, HANDOFF.md
+- 커밋: `feat(tracking): preserve the fresh accepted-sample provenance`
+- 유형: 확인 테스트 — 기존 native 연동, 결과/인계문서 포함 파일수 예외
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+| AC | 태스크 |
+|---|---|
+| AC-1 | T1 |
+| AC-2 | T2 |
+| AC-3 | T3 |
+| AC-4 | T4 |

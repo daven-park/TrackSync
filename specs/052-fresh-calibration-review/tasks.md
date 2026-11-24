@@ -19,10 +19,10 @@ HTML은Node DOM/실제HTTP/Orca,최종고정7단계와375px/테마/콘솔·F보�
 - 테스트: 합성/실자료I/O — .agent-reports/052-control.py/실제12개·기존영상배제·미검수·role/SHA·재사용/변조
 - 수정 파일: scripts/prepare_052.py
 - 커밋: `feat(review): freeze fresh calibration listening packet`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — prepare_052 모듈없음
+- [x] GREEN — 새3방송/12개·각20초/단서6+대조6/rolecalibration·미검수·비중복/입력·출력변조거절
+- [x] VERIFY — ruff/format/mypy70,886 passed/100%,실제packet SHA deea05e8
+- [x] COMMIT
 
 ### T3 보정전용 검수 목적을 화면에 표시한다
 - AC: AC-3

@@ -19,10 +19,10 @@ frozen047/049/shared scoring코드는수정하지않는다. 각backend태스크�
 - 테스트: 실제/합성 I/O — .agent-reports/050-control.py::test_frozen_inputs_and_reuse_reject_changes, 실제전체순위/오차/targetpart검증
 - 수정 파일: scripts/diagnose_050.py
 - 커밋: `feat(audit): preserve frozen retrieval failure evidence`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — diagnose_050 모듈없음
+- [x] GREEN — 실제5창405곡순위동일·targetpart동일·입력/출력변조거절·재사용무변경
+- [x] VERIFY — ruff/format/mypy68,820 passed,line+branch100%,raw오차0/cosine8.94e-8
+- [x] COMMIT
 
 ### T3 운영평가의 조건과 미확인 원인을 구분한다
 - AC: AC-4

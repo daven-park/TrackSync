@@ -28,10 +28,10 @@
 - 테스트: 합성 I/O·E2E — .agent-reports/062-sample-control.py — 경계N/정확확률·SRS/불완료거절/재사용/변조·실제UI
 - 수정 파일: scripts/sample_062.py
 - 커밋: `feat(review): prepare a fixed random accepted sample`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — sample_062 없음 ModuleNotFoundError
+- [x] GREEN — N1..500 exact최소n·SRS/순서독립/중복거절·예측없는8개packet·미검수봉인거절; 실자료packet/UI는전체추론후최종검증
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T4 검수 전 표본과 추론 계보를 보존한다
 - AC: AC-4

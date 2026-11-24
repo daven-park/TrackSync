@@ -53,10 +53,10 @@
 - 수정 파일: specs/048-review-metadata-search/REPORT.md, HANDOFF.md
 - 유형: 확인 테스트 — RED N/A (T1~3 구현 이후 실자료/브라우저 검증)
 - 커밋: `docs(review): preserve 048 search verification`
-- [ ] RED — N/A
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A (T1~3a 구현 확인)
+- [x] GREEN — 실제405곡 검색/합성UI 저장/375px·테마·콘솔0
+- [x] VERIFY — 보호199파일불변, 실제8768의5개저장/검색확인, F24파일SHA대조
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

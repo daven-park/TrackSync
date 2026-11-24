@@ -1,7 +1,7 @@
 ---
 id: "050"
 title: 저장 벡터 기반 검색 실패 원인과 검증 준비 진단
-status: Planned
+status: In Progress
 milestone: M4
 domains: [REC]
 prd: [FR-15, FR-16, NFR-10]

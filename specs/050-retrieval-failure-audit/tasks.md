@@ -9,10 +9,10 @@ frozen047/049/shared scoring코드는수정하지않는다. 각backend태스크�
 - 테스트: unit — tests/test_retrieval_diagnostics.py::test_geometry_reconstructs_scores_without_mutating_vectors, ::test_geometry_rejects_invalid_inputs (parameter)
 - 수정 파일: src/setlister/pipeline/retrieval_diagnostics.py
 - 커밋: `feat(audit): explain stored retrieval geometry`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — 새기하진단모듈없음
+- [x] GREEN — 13 unit사례 통과,거리항/직접거리·순위·오류입력·입력불변
+- [x] VERIFY — ruff/format/mypy68,820 passed,2935Stmts/580Branch/100%
+- [x] COMMIT
 
 ### T2 기존5창의 검색실패 진단을 별도로 저장한다
 - AC: AC-3, AC-4, AC-5

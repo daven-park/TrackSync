@@ -31,10 +31,10 @@
 - 파일수 예외: native publisher와최종결과/인계문서2개
 - 유형: 확인 테스트 — 기존native연동
 - 커밋: `feat(tracking): preserve calibration sensitivity evidence`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A 기존 native 연동 확인
+- [x] GREEN — 개발run·Trace24+요약/Issue·sourceDataset2/신규0·부모11/7/7·2039/199불변·재게시0·F186SHA/SQLiteok34runs
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

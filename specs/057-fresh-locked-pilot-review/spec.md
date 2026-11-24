@@ -15,6 +15,7 @@ depends_on: ["051", "053", "056"]
 
 - R1(FR-15,NFR-10): 이전영상/performer를제외한2새performer의공개chapter방송을metadata로발견한다.
   공개단서3창+균일대조3창을각방송에서score-free로선정하며정답은모두검수전이다.
+  네이티브chapter가없는경우공개댓글의명시적timestamp/완전제목단서를원문과함께보존한다.
 - R2(FR-15): 056의405곡/810참조와동일checkpoint·cosine0.6007872819900513을새정답/점수전에잠근다.
   12×20초의별도잠금파일럿이며표본/군집/독립성한계를남긴다. 12창으로운영정밀도95%를보증하지않는다.
 - R3(FR-16): 기존인라인검수/별칭검색/직접청취확인·저장·봉인을새packet에연결한다.
@@ -25,6 +26,7 @@ depends_on: ["051", "053", "056"]
 | AC | Given/When/Then | R | 티어 |
 |---|---|---|---|
 | AC-1 | source후보를주면이전영상/performer와중복performer/channel을제외한결정적2source만선택하고부족/중복ID를거절한다 | R1 | unit |
+| AC-1b | 공개timestamp행은유효하고증가하는시각/60~900초span의완전제목·유일ID만단서로삼고애매/잘못된시각을거절한다 | R1 | unit |
 | AC-2 | 실제/합성새packet은12×20초·두performer·단서/대조비중복·405ID·모두test/미검수와고정조건을보존한다 | R1,R2,R4 | 합성/실자료 I/O |
 | AC-3 | 기존화면/별칭검색·동영상·양테마/375px·콘솔·합성저장이동작하고실제0/12·봉인0을유지한다 | R3,R5 | HTTP/브라우저 |
 | AC-4 | 새미검수Dataset/준비run의expectation은비어있고부모불변·재게시0/F SHA·SQLite/bundle을확인한다 | R4 | native/실자료 I/O |

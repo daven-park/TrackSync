@@ -13,6 +13,16 @@
 - [x] VERIFY — ruff/format/mypy75·977 passed/100%; 구현 e6ce303
 - [x] COMMIT
 
+### T1b 공개 타임라인에서 완전제목 단서를 찾는다
+- AC: AC-1b
+- 테스트: unit — tests/test_public_timeline.py::test_public_timeline_requires_unique_complete_title, ::test_public_timeline_rejects_invalid_timestamps
+- 수정 파일: src/setlister/pipeline/public_timeline.py
+- 커밋: `feat(validation): parse explicit public timeline hints`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
 ### T2 새 방송과 고정 정책의 미검수 packet을 잠근다
 - AC: AC-2
 - 테스트: 합성/실자료 I/O — .agent-reports/057-prepare-control.py / 실제metadata·단서/대조·제외·405참조/정책SHA·재사용/변조
@@ -49,6 +59,7 @@
 | AC | 태스크 |
 |---|---|
 | AC-1 | T1 |
+| AC-1b | T1b |
 | AC-2 | T2 |
 | AC-3 | T3 |
 | AC-4 | T4 |

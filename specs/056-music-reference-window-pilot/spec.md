@@ -1,7 +1,7 @@
 ---
 id: "056"
 title: 공식 Music 6곡의 고정 참조 구간 탐색 비교
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]

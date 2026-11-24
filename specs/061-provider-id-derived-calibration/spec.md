@@ -1,7 +1,7 @@
 ---
 id: "061"
 title: 승인된 제공자 ID 규칙의 파생 보정과 검증 조건 고정
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]
@@ -33,4 +33,18 @@ depends_on: ["060"]
 020/021·제품UI/API/DB·새모델/카탈로그확장·새독립test/서비스정책적용은범위밖이다.
 
 ## 검증 기록
-미실행.
+2026-11-24. ruff/format check/mypy76 통과.
+unit816 passed, integration170 passed, 전체986 passed/8 deselected.
+3329 Stmts/0 Miss/682 Branch/0 BrPart/100%.
+e2e7 passed/1 skipped(기본 PANNs checkpoint 없음)/986 deselected.
+실제 DB source행0, 8000/3000/8099 free 확인 후 격리 e2e를 실행했다.
+UI/API/제품 DB/프론트 변경 없음. 별도 화면 검증 대상 없음.
+개발 파생 결과와 서비스 승인을 구분했다. 새 모델/query/참조 추론·새 사람 정답은 모두0.
+task 구현 범위 b42dd80..6be81f9, 최종 검증 문서 커밋은 에이전트 보고서/close receipt에 기록한다.
+
+| AC | 실행 증거 | 결과 |
+|---|---|---|
+| AC-1 | 061-derive-control.py / 실제 derive | 동일 ID·다른 ID 거절, 모호/버전/가수 거절, 모델 오답과 독립 연결, 5개 중 1개 연결, 원문/순위 불변, 재사용/변조 거절 |
+| AC-2 | 061-evaluation-control.py / 실제 evaluate | 060 원래 결과 재현, 파생 주후보, host 누수 0, 후보/배제목록 잠금, 원문/점수 불변, 재사용/변조 거절 |
+| AC-3 | 061-publication-check.py / backup.py / close.py | Trace24+요약/Issue, 새 Dataset0, 부모12/7/8·원본2126/보호199 불변, 재게시0, F/SQLite/bundle |
+

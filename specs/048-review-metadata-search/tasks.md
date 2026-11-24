@@ -11,10 +11,10 @@
 - 테스트: unit — tests/test_review_search.py::test_search_handles_spelling_without_changing_identity (파라미터), ::test_search_preserves_limits_order_and_validation
 - 수정 파일: src/setlister/pipeline/review_search.py
 - 커밋: `feat(review): add metadata spelling search`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — 새 모듈 import 실패
+- [x] GREEN — 합성 검색22사례 통과
+- [x] VERIFY — ruff/format/mypy, 807 passed, line+branch100%
+- [x] COMMIT
 
 ### T2 로컬 HTTP에서 동결 카탈로그를 읽기 전용으로 검색한다
 - AC: AC-3

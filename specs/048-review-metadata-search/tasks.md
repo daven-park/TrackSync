@@ -32,10 +32,10 @@
 - 테스트: node — tests/review_search_ui.test.cjs의 목록 상태/응답 경합, 직접 입력/명시적 선택 테스트 2개
 - 수정 파일: scripts/blind_044.html
 - 커밋: `feat(review): require explicit metadata candidate selection`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — 기존 UI는 검색 HTTP/직접 입력 후보 동작 없음
+- [x] GREEN — 합성 DOM2 passed, 상태/경합/안전한 표시/명시적 선택 검증
+- [x] VERIFY — node2 passed, ruff/format/mypy,807 passed,line+branch100%
+- [x] COMMIT
 
 ### T4 기존 실험을 보존하며 검색 개선 증거를 기록한다
 - AC: AC-6

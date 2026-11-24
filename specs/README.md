@@ -93,6 +93,7 @@ specs/NNN-이름/
 | [060](060-reference-policy-calibration/spec.md) | 새 참조의 개발 보정후보와 방송인별 안정성 분석 | M4 | 059 | Done |
 | [061](061-provider-id-derived-calibration/spec.md) | 승인된 제공자 ID 규칙의 파생 보정과 검증 조건 고정 | M4 | 060 | Done |
 | [062](062-fresh-accepted-sample-review/spec.md) | 고정 후보의 새 방송 수락 표본 검수 준비 | M4 | 061 | Done |
+| [063](063-rejected-frame-diagnostic-review/spec.md) | 전체 거절 프레임의 최소 진단 검수 준비 | M4 | 062 | Ready |
 
 **다음 차례: 063 최소 거절 사례 진단 검수 준비 → 새 독립 검증 → 020/021 판단(ML 보류)**.
 057의 새12개는 사용자가 봉인했고 058에서 고정 평가했다. 재검수는 필요없다.

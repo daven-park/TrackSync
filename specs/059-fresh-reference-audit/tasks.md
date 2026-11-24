@@ -19,10 +19,10 @@
 - 테스트: 합성/실제 metadata I/O — .agent-reports/059-prepare-control.py / 신원·앨범·버전·길이/다중 후보 결정성·held·두구간·재사용/변조 거절
 - 수정 파일: scripts/discover_059.py, scripts/prepare_059.py
 - 커밋: `feat(experiment): freeze metadata-qualified fresh Music references`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — prepare_059 없음 ModuleNotFoundError
+- [x] GREEN — 공식Music4곡 metadata/정확 반복표시/버전거절·후보동률/held·두구간·279입력 재사용/변조 거절
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T3 고정 Music 구간만 GTX1080으로 추론한다
 - AC: AC-3

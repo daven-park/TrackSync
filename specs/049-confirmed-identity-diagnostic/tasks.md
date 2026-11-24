@@ -31,10 +31,10 @@ src/앱/UI는 변경하지 않는다. 스크립트 태스크의 ruff→format→
 - 수정 파일: specs/049-confirmed-identity-diagnostic/REPORT.md, HANDOFF.md
 - 유형: 확인 테스트 — T1/T2 실자료 산출물
 - 커밋: `docs(audit): preserve confirmed identity findings`
-- [ ] RED — N/A
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A (T1/T2 실자료 확인)
+- [x] GREEN — 원문확인·진단·기존결과와한계 보고, F전체artifact/SQLite online backup
+- [x] VERIFY — 2278파일SHA,SQLite integrity ok/25runs,보호199파일불변
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

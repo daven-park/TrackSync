@@ -28,10 +28,10 @@ backend 태스크마다 ruff→format→mypy→pytest-q(100%),최종고정7단�
 - 테스트: 합성/실자료 I/O — .agent-reports/055-audit-control.py / 실제12 source분리·지배근거·부분참조교차검증/재사용·변조
 - 수정 파일: scripts/audit_055.py
 - 커밋: `feat(experiment): freeze stored calibration stability audit`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — audit_055 모듈 없음
+- [x] GREEN — 합성source분리/part벡터join·offset미확인/변조·재사용/최소2후보거절; 실제두거리OOF3/8·지배2·조건부상한4/8
+- [x] VERIFY — ruff/format/mypy73,955 passed,3230Stmts/636Branch/100%; 실제추론0/라벨0/참조변경0·재사용불변
+- [x] COMMIT
 
 ### T4 기존 Dataset을 참조하는 진단 기록을 연결한다
 - AC: AC-4

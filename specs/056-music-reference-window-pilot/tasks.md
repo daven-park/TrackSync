@@ -18,10 +18,10 @@ unit합성 규칙→metadata-only→사전잠금→실제GPU→비교→native�
 - 테스트: unit — tests/test_reference_windows.py::test_reference_replacement_preserves_other_rows, ::test_reference_replacement_rejects_invalid_budget
 - 수정 파일: src/setlister/pipeline/reference_windows.py
 - 커밋: `feat(recognition): replace reference rows within fixed budget`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — replace_reference_rows import 없음
+- [x] GREEN — 추가13 unit·교체외 bytes/원본불변·예산/유한값 거절
+- [x] VERIFY — ruff/format/mypy74·970 passed/100%
+- [x] COMMIT
 
 ### T3 공식 Music 출처와 실험 입력을 먼저 잠근다
 - AC: AC-3

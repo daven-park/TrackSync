@@ -37,6 +37,16 @@
 - [x] VERIFY — node2 passed, ruff/format/mypy,807 passed,line+branch100%
 - [x] COMMIT
 
+### T3a 저장된 곡을 복원할 때 표시 제한과 새 선택을 지킨다
+- AC: AC-4
+- 테스트: node — tests/review_search_ui.test.cjs의 복원 ID/60개 경계/조회중 선택 해제 테스트
+- 수정 파일: scripts/blind_044.html
+- 커밋: `fix(review): preserve selection changes during catalog loading`
+- [x] RED — 복원 선택 포함시62개 option으로 제한 초과
+- [x] GREEN — DOM3 passed, 최대60후보·사용자 선택 해제 보존
+- [x] VERIFY — ruff/format/mypy,807 passed,line+branch100%
+- [x] COMMIT
+
 ### T4 기존 실험을 보존하며 검색 개선 증거를 기록한다
 - AC: AC-6
 - 테스트: 확인 테스트 — T1~3 이후 합성 UI/실제 packet 읽기 전용 검색, baseline/final SHA, F 백업 비교 및 브라우저 screenshot
@@ -53,6 +63,6 @@
 | AC-1 | T1 |
 | AC-2 | T1 |
 | AC-3 | T2 |
-| AC-4 | T3 |
+| AC-4 | T3, T3a |
 | AC-5 | T3 |
 | AC-6 | T4 |

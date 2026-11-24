@@ -91,3 +91,19 @@ test('typed outside metadata stays unchanged until an explicit canonical candida
     assert.ok(h.requests.every(request=>request.path.startsWith('/api/catalog-search?q=')));
   }finally{h.dom.window.close()}
 });
+
+test('restored choice respects sixty results and user clearing it during loading',async()=>{
+  const h=setup();
+  try{
+    h.w.reviewHarness.getState().reviews['synthetic01:0']={kind:'singing',target:'catalog_song',song_id:'canonical',title:'',artist:''};
+    h.w.reviewHarness.move(0);
+    const many=Array.from({length:60},(_,i)=>({...song,song_id:'other'+i}));
+    h.respond(h.requests.at(-1),many,100);await turn();
+    assert.equal(h.$('song-id').value,'canonical');
+    assert.equal(h.$('song-id').options.length,61);
+    h.w.reviewHarness.move(0);
+    h.$('song-id').value='';h.$('song-id').dispatchEvent(new h.w.Event('change'));
+    h.respond(h.requests.at(-1),many,100);await turn();
+    assert.equal(h.$('song-id').value,'');
+  }finally{h.dom.window.close()}
+});

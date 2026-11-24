@@ -31,10 +31,10 @@
 - 파일수 예외: publisher와결과/인계문서두개
 - 유형: 확인 테스트 — 기존native연동
 - 커밋: `feat(tracking): preserve approved identity calibration lineage`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A — 기존 native 연동 확인 테스트
+- [x] GREEN — Trace24+요약/Issue·sourceDataset2·부모12/7/8·2126/199SHA불변·재게시0/F75SHA·SQLite35run
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

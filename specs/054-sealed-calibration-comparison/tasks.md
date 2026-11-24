@@ -52,10 +52,10 @@ backend 태스크는 ruff→format→mypy→pytest-q(100%). 최종 고정7단계
 - 테스트: 합성/실자료 I/O — .agent-reports/054-evaluate-control.py / 실제12 전체순위·frontier·영상별·051차단/재사용·변조
 - 수정 파일: scripts/evaluate_054.py
 - 커밋: `feat(experiment): preserve calibration comparison and blocked precision gate`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — evaluate_054 모듈 없음
+- [x] GREEN — 합성결과/불완전추출·변조거절/재사용·051차단; 실제12완료·strict7/metadata8·두방향top1 6/8·단일threshold채움4/8
+- [x] VERIFY — ruff/format/mypy72,931 passed/100%; 실제추출실패0/12 decoded19.993초·decodedSHA12종류·임시오디오0; 재사용24part파일불변/추가model-load0·scoring재실행false
+- [x] COMMIT
 
 ### T6 새 보정 결과를 기존 준비 기록과 분리해 연결한다
 - AC: AC-5

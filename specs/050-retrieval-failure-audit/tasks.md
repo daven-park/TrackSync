@@ -29,10 +29,10 @@ frozen047/049/shared scoring코드는수정하지않는다. 각backend태스크�
 - 테스트: 확인 테스트 — T2 실제산출물/상위오답·각참조창/증거표·서비스준비조건누락대조
 - 수정 파일: specs/050-retrieval-failure-audit/REPORT.md, SERVICE_EVALUATION.md
 - 커밋: `docs(audit): define evidence and service evaluation requirements`
-- [ ] RED — N/A (T2 산출물 확인)
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A (T2 산출물 확인)
+- [x] GREEN — 오류배제/미확인원인/距離항/preview18.14%·운영평가설계 문서화
+- [x] VERIFY — 실제diagnostic대조,사용자95%목표원문기록,통계방법NIST근거대조
+- [x] COMMIT — b77c6f2 (체크상태는 후속상태기록과 함께 보존)
 
 ### T4 개발진단과 원본보존 계보를 연결한다
 - AC: AC-5
@@ -40,10 +40,10 @@ frozen047/049/shared scoring코드는수정하지않는다. 각backend태스크�
 - 수정 파일: scripts/log_050.py
 - 유형: 확인 테스트 — 기존049 native API와 새050 diagnostic계약을 연동
 - 커밋: `feat(tracking): publish development retrieval audit`
-- [ ] RED — N/A (native API 확인 테스트)
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A (native API 확인 테스트)
+- [x] GREEN — 별도run/Trace5+summary·원래3run/3Dataset/2Issue불변·재실행새run0
+- [x] VERIFY — ruff/format/mypy68,820 passed/100%,F25SHA/SQLiteok·26runs·보호199불변
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

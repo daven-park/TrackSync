@@ -21,6 +21,7 @@ unresolved는오답근거로쓰지않고ID중복은거절한다. catalog ID는�
 ## 저장 결과 진단
 
 `scripts/audit_055.py --root E:/TrackSync/experiments/review-055 --source <054>`.
+`--reference-parts-root`는원래045의part근거위치이며합성검사에서임시fixture를주입할수있다.
 054 calibration-results/receipt/input·identity·analysis잠금의SHA와참조SHA를검증하고원본을읽기만한다.
 source의raw/cosine상위점수와동일한metadata-resolved label로두방향source_holdout을계산한다.
 core코드/입력SHA와전체fold/지배근거를manifest와audit.json에보존한다. 재실행은SHA검증후재사용한다.

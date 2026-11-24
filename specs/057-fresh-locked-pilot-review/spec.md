@@ -1,7 +1,7 @@
 ---
 id: "057"
 title: 고정 참조 조건의 새 performer 방송 검수 준비
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC, UI]
 prd: [FR-15, FR-16, NFR-04, NFR-10]
@@ -37,4 +37,24 @@ metadata에서확인한performer명은음성/소유권의청취확정이아니�
 카탈로그단서로표집한작은파일럿은운영확률표본이아니다. 051게이트/020·021보류를풀지않는다.
 
 ## 검증 기록
-미실행.
+2026-11-24. 정의/계획/구현 dd5009d..6e34370,최종검증문서커밋은보고서에추가한다.
+ruffcheck/formatcheck/mypy76통과. unit816 passed, integration170 passed,
+전체986 passed/8 deselected,3329Stmts/0Miss/682Branch/0BrPart/100%.
+e2e7 passed/1 skipped(실오디오선택실행)/986 deselected. Node DOM4 passed.
+e2e전8000/3000/8099free·실제DBsource행0. 격리테스트/실제정답쓰기·자동봉인없음.
+계약·엄격타입/도메인의존일치,제품API/DB스키마/프론트소스변경없음.
+Orca 실제8772/375px양테마·iframe2/무음2초transport각2·console0·overflowfalse,실제0/12·합성저장1.
+음성직접청취/가창내용정답은확인못했고사용자가담당한다. 원래052의12개재검수는필요없다.
+고정056참조/405ID·810행·cosine0.6007872819900513/동일checkpoint를새labels/query전에봉인했다.
+metadata상새host2/12×20초·role test의작은잠금파일럿이며probability_sampled/independence_attested/service_approved는false다.
+Dataset12/빈expectations0·준비Trace12·새추론0/이전8run·5Dataset·5Issue·원본733/보호199불변·재게시0.
+F279SHA·온라인SQLiteok31run·이전모델/원본복원계보유지. 최종bundle/코드·보고E/F확인은close.py.
+검수준비스펙만Done이며직접청취·봉인전추론/평가는HANDOFF에따라멈춘다.
+
+| AC | 실행 증거 | 결과 |
+|---|---|---|
+| AC-1 | test_fresh_sources_exclude_consumed_performers_and_channels / test_fresh_sources_reject_insufficient_or_duplicate_candidates | unit7/이전영상·performer·중복channel분리/결정적순서/부족·중복ID거절 |
+| AC-1b | test_public_timeline_requires_unique_complete_title / test_public_timeline_rejects_invalid_timestamps | unit9/명시시간·유일완전제목·버전/부분문자/잘못된시간·순서/범위거절 |
+| AC-2 | 057-prepare-control.py / 실제 prepare | 합성/실제2source·12×20초·6단서/6균일·비중복/405ID·810참조/고정정책·실제정답/추론0·재사용/변조 |
+| AC-3 | 057-ui-check.json / http-control.py / Node DOM | 실제iframe2/무음2초transport2/375px양테마·overflow/console0·합성HTTP저장1/봉인422·실제0/12/DOM4·alias55 |
+| AC-4 | publication-check.py / backup.py / close.py | Dataset12/빈expectations0·Trace12/이전8run·5Dataset·5Issue·원본733/보호199불변/재게시0/F279SHA·SQLiteok31run |

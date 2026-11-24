@@ -18,10 +18,10 @@
 - 테스트: 합성 I/O·E2E — .agent-reports/062-inference-control.py — 고정score/threshold·실패/재개/변조·단위/정리; 실제GTX1080
 - 수정 파일: scripts/embed_062.py
 - 커밋: `feat(experiment): score the locked fresh query frame`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — embed_062 없음 ModuleNotFoundError
+- [x] GREEN — 고정cosine/경계θ·terminal실패·재개/변조거절·실제GTX1080 첫query성공, 전체실행은최종검증에기록
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T3 수락 프레임의 무작위 표본을 블라인드 검수로 제공한다
 - AC: AC-3

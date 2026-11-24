@@ -1,7 +1,7 @@
 ---
 id: "053"
 title: 동결 제공자 표기로 검수 검색 누락 방지
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC, UI]
 prd: [FR-16, NFR-04, NFR-10]
@@ -29,4 +29,20 @@ DB/제품API/schema44/ReviewPacket 변경 없음. 별칭은 곡 존재/청취 �
 실제052 판정은 사용자가 한다. 봉인 전 추론·threshold보정·독립 평가·020/021 구현은 진행하지 않는다.
 
 ## 검증 기록
-미실행.
+2026-11-24. 정의/계획/구현 범위20891e7..4c55bdd, 검증 문서커밋은이후추가.
+ruffcheck/formatcheck/mypy70통과. unit730 passed, integration170 passed,
+전체900 passed/8 deselected,3094Stmts/0Miss/616Branch/0BrPart/100%.
+e2e7 passed/1 skipped(실오디오 선택실행)/900 deselected. Node4passed.
+e2e전8000/3000/8099비어있음·실제DB source행0. 격리테스트만실행했다.
+원래JSON/API필드/보안/명시선택/ReviewPacket/schema44/DB계약유지.
+UI변경없음,Orca 합성검색화면375px양theme/console0/가로넘침없음/결과1개여도선택빈값.
+실제8770은0/12·attestationfalse·iframe준비;실제판정/봉인없음.
+새라벨/모델추론/성능평가/MLflow run·Dataset0. 음성내용·정답은확인못함(사람청취필요).
+검색metadata의도구변경으로기존052의당시publisher/server코드artifact를덮어쓰지않았다.
+
+| AC | 실행 증거 | 결과 |
+|---|---|---|
+| AC-1 | test_aliases_preserve_canonical_identity / test_aliases_reject_foreign_identity 및 기존검색22 | unit36 passed, canonical/중복방지/혼합언어/외부ID거절 |
+| AC-2 | 053-alias-control.py / 실제prepare+재사용 | 합성17검사, 실제405곡/55별칭/350동일·packet불변 |
+| AC-3 | test_blind_search_uses_verified_metadata_aliases / 기존HTTP2 / 053-http-check.py | e2e3 passed, 실제55/55·ID유지·중복0·private404/Host403·실제0 |
+| AC-4 | NodeDOM4 / Orca synthetic375px·양theme·console / preservation·backup·close | 자동선택없음/실제판정0·052원본56/보호199/부모5run·4Dataset·2Issue 불변/E·F |

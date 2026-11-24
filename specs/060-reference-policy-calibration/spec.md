@@ -1,7 +1,7 @@
 ---
 id: "060"
 title: 새 참조의 개발 보정후보와 방송인별 안정성 분석
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]
@@ -35,4 +35,23 @@ depends_on: ["059"]
 UI/API/제품DB/020·021·새모델/카탈로그확장·새미사용test·서비스정책변경은범위밖이다.
 
 ## 검증 기록
-미실행.
+2026-11-24. 정의/계획/구현 831d757..8419727;최종문서커밋은에이전트보고서에추가한다.
+ruff check/format check/mypy76 통과. unit816 passed/integration170 passed.
+전체986 passed/8 deselected,3329Stmts/0Miss/682Branch/0BrPart/100%.
+e2e7 passed/1 skipped(기본PANNs checkpoint없음)/986 deselected.
+e2e전8000/3000/8099free·실제DB source행0,격리테스트. UI/API/제품DB/프론트변경없음·화면검증대상없음.
+소비24개/3metadata host·405ID/810행·원문/기존metadata해석동결,새모델/query/참조추론/모델학습0.
+059fresh12순위/점수재현오차raw0/cosine0,host train/held누수0·재사용/변조거절.
+strict pooled주후보θ0.9096282124519348/채움1/12,
+metadata보조θ0.5815728306770325/채움9/13·수락9/9,host분리정밀도9/11(81.8%).
+임계값보정은개발자료에서실행했으며원래정답/정책/과거결과는불변,서비스승인/독립평가false.
+라벨정책에영향을주는踊り子/odoriko 동일providerID 충돌1개를점수없는제안으로저장했고사용자정책결정을요청했다.
+MLflow 543c1803e70d4b8995c28d78544137e5,Trace24+요약/Issue·sourceDataset2/새Dataset0.
+부모11run/7Dataset/7Issue·원본2039/보호199불변·재게시추가run/Dataset0.
+F 186SHA·SQLiteintegrityok/34전체runs;최종bundle/문서복사SHA는close.py.
+
+| AC | 실행 증거 | 결과 |
+|---|---|---|
+| AC-1 | 060-prepare-control.py / 실제prepare | 24개중복거절·405ID/810행동일·원문/metadata/3host·SHA/shape/재사용·변조거절 |
+| AC-2 | 060-analysis-control.py / 실제evaluate / 060-replay.py | strict주후보고정·빈수락/미확정/뷰·host누수0,원문24불변/fresh059오차0·제안1/예측0·재사용·출력변조거절 |
+| AC-3 | publication-check.py / backup.py / close.py | Trace24+요약/Issue·새Dataset0/부모11run7Dataset7Issue·2039/199SHA불변·재게시0/F·SQLite/bundle |

@@ -59,10 +59,10 @@
 - 수정 파일: scripts/log_062.py, specs/062-fresh-accepted-sample-review/REPORT.md, HANDOFF.md
 - 커밋: `feat(tracking): preserve the fresh accepted-sample provenance`
 - 유형: 확인 테스트 — 기존 native 연동, 결과/인계문서 포함 파일수 예외
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A — 기존 native 연동 확인 테스트, 최초array-read오류는게시전수정·로그보존
+- [x] GREEN — Trace47+요약/Issue·수락0/Dataset0·부모13/7/9·2157/199SHA불변·재게시0/F580SHA·SQLite36run·합성UI
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

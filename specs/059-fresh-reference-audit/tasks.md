@@ -41,10 +41,10 @@
 - 수정 파일: scripts/resume_059.py
 - 유형: 확인 테스트 — 기존 prepare/extractor lock에 실패 복구 계보 연결
 - 커밋: `feat(experiment): preserve a recovered partial reference condition`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — resume_059 없음 ModuleNotFoundError
+- [x] GREEN — 모델불일치거절·원래시도불변·3곡6벡터 명시적재사용·Music불가control held·복구추론0/재사용
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T4 고정 Music 구간만 GTX1080으로 추론한다
 - AC: AC-3, AC-4

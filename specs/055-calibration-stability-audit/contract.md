@@ -11,9 +11,10 @@ fold별training_source_ids/training_case_ids/held_source_id/held_case_ids·정�
 항상 role=calibration_source_holdout/independent_evaluation=false/service_approved=false다.
 
 `ConfidenceObservation`은CalibrationObservation에유한nonnegative raw_distance/cosine_margin을추가한다.
-score는cosine이다. `confidence_dominators(cases)`는정답known top1에대해확정오답known/outside/non_singing 중
+score는cosine이다. `confidence_dominators(cases,reference_song_ids)`는정답known top1에대해확정오답known/outside/non_singing 중
 raw_distance<=정답,score>=정답,cosine_margin>=정답을모두만족하는case ID를정렬해남긴다.
-unresolved는오답근거로쓰지않고ID중복은거절한다. 점수동점은지배관계에포함한다.
+unresolved는오답근거로쓰지않고ID중복은거절한다. catalog ID는비어있거나중복될수없으며예측/known expected가그밖이면거절한다.
+점수동점은지배관계에포함한다.
 반환은correct_case_id/unsafe_case_ids이며3특징을모두단조롭게신뢰하는규칙의조건부한계만뜻한다.
 라벨/정체/원인을바꾸거나일반ML모델의한계로해석하지않는다.
 

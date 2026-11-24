@@ -12,8 +12,11 @@
 
 `scripts/discover_059.py`는 제공자US/KR lookup 원문과 요청·수집일·SHA를 저장한다.
 같은trackId에서 확인한 title/artist alias만 허용한다. YouTube Music 검색/lookup 결과는Music ATV만 받는다.
-`prepare_056.qualify_source`의 기존 엄격 metadata 검사(공개/not_live/Provided to YouTube/자동생성,
-제목·주가수·앨범·길이 max(3초,2%)·금지 버전)를 재사용한다. 적격 후보는 길이차 오름차순/videoID 사전순이다.
+`prepare_056`의 normalization/album 규칙과 기존Music 검증·고정창 함수를 재사용한다.
+공개/not_live/Provided to YouTube/자동생성·주가수·앨범·길이 max(3초,2%)·금지 버전을 검사한다.
+Music 기본 곡명은 동일trackID 제공자 alias와 정확히 일치해야 한다. 영상 표시 제목은 기존alias와의 일치 또는
+기본 곡명의 정확한 두번 반복만 허용한다(Rain Drop (Rain Drop) 같은 표시). 추가 단어/버전은 허용하지 않는다.
+원문/기본명/표시명/적용 규칙을 모두 보존한다. 이 표시 규칙은 새참조 추론 전에 정하며 query점수/정답을 수정하지 않는다. 적격 후보는 길이차 오름차순/videoID 사전순이다.
 동일 title만으로 새 providerID나 다른 버전을 연결하지 않는다. 원문 응답·모든 후보 판정·held 이유를 보존한다.
 선택 대상은 posthoc이지만 source_selection_used_query_scores=false이며 새음원 추론 없이 선택한다.
 

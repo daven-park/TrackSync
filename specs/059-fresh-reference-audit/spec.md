@@ -16,6 +16,7 @@ depends_on: ["058"]
   known4곡의 원래 제공자ID·출처·추출 구간·유한값/차원·실패 순위를 감사한다.
 - R2(FR-15): 실패3곡(Rain Drop/Yours/Fantastic Baby)+대조Heartbreaker를 미리 고정하고
   동일 제공자ID의 locale metadata와 공식 YouTube Music ATV/배포 metadata의 제목·주가수·앨범·길이를 확인한다.
+  Music 기본명은 제공자 alias와 정확히 일치하며 표시명의 정확한 반복만 별도 기록해 허용한다.
   metadata로 통과한 후보 중 길이차·videoID 순서로 하나를 선택한다. 후보/거절 이유·응답 원문/SHA를 보존한다.
 - R3(FR-15): 동일 CLEWS/GTX1080·float32/seed33/batch1로 선택된 곡마다 두20초 구간(duration/3±10,2duration/3±10)만 추론한다.
   동일405ID/810행에서 해당8행만 교체하고 나머지401곡/802행을 바이트 단위로 보존한다.

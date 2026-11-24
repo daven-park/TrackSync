@@ -14,7 +14,8 @@ count양의정수/부족후보/중복video는ValueError다. 이선택에는인�
 공개방송metadata만조회한다. metadata응답·실패·검색어·시각을새E발견폴더에보존하고기존발견자료를쓰지않는다.
 실제채널/제목/설명에서performer근거를남기며mix/모음/합동/뮤직비디오·공연편집은방송대체로쓰지않는다.
 원본영상은이전033/037/044/046/052의사용영상과겹치지않아야하며이전performer유람을제외한다.
-제공자비공개/라이브중/chapters부족/단서3미만/가용성불명은제외한다. 단서는기존catalog_title_hints의정확표기만사용한다.
+제공자비공개/라이브중/방송1200초미만/단서3미만/가용성불명은제외한다. 완료된was_live VOD는허용한다.
+performer명이channel에도명시되어야한다. 단서는동결catalog/provider의완전제목정확표기만사용한다.
 다른방송은기존유람의`노래 | 제목`형식이없으므로새`public_timeline.timeline_candidates(video_id,text,duration,catalog)`를쓴다.
 네이티브chapter또는공개상위댓글20개중명시적timestamp행을읽는다. 예측/정답은읽지않는다.
 mm:ss/hh:mm:ss행의완전제목(공백을둔 -/–/—/| 구분의양쪽컴포넌트포함)을NFKC·구두점/공백정규화로만대조한다.
@@ -23,6 +24,7 @@ mm:ss/hh:mm:ss행의완전제목(공백을둔 -/–/—/| 구분의양쪽컴포�
 60~900초span·유일catalog ID만`TimelineCandidate(start,end,title,candidate_song_id)`로반환한다.
 동명애매함/너무긴마지막span/아티스트이름과제목이서로다른ID를가리키는경우는제외한다.
 원문text와comment ID·URL/조회시각·SHA를private에남긴다. 제목단서는사람정답이아니다.
+동일영상의여러timeline은단서수가많은것,동점이면SHA57순서로선택한다. 이는metadata가용성기준이며query점수가아니다.
 
 `scripts/prepare_057.py`는새root E:/TrackSync/experiments/review-057에score-free packet을만든다.
 056 references.npz/405 catalog/checkpoint/float32·seed33·batch1/기존chunk20초를재사용하며

@@ -1,7 +1,7 @@
 ---
 id: "051"
 title: 정밀도95%의 불확실성과 독립성 검증 게이트
-status: Planned
+status: In Progress
 milestone: M4
 domains: [REC]
 prd: [FR-15, FR-16, NFR-10]

@@ -9,10 +9,10 @@ backend태스크마다ruff→format→mypy→pytest-q,최종고정7단계를거�
 - 테스트: unit — tests/test_precision_validation.py::test_exact_binomial_tail_matches_direct_probabilities (parameter), ::test_precision_gate_requires_prospective_independent_evidence (parameter)
 - 수정 파일: src/setlister/pipeline/precision_validation.py
 - 커밋: `feat(validation): gate precision with uncertainty and provenance`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — precision_validation モジュール없음
+- [x] GREEN — 합성48사례/직접조합확률·58/59·99/100·적격성/누수·미확정차단
+- [x] VERIFY — ruff/format/mypy69,868 passed,3051Stmts/602Branch/100%
+- [x] COMMIT
 
 ### T2 기존사후자료를 새성능으로 통과시키지 않는다
 - AC: AC-4

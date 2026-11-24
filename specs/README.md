@@ -79,13 +79,15 @@ specs/NNN-이름/
 | [046](046-catalog-positive-review/spec.md) | 고정 카탈로그 양성 후보의 점수 없는 청취 준비 | M4 | 044, 045 | Done |
 | [047](047-sealed-positive-pilot/spec.md) | 봉인된 새 양성 후보의 고정 조건 독립 평가 | M4 | 045, 046 | Done |
 | [048](048-review-metadata-search/spec.md) | 블라인드 검수의 표기 차이 검색과 명시적 곡 선택 | M4 | 044, 047 | Done |
-| [049](049-confirmed-identity-diagnostic/spec.md) | 사용자 확인 곡 정체의 별도 사후 진단 | M4 | 047, 048 | In Progress |
+| [049](049-confirmed-identity-diagnostic/spec.md) | 사용자 확인 곡 정체의 별도 사후 진단 | M4 | 047, 048 | Done |
 
-**다음 차례: 049 두곡 정체 확인 후 별도 post-test 진단 → 서비스 품질/020 판단(보류)**.
-사용자가 두 곡 정체를 명시적으로 확인했다. 원본봉인/최초평가는 보존하고 사후진단만 별도로 추가한다.
-[048 검색 개선 결과](048-review-metadata-search/REPORT.md) · [최신 HANDOFF](048-review-metadata-search/HANDOFF.md) ·
+**다음 차례: 서비스 품질 후속범위·독립평가/보정자료·합격기준 정의 → 020/021 판단(ML보류)**.
+사용자 두곡 의미확인과049 별도 사후진단/기록/백업까지 완료했다. 현재 추가 청취/전수검수/재봉인 작업은 없다.
+원래known1+사후확인2에서 top1 raw/cosine2/3, cosine올바른채움1/3이며 서비스승인은 보류다.
+[049 사후 진단](049-confirmed-identity-diagnostic/REPORT.md) · [최신 HANDOFF](049-confirmed-identity-diagnostic/HANDOFF.md) ·
+[048 검색 개선 결과](048-review-metadata-search/REPORT.md) ·
 [047 최초 결과](047-sealed-positive-pilot/REPORT.md).
-046새5창은봉인·최초평가를완료했다. 오타/악센트차이두건은원본을유지한채의미확인중이며새독립정답으로소급수정하지않는다.
+046새5창은봉인·최초평가를완료했다. 오타/악센트차이두건은049에서의미확인을별도기록했으며새독립정답으로소급수정하지않았다.
 [새검수화면](http://localhost:8768/)은5개/100초다. [사용자작업](046-catalog-positive-review/USER_ACTIONS.md) ·
 [046 수집당시 HANDOFF](046-catalog-positive-review/HANDOFF.md). 기존보정용은이미점수를본개발자료로재사용했다.
 045는12창봉인·새raw추출·lock뒤test1회·기록/백업까지완료했다. [045 결과](045-raw-blind-pilot/REPORT.md) ·

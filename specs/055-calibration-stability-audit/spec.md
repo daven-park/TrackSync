@@ -1,7 +1,7 @@
 ---
 id: "055"
 title: 저장 보정점수의 방송 분리 안정성과 신뢰도 한계 진단
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]
@@ -31,4 +31,20 @@ depends_on: ["051", "054"]
 새모델/참조확대/가창정답변경/020·021 구현은범위밖이며필요시구체적인새조건을별도로정한다.
 
 ## 검증 기록
-미실행.
+2026-11-24. 정의/계획/구현1326e99..6d18c9c, 최종검증문서커밋은보고서에추가한다.
+ruffcheck/formatcheck/mypy73통과. unit785 passed, integration170 passed,
+전체955 passed/8 deselected,3230Stmts/0Miss/636Branch/0BrPart/100%.
+e2e7 passed/1 skipped(실오디오선택실행)/955 deselected. e2e전8000/3000/8099free·실제DBsource행0.
+새UI/API/DB변경없어브라우저/프론트검증대상아님. 엄격타입·도메인의존·계약일치.
+고정12개/라벨/모델/참조·054결과를재사용하는진단이며새독립성능으로표시하지않았다.
+OOF두거리3/8·수락3/3,세특징단조조건부무오류채움상한4/8. preview29.976초/offset·원인미확인.
+새GPU/오디오/라벨/Dataset0, Trace6+1·Issue,부모6run/5Dataset/3Issue·dataset4DB테이블원문불변.
+F63SHA·온라인SQLiteok29run·source/모델복원계보유지,최종bundle/source/보고E·F검증은close.py.
+사용자056공식YouTubeMusic6곡참조구간실험선택을제안SHA/답변과함께보존했다. 추가검수없이새SDD로진행한다.
+
+| AC | 실행 증거 | 결과 |
+|---|---|---|
+| AC-1 | test_source_holdout_keeps_complete_sources_out / test_source_holdout_handles_empty_or_invalid_evidence | unit9 passed/전체source·case분리/빈분모·오답·입력검증 |
+| AC-2 | test_confidence_dominators_require_all_features / test_confidence_dominators_reject_duplicate_cases | 추가unit15 passed/세특징동시·동점·불명제외·ID/유한값검증 |
+| AC-3 | 055-audit-control.py / 실제generate+재사용 | 합성최소2후보/참조join·offset불명·변조거절,실제OOF3/8·지배2·조건부상한4/8·참조6곡교차검증 |
+| AC-4 | publication-check.py / backup.py / close.py | 새Dataset·추론0/부모6run·5Dataset·3Issue/DBdataset4테이블불변/보호199·054source80·052source63/F63SHA·SQLiteok29run |

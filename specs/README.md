@@ -88,7 +88,7 @@ specs/NNN-이름/
 | [055](055-calibration-stability-audit/spec.md) | 저장 보정점수의 방송 분리 안정성과 신뢰도 한계 진단 | M4 | 051, 054 | Done |
 | [056](056-music-reference-window-pilot/spec.md) | 공식 Music 6곡의 고정 참조 구간 탐색 비교 | M4 | 054, 055 | Done |
 | [057](057-fresh-locked-pilot-review/spec.md) | 고정 참조 조건의 새 performer 방송 검수 준비 | M4 | 051, 053, 056 | Done |
-| [058](058-sealed-locked-pilot/spec.md) | 봉인된 새 방송의 잠금 정책 파일럿 평가 | M4 | 051, 057 | Ready |
+| [058](058-sealed-locked-pilot/spec.md) | 봉인된 새 방송의 잠금 정책 파일럿 평가 | M4 | 051, 057 | Planned |
 
 **다음 차례: 057 새12개 직접청취·봉인 대기 → 058 봉인검증/고정조건 파일럿 평가 → 020/021 판단(ML보류)**.
 057의 [새 검수 화면](http://localhost:8772/)은새2방송·12개/음성4분의미검수자료다. 기존052의12개재검수는필요없다.

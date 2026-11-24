@@ -1,7 +1,7 @@
 ---
 id: "058"
 title: 봉인된 새 방송의 잠금 정책 파일럿 평가
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]

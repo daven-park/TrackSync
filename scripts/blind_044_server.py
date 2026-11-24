@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Literal
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from assist_037 import write_json
 from blind_044 import DEFAULT_ROOT, verify_packet
@@ -26,6 +26,7 @@ from setlister.pipeline.label_review import (
     ReviewTarget,
     validate_review,
 )
+from setlister.pipeline.review_search import search_review_catalog
 
 
 class ClipInput(BaseModel):
@@ -271,6 +272,15 @@ def make_server(root: Path, port: int) -> ThreadingHTTPServer:
                 )
             elif path == "/api/packet":
                 self.send_json(200, store.packet.model_dump(mode="json"))
+            elif path == "/api/catalog-search":
+                try:
+                    parameters = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
+                    if set(parameters) - {"q"} or len(parameters.get("q", [])) > 1:
+                        raise ValueError("검색어 q 하나만 사용할 수 있어요.")
+                    result = search_review_catalog(store.packet.payload.catalog, parameters.get("q", [""])[0])
+                    self.send_json(200, result.model_dump(mode="json"))
+                except ValueError as error:
+                    self.send_json(422, {"detail": str(error)})
             elif path == "/api/state":
                 self.send_json(200, store.state())
             elif path == "/api/export":

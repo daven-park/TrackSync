@@ -49,7 +49,9 @@ def running_blind_server(root: Path) -> Iterator[httpx.Client]:
             process.wait(timeout=10)
 
 
-def test_blind_review_persists_attested_labels_and_seals_after_restart(tmp_path: Path) -> None:
+def write_synthetic_packet(
+    tmp_path: Path, title: str = "synthetic song", artist: str = "synthetic artist"
+) -> str:
     payload: dict[str, JsonValue] = {
         "schema_version": 1,
         "synthetic": True,
@@ -74,8 +76,8 @@ def test_blind_review_persists_attested_labels_and_seals_after_restart(tmp_path:
         "catalog": [
             {
                 "song_id": "synthetic-track",
-                "title": "synthetic song",
-                "artist": "synthetic artist",
+                "title": title,
+                "artist": artist,
                 "itunes_track_id": 1,
                 "duration_seconds": 120.0,
                 "origin": "seed",
@@ -96,6 +98,11 @@ def test_blind_review_persists_attested_labels_and_seals_after_restart(tmp_path:
         },
     }
     (tmp_path / "packet-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    return packet_sha
+
+
+def test_blind_review_persists_attested_labels_and_seals_after_restart(tmp_path: Path) -> None:
+    packet_sha = write_synthetic_packet(tmp_path)
     request: dict[str, JsonValue] = {
         "packet_sha256": packet_sha,
         "video_id": "synthetic01",
@@ -139,3 +146,58 @@ def test_blind_review_persists_attested_labels_and_seals_after_restart(tmp_path:
         assert document["chapters"][0]["spans"][0]["target"] == "unresolved"
     snapshot = tmp_path / "sealed" / seal["review_sha256"]
     assert json.loads((snapshot / "manifest.json").read_text())["label_source"] == "synthetic_fixture"
+
+
+def test_catalog_search_is_metadata_only_and_does_not_rewrite_seals(tmp_path: Path) -> None:
+    packet_sha = write_synthetic_packet(tmp_path, "Señorita", "Shawn Mendes & Camila Cabello")
+    with running_blind_server(tmp_path) as client:
+        assert (
+            client.post(
+                "/api/review",
+                json={
+                    "packet_sha256": packet_sha,
+                    "video_id": "synthetic01",
+                    "chapter_index": 0,
+                    "reviewer": "synthetic_search_operator",
+                    "kind": "uncertain",
+                    "target": "unresolved",
+                    "song_id": None,
+                    "listened_independently": True,
+                    "predictions_seen": False,
+                },
+            ).status_code
+            == 200
+        )
+        assert client.post("/api/seal", json={}).status_code == 200
+        before = {p.relative_to(tmp_path): p.read_bytes() for p in tmp_path.rglob("*.json*")}
+        state_before = client.get("/api/state").json()
+        for query, kind in (("senorita shawn", "text"), ("senorita shawn mendex", "spelling")):
+            response = client.get("/api/catalog-search", params={"q": query})
+            assert response.status_code == 200
+            assert response.json() == {
+                "query": query,
+                "total": 1,
+                "metadata_only": True,
+                "matches": [
+                    {
+                        "song_id": "synthetic-track",
+                        "title": "Señorita",
+                        "artist": "Shawn Mendes & Camila Cabello",
+                        "match_kind": kind,
+                    }
+                ],
+            }
+            assert response.headers["Cache-Control"] == "no-store"
+        assert client.get("/api/catalog-search").json()["total"] == 1
+        assert client.get("/api/catalog-search?q=unknown").json()["matches"] == []
+        for path in ("?q=a&q=b", "?other=x", "?q=x&other=y"):
+            response = client.get("/api/catalog-search" + path)
+            assert response.status_code == 422
+            assert response.json() == {"detail": "검색어 q 하나만 사용할 수 있어요."}
+        response = client.get("/api/catalog-search", params={"q": "x" * 201})
+        assert response.status_code == 422
+        assert response.json() == {"detail": "검색어는 200자 이내로 입력해 주세요."}
+        assert client.get("/api/catalog-search", headers={"Host": "example.com"}).status_code == 403
+        assert client.get("/reviews.jsonl").status_code == 404
+        assert client.get("/api/state").json() == state_before
+        assert {p.relative_to(tmp_path): p.read_bytes() for p in tmp_path.rglob("*.json*")} == before

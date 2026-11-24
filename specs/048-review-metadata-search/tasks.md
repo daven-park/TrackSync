@@ -22,10 +22,10 @@
 - 수정 파일: scripts/blind_044_server.py
 - 기존 테스트 변경: synthetic packet 생성 부분을 파일내 helper로 추출해 두 실제 HTTP 테스트가 공유한다. 기존 저장/재시작 AC는 유지한다.
 - 커밋: `feat(review): expose read-only catalog search`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — 실제 HTTP 검색404
+- [x] GREEN — 실제 HTTP2 passed, 검색 전후 판정/봉인 bytes 동일
+- [x] VERIFY — ruff/format/mypy, 807 passed, line+branch100%
+- [x] COMMIT
 
 ### T3 직접 선택하는 검색 화면을 연결한다
 - AC: AC-4, AC-5

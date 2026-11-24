@@ -8,10 +8,10 @@ unit합성 규칙→metadata-only→사전잠금→실제GPU→비교→native�
 - 테스트: unit — tests/test_reference_windows.py::test_reference_windows_use_fixed_duration_fractions
 - 수정 파일: src/setlister/pipeline/reference_windows.py
 - 커밋: `feat(recognition): fix reference windows at duration thirds`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — 모듈없음 import 실패
+- [x] GREEN — 2 unit 통과·비유한/짧은길이 거절
+- [x] VERIFY — ruff/format/mypy74·957 passed/100%
+- [x] COMMIT
 
 ### T2 같은 예산의 참조 행만 복사 교체한다
 - AC: AC-2

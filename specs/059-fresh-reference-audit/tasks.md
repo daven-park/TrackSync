@@ -2,6 +2,7 @@
 
 기존순수 rank/threshold/reference_windows/metadata qualification을 재사용한다.
 새 도메인/서비스 API는 없다. 새 scripts의 합성 파일I/O 검증과 실제 metadata/GPU/native 경계를 구분한다.
+평가 코드도 추론 전 잠금에 들어가야 하므로 순수 평가 구현(T3)을 실제 추론(T4)보다 먼저 수행한다.
 각 태스크 ruff→format check→mypy→pytest-q100%, 마지막 고정7단계를 수행한다.
 
 ### T1 원래 네 곡의 참조 계보를 감사한다
@@ -24,22 +25,22 @@
 - [x] VERIFY — ruff/format/mypy76·986 passed/100%
 - [x] COMMIT
 
-### T3 고정 Music 구간만 GTX1080으로 추론한다
-- AC: AC-3
-- 테스트: 실제GPU I/O — .agent-reports/059-extraction-check.py / 최대8참조·길이/float32/SHA·cleanup·재개0·구간 고정
-- 수정 파일: scripts/run_059.py
-- 유형: 확인 테스트 — 기존 embed_056.run/adapter 재사용
-- 커밋: `feat(experiment): extract the locked fresh-reference windows`
+### T3 소비된 query의 고정 정책 개선과 회귀를 비교한다
+- AC: AC-4
+- 테스트: 합성 I/O — .agent-reports/059-comparison-control.py / 고정정책 오답/무수락·방송별·개발역할·참조행 교체/불변. 실제 baseline/출력 검증은T4
+- 수정 파일: scripts/evaluate_059.py
+- 커밋: `feat(validation): compare the fresh references under the fixed rule`
 - [ ] RED
 - [ ] GREEN
 - [ ] VERIFY
 - [ ] COMMIT
 
-### T4 소비된 query의 고정 정책 개선과 회귀를 비교한다
-- AC: AC-4
-- 테스트: 합성/실자료 I/O — .agent-reports/059-comparison-control.py / 058baseline 재현·8행교체/802행불변·오수락/무수락·원문·개발역할·재사용/변조 거절
-- 수정 파일: scripts/evaluate_059.py
-- 커밋: `feat(validation): compare the fresh references under the fixed rule`
+### T4 고정 Music 구간만 GTX1080으로 추론한다
+- AC: AC-3, AC-4
+- 테스트: 실제GPU I/O — .agent-reports/059-extraction-check.py / 최대8참조·길이/float32/SHA·cleanup·재개0·구간 고정·실제 baseline 재현/고정 비교/재사용·변조 거절
+- 수정 파일: scripts/run_059.py
+- 유형: 확인 테스트 — 기존 embed_056.run/adapter 재사용
+- 커밋: `feat(experiment): extract the locked fresh-reference windows`
 - [ ] RED
 - [ ] GREEN
 - [ ] VERIFY
@@ -61,6 +62,6 @@
 |---|---|
 | AC-1 | T1 |
 | AC-2 | T2 |
-| AC-3 | T3 |
-| AC-4 | T4 |
+| AC-3 | T4 |
+| AC-4 | T3, T4 |
 | AC-5 | T5 |

@@ -19,10 +19,10 @@
 - 테스트: 합성/실자료 I/O — .agent-reports/060-analysis-control.py /빈수락·원문/metadata분리·주후보고정·host교차없음·라벨검수제안/060-replay.py
 - 수정 파일: scripts/evaluate_060.py
 - 커밋: `feat(validation): analyze strict calibration and host stability`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — evaluate_060 없음 ModuleNotFoundError
+- [x] GREEN — 24개재순위·fresh059오차0·strict주후보유지/metadata분리·host누수0·원문불변·검수제안1/예측0·재사용/변조거절
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T3 개발 보정과 검수 근거를 추적한다
 - AC: AC-3

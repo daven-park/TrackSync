@@ -1,7 +1,7 @@
 ---
 id: "054"
 title: 봉인된 새 보정자료의 고정 참조 비교
-status: Planned
+status: In Progress
 milestone: M4
 domains: [REC]
 prd: [FR-15, FR-16, NFR-01, NFR-04, NFR-10]

@@ -9,10 +9,10 @@ backend 태스크는 ruff→format→mypy→pytest-q(100%). 최종 고정7단계
 - 테스트: unit — tests/test_calibration_policy.py::test_frontier_preserves_errors_and_ties, ::test_frontier_handles_missing_evidence_and_validation
 - 수정 파일: src/setlister/pipeline/calibration_policy.py
 - 커밋: `feat(recognition): compare calibration threshold frontiers`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — calibration_policy 모듈 없음
+- [x] GREEN — 두 방향/동점·오답·음성종류/미확정·빈분모·검증20 passed
+- [x] VERIFY — ruff/format/mypy71,920 passed,3151Stmts/622Branch/100%
+- [x] COMMIT
 
 ### T2 봉인과 고정 참조를 새 보정 입력으로 동결한다
 - AC: AC-2

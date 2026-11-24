@@ -1,7 +1,7 @@
 ---
 id: "059"
 title: 새 방송 실패곡의 참조 감사와 고정 구간 보강 비교
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]

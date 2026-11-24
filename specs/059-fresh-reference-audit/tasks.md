@@ -1,0 +1,66 @@
+# 059 태스크
+
+기존순수 rank/threshold/reference_windows/metadata qualification을 재사용한다.
+새 도메인/서비스 API는 없다. 새 scripts의 합성 파일I/O 검증과 실제 metadata/GPU/native 경계를 구분한다.
+각 태스크 ruff→format check→mypy→pytest-q100%, 마지막 고정7단계를 수행한다.
+
+### T1 원래 네 곡의 참조 계보를 감사한다
+- AC: AC-1
+- 테스트: 합성/실자료 I/O — .agent-reports/059-audit-control.py / 원본ID·2행·preview-local구간·벡터/결과 SHA·입력 변조 거절·재사용
+- 수정 파일: scripts/audit_059.py
+- 커밋: `feat(audit): trace the four fresh-pilot reference sources`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T2 metadata로 확인한 Music 참조 조건을 동결한다
+- AC: AC-2
+- 테스트: 합성/실제 metadata I/O — .agent-reports/059-prepare-control.py / 신원·앨범·버전·길이/다중 후보 결정성·held·두구간·재사용/변조 거절
+- 수정 파일: scripts/discover_059.py, scripts/prepare_059.py
+- 커밋: `feat(experiment): freeze metadata-qualified fresh Music references`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T3 고정 Music 구간만 GTX1080으로 추론한다
+- AC: AC-3
+- 테스트: 실제GPU I/O — .agent-reports/059-extraction-check.py / 최대8참조·길이/float32/SHA·cleanup·재개0·구간 고정
+- 수정 파일: scripts/run_059.py
+- 유형: 확인 테스트 — 기존 embed_056.run/adapter 재사용
+- 커밋: `feat(experiment): extract the locked fresh-reference windows`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T4 소비된 query의 고정 정책 개선과 회귀를 비교한다
+- AC: AC-4
+- 테스트: 합성/실자료 I/O — .agent-reports/059-comparison-control.py / 058baseline 재현·8행교체/802행불변·오수락/무수락·원문·개발역할·재사용/변조 거절
+- 수정 파일: scripts/evaluate_059.py
+- 커밋: `feat(validation): compare the fresh references under the fixed rule`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T5 개발 비교의 추적과 복원 근거를 남긴다
+- AC: AC-5
+- 테스트: native/실자료 I/O — .agent-reports/059-publication-check.py / 부모불변·새Dataset0·Trace/Issue·재게시0/F SHA·SQLite/bundle
+- 수정 파일: scripts/log_059.py, specs/059-fresh-reference-audit/REPORT.md, HANDOFF.md
+- 파일수 예외: native publisher와 최종 결과/재개 경계 문서 두개
+- 유형: 확인 테스트 — 기존 native API 연동
+- 커밋: `feat(tracking): preserve the fresh-reference development comparison`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+| AC | 태스크 |
+|---|---|
+| AC-1 | T1 |
+| AC-2 | T2 |
+| AC-3 | T3 |
+| AC-4 | T4 |
+| AC-5 | T5 |

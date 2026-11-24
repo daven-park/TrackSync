@@ -33,22 +33,22 @@ unit합성 규칙→metadata-only→사전잠금→실제GPU→비교→native�
 - [ ] VERIFY
 - [ ] COMMIT
 
-### T4 고정 참조 구간을 재개 가능한 별도 벡터로 만든다
-- AC: AC-4
-- 테스트: 실제GPU I/O — .agent-reports/056-extraction-check.py / 6곡고정2창·part SHA·cleanup·재개불변
-- 수정 파일: scripts/embed_056.py
-- 유형: 확인 테스트 — 기존 raw_045_adapter를 새잠금조건으로 실행
-- 커밋: `feat(experiment): extract bounded Music reference windows`
+### T4 같은 보정 query에서 두 참조 조건을 비교한다
+- AC: AC-5
+- 테스트: 합성/실자료 I/O — .agent-reports/056-evaluation-control.py / baseline054재현·타곡bytes·조건별지표·실패·재사용/변조
+- 수정 파일: scripts/evaluate_056.py
+- 커밋: `feat(experiment): compare fixed reference conditions on reused queries`
 - [ ] RED
 - [ ] GREEN
 - [ ] VERIFY
 - [ ] COMMIT
 
-### T5 같은 보정 query에서 두 참조 조건을 비교한다
-- AC: AC-5
-- 테스트: 합성/실자료 I/O — .agent-reports/056-evaluation-control.py / baseline054재현·타곡bytes·조건별지표·실패·재사용/변조
-- 수정 파일: scripts/evaluate_056.py
-- 커밋: `feat(experiment): compare fixed reference conditions on reused queries`
+### T5 고정 참조 구간을 재개 가능한 별도 벡터로 만든다
+- AC: AC-4
+- 테스트: 실제GPU I/O — .agent-reports/056-extraction-check.py / 6곡고정2창·part SHA·cleanup·재개불변
+- 수정 파일: scripts/embed_056.py
+- 유형: 확인 테스트 — 기존 raw_045_adapter를 새잠금조건으로 실행
+- 커밋: `feat(experiment): extract bounded Music reference windows`
 - [ ] RED
 - [ ] GREEN
 - [ ] VERIFY
@@ -71,6 +71,6 @@ unit합성 규칙→metadata-only→사전잠금→실제GPU→비교→native�
 | AC-1 | T1 |
 | AC-2 | T2 |
 | AC-3 | T3 |
-| AC-4 | T4 |
-| AC-5 | T5 |
+| AC-4 | T5 |
+| AC-5 | T4 |
 | AC-6 | T6 |

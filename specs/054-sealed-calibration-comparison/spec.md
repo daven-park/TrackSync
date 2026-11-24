@@ -1,7 +1,7 @@
 ---
 id: "054"
 title: 봉인된 새 보정자료의 고정 참조 비교
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC]
 prd: [FR-15, FR-16, NFR-01, NFR-04, NFR-10]
@@ -37,4 +37,22 @@ append-only 기록의 일치를 읽기 전용으로 확인했다. 선언은 cata
 결과가 나빠도 라벨·구간·임계값 후보 규칙을 유리하게 다시 만들지 않는다. 052 자료로95%를 증명하지 않는다.
 
 ## 검증 기록
-미실행.
+2026-11-24. 정의/계획/구현 범위9a953a6..2ff4c54, 최종검증문서커밋은보고서에별도추가.
+ruffcheck/formatcheck/mypy72 통과. unit761 passed, integration170 passed,
+전체931 passed/8 deselected,3171Stmts/0Miss/628Branch/0BrPart/100%.
+e2e7 passed/1 skipped(실오디오 선택실행)/931 deselected. e2e전8000/3000/8099비어있음·실제DBsource행0.
+새UI/API/DB변경없어브라우저/프론트검증대상아님. 실제오디오곡명확정은사용자봉인선언이며에이전트직접청취증명은못함.
+합성unit/I/O와실제모델실험을분리했다. 엄격타입·도메인의존/계약일치. 모델/참조/원래라벨/서비스정책불변.
+원래known7과추론전완전일치provider연결known8을구분했다. 두거리top1 6/8·단일threshold채움4/8,독립95%미입증.
+GPU12추출/참조재추론0/임시오디오0·실패0,재사용parts24불변·추가load0·scoring재실행false.
+nativeDataset12/Trace12+readiness1/Issue1,부모5run/4Dataset/2Issue와준비빈expectations12불변.
+F230SHA·SQLiteok28전체run·원본source-review봉인보존;최종bundle/source/보고E/F는close.py검증.
+
+| AC | 테스트/증거 | 결과 |
+|---|---|---|
+| AC-1 | test_frontier_preserves_errors_and_ties / test_frontier_handles_missing_evidence_and_validation | unit20 passed |
+| AC-2 | 054-prepare-control.py / 실제prepare·재사용·source63 SHA | 합성6검사/실제봉인12·모델·참조불변 |
+| AC-2a | test_exact_provider_mapping_preserves_declarations / test_provider_mapping_rejects_foreign_ids / identity-control·실자료 | unit11 passed/합성4/추론전정확연결1·원본불변 |
+| AC-3 | run-control.py / 실제GPU4명령/추출·재사용검증 | 실제12/12·실패0·참조추론0·19.993초·dtype/shape/norm/decodedSHA12·임시오디오삭제·parts24불변 |
+| AC-4 | evaluate-control.py / 실제compare+재사용/051Gate | strict7·metadata8/두거리top1 6/8·채움4/8/순위·frontier전체/동일자료Gate차단·scoring재실행false |
+| AC-5 | publication-check.py / backup.py / close.py | 새Dataset12/Trace12+1·Issue·부모5run/4Dataset/2Issue·보호199/source63불변/재게시0/230SHA·SQLiteok28전체run |

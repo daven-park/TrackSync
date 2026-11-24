@@ -84,16 +84,16 @@ specs/NNN-이름/
 | [051](051-precision-validation-gate/spec.md) | 정밀도95%의 불확실성과 독립성 검증 게이트 | M4 | 049, 050 | Done |
 | [052](052-fresh-calibration-review/spec.md) | 새 방송의 점수 없는 보정자료 검수 준비 | M4 | 048, 051 | Done |
 | [053](053-frozen-catalog-aliases/spec.md) | 동결 제공자 표기로 검수 검색 누락 방지 | M4 | 048, 052 | Done |
-| [054](054-sealed-calibration-comparison/spec.md) | 봉인된 새 보정자료의 고정 참조 비교 | M4 | 051, 052, 053 | In Progress |
+| [054](054-sealed-calibration-comparison/spec.md) | 봉인된 새 보정자료의 고정 참조 비교 | M4 | 051, 052, 053 | Done |
 
-**다음 차례: 054 봉인12개 검증·고정참조 보정 비교 → 새test조건잠금 → 020/021 판단(ML보류)**.
+**다음 차례: 055 저장점수의 source분리 안정성·오류지배관계 진단 → 새참조/독립test조건 결정 → 020/021 판단(ML보류)**.
 사용자가052의12개를봉인했고원본/검수기록일치를확인했다. 054에서보정결과를별도로기록하며독립성능으로표시하지않는다.
 051에서정확이항/독립성·누수게이트를구현했고사후1/1도자동차단했다. 목표95%는아직달성한실측값이아니다.
 [051 검증게이트](051-precision-validation-gate/REPORT.md) · [최신 HANDOFF](051-precision-validation-gate/HANDOFF.md).
 050에서5창전체순위/참조결합을재현했고계산오류는발견되지않았다. 사용자가후속자동채움정밀도95%목표를선택했다.
 [050 실패진단](050-retrieval-failure-audit/REPORT.md) · [최신 HANDOFF](050-retrieval-failure-audit/HANDOFF.md) ·
 [서비스평가설계](050-retrieval-failure-audit/SERVICE_EVALUATION.md).
-사용자 두곡 의미확인과049 별도 사후진단/기록/백업까지 완료했다. 현재 추가 청취/전수검수/재봉인 작업은 없다.
+049 당시 사용자 두곡 의미확인과별도 사후진단/기록/백업을 완료했다. 이후052 새보정12개도봉인했고054에서검증·추론했다. 현재추가청취/재봉인은없다.
 원래known1+사후확인2에서 top1 raw/cosine2/3, cosine올바른채움1/3이며 서비스승인은 보류다.
 [049 사후 진단](049-confirmed-identity-diagnostic/REPORT.md) · [최신 HANDOFF](049-confirmed-identity-diagnostic/HANDOFF.md) ·
 [048 검색 개선 결과](048-review-metadata-search/REPORT.md) ·

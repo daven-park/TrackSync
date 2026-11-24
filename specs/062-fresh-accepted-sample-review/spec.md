@@ -1,7 +1,7 @@
 ---
 id: "062"
 title: 고정 후보의 새 방송 수락 표본 검수 준비
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]
@@ -33,4 +33,20 @@ prepare_057.timelines는 catalog와 일치하는 공개 제목을 골라 새 정
 범위 밖: 모델학습/새참조/카탈로그확장/임계값재보정/전체 서비스95% 승인/020·021.
 
 ## 검증 기록
-미실행.
+2026-11-24. ruff/format check/mypy76 통과.
+unit816 passed, integration170 passed, 전체986 passed/8 deselected.
+3329 Stmts/0 Miss/682 Branch/0 BrPart/100%.
+e2e7 passed/1 skipped(기본 PANNs checkpoint 없음)/986 deselected.
+실제DBsource행0·8000/3000/8099free 후 격리e2e.
+새query 성공47/실패0, 자동수락0, 사람정답0.
+수락0이면정밀도정의불가/실제수락검수0이며합성UI8로검증했다.
+source metadata는 실제가창자 독립성/전체서비스 대표성을 증명하지 않는다.
+UI/API/제품DB/프론트 변경없음. 스크립트제어I/O는pytest986과별도다.
+
+| AC | 실제 실행 증거 | 결과 |
+|---|---|---|
+| AC-1 | 062-frame-control.py / 실제 discovery8host·prepare | catalog독립, 제외12/3, 중복0, 47창4채널, 재사용/변조거절 |
+| AC-2 | 062-inference-control.py / 실제 GTX1080 전체47·sample ranking재현 | 동일cosine/고정threshold·terminal실패/재개/변조·062-replay-control.py·원시벡터/순위·임시audio0 |
+| AC-3 | 062-sample-control.py / 062-seal-control.py / 실제sample / Orca합성UI | N1..500 exact최소n·SRS·블라인드8·미검수거절/합성봉인재로드·truthful protocol·light/dark375/1440·console0 |
+| AC-4 | publication-check.py / backup.py / close.py | Trace47+요약/Issue·미검수Dataset조건부·부모13/7/9·2157/199SHA불변·재게시0/F/SQLite/bundle |
+

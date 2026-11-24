@@ -1,7 +1,7 @@
 ---
 id: "048"
 title: 블라인드 검수의 표기 차이 검색과 명시적 곡 선택
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC, UI]
 prd: [FR-15, FR-16, NFR-08, NFR-10]

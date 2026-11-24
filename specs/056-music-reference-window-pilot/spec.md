@@ -1,7 +1,7 @@
 ---
 id: "056"
 title: 공식 Music 6곡의 고정 참조 구간 탐색 비교
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]
@@ -36,4 +36,23 @@ depends_on: ["054", "055"]
 UI/API/DB 스키마·020/021·모델학습·새정답은 변경하지 않는다.
 
 ## 검증 기록
-미실행.
+2026-11-24. 정의/계획/구현 e387ace..c198ba6, 최종검증문서커밋은보고서에추가한다.
+ruffcheck/formatcheck/mypy74통과. unit800 passed, integration170 passed,
+전체970 passed/8 deselected,3254Stmts/0Miss/650Branch/0BrPart/100%.
+e2e7 passed/1 skipped(실오디오선택실행)/970 deselected. e2e전8000/3000/8099free·실제DBsource행0.
+UI/API/DB스키마변경없어브라우저/프론트검증대상아님. 엄격타입·도메인의존·계약일치.
+GTX1080에서공식Music6곡12고정참조벡터추출,새query/정답/학습0/실패0·임시오디오0.
+기존baseline 전체405순위·점수차0재현,405ID/810행 유지·399곡798행byte동일.
+metadata top1 6/8→7/8·기존cosine채움4/8→5/8,재보정cosine6/8·방송분리5/8.
+고정054정책채움2/8·Candy/RUDE점수하락·raw방송분리정밀도4/5·strict7도모두보존.
+사후개발탐색이며독립95%증거아님. 이전7run/5Dataset/4Issue·dataset4DB테이블원문불변/재게시0.
+F1132SHA·온라인SQLiteok30run·이전모델/검수복원계보유지. 최종bundle/source/보고E·F확인은close.py.
+
+| AC | 실행 증거 | 결과 |
+|---|---|---|
+| AC-1 | test_reference_windows_use_fixed_duration_fractions | unit2/1·2 thirds 고정·짧은/비유한 거절 |
+| AC-2 | test_reference_replacement_preserves_other_rows / rejects_invalid_budget | 추가unit13/원본·타곡bytes/ID·예산·dtype·shape·norm·유한값 |
+| AC-3 | 056-prepare-control.py / 실제 prepare | 6 Music ATV/동일track locale·album·duration,7오염거절/입력변조거절/추론전잠금 |
+| AC-4 | 056-extraction-check.py / 실제 GPU4회·재개 | 6곡12벡터/실패0/동일조건/임시오디오0/재개model0·변조거절/기존171·보호199불변 |
+| AC-5 | 056-evaluation-control.py / comparison-check.py | baseline 전체405순위·점수차0/동일12query·라벨/399곡798행byte동일/strict7·metadata8/변조3종거절·재사용불변 |
+| AC-6 | publication-check.py / backup.py / close.py | 새run·Trace6+1·Issue/부모7run·5Dataset·4Issue·4DB테이블불변/재게시0/F1132SHA·SQLiteok30run |

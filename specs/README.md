@@ -86,9 +86,12 @@ specs/NNN-이름/
 | [053](053-frozen-catalog-aliases/spec.md) | 동결 제공자 표기로 검수 검색 누락 방지 | M4 | 048, 052 | Done |
 | [054](054-sealed-calibration-comparison/spec.md) | 봉인된 새 보정자료의 고정 참조 비교 | M4 | 051, 052, 053 | Done |
 | [055](055-calibration-stability-audit/spec.md) | 저장 보정점수의 방송 분리 안정성과 신뢰도 한계 진단 | M4 | 051, 054 | Done |
-| [056](056-music-reference-window-pilot/spec.md) | 공식 Music 6곡의 고정 참조 구간 탐색 비교 | M4 | 054, 055 | In Progress |
+| [056](056-music-reference-window-pilot/spec.md) | 공식 Music 6곡의 고정 참조 구간 탐색 비교 | M4 | 054, 055 | Done |
 
-**다음 차례: 056 사용자선택 공식YouTubeMusic6곡 참조구간보강 실험 → 새조건/독립test판단 → 020/021 판단(ML보류)**.
+**다음 차례: 057 새 방송의 고정 조건 독립 파일럿 준비 → 직접 청취·봉인 → 결과 평가 → 020/021 판단(ML보류)**.
+056에서공식Music6곡의고정참조조건을비교했다. 기존cosine정책채움4/8→5/8,재보정6/8·방송분리5/8이나독립95%증거는아니다.
+기존검수12개재청취는필요없다. 다음은이전사용영상과performer편향을분리하는새방송의검수준비이며020/021은보류한다.
+[056 결과](056-music-reference-window-pilot/REPORT.md) · [056 HANDOFF](056-music-reference-window-pilot/HANDOFF.md).
 사용자가052의12개를봉인했고원본/검수기록일치를확인했다. 054에서보정결과를별도로기록하며독립성능으로표시하지않는다.
 051에서정확이항/독립성·누수게이트를구현했고사후1/1도자동차단했다. 목표95%는아직달성한실측값이아니다.
 [051 검증게이트](051-precision-validation-gate/REPORT.md) · [최신 HANDOFF](051-precision-validation-gate/HANDOFF.md).

@@ -19,10 +19,10 @@ backend 태스크는 ruff→format→mypy→pytest-q(100%). 최종 고정7단계
 - 테스트: 합성/실자료 I/O — .agent-reports/054-prepare-control.py, 실제 seal/12기록/모델·참조SHA/재사용·변조
 - 수정 파일: scripts/prepare_054.py
 - 커밋: `feat(experiment): freeze sealed calibration inputs`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — prepare_054 모듈 없음
+- [x] GREEN — 합성6검사/실제12봉인·모델/참조405·810불변/재사용·변조거절
+- [x] VERIFY — ruff/format/mypy71,920 passed/100%, 실제입력잠금·source봉인불변
+- [x] COMMIT
 
 ### T3 새 보정창만 재개 가능한 GPU 추론으로 추출한다
 - AC: AC-3

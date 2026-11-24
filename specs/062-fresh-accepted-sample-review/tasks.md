@@ -8,10 +8,10 @@
 - 테스트: 합성 I/O·E2E — .agent-reports/062-frame-control.py — 제외/중복·timestamp 전체·catalog독립·선정/변조/재사용
 - 수정 파일: scripts/discover_062.py, scripts/prepare_062.py
 - 커밋: `feat(experiment): freeze the fresh score-blind source frame`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — prepare_062 없음 ModuleNotFoundError
+- [x] GREEN — 합성32창·catalog독립/제외/중복·재사용/변조거절·실제프레임47창4채널
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T2 고정 프레임의 새 query를 추론한다
 - AC: AC-2

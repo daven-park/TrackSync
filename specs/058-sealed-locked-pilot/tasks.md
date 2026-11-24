@@ -41,10 +41,10 @@
 - 파일수 예외: native publisher와평가/재개경계문서두개
 - 유형: 확인 테스트 — 기존native API연동
 - 커밋: `feat(tracking): preserve sealed locked pilot evaluation`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A 기존 native 연동 확인 테스트
+- [x] GREEN — 새 정답Dataset12·Trace12+요약/Issue·부모9/6/5·원본870/보호199 불변·재게시0·F424SHA/SQLiteok32runs
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

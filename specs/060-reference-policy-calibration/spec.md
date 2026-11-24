@@ -1,7 +1,7 @@
 ---
 id: "060"
 title: 새 참조의 개발 보정후보와 방송인별 안정성 분석
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]
@@ -31,7 +31,7 @@ depends_on: ["059"]
 | AC-3 | 결과를게시/백업하면새run·Trace/Issue·새Dataset0와기존11run/7Dataset/7Issue·원본/보호199·재게시0/SQLite/bundle을확인한다 | R6 | E2E native |
 
 미결 사항: 없음.
-주후보선정규칙과원래判定을여기서미리정한다. 조건부후속검수제안은새정답이아니며사람의판정이필요하면그작업만준비해요청한다.
+주후보선정규칙과원래판정을여기서미리정한다. 조건부후속검수제안은새정답이아니며사람의판정이필요하면그작업만준비해요청한다.
 UI/API/제품DB/020·021·새모델/카탈로그확장·새미사용test·서비스정책변경은범위밖이다.
 
 ## 검증 기록

@@ -48,10 +48,10 @@
 - 테스트: 합성 I/O·실자료 — .agent-reports/062-replay-control.py / 미세차이·변조·순위/수락변경거절·실제47개원본SHA/재현
 - 수정 파일: scripts/sample_062.py
 - 커밋: `fix(validation): verify score replay without rewriting recorded predictions`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — verify_replay 없음 ImportError·첫실자료 exactfloat재현실패 보존
+- [x] GREEN — 큰차이/순위/정책변경·경계거절·실자료47개SHA/순위/1위/수락불변·최대2.98e-8·원본점수보존
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T6 검수 전 표본과 추론 계보를 보존한다
 - AC: AC-4

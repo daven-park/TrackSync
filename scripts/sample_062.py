@@ -92,6 +92,19 @@ def packet_for(
     return ReviewPacket(packet_sha256=payload_sha(payload), payload=payload)
 
 
+def verify_replay(recorded: Document, replayed: Document) -> Document:
+    tolerance = 1e-6
+    for name in ("predicted_song_id", "accepted", "threshold"):
+        assert recorded[name] == replayed[name], "recorded identity or policy decision changed"
+    assert [r[0] for r in recorded["ranking"]] == [r[0] for r in replayed["ranking"]]
+    delta = max(abs(a[1] - b[1]) for a, b in zip(recorded["ranking"], replayed["ranking"], strict=True))
+    delta = max(delta, abs(recorded["score"] - replayed["score"]))
+    assert delta <= tolerance, "score replay exceeded the fixed float32 tolerance"
+    margin = min(abs(value["score"] - value["threshold"]) for value in (recorded, replayed))
+    assert delta == 0 or margin > tolerance, "numeric variation too close to acceptance boundary"
+    return {"max_absolute_delta": delta, "threshold_margin": margin, "tolerance": tolerance}
+
+
 def prepare(root: Path = ROOT) -> Document:
     frame = verify(root)
     assert not frame["synthetic"]
@@ -112,6 +125,7 @@ def prepare(root: Path = ROOT) -> Document:
                 Path("scripts/review_aliases_053.py"),
                 Path("scripts/review_062_server.py"),
                 Path("specs/062-fresh-accepted-sample-review/review-batch-protocol.md"),
+                Path("specs/062-fresh-accepted-sample-review/numeric-replay.md"),
             ]
         },
     }
@@ -125,12 +139,23 @@ def prepare(root: Path = ROOT) -> Document:
     assert {row["item"]["identity"] for row in results} == {row["identity"] for row in frame["windows"]}
     with np.load(root / "references.npz", allow_pickle=False) as data:
         reference, ids = data["raw"].copy(), data["ids"].tolist()
+    replay_checks = []
     for path in sorted((root / "private/results").glob("*.json")):
         result = read(path)
         if result["status"] == "success":
             with np.load(root / "private/parts" / path.with_suffix(".npz").name, allow_pickle=False) as data:
                 ranking = score(data["raw"], reference, ids, read(root / "condition.json")["threshold"])
-            assert all(result[name] == value for name, value in ranking.items()), "stored prediction changed"
+            replay_checks.append({"identity": result["item"]["identity"], **verify_replay(result, ranking)})
+    write_once(
+        root / "numeric-replay.json",
+        {
+            "checks": replay_checks,
+            "max_absolute_delta": max((row["max_absolute_delta"] for row in replay_checks), default=0),
+            "ranking_order_changes": 0,
+            "top1_or_acceptance_changes": 0,
+            "recorded_scores_rewritten": False,
+        },
+    )
     plan = sample_frame(results)
     write_once(root / "private/sample-plan.json", plan)
     if plan["sample"]:
@@ -171,7 +196,11 @@ def prepare(root: Path = ROOT) -> Document:
         )
         verify_packet(folder)
         prepare_aliases(folder, root / "inputs/provider-plan.json")
-    outputs = [root / "private/sample-plan.json", *sorted((root / "review").rglob("*.json"))]
+    outputs = [
+        root / "private/sample-plan.json",
+        root / "numeric-replay.json",
+        *sorted((root / "review").rglob("*.json")),
+    ]
     write_once(
         saved, {"inputs": current, "outputs": {p.relative_to(root).as_posix(): sha(p) for p in outputs}}
     )

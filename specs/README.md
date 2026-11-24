@@ -83,8 +83,9 @@ specs/NNN-이름/
 | [050](050-retrieval-failure-audit/spec.md) | 저장 벡터 기반 검색 실패 원인과 검증 준비 진단 | M4 | 047, 049 | Done |
 | [051](051-precision-validation-gate/spec.md) | 정밀도95%의 불확실성과 독립성 검증 게이트 | M4 | 049, 050 | Done |
 | [052](052-fresh-calibration-review/spec.md) | 새 방송의 점수 없는 보정자료 검수 준비 | M4 | 048, 051 | Done |
+| [053](053-frozen-catalog-aliases/spec.md) | 동결 제공자 표기로 검수 검색 누락 방지 | M4 | 048, 052 | Ready |
 
-**다음 차례: 052 새보정12개 청취·봉인(검색 별칭 개선은 별도후속) → 보정/새test조건잠금 → 020/021 판단(ML보류)**.
+**다음 차례: 053 동결 metadata 검색별칭 연결 → 052 새보정12개 청취·봉인 → 보정/새test조건잠금 → 020/021 판단(ML보류)**.
 051에서정확이항/독립성·누수게이트를구현했고사후1/1도자동차단했다. 목표95%는아직달성한실측값이아니다.
 [051 검증게이트](051-precision-validation-gate/REPORT.md) · [최신 HANDOFF](051-precision-validation-gate/HANDOFF.md).
 050에서5창전체순위/참조결합을재현했고계산오류는발견되지않았다. 사용자가후속자동채움정밀도95%목표를선택했다.

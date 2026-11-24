@@ -1,7 +1,7 @@
 ---
 id: "049"
 title: 사용자 확인 곡 정체의 별도 사후 진단
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC]
 prd: [FR-15, FR-16, NFR-10]

@@ -119,3 +119,5 @@ FastAPI 기본 형식을 쓴다.
 [041 Music 음원 전용](../../specs/041-music-only-review/contract.md)은040 경로의허용범위를Music오디오로좁힌다.
 [042 검수 진단/개발 비교](../../specs/042-review-catalog-diagnostics/contract.md)는실험입력/출력계약이며앱API/DB를바꾸지않는다.
 앱 DB/ERD를 변경하지 않는다.
+[048 블라인드 메타데이터 검색](../../specs/048-review-metadata-search/contract.md)은 loopback 검수의 읽기 전용
+`GET /api/catalog-search`와 명시적 곡 ID 선택 계약이다. 검색 제안은 모델 정답/기존 봉인 정정이 아니다.

@@ -39,10 +39,10 @@
 - 수정 파일: specs/057-fresh-locked-pilot-review/USER_ACTIONS.md
 - 유형: 확인 테스트 — 기존blind_044_server/053 aliases 연동,제품UI변경없음
 - 커밋: `docs(review): connect fresh pilot to verified listening screen`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A 기존 UI/alias 연결
+- [x] GREEN — Orca 두영상준비·무음2초/375px양테마·overflow/console0·합성HTTP저장1·실제0/12·alias55·DOM4
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%; 실제원본130파일불변
+- [x] COMMIT
 
 ### T4 미검수 준비 기록과 복원 근거를 보존한다
 - AC: AC-4

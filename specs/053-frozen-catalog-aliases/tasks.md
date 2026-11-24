@@ -18,10 +18,10 @@ Backend는각태스크 ruff→format→mypy→pytest-q(100%)를통과한다. scr
 - 테스트: 합성/실자료 I/O — .agent-reports/053-alias-control.py (join/빠진필드/중복/빈표기/ID·SHA/재사용·변조)
 - 수정 파일: scripts/review_aliases_053.py
 - 커밋: `feat(review): preserve provider aliases as verified sidecars`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — review_aliases_053 모듈 없음
+- [x] GREEN — 합성17검사/실제405곡·별칭55·동일표기350, 재사용/ID·SHA/부분파일거절
+- [x] VERIFY — ruff/format/mypy70,900 passed,3094Stmts/616Branch/100%; packet SHA 유지
+- [x] COMMIT
 
 ### T3 로컬 검수 검색에 검증한 별칭을 전달한다
 - AC: AC-3, AC-4

@@ -51,10 +51,10 @@
 - 파일수 예외: native publisher한개와결과/재개경계문서두개
 - 유형: 확인 테스트 — 기존native API연동
 - 커밋: `feat(tracking): preserve unreviewed locked pilot preparation`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A 기존 native 미검수 준비 연동
+- [x] GREEN — Dataset12/빈expectations0·Trace12·부모8run/5Dataset/5Issue·원본733/보호199불변·재게시0
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%; F279SHA·SQLiteok31run
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

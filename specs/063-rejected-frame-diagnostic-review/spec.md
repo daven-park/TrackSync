@@ -1,7 +1,7 @@
 ---
 id: "063"
 title: 전체 거절 프레임의 최소 진단 검수 준비
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]
@@ -28,4 +28,19 @@ depends_on: ["062"]
 범위 밖: 새모델/오디오추론·학습/참조/카탈로그확장/임계값보정/독립성능추정/020·021/제품UI/API.
 
 ## 검증 기록
-미실행.
+2026-11-25(KST). ruff/format check/mypy76 통과.
+unit816 passed, integration170 passed, 전체986 passed/8 deselected.
+3329 Stmts/0 Miss/682 Branch/0 BrPart/100%.
+e2e7 passed/1 skipped(기본 PANNs checkpoint 없음)/986 deselected.
+실제DBsource행0·8000/3000/8099free 확인 후 격리e2e.
+실제 검수packet8·0/8·iframe/직접가창 안내·light/dark375/1440·console0 확인.
+새model/query/ref추론/새human labels0,기존8query재사용·405/810/θ보존.
+목적성개발진단이며독립정밀도/운영95%평가는아니다.
+범위175c73c..c83605d,최종문서commit은에이전트보고서/close receipt.
+
+| AC | 실제 실행 증거 | 결과 |
+|---|---|---|
+| AC-1 | 063-control.py / 실제prepare·validate | 4source각2·최고거절4/무작위4·중복/수락거절·원시벡터8/원본SHA·재사용/변조거절 |
+| AC-2 | 063-control.py / 기존062-seal-control / 실제HTTP·OrcaUI | 예측/점수노출0·직접가창안내·실제0/8·미검수봉인422·iframe/light/dark375/1440·console0 |
+| AC-3 | 063-publication-check.py / backup.py / close.py | Dataset8빈정답·Trace8+요약/Issue·부모14/7/10·2437/199SHA불변·재게시0·최초producer artifact보존/F·SQLite/bundle |
+

@@ -43,7 +43,17 @@
 - [x] VERIFY — ruff/format/mypy76·986 passed/100%
 - [x] COMMIT
 
-### T5 검수 전 표본과 추론 계보를 보존한다
+### T5 fix: 원래 점수를 보존한 수치 재현 검증을 수행한다
+- AC: AC-2, AC-3
+- 테스트: 합성 I/O·실자료 — .agent-reports/062-replay-control.py / 미세차이·변조·순위/수락변경거절·실제47개원본SHA/재현
+- 수정 파일: scripts/sample_062.py
+- 커밋: `fix(validation): verify score replay without rewriting recorded predictions`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T6 검수 전 표본과 추론 계보를 보존한다
 - AC: AC-4
 - 테스트: 합성 I/O·E2E — .agent-reports/062-publication-check.py — nativeTrace/Issue/Dataset·부모불변/재게시0/F/SQLite/bundle
 - 수정 파일: scripts/log_062.py, specs/062-fresh-accepted-sample-review/REPORT.md, HANDOFF.md
@@ -57,6 +67,6 @@
 | AC | 태스크 |
 |---|---|
 | AC-1 | T1 |
-| AC-2 | T2 |
-| AC-3 | T3, T4 |
-| AC-4 | T5 |
+| AC-2 | T2, T5 |
+| AC-3 | T3, T4, T5 |
+| AC-4 | T6 |

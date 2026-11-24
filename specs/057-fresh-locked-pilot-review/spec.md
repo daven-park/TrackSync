@@ -1,7 +1,7 @@
 ---
 id: "057"
 title: 고정 참조 조건의 새 performer 방송 검수 준비
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC, UI]
 prd: [FR-15, FR-16, NFR-04, NFR-10]

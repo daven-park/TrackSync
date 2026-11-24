@@ -29,10 +29,10 @@
 - 수정 파일: scripts/run_058.py
 - 유형: 확인 테스트 — 기존embed_045/raw adapter에새test잠금연결
 - 커밋: `feat(experiment): run bounded sealed pilot queries`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A 기존 query 추출 경로 확인 테스트
+- [x] GREEN — GTX1080 query12/405·810 고정·19.993초/cleanup·재개 추론0·평가 재사용/변조 거절·원본 불변
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T4 봉인 평가의 추적과 복원 근거를 보존한다
 - AC: AC-4

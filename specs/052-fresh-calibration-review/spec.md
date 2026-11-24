@@ -1,7 +1,7 @@
 ---
 id: "052"
 title: 새 방송의 점수 없는 보정자료 검수 준비
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC, UI]
 prd: [FR-15, FR-16, NFR-04, NFR-10]
@@ -35,4 +35,22 @@ depends_on: ["048", "051"]
 모델/참조/카탈로그/020·021을변경하지않으며보정라벨로서비스목표95%를입증하지않는다.
 
 ## 검증 기록
-미실행.
+2026-11-24. 구현 범위 e99404d..f56499d (정의/계획 포함), 최종 검증 문서 커밋은 이후 추가한다.
+ruff check/format check 통과, mypy70파일 통과. 유닛716 passed, 통합170 passed,
+전체886 passed/7 deselected, 3083Stmts/0Miss/612Branch/0BrPart/100%.
+e2e6 passed/1 skipped(실오디오 선택실행)/886 deselected. Node DOM4 passed.
+e2e 전8000/3000/8099비어있음, 실제DB source행0. 테스트는 격리 자료만 사용했다.
+계약·엄격타입/도메인 의존 일치, ERD/제품 API/모델·참조 변경 없음.
+Orca 모바일375px 양테마/iframe3 준비/console0/overflow없음, 실제0/12 유지.
+밝은·어두운 전체스크린샷은 E:/TrackSync/experiments/review-052-support 및 F final-evidence에 보존한다.
+음성 직접 청취에 의한 곡명 확정은 에이전트가 확인 못 했으며 사용자가 담당한다.
+별칭 누락은 별도후속스펙으로 처리하고 봉인 전 추론/보정/평가를 실행하지 않는다.
+
+| AC | 실행 증거 | 결과 |
+|---|---|---|
+| AC-1 | test_title_hints_require_explicit_unique_full_titles / test_title_hints_preserve_metadata_and_exclude_ambiguity | 18 passed |
+| AC-2 | 052-control.py / prepare_052 실제 생성·재사용 | 합성/실자료 3영상·12창·240초·405곡·미검수·기존영상 제외·변조 거절 |
+| AC-3 | review_search_ui.test.cjs all-calibration purpose is distinct from independent evaluation | 최종 Node 4 passed |
+| AC-4 | Orca 실제8770/합성8771·052-http-final-state·052-real-ui-final·스크린샷 | 영상3 준비/375px 양테마/overflow false/console0/실제0·합성1 |
+| AC-5 | 052-publication-check.py / 052-backup.py / close.py | 부모4run/3dataset/2issue·보호199 불변, 재게시0추가, F121SHA·SQLiteok |
+

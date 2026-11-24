@@ -1,7 +1,7 @@
 ---
 id: "063"
 title: 전체 거절 프레임의 최소 진단 검수 준비
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]

@@ -91,8 +91,9 @@ specs/NNN-이름/
 | [058](058-sealed-locked-pilot/spec.md) | 봉인된 새 방송의 잠금 정책 파일럿 평가 | M4 | 051, 057 | Done |
 | [059](059-fresh-reference-audit/spec.md) | 새 방송 실패곡의 참조 감사와 고정 구간 보강 비교 | M4 | 058 | Done |
 | [060](060-reference-policy-calibration/spec.md) | 새 참조의 개발 보정후보와 방송인별 안정성 분석 | M4 | 059 | Done |
+| [061](061-provider-id-derived-calibration/spec.md) | 승인된 제공자 ID 규칙의 파생 보정과 검증 조건 고정 | M4 | 060 | Ready |
 
-**다음 차례: 061 라벨 해석 정책 결정 → 파생 보정/필요 검수 준비 → 새 자료 독립 검증 → 020/021 판단(ML보류)**.
+**다음 차례: 061 승인된 동일 제공자ID 파생보정·조건 고정 → 새 방송 검증 준비 → 020/021 판단(ML보류)**.
 057의 새12개는 사용자가 봉인했고 058에서 고정 평가했다. 재검수는 필요없다.
 058 결과는 목록 내 정답 채움1/5(20%)·수락 정밀도1/1이다. 단1건의 수락으로 95% 목표를 입증할 수 없다.
 이번12개는 소비된 테스트이며 후속 비교에서 개발/진단 자료로만 사용한다. [058 REPORT](058-sealed-locked-pilot/REPORT.md).
@@ -100,7 +101,7 @@ specs/NNN-이름/
 사후개발비교이며독립100%성능이아니다. [059 결과](059-fresh-reference-audit/REPORT.md) · [059 HANDOFF](059-fresh-reference-audit/HANDOFF.md).
 060에서기존24개/3host의보정민감도를분석했다. 원문주후보채움1/12,metadata보조9/13·host분리정밀도9/11(81.8%)이다.
 踊り子/odoriko 동일providerID의목록밖해석1건에대해,원본을보존하는정확ID자동연결정책을사용자에게질문했다.
-답변전에는더좋은뷰로주후보를바꾸거나서비스에반영하지않는다. [060 결과](060-reference-policy-calibration/REPORT.md) · [060 HANDOFF](060-reference-policy-calibration/HANDOFF.md).
+사용자가동일ID규칙을승인했다. 061의새파생해석으로반영하며원본/060결과는보존한다. [060 결과](060-reference-policy-calibration/REPORT.md) · [060 HANDOFF](060-reference-policy-calibration/HANDOFF.md).
 020/021은보류하며기존수치/정답·서비스정책은그대로다.
 056에서공식Music6곡의고정참조조건을비교했다. 기존cosine정책채움4/8→5/8,재보정6/8·방송분리5/8이나독립95%증거는아니다.
 056의 후속으로 준비한057 새 방송의 검수와058 고정 평가도 완료했다. 020/021은 계속 보류한다.

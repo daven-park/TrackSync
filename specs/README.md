@@ -88,19 +88,21 @@ specs/NNN-이름/
 | [055](055-calibration-stability-audit/spec.md) | 저장 보정점수의 방송 분리 안정성과 신뢰도 한계 진단 | M4 | 051, 054 | Done |
 | [056](056-music-reference-window-pilot/spec.md) | 공식 Music 6곡의 고정 참조 구간 탐색 비교 | M4 | 054, 055 | Done |
 | [057](057-fresh-locked-pilot-review/spec.md) | 고정 참조 조건의 새 performer 방송 검수 준비 | M4 | 051, 053, 056 | Done |
-| [058](058-sealed-locked-pilot/spec.md) | 봉인된 새 방송의 잠금 정책 파일럿 평가 | M4 | 051, 057 | In Progress |
+| [058](058-sealed-locked-pilot/spec.md) | 봉인된 새 방송의 잠금 정책 파일럿 평가 | M4 | 051, 057 | Done |
 
-**다음 차례: 057 새12개 직접청취·봉인 대기 → 058 봉인검증/고정조건 파일럿 평가 → 020/021 판단(ML보류)**.
-057의 [새 검수 화면](http://localhost:8772/)은새2방송·12개/음성4분의미검수자료다. 기존052의12개재검수는필요없다.
-직접청취·봉인전모델추론/정답자동생성/점수평가를진행하지않는다. [057 HANDOFF](057-fresh-locked-pilot-review/HANDOFF.md).
+**다음 차례: 058 고정 평가 완료 → 새 참조 조건/데이터 결정 후 후속 SDD → 020/021 판단(ML보류)**.
+057의 새12개는 사용자가 봉인했고 058에서 고정 평가했다. 재검수는 필요없다.
+058 결과는 목록 내 정답 채움1/5(20%)·수락 정밀도1/1이다. 단1건의 수락으로 95% 목표를 입증할 수 없다.
+이번12개는 소비된 테스트이며 후속 비교에서 개발/진단 자료로만 사용한다. [058 REPORT](058-sealed-locked-pilot/REPORT.md).
+다음 조건은 [058 HANDOFF](058-sealed-locked-pilot/HANDOFF.md)에 정리했다. 모델·참조·임계값을 자동 변경하거나020/021을 자동 구현하지 않는다.
 056에서공식Music6곡의고정참조조건을비교했다. 기존cosine정책채움4/8→5/8,재보정6/8·방송분리5/8이나독립95%증거는아니다.
-기존검수12개재청취는필요없다. 다음은이전사용영상과performer편향을분리하는새방송의검수준비이며020/021은보류한다.
+056의 후속으로 준비한057 새 방송의 검수와058 고정 평가도 완료했다. 020/021은 계속 보류한다.
 [056 결과](056-music-reference-window-pilot/REPORT.md) · [056 HANDOFF](056-music-reference-window-pilot/HANDOFF.md).
 사용자가052의12개를봉인했고원본/검수기록일치를확인했다. 054에서보정결과를별도로기록하며독립성능으로표시하지않는다.
 051에서정확이항/독립성·누수게이트를구현했고사후1/1도자동차단했다. 목표95%는아직달성한실측값이아니다.
-[051 검증게이트](051-precision-validation-gate/REPORT.md) · [최신 HANDOFF](051-precision-validation-gate/HANDOFF.md).
+[051 검증게이트](051-precision-validation-gate/REPORT.md) · [051 HANDOFF](051-precision-validation-gate/HANDOFF.md).
 050에서5창전체순위/참조결합을재현했고계산오류는발견되지않았다. 사용자가후속자동채움정밀도95%목표를선택했다.
-[050 실패진단](050-retrieval-failure-audit/REPORT.md) · [최신 HANDOFF](050-retrieval-failure-audit/HANDOFF.md) ·
+[050 실패진단](050-retrieval-failure-audit/REPORT.md) · [050 HANDOFF](050-retrieval-failure-audit/HANDOFF.md) ·
 [서비스평가설계](050-retrieval-failure-audit/SERVICE_EVALUATION.md).
 049 당시 사용자 두곡 의미확인과별도 사후진단/기록/백업을 완료했다. 이후052 새보정12개도봉인했고054에서검증·추론했다. 현재추가청취/재봉인은없다.
 원래known1+사후확인2에서 top1 raw/cosine2/3, cosine올바른채움1/3이며 서비스승인은 보류다.

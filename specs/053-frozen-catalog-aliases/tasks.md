@@ -1,0 +1,52 @@
+# 053 태스크
+
+Backend는각태스크 ruff→format→mypy→pytest-q(100%)를통과한다. scripts I/O는synthetic임시root와실자료읽기대조,
+서버는실제HTTP e2e다. 최종고정7단계/Node/Orca 확인. 실제052에판정/checkbox/봉인을저장하지않는다.
+
+### T1 별칭을 같은 canonical ID의 검색에 보충한다
+- AC: AC-1
+- 테스트: unit — tests/test_review_search.py::test_aliases_preserve_canonical_identity, ::test_aliases_reject_foreign_identity
+- 수정 파일: src/setlister/pipeline/review_search.py
+- 커밋: `feat(review): search frozen metadata aliases by canonical id`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T2 동결 제공자 별칭 sidecar를 준비한다
+- AC: AC-2
+- 테스트: 합성/실자료 I/O — .agent-reports/053-alias-control.py (join/빠진필드/중복/빈표기/ID·SHA/재사용·변조)
+- 수정 파일: scripts/review_aliases_053.py
+- 커밋: `feat(review): preserve provider aliases as verified sidecars`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T3 로컬 검수 검색에 검증한 별칭을 전달한다
+- AC: AC-3, AC-4
+- 테스트: e2e — tests/test_e2e_blind_review.py::test_blind_search_uses_verified_metadata_aliases; Node기존4/실제HTTP·Orca검색/실제0
+- 수정 파일: scripts/blind_044_server.py
+- 커밋: `feat(review): connect verified aliases to local catalog search`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T4 검색 조건과 사람 청취 경계를 보존한다
+- AC: AC-4
+- 테스트: 확인 테스트 — .agent-reports/053-preservation.py, F source/SHA/bundle/052packet·protected199·MLflow부모 불변/사용자작업대조
+- 수정 파일: specs/053-frozen-catalog-aliases/REPORT.md, HANDOFF.md
+- 유형: 확인 테스트 — T1~T3의실자료·문서증거대조
+- 커밋: `docs(review): preserve alias provenance and listening handoff`
+- [ ] RED — N/A
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+| AC | 태스크 |
+|---|---|
+| AC-1 | T1 |
+| AC-2 | T2 |
+| AC-3 | T3 |
+| AC-4 | T3,T4 |

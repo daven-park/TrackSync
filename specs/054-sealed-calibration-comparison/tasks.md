@@ -24,7 +24,18 @@ backend 태스크는 ruff→format→mypy→pytest-q(100%). 최종 고정7단계
 - [x] VERIFY — ruff/format/mypy71,920 passed/100%, 실제입력잠금·source봉인불변
 - [x] COMMIT
 
-### T3 새 보정창만 재개 가능한 GPU 추론으로 추출한다
+### T3 추론 전에 정확한 제공자 정체 연결을 별도로 동결한다
+- AC: AC-2a
+- 테스트: unit — tests/test_calibration_identity.py::test_exact_provider_mapping_preserves_declarations, ::test_provider_mapping_rejects_foreign_ids; 합성/실자료 I/O — .agent-reports/054-identity-control.py
+- 수정 파일: src/setlister/pipeline/calibration_identity.py, scripts/identity_054.py
+- 선행추가 근거: T2 입력확인 중 모델점수 전 provider 제목·가수·trackId 완전일치를 발견, 원본 변경없이 별도 근거 보존
+- 커밋: `feat(experiment): freeze exact provider identity before inference`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T4 새 보정창만 재개 가능한 GPU 추론으로 추출한다
 - AC: AC-3
 - 테스트: 합성 run-lock/입력변조와 실제 GTX1080 12창·기존공식adapter/기간·cleanup·재개/실패 기록
 - 수정 파일: scripts/run_054.py
@@ -35,7 +46,7 @@ backend 태스크는 ruff→format→mypy→pytest-q(100%). 최종 고정7단계
 - [ ] VERIFY
 - [ ] COMMIT
 
-### T4 새 보정 결과와 후보의 한계를 동결한다
+### T5 새 보정 결과와 후보의 한계를 동결한다
 - AC: AC-4
 - 테스트: 합성/실자료 I/O — .agent-reports/054-evaluate-control.py / 실제12 전체순위·frontier·영상별·051차단/재사용·변조
 - 수정 파일: scripts/evaluate_054.py
@@ -45,7 +56,7 @@ backend 태스크는 ruff→format→mypy→pytest-q(100%). 최종 고정7단계
 - [ ] VERIFY
 - [ ] COMMIT
 
-### T5 새 보정 결과를 기존 준비 기록과 분리해 연결한다
+### T6 새 보정 결과를 기존 준비 기록과 분리해 연결한다
 - AC: AC-5
 - 테스트: 실제native I/O — .agent-reports/054-publication-check.py (Dataset12/빈정답부모불변/Trace/Issue/재게시0)
 - 수정 파일: scripts/log_054.py
@@ -56,7 +67,7 @@ backend 태스크는 ruff→format→mypy→pytest-q(100%). 최종 고정7단계
 - [ ] VERIFY
 - [ ] COMMIT
 
-### T6 결과와 다음 검증 경계를 보존한다
+### T7 결과와 다음 검증 경계를 보존한다
 - AC: AC-5
 - 테스트: 문서/실자료 — source/모델·참조·부모불변, E/F SHA/온라인SQLite/Gitbundle/검증수치 대조
 - 수정 파일: specs/054-sealed-calibration-comparison/REPORT.md, HANDOFF.md, NEXT_VALIDATION.md
@@ -72,6 +83,7 @@ backend 태스크는 ruff→format→mypy→pytest-q(100%). 최종 고정7단계
 |---|---|
 | AC-1 | T1 |
 | AC-2 | T2 |
-| AC-3 | T3 |
-| AC-4 | T4 |
-| AC-5 | T5,T6 |
+| AC-2a | T3 |
+| AC-3 | T4 |
+| AC-4 | T5 |
+| AC-5 | T6,T7 |

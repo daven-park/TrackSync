@@ -40,6 +40,23 @@ query part는총12개, shape(1,1024)float32/raw+norm 보존, 405곡810참조는 
 
 ## 결과 동결
 
+### 추론 전 제공자 정체 연결 (2026-11-24 입력확인 중 발견)
+
+모델 점수를 계산하기 전, 목록 밖 선언 `踊り子 / vaundy`와 053 동결 별칭의 제목·가수가 완전히 일치함을 발견했다.
+canonical ID는 `it1714599984`이며 provider trackId까지 같은 입력이다. 이 발견으로 원래 라벨을 수정하지 않는다.
+`calibration_identity.resolve_calibration_identity(span,catalog,aliases)`는 기존 resolve_identity가 UNKNOWN인
+목록 밖 선언에만 NFKC/casefold/공백·구두점 제거 후 **제목과 가수 모두 완전일치**인 별칭ID 집합을 검사한다.
+유일하면 KNOWN/evidence=unique_exact_frozen_provider_title_artist, 여러ID면 AMBIGUOUS, 없으면 기존 해석이다.
+기존 명시ID/엄격 canonical 매핑/미확정·비가창/모호함은 그대로 두며 없는aliasID는거절한다.
+부분문자열/fuzzy/악센트추측/번역/버전삭제/다른가수 작품 추정은 하지 않는다.
+
+`scripts/identity_054.py`는 source053별칭SHA와 고정reference-plan의 catalog/provider trackId/제목·가수를
+다시대조하고 원래 strict 해석과 metadata-resolved 해석을 `identity-resolution.json`에 함께 남긴다.
+입력잠금/별칭·원문SHA/정체코드SHA/출력SHA를 별도receipt에 묶고 최초query part가생기기전에만처음생성한다.
+원래pre-inference-lock/ReviewDocument/봉인을수정하지않는다. 새run-control과analysis-lock은이 추가해석잠금을참조한다.
+strict7 known/2 declared outside/3 talk과 metadata8 known/1 declared outside/3 talk을별도로보고한다.
+새frontier는 이 명시적metadata해석에서 피팅하고 strict 해석 지표도 함께 기록한다. 모두보정관측값이다.
+
 `scripts/evaluate_054.py`는 입력잠금과완료12개part를검증한뒤 분석코드/입력/벡터SHA를별도analysis-lock에묶고계산한다.
 기존 evaluate_045.rows_for/summarize를 재사용해 전체 raw/cosine405순위와 기존baseline을 남긴다.
 두 방향의 새 frontier·선택후보/영상별 집계/051 Gate를 별도로 계산한다. 전부calibration이다.
@@ -47,6 +64,7 @@ query part는총12개, shape(1,1024)float32/raw+norm 보존, 405곡810참조는 
 선택후보의 수락을051 PrecisionEvidence(role=calibration,consumed=true,같은calibration source)로전달한다.
 같은영상의반복창/선정편향/통계미달·독립성미확인을그대로차단하고서비스승인false를유지한다.
 원래labels/strict resolve_identity는수정하지않는다. 라벨과다른출력때문에expectedID를바꾸지않는다.
+추론전에동결한metadata해석만별도결과로추가하며원래strict행도보존한다.
 재실행은입력/code/result SHA가같을때검증재사용하고새scoring은하지않는다.
 
 ## 기록·검증·후속 경계

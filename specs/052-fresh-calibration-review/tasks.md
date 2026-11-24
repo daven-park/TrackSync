@@ -29,10 +29,10 @@ HTML은Node DOM/실제HTTP/Orca,최종고정7단계와375px/테마/콘솔·F보�
 - 테스트: Node — tests/review_search_ui.test.cjs::all-calibration purpose is distinct from independent evaluation
 - 수정 파일: scripts/blind_044.html
 - 커밋: `feat(review): identify calibration-only listening sessions`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — 기준 HTML에서 목적 요소 누락으로 3 passed / 1 failed 확인 (편집과 겹친 첫 실행은 RED 증거에서 제외)
+- [x] GREEN — 수정 후 Node DOM 4 passed
+- [x] VERIFY — ruff/format/mypy70,886 passed,3083Stmts/612Branch/100%; 실제 화면 보정 안내/0 of 12 확인
+- [x] COMMIT
 
 ### T4 검수준비 상태를 원본과 구분해 연결한다
 - AC: AC-4, AC-5

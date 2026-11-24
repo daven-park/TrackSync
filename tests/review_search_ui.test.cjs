@@ -15,7 +15,7 @@ function setup(){
     if(!path.startsWith('/api/catalog-search'))return new Promise(()=>{});
     return new Promise((resolve,reject)=>requests.push({path,resolve,reject}));
   };
-  w.eval(html.match(/<script>([\s\S]*?)<\/script>/)[1]+'\nwindow.reviewHarness={move,getState:()=>state,seed:(p,s)=>{mountPlayer=()=>{};packet=p;state=s;current=0;render()}};');
+  w.eval(html.match(/<script>([\s\S]*?)<\/script>/)[1]+'\nwindow.reviewHarness={move,getState:()=>state,getPacket:()=>packet,seed:(p,s)=>{mountPlayer=()=>{};packet=p;state=s;current=0;render()}};');
   w.reviewHarness.seed({packet_sha256:'0'.repeat(64),payload:{synthetic:true,videos:[{video_id:'synthetic01',title:'Synthetic'}],chapters:[0,1].map(chapter_index=>({video_id:'synthetic01',chapter_index,start:20*chapter_index,end:20*(chapter_index+1)})),catalog:[song]}},{reviewed:0,total:2,reviews:{}});
   const $=id=>w.document.getElementById(id);
   const choose=target=>{w.document.querySelector('input[value=singing]').checked=true;$('target').value=target;$('target').dispatchEvent(new w.Event('change'))};
@@ -105,5 +105,19 @@ test('restored choice respects sixty results and user clearing it during loading
     h.$('song-id').value='';h.$('song-id').dispatchEvent(new h.w.Event('change'));
     h.respond(h.requests.at(-1),many,100);await turn();
     assert.equal(h.$('song-id').value,'');
+  }finally{h.dom.window.close()}
+});
+
+test('all-calibration purpose is distinct from independent evaluation',()=>{
+  const h=setup();
+  try{
+    const packet=h.w.reviewHarness.getPacket();
+    packet.payload.videos[0].assigned_split='calibration';h.w.reviewHarness.move(0);
+    assert.equal(h.$('purpose').hidden,false);
+    assert.match(h.$('purpose').textContent,/보정 전용/);
+    assert.match(h.$('purpose').textContent,/서비스 정확도를 판정하는 테스트가 아니에요/);
+    packet.payload.videos.push({video_id:'other',assigned_split:'test'});h.w.reviewHarness.move(0);
+    assert.equal(h.$('purpose').hidden,true);
+    assert.equal(Object.keys(h.w.reviewHarness.getState().reviews).length,0);
   }finally{h.dom.window.close()}
 });

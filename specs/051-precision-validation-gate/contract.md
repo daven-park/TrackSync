@@ -23,11 +23,12 @@ observed_precision=correct/(correct+incorrect),conservative_precision=correct/�
 
 ## 게이트
 
-blockers는StrEnum: wrong_role/consumed_test/source_overlap/no_samples/unresolved_labels/invalid_catalog_id/
+blockers는StrEnum: wrong_role/consumed_test/source_overlap/repeated_source_samples/no_samples/unresolved_labels/invalid_catalog_id/
 labels_not_blind_sealed/policy_not_locked/not_probability_sample/independence_unconfirmed/not_fixed_sample/
 provenance_unverified/statistical_target_not_met.
 영상ID는test의cases에서얻고development/calibration영상과겹치면차단한다.
-독립성이아직확인되지않거나동일방송중복표본이면그룹상관처리를확인하기전그대로독립시행으로주장하지않는다.
+단순정확이항모드는영상당1수락표본만허용하고동일source_id중복이면차단한다. 더많은동일영상표본을쓰려면별도의그룹상관추론이필요하다.
+서로다른영상도독립성을자동증명하지않으므로independence_attested가별도로필요하다.
 선언검사는형식·계보검사이며사람의실제청취/통계적독립성보증이아니다.
 precision_gate_passed는blockers가없을때만true,service_approved는항상false다.
 목표·신뢰수준·분자/분모·오류/미확정·p_value를응답에포함한다. 목표95%와신뢰수준95%는서로다른값이다.

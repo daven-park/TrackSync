@@ -28,10 +28,10 @@
 - 테스트: 합성/실자료 I/O — .agent-reports/057-prepare-control.py / 실제metadata·단서/대조·제외·405참조/정책SHA·재사용/변조
 - 수정 파일: scripts/discover_057.py, scripts/prepare_057.py
 - 커밋: `feat(experiment): freeze fresh locked listening pilot`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — prepare_057 없음
+- [x] GREEN — 합성/실제2source·12창·6단서/6대조·405IDs/810행·고정정책·봉인/판정0·변조/재사용
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%; 신규추론0
+- [x] COMMIT
 
 ### T3 새 packet을 기존 블라인드 화면에 연결한다
 - AC: AC-3

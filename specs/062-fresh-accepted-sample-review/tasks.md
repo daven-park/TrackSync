@@ -33,7 +33,17 @@
 - [x] VERIFY — ruff/format/mypy76·986 passed/100%
 - [x] COMMIT
 
-### T4 검수 전 표본과 추론 계보를 보존한다
+### T4 fix: 수락 표본의 추론 사실을 봉인 기록에 보존한다
+- AC: AC-3
+- 테스트: 합성 I/O·E2E — .agent-reports/062-seal-control.py / 빈검수봉인거절·합성8개저장/봉인/재로드·모델추론사실/예측비노출·protocolSHA
+- 수정 파일: scripts/sample_062.py, scripts/review_062_server.py
+- 커밋: `fix(review): bind accepted batches to their truthful review protocol`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T5 검수 전 표본과 추론 계보를 보존한다
 - AC: AC-4
 - 테스트: 합성 I/O·E2E — .agent-reports/062-publication-check.py — nativeTrace/Issue/Dataset·부모불변/재게시0/F/SQLite/bundle
 - 수정 파일: scripts/log_062.py, specs/062-fresh-accepted-sample-review/REPORT.md, HANDOFF.md
@@ -48,5 +58,5 @@
 |---|---|
 | AC-1 | T1 |
 | AC-2 | T2 |
-| AC-3 | T3 |
-| AC-4 | T4 |
+| AC-3 | T3, T4 |
+| AC-4 | T5 |

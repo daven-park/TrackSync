@@ -9,6 +9,8 @@
 reject-all(None)과 모든 서로 다른 **라벨 확정 관측 score**를 threshold로 사용한다. lower는<=, higher는>=.
 동점 점수는 통째로 수락한다. unresolved는 피팅 후보/성능 분모에서 빼고 수락 수를 별도로 남긴다.
 known의 예측ID가 틀리면 wrong_known, outside/non_singing 수락도 오답으로 계산한다.
+`threshold_summary(observations,direction,threshold)`는 같은 집계를 고정 threshold에 대해 계산하여 영상별 재피팅을 막는다.
+중복case_id와 유한하지 않은 threshold는 거절한다.
 정밀도는 correct/accepted_labeled(0이면null), 채움은 correct/known(known0이면null)이다.
 목표는0과1사이 유한 실수이며, 후보가 empirical_precision>=target이고 correct>0일 때만 적격이다.
 correct 최대 → wrong 최소 → 더 엄격한 threshold(lower작음/higher큼) 순으로 고른다.

@@ -84,7 +84,7 @@ specs/NNN-이름/
 | [051](051-precision-validation-gate/spec.md) | 정밀도95%의 불확실성과 독립성 검증 게이트 | M4 | 049, 050 | Done |
 | [052](052-fresh-calibration-review/spec.md) | 새 방송의 점수 없는 보정자료 검수 준비 | M4 | 048, 051 | Done |
 | [053](053-frozen-catalog-aliases/spec.md) | 동결 제공자 표기로 검수 검색 누락 방지 | M4 | 048, 052 | Done |
-| [054](054-sealed-calibration-comparison/spec.md) | 봉인된 새 보정자료의 고정 참조 비교 | M4 | 051, 052, 053 | Ready |
+| [054](054-sealed-calibration-comparison/spec.md) | 봉인된 새 보정자료의 고정 참조 비교 | M4 | 051, 052, 053 | Planned |
 
 **다음 차례: 054 봉인12개 검증·고정참조 보정 비교 → 새test조건잠금 → 020/021 판단(ML보류)**.
 사용자가052의12개를봉인했고원본/검수기록일치를확인했다. 054에서보정결과를별도로기록하며독립성능으로표시하지않는다.

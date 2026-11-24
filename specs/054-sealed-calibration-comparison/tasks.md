@@ -1,0 +1,77 @@
+# 054 태스크
+
+순수 정책은 합성 unit, scripts의 봉인/벡터 I/O는 임시 synthetic root로 검사한다. 실제 오디오/GPU는 실험 단계다.
+backend 태스크는 ruff→format→mypy→pytest-q(100%). 최종 고정7단계, 원본·MLflow부모·F 복원 확인.
+기존 scientific 코드와 준비 Dataset/라벨/카탈로그는 변경하지 않는다. 실제 source에는 읽기만 한다.
+
+### T1 점수 방향별 보정 후보를 정직하게 집계한다
+- AC: AC-1
+- 테스트: unit — tests/test_calibration_policy.py::test_frontier_preserves_errors_and_ties, ::test_frontier_handles_missing_evidence_and_validation
+- 수정 파일: src/setlister/pipeline/calibration_policy.py
+- 커밋: `feat(recognition): compare calibration threshold frontiers`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T2 봉인과 고정 참조를 새 보정 입력으로 동결한다
+- AC: AC-2
+- 테스트: 합성/실자료 I/O — .agent-reports/054-prepare-control.py, 실제 seal/12기록/모델·참조SHA/재사용·변조
+- 수정 파일: scripts/prepare_054.py
+- 커밋: `feat(experiment): freeze sealed calibration inputs`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T3 새 보정창만 재개 가능한 GPU 추론으로 추출한다
+- AC: AC-3
+- 테스트: 합성 run-lock/입력변조와 실제 GTX1080 12창·기존공식adapter/기간·cleanup·재개/실패 기록
+- 수정 파일: scripts/run_054.py
+- 유형: 확인 테스트 — 기존045 추출 재사용 및 새 보정 입력 gate 연동
+- 커밋: `feat(experiment): extract only locked calibration windows`
+- [ ] RED — N/A
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T4 새 보정 결과와 후보의 한계를 동결한다
+- AC: AC-4
+- 테스트: 합성/실자료 I/O — .agent-reports/054-evaluate-control.py / 실제12 전체순위·frontier·영상별·051차단/재사용·변조
+- 수정 파일: scripts/evaluate_054.py
+- 커밋: `feat(experiment): preserve calibration comparison and blocked precision gate`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T5 새 보정 결과를 기존 준비 기록과 분리해 연결한다
+- AC: AC-5
+- 테스트: 실제native I/O — .agent-reports/054-publication-check.py (Dataset12/빈정답부모불변/Trace/Issue/재게시0)
+- 수정 파일: scripts/log_054.py
+- 유형: 확인 테스트 — 기존MLflow native API와 새 보정 결과 연동
+- 커밋: `feat(tracking): record sealed calibration comparison`
+- [ ] RED — N/A
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T6 결과와 다음 검증 경계를 보존한다
+- AC: AC-5
+- 테스트: 문서/실자료 — source/모델·참조·부모불변, E/F SHA/온라인SQLite/Gitbundle/검증수치 대조
+- 수정 파일: specs/054-sealed-calibration-comparison/REPORT.md, HANDOFF.md, NEXT_VALIDATION.md
+- 파일수 예외: 결과/재개경계/후속독립설계의 세 문서이며 실행코드 추가 없음
+- 유형: 확인 테스트
+- 커밋: `docs(experiment): preserve calibration evidence and validation boundary`
+- [ ] RED — N/A
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+| AC | 태스크 |
+|---|---|
+| AC-1 | T1 |
+| AC-2 | T2 |
+| AC-3 | T3 |
+| AC-4 | T4 |
+| AC-5 | T5,T6 |

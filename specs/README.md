@@ -85,6 +85,7 @@ specs/NNN-이름/
 | [052](052-fresh-calibration-review/spec.md) | 새 방송의 점수 없는 보정자료 검수 준비 | M4 | 048, 051 | Done |
 | [053](053-frozen-catalog-aliases/spec.md) | 동결 제공자 표기로 검수 검색 누락 방지 | M4 | 048, 052 | Done |
 | [054](054-sealed-calibration-comparison/spec.md) | 봉인된 새 보정자료의 고정 참조 비교 | M4 | 051, 052, 053 | Done |
+| [055](055-calibration-stability-audit/spec.md) | 저장 보정점수의 방송 분리 안정성과 신뢰도 한계 진단 | M4 | 051, 054 | Ready |
 
 **다음 차례: 055 저장점수의 source분리 안정성·오류지배관계 진단 → 새참조/독립test조건 결정 → 020/021 판단(ML보류)**.
 사용자가052의12개를봉인했고원본/검수기록일치를확인했다. 054에서보정결과를별도로기록하며독립성능으로표시하지않는다.

@@ -81,9 +81,11 @@ specs/NNN-이름/
 | [048](048-review-metadata-search/spec.md) | 블라인드 검수의 표기 차이 검색과 명시적 곡 선택 | M4 | 044, 047 | Done |
 | [049](049-confirmed-identity-diagnostic/spec.md) | 사용자 확인 곡 정체의 별도 사후 진단 | M4 | 047, 048 | Done |
 | [050](050-retrieval-failure-audit/spec.md) | 저장 벡터 기반 검색 실패 원인과 검증 준비 진단 | M4 | 047, 049 | Done |
-| [051](051-precision-validation-gate/spec.md) | 정밀도95%의 불확실성과 독립성 검증 게이트 | M4 | 049, 050 | In Progress |
+| [051](051-precision-validation-gate/spec.md) | 정밀도95%의 불확실성과 독립성 검증 게이트 | M4 | 049, 050 | Done |
 
-**다음 차례: 051 선택된정밀도95%의통계판정/독립성·누수차단 → 새보정/test준비 → 020/021 판단(ML보류)**.
+**다음 차례: 052 점수없는새보정자료/최소검수패킷준비 → 보정/새test조건잠금 → 020/021 판단(ML보류)**.
+051에서정확이항/독립성·누수게이트를구현했고사후1/1도자동차단했다. 목표95%는아직달성한실측값이아니다.
+[051 검증게이트](051-precision-validation-gate/REPORT.md) · [최신 HANDOFF](051-precision-validation-gate/HANDOFF.md).
 050에서5창전체순위/참조결합을재현했고계산오류는발견되지않았다. 사용자가후속자동채움정밀도95%목표를선택했다.
 [050 실패진단](050-retrieval-failure-audit/REPORT.md) · [최신 HANDOFF](050-retrieval-failure-audit/HANDOFF.md) ·
 [서비스평가설계](050-retrieval-failure-audit/SERVICE_EVALUATION.md).

@@ -1,7 +1,7 @@
 ---
 id: "051"
 title: 정밀도95%의 불확실성과 독립성 검증 게이트
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC]
 prd: [FR-15, FR-16, NFR-10]
@@ -33,4 +33,21 @@ depends_on: ["049", "050"]
 전체SEG/채움률/운영품질의종합승인은별도다. 새독립정답을만들거나원래test를재명명하지않는다.
 
 ## 검증 기록
-미실행.
+2026-11-24, 구현전b007cc3..7bd9645의고정7단계를통과했다.
+ruff/format/mypy69 source files → unit698 passed → integration170 passed →
+전체868 passed,7 deselected(3051Stmts/0Miss/602Branch/0BrPart/100%) → e2e6 passed,1 skipped,868 deselected.
+skip은기본경로PANNs checkpoint부재다.
+
+| AC | 실제근거 | 결과 |
+|---|---|---|
+| AC-1 | exact_binomial_tail unit17parameter | 직접조합식일치·경계/오류입력·0표본/오류희소 |
+| AC-2 | precision_gate unit31parameter | case분자/분모/미확정·정체ID/중복검증 |
+| AC-3 | 같은31parameter | 사후·소비·영상중복/반복창·각선언미충족·좋은숫자도차단 |
+| AC-4 | 051-control.py/실제gate.json | 사후1/1차단·0수락차단·입출력변조거절·재사용무변경 |
+| AC-5 | 051-backup.py/json/최종마감 | F4SHA·원본199불변·목표·원문/코드/입력·출력계보/Gitbundle |
+
+새순수모듈116Stmts/22Branch 전부100%,strictmypy통과. 기존모델/임계값/정답/MLflow기록은바꾸지않았다.
+통계가정과선언검증의한계를명시했고precision_gate_passed와service_approved를분리했다.
+앱API/DB/UI변경없어브라우저검증은대상아니다. 실제청취/독립성/전체SEG/운영분포는증명하지않았다.
+새추론/새test평가/새라벨0회. 전체원문표와태스크/AC/결정/한계는 `.agent-reports/051.md`.
+결과는[REPORT.md](REPORT.md),다음준비작업은[HANDOFF.md](HANDOFF.md).

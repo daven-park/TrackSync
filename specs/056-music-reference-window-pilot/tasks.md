@@ -38,10 +38,10 @@ unit합성 규칙→metadata-only→사전잠금→실제GPU→비교→native�
 - 테스트: 합성/실자료 I/O — .agent-reports/056-evaluation-control.py / baseline054재현·타곡bytes·조건별지표·실패·재사용/변조
 - 수정 파일: scripts/evaluate_056.py
 - 커밋: `feat(experiment): compare fixed reference conditions on reused queries`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — evaluate_056 import 없음
+- [x] GREEN — 합성 회귀/오답 드러냄·실제baseline 전체405순위/점수차0 재현
+- [x] VERIFY — ruff/format/mypy74·970 passed/100%; 실제새조건 비교는T5 추출후
+- [x] COMMIT
 
 ### T5 고정 참조 구간을 재개 가능한 별도 벡터로 만든다
 - AC: AC-4

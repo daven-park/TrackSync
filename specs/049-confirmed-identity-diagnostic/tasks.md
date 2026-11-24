@@ -20,10 +20,10 @@ src/앱/UI는 변경하지 않는다. 스크립트 태스크의 ruff→format→
 - 수정 파일: scripts/log_049.py
 - 유형: 실제I/O 확인 테스트 — 기존047 publisher 패턴을 별도run/후속진단계약으로 적용. RED N/A, 실행전 native API signature 확인.
 - 커밋: `feat(tracking): publish post-test identity audit separately`
-- [ ] RED — N/A
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A (기존 native API 패턴의 실제 I/O 확인)
+- [x] GREEN — 별도Dataset5/Trace5+readiness/Issue,부모run·Issue·Dataset불변,재실행새run0
+- [x] VERIFY — ruff/format/mypy,807 passed,line+branch100%,첫게시시도는보존/중복표시
+- [x] COMMIT
 
 ### T3 사후 해석의 한계와 백업을 보존한다
 - AC: AC-5

@@ -9,10 +9,10 @@ HTML은Node DOM/실제HTTP/Orca,최종고정7단계와375px/테마/콘솔·F보�
 - 테스트: unit — tests/test_calibration_sampling.py::test_title_hints_require_explicit_unique_full_titles (parameter), ::test_title_hints_preserve_metadata_and_exclude_ambiguity
 - 수정 파일: src/setlister/pipeline/calibration_sampling.py
 - 커밋: `feat(review): select explicit catalog title hints`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — calibration_sampling 모듈없음
+- [x] GREEN — 제목/괄호대체/부분문자열·버전/동명·기간·입력불변18사례
+- [x] VERIFY — ruff/format/mypy70,886 passed,3083Stmts/612Branch/100%
+- [x] COMMIT
 
 ### T2 새보정용12개창을 점수 없이 동결한다
 - AC: AC-2, AC-5

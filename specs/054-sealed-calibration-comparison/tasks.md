@@ -75,10 +75,10 @@ backend 태스크는 ruff→format→mypy→pytest-q(100%). 최종 고정7단계
 - 파일수 예외: 결과/재개경계/후속독립설계의 세 문서이며 실행코드 추가 없음
 - 유형: 확인 테스트
 - 커밋: `docs(experiment): preserve calibration evidence and validation boundary`
-- [ ] RED — N/A
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A (문서·실자료 대조)
+- [x] GREEN — strict7/metadata8·채움4/8·보정4/4한계/다음source안정성진단·원본보존/추가사람작업없음 명시
+- [x] VERIFY — 결과/lock/MLflow/부모불변/F230SHA·SQLiteok28run 대조; 최종source/bundle은검증완료후추가보존
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

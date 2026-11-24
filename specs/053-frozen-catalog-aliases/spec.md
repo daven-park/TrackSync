@@ -1,7 +1,7 @@
 ---
 id: "053"
 title: 동결 제공자 표기로 검수 검색 누락 방지
-status: Planned
+status: In Progress
 milestone: M4
 domains: [REC, UI]
 prd: [FR-16, NFR-04, NFR-10]

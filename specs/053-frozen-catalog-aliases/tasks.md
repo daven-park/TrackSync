@@ -8,10 +8,10 @@ Backend는각태스크 ruff→format→mypy→pytest-q(100%)를통과한다. scr
 - 테스트: unit — tests/test_review_search.py::test_aliases_preserve_canonical_identity, ::test_aliases_reject_foreign_identity
 - 수정 파일: src/setlister/pipeline/review_search.py
 - 커밋: `feat(review): search frozen metadata aliases by canonical id`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — ReviewSearchAlias import 없음
+- [x] GREEN — 기존22+별칭14=36 passed, canonical결과/중복방지/언어혼합/외부ID거절
+- [x] VERIFY — ruff/format/mypy70,900 passed,3094Stmts/616Branch/100%
+- [x] COMMIT
 
 ### T2 동결 제공자 별칭 sidecar를 준비한다
 - AC: AC-2

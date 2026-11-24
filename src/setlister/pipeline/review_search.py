@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from setlister.catalog.models import CatalogEntry
 
@@ -14,6 +14,14 @@ from setlister.catalog.models import CatalogEntry
 class SearchMatchKind(StrEnum):
     TEXT = "text"
     SPELLING = "spelling"
+
+
+class ReviewSearchAlias(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid", str_strip_whitespace=True)
+
+    song_id: str = Field(min_length=1)
+    title: str = Field(min_length=1)
+    artist: str = Field(min_length=1)
 
 
 class ReviewSearchMatch(BaseModel):
@@ -61,17 +69,29 @@ def _spelling(token: str, words: list[str]) -> bool:
     )
 
 
-def search_review_catalog(catalog: Sequence[CatalogEntry], query: str, limit: int = 60) -> ReviewSearchResult:
+def search_review_catalog(
+    catalog: Sequence[CatalogEntry],
+    query: str,
+    limit: int = 60,
+    *,
+    aliases: Sequence[ReviewSearchAlias] = (),
+) -> ReviewSearchResult:
     """Suggest stable canonical IDs using only title/artist, leaving all input declarations untouched."""
     if len(query) > 200:
         raise ValueError("검색어는 200자 이내로 입력해 주세요.")
     if not 1 <= limit <= 60:
         raise ValueError("검색 표시 수는 1~60이어야 해요.")
+    catalog_ids = {song.song_id for song in catalog}
+    alias_words: dict[str, list[str]] = {}
+    for alias in aliases:
+        if alias.song_id not in catalog_ids:
+            raise ValueError("검색 별칭에 목록 밖 곡이 있어요.")
+        alias_words.setdefault(alias.song_id, []).extend(_words(f"{alias.title} {alias.artist}"))
     tokens = _words(query)
     exact: list[ReviewSearchMatch] = []
     spelling: list[ReviewSearchMatch] = []
     for song in catalog:
-        words = _words(f"{song.title} {song.artist}")
+        words = _words(f"{song.title} {song.artist}") + alias_words.get(song.song_id, [])
         unmatched = [token for token in tokens if not any(token in word for word in words)]
         if not unmatched and (tokens or not query.strip()):
             kind = SearchMatchKind.TEXT

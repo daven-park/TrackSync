@@ -80,8 +80,9 @@ specs/NNN-이름/
 | [047](047-sealed-positive-pilot/spec.md) | 봉인된 새 양성 후보의 고정 조건 독립 평가 | M4 | 045, 046 | Done |
 | [048](048-review-metadata-search/spec.md) | 블라인드 검수의 표기 차이 검색과 명시적 곡 선택 | M4 | 044, 047 | Done |
 | [049](049-confirmed-identity-diagnostic/spec.md) | 사용자 확인 곡 정체의 별도 사후 진단 | M4 | 047, 048 | Done |
+| [050](050-retrieval-failure-audit/spec.md) | 저장 벡터 기반 검색 실패 원인과 검증 준비 진단 | M4 | 047, 049 | Ready |
 
-**다음 차례: 서비스 품질 후속범위·독립평가/보정자료·합격기준 정의 → 020/021 판단(ML보류)**.
+**다음 차례: 050 기존벡터/참조의 검색실패 진단과 운영평가계획 → 합격기준/데이터결정 → 020/021 판단(ML보류)**.
 사용자 두곡 의미확인과049 별도 사후진단/기록/백업까지 완료했다. 현재 추가 청취/전수검수/재봉인 작업은 없다.
 원래known1+사후확인2에서 top1 raw/cosine2/3, cosine올바른채움1/3이며 서비스승인은 보류다.
 [049 사후 진단](049-confirmed-identity-diagnostic/REPORT.md) · [최신 HANDOFF](049-confirmed-identity-diagnostic/HANDOFF.md) ·

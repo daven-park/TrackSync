@@ -30,10 +30,10 @@ backend 태스크는 ruff→format→mypy→pytest-q(100%). 최종 고정7단계
 - 수정 파일: src/setlister/pipeline/calibration_identity.py, scripts/identity_054.py
 - 선행추가 근거: T2 입력확인 중 모델점수 전 provider 제목·가수·trackId 완전일치를 발견, 원본 변경없이 별도 근거 보존
 - 커밋: `feat(experiment): freeze exact provider identity before inference`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — calibration_identity 모듈 없음
+- [x] GREEN — exact/원본유지/동명모호·타가수·버전/외부ID11 passed; 합성4·실제추론전1연결/재사용
+- [x] VERIFY — ruff/format/mypy72,931 passed,3171Stmts/628Branch/100%; 원래봉인불변·query아직0
+- [x] COMMIT
 
 ### T4 새 보정창만 재개 가능한 GPU 추론으로 추출한다
 - AC: AC-3

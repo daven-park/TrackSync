@@ -2,7 +2,7 @@
 
 import pytest
 
-from setlister.pipeline.calibration_audit import source_holdout
+from setlister.pipeline.calibration_audit import ConfidenceObservation, confidence_dominators, source_holdout
 from setlister.pipeline.calibration_policy import CalibrationObservation, ScoreDirection
 from setlister.pipeline.precision_validation import CaseLabel
 
@@ -81,3 +81,70 @@ def test_source_holdout_handles_empty_or_invalid_evidence(scenario: str) -> None
     assert result.observed_precision == (0.0 if scenario == "held_wrong" else None)
     assert result.known_correct_fill == (0.0 if scenario in ("single", "held_wrong") else None)
     assert not result.service_approved
+
+
+@pytest.mark.parametrize(
+    "scenario",
+    ["all", "tie", "raw_worse", "score_worse", "margin_worse", "unresolved", "outside", "talk", "no_correct"],
+)
+def test_confidence_dominators_require_all_features(scenario: str) -> None:
+    good = ConfidenceObservation(**row("good", "A", 0.7).model_dump(), raw_distance=2.0, cosine_margin=0.1)
+    bad_data = row("bad", "B", 0.8, expected="other").model_dump()
+    if scenario in ("unresolved", "outside", "talk"):
+        bad_data = row(
+            "bad",
+            "B",
+            0.8,
+            {"unresolved": CaseLabel.UNRESOLVED, "outside": CaseLabel.OUTSIDE, "talk": CaseLabel.NON_SINGING}[
+                scenario
+            ],
+        ).model_dump()
+    bad = ConfidenceObservation(**bad_data, raw_distance=1.0, cosine_margin=0.2)
+    if scenario == "tie":
+        bad = bad.model_copy(update={"raw_distance": 2.0, "score": 0.7, "cosine_margin": 0.1})
+    if scenario == "raw_worse":
+        bad = bad.model_copy(update={"raw_distance": 3.0})
+    if scenario == "score_worse":
+        bad = bad.model_copy(update={"score": 0.6})
+    if scenario == "margin_worse":
+        bad = bad.model_copy(update={"cosine_margin": 0.05})
+    if scenario == "no_correct":
+        good = good.model_copy(update={"expected_song_id": "other"})
+    before = [good.model_dump(), bad.model_dump()]
+    result = confidence_dominators([good, bad], ["song", "other"])
+    if scenario in ("all", "tie", "outside", "talk"):
+        assert (
+            len(result) == 1 and result[0].correct_case_id == "good" and result[0].unsafe_case_ids == ("bad",)
+        )
+    else:
+        assert result == []
+    assert before == [good.model_dump(), bad.model_dump()]
+
+
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        "duplicate_case",
+        "empty_catalog",
+        "duplicate_catalog",
+        "foreign_prediction",
+        "foreign_expected",
+        "negative_margin",
+    ],
+)
+def test_confidence_dominators_reject_duplicate_cases(invalid: str) -> None:
+    case = ConfidenceObservation(**row("a", "A", 0.8).model_dump(), raw_distance=1.0, cosine_margin=0.1)
+    if invalid == "negative_margin":
+        with pytest.raises(ValueError):
+            ConfidenceObservation(**row("a", "A", 0.8).model_dump(), raw_distance=1.0, cosine_margin=-0.1)
+        return
+    cases = [case, case] if invalid == "duplicate_case" else [case]
+    ids = (
+        [] if invalid == "empty_catalog" else ["song", "song"] if invalid == "duplicate_catalog" else ["song"]
+    )
+    if invalid == "foreign_prediction":
+        cases = [case.model_copy(update={"predicted_song_id": "foreign"})]
+    if invalid == "foreign_expected":
+        cases = [case.model_copy(update={"expected_song_id": "foreign"})]
+    with pytest.raises(ValueError):
+        confidence_dominators(cases, ids)

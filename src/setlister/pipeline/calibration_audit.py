@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from setlister.pipeline.calibration_policy import (
     CalibrationObservation,
@@ -12,6 +12,7 @@ from setlister.pipeline.calibration_policy import (
     calibration_frontier,
     threshold_summary,
 )
+from setlister.pipeline.precision_validation import CaseLabel
 
 
 class SourceFold(BaseModel):
@@ -75,3 +76,52 @@ def source_holdout(
         observed_precision=correct / accepted if accepted else None,
         known_correct_fill=correct / known if known else None,
     )
+
+
+class ConfidenceObservation(CalibrationObservation):
+    raw_distance: float = Field(ge=0, allow_inf_nan=False)
+    cosine_margin: float = Field(ge=0, allow_inf_nan=False)
+
+
+class DominanceWitness(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    correct_case_id: str
+    unsafe_case_ids: tuple[str, ...]
+
+
+def confidence_dominators(
+    cases: Sequence[ConfidenceObservation], reference_song_ids: Sequence[str]
+) -> list[DominanceWitness]:
+    threshold_summary(cases, ScoreDirection.HIGHER, None)
+    catalog = set(reference_song_ids)
+    if (
+        not catalog
+        or len(catalog) != len(reference_song_ids)
+        or any(
+            case.predicted_song_id not in catalog
+            or (case.expected_song_id is not None and case.expected_song_id not in catalog)
+            for case in cases
+        )
+    ):
+        raise ValueError("confidence audit requires unique catalog IDs and valid prediction/expected IDs")
+    correct = [
+        case
+        for case in cases
+        if case.label == CaseLabel.KNOWN and case.predicted_song_id == case.expected_song_id
+    ]
+    unsafe = [case for case in cases if case.label != CaseLabel.UNRESOLVED and case not in correct]
+    witnesses = []
+    for case in correct:
+        dominators = tuple(
+            sorted(
+                other.case_id
+                for other in unsafe
+                if other.raw_distance <= case.raw_distance
+                and other.score >= case.score
+                and other.cosine_margin >= case.cosine_margin
+            )
+        )
+        if dominators:
+            witnesses.append(DominanceWitness(correct_case_id=case.case_id, unsafe_case_ids=dominators))
+    return witnesses

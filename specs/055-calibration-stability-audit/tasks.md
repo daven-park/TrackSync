@@ -18,10 +18,10 @@ backend 태스크마다 ruff→format→mypy→pytest-q(100%),최종고정7단�
 - 테스트: unit — tests/test_calibration_audit.py::test_confidence_dominators_require_all_features, ::test_confidence_dominators_reject_duplicate_cases
 - 수정 파일: src/setlister/pipeline/calibration_audit.py
 - 커밋: `feat(recognition): expose confidence dominance witnesses`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — ConfidenceObservation import 없음
+- [x] GREEN — 전체24 unit(추가15),3특징동시/동점·미확정/외부ID·중복·유한값 검증
+- [x] VERIFY — ruff/format/mypy73,955 passed,3230Stmts/636Branch/100%
+- [x] COMMIT
 
 ### T3 저장 점수와 참조 길이로 진단 근거를 동결한다
 - AC: AC-3

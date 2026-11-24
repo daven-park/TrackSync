@@ -28,10 +28,10 @@ unit합성 규칙→metadata-only→사전잠금→실제GPU→비교→native�
 - 테스트: 합성/실자료 I/O — .agent-reports/056-prepare-control.py / metadata원문·source별근거·기존SHA·재사용/변조거절
 - 수정 파일: scripts/prepare_056.py, scripts/discover_056.py
 - 커밋: `feat(experiment): freeze official Music reference sources`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — prepare_056 import 없음
+- [x] GREEN — 공식ATV6/동일track locale·앨범·길이/7오염거절·입력변조거절·사전잠금
+- [x] VERIFY — ruff/format/mypy74·970 passed/100%; 새추론0
+- [x] COMMIT
 
 ### T4 같은 보정 query에서 두 참조 조건을 비교한다
 - AC: AC-5

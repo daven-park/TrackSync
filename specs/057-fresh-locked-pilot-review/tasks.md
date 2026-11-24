@@ -8,10 +8,10 @@
 - 테스트: unit — tests/test_validation_sampling.py::test_fresh_sources_exclude_consumed_performers_and_channels, ::test_fresh_sources_reject_insufficient_or_duplicate_candidates
 - 수정 파일: src/setlister/pipeline/validation_sampling.py
 - 커밋: `feat(validation): select fresh performer sources without scores`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — validation_sampling 모듈없음
+- [x] GREEN — 7unit·기존영상/performer/채널중복제외·부족/중복ID거절
+- [x] VERIFY — ruff/format/mypy75·977 passed/100%; 구현 e6ce303
+- [x] COMMIT
 
 ### T2 새 방송과 고정 정책의 미검수 packet을 잠근다
 - AC: AC-2

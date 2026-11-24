@@ -87,7 +87,7 @@ specs/NNN-이름/
 | [054](054-sealed-calibration-comparison/spec.md) | 봉인된 새 보정자료의 고정 참조 비교 | M4 | 051, 052, 053 | Done |
 | [055](055-calibration-stability-audit/spec.md) | 저장 보정점수의 방송 분리 안정성과 신뢰도 한계 진단 | M4 | 051, 054 | Done |
 | [056](056-music-reference-window-pilot/spec.md) | 공식 Music 6곡의 고정 참조 구간 탐색 비교 | M4 | 054, 055 | Done |
-| [057](057-fresh-locked-pilot-review/spec.md) | 고정 참조 조건의 새 performer 방송 검수 준비 | M4 | 051, 053, 056 | Planned |
+| [057](057-fresh-locked-pilot-review/spec.md) | 고정 참조 조건의 새 performer 방송 검수 준비 | M4 | 051, 053, 056 | In Progress |
 
 **다음 차례: 057 새 방송의 고정 조건 독립 파일럿 준비 → 직접 청취·봉인 → 결과 평가 → 020/021 판단(ML보류)**.
 056에서공식Music6곡의고정참조조건을비교했다. 기존cosine정책채움4/8→5/8,재보정6/8·방송분리5/8이나독립95%증거는아니다.

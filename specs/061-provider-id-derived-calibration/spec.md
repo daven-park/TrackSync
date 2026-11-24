@@ -1,7 +1,7 @@
 ---
 id: "061"
 title: 승인된 제공자 ID 규칙의 파생 보정과 검증 조건 고정
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]

@@ -7,10 +7,10 @@
 - 테스트: 합성 I/O·E2E — .agent-reports/065-discovery-control.py / 제목·가수·버전filter/locale후보·응답SHA/실패·실제3곡network
 - 수정 파일: scripts/discover_065.py
 - 커밋: `feat(experiment): archive official coverage-source metadata`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — discover_065 없음 ModuleNotFoundError
+- [x] GREEN — 정확제목/가수/앨범·Uru/JO YURI/버전거절·동일ID locale·실제3곡Music/Apple/metadata응답SHA·추론0
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T2 검증된 제공자 ID와 참조 창을 고정한다
 - AC: AC-2

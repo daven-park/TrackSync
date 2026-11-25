@@ -1,7 +1,7 @@
 ---
 id: "065"
 title: 목록 밖 3곡의 공식 Music·제공자 ID 참조 계획
-status: Planned
+status: In Progress
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]

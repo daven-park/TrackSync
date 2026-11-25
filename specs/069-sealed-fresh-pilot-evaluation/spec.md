@@ -1,7 +1,7 @@
 ---
 id: "069"
 title: 봉인된 새 8구간의 고정 조건 평가와 브랜치 결론
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]
@@ -34,4 +34,19 @@ depends_on: ["068"]
 범위 밖: 정답 수정·참조 보강·θ재보정·새 표본 추가·독립95% 인증·서비스 통합·모델학습·020/021 구현.
 
 ## 검증 기록
-미실행.
+2026-11-25(KST). 정의/계획/구현 053b515..357fe84; 최종문서commit은에이전트보고서/close receipt.
+ruff/format check/mypy76, unit816 passed/integration170 passed.
+전체986 passed/8 deselected,3329Stmts/0Miss/682Branch/0BrPart/100%.
+e2e7 passed/1 skipped(기본PANNs checkpoint없음)/986 deselected.
+실제DBsource0·8000/3000/8099free 확인 후 격리e2e.
+UI/API/제품DB/프론트변경없음·새화면검증대상없음. scripts제어I/O는pytest986개coverage와별도다.
+봉인8건의 점수전청취/비노출/SHA확인·GTX1080 query8성공0실패. 고정408/816·θ로known2/2정답채움/수락2/2,전체가창2/6,밖4/말소리2모두거절. p=.9025와표집/독립성한계로95%게이트미통과·서비스미승인. 새참조0/학습0/θ수정0. 연구종료범위와후속020·021보류를BRANCH-CLOSEOUT.md에기록.
+
+| AC | 실제 실행 증거 | 결과 |
+|---|---|---|
+| AC-1 | 069-prepare-control.py / seal-check.json | 8청취·점수전봉인/원문·ID계획동결·재사용/입력변조·선행점수seal거절 |
+| AC-2 | 069-inference-control.py / GPU1·2·reuse | 8success·0fail·raw/norm/408순위재현·terminalfail재시도방지·변조거절·model_loadedfalse재사용/audio0 |
+| AC-3 | 069-evaluation-control.py / evaluation.json | 실패분모/오채움/빈분모null합성controls·원문8불변·known2/2/전체2/6·8재현·gatefalse |
+| AC-4 | publication-check / backup / close | 새gold8·pending빈기대값유지·Trace8+요약/Issue·부모20/10/16·2916/199불변·재게시0·F208SHA/SQLite43run/bundle |
+| AC-5 | 069-closeout-control.py | 과거분모·현재실측·DESIGN/도메인/README/종료범위일치·020/021보류·자동추가검수없음 |
+

@@ -38,10 +38,10 @@
 - 수정 파일: scripts/log_066.py, specs/066-coverage-reference-comparison/REPORT.md, HANDOFF.md
 - 커밋: `feat(tracking): preserve the coverage reference experiment`
 - 유형: 확인 테스트 — 기존native연동; 결과/인계문서파일수예외
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A — 기존native연동 확인 테스트
+- [x] GREEN — 참조Trace3+요약/Issue·실제4벡터/1접근실패·비교차단·Dataset0·부모17/9/13·2740/199SHA·재게시0/F114SHA/SQLite40run
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

@@ -95,7 +95,7 @@ specs/NNN-이름/
 | [062](062-fresh-accepted-sample-review/spec.md) | 고정 후보의 새 방송 수락 표본 검수 준비 | M4 | 061 | Done |
 | [063](063-rejected-frame-diagnostic-review/spec.md) | 전체 거절 프레임의 최소 진단 검수 준비 | M4 | 062 | Done |
 | [064](064-sealed-rejection-diagnostics/spec.md) | 봉인된 거절 사례의 카탈로그·음성 유형 진단 | M4 | 063 | Done |
-| [065](065-official-coverage-source-plan/spec.md) | 목록 밖 3곡의 공식 Music·제공자 ID 참조 계획 | M4 | 064 | Ready |
+| [065](065-official-coverage-source-plan/spec.md) | 목록 밖 3곡의 공식 Music·제공자 ID 참조 계획 | M4 | 064 | Planned |
 
 **다음 차례: 065 목록 밖 3곡의 공식 Music/제공자 ID 검증·별도 참조 조건 준비 → 사후 개발 비교 → 새 독립 검증 → 020/021 판단(ML 보류)**.
 057의 새12개는 사용자가 봉인했고 058에서 고정 평가했다. 재검수는 필요없다.

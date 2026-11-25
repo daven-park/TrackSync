@@ -1,0 +1,40 @@
+# 064 태스크
+
+기존seal/identity/score/gate를재사용한다. 실자료/합성script I/O는pytest986개와별도다. 각태스크ruff→format→mypy→pytest-q100%,최종고정7단계.
+
+### T1 봉인된 원문과 고정 조건을 동결한다
+- AC: AC-1
+- 테스트: 합성 I/O·E2E — .agent-reports/064-prepare-control.py / seal/packet·attestation·시간·8개원문/벡터/47점수·재사용/변조거절
+- 수정 파일: scripts/prepare_064.py
+- 커밋: `feat(experiment): freeze the sealed rejection diagnostic evidence`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T2 고정 점수의 거절 원인을 진단한다
+- AC: AC-2
+- 테스트: 합성 I/O·E2E — .agent-reports/064-analysis-control.py / 원문/정확ID·known0/수락0·목록밖/비가창·순위/수락불변·gate차단·재사용/변조거절
+- 수정 파일: scripts/analyze_064.py
+- 커밋: `feat(validation): diagnose the sealed rejection causes`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T3 원문 정답과 진단 계보를 보존한다
+- AC: AC-3
+- 테스트: 합성 I/O·E2E — .agent-reports/064-publication-check.py / 새goldDataset8·pending원본빈값·Trace/Issue·부모불변/재게시0/F/SQLite/bundle
+- 수정 파일: scripts/log_064.py, specs/064-sealed-rejection-diagnostics/REPORT.md, HANDOFF.md
+- 커밋: `feat(tracking): preserve the sealed rejection diagnostic lineage`
+- 유형: 확인 테스트 — 기존native연동; 결과/인계문서파일수예외
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+| AC | 태스크 |
+|---|---|
+| AC-1 | T1 |
+| AC-2 | T2 |
+| AC-3 | T3 |

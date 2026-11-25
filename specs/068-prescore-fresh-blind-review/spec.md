@@ -1,7 +1,7 @@
 ---
 id: "068"
 title: 새 방송 2개의 점수 산출 전 8구간 블라인드 검수 준비
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]
@@ -31,4 +31,17 @@ depends_on: ["067"]
 범위 밖: 정답 생성·추론·학습·θ조정·자동95%승인·020/021·운영catalog/서비스 정책 변경.
 
 ## 검증 기록
-미실행.
+2026-11-25(KST). 정의/계획/구현 b40326f..76babd3; 최종문서commit은에이전트보고서/close receipt.
+ruff/format check/mypy76, unit816 passed/integration170 passed.
+전체986 passed/8 deselected,3329Stmts/0Miss/682Branch/0BrPart/100%.
+e2e7 passed/1 skipped(기본PANNs checkpoint없음)/986 deselected.
+실제DBsource0·8000/3000/8099free 확인 후 격리e2e.
+제품API/DB/Next프론트변경없음. 별도standalone검수UI는Orca에서light/dark/375px·iframe/Musiclink·앱콘솔0을확인했다. PNG: .agent-reports/068-light.png,068-dark.png,068-mobile.png. scripts제어I/O는pytest986개coverage와별도다.
+리코/시부키 새2방송의 named chapter19/33 중4개씩8구간160초를 점수 산출 전에 동결했다. 408/816·모델·θ고정, query/ref추론0·학습0·사람정답0. UI8774에연결하고 pendingDataset8/expectation0을 게시했다. 실제가창자독립성미확인·서비스95%승인false; 실제사람청취/봉인대기.
+
+| AC | 실제 실행 증거 | 결과 |
+|---|---|---|
+| AC-1 | 068-frame-control.py / 실제 metadata / 원래condition replay | 적격거절8controls·새2host/8창·seed고정·기존16영상7host제외·score/catalog필터0·변조거절·원래실패불변 |
+| AC-2 | 068-review-control.py / Orca UI verification | 격리 HTTP/재시작/봉인recognition_scoredfalse·실제라벨0·iframe/locale검색/Music encodedlink·light/dark/375px·콘솔0 |
+| AC-3 | publication-check / backup / close | pending8/expectation0·Trace8+요약/Issue·부모19/9/15·2882원본/199보호불변·재게시0·F129SHA/SQLite42run/bundle |
+

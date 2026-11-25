@@ -18,10 +18,10 @@ AC: AC-2
 테스트: `.agent-reports/067-reuse-control.py` (격리 I/O), embed_066 실제 GTX1080 실행
 수정 파일: scripts/reuse_067.py (원본 검증/재사용)
 커밋: `feat(experiment): recover references with verified reuse lineage`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — missing reuse_067 module
+- [x] GREEN — byte-identical4/lineage tamper rejected/GPU2 success/audio0
+- [x] VERIFY — ruff/format/mypy/986 passed100%
+- [x] COMMIT
 
 ### T3 복구 조건의 고정 정책 개발 비교를 기록한다
 AC: AC-3

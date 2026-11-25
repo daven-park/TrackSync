@@ -7,10 +7,10 @@
 - 테스트: 합성 I/O·E2E — .agent-reports/064-prepare-control.py / seal/packet·attestation·시간·8개원문/벡터/47점수·재사용/변조거절
 - 수정 파일: scripts/prepare_064.py
 - 커밋: `feat(experiment): freeze the sealed rejection diagnostic evidence`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — prepare_064 없음 ModuleNotFoundError
+- [x] GREEN — 8개seal/packet/원문/attestation·시간검증·source/47점수복사·재사용/변조거절
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T2 고정 점수의 거절 원인을 진단한다
 - AC: AC-2

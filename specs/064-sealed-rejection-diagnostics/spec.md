@@ -1,7 +1,7 @@
 ---
 id: "064"
 title: 봉인된 거절 사례의 카탈로그·음성 유형 진단
-status: Planned
+status: In Progress
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]

@@ -7,10 +7,10 @@
 - 테스트: 합성 I/O·E2E — .agent-reports/066-prepare-control.py / 3source/6창·810/8query/gold/θ·재사용/변조거절
 - 수정 파일: scripts/prepare_066.py
 - 커밋: `feat(experiment): freeze the fixed coverage comparison inputs`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — prepare_066 없음 ModuleNotFoundError
+- [x] GREEN — 065固定3source/6창·old810/8query/gold/θ동결·재사용/변조거절
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T2 새 공식 Music 참조만 추론한다
 - AC: AC-2

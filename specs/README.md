@@ -97,7 +97,7 @@ specs/NNN-이름/
 | [064](064-sealed-rejection-diagnostics/spec.md) | 봉인된 거절 사례의 카탈로그·음성 유형 진단 | M4 | 063 | Done |
 | [065](065-official-coverage-source-plan/spec.md) | 목록 밖 3곡의 공식 Music·제공자 ID 참조 계획 | M4 | 064 | Done |
 | [066](066-coverage-reference-comparison/spec.md) | 고정 Music 3곡 참조 추론과 카탈로그 범위 개발 비교 | M4 | 065 | Done |
-| [067](067-official-source-recovery/spec.md) | 동일 제공자 ID 공식 Music 접근 복구와 개발 비교 | M4 | 066 | Ready |
+| [067](067-official-source-recovery/spec.md) | 동일 제공자 ID 공식 Music 접근 복구와 개발 비교 | M4 | 066 | Planned |
 
 **다음 차례: 067 동일 제공자 ID의 공식 Music 접근 복구 조건 → 사후 개발 비교 → 새 독립 검증 → 020/021 판단(ML 보류)**.
 057의 새12개는 사용자가 봉인했고 058에서 고정 평가했다. 재검수는 필요없다.

@@ -96,6 +96,7 @@ specs/NNN-이름/
 | [063](063-rejected-frame-diagnostic-review/spec.md) | 전체 거절 프레임의 최소 진단 검수 준비 | M4 | 062 | Done |
 | [064](064-sealed-rejection-diagnostics/spec.md) | 봉인된 거절 사례의 카탈로그·음성 유형 진단 | M4 | 063 | Done |
 | [065](065-official-coverage-source-plan/spec.md) | 목록 밖 3곡의 공식 Music·제공자 ID 참조 계획 | M4 | 064 | Done |
+| [066](066-coverage-reference-comparison/spec.md) | 고정 Music 3곡 참조 추론과 카탈로그 범위 개발 비교 | M4 | 065 | Ready |
 
 **다음 차례: 066 고정 Music 3곡의 실제 참조 추론·카탈로그 coverage 사후 비교 → 새 독립 검증 → 020/021 판단(ML 보류)**.
 057의 새12개는 사용자가 봉인했고 058에서 고정 평가했다. 재검수는 필요없다.

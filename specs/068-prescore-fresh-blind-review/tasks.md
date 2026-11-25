@@ -6,7 +6,8 @@ pytest source coverage와 실험script controls를 구분한다. 격리 I/O/HTTP
 ### T1 새 점수 미계산8구간을 동결한다
 AC: AC-1
 테스트: `.agent-reports/068-frame-control.py` (격리I/O), 실제metadata2host
-수정 파일: scripts/prepare_068.py, scripts/discover_068.py
+수정 파일: scripts/prepare_068.py, scripts/discover_068.py (실패 원본 동결), scripts/prepare_068_recovered.py, scripts/discover_068_recovered.py
+파일 수 예외: 처음2개는 원래 조건의 실행 계보를 보존하는 frozen producer이며 뒤2개만 복구 조건이다.
 커밋: `feat(validation): freeze eight fresh prescore review windows`
 - [ ] RED
 - [ ] GREEN

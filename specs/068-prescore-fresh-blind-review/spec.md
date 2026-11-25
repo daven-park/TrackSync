@@ -13,6 +13,8 @@ depends_on: ["067"]
 
 - R1(FR-15,NFR-10): 067의408/816·모델·θ를 고정하고 기존 모든 평가 영상/가창자를 제외한다.
   새 가창자 리코·리제의 공개 노래방 archive를 고정 검색 순서로 찾고 source/거절 근거를 기록한다.
+  원래 조건은 native chapter 부족과 게임 서버 혼입으로 보류됐다. 원본을 보존하고
+  [source-recovery-contract.md](source-recovery-contract.md)의 별도 조건(리코·시부키)으로 같은 검수 준비를 이어간다.
 - R2(FR-15): 공개 named chapter60~900초 중 토크/같이보기/게임 등을 제외하고 source당4개를 고정 seed로 뽑는다.
   catalog 제목/점수 필터0, query/학습0, 정답 추측0. 실제 가창 여부·가창자 독립성은 청취 전 미확인이다.
 - R3(FR-15,NFR-01,NFR-10): 8개20초만 기존 iframe/Music검색/봉인 UI로 제공하고 recognition_scored=false로 봉인한다.

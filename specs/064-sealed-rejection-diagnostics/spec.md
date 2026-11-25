@@ -1,7 +1,7 @@
 ---
 id: "064"
 title: 봉인된 거절 사례의 카탈로그·음성 유형 진단
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]
@@ -28,4 +28,19 @@ depends_on: ["063"]
 범위 밖: 새오디오/모델추론·학습·참조·임계값보정·020/021·제품UI/API/DB·독립95%승인.
 
 ## 검증 기록
-미실행.
+2026-11-25(KST). ruff/format check/mypy76 통과.
+unit816 passed, integration170 passed, 전체986 passed/8 deselected.
+3329 Stmts/0 Miss/682 Branch/0 BrPart/100%.
+e2e7 passed/1 skipped(기본 PANNs checkpoint 없음)/986 deselected.
+실제DBsource행0·8000/3000/8099free 확인 후 격리e2e.
+8봉인: outside가창3/토크4/BGM1·known0/수락0·정밀도/known검색/채움null.
+새model/query/ref추론/학습/threshold보정0,원문/벡터/순위/수락불변.
+목적성개발진단이며운영/전체47/독립95%평가가아니다. UI/API/제품DB/프론트변경없음/새화면검증대상없음.
+범위19c8897..524a4c7,최종문서commit은에이전트보고서/close receipt.
+
+| AC | 실제 실행 증거 | 결과 |
+|---|---|---|
+| AC-1 | 064-prepare-control.py / 실제prepare | seal/packet·8원문/attestation/시간검증·source/47점수복사·재사용/변조거절 |
+| AC-2 | 064-analysis-control.py / 실제compare | strict/동일ID파생·known0/수락0null·가창outside3/토크4/BGM1·순위/1위/수락/θ불변·gate차단·재사용/변조거절 |
+| AC-3 | 064-publication-check.py / backup.py / close.py | 새goldDataset8/원문·기존pending빈값·Trace8+요약/Issue·부모15/8/11·2468/199SHA불변·재게시0/F/SQLite/bundle |
+

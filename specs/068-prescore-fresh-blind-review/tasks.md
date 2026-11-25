@@ -17,7 +17,8 @@ AC: AC-1
 ### T2 점수 미계산 블라인드 검수 화면을 연결한다
 AC: AC-2
 테스트: `.agent-reports/068-review-control.py` (격리HTTP/seal), Orca화면light/dark/375px
-수정 파일: scripts/packet_068.py, scripts/review_068_server.py
+수정 파일: scripts/packet_068.py, scripts/review_068_server.py, scripts/blind_068.html
+파일 수 예외: 기존 standalone UI의 서버/HTML을 원본 불변으로 각각 버전 보존하며 packet 연결 코드를 분리한다.
 커밋: `feat(review): connect the fresh prescore blind packet`
 - [ ] RED
 - [ ] GREEN

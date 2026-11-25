@@ -28,10 +28,10 @@ AC: AC-3
 테스트: `.agent-reports/067-comparison-control.py` (격리 I/O·실제 배열/8query 검증)
 수정 파일: scripts/compare_067.py
 커밋: `feat(validation): compare the recovered coverage condition`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — missing compare_067 module
+- [x] GREEN — 8query/810rows unchanged/reuse2+4/gold/replay/tamper pass
+- [x] VERIFY — ruff/format/mypy/986 passed100%
+- [x] COMMIT
 
 ### T4 복구 실험의 추적과 복원 증거를 보존한다
 AC: AC-4

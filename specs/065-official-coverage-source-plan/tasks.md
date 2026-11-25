@@ -17,10 +17,10 @@
 - 테스트: 합성 I/O·E2E — .agent-reports/065-plan-control.py / ATV/동일ID/이중언어정확결합/앨범/길이/버전/중복·보류/고정2창/810행보존·재사용/변조거절
 - 수정 파일: scripts/prepare_065.py, scripts/prepare_065_bilingual.py
 - 커밋: `feat(experiment): lock the metadata-qualified coverage reference plan`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — prepare_065 없음 ModuleNotFoundError
+- [x] GREEN — strict2/held1보존·동일ID이중언어정확결합조건3ready·408/816사전계획·가수/앨범/길이/ATV/버전거절·기존810불변·재사용/변조거절
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T3 추론 전 참조 계획의 계보를 보존한다
 - AC: AC-3

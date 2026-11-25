@@ -1,7 +1,7 @@
 ---
 id: "065"
 title: 목록 밖 3곡의 공식 Music·제공자 ID 참조 계획
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]
@@ -26,4 +26,19 @@ depends_on: ["064"]
 범위 밖: 실제embedding추론/모델학습·query/서비스정책/운영catalog·020/021·독립95%검증.
 
 ## 검증 기록
-미실행.
+2026-11-25(KST). ruff/format check/mypy76 통과.
+unit816 passed, integration170 passed, 전체986 passed/8 deselected.
+3329 Stmts/0 Miss/682 Branch/0 BrPart/100%.
+e2e7 passed/1 skipped(기본 PANNs checkpoint 없음)/986 deselected.
+실제DBsource행0·8000/3000/8099free 확인 후 격리e2e.
+3곡metadata ready/408곡816행사전계획·audio_access미검증·실제추론0.
+새model/query/ref추론/학습/threshold보정0,원문/405곡810기존참조/θ불변.
+목적성개발진단이며운영/전체47/독립95%평가가아니다. UI/API/제품DB/프론트변경없음/새화면검증대상없음.
+범위638cd62..a2c5db0,최종문서commit은에이전트보고서/close receipt.
+
+| AC | 실제 실행 증거 | 결과 |
+|---|---|---|
+| AC-1 | 065-discovery-control.py / 실제prepare | 공식Music/Apple3곡metadata응답/request/status/SHA·다른가수/버전/앨범거절 |
+| AC-2 | 065-plan-control.py / 실제compare | 동일ID/ATV/앨범/길이·strict2/held1보존·이중언어정확결합3ready·408/816사전계획·810행불변·재사용/변조거절 |
+| AC-3 | 065-publication-check.py / backup.py / close.py | 추론0/Dataset0·metadataTrace3+요약/Issue·부모16/9/12·2563/199SHA불변·재게시0/F/SQLite/bundle |
+

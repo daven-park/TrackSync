@@ -38,10 +38,10 @@ AC: AC-4
 테스트: `.agent-reports/067-publication-check.py`, backup/close (native E2E)
 수정 파일: scripts/log_067.py, REPORT.md/HANDOFF.md (실험 결과 문서 포함 예외)
 커밋: `feat(tracking): preserve the official source recovery experiment`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — missing log_067 module in GPU env
+- [x] GREEN — Trace3+8+summary/Issue/Dataset0/parents18-9-14/protected199/source2788/republication0/F125SHA
+- [x] VERIFY — ruff/format/mypy/986 passed100%
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

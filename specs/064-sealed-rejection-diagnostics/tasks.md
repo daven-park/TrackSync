@@ -28,10 +28,10 @@
 - 수정 파일: scripts/log_064.py, specs/064-sealed-rejection-diagnostics/REPORT.md, HANDOFF.md
 - 커밋: `feat(tracking): preserve the sealed rejection diagnostic lineage`
 - 유형: 확인 테스트 — 기존native연동; 결과/인계문서파일수예외
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A — 기존native연동 확인 테스트
+- [x] GREEN — 새goldDataset8/원문·pending빈값·Trace8+요약/Issue·부모15/8/11·2468/199SHA불변·재게시0/F206SHA·SQLite38run
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

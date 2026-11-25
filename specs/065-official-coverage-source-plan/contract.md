@@ -25,3 +25,12 @@ qualified new ID만catalog_candidate/2개20초fixed_reference_windows로잠근�
 
 log_065.py는metadata/identity계보·추론전계획Trace/Issue를새run에기록한다. 새Dataset0/모델추론0/사람정답0이다.
 부모16run/9Dataset/12Issue·원본/보호199SHA/기존gold/pending불변·재게시0·E/F onlineSQLite/artifactSHA·최종bundle을검증한다.
+
+## metadata 준비와 실제 오디오 접근의 구분
+
+056/059의기존승인Music실험도비로그인Music player 응답은UNPLAYABLE/Premium이었지만,
+동일Music공식ATV ID의공개metadata를검증하고music_url로표준무인증수집을시도했다.
+065도같은기준이다. player 응답/status/reason을숨기지않고기록하며 metadata ready는오디오접근성공이아니다.
+066의실제music_url 수집이실패하면해당시도/조건을보류한다. 인증우회/다른YouTube영상/커버소스대체는하지않는다.
+source조건은Music ATV/공식유통/Apple동일ID metadata/public extractor이고,
+audio_access_status=unverified로065계획을잠근다. 실제embedding성공/실패는066에별도로남긴다.

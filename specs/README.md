@@ -98,7 +98,7 @@ specs/NNN-이름/
 | [065](065-official-coverage-source-plan/spec.md) | 목록 밖 3곡의 공식 Music·제공자 ID 참조 계획 | M4 | 064 | Done |
 | [066](066-coverage-reference-comparison/spec.md) | 고정 Music 3곡 참조 추론과 카탈로그 범위 개발 비교 | M4 | 065 | Done |
 | [067](067-official-source-recovery/spec.md) | 동일 제공자 ID 공식 Music 접근 복구와 개발 비교 | M4 | 066 | Done |
-| [068](068-prescore-fresh-blind-review/spec.md) | 새 방송 2개의 점수 산출 전 8구간 블라인드 검수 준비 | M4 | 067 | Planned |
+| [068](068-prescore-fresh-blind-review/spec.md) | 새 방송 2개의 점수 산출 전 8구간 블라인드 검수 준비 | M4 | 067 | In Progress |
 
 **다음 차례: 068 새 방송 2개·8구간의 점수 산출 전 블라인드 검수 준비 → 사람 봉인 후 고정408 조건 평가 → 020/021 판단(ML 보류)**.
 057의 새12개는 사용자가 봉인했고 058에서 고정 평가했다. 재검수는 필요없다.

@@ -1,7 +1,7 @@
 ---
 id: "068"
 title: 새 방송 2개의 점수 산출 전 8구간 블라인드 검수 준비
-status: Planned
+status: In Progress
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]

@@ -9,10 +9,10 @@ AC: AC-1
 수정 파일: scripts/prepare_068.py, scripts/discover_068.py (실패 원본 동결), scripts/prepare_068_recovered.py, scripts/discover_068_recovered.py
 파일 수 예외: 처음2개는 원래 조건의 실행 계보를 보존하는 frozen producer이며 뒤2개만 복구 조건이다.
 커밋: `feat(validation): freeze eight fresh prescore review windows`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — missing prepare068 then recovered module
+- [x] GREEN — 2newhosts8windows/8negativecontrols/score0/catalogfilter0/tamper pass; legacyfailure preserved
+- [x] VERIFY — ruff/format/mypy/986passed100%
+- [x] COMMIT
 
 ### T2 점수 미계산 블라인드 검수 화면을 연결한다
 AC: AC-2

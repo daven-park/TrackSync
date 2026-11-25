@@ -1,7 +1,7 @@
 ---
 id: "067"
 title: 동일 제공자 ID 공식 Music 접근 복구와 개발 비교
-status: Planned
+status: In Progress
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]

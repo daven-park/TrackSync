@@ -8,10 +8,10 @@ AC: AC-1
 테스트: `.agent-reports/067-prepare-control.py` (합성 I/O)와 metadata 실측
 수정 파일: scripts/prepare_067.py
 커밋: `feat(experiment): freeze the same-ID Music recovery source`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — missing prepare_067 module
+- [x] GREEN — qualification 4 negative controls/source rows2/reuse and tamper pass
+- [x] VERIFY — ruff/format/mypy/986 passed100%
+- [x] COMMIT
 
 ### T2 원래 참조를 재사용해 실패 source만 복구한다
 AC: AC-2

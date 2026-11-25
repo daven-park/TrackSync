@@ -16,7 +16,7 @@ AC: AC-1
 ### T2 원래 참조를 재사용해 실패 source만 복구한다
 AC: AC-2
 테스트: `.agent-reports/067-reuse-control.py` (격리 I/O), embed_066 실제 GTX1080 실행
-수정 파일: scripts/prepare_067.py (원본 검증/재사용)
+수정 파일: scripts/reuse_067.py (원본 검증/재사용)
 커밋: `feat(experiment): recover references with verified reuse lineage`
 - [ ] RED
 - [ ] GREEN

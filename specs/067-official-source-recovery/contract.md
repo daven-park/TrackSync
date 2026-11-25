@@ -4,7 +4,7 @@
 
 - `scripts/prepare_067.py`: `discover(root)` → 공식 Music metadata와 기존 Apple locale 증거의 별도 receipt.
   `prepare(root)` → 새 source-plan/input manifest. `verify(root)` → 고정 입력 SHA 검증.
-  `reuse(root)` → GPU 환경의 prepare_066.bind_execution을 먼저 실행한 뒤 기존 NPZ를 byte동일 복사한다.
+- `scripts/reuse_067.py`: `reuse(root)` → GPU 환경의 prepare_066.bind_execution을 먼저 실행한 뒤 기존 NPZ를 byte동일 복사한다.
   원래 metadata/실행 lock/source-plan/NPZ SHA를 보존하고 새 논리 메타데이터와 reuse-receipt를 분리한다.
 - 새 source는 b7ewo5CIkM8만 허용한다. same Apple ID1534620183·single album·duration 오차 max(3초,2%)·
   same-ID title aliases·artist·Music ATV/Provided/Auto-generated·public/nonlive/channel을 기존 qualifier로 검증한다.

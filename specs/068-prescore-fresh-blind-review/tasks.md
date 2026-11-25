@@ -1,0 +1,40 @@
+# 068 태스크
+
+pytest source coverage와 실험script controls를 구분한다. 격리 I/O/HTTP/native metadata로 검증하며 실제 root를 합성 봉인하지 않는다.
+각 task ruff→format check→mypy→pytest -q100%. 마지막 고정7단계/e2e 사전확인. UI는 기존HTML을 재사용한다.
+
+### T1 새 점수 미계산8구간을 동결한다
+AC: AC-1
+테스트: `.agent-reports/068-frame-control.py` (격리I/O), 실제metadata2host
+수정 파일: scripts/prepare_068.py, scripts/discover_068.py
+커밋: `feat(validation): freeze eight fresh prescore review windows`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T2 점수 미계산 블라인드 검수 화면을 연결한다
+AC: AC-2
+테스트: `.agent-reports/068-review-control.py` (격리HTTP/seal), Orca화면light/dark/375px
+수정 파일: scripts/packet_068.py, scripts/review_068_server.py
+커밋: `feat(review): connect the fresh prescore blind packet`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T3 미검수 상태의 추적과 복원을 보존한다
+AC: AC-3
+테스트: `.agent-reports/068-publication-check.py`, backup/close (native E2E)
+수정 파일: scripts/log_068.py, REPORT.md/HANDOFF.md (결과문서 예외)
+커밋: `feat(tracking): preserve the pending fresh review evidence`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+| AC | 태스크 |
+|---|---|
+| AC-1 | T1 |
+| AC-2 | T2 |
+| AC-3 | T3 |

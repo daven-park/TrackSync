@@ -18,10 +18,10 @@ AC: AC-2
 테스트: `.agent-reports/069-inference-control.py` (격리I/O), 실제GPU bounded실행
 수정 파일: scripts/embed_069.py
 커밋: `feat(experiment): infer the sealed fresh pilot on GTX 1080`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — missing embed_069 module
+- [x] GREEN — 8success0fail/replay/fullrank/tamper/terminalfail/no duplicate model load/audio0
+- [x] VERIFY — ruff/format/mypy/986passed100%
+- [x] COMMIT
 
 ### T3 원문과 파생 ID 해석의 고정 성능을 평가한다
 AC: AC-3

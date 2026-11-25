@@ -27,10 +27,10 @@
 - 테스트: 합성 I/O·E2E — .agent-reports/066-comparison-control.py / 전체성공결합/부분실패차단·810행불변·원문/파생coverage/고정θ·gate차단/재사용/변조거절
 - 수정 파일: scripts/compare_066.py
 - 커밋: `feat(validation): compare fixed-policy catalog coverage`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — compare_066 없음 ModuleNotFoundError
+- [x] GREEN — 배열결합/원래행보존·실패pending분리/norm거절·실제2성공1실패/4벡터·비교미실행/408인덱스생성금지·재사용/변조거절
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T4 참조 추론과 개발 비교의 계보를 보존한다
 - AC: AC-4

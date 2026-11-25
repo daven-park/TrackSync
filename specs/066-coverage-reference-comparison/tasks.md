@@ -17,10 +17,10 @@
 - 테스트: 합성 I/O·E2E — .agent-reports/066-extraction-control.py / terminal실패·재개/불완전거절·실제GTX1080/2x1024·audio정리
 - 수정 파일: scripts/embed_066.py
 - 커밋: `feat(experiment): extract the three fixed Music references`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — embed_066 없음 ModuleNotFoundError
+- [x] GREEN — terminal실패/보류재시도거절·고정Music URL/1source명령·실제GTX1080접근실패기록·임시audio정리; 전체실행최종보고
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T3 확장 카탈로그의 고정 정책을 비교한다
 - AC: AC-3

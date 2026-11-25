@@ -17,10 +17,10 @@
 - 테스트: 합성 I/O·E2E — .agent-reports/064-analysis-control.py / 원문/정확ID·known0/수락0·목록밖/비가창·순위/수락불변·gate차단·재사용/변조거절
 - 수정 파일: scripts/analyze_064.py
 - 커밋: `feat(validation): diagnose the sealed rejection causes`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — analyze_064 없음 ModuleNotFoundError
+- [x] GREEN — 가창3outside/토크4/BGM1·known0/수락0null·정확ID연결0·원문/순위/θ불변·gate차단·재사용/변조거절
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 ### T3 원문 정답과 진단 계보를 보존한다
 - AC: AC-3

@@ -1,7 +1,7 @@
 ---
 id: "066"
 title: 고정 Music 3곡 참조 추론과 카탈로그 범위 개발 비교
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]

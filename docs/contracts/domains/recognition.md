@@ -79,10 +79,17 @@ def apply_top_candidate(session, track: TrackRecord, candidates: list[Candidate]
 | `pipeline/evaluate.py` | 검색 정확도 평가 |
 | `pipeline/recognition_eval.py` | 정답표·청크 창·곡별 최고 코사인·순위·leave-one-out 거절 지표 (numpy·pydantic·표준 라이브러리만) |
 
+## 069 연구 종료와 현재 적용 상태
+
+연구 기준은 CLEWS DVI best/raw 보존·L2 cosine이며 서비스 자동채움95%는 미입증이다.
+새 고정8창의 수락2/2·known채움2/2·전체가창2/6을 운영 성능으로 확대하지 않는다.
+020·021은 모델·데이터/운영평가 결정을 먼저 정하는 ML보류다. 연구 종료와 서비스 통합 완료를 구분한다.
+[종료 범위·근거](../../../BRANCH-CLOSEOUT.md) · [069 실측](../../../specs/069-sealed-fresh-pilot-evaluation/REPORT.md).
+
 ## ML 보류 스펙
 
 | ID | 내용 | 막힌 이유 |
 |---|---|---|
 | 019 | 레퍼런스 카탈로그 (K-pop 400곡, iTunes 프리뷰 → 임베딩만 보관) — **완료(2026-11-16)**, [019](../../../specs/019-reference-catalog/spec.md) | (해소) |
-| 020 | `Recognizer` 구현 + 후보 트랙 곡명 채움 + 결과 화면 신뢰도 표시 | 019·033 완료, CLEWS 선택. 사용자 결정 뒤 스펙 정의 |
+| 020 | `Recognizer` 구현 + 후보 트랙 곡명 채움 + 결과 화면 신뢰도 표시 | 019·033 완료, CLEWS 연구후보. 069 서비스95% 미입증; 모델·데이터 결정 뒤 스펙 정의 |
 | 021 | 실데이터 평가셋, 임베딩 모델 개선(CQTNet/ByteCover류) | 020 |

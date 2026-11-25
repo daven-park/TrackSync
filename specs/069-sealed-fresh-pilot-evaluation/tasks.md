@@ -49,10 +49,10 @@ AC: AC-5
 수정 파일: BRANCH-CLOSEOUT.md, DESIGN.md, docs/contracts/domains/recognition.md, specs/README.md
 파일수 예외: 결과·설계·도메인계약·다음차례의 현재결론 일관성을 같은 문서 태스크에서 맞춘다.
 커밋: `docs(research): close the audited embedding evaluation branch`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — missing BRANCH-CLOSEOUT.md
+- [x] GREEN — cross-check actual2-2-2/6 and historical denominators/scope/canonical docs/ML hold
+- [x] VERIFY — ruff/format/mypy/986passed100%
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

@@ -28,10 +28,10 @@
 - 수정 파일: scripts/log_065.py, specs/065-official-coverage-source-plan/REPORT.md, HANDOFF.md
 - 커밋: `feat(tracking): preserve the qualified coverage-source plan`
 - 유형: 확인 테스트 — 기존native연동; 결과/인계문서파일수예외
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A — 기존native연동 확인 테스트
+- [x] GREEN — metadataTrace3+요약/Issue·추론0/Dataset0·부모16/9/12·2563/199/strict58SHA불변·재게시0/F255SHA·SQLite39run
+- [x] VERIFY — ruff/format/mypy76·986 passed/100%
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

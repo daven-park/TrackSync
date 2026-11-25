@@ -14,8 +14,8 @@
 
 ### T2 검증된 제공자 ID와 참조 창을 고정한다
 - AC: AC-2
-- 테스트: 합성 I/O·E2E — .agent-reports/065-plan-control.py / ATV/동일ID/앨범/길이/버전/중복·보류/고정2창/810행보존·재사용/변조거절
-- 수정 파일: scripts/prepare_065.py
+- 테스트: 합성 I/O·E2E — .agent-reports/065-plan-control.py / ATV/동일ID/이중언어정확결합/앨범/길이/버전/중복·보류/고정2창/810행보존·재사용/변조거절
+- 수정 파일: scripts/prepare_065.py, scripts/prepare_065_bilingual.py
 - 커밋: `feat(experiment): lock the metadata-qualified coverage reference plan`
 - [ ] RED
 - [ ] GREEN

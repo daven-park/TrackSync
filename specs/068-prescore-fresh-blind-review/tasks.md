@@ -30,10 +30,10 @@ AC: AC-3
 테스트: `.agent-reports/068-publication-check.py`, backup/close (native E2E)
 수정 파일: scripts/log_068.py, REPORT.md/HANDOFF.md (결과문서 예외)
 커밋: `feat(tracking): preserve the pending fresh review evidence`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — missing log_068 module in GPU env
+- [x] GREEN — pending8/expectations0/Trace8+summary/parents19-9-15/source2882/protected199/republication0/F129SHA
+- [x] VERIFY — ruff/format/mypy/986passed100%
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

@@ -1,7 +1,7 @@
 ---
 id: "066"
 title: 고정 Music 3곡 참조 추론과 카탈로그 범위 개발 비교
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]
@@ -28,4 +28,18 @@ depends_on: ["065"]
 범위 밖: 모델학습·query재추론·임계값보정/서비스정책·운영catalog/020/021·독립95%검증.
 
 ## 검증 기록
-미실행.
+2026-11-25(KST). 정의/계획/구현 d59258e..692c03a; 최종문서commit은에이전트보고서/close receipt.
+ruff/format check/mypy76, unit816 passed/integration170 passed.
+전체986 passed/8 deselected,3329Stmts/0Miss/682Branch/0BrPart/100%.
+e2e7 passed/1 skipped(기본PANNs checkpoint없음)/986 deselected.
+실제DBsource0·8000/3000/8099free 확인 후 격리e2e.
+UI/API/제품DB/프론트변경없음·새화면검증대상없음. scripts제어I/O는pytest986개coverage와별도다.
+실제2source/4벡터성공·DriedFlower Video unavailable 1실패,전체조건미완료. comparison_executed=false/408index미생성/query비교없음·성능null. 새참조모델호출4/query0/학습0/θ보정0·원문보존/서비스승인false.
+
+| AC | 실제 실행 증거 | 결과 |
+|---|---|---|
+| AC-1 | 066-prepare-control.py | 3source/6창·old810/8query/gold/θ동결·재사용/변조거절 |
+| AC-2 | 066-extraction-control.py / 실제GPU3회 | terminal실패·2성공4벡터/1접근실패·원본/decodedSHA·shape/norm/기간·audio0 |
+| AC-3 | 066-comparison-control.py / 실제compare·tamper | 결합배열원래행보존·norm거절·실제부분실패비교차단/408index미생성·재사용/변조거절 |
+| AC-4 | publication-check/backup/close | Trace3+요약/Issue·Dataset0·부모17/9/13·2740/199불변·재게시0/F·SQLite/bundle |
+

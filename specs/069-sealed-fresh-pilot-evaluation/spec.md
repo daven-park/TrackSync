@@ -1,7 +1,7 @@
 ---
 id: "069"
 title: 봉인된 새 8구간의 고정 조건 평가와 브랜치 결론
-status: Planned
+status: In Progress
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-01, NFR-10]

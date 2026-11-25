@@ -8,10 +8,10 @@ AC: AC-1
 테스트: `.agent-reports/069-prepare-control.py` (격리I/O·실제봉인)
 수정 파일: scripts/prepare_069.py
 커밋: `feat(validation): freeze the sealed fresh pilot inputs`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — missing prepare_069 module
+- [x] GREEN — verified8 prescoreseal/strict2-outside4-talk2/identityplan/reuse/tamper rejection
+- [x] VERIFY — ruff/format/mypy/986passed100%
+- [x] COMMIT
 
 ### T2 고정8query를 재개 가능하게 추론한다
 AC: AC-2

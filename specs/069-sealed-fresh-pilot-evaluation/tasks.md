@@ -28,10 +28,10 @@ AC: AC-3
 테스트: `.agent-reports/069-evaluation-control.py` (격리I/O·실제8query재현)
 수정 파일: scripts/evaluate_069.py
 커밋: `feat(validation): evaluate the locked fresh pilot evidence`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — missing evaluate_069 module
+- [x] GREEN — 8query raw gold and ranking replay/failure-inclusive denominator/falseaccept/null/tamper controls
+- [x] VERIFY — ruff/format/mypy/986passed100%
+- [x] COMMIT
 
 ### T4 봉인 gold와 추론 계보를 추적 시스템에 보존한다
 AC: AC-4

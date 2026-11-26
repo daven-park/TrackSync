@@ -1,7 +1,7 @@
 ---
 id: "020"
 title: 로컬 실험의 곡명 자동 채움
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC, ING, TRK]
 prd: [FR-15, NFR-10]
@@ -24,3 +24,13 @@ depends_on: ["018", "070"]
 미결 사항: 없음.
 
 ## 검증 기록
+
+2026-11-27. 정의·계획·구현 10905e5..ca8be90. ruff·format·mypy 통과. unit 821 passed, integration 170 passed, 전체 991 passed·8 deselected·라인/브랜치 100%. E2E 7 passed·1 skipped (기본 PANNs 경로 없음). 별도 로컬 스모크는 명시한 기존 PANNs 체크포인트로 완료했다.
+
+| AC | 실제 실행 | 결과 |
+|---|---|---|
+| AC-1 | test_finalize_records_only_accepted_recognition | 수락·점수 보류·예외·기존 제목 보존·종료 재호출·오디오 정리 통과 |
+| AC-2 | test_frozen_recognizer, 고정 069 벡터 8개 재생, GTX 1080 로컬 복구 | 점수 결정 2건 수락·6건 보류 일치. 실제 합성 오디오 추론은 보류 후 정상 완료 |
+| AC-3 | test_experiment_directory, 127.0.0.1 실제 API, PANNs 합성 오디오 업로드 | 별도 SQLite, 인증, 업로드·복구 done, 청크 및 업로드 오디오 정리 통과 |
+
+프론트엔드 변경 범위는 없었다. 실제 새 곡 정확도·Google 로그인은 이번 스모크로 측정하지 않았다.

@@ -21,3 +21,15 @@
 
 ## 화면
 `frontend/src/components/track-list.tsx`의 미확정 행에 접을 수 있는 **추천 곡 N개**를 보여 준다. 후보는 곡명과 아티스트를 읽는 라디오 목록이다. 기본 선택은 없다. 선택한 뒤 **선택한 곡 확정**을 누른다. 저장 중에는 선택과 재요청을 막는다. 실패 시 현재 선택과 **추천 곡을 확정하지 못했어요**를 표시한다. 성공 시 기존 트랙 행과 상단 집계가 갱신된다. 추천이 없는 행은 기존 편집·삭제만 표시한다.
+
+## 이 워크스테이션에서 실행
+
+기존 TrackSync 로컬 로그인과 JWT 환경을 설정한 PowerShell에서 저장소 루트 기준으로 실행한다. 기본 포트는 8000이다. 서버가 뜨면 기존 TrackSync 화면에서 새 작업을 제출하고 분석 결과에서 **추천 곡**을 연다.
+
+~~~powershell
+& 'E:/TrackSync/sponge-033/venv-gpu/Scripts/python.exe' scripts/local_recognition.py `
+  --bundle 'E:/TrackSync/runtime/recognition/bundles/clews-069' `
+  --run-dir 'E:/TrackSync/runtime/recognition/runs/local-review' `
+  --panns-checkpoint 'E:/TrackSync/sponge-033/models/panns/Cnn14_DecisionLevelMax.pth' `
+  --mode review
+~~~

@@ -1,7 +1,7 @@
 ---
 id: "071"
 title: 로컬 곡 추천 및 직접 확정
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC, ING, TRK, UI]
 prd: [FR-11, FR-15, FR-16, NFR-10]
@@ -26,3 +26,14 @@ depends_on: ["013", "016", "020", "070"]
 미결 사항: 없음.
 
 ## 검증 기록
+
+2026-11-27, edd988b..7a647fa. 백엔드 ruff·format·mypy 통과. 단위 824개, 통합 174개, 전체 998개 통과, 라인·브랜치 100%. E2E는 7개 통과, 기본 PANNs 체크포인트 경로가 없는 환경에서 1개 건너뜀. 별도 스모크는 명시적으로 지정한 실제 PANNs 체크포인트로 완료했다. 프론트엔드 lint·typecheck·build 통과, Vitest 229개 통과, 네 커버리지 항목 100%, Playwright 29 passed (1.6m).
+
+| AC | 실행 증거 | 결과 |
+|---|---|---|
+| AC-1 | test_suggestions_follow_track_lifetime, test_timing_change_invalidates_old_suggestions | 순위·작업별 조회·삭제·재생성·시각 수정에 따른 무효화 통과 |
+| AC-2 | test_finalize_saves_unconfirmed_suggestions, test_frozen_recommender, 071-local-smoke.log | 실제 GTX 1080에서 3곡 저장·확정, 합성 PANNs 업로드 처리와 오디오 정리, 기존 자동 채움 판정 재현 |
+| AC-3 | test_owner_confirms_once, test_rejects_invalid_access, test_timing_change_invalidates_old_suggestions | 소유권·형식·만료·중복 확정·트랙과 정정 기록 검증 |
+| AC-4 | track-list 단위, song-suggestions.spec.ts | 선택·저장 실패·재시도·새로고침·라이트·다크 375px 확인. 브라우저 콘솔 오류 0 |
+
+브라우저 화면 검증에는 시드한 추천을 사용했고, GPU 검증에는 합성 오디오를 사용했다. 새 방송의 곡 정확도 평가는 후속 범위다.

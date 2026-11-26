@@ -15,10 +15,10 @@ AC: AC-2
 테스트: unit — tests/test_local_recognition_pipeline.py::test_finalize_saves_unconfirmed_suggestions, tests/test_local_recognition_launcher.py::test_frozen_recommender; 실측 GPU 스모크
 수정 파일: scripts/local_recognition.py, src/setlister/ingest/pipeline.py
 커밋: `feat(recognition): run local recognition in review mode`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY — 994 passed, 100%, actual CUDA rank
+- [x] COMMIT
 
 ### T3 소유자의 후보 확정을 기록한다
 AC: AC-3

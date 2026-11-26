@@ -1,4 +1,4 @@
-"""Run the local CLEWS autofill experiment with the usual TrackSync HTTP API."""
+"""Run the local CLEWS recognition experiment with the usual TrackSync HTTP API."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from filelock import FileLock
 from pydantic import TypeAdapter
 from recognition_bundle import FILE_HASHES, MODEL_COMMIT, THRESHOLD, verify_bundle
 
-from setlister.catalog.models import CatalogEntry
+from setlister.catalog.models import CatalogEntry, Song
 from setlister.pipeline.recognition_eval import song_scores
 
 if TYPE_CHECKING:
@@ -44,7 +44,7 @@ def experiment_directory(path: Path) -> Iterator[Path]:
         yield path
 
 
-def make_recognizer(bundle: Path, embed: Embed) -> Recognizer:
+def _make_ranker(bundle: Path, embed: Embed) -> Callable[[Path, float], list[tuple[Song, float]]]:
     from spike_033 import normalized
 
     from setlister.ingest.pipeline import RECOGNITION_WINDOW_SECONDS
@@ -54,10 +54,13 @@ def make_recognizer(bundle: Path, embed: Embed) -> Recognizer:
         ids: list[str] = archive["ids"].tolist()
     catalog = json.loads((bundle / "catalog.json").read_text(encoding="utf-8"))
     entries = TypeAdapter(list[CatalogEntry]).validate_python(catalog["entries"])
-    songs = {entry.song_id: (entry.title, entry.artist) for entry in entries}
+    songs = {
+        entry.song_id: Song(song_id=entry.song_id, title=entry.title, artist=entry.artist)
+        for entry in entries
+    }
     inference_lock = Lock()
 
-    def recognize(audio: Path, start: float) -> tuple[str, str] | None:
+    def rank(audio: Path, start: float) -> list[tuple[Song, float]]:
         with tempfile.TemporaryDirectory(prefix="tracksync-recognition-") as scratch:
             clip = Path(scratch) / "window.wav"
             subprocess.run(
@@ -86,16 +89,38 @@ def make_recognizer(bundle: Path, embed: Embed) -> Recognizer:
             with wave.open(str(clip), "rb") as decoded:
                 duration = decoded.getnframes() / decoded.getframerate()
             if not 19.5 <= duration <= 20.05:
-                return None
+                return []
             with inference_lock:
                 raw = embed(clip, [(0.0, min(duration, RECOGNITION_WINDOW_SECONDS))])
 
         if raw.shape != (1, references.shape[1]) or not np.isfinite(raw).all() or not np.any(raw):
+            return []
+        top = song_scores(normalized(raw), references, ids)[:3]
+        return [(songs[song_id], score) for song_id, score in top]
+
+    return rank
+
+
+def make_recognizer(bundle: Path, embed: Embed) -> Recognizer:
+    rank = _make_ranker(bundle, embed)
+
+    def recognize(audio: Path, start: float) -> tuple[str, str] | None:
+        top = rank(audio, start)
+        if not top:
             return None
-        song_id, score = song_scores(normalized(raw), references, ids)[0]
-        return songs[song_id] if score >= THRESHOLD else None
+        song, score = top[0]
+        return (song.title, song.artist) if score >= THRESHOLD else None
 
     return recognize
+
+
+def make_recommender(bundle: Path, embed: Embed) -> Callable[[Path, float], list[Song]]:
+    rank = _make_ranker(bundle, embed)
+
+    def recommend(audio: Path, start: float) -> list[Song]:
+        return [song for song, _ in rank(audio, start)]
+
+    return recommend
 
 
 def load_embed(bundle: Path) -> Embed:
@@ -125,6 +150,7 @@ def main() -> None:
     parser.add_argument("--bundle", type=Path, required=True)
     parser.add_argument("--run-dir", type=Path, required=True)
     parser.add_argument("--panns-checkpoint", type=Path, required=True)
+    parser.add_argument("--mode", choices=("autofill", "review"), default="autofill")
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
 
@@ -149,7 +175,8 @@ def main() -> None:
         from setlister.api.main import app
         from setlister.ingest import pipeline
 
-        pipeline.LOCAL_RECOGNIZER = make_recognizer(bundle, load_embed(bundle))
+        factory = make_recommender if args.mode == "review" else make_recognizer
+        pipeline.LOCAL_RECOGNIZER = factory(bundle, load_embed(bundle))
         uvicorn.run(app, host="127.0.0.1", port=args.port, workers=1)
 
 

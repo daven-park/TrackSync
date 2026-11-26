@@ -17,6 +17,7 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
+from setlister.catalog.models import Song
 from setlister.db.database import SessionLocal
 from setlister.db.models import ChunkRecord, ChunkStatus, SourceRecord, SourceStatus, TrackMethod, TrackRecord
 from setlister.ingest.ffmpeg import extract_and_chunk
@@ -25,11 +26,11 @@ from setlister.ingest.retry import TransientError, retry_with_backoff
 from setlister.ingest.youtube import download_youtube_audio
 from setlister.segmentation.spans import candidate_spans
 from setlister.segmentation.store import merge_stored_segments
-from setlister.tracklist.service import replace_candidate_tracks
+from setlister.tracklist.service import replace_candidate_tracks, save_track_suggestions
 
 DOWNLOAD_MAX_ATTEMPTS = 3
 RECOGNITION_WINDOW_SECONDS = 20.0
-type Recognizer = Callable[[Path, float], tuple[str, str] | None]
+type Recognizer = Callable[[Path, float], tuple[str, str] | list[Song] | None]
 # The separate loopback launcher installs the recognizer before the application starts.
 LOCAL_RECOGNIZER: Recognizer | None = None
 logger = logging.getLogger(__name__)
@@ -96,8 +97,8 @@ def _extract_chunks_and_finish(
     finalize_source(session, source)
 
 
-def _fill_local_candidates(
-    recognizer: Recognizer, chunks: list[ChunkRecord], candidates: list[TrackRecord]
+def _recognize_local_candidates(
+    session: Session, recognizer: Recognizer, chunks: list[ChunkRecord], candidates: list[TrackRecord]
 ) -> None:
     windows = [
         (Path(chunk.audio_path), start, end)
@@ -124,7 +125,9 @@ def _fill_local_candidates(
         except Exception:
             logger.warning("Local recognition failed for track %d", track.id, exc_info=True)
             continue
-        if match is not None:
+        if isinstance(match, list):
+            save_track_suggestions(session, track, match)
+        elif match is not None:
             track.title, track.artist = match
             track.confidence = None
             track.method = TrackMethod.EMBEDDING
@@ -140,7 +143,7 @@ def finalize_source(session: Session, source: SourceRecord) -> None:
     candidates = replace_candidate_tracks(session, source.id, candidate_spans(spans))
     chunks = session.query(ChunkRecord).filter_by(source_id=source.id).order_by(ChunkRecord.chunk_index).all()
     if LOCAL_RECOGNIZER is not None:
-        _fill_local_candidates(LOCAL_RECOGNIZER, chunks, candidates)
+        _recognize_local_candidates(session, LOCAL_RECOGNIZER, chunks, candidates)
     statuses = [chunk.status for chunk in chunks]
     if ChunkStatus.FAILED not in statuses:
         source.status = SourceStatus.DONE

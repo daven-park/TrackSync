@@ -100,3 +100,54 @@ def test_finalize_records_only_accepted_recognition(
         pipeline.finalize_source(session, source)
         assert recognizer.call_count == 3
         assert list_tracks(session, source.id)[1].id == tracks[1].id
+
+
+def test_finalize_saves_unconfirmed_suggestions(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from setlister.catalog.models import Song
+    from setlister.tracklist.service import list_track_suggestions
+
+    engine = make_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    monkeypatch.setattr(pipeline, "DATA_ROOT", tmp_path / "sources")
+    with Session(engine) as session:
+        user = UserRecord(google_sub="local-review", email="review@example.test")
+        session.add(user)
+        session.flush()
+        source = SourceRecord(user_id=user.id, status=SourceStatus.SEGMENTING)
+        session.add(source)
+        session.flush()
+        source_dir = pipeline.DATA_ROOT / str(source.id)
+        source_dir.mkdir(parents=True)
+        audio = source_dir / "chunk.wav"
+        audio.touch()
+        session.add(
+            ChunkRecord(
+                source_id=source.id,
+                chunk_index=0,
+                status=ChunkStatus.DONE,
+                audio_path=str(audio),
+                start_time=0,
+                end_time=50,
+            )
+        )
+        replace_chunk_segments(
+            session,
+            source.id,
+            0,
+            [SegmentSpan(start=0, end=40, confidence=0.9, label=SegmentLabel.SINGING, model="test@1")],
+        )
+        session.commit()
+        songs = [Song(song_id=str(index), title=f"Song {index}", artist="Performer") for index in range(3)]
+        recog = Mock(return_value=songs)
+        monkeypatch.setattr(pipeline, "LOCAL_RECOGNIZER", recog)
+        pipeline.finalize_source(session, source)
+        [track] = list_tracks(session, source.id)
+        assert track.title is None and track.artist is None
+        assert track.method is TrackMethod.SEGMENT and track.confidence == 0.9
+        assert [choice.song_id for choice in list_track_suggestions(session, source.id)[track.id]] == [
+            "0",
+            "1",
+            "2",
+        ]
+        assert source.status is SourceStatus.DONE and not source_dir.exists()
+        recog.assert_called_once_with(audio, 0.0)

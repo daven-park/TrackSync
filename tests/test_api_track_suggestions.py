@@ -105,3 +105,17 @@ def test_rejects_invalid_access(jobs) -> None:
     assert client.post(path, json={"suggestionId": "bad"}).status_code == 422
     client.cookies.clear()
     assert client.post(path, json={"suggestionId": str(uuid4())}).status_code == 401
+
+
+@pytest.mark.parametrize("timing", [{"startTime": 4.0}, {"endTime": 40.0}])
+def test_timing_change_invalidates_old_suggestions(jobs, timing: dict[str, float]) -> None:
+    client, _, confirm_path, _, job_id, _ = jobs
+    edit_path = confirm_path.removesuffix("/confirm-suggestion")
+    before = client.get(f"/timeline/{job_id}").json()["tracks"][0]["suggestions"]
+    assert client.patch(edit_path, json={"note": "메모"}).status_code == 200
+    assert client.get(f"/timeline/{job_id}").json()["tracks"][0]["suggestions"] == before
+
+    assert client.patch(edit_path, json=timing).status_code == 200
+    [edited] = client.get(f"/timeline/{job_id}").json()["tracks"]
+    assert "suggestions" not in edited and edited["title"] is None
+    assert client.post(confirm_path, json={"suggestionId": before[0]["id"]}).status_code == 409

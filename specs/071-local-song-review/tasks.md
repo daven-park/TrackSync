@@ -57,10 +57,10 @@ AC: AC-1, AC-3
 테스트: integration — tests/test_api_track_suggestions.py::test_timing_change_invalidates_old_suggestions
 수정 파일: src/setlister/tracklist/service.py
 커밋: `fix(tracklist): invalidate suggestions after a timing edit`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY — 998 passed, 100%, start/end edit and stale UUID
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

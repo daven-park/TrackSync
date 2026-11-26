@@ -134,6 +134,8 @@ def update_track(
     if track.kind is TrackKind.CHAPTER:
         track.method = TrackMethod.MANUAL
         track.confidence = None
+    if track.start_time != before.start_time or track.end_time != before.end_time:
+        session.execute(delete(TrackSuggestionRecord).where(TrackSuggestionRecord.track_id == track.id))
     _record_update(session, track, user, before)
     session.commit()
     session.refresh(track)

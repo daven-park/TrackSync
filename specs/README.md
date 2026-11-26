@@ -103,7 +103,7 @@ specs/NNN-이름/
 | [069](069-sealed-fresh-pilot-evaluation/spec.md) | 봉인된 새 8구간의 고정 조건 평가와 브랜치 결론 | M4 | 068 | Done |
 | [070](070-recognition-runtime-bundle/spec.md) | 로컬 곡 인식 실험 입력 번들 | M4 | 069 | Done |
 
-| [071](071-local-song-review/spec.md) | 로컬 곡 추천 및 직접 확정 | M4 | 013, 016, 020, 070 | Ready |
+| [071](071-local-song-review/spec.md) | 로컬 곡 추천 및 직접 확정 | M4 | 013, 016, 020, 070 | Planned |
 
 **다음 차례: 071 로컬 곡 추천 및 직접 확정.** 020의 로컬 자동 채움과 070 번들은 완료했다. 021과 운영 적용은 보류한다.
 현재 연구 종료 범위·서비스 미승인 근거: [BRANCH-CLOSEOUT.md](../BRANCH-CLOSEOUT.md). 069 새8개는known2/2·전체가창2/6·수락2/2이며95%게이트미통과다.

@@ -26,10 +26,10 @@ AC: AC-3
 수정 파일: src/setlister/tracklist/service.py, src/setlister/api/{schemas.py,routers/tracks.py,routers/timeline.py}
 파일 예외: 기존 트랙 저장 서비스, 타임라인 직렬화, 소유권 API의 계약 경계를 한 번에 검증한다.
 커밋: `feat(api): confirm a stored song suggestion`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY — 996 passed, 100%
+- [x] COMMIT
 
 ### T4 결과 화면에서 한 후보를 선택해 확정한다
 AC: AC-4

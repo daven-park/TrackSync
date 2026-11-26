@@ -134,6 +134,17 @@ def update_track(
     if track.kind is TrackKind.CHAPTER:
         track.method = TrackMethod.MANUAL
         track.confidence = None
+    _record_update(session, track, user, before)
+    session.commit()
+    session.refresh(track)
+    return track
+
+
+class TrackSuggestionUnavailable(ValueError):
+    """The suggestion is stale, belongs to a different track, or was already resolved."""
+
+
+def _record_update(session: Session, track: TrackRecord, user: UserRecord, before: TrackSnapshot) -> None:
     after = _snapshot(track)
     if before.method is not TrackMethod.MANUAL and after != before:
         session.add(
@@ -146,9 +157,42 @@ def update_track(
                 after_json=after.model_dump(mode="json"),
             )
         )
+
+
+def confirm_track_suggestion(
+    session: Session, track: TrackRecord, user: UserRecord, suggestion_id: str
+) -> TrackRecord:
+    suggestion = session.get(TrackSuggestionRecord, suggestion_id)
+    if suggestion is None or suggestion.track_id != track.id:
+        raise TrackSuggestionUnavailable
+
+    before = _snapshot(track)
+    still_available = (
+        select(TrackSuggestionRecord.id)
+        .where(TrackSuggestionRecord.id == suggestion_id, TrackSuggestionRecord.track_id == track.id)
+        .exists()
+    )
+    changed = session.scalar(
+        update(TrackRecord)
+        .where(
+            TrackRecord.id == track.id,
+            TrackRecord.source_id == track.source_id,
+            TrackRecord.title.is_(None),
+            TrackRecord.kind == TrackKind.SONG,
+            TrackRecord.method == TrackMethod.SEGMENT,
+            still_available,
+        )
+        .values(title=suggestion.title, artist=suggestion.artist, confidence=None)
+        .returning(TrackRecord),
+        execution_options={"populate_existing": True},
+    )
+    if changed is None:
+        raise TrackSuggestionUnavailable
+
+    _record_update(session, changed, user, before)
     session.commit()
-    session.refresh(track)
-    return track
+    session.refresh(changed)
+    return changed
 
 
 def delete_track(session: Session, track: TrackRecord, user: UserRecord) -> None:

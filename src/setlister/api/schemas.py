@@ -3,7 +3,7 @@ from __future__ import annotations
 import datetime
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import UUID4, AfterValidator, BaseModel, ConfigDict, Field
 
 from setlister.db.models import Platform, SegmentLabel, SourceStatus, TrackKind, TrackMethod
 
@@ -88,6 +88,20 @@ class SegmentOut(BaseModel):
     confidence: float | None
 
 
+class TrackSuggestionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    title: str
+    artist: str
+
+
+class ConfirmSongSuggestionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    suggestion_id: UUID4 = Field(alias="suggestionId")
+
+
 class TrackOut(BaseModel):
     """One tracklist line (specs/012). Build with `TrackOut.model_validate(track_record)`."""
 
@@ -102,6 +116,9 @@ class TrackOut(BaseModel):
     confidence: float | None
     kind: TrackKind
     method: TrackMethod
+    suggestions: list[TrackSuggestionOut] = Field(
+        default_factory=list, exclude_if=lambda choices: not choices
+    )
 
 
 class TimelineOut(BaseModel):

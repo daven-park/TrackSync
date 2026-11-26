@@ -52,6 +52,7 @@ specs/NNN-이름/
 | [017](017-segment-classifier-spike/spec.md) | 노래/토크 구간 분류기 선택 스파이크 (PANNs vs 휴리스틱) | M3 | 015 | Done |
 | [018](018-panns-classifier/spec.md) | PANNs 구간 분류기 (스텁 교체 + 임계값·후보 규칙 확정) | M3 | 015, 017 | Done |
 | [019](019-reference-catalog/spec.md) | 레퍼런스 카탈로그 (K-pop 400곡 + iTunes 프리뷰 임베딩 인덱스) | M4 | 017 | Done |
+| [020](020-local-recognition/spec.md) | 로컬 실험의 곡명 자동 채움 | M4 | 018, 070 | Ready |
 | [022](022-design-alignment/spec.md) | 설계 원칙 정렬 리팩터링 (상태 enum · 계층 · ML 의존성 분리 · 엄격한 타입) | 횡단 | 005 | Done |
 | [023](023-jwt-secret-required/spec.md) | JWT 비밀키 필수화 | 횡단 | — | Done |
 | [024](024-progress-accuracy/spec.md) | 진행 표시 정확도 (단계 체크는 끝난 단계만, 진행 바는 청크 진행) | M2 | 001, 010, 011 | Done |
@@ -164,7 +165,6 @@ CLEWS는 개발 우선 후보이며 공식 거리·독립 라벨·실제 SEG 성
 | 018 | 선택한 분류기(PANNs CNN14)를 `SegmentClassifier`로 구현, 스텁 교체. 후보 규칙·임계값·병합 간격 확정 — **완료(2026-11-16)**: singing만·0.05·병합 10초, 목표 미달(재현율 0.94, 거짓 후보 1.89/h). 스펙은 [018](018-panns-classifier/spec.md) | (해소: 017 완료, PANNs CNN14) | 015의 처리기 자리 |
 | 019 | 레퍼런스 카탈로그 범위 — **완료(2026-11-16)**: K-pop 차트 중심 400곡, iTunes Search API 30초 프리뷰, 임베딩·메타데이터만 보관(오디오 미보관). 스펙은 [019](019-reference-catalog/spec.md) | (해소) | REC 도메인 |
 | 033 | 020용 임베딩 모델 비교 스파이크 — **완료(2026-11-17)**: CLEWS DVI best 선택, top-1 45/46·top-5 46/46. 스펙은 [033](033-embedding-bakeoff/spec.md), [보고서](033-embedding-bakeoff/REPORT.md) | (모델 결정 해소: CLEWS, 20초/10초. CoverHunter·MOVE는 실행하지 않음) | 020의 모델 선택 |
-| 020 | 곡 인식 `Recognizer` + 후보 트랙 곡명·신뢰도 자동 채움 + 신뢰도 표시 | 019·033·034 완료, CLEWS 개발 우선 후보. 독립 라벨·공식거리·실제SEG 평가 뒤 스펙 정의 | 015 끝 상태 처리, 013 화면 |
 | 021 | 실데이터 평가셋, 임베딩 모델 개선 | 020 | `pipeline/evaluate.py` |
 
 ## Post-MVP

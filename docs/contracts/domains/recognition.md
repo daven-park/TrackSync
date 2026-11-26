@@ -9,6 +9,10 @@
 `Recognizer`·후보 곡명 채움(020)과 독립 평가(021)는 아직 구현하지 않았다. 020은 사용자 결정 뒤 스펙부터 정의하며
 선택한 모델로 인덱스를 다시 만든다. 아래 "포트"·"규칙"은 그 구현을 위한 초안이다.
 
+## 로컬 자동 채움 (020)
+
+[020 계약](../../../specs/020-local-recognition/contract.md)의 별도 루프백 실행에서 070의 검증된 번들로 새 SEG 후보의 첫 20초를 인식한다. 최고 곡별 cosine이 고정 문턱 이상일 때 제목과 아티스트를 채우며 method는 embedding, confidence는 null이다. 운영 인식과 독립 평가는 별도 범위다.
+
 ## 레퍼런스 카탈로그 (019)
 
 | 항목 | 내용 |
@@ -83,7 +87,7 @@ def apply_top_candidate(session, track: TrackRecord, candidates: list[Candidate]
 
 연구 기준은 CLEWS DVI best/raw 보존·L2 cosine이며 서비스 자동채움95%는 미입증이다.
 새 고정8창의 수락2/2·known채움2/2·전체가창2/6을 운영 성능으로 확대하지 않는다.
-020·021은 모델·데이터/운영평가 결정을 먼저 정하는 ML보류다. 연구 종료와 서비스 통합 완료를 구분한다.
+069 시점에는 020·021을 보류했다. 연구 종료와 서비스 통합 완료를 구분한다.
 [종료 범위·근거](../../../BRANCH-CLOSEOUT.md) · [069 실측](../../../specs/069-sealed-fresh-pilot-evaluation/REPORT.md).
 
 ## ML 보류 스펙

@@ -79,7 +79,7 @@ def replace_candidate_tracks(session, source_id: int, spans: list[SegmentSpan]) 
 - IDN: 트랙 API는 작업 소유자만, 아니면 404.
 - ING: 트랙은 `sources`에 매달린다. 작업 상태와 무관하게 편집할 수 있다(API 기준).
 - SEG: 끝 상태가 되면 `singing` 구간마다 후보 트랙을 만든다(015). 트랙을 만드는 곳은 이 도메인의 service 하나다 — 파이프라인은 `replace_candidate_tracks`를 부를 뿐 `TrackRecord`를 직접 만들지 않는다.
-- REC: 후보 트랙의 `title`·`artist`·`confidence`·`song_id`를 채운다(ML 보류). 채운 뒤 `method = embedding`.
+- REC (020 로컬 실험 범위): 수락한 새 후보의 title과 artist를 채우고 confidence는 null, method는 embedding으로 저장한다. 운영 REC 초안은 후보 트랙의 `title`·`artist`·`confidence`·`song_id`를 채운다(ML 보류). 채운 뒤 `method = embedding`.
 - EXP: 트랙 목록을 읽기만 한다.
 
 ## 범위 밖

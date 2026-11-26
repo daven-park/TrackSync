@@ -1,6 +1,6 @@
 # 020 로컬 곡명 자동 채움 계약
 
-기존 HTTP API와 인증, 응답 필드, 작업 상태는 동일하다. 실험 서버의 `GET /jobs/{id}/tracks`에서 수락한 트랙은 기존 `title`, `artist`, `method: "embedding"`, `confidence: null`로 반환한다. 구간 분류 점수나 cosine 점수는 곡이 맞을 확률로 저장·표시하지 않는다.
+기존 HTTP API와 인증, 응답 필드, 작업 상태는 동일하다. 실험 서버의 `GET /timeline/{id}`에서 수락한 트랙은 기존 `title`, `artist`, `method: "embedding"`, `confidence: null`로 반환한다. 구간 분류 점수나 cosine 점수는 곡이 맞을 확률로 저장·표시하지 않는다.
 
 - `(title: str, artist: str)`, `Recognizer = Callable[[Path, float], tuple[str, str] | None]`. 입력은 완료 청크의 WAV와 그 청크 안의 시작 초다.
 - `finalize_source`는 새로 만든 무제목 노래 후보만 검사한다. 후보 선두 20초가 완료 청크 하나에 포함될 때만 오디오를 사용한다. 청크의 시간 정보가 없거나 첫 20초를 제공하는 청크가 없으면 보류한다. 개별 인식 실패는 경고를 기록하고 해당 후보를 보류한다. 오디오 정리 전 기존 종료 트랜잭션에서 수락 결과를 저장한다. 업로드·YouTube·재시작 경로에서 같은 종료 함수를 사용한다.

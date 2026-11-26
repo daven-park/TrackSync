@@ -1,7 +1,7 @@
 ---
 id: "020"
 title: 로컬 실험의 곡명 자동 채움
-status: Planned
+status: In Progress
 milestone: M4
 domains: [REC, ING, TRK]
 prd: [FR-15, NFR-10]

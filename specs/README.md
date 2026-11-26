@@ -52,7 +52,7 @@ specs/NNN-이름/
 | [017](017-segment-classifier-spike/spec.md) | 노래/토크 구간 분류기 선택 스파이크 (PANNs vs 휴리스틱) | M3 | 015 | Done |
 | [018](018-panns-classifier/spec.md) | PANNs 구간 분류기 (스텁 교체 + 임계값·후보 규칙 확정) | M3 | 015, 017 | Done |
 | [019](019-reference-catalog/spec.md) | 레퍼런스 카탈로그 (K-pop 400곡 + iTunes 프리뷰 임베딩 인덱스) | M4 | 017 | Done |
-| [020](020-local-recognition/spec.md) | 로컬 실험의 곡명 자동 채움 | M4 | 018, 070 | Planned |
+| [020](020-local-recognition/spec.md) | 로컬 실험의 곡명 자동 채움 | M4 | 018, 070 | In Progress |
 | [022](022-design-alignment/spec.md) | 설계 원칙 정렬 리팩터링 (상태 enum · 계층 · ML 의존성 분리 · 엄격한 타입) | 횡단 | 005 | Done |
 | [023](023-jwt-secret-required/spec.md) | JWT 비밀키 필수화 | 횡단 | — | Done |
 | [024](024-progress-accuracy/spec.md) | 진행 표시 정확도 (단계 체크는 끝난 단계만, 진행 바는 청크 진행) | M2 | 001, 010, 011 | Done |

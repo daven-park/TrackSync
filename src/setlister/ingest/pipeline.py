@@ -6,6 +6,7 @@ Background orchestration for a submitted Source: get its audio onto disk
 
 from __future__ import annotations
 
+import logging
 import os
 import shutil
 from collections.abc import Callable
@@ -17,7 +18,7 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 
 from setlister.db.database import SessionLocal
-from setlister.db.models import ChunkRecord, ChunkStatus, SourceRecord, SourceStatus
+from setlister.db.models import ChunkRecord, ChunkStatus, SourceRecord, SourceStatus, TrackMethod, TrackRecord
 from setlister.ingest.ffmpeg import extract_and_chunk
 from setlister.ingest.orchestrator import ChunkProcessor, process_chunks, stub_processor
 from setlister.ingest.retry import TransientError, retry_with_backoff
@@ -27,6 +28,11 @@ from setlister.segmentation.store import merge_stored_segments
 from setlister.tracklist.service import replace_candidate_tracks
 
 DOWNLOAD_MAX_ATTEMPTS = 3
+RECOGNITION_WINDOW_SECONDS = 20.0
+type Recognizer = Callable[[Path, float], tuple[str, str] | None]
+# The separate loopback launcher installs the recognizer before the application starts.
+LOCAL_RECOGNIZER: Recognizer | None = None
+logger = logging.getLogger(__name__)
 
 
 def data_root() -> Path:
@@ -90,6 +96,40 @@ def _extract_chunks_and_finish(
     finalize_source(session, source)
 
 
+def _fill_local_candidates(
+    recognizer: Recognizer, chunks: list[ChunkRecord], candidates: list[TrackRecord]
+) -> None:
+    windows = [
+        (Path(chunk.audio_path), start, end)
+        for chunk in chunks
+        if chunk.status is ChunkStatus.DONE
+        and (start := chunk.start_time) is not None
+        and (end := chunk.end_time) is not None
+    ]
+    for track in candidates:
+        selected = next(
+            (
+                (audio, track.start_time - start)
+                for audio, start, end in windows
+                if start <= track.start_time
+                and track.start_time + RECOGNITION_WINDOW_SECONDS <= end
+                and audio.is_file()
+            ),
+            None,
+        )
+        if selected is None:
+            continue
+        try:
+            match = recognizer(*selected)
+        except Exception:
+            logger.warning("Local recognition failed for track %d", track.id, exc_info=True)
+            continue
+        if match is not None:
+            track.title, track.artist = match
+            track.confidence = None
+            track.method = TrackMethod.EMBEDDING
+
+
 def finalize_source(session: Session, source: SourceRecord) -> None:
     """
     Merge the job's segments and remake its track candidates (specs/015), decide its terminal status from
@@ -97,8 +137,11 @@ def finalize_source(session: Session, source: SourceRecord) -> None:
     before the commit fails nothing changes, so the restart reprocessing (specs/003) redoes it whole.
     """
     spans = merge_stored_segments(session, source.id)
-    replace_candidate_tracks(session, source.id, candidate_spans(spans))
-    statuses = [chunk.status for chunk in session.query(ChunkRecord).filter_by(source_id=source.id)]
+    candidates = replace_candidate_tracks(session, source.id, candidate_spans(spans))
+    chunks = session.query(ChunkRecord).filter_by(source_id=source.id).order_by(ChunkRecord.chunk_index).all()
+    if LOCAL_RECOGNIZER is not None:
+        _fill_local_candidates(LOCAL_RECOGNIZER, chunks, candidates)
+    statuses = [chunk.status for chunk in chunks]
     if ChunkStatus.FAILED not in statuses:
         source.status = SourceStatus.DONE
     elif ChunkStatus.DONE in statuses:

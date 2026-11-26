@@ -145,10 +145,10 @@ def _overlaps(track: TrackRecord, span: SegmentSpan) -> bool:
     return track.start_time < span.end and track.end_time > span.start
 
 
-def replace_candidate_tracks(session: Session, source_id: int, spans: list[SegmentSpan]) -> None:
+def replace_candidate_tracks(session: Session, source_id: int, spans: list[SegmentSpan]) -> list[TrackRecord]:
     """
     Remakes a job's track candidates (specs/015): the untitled `segment` tracks are dropped and one is made
-    per span. A track that has a song name -- whoever made it -- stays, and its time is not offered again
+    per span and returned. A named track stays, and its time is not offered again
     as a candidate. Corrections that pointed at a dropped candidate keep their row but lose `track_id`
     (specs/016). Does not commit: finalizing commits this together with the job's end state.
     """
@@ -176,7 +176,7 @@ def replace_candidate_tracks(session: Session, source_id: int, spans: list[Segme
             )
         )
     )
-    session.add_all(
+    created = [
         TrackRecord(
             source_id=source_id,
             start_time=span.start,
@@ -186,5 +186,7 @@ def replace_candidate_tracks(session: Session, source_id: int, spans: list[Segme
         )
         for span in spans
         if not any(_overlaps(track, span) for track in named)
-    )
+    ]
+    session.add_all(created)
     session.flush()
+    return created

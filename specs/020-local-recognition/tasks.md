@@ -7,10 +7,10 @@ AC: AC-1
 테스트: unit — tests/test_local_recognition_pipeline.py::test_finalize_records_only_accepted_recognition
 수정 파일: src/setlister/ingest/pipeline.py, src/setlister/tracklist/service.py
 커밋: `feat(ingest): fill local song candidates before audio cleanup`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — missing local recognizer entry point
+- [x] GREEN — matching, abstention, failure handling, preserved tracks, cleanup
+- [x] VERIFY — ruff, format, mypy, 989 passed, 100%
+- [x] COMMIT
 
 ### T2 고정 인식을 별도 로컬 서버에서 활성화한다
 AC: AC-2, AC-3

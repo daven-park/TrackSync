@@ -52,9 +52,19 @@ AC: AC-4
 - [x] VERIFY — Chromium, persisted refresh, console, light and 375px dark
 - [x] COMMIT
 
+### T6 변경된 재생 범위의 옛 추천을 제거한다
+AC: AC-1, AC-3
+테스트: integration — tests/test_api_track_suggestions.py::test_timing_change_invalidates_old_suggestions
+수정 파일: src/setlister/tracklist/service.py
+커밋: `fix(tracklist): invalidate suggestions after a timing edit`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
 | AC | 태스크 |
 |---|---|
-| AC-1 | T1 |
+| AC-1 | T1, T6 |
 | AC-2 | T2 |
-| AC-3 | T3 |
+| AC-3 | T3, T6 |
 | AC-4 | T4, T5 |

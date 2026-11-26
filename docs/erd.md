@@ -199,7 +199,7 @@ erDiagram
 | artist | TEXT | NOT NULL | 추천 당시 아티스트 |
 | rank | INTEGER | NOT NULL | 곡별 cosine 순위 1~3 |
 
-트랙 삭제·후보 재생성에서 추천도 직접 지운다. 확정은 기존 track_corrections의 update 기록으로 남는다.
+트랙 삭제·후보 재생성·시각 변경에서 추천도 직접 지운다. 확정은 기존 track_corrections의 update 기록으로 남는다.
 
 ### track_corrections — 016
 

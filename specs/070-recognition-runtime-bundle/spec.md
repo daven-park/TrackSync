@@ -1,7 +1,7 @@
 ---
 id: "070"
 title: 로컬 곡 인식 실험 입력 번들
-status: In Progress
+status: Done
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-10]
@@ -21,3 +21,9 @@ depends_on: ["069"]
 미결 사항: 없음.
 
 ## 검증 기록
+
+2026-11-27, b2ba0fe..bb96ad0. ruff·format·mypy 통과. unit 818 passed, integration 170 passed, 전체 988 passed·8 deselected·라인/브랜치 100%. E2E 7 passed·1 skipped (기본 PANNs 체크포인트 없음).
+
+| AC | 검증 | 결과 |
+|---|---|---|
+| AC-1 | 테스트 2개, 실제 069 번들 게시 및 재검증, GTX 1080에서 복사본 임베딩 추론 | 통과. 고정 파일 8개 SHA 일치, 408곡·816 참조, 합성 20초 raw 벡터 (1, 1024) float32. |

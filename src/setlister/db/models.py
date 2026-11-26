@@ -149,6 +149,19 @@ class TrackRecord(Base):
     )
 
 
+class TrackSuggestionRecord(Base):
+    """One locally ranked song for an untitled segment track (specs/071)."""
+
+    __tablename__ = "track_song_suggestions"
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    track_id: Mapped[int] = mapped_column(ForeignKey("tracks.id"), index=True)
+    song_id: Mapped[str]
+    title: Mapped[str]
+    artist: Mapped[str]
+    rank: Mapped[int]
+
+
 class SegmentRecord(Base):
     """One classified stretch of a Source's audio, in video seconds (specs/015)."""
 

@@ -1,7 +1,7 @@
 ---
 id: "071"
 title: 로컬 곡 추천 및 직접 확정
-status: Planned
+status: In Progress
 milestone: M4
 domains: [REC, ING, TRK, UI]
 prd: [FR-11, FR-15, FR-16, NFR-10]

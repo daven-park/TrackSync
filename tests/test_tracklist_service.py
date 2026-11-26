@@ -285,3 +285,42 @@ def test_chapters_do_not_block_song_candidates(session):
         assert tracks[1].id == chapter_id
         assert tracks[0].method is TrackMethod.SEGMENT
         assert tracks[0].title is None
+
+
+def test_suggestions_follow_track_lifetime(session: Session) -> None:
+    from setlister.catalog.models import Song
+    from setlister.db.models import TrackSuggestionRecord
+    from setlister.tracklist.service import list_track_suggestions, save_track_suggestions
+
+    mine, other = session.query(SourceRecord).order_by(SourceRecord.id).all()
+    user = session.get_one(UserRecord, mine.user_id)
+    [track] = replace_candidate_tracks(session, mine.id, [_singing(1, 40)])
+    [outside] = replace_candidate_tracks(session, other.id, [_singing(4, 45)])
+    songs = [
+        Song(song_id="z", title="First", artist="Artist"),
+        Song(song_id="a", title="Second", artist="Another artist"),
+    ]
+    save_track_suggestions(session, track, songs)
+    save_track_suggestions(session, outside, songs[:1])
+    session.commit()
+
+    rows = list_track_suggestions(session, mine.id)
+    assert list(rows) == [track.id]
+    assert [(choice.song_id, choice.title, choice.artist, choice.rank) for choice in rows[track.id]] == [
+        ("z", "First", "Artist", 1),
+        ("a", "Second", "Another artist", 2),
+    ]
+    generated_ids = [choice.id for choice in rows[track.id]]
+
+    [replacement] = replace_candidate_tracks(session, mine.id, [_singing(5, 52)])
+    assert list_track_suggestions(session, mine.id) == {}
+    assert all(session.get(TrackSuggestionRecord, key) is None for key in generated_ids)
+
+    save_track_suggestions(session, replacement, songs)
+    session.commit()
+    replacement_ids = {choice.id for choice in list_track_suggestions(session, mine.id)[replacement.id]}
+    assert replacement_ids.isdisjoint(generated_ids)
+
+    delete_track(session, replacement, user)
+    assert all(session.get(TrackSuggestionRecord, key) is None for key in replacement_ids)
+    assert len(list_track_suggestions(session, other.id)[outside.id]) == 1

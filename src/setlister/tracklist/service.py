@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from uuid import uuid4
+
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
+from setlister.catalog.models import Song
 from setlister.db.models import (
     CorrectionAction,
     SourceRecord,
@@ -12,6 +15,7 @@ from setlister.db.models import (
     TrackKind,
     TrackMethod,
     TrackRecord,
+    TrackSuggestionRecord,
     UserRecord,
 )
 from setlister.segmentation.spans import SegmentSpan
@@ -43,6 +47,38 @@ def list_tracks(session: Session, source_id: int) -> list[TrackRecord]:
             .order_by(TrackRecord.start_time, TrackRecord.id)
         )
     )
+
+
+def save_track_suggestions(session: Session, track: TrackRecord, songs: list[Song]) -> None:
+    session.add_all(
+        TrackSuggestionRecord(
+            id=str(uuid4()),
+            track_id=track.id,
+            song_id=song.song_id,
+            title=song.title,
+            artist=song.artist,
+            rank=rank,
+        )
+        for rank, song in enumerate(songs, start=1)
+    )
+
+
+def list_track_suggestions(session: Session, source_id: int) -> dict[int, list[TrackSuggestionRecord]]:
+    rows = session.scalars(
+        select(TrackSuggestionRecord)
+        .join(TrackRecord)
+        .where(
+            TrackRecord.source_id == source_id,
+            TrackRecord.kind == TrackKind.SONG,
+            TrackRecord.method == TrackMethod.SEGMENT,
+            TrackRecord.title.is_(None),
+        )
+        .order_by(TrackSuggestionRecord.track_id, TrackSuggestionRecord.rank)
+    )
+    results: dict[int, list[TrackSuggestionRecord]] = {}
+    for row in rows:
+        results.setdefault(row.track_id, []).append(row)
+    return results
 
 
 def add_track(session: Session, source: SourceRecord, data: TrackCreate) -> TrackRecord:
@@ -134,6 +170,7 @@ def delete_track(session: Session, track: TrackRecord, user: UserRecord) -> None
                 before_json=_snapshot(track).model_dump(mode="json"),
             )
         )
+    session.execute(delete(TrackSuggestionRecord).where(TrackSuggestionRecord.track_id == track.id))
     session.delete(track)
     session.commit()
 
@@ -158,10 +195,12 @@ def replace_candidate_tracks(session: Session, source_id: int, spans: list[Segme
         TrackRecord.method == TrackMethod.SEGMENT,
         TrackRecord.title.is_(None),
     )
+    candidate_ids = select(TrackRecord.id).where(*candidates)
+    session.execute(delete(TrackSuggestionRecord).where(TrackSuggestionRecord.track_id.in_(candidate_ids)))
     # Not a user correction, so no `delete` row -- but the ids are about to be reused (see delete_track).
     session.execute(
         update(TrackCorrectionRecord)
-        .where(TrackCorrectionRecord.track_id.in_(select(TrackRecord.id).where(*candidates)))
+        .where(TrackCorrectionRecord.track_id.in_(candidate_ids))
         .values(track_id=None)
     )
     session.execute(

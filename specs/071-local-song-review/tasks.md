@@ -5,10 +5,10 @@ AC: AC-1
 테스트: unit — tests/test_tracklist_service.py::test_suggestions_follow_track_lifetime
 수정 파일: src/setlister/db/models.py, src/setlister/tracklist/service.py
 커밋: `feat(tracklist): persist ranked song suggestions`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY — 992 passed, 100%
+- [x] COMMIT
 
 ### T2 로컬 추천 모드에서 최대 세 곡의 순위를 남긴다
 AC: AC-2

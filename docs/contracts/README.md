@@ -37,6 +37,7 @@
 | 010 작업 목록 | [contract.md](../../specs/010-job-history/contract.md) | ING, UI |
 | 011 진행 상태 화면 | [contract.md](../../specs/011-job-progress/contract.md) | ING, UI |
 | 012 트랙 API | [contract.md](../../specs/012-track-api/contract.md) | TRK |
+| 071 로컬 곡 추천 및 직접 확정 | [contract.md](../../specs/071-local-song-review/contract.md) | REC, TRK, UI |
 | 013 트랙 편집 화면 | [contract.md](../../specs/013-track-editor/contract.md) | TRK, UI |
 | 014 댓글 내보내기 | [contract.md](../../specs/014-comment-export/contract.md) | EXP, UI |
 | 015 구간 파이프라인 | [contract.md](../../specs/015-segment-pipeline/contract.md) | SEG, TRK |

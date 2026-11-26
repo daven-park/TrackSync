@@ -14,6 +14,7 @@ erDiagram
     sources ||--o{ chunks : "나뉜다"
     sources ||--o{ tracks : "트랙리스트"
     sources ||--o{ segments : "구간"
+    tracks ||--o{ track_song_suggestions : "추천 후보"
     tracks |o--o{ track_corrections : "고친 기록"
     users ||--o{ track_corrections : "고쳤다"
     sources ||--o{ track_corrections : "작업 기준"
@@ -77,6 +78,15 @@ erDiagram
         real confidence "nullable"
         text model "name@version"
     }
+    track_song_suggestions {
+        TEXT id PK
+        INTEGER track_id FK
+        TEXT song_id
+        TEXT title
+        TEXT artist
+        INTEGER rank
+    }
+
     track_corrections {
         int id PK
         int track_id FK "nullable (삭제된 트랙)"
@@ -177,6 +187,19 @@ erDiagram
 | model | TEXT | NOT NULL | 이 구간을 낸 분류기의 `이름@버전` (예: `stub@0`, `panns@1`). 같은 입력의 결과를 재현·비교하려는 기록 (CONTRIBUTING.md 3.1). 다른 모델 결과가 병합되면 `+`로 이은 문자열 |
 
 새 테이블이라 `create_all`이 만든다 (기존 DB의 기존 테이블은 바뀌지 않는다).
+
+### track_song_suggestions — 071
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | TEXT | PK | 추천 생성마다 새로운 불투명 UUID |
+| track_id | INTEGER | NOT NULL, FK tracks.id, index | 추천을 가진 노래 후보 트랙 |
+| song_id | TEXT | NOT NULL | 동결 카탈로그의 곡 ID |
+| title | TEXT | NOT NULL | 추천 당시 곡명 |
+| artist | TEXT | NOT NULL | 추천 당시 아티스트 |
+| rank | INTEGER | NOT NULL | 곡별 cosine 순위 1~3 |
+
+트랙 삭제·후보 재생성에서 추천도 직접 지운다. 확정은 기존 track_corrections의 update 기록으로 남는다.
 
 ### track_corrections — 016
 

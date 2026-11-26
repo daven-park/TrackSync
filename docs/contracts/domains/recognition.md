@@ -13,6 +13,8 @@
 
 [020 계약](../../../specs/020-local-recognition/contract.md)의 별도 루프백 실행에서 070의 검증된 번들로 새 SEG 후보의 첫 20초를 인식한다. 최고 곡별 cosine이 고정 문턱 이상일 때 제목과 아티스트를 채우며 method는 embedding, confidence는 null이다. 운영 인식과 독립 평가는 별도 범위다.
 
+[071](../../../specs/071-local-song-review/contract.md)의 로컬 review 모드는 같은 순위 계산에서 상위 3곡을 저장하고 사용자의 선택으로 트랙을 확정한다.
+
 ## 레퍼런스 카탈로그 (019)
 
 | 항목 | 내용 |

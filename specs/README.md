@@ -100,7 +100,7 @@ specs/NNN-이름/
 | [067](067-official-source-recovery/spec.md) | 동일 제공자 ID 공식 Music 접근 복구와 개발 비교 | M4 | 066 | Done |
 | [068](068-prescore-fresh-blind-review/spec.md) | 새 방송 2개의 점수 산출 전 8구간 블라인드 검수 준비 | M4 | 067 | Done |
 | [069](069-sealed-fresh-pilot-evaluation/spec.md) | 봉인된 새 8구간의 고정 조건 평가와 브랜치 결론 | M4 | 068 | Done |
-| [070](070-recognition-runtime-bundle/spec.md) | 로컬 곡 인식 실험 입력 번들 | M4 | 069 | Ready |
+| [070](070-recognition-runtime-bundle/spec.md) | 로컬 곡 인식 실험 입력 번들 | M4 | 069 | Planned |
 
 **다음 차례: 070 로컬 실험 번들을 준비한 뒤 020의 로컬 자동 채움을 정의한다.** 021과 운영 적용은 보류한다.
 현재 연구 종료 범위·서비스 미승인 근거: [BRANCH-CLOSEOUT.md](../BRANCH-CLOSEOUT.md). 069 새8개는known2/2·전체가창2/6·수락2/2이며95%게이트미통과다.

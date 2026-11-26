@@ -1,7 +1,7 @@
 ---
 id: "070"
 title: 로컬 곡 인식 실험 입력 번들
-status: Ready
+status: Planned
 milestone: M4
 domains: [REC]
 prd: [FR-15, NFR-10]

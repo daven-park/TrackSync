@@ -224,3 +224,13 @@ describe("chapter statistics", () => {
     ])).toBe(60);
   });
 });
+
+it("validates optional song suggestions in timeline tracks", () => {
+  const good = { id: "choice", title: "추천곡", artist: "가수" };
+  expect(isTrack({ ...track(), suggestions: [good] })).toBe(true);
+  expect(isTrack({ ...track(), suggestions: [] })).toBe(true);
+
+  for (const suggestions of [null, {}, [null], [{ ...good, id: 1 }], [{ ...good, title: 1 }], [{ ...good, artist: 1 }]]) {
+    expect(isTrack({ ...track(), suggestions })).toBe(false);
+  }
+});

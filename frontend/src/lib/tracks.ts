@@ -5,6 +5,8 @@ const TRACK_METHODS = ["manual", "segment", "embedding"] as const;
 
 export type TrackKind = "song" | "chapter";
 
+export type TrackSuggestion = { id: string; title: string; artist: string };
+
 // One tracklist line: the API's `TrackOut` (specs/012).
 export type Track = {
   kind: TrackKind;
@@ -16,10 +18,18 @@ export type Track = {
   note: string | null; // a short memo (specs/026), null = none
   confidence: number | null;
   method: (typeof TRACK_METHODS)[number];
+  suggestions?: TrackSuggestion[];
 };
 
 const isNumberOrNull = (value: unknown) => value === null || typeof value === "number";
 const isStringOrNull = (value: unknown) => value === null || typeof value === "string";
+
+function isTrackSuggestion(value: unknown): value is TrackSuggestion {
+  return isRecord(value) &&
+    typeof value.id === "string" &&
+    typeof value.title === "string" &&
+    typeof value.artist === "string";
+}
 
 // Narrows a `TrackOut` (CONTRIBUTING.md 3.1: no unchecked `as` on API responses).
 export function isTrack(value: unknown): value is Track {
@@ -33,7 +43,8 @@ export function isTrack(value: unknown): value is Track {
     isStringOrNull(value.artist) &&
     isStringOrNull(value.note) &&
     isNumberOrNull(value.confidence) &&
-    TRACK_METHODS.some((method) => method === value.method)
+    TRACK_METHODS.some((method) => method === value.method) &&
+    (value.suggestions === undefined || (Array.isArray(value.suggestions) && value.suggestions.every(isTrackSuggestion)))
   );
 }
 
@@ -103,7 +114,7 @@ export function failureMessage(result: Exclude<TrackResult, { kind: "ok" }>): st
   return result.kind === "invalid" ? result.message : "트랙을 저장하지 못했어요";
 }
 
-async function requestTrack(method: "POST" | "PATCH", path: string, payload: TrackCreateBody | TrackUpdateBody): Promise<TrackResult> {
+async function requestTrack(method: "POST" | "PATCH", path: string, payload: TrackCreateBody | TrackUpdateBody | { suggestionId: string }): Promise<TrackResult> {
   try {
     const res = await fetch(`${API_URL}${path}`, {
       method,
@@ -125,6 +136,10 @@ export function createTrack(jobId: number, body: TrackCreateBody): Promise<Track
 
 export function updateTrack(jobId: number, trackId: number, body: TrackUpdateBody): Promise<TrackResult> {
   return requestTrack("PATCH", `/jobs/${jobId}/tracks/${trackId}`, body);
+}
+
+export function confirmTrackSuggestion(jobId: number, trackId: number, suggestionId: string): Promise<TrackResult> {
+  return requestTrack("POST", "/jobs/" + jobId + "/tracks/" + trackId + "/confirm-suggestion", { suggestionId });
 }
 
 // True when the API answered 204.

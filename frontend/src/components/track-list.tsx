@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { formatLength, formatTimestamp, parseTimestamp, TIMESTAMP_FORMAT_ERROR, hoursFor } from "@/lib/timecode";
-import { deleteTrack, failureMessage, sortTracks, type Track, type TrackUpdateBody, updateTrack } from "@/lib/tracks";
+import { confirmTrackSuggestion, deleteTrack, failureMessage, sortTracks, type Track, type TrackSuggestion, type TrackUpdateBody, updateTrack } from "@/lib/tracks";
 
 type Props = {
   jobId: number;
@@ -59,6 +59,65 @@ type RowProps = {
   onPlay?: (track: Track) => void;
   nowPlaying: boolean;
 };
+
+type SuggestionProps = {
+  jobId: number;
+  trackId: number;
+  suggestions: TrackSuggestion[];
+  onSaved: (track: Track) => void;
+};
+
+function SongSuggestions({ jobId, trackId, suggestions, onSaved }: SuggestionProps) {
+  const [selected, setSelected] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function confirm(event: FormEvent) {
+    event.preventDefault();
+    setFailed(false);
+    setSaving(true);
+    const result = await confirmTrackSuggestion(jobId, trackId, selected);
+    setSaving(false);
+    if (result.kind === "ok") {
+      onSaved(result.track);
+    } else {
+      setFailed(true);
+    }
+  }
+
+  return (
+    <details className="basis-full rounded-lg border border-outline-variant bg-surface-container-low p-3">
+      <summary className="w-fit cursor-pointer text-sm font-semibold text-secondary">
+        추천 곡 {suggestions.length}개
+      </summary>
+      <form onSubmit={confirm} className="mt-3 grid gap-2">
+        <fieldset disabled={saving} className="grid min-w-0 gap-2">
+          <legend className="sr-only">추천 곡 선택</legend>
+          {suggestions.map((song) => (
+            <label key={song.id} className="flex min-w-0 cursor-pointer items-start gap-2 rounded-lg border border-outline-variant px-2 py-2">
+              <input
+                className="mt-1 accent-primary"
+                type="radio"
+                name="suggestion"
+                checked={selected === song.id}
+                onChange={() => setSelected(song.id)}
+              />
+              <span className="min-w-0 break-words">
+                <span className="block font-medium text-on-surface">{song.title}</span>
+                <span className="block text-sm text-on-surface-variant">{song.artist}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        <button type="submit" disabled={!selected || saving}
+          className="w-fit rounded-lg bg-primary px-3 py-1.5 font-semibold text-on-primary disabled:opacity-50">
+          선택한 곡 확정
+        </button>
+        {failed && <p role="alert" className="text-sm text-error">추천 곡을 확정하지 못했어요</p>}
+      </form>
+    </details>
+  );
+}
 
 function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlaying }: RowProps) {
   const [draft, setDraft] = useState<Draft | null>(null); // null = not editing
@@ -253,6 +312,9 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
             삭제
           </button>
         </div>
+      )}
+      {track.suggestions && track.suggestions.length > 0 && (
+        <SongSuggestions jobId={jobId} trackId={track.id} suggestions={track.suggestions} onSaved={onSaved} />
       )}
       {deleteError && (
         <p role="alert" className="basis-full text-error">

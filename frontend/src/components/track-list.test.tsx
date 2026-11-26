@@ -556,3 +556,46 @@ describe("chapter rows", () => {
     expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/jobs/3/tracks/1", { method: "DELETE", credentials: "include" });
   });
 });
+
+describe("track song suggestions", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("keeps the selected song on failure and replaces the row after confirmation", async () => {
+    const first = { id: "first", title: "별빛", artist: "가수 A" };
+    const second = { id: "second", title: "푸른 밤", artist: "가수 B" };
+    const saved = track({ title: second.title, artist: second.artist, method: "segment" });
+    let finish: (value: ReturnType<typeof reply>) => void = vi.fn();
+    const pending = new Promise<ReturnType<typeof reply>>((resolve) => { finish = resolve; });
+    const fetchMock = vi.fn().mockReturnValueOnce(pending).mockResolvedValueOnce(reply(saved));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<Harness initial={[
+      track({ title: null, artist: null, method: "segment", suggestions: [first, second] }),
+      track({ id: 2, title: null, artist: null, method: "segment", suggestions: [] }),
+    ]} />);
+
+    const [candidate, empty] = screen.getAllByRole("listitem").map((item) => within(item));
+    expect(empty.queryByText("추천 곡 0개")).not.toBeInTheDocument();
+    fireEvent.click(candidate.getByText("추천 곡 2개"));
+    const confirm = candidate.getByRole("button", { name: "선택한 곡 확정" });
+    expect(confirm).toBeDisabled();
+    const choice = candidate.getByRole("radio", { name: /푸른 밤.*가수 B/ });
+    fireEvent.click(choice);
+    expect(confirm).toBeEnabled();
+    fireEvent.click(confirm);
+    expect(confirm).toBeDisabled();
+    expect(choice).toBeDisabled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:8000/jobs/3/tracks/1/confirm-suggestion",
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ suggestionId: second.id }) }),
+    );
+
+    finish(reply({ detail: "gone" }, 409));
+    expect(await candidate.findByRole("alert")).toHaveTextContent("추천 곡을 확정하지 못했어요");
+    expect(choice).toBeChecked();
+    fireEvent.click(confirm);
+    await waitFor(() => expect(candidate.queryByText("추천 곡 2개")).not.toBeInTheDocument());
+    expect(candidate.getByText("푸른 밤")).toBeVisible();
+    expect(candidate.getByText("가수 B")).toBeVisible();
+  });
+});

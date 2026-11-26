@@ -36,10 +36,10 @@ AC: AC-4
 테스트: frontend unit — frontend/src/components/track-list.test.tsx의 추천 표시·선택·실패·저장, frontend/src/lib/tracks.test.ts의 새 응답 검증
 수정 파일: frontend/src/components/track-list.tsx, frontend/src/lib/tracks.ts
 커밋: `feat(ui): confirm a song from the result track list`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY — lint, typecheck, Vitest 100% statements/branches/functions/lines
+- [x] COMMIT
 
 ### T5 새로고침 이후에도 확정한 곡을 보여 준다
 AC: AC-4

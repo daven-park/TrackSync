@@ -17,10 +17,10 @@ AC: AC-2, AC-3
 테스트: unit — tests/test_local_recognition_launcher.py::test_frozen_recognizer, test_experiment_directory; 실측 GPU·HTTP — 로컬 실행 스모크
 수정 파일: scripts/local_recognition.py
 커밋: `feat(recognition): launch isolated CLEWS autofill locally`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — missing the local launcher module
+- [x] GREEN — 2 unit tests, repeated 069 score decisions, real loopback CUDA and PANNs smoke
+- [x] VERIFY — ruff, format, mypy, 991 passed, 100%
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

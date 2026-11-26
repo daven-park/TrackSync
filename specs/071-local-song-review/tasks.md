@@ -47,10 +47,10 @@ AC: AC-4
 유형: 확인 테스트 — T4 이후 통과한다.
 수정 파일: 없음
 커밋: `test(e2e): verify suggestion confirmation on the job page`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A (T4 확인 테스트)
+- [x] GREEN
+- [x] VERIFY — Chromium, persisted refresh, console, light and 375px dark
+- [x] COMMIT
 
 | AC | 태스크 |
 |---|---|

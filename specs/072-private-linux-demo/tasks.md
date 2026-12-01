@@ -39,13 +39,13 @@
 ### T4 잠금 파일에서 운영 Linux 이미지를 빌드한다
 
 - AC: AC-2
-- 테스트: e2e — 두 Dockerfile 빌드 및 이미지 내부 바이너리·의존성·개발 세션 발급기 부재 확인. 변조한 체크섬을 넣은 빌드 거절 확인.
+- 테스트: e2e — 두 Dockerfile 빌드 및 이미지 내부 바이너리·의존성·개발 세션 발급기 부재 확인. 변조된 클래스 파일을 넣은 빌드 거절 확인.
 - 수정 파일: `deploy/backend.Dockerfile`, `deploy/frontend.Dockerfile`, `.dockerignore`, `frontend/next.config.ts` (두 이미지와 공통 빌드 컨텍스트 정책, Next.js standalone 출력 설정)
 - 커밋: `build(deploy): package Linux production images`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T5 단일 HTTPS 출처에서 서비스를 구동한다
 

@@ -1,0 +1,82 @@
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  backend:
+    image: tracksync-backend:${TRACKSYNC_RELEASE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
+      additional_contexts:
+        panns_artifacts: ${TRACKSYNC_MODEL_DIR:?set TRACKSYNC_MODEL_DIR}
+    environment:
+      SETLISTER_JWT_SECRET: ${SETLISTER_JWT_SECRET:?set SETLISTER_JWT_SECRET}
+      SETLISTER_SESSION_SECRET: ${SETLISTER_SESSION_SECRET:?set SETLISTER_SESSION_SECRET}
+      SETLISTER_FRONTEND_URL: ${TRACKSYNC_ORIGIN:-https://${TRACKSYNC_HOST:?set TRACKSYNC_HOST}}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      SETLISTER_DATABASE_URL: sqlite:////srv/tracksync/setlister.db
+      SETLISTER_DATA_ROOT: /srv/tracksync/sources
+      TMPDIR: /srv/tracksync/tmp
+      NUMBA_CACHE_DIR: /srv/tracksync/tmp/numba
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+    volumes:
+      - type: bind
+        source: ${TRACKSYNC_STATE_DIR:?set TRACKSYNC_STATE_DIR}/app
+        target: /srv/tracksync
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 2m
+    logging: *logging
+
+  frontend:
+    image: tracksync-frontend:${TRACKSYNC_RELEASE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/frontend.Dockerfile
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/login').then(response => { if (!response.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+    init: true
+    restart: unless-stopped
+    logging: *logging
+
+  proxy:
+    image: caddy:2.11-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    environment:
+      TRACKSYNC_HOST: ${TRACKSYNC_HOST:?set TRACKSYNC_HOST}
+    ports:
+      - "${TRACKSYNC_BIND_IP:-127.0.0.1}:${TRACKSYNC_HTTPS_PORT:-443}:443"
+    volumes:
+      - type: bind
+        source: ./Caddyfile
+        target: /etc/caddy/Caddyfile
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${TRACKSYNC_STATE_DIR:?set TRACKSYNC_STATE_DIR}/tls
+        target: /data
+        bind:
+          create_host_path: false
+    restart: unless-stopped
+    logging: *logging

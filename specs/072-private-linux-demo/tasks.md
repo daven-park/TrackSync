@@ -64,10 +64,10 @@
 - 테스트: e2e — `docker compose config --quiet`, `caddy validate`, 격리 Compose에서 루트 인증서를 신뢰한 HTTPS `/login`, `/api/health`, `/api/auth/me`, 본문 한계 검사.
 - 수정 파일: `deploy/compose.yaml`, `deploy/Caddyfile`
 - 커밋: `feat(deploy): serve the private demo over HTTPS`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T7 운영 절차를 격리 스택에서 실행한다
 

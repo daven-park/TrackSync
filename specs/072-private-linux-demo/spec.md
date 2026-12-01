@@ -1,5 +1,5 @@
 ---
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [IDN, ING, SEG, TRK]
 prd: [FR-01, FR-03, FR-04, FR-06, FR-07, FR-08, NFR-01, NFR-02, NFR-05, NFR-06, NFR-07]
@@ -41,4 +41,19 @@ depends_on: [003, 004, 018, 023, 031, 071]
 
 ## 검증 기록
 
-검증 단계에서 기록한다.
+2026-12-01 · 구현 범위 `ffbd7d6..4f4bfbf`
+
+- 백엔드 Ruff·포맷·mypy 통과. 단위 828 passed, 통합 177 passed, 전체 1005 passed. 라인 3438/3438, 브랜치 706/706. e2e 8 passed.
+- 프론트엔드 ESLint·타입 검사·프로덕션 빌드 통과. Vitest 229 passed, 라인 536/536·브랜치 561/561·함수 178/178·구문 618/618. Playwright 29 passed.
+
+| AC | 실행한 검증 | 결과 |
+|---|---|---|
+| AC-1 | `test_https_oauth_uses_external_callback_and_secure_cookies`, `test_https_oauth_requires_session_secret`, 격리 Chromium 로그인 연결 | 통과. 상태와 세션 쿠키 및 정확한 HTTPS 콜백을 네트워크 호출 대체로 확인 |
+| AC-2 | Linux `docker compose build`, 체크섬 불일치 빌드, 이미지에서 CPU Torch·FFmpeg·ffprobe·Next.js 부팅 확인 | 통과. 개발 세션 발급기와 테스트 런타임 제외 |
+| AC-3 | `docker compose config --quiet`, Caddy 검증, 격리 HTTPS `/login`·`/api/health`·`/api/auth/me`, 실제 multipart 경계 | 통과. 500 MiB 수신, 파일 500 MiB+1 바이트와 본문 501 MiB 초과 각각 413 |
+| AC-4 | `test_submit_video_job_saves_under_the_pipeline_data_root`, `test_submit_video_job_rejects_oversized_upload_mid_stream` | 통과 |
+| AC-5 | `test_recovery_retries_published_upload`, `test_recovery_discards_incoming_upload`, 기존 청크 재처리 테스트 | 통과 |
+| AC-6 | 20초·660초 합성 WAV를 HTTPS로 제출, 660초 처리 중 백엔드 SIGKILL, 재시작 후 완료 | 통과. 각각 1개·2개 청크, `panns@1`, 오디오 정리 및 전체 서비스 재시작 후 조회 확인 |
+| AC-7 | 쓰기 중지 후 일관 백업, 새 마운트 경로에 복원, SQLite 무결성과 기존 TLS 신뢰·작업 조회 확인 | 통과. [운영 문서](../../deploy/README.md) |
+
+계약과 구현을 대조했다. 스키마 및 기존 API 응답을 유지하며 배포 경로와 쿠키 속성, 업로드 수신·재개를 검증했다. 격리 테스트는 Docker Desktop의 x86-64 Linux 엔진에서 실행했다. 실 Google 자격 증명, EC2/EBS 및 실제 VOD 수집은 시연 환경 확인으로 남았다.

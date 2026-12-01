@@ -76,10 +76,10 @@
 - 테스트: e2e — 운영 문서 순서대로 실 PANNs WAV 업로드, 강제 서비스 종료 후 재개, 재시작 후 상태 보존, 격리 경로 백업 복원 및 작업 상태 확인.
 - 수정 파일: `deploy/README.md`
 - 커밋: `docs(deploy): document private demo operations`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED (N/A, T1~T6 확인 테스트)
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ## 수용 기준 → 태스크
 

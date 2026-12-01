@@ -47,7 +47,18 @@
 - [x] VERIFY
 - [x] COMMIT
 
-### T5 단일 HTTPS 출처에서 서비스를 구동한다
+### T5 잠금 파일의 프로덕션 의존성으로 Next.js를 시작한다
+
+- AC: AC-2, AC-3
+- 테스트: e2e — Linux 프론트엔드 이미지에서 기본 명령을 띄운 뒤 HTTP `/login`에 요청한다. T4의 산출물이 모듈 누락으로 부팅에 실패하여 추가했다.
+- 수정 파일: `deploy/frontend.Dockerfile`, `frontend/next.config.ts`
+- 커밋: `fix(deploy): boot Next.js with locked runtime dependencies`
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T6 단일 HTTPS 출처에서 서비스를 구동한다
 
 - AC: AC-3
 - 테스트: e2e — `docker compose config --quiet`, `caddy validate`, 격리 Compose에서 루트 인증서를 신뢰한 HTTPS `/login`, `/api/health`, `/api/auth/me`, 본문 한계 검사.
@@ -58,10 +69,10 @@
 - [ ] VERIFY
 - [ ] COMMIT
 
-### T6 운영 절차를 격리 스택에서 실행한다
+### T7 운영 절차를 격리 스택에서 실행한다
 
 - AC: AC-6, AC-7
-- 유형: 확인 테스트 — T1~T5 배포에 대한 종단 확인
+- 유형: 확인 테스트 — T1~T6 배포에 대한 종단 확인
 - 테스트: e2e — 운영 문서 순서대로 실 PANNs WAV 업로드, 강제 서비스 종료 후 재개, 재시작 후 상태 보존, 격리 경로 백업 복원 및 작업 상태 확인.
 - 수정 파일: `deploy/README.md`
 - 커밋: `docs(deploy): document private demo operations`
@@ -75,9 +86,9 @@
 | AC | 태스크 |
 |---|---|
 | AC-1 | T3 |
-| AC-2 | T4 |
-| AC-3 | T5 |
+| AC-2 | T4, T5 |
+| AC-3 | T5, T6 |
 | AC-4 | T1 |
 | AC-5 | T2 |
-| AC-6 | T6 |
-| AC-7 | T6 |
+| AC-6 | T7 |
+| AC-7 | T7 |

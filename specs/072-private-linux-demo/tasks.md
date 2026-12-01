@@ -20,10 +20,10 @@
 - 테스트: unit — `tests/test_resume.py::test_recovery_retries_published_upload`, `tests/test_resume.py::test_recovery_discards_incoming_upload`
 - 수정 파일: `src/setlister/ingest/resume.py`
 - 커밋: `fix(ingest): recover published uploads after restart`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T3 HTTPS 배포에서 OAuth 세션을 보호한다
 

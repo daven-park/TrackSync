@@ -5,9 +5,10 @@ import pytest
 from sqlalchemy.orm import sessionmaker
 
 from setlister.db.database import Base, make_engine
-from setlister.db.models import ChunkRecord, SegmentLabel, SourceRecord, UserRecord
+from setlister.db.models import ChunkRecord, Platform, SegmentLabel, SourceRecord, SourceStatus, UserRecord
 from setlister.ingest import pipeline as pipeline_module
 from setlister.ingest import resume as resume_module
+from setlister.ingest.ffmpeg import Chunk
 from setlister.ingest.orchestrator import CLASSIFIER_ENV, stub_processor
 from setlister.ingest.resume import (
     pending_chunks,
@@ -109,6 +110,46 @@ def test_recover_incomplete_sources_ignores_terminal_sources(session):
 
     db_session.refresh(chunk)
     assert chunk.status == "processing"  # untouched -- its Source is already done
+
+
+@pytest.mark.parametrize(
+    ("status", "corrupt"),
+    [(SourceStatus.QUEUED, False), (SourceStatus.EXTRACTING_AUDIO, False), (SourceStatus.QUEUED, True)],
+)
+def test_recovery_retries_published_upload(session, isolated_data_root, monkeypatch, status, corrupt):
+    db, user_id = session
+    source = _make_source(db, user_id, status)
+    source.platform = Platform.UPLOAD
+    db.commit()
+    published = isolated_data_root / str(source.id) / "upload.ready"
+    published.parent.mkdir(parents=True)
+    published.write_bytes(b"complete")
+    extract = Mock(
+        return_value=[Chunk(published, 0, 5)], side_effect=ValueError("bad audio") if corrupt else None
+    )
+    monkeypatch.setattr(pipeline_module, "extract_and_chunk", extract)
+
+    assert recover_incomplete_sources(db) == [source.id]
+    reprocess_sources(db, [source.id])
+
+    extract.assert_called_once_with(published, published.parent / "chunks")
+    assert source.status is (SourceStatus.FAILED if corrupt else SourceStatus.DONE)
+    assert source.duration_seconds == (None if corrupt else 5)
+    assert not published.parent.exists()
+
+
+def test_recovery_discards_incoming_upload(session, isolated_data_root):
+    db, user_id = session
+    source = _make_source(db, user_id, SourceStatus.QUEUED)
+    source.platform = Platform.UPLOAD
+    db.commit()
+    incoming = isolated_data_root / str(source.id) / "upload.incoming"
+    incoming.parent.mkdir(parents=True)
+    incoming.write_bytes(b"interrupted")
+
+    assert recover_incomplete_sources(db) == []
+    assert source.status is SourceStatus.FAILED
+    assert not incoming.parent.exists()
 
 
 def test_recover_on_startup_wires_its_own_session(monkeypatch):

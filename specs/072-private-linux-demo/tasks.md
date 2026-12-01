@@ -53,10 +53,10 @@
 - 테스트: e2e — Linux 프론트엔드 이미지에서 기본 명령을 띄운 뒤 HTTP `/login`에 요청한다. T4의 산출물이 모듈 누락으로 부팅에 실패하여 추가했다.
 - 수정 파일: `deploy/frontend.Dockerfile`, `frontend/next.config.ts`
 - 커밋: `fix(deploy): boot Next.js with locked runtime dependencies`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T6 단일 HTTPS 출처에서 서비스를 구동한다
 

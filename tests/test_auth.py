@@ -1,16 +1,20 @@
 from collections.abc import Generator
 from unittest.mock import AsyncMock, patch
+from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
 from authlib.integrations.base_client import MismatchingStateError
 from authlib.integrations.starlette_client import OAuthError
+from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
 
+from setlister.api import main as api_main
 from setlister.api.auth import SESSION_COOKIE_NAME, issue_session_token, oauth
 from setlister.api.main import app
+from setlister.api.routers import auth as auth_routes
 from setlister.api.routers.auth import FRONTEND_URL
 from setlister.db.database import Base, get_db, make_engine
 from setlister.db.models import UserRecord
@@ -93,6 +97,59 @@ def test_logout_instructs_client_to_clear_session_cookie(
     set_cookie = response.headers["set-cookie"]
     assert SESSION_COOKIE_NAME in set_cookie
     assert "Max-Age=0" in set_cookie
+
+
+@pytest.mark.usefixtures("google_credentials")
+def test_https_oauth_uses_external_callback_and_secure_cookies(
+    client_and_user_id: tuple[TestClient, int], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    origin = "https://demo.example.com"
+    monkeypatch.setenv("SETLISTER_SECURE_COOKIES", "1")
+    monkeypatch.setenv("SETLISTER_SESSION_SECRET", "pytest-oauth-secret-with-enough-bytes")
+    monkeypatch.setattr(auth_routes, "FRONTEND_URL", origin)
+    demo_app = FastAPI()
+    demo_app.dependency_overrides.update(app.dependency_overrides)
+    demo_app.include_router(auth_routes.router)
+    api_main.install_oauth_session(demo_app)
+    client = TestClient(demo_app, base_url=origin, root_path="/api", follow_redirects=False)
+
+    metadata = {"authorization_endpoint": "https://accounts.google.com/o/oauth2/v2/auth"}
+    token = {"userinfo": {"sub": "sub-123", "email": "test@example.com"}}
+    with (
+        patch.object(oauth.google, "load_server_metadata", new=AsyncMock(return_value=metadata)),
+        patch.object(oauth.google, "fetch_access_token", new=AsyncMock(return_value=token)),
+    ):
+        login = client.get("/api/auth/google/login")
+        assert login.status_code == 302
+        query = parse_qs(urlsplit(login.headers["location"]).query)
+        assert query["redirect_uri"] == [f"{origin}/api/auth/google/callback"]
+        callback = client.get(
+            "/api/auth/google/callback", params={"code": "offline", "state": query["state"][0]}
+        )
+        assert callback.headers["location"] == origin
+
+    assert client.get("/api/auth/me").status_code == 200
+    logout = client.post("/api/auth/logout")
+    assert client.get("/api/auth/me").status_code == 401
+    for cookie in (
+        login.headers["set-cookie"],
+        *callback.headers.get_list("set-cookie"),
+        logout.headers["set-cookie"],
+    ):
+        assert {"secure", "httponly", "samesite=lax", "path=/"} <= {
+            part.strip().lower() for part in cookie.split(";")
+        }
+
+
+@pytest.mark.parametrize("secret", [None, "short"])
+def test_https_oauth_requires_session_secret(monkeypatch: pytest.MonkeyPatch, secret: str | None) -> None:
+    monkeypatch.setenv("SETLISTER_SECURE_COOKIES", "1")
+    if secret is None:
+        monkeypatch.delenv("SETLISTER_SESSION_SECRET", raising=False)
+    else:
+        monkeypatch.setenv("SETLISTER_SESSION_SECRET", secret)
+    with pytest.raises(RuntimeError, match="SETLISTER_SESSION_SECRET"):
+        api_main.install_oauth_session(FastAPI())
 
 
 @pytest.fixture

@@ -31,10 +31,10 @@
 - 테스트: integration — `tests/test_auth.py::test_https_oauth_uses_external_callback_and_secure_cookies`, `tests/test_auth.py::test_https_oauth_requires_session_secret`
 - 수정 파일: `src/setlister/api/main.py`, `src/setlister/api/routers/auth.py`
 - 커밋: `fix(auth): secure OAuth cookies for HTTPS deployments`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T4 잠금 파일에서 운영 Linux 이미지를 빌드한다
 

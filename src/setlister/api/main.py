@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
-from setlister.api.auth import jwt_secret
+from setlister.api.auth import MIN_JWT_SECRET_BYTES, jwt_secret
 from setlister.api.routers import auth, jobs, songs, timeline, tracks
 from setlister.api.schemas import StatusOut
 from setlister.db.database import Base, engine
@@ -32,18 +32,23 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title="setlister API", lifespan=lifespan)
+def install_oauth_session(app: FastAPI) -> None:
+    # Transient OAuth state/nonce storage, separate from the login JWT.
+    https_only = auth.secure_cookies()
+    secret = os.environ.get("SETLISTER_SESSION_SECRET", "dev-insecure-secret-change-me")
+    if https_only and len(secret.encode()) < MIN_JWT_SECRET_BYTES:
+        raise RuntimeError(
+            f"SETLISTER_SESSION_SECRET must be at least {MIN_JWT_SECRET_BYTES} bytes for HTTPS"
+        )
+    app.add_middleware(SessionMiddleware, secret_key=secret, https_only=https_only)
 
-# Transient OAuth state/nonce storage during the Google login handshake --
-# separate from the long-lived session cookie issued in routers/auth.py.
-app.add_middleware(
-    SessionMiddleware,
-    secret_key=os.environ.get("SETLISTER_SESSION_SECRET", "dev-insecure-secret-change-me"),
-)
+
+app = FastAPI(title="setlister API", lifespan=lifespan)
+install_oauth_session(app)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=[auth.FRONTEND_URL],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

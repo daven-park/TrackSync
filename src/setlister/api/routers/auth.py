@@ -33,6 +33,10 @@ logger = logging.getLogger("setlister.auth")
 LoginError = Literal["not_configured", "denied", "failed"]
 
 
+def secure_cookies() -> bool:
+    return os.environ.get("SETLISTER_SECURE_COOKIES") == "1"
+
+
 def login_error_redirect(code: LoginError) -> RedirectResponse:
     """Back to the login page, which says what to do for `code` (specs/031). Only the code is logged."""
     logger.warning("google login failed: %s", code)
@@ -72,6 +76,7 @@ async def google_callback(request: Request, db: Session = Depends(get_db)) -> Re
         SESSION_COOKIE_NAME,
         issue_session_token(user.id),
         httponly=True,
+        secure=secure_cookies(),
         samesite="lax",
         max_age=int(SESSION_TTL.total_seconds()),
     )
@@ -90,5 +95,5 @@ def logout() -> JSONResponse:
     # here only documents the JSON shape for OpenAPI, FastAPI doesn't re-validate
     # a Response subclass returned directly (see CONTRIBUTING.md 4.1).
     response = JSONResponse(StatusOut(status="logged_out").model_dump())
-    response.delete_cookie(SESSION_COOKIE_NAME)
+    response.delete_cookie(SESSION_COOKIE_NAME, httponly=True, secure=secure_cookies())
     return response

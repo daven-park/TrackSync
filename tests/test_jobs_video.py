@@ -74,7 +74,7 @@ def test_submit_video_job_creates_a_queued_source(authed_client, tmp_path):
         assert source.status == "queued"
 
 
-def test_submit_video_job_rejects_oversized_upload_mid_stream(authed_client):
+def test_submit_video_job_rejects_oversized_upload_mid_stream(authed_client, isolated_data_root):
     client, session_local = authed_client
 
     with patch("setlister.api.routers.jobs.FREE_TIER_MAX_BYTES", 10):
@@ -84,6 +84,7 @@ def test_submit_video_job_rejects_oversized_upload_mid_stream(authed_client):
         )
 
     assert response.status_code == 413
+    assert list(isolated_data_root.iterdir()) == []
 
     with session_local() as session:
         assert session.query(SourceRecord).count() == 0
@@ -118,8 +119,9 @@ def test_submit_video_job_saves_under_the_pipeline_data_root(authed_client, isol
         response = client.post("/jobs/video", files={"file": ("clip.wav", b"fake audio bytes", "audio/wav")})
 
     job_id = response.json()["jobId"]
-    saved = isolated_data_root / str(job_id) / "upload" / "clip.wav"
+    saved = isolated_data_root / str(job_id) / "upload.ready"
     assert saved.read_bytes() == b"fake audio bytes"
+    assert not saved.with_name("upload.incoming").exists()
     mock_run.assert_called_once_with(job_id, saved, processor=stub_processor)
 
 
@@ -158,7 +160,7 @@ def test_submit_video_job_ignores_path_components_in_filename(authed_client, iso
 
     assert response.status_code == 202
     job_id = response.json()["jobId"]
-    saved = isolated_data_root / str(job_id) / "upload" / "evil.wav"
+    saved = isolated_data_root / str(job_id) / "upload.ready"
     assert [path for path in tmp_path.rglob("*") if path.is_file()] == [saved]
     with session_local() as session:
         assert session.get_one(SourceRecord, job_id).title == "evil.wav"
@@ -172,6 +174,6 @@ def test_submit_video_job_falls_back_to_upload_for_dot_only_filename(authed_clie
 
     assert response.status_code == 202
     job_id = response.json()["jobId"]
-    assert (isolated_data_root / str(job_id) / "upload" / "upload").read_bytes() == b"fake audio bytes"
+    assert (isolated_data_root / str(job_id) / "upload.ready").read_bytes() == b"fake audio bytes"
     with session_local() as session:
         assert session.get_one(SourceRecord, job_id).title == "upload"

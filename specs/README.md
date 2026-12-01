@@ -105,7 +105,7 @@ specs/NNN-이름/
 
 | [071](071-local-song-review/spec.md) | 로컬 곡 추천 및 직접 확정 | M4 | 013, 016, 020, 070 | Done |
 
-| [072](072-private-linux-demo/spec.md) | 단일 Linux 호스트 비공개 시연 배포 | Post-MVP | 003, 004, 018, 023, 031, 071 | Planned |
+| [072](072-private-linux-demo/spec.md) | 단일 Linux 호스트 비공개 시연 배포 | Post-MVP | 003, 004, 018, 023, 031, 071 | In Progress |
 
 **다음 차례: 072 단일 Linux 호스트 비공개 시연 배포. 021과 운영 곡 인식 적용은 보류.**
 현재 연구 종료 범위·서비스 미승인 근거: [BRANCH-CLOSEOUT.md](../BRANCH-CLOSEOUT.md). 069 새8개는known2/2·전체가창2/6·수락2/2이며95%게이트미통과다.

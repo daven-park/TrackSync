@@ -9,10 +9,10 @@
 - 기존 경로 테스트 3개를 `upload.ready` 계약으로 갱신한다. 사용자에게 보이는 제목은 계속 확인한다.
 - 수정 파일: `src/setlister/api/routers/jobs.py`, `src/setlister/ingest/pipeline.py`
 - 커밋: `fix(ingest): publish complete uploads atomically`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T2 청크 기록 전에 중단된 완료 업로드를 재개한다
 

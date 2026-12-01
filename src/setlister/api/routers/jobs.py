@@ -156,14 +156,13 @@ async def submit_video_job(
     db.commit()
     db.refresh(source)
 
-    # Read at call time (not imported by value) so tests can redirect it.
-    upload_dir = pipeline.DATA_ROOT / str(source.id) / "upload"
-    upload_dir.mkdir(parents=True, exist_ok=True)
-    upload_path = upload_dir / filename
+    upload_path = pipeline.published_upload_path(source.id)
+    upload_path.parent.mkdir(parents=True, exist_ok=True)
+    incoming_path = upload_path.with_name("upload.incoming")
 
     total_bytes = 0
     oversized = False
-    with upload_path.open("wb") as out:
+    with incoming_path.open("wb") as out:
         while chunk := await file.read(UPLOAD_READ_CHUNK_SIZE):
             total_bytes += len(chunk)
             if total_bytes > FREE_TIER_MAX_BYTES:
@@ -172,11 +171,12 @@ async def submit_video_job(
             out.write(chunk)
 
     if oversized:
-        upload_path.unlink(missing_ok=True)
+        pipeline.remove_source_dir(source.id)
         db.delete(source)
         db.commit()
         raise HTTPException(status_code=413, detail="upload exceeds the free tier size limit")
 
+    incoming_path.replace(upload_path)
     background_tasks.add_task(run_upload_job, source.id, upload_path, processor=processor)
 
     return JobCreatedOut(jobId=source.id, status=source.status)

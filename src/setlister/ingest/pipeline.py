@@ -43,6 +43,11 @@ def data_root() -> Path:
 
 DATA_ROOT = data_root()
 
+
+def published_upload_path(source_id: int) -> Path:
+    return DATA_ROOT / str(source_id) / "upload.ready"
+
+
 # A module setting rather than an argument: the BackgroundTasks entry points
 # take no arguments, so tests swap this for a thread pool instead of
 # spawning real processes (specs/002 contract).

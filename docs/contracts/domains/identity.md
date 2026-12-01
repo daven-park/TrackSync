@@ -30,7 +30,7 @@
 |---|---|
 | 형식 | JWT HS256, 페이로드 `{ "sub": "<userId>", "exp": <만료> }` |
 | 비밀키 | `SETLISTER_JWT_SECRET` 필수, UTF-8 32바이트 이상. 없거나 짧으면 서버가 시작하지 않는다 (기본값 없음, [023](../../../specs/023-jwt-secret-required/)) |
-| 쿠키 | 이름 `setlister_session`, httpOnly, SameSite=Lax, max-age 7일 |
+| 쿠키 | 이름 `setlister_session`, httpOnly, SameSite=Lax, max-age 7일. HTTPS 배포에서 `SETLISTER_SECURE_COOKIES=1`로 설정하면 OAuth 상태 및 세션 쿠키에 `Secure`를 붙이고 별도 OAuth 상태 서명 키 `SETLISTER_SESSION_SECRET`(32바이트 이상)를 요구한다 ([072](../../../specs/072-private-linux-demo/)) |
 | 쿠키 없음 | 401 `{"detail": "not authenticated"}` |
 | 만료·위조 | 401 `{"detail": "invalid or expired session"}` |
 | 토큰의 사용자가 없음 | 401 `{"detail": "user not found"}` |

@@ -29,9 +29,9 @@ stateDiagram-v2
     segmenting --> done: 모든 청크 done (002)
     segmenting --> partial: 일부 청크 failed (002)
     segmenting --> failed: 모든 청크 failed (002)
-    queued --> failed: 재시작 시 청크 전 중단 (003)
+    queued --> failed: 재시작 시 공개된 업로드 원본 없음 (003, 072)
     downloading --> failed: 영구 실패 / 재시도 소진 / 재시작 시 중단 (003)
-    extracting_audio --> failed: ffprobe·ffmpeg 실패 / 재시작 시 중단 (003)
+    extracting_audio --> failed: ffprobe·ffmpeg 실패 / 재시작 시 공개된 업로드 원본 없음 (003, 072)
     done --> [*]
     partial --> [*]
     failed --> [*]
@@ -42,6 +42,7 @@ stateDiagram-v2
 - `segmenting`에 들어갈 때 청크 행이 전부 `pending`으로 존재한다.
 - 끝 상태가 되면 작업 디렉터리 `data/sources/<id>/`가 남지 않는다 (004). 루트(`DATA_ROOT`)는 환경 변수 `SETLISTER_DATA_ROOT`로 바꿀 수 있고 기본값이 `data/sources`다 — e2e가 개발용 디렉터리를 건드리지 않게 하려는 것 (009).
 - 처리 도중 서버가 죽으면 디렉터리는 남겨 둔다 — 재시작 재처리(003)에 필요하다.
+- 공개된 업로드 원본이 있으면 `queued` 또는 `extracting_audio`부터 추출을 재실행한다. 용량 확인 전의 수신 파일은 공개하지 않는다 (072).
 
 ### Chunk
 필드는 [erd.md](../../erd.md#chunks--구현됨). 상태: `pending → processing → done | failed`.
@@ -60,7 +61,7 @@ stateDiagram-v2
 | 다운로드 재시도 | 최대 3회, 일시적 실패(`TransientError`)만 | `ingest/pipeline.py` |
 | 일시적 실패 판단 | yt-dlp stderr에 `timed out`, `timeout`, `connection`, `network`, `temporary failure`, `reset by peer` | `ingest/youtube.py` (휴리스틱) |
 | 업로드 수신 단위 | 1MB씩 스트리밍, 누적이 한도를 넘는 순간 중단 | `api/routers/jobs.py` |
-| 업로드 저장 이름 | 파일명의 마지막 경로 요소만 (비거나 `.`·`..`이면 `upload`) — 경로 조작 방지 (005) | 같은 파일 |
+| 업로드 제목과 저장 이름 | 제목은 마지막 경로 요소 (005). 원본은 `upload.incoming`에서 수신을 끝낸 뒤 `upload.ready`로 원자적으로 공개 (072) | 같은 파일 |
 | YouTube 정보 조회 | `yt-dlp --dump-json` 한 번으로 용량·제목·길이 (005), 썸네일·채널명 (028). 실패하면 422, 작업을 만들지 않는다 | `ingest/size_check.py` |
 
 ## 포트
@@ -87,7 +88,7 @@ def remove_source_dir(source_id: int) -> None
 
 # 복구 (003)
 def recover_incomplete_sources(session: Session) -> list[int]
-    # 동기: done 아닌 청크 → pending, 청크 전 단계에서 멈춘 작업 → failed, 재처리할 작업 id 반환
+    # 동기: done 아닌 청크 → pending, 청크 전 작업은 공개 원본이 있을 때만 재처리, 재처리할 작업 id 반환
 def reprocess_sources(session: Session, source_ids: list[int], *, processor: ChunkProcessor = stub_processor) -> None
 def recover_on_startup() -> threading.Thread
     # lifespan이 부른다. 리셋은 동기, 재처리는 데몬 스레드(자기 세션) — 시작은 재처리를 기다리지 않는다

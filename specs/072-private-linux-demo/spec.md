@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: Planned
 milestone: Post-MVP
 domains: [IDN, ING, SEG, TRK]
 prd: [FR-01, FR-03, FR-04, FR-06, FR-07, FR-08, NFR-01, NFR-02, NFR-05, NFR-06, NFR-07]

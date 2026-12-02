@@ -43,6 +43,7 @@ stateDiagram-v2
 - 끝 상태가 되면 작업 디렉터리 `data/sources/<id>/`가 남지 않는다 (004). 루트(`DATA_ROOT`)는 환경 변수 `SETLISTER_DATA_ROOT`로 바꿀 수 있고 기본값이 `data/sources`다 — e2e가 개발용 디렉터리를 건드리지 않게 하려는 것 (009).
 - 처리 도중 서버가 죽으면 디렉터리는 남겨 둔다 — 재시작 재처리(003)에 필요하다.
 - 공개된 업로드 원본이 있으면 `queued` 또는 `extracting_audio`부터 추출을 재실행한다. 용량 확인 전의 수신 파일은 공개하지 않는다 (072).
+- 업로드의 선택적 `source_url`은 재생 참조다. 처리 경로와 복구는 `platform=upload`를 따르고 재생 링크에 접근하지 않는다 (073).
 
 ### Chunk
 필드는 [erd.md](../../erd.md#chunks--구현됨). 상태: `pending → processing → done | failed`.

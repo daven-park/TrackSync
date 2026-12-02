@@ -125,7 +125,7 @@ erDiagram
 | updated_at | DATETIME(tz) | NOT NULL, default now, onupdate now | 구현됨 | 마지막 상태 변경 |
 | title | TEXT | NULL | 구현됨 | YouTube 제목 또는 업로드 파일명 |
 | platform | TEXT | NULL | 구현됨 | `youtube` \| `upload` |
-| source_url | TEXT | NULL | 구현됨 | YouTube 원본 URL (업로드는 NULL) |
+| source_url | TEXT | NULL | 구현됨 | YouTube 원본 URL. 업로드는 연결된 재생 URL 또는 NULL (073) |
 | duration_seconds | REAL | NULL | 구현됨 | 영상 길이(초). yt-dlp `duration` 또는 ffprobe |
 | thumbnail_url | TEXT | NULL | 028 | yt-dlp `thumbnail`. 028 이전 작업·업로드는 NULL |
 | channel_name | TEXT | NULL | 028 | yt-dlp `uploader`, 없으면 `channel`. 028 이전 작업·업로드는 NULL |

@@ -25,10 +25,10 @@ YouTube 네트워크 호출은 경계에서 확인한다. 브라우저 E2E는 �
 - 테스트: unit — `submit-panel.test.tsx`의 `carries a failed YouTube link to the file upload`, `reports an invalid linked playback URL`
 - 수정 파일: `frontend/src/components/submit-panel.tsx`
 - 커밋: `feat(ui): add YouTube playback to file submission`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T3 재생 링크와 연결된 결과에 플레이어를 표시한다
 

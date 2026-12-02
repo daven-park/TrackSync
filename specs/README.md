@@ -107,7 +107,7 @@ specs/NNN-이름/
 
 | [072](072-private-linux-demo/spec.md) | 단일 Linux 호스트 비공개 시연 배포 | Post-MVP | 003, 004, 018, 023, 031, 071 | Done |
 | [073](073-linked-youtube-upload/spec.md) | YouTube 다시보기와 분석 파일 연결 | Post-MVP | 005, 009, 029, 072 | Done |
-| [074](074-exclusive-submission-ui/spec.md) | 링크 제출과 파일 업로드 선택 | Post-MVP | 009, 073 | Ready |
+| [074](074-exclusive-submission-ui/spec.md) | 링크 제출과 파일 업로드 선택 | Post-MVP | 009, 073 | Planned |
 
 **다음 차례: 074 링크 제출과 파일 업로드 선택. 021과 운영 곡 인식 적용은 보류.**
 승인된 시연 환경의 실 Google OAuth 및 자원 실측은 [배포 운영 문서](../deploy/README.md)를 따른다.

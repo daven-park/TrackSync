@@ -106,7 +106,7 @@ specs/NNN-이름/
 | [071](071-local-song-review/spec.md) | 로컬 곡 추천 및 직접 확정 | M4 | 013, 016, 020, 070 | Done |
 
 | [072](072-private-linux-demo/spec.md) | 단일 Linux 호스트 비공개 시연 배포 | Post-MVP | 003, 004, 018, 023, 031, 071 | Done |
-| [073](073-linked-youtube-upload/spec.md) | YouTube 다시보기와 분석 파일 연결 | Post-MVP | 005, 009, 029, 072 | Ready |
+| [073](073-linked-youtube-upload/spec.md) | YouTube 다시보기와 분석 파일 연결 | Post-MVP | 005, 009, 029, 072 | Planned |
 
 **다음 차례: 073 YouTube 다시보기와 분석 파일 연결. 021과 운영 곡 인식 적용은 보류.**
 승인된 시연 환경의 실 Google OAuth 및 자원 실측은 [배포 운영 문서](../deploy/README.md)를 따른다.

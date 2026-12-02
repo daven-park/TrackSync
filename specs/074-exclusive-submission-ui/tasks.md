@@ -21,7 +21,7 @@
 - 테스트: e2e · `submit.spec.ts`의 일반 파일 제출, 연결 API를 통한 기존 결과 재생
 - 수정 파일: `frontend/e2e/submit.spec.ts`
 - 커밋: `test(e2e): verify file-only submission UI`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A (동작 확인)
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT

@@ -48,7 +48,7 @@ YouTube 네트워크 호출은 경계에서 확인한다. 브라우저 E2E는 �
 - 테스트: e2e — `frontend/e2e/submit.spec.ts`의 `linked file upload plays the submitted YouTube video`
 - 수정 파일: 같은 e2e 파일
 - 커밋: `test(e2e): verify YouTube-linked file uploads`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — N/A (T1~T3 구현 확인)
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT

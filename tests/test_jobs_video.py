@@ -135,11 +135,14 @@ def test_upload_schedules_the_configured_processor(authed_client, monkeypatch):
     assert mock_run.call_args.kwargs == {"processor": stub_processor}
 
 
-def test_submit_video_job_stores_filename_as_title(authed_client):
+@pytest.mark.parametrize("form", [{}, {"youtubeUrl": "   "}])
+def test_submit_video_job_stores_filename_as_title(authed_client, form):
     client, session_local = authed_client
 
     with patch("setlister.api.routers.jobs.run_upload_job"):
-        response = client.post("/jobs/video", files={"file": ("clip.wav", b"fake audio bytes", "audio/wav")})
+        response = client.post(
+            "/jobs/video", data=form, files={"file": ("clip.wav", b"fake audio bytes", "audio/wav")}
+        )
 
     with session_local() as session:
         source = session.get_one(SourceRecord, response.json()["jobId"])
@@ -148,6 +151,79 @@ def test_submit_video_job_stores_filename_as_title(authed_client):
         assert source.source_url is None
         assert source.thumbnail_url is None
         assert source.channel_name is None
+
+
+@pytest.mark.parametrize(
+    "playback_url",
+    [
+        " https://www.youtube.com/watch?v=YXcQtsZGdYc&t=60 ",
+        "https://youtu.be/YXcQtsZGdYc?si=example",
+        "https://www.youtube.com/live/YXcQtsZGdYc",
+        "https://m.youtube.com/shorts/YXcQtsZGdYc",
+        "http://youtube.com/embed/YXcQtsZGdYc/",
+    ],
+)
+def test_submit_video_with_youtube_playback(authed_client, playback_url, monkeypatch):
+    monkeypatch.setenv(CLASSIFIER_ENV, "stub")
+    client, _ = authed_client
+    with (
+        patch("setlister.api.routers.jobs.probe_youtube") as probe,
+        patch("setlister.api.routers.jobs.run_youtube_job") as download,
+        patch("setlister.api.routers.jobs.run_upload_job") as upload,
+    ):
+        response = client.post(
+            "/jobs/video",
+            data={"youtubeUrl": playback_url},
+            files={"file": ("source.wav", b"source audio", "audio/wav")},
+        )
+    assert response.status_code == 202
+    job_id = response.json()["jobId"]
+    upload.assert_called_once_with(
+        job_id, pipeline_module.published_upload_path(job_id), processor=stub_processor
+    )
+    probe.assert_not_called()
+    download.assert_not_called()
+    timeline = client.get(f"/timeline/{job_id}").json()
+    assert timeline["sourceUrl"] == "https://www.youtube.com/watch?v=YXcQtsZGdYc"
+    assert timeline["platform"] == "upload"
+    assert timeline["sourceTitle"] == "source.wav"
+    assert [step["label"] for step in client.get(f"/jobs/{job_id}").json()["steps"]] == [
+        "대기열 등록",
+        "오디오 추출",
+        "세그먼트 생성",
+    ]
+
+
+@pytest.mark.parametrize(
+    "playback_url",
+    [
+        "https://youtube.com.example/watch?v=YXcQtsZGdYc",
+        "https://youtube.com@elsewhere.example/watch?v=YXcQtsZGdYc",
+        "https://someone@youtube.com/watch?v=YXcQtsZGdYc",
+        "https://youtube.com:444/watch?v=YXcQtsZGdYc",
+        "ftp://youtube.com/watch?v=YXcQtsZGdYc",
+        "https://[",
+        "https://youtube.com/watch",
+        "https://youtube.com/watch?v=YXcQtsZGdYc&v=2pTtRJZcPA8",
+        "https://youtube.com/playlist?v=YXcQtsZGdYc",
+        "https://youtu.be/YXcQtsZGdYc/extra",
+        "https://youtu.be/short",
+    ],
+)
+def test_invalid_youtube_playback_creates_no_job(authed_client, isolated_data_root, playback_url):
+    client, session_local = authed_client
+    with patch("setlister.api.routers.jobs.run_upload_job") as upload:
+        response = client.post(
+            "/jobs/video",
+            data={"youtubeUrl": playback_url},
+            files={"file": ("source.wav", b"source audio", "audio/wav")},
+        )
+    assert response.status_code == 422
+    assert response.json() == {"detail": "invalid YouTube playback URL"}
+    upload.assert_not_called()
+    assert not isolated_data_root.exists()
+    with session_local() as session:
+        assert session.query(SourceRecord).count() == 0
 
 
 def test_submit_video_job_ignores_path_components_in_filename(authed_client, isolated_data_root, tmp_path):

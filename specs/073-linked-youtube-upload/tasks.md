@@ -14,10 +14,10 @@ YouTube 네트워크 호출은 경계에서 확인한다. 브라우저 E2E는 �
 - 테스트: integration — `tests/test_jobs_video.py::test_submit_video_with_youtube_playback`, `test_invalid_youtube_playback_creates_no_job` 및 기존 업로드 인증·용량 테스트
 - 수정 파일: `src/setlister/api/routers/jobs.py`, `src/setlister/ingest/youtube_url.py`
 - 커밋: `feat(ingest): link YouTube playback to file uploads`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T2 파일 탭에서 재생 링크를 함께 제출한다
 

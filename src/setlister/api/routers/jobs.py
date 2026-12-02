@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import PurePath
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
@@ -32,6 +32,7 @@ from setlister.ingest import pipeline
 from setlister.ingest.orchestrator import configured_processor
 from setlister.ingest.pipeline import run_upload_job, run_youtube_job
 from setlister.ingest.size_check import FREE_TIER_MAX_BYTES, YoutubeProbeError, probe_youtube
+from setlister.ingest.youtube_url import canonical_playback_url
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -146,11 +147,20 @@ async def submit_video_job(
     file: UploadFile = File(...),
     user: UserRecord = Depends(get_current_user),
     db: Session = Depends(get_db),
+    youtube_url: str | None = Form(None, alias="youtubeUrl"),
 ) -> JobCreatedOut:
+    try:
+        source_url = canonical_playback_url(youtube_url) if youtube_url is not None else None
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail="invalid YouTube playback URL") from error
     processor = configured_processor()
     filename = _safe_upload_name(file.filename)
     source = SourceRecord(
-        user_id=user.id, status=SourceStatus.QUEUED, title=filename, platform=Platform.UPLOAD
+        user_id=user.id,
+        status=SourceStatus.QUEUED,
+        title=filename,
+        platform=Platform.UPLOAD,
+        source_url=source_url,
     )
     db.add(source)
     db.commit()

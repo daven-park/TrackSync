@@ -1,5 +1,5 @@
 ---
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [ING, UI]
 prd: [FR-02, FR-03, FR-04, FR-05, FR-06, FR-08, NFR-04]
@@ -36,4 +36,16 @@ GCP에서 두 공개 YouTube 영상의 서버 정보 조회가 막혔다. 파일
 
 ## 검증 기록
 
-검증 단계에서 작성한다.
+2026-12-02 · `24d313f..47c77ad`
+
+- 백엔드 Ruff, 포맷, mypy 통과. 단위 828개, 통합 194개, 합산 1,022개 및 라인·브랜치 커버리지 100%. 기존 체크포인트를 사용한 E2E 8개 통과.
+- 프론트엔드 ESLint, 타입 검사, 프로덕션 빌드 통과. Vitest 232개 및 라인·브랜치·함수·구문 커버리지 100%, Playwright 30개 통과.
+- Playwright에서 실제 FastAPI와 Next.js를 사용해 업로드와 타임라인을 확인했다. YouTube IFrame API는 테스트 대체 구현으로 영상 ID 전달과 트랙 시각 이동을 확인했다. 업로드와 결과의 375px 화면, 결과의 라이트·다크 스크린샷을 점검했다. 플레이어 실제 네트워크 응답과 GCP 재배포는 미검증이다.
+
+| AC | 확인한 테스트 | 결과 |
+| --- | --- | --- |
+| AC-1 | `test_submit_video_with_youtube_playback` | URL 형식 5종, 정규화, 타임라인 및 업로드 진행, 외부 호출 없음 |
+| AC-2 | `test_invalid_youtube_playback_creates_no_job` | 잘못된 주소 11종을 거절하고 파일·행을 만들지 않음 |
+| AC-3 | 기존 업로드 제목·인증·용량 테스트 | 링크 없는 202, 비인증 401, 용량 초과 413 |
+| AC-4 | `carries a failed YouTube link to the file upload`, `reports an invalid linked playback URL` | 링크 전달 및 오류 안내 |
+| AC-5 | `shows the video player for a linked upload`, `linked file upload plays the submitted YouTube video` | 업로드 완료, 영상 ID 전달, 0:01 이동 및 재생 |

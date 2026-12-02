@@ -40,6 +40,7 @@
 | 071 로컬 곡 추천 및 직접 확정 | [contract.md](../../specs/071-local-song-review/contract.md) | REC, TRK, UI |
 | 072 단일 Linux 호스트 비공개 시연 | [contract.md](../../specs/072-private-linux-demo/contract.md) | IDN, ING, SEG, TRK |
 | 073 YouTube 다시보기와 분석 파일 연결 | [contract.md](../../specs/073-linked-youtube-upload/contract.md) | ING, UI |
+| 074 링크 제출과 파일 업로드 선택 | [contract.md](../../specs/074-exclusive-submission-ui/contract.md) | ING, UI |
 | 013 트랙 편집 화면 | [contract.md](../../specs/013-track-editor/contract.md) | TRK, UI |
 | 014 댓글 내보내기 | [contract.md](../../specs/014-comment-export/contract.md) | EXP, UI |
 | 015 구간 파이프라인 | [contract.md](../../specs/015-segment-pipeline/contract.md) | SEG, TRK |

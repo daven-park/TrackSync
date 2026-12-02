@@ -1,5 +1,5 @@
 ---
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [ING, UI]
 prd: [FR-02, FR-03, FR-05]
@@ -22,4 +22,12 @@ depends_on: [009, 073]
 
 ## 검증 기록
 
-검증 단계에서 작성한다.
+2026-12-02 · `5672022..65de0c9`. ESLint, 타입 검사, 프로덕션 빌드가 통과했다. Vitest 231개 및 라인·브랜치·함수·구문 커버리지 100%, Playwright 30개 통과. 이전에 저장하거나 073 API로 접수한 재생 참조도 동작을 확인했다.
+
+| AC | 실제 검증 | 결과 |
+| --- | --- | --- |
+| AC-1 | `uploads the chosen file`, `uploading a wav file opens its result page` | 파일만 전송하고 작업 결과로 이동 |
+| AC-2 | `offers file-only submission after a failed YouTube link`, `shows a busy button while the request is pending` | 처리 중 전환 방지, 오류 후 파일 단독 전송 |
+| AC-3 | `submits a YouTube link` | 파일을 이전 탭에서 고른 경우에도 URL만 전송 |
+
+1280px 라이트와 375px 다크에서 파일 입력만 표시되고 가로 넘침이 없음을 확인했다. Orca 로컬 탭에 새 화면을 열었다.

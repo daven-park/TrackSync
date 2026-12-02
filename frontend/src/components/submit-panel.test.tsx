@@ -39,6 +39,10 @@ describe("SubmitPanel", () => {
     vi.stubGlobal("fetch", fetchMock);
     render(<SubmitPanel />);
 
+    fireEvent.click(screen.getByRole("tab", { name: "파일 업로드" }));
+    const file = new File(["audio"], "clip.wav", { type: "audio/wav" });
+    fireEvent.change(screen.getByLabelText("파일 선택"), { target: { files: [file] } });
+    fireEvent.click(screen.getByRole("tab", { name: "YouTube 링크" }));
     fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: YOUTUBE_URL } });
     fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
 
@@ -71,6 +75,7 @@ describe("SubmitPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
 
     expect(await screen.findByRole("button", { name: "제출 중…" })).toBeDisabled();
+    expect(screen.getByRole("tab", { name: "파일 업로드" })).toBeDisabled();
   });
 
   it("navigates to the job page after submitting", async () => {
@@ -196,7 +201,7 @@ describe("SubmitPanel", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/jobs/12"));
   });
 
-  it("carries a failed YouTube link to the file upload", async () => {
+  it("offers file-only submission after a failed YouTube link", async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce({ ok: false, status: 422 }).mockResolvedValueOnce(ACCEPTED);
     vi.stubGlobal("fetch", fetchMock);
     render(<SubmitPanel />);
@@ -205,7 +210,7 @@ describe("SubmitPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
     fireEvent.click(await screen.findByRole("button", { name: "파일 업로드로 계속" }));
 
-    expect(screen.getByLabelText("YouTube 재생 링크 (선택)")).toHaveValue(YOUTUBE_URL);
+    expect(screen.queryByRole("textbox", { name: /YouTube/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "분석 시작" })).toBeDisabled();
 
@@ -217,22 +222,7 @@ describe("SubmitPanel", () => {
     const [url, init] = fetchMock.mock.calls[1];
     expect(url).toBe("http://localhost:8000/jobs/video");
     expect(init.body.get("file")).toBe(file);
-    expect(init.body.get("youtubeUrl")).toBe(YOUTUBE_URL);
-  });
-
-  it("reports an invalid linked playback URL", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 422 }));
-    render(<SubmitPanel />);
-    fireEvent.click(screen.getByRole("tab", { name: "파일 업로드" }));
-    const playbackUrl = screen.getByLabelText("YouTube 재생 링크 (선택)");
-    fireEvent.change(playbackUrl, { target: { value: "https://example.com/video" } });
-    const file = new File(["audio"], "clip.wav", { type: "audio/wav" });
-    fireEvent.change(screen.getByLabelText("파일 선택"), { target: { files: [file] } });
-    fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent("YouTube 재생 링크를 확인해 주세요");
-    fireEvent.change(playbackUrl, { target: { value: "" } });
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(Array.from(init.body.keys())).toEqual(["file"]);
   });
 
   it("disables submit without a file", () => {

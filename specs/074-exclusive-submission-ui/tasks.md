@@ -7,13 +7,13 @@
 
 ### T1 각 탭은 필요한 입력 하나를 제출한다
 
-- 테스트: unit · `submit-panel.test.tsx`의 `offers file-only submission after a failed YouTube link`와 `submits a YouTube link`
+- 테스트: unit · `submit-panel.test.tsx`의 `offers file-only submission after a failed YouTube link`, `submits a YouTube link`, `shows a busy button while the request is pending`
 - 수정 파일: `frontend/src/components/submit-panel.tsx`
 - 커밋: `fix(ui): keep link and file submission separate`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T2 실제 파일 탭과 073 호환 API를 각각 확인한다
 

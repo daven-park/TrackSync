@@ -204,7 +204,7 @@ export function JobView({ jobId }: { jobId: number }) {
           tracks={content.timeline.tracks}
           durationSeconds={content.timeline.durationSeconds}
           sourceTitle={content.timeline.sourceTitle}
-          videoId={content.timeline.platform === "youtube" ? videoIdFromUrl(content.timeline.sourceUrl) : null}
+          videoId={videoIdFromUrl(content.timeline.sourceUrl)}
           onChange={(tracks) => setTimeline((current) => current && { ...current, tracks })}
         />
       )}

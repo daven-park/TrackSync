@@ -36,10 +36,10 @@ YouTube 네트워크 호출은 경계에서 확인한다. 브라우저 E2E는 �
 - 테스트: unit — `job-view.test.tsx`의 `shows the video player for a linked upload`. 기존 업로드 플레이어 미표시 테스트는 링크 없는 업로드로 명시한다.
 - 수정 파일: `frontend/src/components/job-view.tsx`
 - 커밋: `feat(ui): play linked YouTube videos in upload results`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T4 실제 API를 통해 연결된 파일을 제출하고 재생한다
 

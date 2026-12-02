@@ -55,21 +55,24 @@ describe("JobView", () => {
     vi.unstubAllGlobals();
   });
 
-  it("shows the video player for a youtube job with a parseable source url", async () => {
+  it.each([
+    { platform: "youtube", description: "a youtube job with a parseable source url" },
+    { platform: "upload", description: "a linked upload" },
+  ])("shows the video player for $description", async ({ platform }) => {
     const Player = vi.fn(function (_elementId: string, options: YtPlayerOptions) {
       const player = { seekTo: vi.fn(), playVideo: vi.fn(), getCurrentTime: vi.fn(() => 0), destroy: vi.fn() };
       void Promise.resolve().then(() => options.events.onReady?.({ target: player }));
       return player;
     });
     vi.stubGlobal("YT", { Player, PlayerState: { PLAYING: 1 } });
-    stubApi(jobBody("done"), timelineBody({ sourceUrl: "https://www.youtube.com/watch?v=abc123" }));
+    stubApi(jobBody("done"), timelineBody({ platform, sourceUrl: "https://www.youtube.com/watch?v=YXcQtsZGdYc" }));
     render(<JobView jobId={7} />);
     expect(await screen.findByRole("region", { name: "영상 플레이어" })).toBeInTheDocument();
-    await waitFor(() => expect(Player).toHaveBeenCalledWith("youtube-player", expect.objectContaining({ videoId: "abc123" })));
+    await waitFor(() => expect(Player).toHaveBeenCalledWith("youtube-player", expect.objectContaining({ videoId: "YXcQtsZGdYc" })));
   });
 
-  it("shows no player for an upload job", async () => {
-    stubApi(jobBody("done"), timelineBody({ platform: "upload", sourceUrl: "https://youtu.be/abc123" }));
+  it("shows no player for an upload job without a playback link", async () => {
+    stubApi(jobBody("done"), timelineBody({ platform: "upload", sourceUrl: null }));
     render(<JobView jobId={7} />);
     await screen.findByRole("region", { name: "분석 결과" });
     expect(screen.queryByRole("region", { name: "영상 플레이어" })).not.toBeInTheDocument();

@@ -65,7 +65,7 @@
 - 테스트: unit — frontend/src/components/result-header.test.tsx ("colors each status word by its role" 기대값 변경; `JOB_STATUS` 클래스를 그대로 렌더링해 확인)
 - 수정 파일: frontend/src/lib/job-status.ts
 - 커밋: feat(ui): color job statuses by the service theme roles
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (진행 중·부분 완료 색 불일치)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T4 공유 클래스 상수가 한 곳에 있고 모두 포커스 외곽선을 가진다
 - AC: AC-5

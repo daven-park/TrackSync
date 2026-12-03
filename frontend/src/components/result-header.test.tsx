@@ -67,14 +67,14 @@ describe("ResultHeader", () => {
     expect(screen.getByText("곡명 미정 1개")).toBeInTheDocument();
   });
 
-  it("shows the shared status word for every status", () => {
+  it("shows the shared status word, colored by its role, for every status", () => {
     const words: [JobStatus, string, string][] = [
       ["queued", "대기 중", "text-on-surface-variant"],
-      ["downloading", "다운로드 중", "text-primary"],
-      ["extracting_audio", "오디오 추출 중", "text-primary"],
-      ["segmenting", "분석 중", "text-primary"],
+      ["downloading", "다운로드 중", "text-secondary"],
+      ["extracting_audio", "오디오 추출 중", "text-secondary"],
+      ["segmenting", "분석 중", "text-secondary"],
       ["done", "완료", "text-tertiary"],
-      ["partial", "부분 완료", "text-secondary"],
+      ["partial", "부분 완료", "text-warning"],
       ["failed", "실패", "text-error"],
     ];
     const { rerender } = render(<ResultHeader title="x" platform={null} thumbnailUrl={null} channelName={null} durationSeconds={null} status="queued" finishedAt={null} trackCount={0} untitledCount={0} singingSeconds={0} commentText="" />);

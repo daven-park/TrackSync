@@ -7,11 +7,11 @@ export type JobStatus = (typeof JOB_STATUSES)[number];
 // (`_STATUS_TEXT` in api/routers/jobs.py): change them together.
 export const JOB_STATUS: Record<JobStatus, { label: string; className: string }> = {
   queued: { label: "대기 중", className: "text-on-surface-variant" },
-  downloading: { label: "다운로드 중", className: "text-primary" },
-  extracting_audio: { label: "오디오 추출 중", className: "text-primary" },
-  segmenting: { label: "분석 중", className: "text-primary" },
+  downloading: { label: "다운로드 중", className: "text-secondary" },
+  extracting_audio: { label: "오디오 추출 중", className: "text-secondary" },
+  segmenting: { label: "분석 중", className: "text-secondary" },
   done: { label: "완료", className: "text-tertiary" },
-  partial: { label: "부분 완료", className: "text-secondary" },
+  partial: { label: "부분 완료", className: "text-warning" },
   failed: { label: "실패", className: "text-error" },
 };
 

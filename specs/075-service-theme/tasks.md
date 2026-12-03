@@ -79,7 +79,7 @@
 - 테스트: unit — frontend/src/components/sidebar.test.tsx ("fills the current menu item with the accent and keeps a focus outline")
 - 수정 파일: frontend/src/components/sidebar.tsx
 - 커밋: feat(ui): fill the current menu item with the accent color
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (현재 메뉴가 bg-primary)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T6 상단바 버튼이 공유 버튼 클래스를 쓴다
 - AC: AC-7

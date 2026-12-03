@@ -26,6 +26,23 @@ describe("Sidebar", () => {
     expect(screen.getByAltText("TrackSync")).toHaveClass("ring-outline");
   });
 
+  it("fills the current menu item with the accent and keeps a focus outline", () => {
+    render(<Sidebar />);
+
+    const upload = screen.getByRole("link", { name: "업로드 & 분석" });
+    expect(upload).toHaveClass(
+      "aria-[current=page]:bg-primary-container",
+      "aria-[current=page]:text-on-primary-container",
+      "focus-visible:outline-secondary",
+    );
+    expect(upload).not.toHaveClass("aria-[current=page]:bg-primary");
+    expect(screen.getByText("분석 결과")).toHaveClass(
+      "aria-[current=page]:bg-primary-container",
+      "aria-[current=page]:text-on-primary-container",
+    );
+    expect(screen.getByRole("navigation")).toHaveClass("md:bg-surface", "md:border-outline-variant");
+  });
+
   it("does not mark the upload link as current on other paths", () => {
     vi.mocked(usePathname).mockReturnValue("/login");
 

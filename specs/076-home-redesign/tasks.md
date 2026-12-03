@@ -162,3 +162,4 @@
 - 수정 파일: frontend/src/components/analysis-model-card.tsx
 - 메모: contract.md "분석 모델 카드" 구조 그림(2026-12-04 보완본)을 그대로. 문구·라디오 상태·기존 테스트 기대(checked/disabled/문구/포커스 클래스)는 바꾸지 않는다.
 - 커밋: fix(ui): stack the model card options beside their radios
+- [x] RED (배치 클래스 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (b3c69a1)

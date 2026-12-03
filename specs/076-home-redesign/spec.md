@@ -1,7 +1,7 @@
 ---
 id: "076"
 title: 홈 화면 개편 (시안 _4 구조 + 분석 모델 카드)
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [UI]
 prd: [FR-02, FR-03, FR-10, FR-22, NFR-08, NFR-10]
@@ -82,3 +82,40 @@ depends_on: ["075"]
 
 ## 미결 사항
 없음. 사용자 결정(2026-12-03~04): 시안 구조 + 정직한 문구, 분석 모델 카드를 076에 합침(081 흡수), 075 테마 유지, Pro는 "준비 중".
+
+## 검증 기록
+- 날짜: 2026-12-04. 커밋 범위: `5a0e104..HEAD` (Codex 구현 커밋 12개 + Claude 문서·하네스 커밋). 구현은 codex-relay(Codex gpt-6.1-sol medium, 태스크 하나씩), 검토·점검은 Claude.
+- 백엔드(변경 없음, 회귀 확인): ruff·format(614 files)·mypy(77 files) 통과, `1025 passed, 8 deselected`, `TOTAL 3469 0 718 0 100%`
+  (`Required test coverage of 100% reached. Total coverage: 100.00%`), e2e `8 passed`.
+- 프런트엔드: lint·typecheck 통과, vitest `40 files, 259 passed`, 구문 641/641·분기 567/567·함수 183/183·라인 558/558(100%), build 통과,
+  Playwright `31 passed`(기존 30 + home.spec 1, T11 뒤 재실행; 기존 스펙 셀렉터 변경 없음).
+- 수용 기준:
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | page.test.tsx "shows the intro, the submit panel and the recent jobs without a song table" | 통과 |
+| AC-2 | page.test.tsx "puts the submit panel and the model card side by side on wide screens" | 통과 |
+| AC-3 | submit-panel.test.tsx "labels the link field and pastes the clipboard into it" | 통과 |
+| AC-4 | submit-panel.test.tsx "explains when the clipboard cannot be read" | 통과 |
+| AC-5 | submit-panel.test.tsx "labels the link field and pastes the clipboard into it" | 통과 |
+| AC-6 | submit-panel.test.tsx "shows the file limits and a full-width start button" | 통과 |
+| AC-7 | ui.test.ts "has a large primary button that fills its card" + submit-panel.test.tsx "shows the file limits and a full-width start button" | 통과 |
+| AC-8 | analysis-model-card.test.tsx "shows the standard model selected and Pro as coming soon", "lays out each option with the radio beside a stacked title and description" | 통과 |
+| AC-9 | analysis-model-card.test.tsx "keeps the standard model selected when Pro is clicked" | 통과 |
+| AC-10 | job-list.test.tsx "draws the jobs as a table with column heads and a result cue" | 통과 |
+| AC-11 | job-list.test.tsx "overlays the video length on the thumbnail" | 통과 |
+| AC-12 | job-list.test.tsx "shows the auto-refresh note only while it refreshes" | 통과 |
+| AC-13 | analysis-model-card.test.tsx(포커스 클래스) + submit-panel.test.tsx(붙여넣기 `BUTTON_OUTLINE`) | 통과 |
+| AC-14 | e2e/home.spec.ts "shows the new home and opens a job from its row" | 통과 |
+| AC-15 | Playwright 전체 31개 | 통과 |
+| AC-16 | DESIGN.md 11장 업로드 & 분석 행·PRD FR-22를 스펙의 넣는 것·빼는 것과 대조 | 확인 |
+| AC-17 | 설계 대조 점검(아래) | 확인 |
+
+- **설계 대조 점검**(테스트 통과 뒤 Claude): contract.md 항목을 코드와 하나씩 대조 — 히어로 구조·문구·강조, 2단 격자·`max-w-6xl`, `BUTTON_PRIMARY_LG`, 링크 라벨(`useId`)·붙여넣기·실패 문구,
+  파일 안내, 모델 카드 구조·문구·라디오 상태, 작업 표 6칸 격자·`aria-hidden` 머리·결과 보기·길이 배지·자동 갱신 조건(`isRefreshing` 하나로 표시와 폴링 공유)·카드 안 안내 줄 모두 일치.
+  어긋남 3건은 모두 설계(계약) 쪽 원인이라 문서를 먼저 고치고 Codex가 다시 구현했다: ① label 안 `<p>`·`<ul>`(HTML 규칙 위반, T2 검토, `10882a5`→`e7ed0c8`)
+  ② 길이 배지 `bg-primary text-on-primary`가 075 버튼 가드와 충돌(Codex STOPPED, `2a326cf`→`4f6db5f`) ③ 화면 대조에서 모델 카드 선택지 배치 누락(라디오·제목·배지가 한 줄에 붙음, `74d610a`→T11 `b3c69a1`).
+  diff에 `any`·`@ts-ignore`·hex 색 없음, 범위 검사(`agent_scope --range`) 전 구간 통과.
+- 화면 확인: 실제 e2e 백엔드(`data/e2e.db`, 시드 사용자 세션 쿠키)·프로덕션 빌드로 홈을 라이트·다크 × 1440·375px 캡처(`<scratchpad>/076/`, 커밋 안 함)해 시안 `_4/screen.png`와 비교.
+  히어로 → 제출·모델 2단 → 최근 작업 표의 구조·순서가 시안과 같고 빼기로 한 요소(통계·빠른 가져오기·감지기 토글·크레딧 등)는 없다. 가로 스크롤 0px, 콘솔 오류 0건, Tab 포커스 외곽선 2px `rgb(69, 77, 186)`.
+  **확인 못 함**: e2e 데이터가 모두 끝난 파일 작업이라 진행 중 행·진행 바·"5초마다 자동 갱신"·실제 YouTube 썸네일은 화면에서 보지 못함(단위 테스트로 확인), 실제 클립보드 권한 팝업(브라우저별), Safari·Firefox.

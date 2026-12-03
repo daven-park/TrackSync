@@ -60,13 +60,15 @@ section aria-label="분석 모델"   CARD flex flex-col gap-4 p-4 md:p-6
     ├─ label (표준)   rounded-xl border p-4  border-secondary bg-primary-container/25
     │   ├─ input type="radio" name="analysis-model" value="standard" checked readOnly  (클래스: accent-secondary + FOCUS)
     │   ├─ "표준"  font-semibold text-on-surface   + 배지 "기본 · 무료"
-    │   └─ 설명  text-sm text-on-surface-variant
+    │   └─ 설명  span block text-sm text-on-surface-variant
     └─ label (Pro)    rounded-xl border border-outline-variant p-4 opacity-60 cursor-not-allowed
         ├─ input type="radio" name="analysis-model" value="pro" disabled  (클래스: accent-secondary + FOCUS)
         ├─ "Pro"  font-semibold text-on-surface   + 배지 "준비 중"
-        ├─ 설명
-        └─ ul (기능 3줄)  text-sm text-on-surface-variant, 각 줄 앞 aria-hidden "·"
+        ├─ 설명  span block
+        └─ 기능 3줄  각각 span block text-sm text-on-surface-variant, 줄 앞 aria-hidden "·"
 ```
+
+`<label>` 안에는 phrasing 요소만 둔다(HTML 규칙: `<p>`·`<ul>`·`<div>` 금지). 그래서 설명·기능 줄은 `span block`이다.
 
 배지: `rounded-full border border-outline-variant px-2 py-0.5 text-xs font-semibold text-on-surface-variant`.
 

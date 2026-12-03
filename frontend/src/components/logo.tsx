@@ -12,7 +12,7 @@ export function Logo() {
         height={36}
         className="rounded-[25%] ring-1 ring-outline"
       />
-      <span className="text-xl font-bold text-on-surface">TrackSync</span>
+      <span className="text-lg font-bold tracking-tight text-on-surface">TrackSync</span>
     </div>
   );
 }

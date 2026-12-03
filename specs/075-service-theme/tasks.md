@@ -93,7 +93,7 @@
 - 테스트: unit — frontend/src/app/logo-asset.test.ts ("uses only the service colors without gradients and matches the design copy")
 - 수정 파일: frontend/public/logo.svg, docs/design/logo.svg (두 파일은 같아야 한다; `Logo` 글자 크기 `text-lg font-bold tracking-tight`는 frontend/src/components/logo.tsx + logo.test.tsx로 같은 커밋에 포함)
 - 커밋: feat(ui): redraw the logo in the service colors
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (옛 로고 색 불일치)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T8 제출 패널의 탭·입력·버튼이 공유 클래스를 쓰고 선택 탭이 포인트 채움이다
 - AC: AC-7, AC-10

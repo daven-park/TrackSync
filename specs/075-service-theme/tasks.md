@@ -149,7 +149,7 @@
 - 테스트: unit — frontend/src/components/comment-preview.test.tsx ("styles the copy button as the primary button and the preview as a bordered block")
 - 수정 파일: frontend/src/components/comment-preview.tsx
 - 커밋: feat(ui): restyle the comment preview
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (복사 버튼·미리보기 클래스 불일치)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T16 트랙 추가 폼의 입력칸·버튼이 공유 클래스를 쓴다
 - AC: AC-7

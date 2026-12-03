@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CommentPreview } from "./comment-preview";
+import { BUTTON_PRIMARY } from "./ui";
 
 const TEXT = "00:14:32 윤하 - 사건의 지평선\n00:28:10 NewJeans - Hype Boy";
 
@@ -15,6 +16,19 @@ describe("CommentPreview", () => {
     expect(preview.textContent).toBe(TEXT); // the line breaks are kept
     expect(preview.tagName).toBe("PRE");
     expect(preview).toHaveClass("font-mono");
+  });
+
+  it("styles the copy button as the primary button and the preview as a bordered block", () => {
+    render(<CommentPreview text={TEXT} />);
+
+    expect(screen.getByRole("button", { name: "전체 복사" })).toHaveClass(...BUTTON_PRIMARY.split(" "));
+    expect(screen.getByLabelText("댓글 미리보기")).toHaveClass(
+      "rounded-xl",
+      "border-outline-variant",
+      "bg-surface-container-low",
+      "p-4",
+      "text-sm",
+    );
   });
 
   it("shows a hint and disables copy with nothing to export", () => {

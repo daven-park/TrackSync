@@ -362,6 +362,29 @@ describe("JobList", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it("shows the auto-refresh note only while it refreshes", async () => {
+    vi.useFakeTimers();
+    const reply = (jobs: Job[]) => ({ ok: true, status: 200, json: async () => ({ total: jobs.length, jobs }) });
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(reply([job({ jobId: 2, status: "segmenting" }), job({ jobId: 1 })]))
+      .mockResolvedValueOnce(reply([job({ jobId: 2 }), job({ jobId: 1 })]));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<JobList />);
+    expect(screen.queryByText("5초마다 자동 갱신")).not.toBeInTheDocument();
+
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    const note = screen.getByText("5초마다 자동 갱신");
+    expect(note).toBeVisible();
+    expect(note).toHaveClass("text-sm", "text-on-surface-variant");
+    expect(note.firstElementChild).toHaveAttribute("aria-hidden", "true");
+    expect(note.firstElementChild).toHaveClass("size-2", "rounded-full", "bg-secondary");
+
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(screen.getByText("총 2건")).toBeInTheDocument();
+    expect(screen.queryByText("5초마다 자동 갱신")).not.toBeInTheDocument();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("refreshes every five seconds until all jobs finish", async () => {
     vi.useFakeTimers();
     const reply = (jobs: Job[]) => ({ ok: true, status: 200, json: async () => ({ total: jobs.length, jobs }) });

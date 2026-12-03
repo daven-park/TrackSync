@@ -52,6 +52,10 @@ const REFRESH_MS = 5000;
 
 type View = { state: "loading" | "signedOut" | "failed" } | { state: "ready"; list: JobListBody };
 
+function isRefreshing(view: View): boolean {
+  return view.state === "ready" && !view.list.jobs.every((job) => isFinished(job.status));
+}
+
 // 401 and anything unusable (non-2xx, a wrong-shaped body, a network error) each get their own state.
 async function fetchView(): Promise<View> {
   try {
@@ -119,7 +123,7 @@ export function JobList() {
       const next = await fetchView();
       if (cancelled) return;
       setView(next);
-      if (next.state === "ready" && !next.list.jobs.every((job) => isFinished(job.status))) {
+      if (isRefreshing(next)) {
         timer = setTimeout(load, REFRESH_MS);
       }
     }
@@ -153,6 +157,12 @@ export function JobList() {
               <h2 className="text-xl font-semibold text-on-surface">최근 작업</h2>
               <span className="rounded-full border border-outline-variant px-2.5 py-0.5 text-sm text-on-surface-variant">총 {view.list.total}건</span>
             </div>
+            {isRefreshing(view) && (
+              <span className="text-sm text-on-surface-variant">
+                <span aria-hidden="true" className="inline-block size-2 rounded-full bg-secondary" />{" "}
+                5초마다 자동 갱신
+              </span>
+            )}
           </div>
           <div className={`${CARD} overflow-hidden`}>
             <div

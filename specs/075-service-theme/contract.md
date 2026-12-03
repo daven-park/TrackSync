@@ -118,7 +118,7 @@ tailwind-merge 같은 의존성은 더하지 않는다. 표에서 "작은 크기
 | 상단바 | `md:h-16`, 테두리 | 그대로 + `bg-surface`. 이메일 `text-sm text-on-surface-variant` 그대로 |
 | 로그아웃 | 인라인 테두리 버튼 | `BUTTON_OUTLINE` 작은 크기 |
 | 로그인(상단바) | 인라인 `bg-primary` | `BUTTON_PRIMARY` 작은 크기 |
-| 로고 | 앰버·초록 마크, `ring-outline` | 새 마크(아래), `ring-1 ring-outline-variant`. 글자 "TrackSync" `text-lg font-bold tracking-tight` |
+| 로고 | 앰버·초록 마크, `ring-outline` | 새 마크(아래), 테두리 `ring-1 ring-outline` 그대로. 글자 "TrackSync" `text-lg font-bold tracking-tight` |
 
 ### 업로드 & 분석 (`app/page.tsx`, `submit-panel.tsx`)
 
@@ -177,7 +177,7 @@ tailwind-merge 같은 의존성은 더하지 않는다. 표에서 "작은 크기
 ## 로고 (`docs/design/logo.svg` = `frontend/public/logo.svg`)
 
 - 타일 `#0a0a0a`(48×48, rx 12), 막대 5개 `stroke="#b3b9f4"`, 점 `fill="#fafafa"`. 모양·좌표는 지금 그대로, 색만 바꾼다.
-- 사용할 수 있는 hex는 이 세 개뿐이고 그라데이션은 없다. 다크 바탕(`#000000`)에서 타일 경계는 `Logo`의 `ring-outline-variant`가 만든다.
+- 사용할 수 있는 hex는 이 세 개뿐이고 그라데이션은 없다. 다크 바탕(`#000000`)에서 타일 경계는 `Logo`의 `ring-1 ring-outline`이 만든다(`logo.test.tsx`가 이 테두리를 바탕과 3:1 이상으로 요구한다: 라이트 4.8·4.6, 다크 4.4·4.1. `outline-variant`는 1.2~1.4라서 쓰지 않는다).
 
 ## 문서 변경 (구현 태스크에서 `globals.css`와 같은 커밋)
 

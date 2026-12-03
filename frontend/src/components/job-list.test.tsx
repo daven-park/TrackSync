@@ -152,6 +152,42 @@ describe("JobList", () => {
     expect(await screen.findByRole("link", { name: "로그인하기" })).toHaveClass(...LINK.split(" "));
   });
 
+  it("overlays the video length on the thumbnail", async () => {
+    const thumbnailUrl = "https://i.ytimg.com/vi/abc/hqdefault.jpg";
+    respondWith({
+      total: 4,
+      jobs: [
+        job({ jobId: 4, thumbnailUrl, durationSeconds: 3725 }),
+        job({ jobId: 3, thumbnailUrl, durationSeconds: null }),
+        job({ jobId: 2, thumbnailUrl: null, durationSeconds: 65 }),
+        job({ jobId: 1, thumbnailUrl: "http://i.ytimg.com/vi/abc/hqdefault.jpg", durationSeconds: 0 }),
+      ],
+    });
+    render(<JobList />);
+    const [known, unknown, placeholder, nonHttps] = await screen.findAllByRole("link");
+    const image = known.querySelector("img");
+    const badge = within(known).getByText("01:02:05");
+    expect(image).toHaveAttribute("width", "112");
+    expect(image).toHaveAttribute("height", "63");
+    expect(badge.parentElement).toBe(image?.parentElement);
+    expect(badge.parentElement).toHaveClass("relative", "shrink-0");
+    expect(badge).toHaveClass(
+      "absolute", "right-1", "bottom-1", "rounded", "px-1", "font-mono", "text-xs", "tabular-nums",
+      "bg-surface-container-lowest/90", "text-on-surface",
+    );
+    expect(within(known).getByText("1시간 2분")).toBeInTheDocument();
+    const unknownImage = unknown.querySelector("img");
+    expect(unknownImage).toHaveAttribute("width", "112");
+    expect(unknownImage?.parentElement?.children).toHaveLength(1);
+    for (const { row, time } of [{ row: placeholder, time: "01:05" }, { row: nonHttps, time: "00:00" }]) {
+      const placeholderBadge = within(row).getByText(time);
+      expect(placeholderBadge).toHaveClass("font-mono");
+      expect(placeholderBadge.parentElement).toHaveClass("relative");
+      expect(placeholderBadge.previousElementSibling).toHaveStyle({ width: "112px", height: "63px" });
+      expect(row.querySelector("img")).not.toBeInTheDocument();
+    }
+  });
+
   it("shows a thumbnail image or a placeholder box per row", async () => {
     respondWith({
       total: 3,

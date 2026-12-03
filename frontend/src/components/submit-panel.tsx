@@ -59,9 +59,14 @@ export function SubmitPanel() {
   const request = buildRequest(mode, url, file);
 
   async function paste() {
-    const text = await navigator.clipboard.readText();
-    setUrl(text);
-    setError(null);
+    try {
+      if (!navigator.clipboard?.readText) throw new Error("Clipboard reading is unavailable");
+      const text = await navigator.clipboard.readText();
+      setUrl(text);
+      setError(null);
+    } catch {
+      setError({ message: "클립보드를 읽을 수 없어요. 직접 붙여넣어 주세요", signIn: false });
+    }
   }
 
   // Shared by drop and the file chooser. Closing the chooser without a file leaves the selection alone.

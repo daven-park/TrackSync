@@ -40,6 +40,26 @@ describe("SubmitPanel", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("explains when the clipboard cannot be read", async () => {
+    for (const clipboard of [
+      { readText: vi.fn().mockRejectedValue(new DOMException("Permission denied", "NotAllowedError")) },
+      undefined,
+      {},
+    ]) {
+      vi.stubGlobal("navigator", { ...navigator, clipboard });
+      const { unmount } = render(<SubmitPanel />);
+      const input = screen.getByRole("textbox", { name: /YouTube/ });
+      fireEvent.change(input, { target: { value: YOUTUBE_URL } });
+
+      fireEvent.click(screen.getByRole("button", { name: "붙여넣기" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("클립보드를 읽을 수 없어요. 직접 붙여넣어 주세요");
+      expect(input).toHaveValue(YOUTUBE_URL);
+      expect(screen.queryByRole("link", { name: "로그인하기" })).not.toBeInTheDocument();
+      unmount();
+    }
+  });
+
   it("switches between link and file inputs", () => {
     render(<SubmitPanel />);
 

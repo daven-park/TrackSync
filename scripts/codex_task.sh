@@ -31,15 +31,15 @@ git -C "$ROOT" diff --quiet && git -C "$ROOT" diff --cached --quiet || { echo "c
 MODEL=${CODEX_MODEL:-gpt-6.1-sol}
 EFFORT=${CODEX_EFFORT:-medium}
 STATE=$ROOT/.agent-reports/codex-terminal
-REPORT=.agent-reports/$ID.md
+REPORT=.agent-reports/${ID}.md
 mkdir -p "$ROOT/.agent-reports"
-rm -f "$ROOT/$REPORT"
+rm -f "$ROOT/${REPORT}"
 
 if [ -n "$FIX" ]; then
-  PROMPT="$ID 검토 결과 고칠 것: $FIX AGENTS.md '구현자 규칙'대로 같은 태스크 안에서 새 커밋으로 고치고(Task: $ID 트레일러), $REPORT를 다시 쓴 뒤 마지막 줄에 DONE $ID 또는 STOPPED $ID: <이유>를 출력한다."
+  PROMPT="${ID} 검토 결과 고칠 것: ${FIX} AGENTS.md '구현자 규칙'대로 같은 태스크 안에서 새 커밋으로 고치고(Task: ${ID} 트레일러), ${REPORT}를 다시 쓴 뒤 마지막 줄에 DONE ${ID} 또는 STOPPED ${ID}: <이유>를 출력한다."
 else
-  PROMPT="$SPEC 의 태스크 $TASK 하나만 구현한다. 먼저 AGENTS.md를 읽고 '구현자 규칙'을 그대로 따른다(문서 수정 금지, 다음 태스크로 넘어가지 않음). 끝나면 $REPORT에 보고하고 마지막 줄에 DONE $ID 또는 STOPPED $ID: <이유>를 출력한다."
-  [ -n "$NOTE" ] && PROMPT="$PROMPT 이 태스크만의 참고: $NOTE"
+  PROMPT="${SPEC} 의 태스크 ${TASK} 하나만 구현한다. 먼저 AGENTS.md를 읽고 '구현자 규칙'을 그대로 따른다(문서 수정 금지, 다음 태스크로 넘어가지 않음). 끝나면 ${REPORT}에 보고하고 마지막 줄에 DONE ${ID} 또는 STOPPED ${ID}: <이유>를 출력한다."
+  [ -n "${NOTE}" ] && PROMPT="$PROMPT 이 태스크만의 참고: ${NOTE}"
 fi
 
 HANDLE=$( [ -f "$STATE" ] && cat "$STATE" || true )
@@ -53,9 +53,9 @@ else
   echo "$RESULT" | grep -q '"not-delivered"' && echo "WARNING: prompt not delivered (Codex update menu?). Answer it: orca terminal send --terminal $HANDLE --text 3 --enter, then rerun this command." >&2
 fi
 cat <<MSG
-task     : $ID ($MODEL / $EFFORT)
+task     : ${ID} ($MODEL / $EFFORT)
 handle   : $HANDLE
 wait     : orca terminal wait --terminal $HANDLE --for tui-idle --timeout-ms 3600000 --json
 screen   : orca terminal read --terminal $HANDLE --screen --json
-report   : $ROOT/$REPORT
+report   : $ROOT/${REPORT}
 MSG

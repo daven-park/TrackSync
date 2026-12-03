@@ -108,9 +108,9 @@ specs/NNN-이름/
 | [072](072-private-linux-demo/spec.md) | 단일 Linux 호스트 비공개 시연 배포 | Post-MVP | 003, 004, 018, 023, 031, 071 | Done |
 | [073](073-linked-youtube-upload/spec.md) | YouTube 다시보기와 분석 파일 연결 | Post-MVP | 005, 009, 029, 072 | Done |
 | [074](074-exclusive-submission-ui/spec.md) | 링크 제출과 파일 업로드 선택 | Post-MVP | 009, 073 | Done |
-| [075](075-service-theme/spec.md) | 서비스 테마 (흰·검정 바탕 + 포인트 #B3B9F4, Pretendard, 컴포넌트 정돈) | Post-MVP | 030, 074 | In Progress |
+| [075](075-service-theme/spec.md) | 서비스 테마 (흰·검정 바탕 + 포인트 #B3B9F4, Pretendard, 컴포넌트 정돈) | Post-MVP | 030, 074 | Done |
 
-**다음 차례: 075 서비스 테마 (태스크 정의 완료, 구현부터). 021과 운영 곡 인식 적용은 보류.**
+**다음 차례: 075까지 완료, 진행할 스펙 없음. 021과 운영 곡 인식 적용은 보류.**
 승인된 시연 환경의 실 Google OAuth 및 자원 실측은 [배포 운영 문서](../deploy/README.md)를 따른다.
 현재 연구 종료 범위·서비스 미승인 근거: [BRANCH-CLOSEOUT.md](../BRANCH-CLOSEOUT.md). 069 새8개는known2/2·전체가창2/6·수락2/2이며95%게이트미통과다.
 057의 새12개는 사용자가 봉인했고 058에서 고정 평가했다. 재검수는 필요없다.

@@ -1,7 +1,7 @@
 ---
 id: "075"
 title: 서비스 테마 (흰·검정 바탕 + 포인트 #B3B9F4, Pretendard, 컴포넌트 정돈)
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [UI]
 prd: [FR-17, NFR-08, NFR-10]
@@ -95,3 +95,39 @@ depends_on: ["030", "074"]
 ## 미결 사항
 없음. 사용자 결정(2026-12-03): 주 버튼 흑백 + 포인트 채움, 사이드바 구조 유지, Pretendard로 통일, 테마 수동 전환은 제외.
 나머지 색 값은 대비 계산으로 정했다(contract.md). 마음에 안 들면 contract.md 표의 값만 바꾸면 된다.
+
+## 검증 기록
+
+2026-12-03 · `9901834..HEAD` (구현 첫 커밋 `4878159`, 계약 보정 `34c98a3`·태스크 `9837f52` 포함).
+
+- 백엔드(변경 없음, 회귀 확인): ruff·format·mypy 통과, unit 828 passed, integration 194 passed, 전체 `1022 passed, 8 deselected`, `Required test coverage of 100% reached. Total coverage: 100.00%` (TOTAL 3469 stmts / 718 branches, 미스 0), e2e 8 passed.
+- 프론트: ESLint·`tsc --noEmit`·`next build` 통과. Vitest 39개 파일 / `248 passed` 테스트, 커버리지 Statements 100% (630/630) · Branches 100% (561/561) · Functions 100% (180/180) · Lines 100% (548/548). Playwright 30개 통과(기존 스펙 셀렉터 변경 없음, `theme.spec.ts` 기대값만 바뀜).
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | `globals.test.ts` "uses the service palette values in the light and dark blocks", "defines every required token", "defines the same --color-* names…" | 통과 |
+| AC-2 | `globals.test.ts` "keeps text tokens at 4.5:1 on their surfaces and outlines at 3:1" (`warning` 포함) | 통과 |
+| AC-3 | `globals.test.ts` "has no purple or indigo token" | 통과 |
+| AC-4 | `result-header.test.tsx` "shows the shared status word, colored by its role, for every status" | 통과 |
+| AC-5 | `components/ui.test.ts` | 통과 |
+| AC-6 | `app/ui-classes.test.ts` | 통과 |
+| AC-7 | `sidebar`·`topbar`·`submit-panel`·`job-list`·`login/page`·`result-header`·`job-view`·`export-buttons`·`result-area`·`comment-preview`·`track-form`·`track-list` 테스트의 새 `it` (T5~T18) | 통과 |
+| AC-8 | `fonts.test.ts` | 통과 |
+| AC-9 | `logo-asset.test.ts` | 통과 |
+| AC-10 | `sidebar.test.tsx`, `submit-panel.test.tsx`, `job-list.test.tsx`, `job-progress.test.tsx` | 통과 |
+| AC-11 | `no-color-literals.test.ts` | 통과 |
+| AC-12 | `design-tokens-doc.test.ts` | 통과 |
+| AC-13 | `e2e/theme.spec.ts` 라이트·다크 | 통과 (`body` 배경 `rgb(255, 255, 255)`·`rgb(0, 0, 0)`, `--color-primary-container` `#b3b9f4`, `--font-pretendard`의 첫 글꼴이 `body` `font-family`에 있음, 콘솔 오류 없음) |
+| AC-14 | Playwright 30개 전체 | 통과 |
+| AC-15 | 문서 확인: DESIGN.md 11장, PRD FR-17, `tokens-light.md`·`tokens-dark.md` 머리말이 새 테마(흰·검정 바탕, `#B3B9F4`, 흑백 주 버튼, Pretendard)를 설명하고 030을 대체했다고 적음 | 통과 |
+| AC-16 | 아래 화면 확인 | 통과 (확인 못 한 것은 아래) |
+
+**계약 대조**: API·도메인·데이터 변경 없음(백엔드 diff 없음). 색 토큰 25개는 `globals.css`·`tokens-*.md`·계약 표가 테스트로 일치하고, `ui.ts` 상수는 계약의 클래스 집합이다(`LINK`의 `rounded-sm` 위치만 다름). 계약과 다르게 만든 한 곳은 로고 테두리로, 구현 전에 계약을 고쳤다(`34c98a3`: `ring-outline` 유지, `logo.test.tsx`의 3:1 요구). 계약이 정하지 않아 같은 역할 규칙(R2)으로 정한 곳: 트랙 추가 종류 토글의 눌린 상태는 포인트 채움, 빈 트랙 목록·빈 작업 목록은 같은 점선 안내 칸, 결과 영역 바깥 카드는 `CARD p-4 md:p-6`(안쪽 카드와 테두리가 겹침), 삭제 버튼 글자색은 `BUTTON_OUTLINE_SM`의 `text-on-surface`를 `text-error`로 바꾼 한 벌. 3.1 설계 원칙: diff에 `any`·`@ts-ignore`·문자열 상태 리터럴·새 단일 구현 추상화 없음.
+
+**화면 확인** (Playwright Chromium, 임시 스펙으로 찍고 커밋하지 않음; 저장 위치 `/private/tmp/claude-501/-Users-buschanny-toy-setlister/1aade9aa-62c3-4646-b51c-5d6a8335df62/scratchpad/075/screens/`):
+- 실제 e2e 서버(`data/e2e.db`, 프로덕션 빌드)에서: 로그인 화면(라이트·다크 × 1280·375, 오류 알림), 비로그인 홈, 결과 화면(업로드한 실제 작업 + 트랙 2개, 라이트·다크 × 1280·375, 삭제 확인·편집 폼 상태).
+- 작업 목록은 `GET /jobs`를 mock해서(대기·다운로드 중·분석 중 2/5·완료 18곡·부분 완료 12곡·실패, 빈 목록) 여섯 상태를 한 화면에서 비교했다. 결과 화면의 진행 중·부분 완료·실패 상태도 `GET /jobs/{id}`만 mock했고 타임라인은 실제 작업이다.
+- 바탕 흰색·검정, 주 버튼 흑백, 현재 메뉴·선택 탭 포인트 채움, 상태 다섯 가지가 색과 라벨·점으로 구분됨을 눈으로 확인했다. 부분 완료(앰버)와 진행 중(포인트)이 구분된다.
+- 키보드 Tab: 사이드바 링크, 로그아웃, 탭 둘, 입력칸, 작업 행, 결과 화면의 복사·종류 토글·입력칸·추가·수정·삭제까지 매 정지점에서 `outline` 2px solid가 `secondary` 값(라이트 `rgb(69, 77, 186)`, 다크 `rgb(179, 185, 244)`)임을 계산된 스타일로 확인하고 스크린샷을 남겼다.
+- 가로 스크롤: 로그인·홈(빈·목록)·결과 × 라이트·다크 × 1280·375 모두 `scrollWidth - innerWidth` = 0. 콘솔 오류 없음(비로그인 `/auth/me` 401 제외).
+- 확인 못 함: 마우스 호버 상태(스크린샷으로 찍지 않음), 실제 Google 로그인 이후 화면, YouTube 플레이어가 있는 결과 화면(업로드 작업만 사용), 실제 썸네일 이미지(`thumbnailUrl` null), Safari·Firefox.

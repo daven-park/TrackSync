@@ -35,6 +35,25 @@ describe("AnalysisModelCard", () => {
     expect(container.querySelectorAll("label p, label ul, label li")).toHaveLength(0);
   });
 
+  it("lays out each option with the radio beside a stacked title and description", () => {
+    const { container } = render(<AnalysisModelCard />);
+
+    for (const { name, badge } of [{ name: "표준", badge: "기본 · 무료" }, { name: "Pro", badge: "준비 중" }]) {
+      const radio = screen.getByRole("radio", { name: new RegExp(name) });
+      expect(radio.closest("label")).toHaveClass("flex", "items-start", "gap-3");
+      expect(radio).toHaveClass("mt-1", "size-4", "shrink-0");
+      const body = radio.nextElementSibling;
+      expect(body?.tagName).toBe("SPAN");
+      expect(body).toHaveClass("flex", "min-w-0", "flex-col", "gap-1");
+      const title = body?.firstElementChild;
+      expect(title?.tagName).toBe("SPAN");
+      expect(title).toHaveClass("flex", "flex-wrap", "items-center", "gap-2");
+      expect(title).toContainElement(screen.getByText(name));
+      expect(title).toContainElement(screen.getByText(badge));
+    }
+    expect(container.querySelectorAll("label p, label ul, label li")).toHaveLength(0);
+  });
+
   it("keeps the standard model selected when Pro is clicked", () => {
     render(<AnalysisModelCard />);
 

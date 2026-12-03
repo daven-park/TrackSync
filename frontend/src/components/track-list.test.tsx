@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Track } from "@/lib/tracks";
 import { TrackList } from "./track-list";
-import { BUTTON_OUTLINE_SM, CARD } from "./ui";
+import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY_SM, CARD, INPUT } from "./ui";
 
 function track(overrides: Partial<Track> = {}): Track {
   return {
@@ -139,6 +139,36 @@ describe("TrackList", () => {
     const group = within(confirmGroup("사건의 지평선"));
     expect(group.getByRole("button", { name: "삭제" })).toHaveClass("text-error");
     expect(group.getByRole("button", { name: "취소" })).toHaveClass(...BUTTON_OUTLINE_SM.split(" "));
+  });
+
+  it("gives the edit form and the suggestion picker the shared classes and a focus outline", () => {
+    render(
+      <TrackList
+        jobId={3}
+        onChange={vi.fn()}
+        tracks={[
+          track({ id: 1 }),
+          track({ id: 2, startTime: 2000, title: null, artist: null, suggestions: [{ id: "first", title: "별빛", artist: "가수 A" }] }),
+        ]}
+        durationSeconds={15158}
+      />,
+    );
+
+    const [editable, candidate] = screen.getAllByRole("listitem").map((item) => within(item));
+    edit("사건의 지평선");
+    for (const label of ["시작 시각", "끝 시각", "곡명", "아티스트", "메모"]) {
+      expect(screen.getByLabelText(label)).toHaveClass(...INPUT.split(" "));
+    }
+    expect(screen.getByLabelText("시작 시각")).toHaveClass("font-mono", "tabular-nums");
+    expect(screen.getByLabelText("곡명")).not.toHaveClass("font-mono");
+    expect(screen.getByRole("button", { name: "저장" })).toHaveClass(...BUTTON_PRIMARY_SM.split(" "));
+    expect(screen.getByRole("button", { name: "취소" })).toHaveClass(...BUTTON_OUTLINE_SM.split(" "));
+    expect(editable.queryByText("추천 곡 1개")).not.toBeInTheDocument();
+
+    expect(candidate.getByText("추천 곡 1개")).toHaveClass("text-secondary", "focus-visible:outline-secondary");
+    expect(candidate.getByRole("radio")).toHaveClass("accent-secondary", "focus-visible:outline-secondary");
+    expect(candidate.getByRole("radio")).not.toHaveClass("accent-primary");
+    expect(candidate.getByRole("button", { name: "선택한 곡 확정" })).toHaveClass(...BUTTON_PRIMARY_SM.split(" "));
   });
 
   it("keeps the monospace font on start times", () => {

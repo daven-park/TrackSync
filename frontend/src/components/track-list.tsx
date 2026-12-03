@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { formatLength, formatTimestamp, parseTimestamp, TIMESTAMP_FORMAT_ERROR, hoursFor } from "@/lib/timecode";
 import { confirmTrackSuggestion, deleteTrack, failureMessage, sortTracks, type Track, type TrackSuggestion, type TrackUpdateBody, updateTrack } from "@/lib/tracks";
-import { BUTTON_OUTLINE_SM, CARD, FOCUS } from "./ui";
+import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY_SM, CARD, FOCUS, INPUT } from "./ui";
 
 type Props = {
   jobId: number;
@@ -47,8 +47,6 @@ function changesOf(before: Draft, after: Draft): TrackUpdateBody | null {
   return body;
 }
 
-const INPUT =
-  "w-full rounded-lg border border-outline bg-surface-container-lowest px-3 py-1.5 text-on-surface";
 const BUTTON = BUTTON_OUTLINE_SM;
 const DELETE_BUTTON = BUTTON_OUTLINE_SM.replace("text-on-surface", "text-error"); // one text color per element, see ui.ts
 
@@ -89,7 +87,7 @@ function SongSuggestions({ jobId, trackId, suggestions, onSaved }: SuggestionPro
 
   return (
     <details className="basis-full rounded-lg border border-outline-variant bg-surface-container-low p-3">
-      <summary className="w-fit cursor-pointer text-sm font-semibold text-secondary">
+      <summary className={`w-fit cursor-pointer rounded-sm text-sm font-semibold text-secondary ${FOCUS}`}>
         추천 곡 {suggestions.length}개
       </summary>
       <form onSubmit={confirm} className="mt-3 grid gap-2">
@@ -98,7 +96,7 @@ function SongSuggestions({ jobId, trackId, suggestions, onSaved }: SuggestionPro
           {suggestions.map((song) => (
             <label key={song.id} className="flex min-w-0 cursor-pointer items-start gap-2 rounded-lg border border-outline-variant px-2 py-2">
               <input
-                className="mt-1 accent-primary"
+                className={`mt-1 accent-secondary ${FOCUS}`}
                 type="radio"
                 name="suggestion"
                 checked={selected === song.id}
@@ -112,7 +110,7 @@ function SongSuggestions({ jobId, trackId, suggestions, onSaved }: SuggestionPro
           ))}
         </fieldset>
         <button type="submit" disabled={!selected || saving}
-          className="w-fit rounded-lg bg-primary px-3 py-1.5 font-semibold text-on-primary disabled:opacity-50">
+          className={`w-fit ${BUTTON_PRIMARY_SM}`}>
           선택한 곡 확정
         </button>
         {failed && <p role="alert" className="text-sm text-error">추천 곡을 확정하지 못했어요</p>}
@@ -203,7 +201,7 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
           <button
             type="submit"
             disabled={saving}
-            className="rounded-lg bg-primary px-3 py-1.5 font-semibold text-on-primary disabled:opacity-50"
+            className={BUTTON_PRIMARY_SM}
           >
             저장
           </button>

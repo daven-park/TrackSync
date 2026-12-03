@@ -170,7 +170,7 @@
 - 테스트: unit — frontend/src/components/track-list.test.tsx ("gives the edit form and the suggestion picker the shared classes and a focus outline")
 - 수정 파일: frontend/src/components/track-list.tsx (T17과 같은 파일, 다른 동작)
 - 커밋: feat(ui): restyle the track edit form and the suggestions
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (편집 폼·추천 선택 클래스 불일치)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T19 컴포넌트에 주 버튼 클래스 복사본과 색 리터럴이 없다는 것을 가드한다
 - AC: AC-6, AC-11

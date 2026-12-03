@@ -163,7 +163,7 @@
 - 테스트: unit — frontend/src/components/track-list.test.tsx ("colors the timestamp and the playing row with the accent and styles the row buttons")
 - 수정 파일: frontend/src/components/track-list.tsx
 - 커밋: feat(ui): restyle the track rows
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (행 클래스 불일치)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T18 트랙 편집 폼과 곡 추천 펼침이 공유 클래스를 쓴다
 - AC: AC-7

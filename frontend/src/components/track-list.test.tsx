@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Track } from "@/lib/tracks";
 import { TrackList } from "./track-list";
+import { BUTTON_OUTLINE_SM, CARD } from "./ui";
 
 function track(overrides: Partial<Track> = {}): Track {
   return {
@@ -105,6 +106,39 @@ describe("TrackList", () => {
     await waitFor(() => expect(screen.getAllByText("곡명 입력 필요")).toHaveLength(1));
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(screen.getByText("Hype Boy")).toBeInTheDocument();
+  });
+
+  it("colors the timestamp and the playing row with the accent and styles the row buttons", () => {
+    render(
+      <TrackList
+        jobId={3}
+        onChange={vi.fn()}
+        tracks={[...SONGS, track({ id: 3, startTime: 2000, title: null, artist: null })]}
+        durationSeconds={15158}
+        onPlay={vi.fn()}
+        nowPlayingTrackId={SONGS[0].id}
+      />,
+    );
+
+    const [playing, idle, untitled] = screen.getAllByRole("listitem");
+    expect(playing.parentElement).toHaveClass(...CARD.split(" "), "divide-y", "divide-outline-variant");
+    expect(playing).toHaveClass("bg-primary-container/25");
+    expect(idle).not.toHaveClass("bg-primary-container/25");
+    expect(idle).toHaveClass("hover:bg-surface-container-low");
+    expect(within(playing).getByText("재생 중")).toHaveClass("text-sm", "font-semibold", "text-secondary");
+    expect(within(playing).getByText("00:14:32")).toHaveClass("text-secondary");
+    expect(within(playing).getByText("00:14:32")).not.toHaveClass("text-primary");
+    expect(within(playing).getByRole("button", { name: "사건의 지평선 재생" })).toHaveClass("focus-visible:outline-secondary");
+    expect(within(playing).getByRole("button", { name: "사건의 지평선 수정" })).toHaveClass(...BUTTON_OUTLINE_SM.split(" "));
+    const remove = within(playing).getByRole("button", { name: "사건의 지평선 삭제" });
+    expect(remove).toHaveClass(...BUTTON_OUTLINE_SM.replace("text-on-surface", "text-error").split(" "));
+    expect(remove).not.toHaveClass("text-on-surface");
+    expect(within(untitled).getByText("곡명 입력 필요")).toHaveClass("rounded-full", "border-secondary", "text-xs");
+
+    fireEvent.click(remove);
+    const group = within(confirmGroup("사건의 지평선"));
+    expect(group.getByRole("button", { name: "삭제" })).toHaveClass("text-error");
+    expect(group.getByRole("button", { name: "취소" })).toHaveClass(...BUTTON_OUTLINE_SM.split(" "));
   });
 
   it("keeps the monospace font on start times", () => {

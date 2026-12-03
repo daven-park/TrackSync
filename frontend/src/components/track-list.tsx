@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { formatLength, formatTimestamp, parseTimestamp, TIMESTAMP_FORMAT_ERROR, hoursFor } from "@/lib/timecode";
 import { confirmTrackSuggestion, deleteTrack, failureMessage, sortTracks, type Track, type TrackSuggestion, type TrackUpdateBody, updateTrack } from "@/lib/tracks";
+import { BUTTON_OUTLINE_SM, CARD, FOCUS } from "./ui";
 
 type Props = {
   jobId: number;
@@ -48,7 +49,8 @@ function changesOf(before: Draft, after: Draft): TrackUpdateBody | null {
 
 const INPUT =
   "w-full rounded-lg border border-outline bg-surface-container-lowest px-3 py-1.5 text-on-surface";
-const BUTTON = "rounded-lg border border-outline px-3 py-1.5 text-on-surface hover:bg-surface-container";
+const BUTTON = BUTTON_OUTLINE_SM;
+const DELETE_BUTTON = BUTTON_OUTLINE_SM.replace("text-on-surface", "text-error"); // one text color per element, see ui.ts
 
 type RowProps = {
   jobId: number;
@@ -239,20 +241,20 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
           cannot wrap other buttons without breaking their accessibility, so it stays off the outer row. */}
       <div
         {...playProps}
-        className={`flex min-w-0 flex-col gap-1 ${onPlay ? "cursor-pointer" : ""} ${nowPlaying ? "rounded-xl ring-2 ring-primary" : ""}`}
+        className={`flex min-w-0 flex-col gap-1 ${onPlay ? `cursor-pointer rounded-lg ${FOCUS}` : ""}`}
       >
         <div className="flex items-center gap-3">
-          <span className="font-mono tabular-nums text-primary">{formatTimestamp(track.startTime, useHours)}</span>
+          <span className="font-mono tabular-nums text-secondary">{formatTimestamp(track.startTime, useHours)}</span>
           {track.endTime !== null && (
             <span className="font-mono tabular-nums text-on-surface-variant">
               {formatLength(track.endTime - track.startTime)}
             </span>
           )}
-          {nowPlaying && <span className="text-sm font-semibold text-primary">재생 중</span>}
+          {nowPlaying && <span className="text-sm font-semibold text-secondary">재생 중</span>}
         </div>
         {track.title === null ? (
           // A job to do, not a warning: the secondary token, not the error one (specs/015).
-          <p className="w-fit rounded-md border border-secondary px-2 py-0.5 text-sm font-semibold break-keep text-secondary">
+          <p className="w-fit rounded-full border border-secondary px-2 py-0.5 text-xs font-semibold break-keep text-secondary">
             곡명 입력 필요
           </p>
         ) : (
@@ -272,7 +274,7 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
           className="flex shrink-0 items-center gap-2"
         >
           <span className="text-on-surface">삭제할까요?</span>
-          <button type="button" aria-disabled={deleting} onClick={remove} className={`${BUTTON} aria-disabled:opacity-50`}>
+          <button type="button" aria-disabled={deleting} onClick={remove} className={`${DELETE_BUTTON} aria-disabled:opacity-50`}>
             삭제
           </button>
           <button
@@ -307,7 +309,7 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
               setReturnFocus(null);
               setConfirming(true);
             }}
-            className={BUTTON}
+            className={DELETE_BUTTON}
           >
             삭제
           </button>
@@ -334,13 +336,16 @@ export function TrackList({ jobId, tracks, durationSeconds, onChange, onPlay, no
   return (
     <section ref={section} aria-label="트랙 목록" tabIndex={-1} className="break-keep">
       {tracks.length === 0 ? (
-        <p className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 text-on-surface-variant">
+        <p className="rounded-xl border border-dashed border-outline-variant bg-surface-container-low p-4 text-on-surface-variant">
           아직 트랙이 없어요. 곡이 시작한 시각과 곡명을 넣어 추가해 보세요.
         </p>
       ) : (
-        <ul className="divide-y divide-outline-variant rounded-2xl border border-outline-variant bg-surface-container-lowest">
+        <ul className={`divide-y divide-outline-variant overflow-hidden ${CARD}`}>
           {tracks.map((track) => (
-            <li key={track.id} className="p-3">
+            <li
+              key={track.id}
+              className={`p-4 hover:bg-surface-container-low ${nowPlayingTrackId === track.id ? "bg-primary-container/25" : ""}`}
+            >
               <TrackRow
                 jobId={jobId}
                 track={track}

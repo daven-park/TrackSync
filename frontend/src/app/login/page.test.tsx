@@ -8,6 +8,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(search.query),
 }));
 
+import { BUTTON_OUTLINE, CARD } from "@/components/ui";
 import LoginPage from "./page";
 
 const SIGNED_OUT = { ok: false, status: 401 };
@@ -46,6 +47,19 @@ describe("LoginPage", () => {
     expect(
       screen.getByText("Google 계정으로만 로그인할 수 있어요. 비밀번호는 저장하지 않아요."),
     ).toBeInTheDocument();
+  });
+
+  it("restyles the panels and gives the Google link the outline button classes", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(SIGNED_OUT));
+
+    const { container } = render(<LoginPage />);
+    const google = await screen.findByRole("link", { name: "Google 계정으로 계속하기" });
+
+    expect(google).toHaveClass(...BUTTON_OUTLINE.split(" "));
+    expect(screen.getByRole("heading", { level: 1 }).parentElement).toHaveClass("rounded-xl", "bg-surface-container-low");
+    expect(screen.getByRole("heading", { name: "TrackSync 시작하기" }).parentElement).toHaveClass(...CARD.split(" "));
+    const accent = container.querySelector('[aria-hidden="true"].bg-primary-container');
+    expect(accent).toHaveClass("h-1", "w-12", "rounded-full");
   });
 
   it("redirects signed-in users home", async () => {

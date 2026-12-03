@@ -121,7 +121,7 @@
 - 테스트: unit — frontend/src/app/login/page.test.tsx ("restyles the panels and gives the Google link the outline button classes")
 - 수정 파일: frontend/src/app/login/page.tsx
 - 커밋: feat(ui): restyle the login page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (패널·Google 버튼 클래스 불일치)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T12 결과 헤더의 복사 버튼이 작은 테두리 버튼이다
 - AC: AC-7

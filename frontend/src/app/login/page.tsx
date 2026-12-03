@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
 import { API_URL, fetchMe, type Me } from "@/lib/auth";
+import { BUTTON_OUTLINE, CARD } from "@/components/ui";
 
 // What the backend's `/login?error=<code>` redirects mean for the user (specs/031 contract); other codes show nothing.
 const LOGIN_ERRORS = new Map([
@@ -42,30 +43,28 @@ function LoginContent() {
 
   return (
     <main className="mx-auto grid w-full max-w-5xl gap-6 p-4 md:grid-cols-2 md:p-8">
-      <section className="flex flex-col gap-6 rounded-2xl bg-surface-container-low p-6 md:p-10">
+      <section className="flex flex-col gap-6 rounded-xl bg-surface-container-low p-6 md:p-10">
+        <span aria-hidden="true" className="h-1 w-12 rounded-full bg-primary-container" />
         <Logo />
-        <h1 className="text-3xl leading-tight font-bold text-on-surface">
+        <h1 className="text-2xl font-bold tracking-tight text-on-surface md:text-3xl">
           노래방송 다시보기 타임스탬프, 직접 받아 적지 마세요
         </h1>
         <p className="text-on-surface-variant">
           영상 링크나 파일을 올리면 노래 구간을 찾고, 유튜브 댓글에 바로 붙여넣을 수 있는 타임스탬프 목록을 만들어요.
         </p>
       </section>
-      <section className="flex flex-col justify-center gap-6 rounded-2xl border border-outline-variant bg-surface-container-lowest p-6 md:p-10">
+      <section className={`flex flex-col justify-center gap-6 ${CARD} p-6 md:p-10`}>
         {me === undefined ? (
           <p className="text-on-surface-variant">로그인 상태를 확인하고 있어요</p>
         ) : (
           <>
-            <h2 className="text-2xl font-semibold text-on-surface">TrackSync 시작하기</h2>
+            <h2 className="text-lg font-semibold text-on-surface">TrackSync 시작하기</h2>
             {errorMessage && (
               <p role="alert" className="rounded-lg bg-error-container px-4 py-3 text-sm text-on-error-container">
                 {errorMessage}
               </p>
             )}
-            <a
-              href={`${API_URL}/auth/google/login`}
-              className="inline-flex items-center justify-center gap-3 rounded-lg border border-outline bg-surface px-4 py-3 font-semibold text-on-surface"
-            >
+            <a href={`${API_URL}/auth/google/login`} className={BUTTON_OUTLINE}>
               <Image src="/google-g.svg" alt="" width={20} height={20} />
               Google 계정으로 계속하기
             </a>

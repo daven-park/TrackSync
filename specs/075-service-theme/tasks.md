@@ -185,7 +185,7 @@
 - 테스트: unit — frontend/src/app/fonts.test.ts ("exports the Pretendard and JetBrains Mono variable classes together, points --font-sans at Pretendard and ships the OFL license"), layout.test.tsx 목 갱신
 - 수정 파일: frontend/src/app/fonts.ts, frontend/src/app/globals.css (+ frontend/src/app/fonts/PretendardVariable.woff2, frontend/src/app/fonts/LICENSE-Pretendard.txt 새 파일)
 - 커밋: feat(ui): set the body font to Pretendard
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (fonts.ts가 Plus Jakarta Sans를 불러와 목 불일치)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T21 브라우저가 라이트·다크에서 서비스 팔레트와 Pretendard를 그린다
 - AC: AC-13

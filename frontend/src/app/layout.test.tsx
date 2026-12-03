@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
-// next/font/google is a Next.js build-time loader, not a real runtime
-// function -- it doesn't work under Vitest/Vite, so it's mocked here.
+// next/font/google and next/font/local are Next.js build-time loaders, not real runtime
+// functions -- they don't work under Vitest/Vite, so they are mocked here.
 vi.mock("next/font/google", () => ({
-  Plus_Jakarta_Sans: () => ({ variable: "--font-plus-jakarta-sans" }),
   JetBrains_Mono: () => ({ variable: "--font-jetbrains-mono" }),
 }));
+vi.mock("next/font/local", () => ({ default: () => ({ variable: "--font-pretendard" }) }));
 
 import { metadata } from "./layout";
 

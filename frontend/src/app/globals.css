@@ -64,10 +64,10 @@
   }
 }
 
-/* Latin glyphs from next/font; Korean falls back to the system fonts. */
+/* Pretendard (next/font/local) draws Korean and Latin; the system fonts cover the moment before it loads. */
 @theme inline {
   --font-sans:
-    var(--font-plus-jakarta-sans), "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    var(--font-pretendard), "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 

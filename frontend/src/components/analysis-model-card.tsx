@@ -20,9 +20,9 @@ export function AnalysisModelCard(): JSX.Element {
           <span className="rounded-full border border-outline-variant px-2 py-0.5 text-xs font-semibold text-on-surface-variant">
             기본 · 무료
           </span>
-          <p className="text-sm text-on-surface-variant">
+          <span className="block text-sm text-on-surface-variant">
             TrackSync가 학습한 기본 모델로 노래 구간을 찾아요. 곡명은 결과 화면에서 확인하고 채워요.
-          </p>
+          </span>
         </label>
         <label className="rounded-xl border border-outline-variant p-4 opacity-60 cursor-not-allowed">
           <input
@@ -36,12 +36,16 @@ export function AnalysisModelCard(): JSX.Element {
           <span className="rounded-full border border-outline-variant px-2 py-0.5 text-xs font-semibold text-on-surface-variant">
             준비 중
           </span>
-          <p className="text-sm text-on-surface-variant">더 정밀하게 튜닝한 곡 인식 모델로 분석해요.</p>
-          <ul className="text-sm text-on-surface-variant">
-            <li><span aria-hidden="true">·</span> 튜닝한 상위 곡 인식 모델</li>
-            <li><span aria-hidden="true">·</span> 제공되는 모든 기능</li>
-            <li><span aria-hidden="true">·</span> 고도화 서비스 우선 제공</li>
-          </ul>
+          <span className="block text-sm text-on-surface-variant">더 정밀하게 튜닝한 곡 인식 모델로 분석해요.</span>
+          <span className="block text-sm text-on-surface-variant">
+            <span aria-hidden="true">·</span> 튜닝한 상위 곡 인식 모델
+          </span>
+          <span className="block text-sm text-on-surface-variant">
+            <span aria-hidden="true">·</span> 제공되는 모든 기능
+          </span>
+          <span className="block text-sm text-on-surface-variant">
+            <span aria-hidden="true">·</span> 고도화 서비스 우선 제공
+          </span>
         </label>
       </div>
     </section>

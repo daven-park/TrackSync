@@ -5,7 +5,7 @@ import { CARD, FOCUS } from "./ui";
 
 describe("AnalysisModelCard", () => {
   it("shows the standard model selected and Pro as coming soon", () => {
-    render(<AnalysisModelCard />);
+    const { container } = render(<AnalysisModelCard />);
 
     const card = screen.getByRole("region", { name: "분석 모델" });
     expect(card).toHaveClass(...CARD.split(" "));
@@ -30,9 +30,9 @@ describe("AnalysisModelCard", () => {
       "제공되는 모든 기능",
       "고도화 서비스 우선 제공",
     ]) {
-      expect(within(models).getByText(text)).toBeInTheDocument();
+      expect(within(models).getByText(text)).toBeVisible();
     }
-    expect(within(models).getAllByRole("listitem")).toHaveLength(3);
+    expect(container.querySelectorAll("label p, label ul, label li")).toHaveLength(0);
   });
 
   it("keeps the standard model selected when Pro is clicked", () => {

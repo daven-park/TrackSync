@@ -178,7 +178,7 @@
   - 유형: 확인 테스트 — T5~T18 뒤에는 처음부터 통과한다. 가드가 잡는지 컴포넌트에 임시로 `bg-primary … text-on-primary` 클래스를 넣어(그리고 `text-[#fff]`를 넣어) 실패를 확인하고 되돌린다.
 - 수정 파일: 없음 (테스트만)
 - 커밋: test(ui): keep button classes in the shared constants
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (확인 테스트; export-buttons에 bg-primary text-on-primary와 text-[#fff]를 임시로 넣어 두 가드 실패를 확인하고 되돌림)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T20 본문 글꼴이 Pretendard이고 Plus Jakarta Sans가 빠진다
 - AC: AC-8

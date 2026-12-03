@@ -128,7 +128,7 @@
 - 테스트: unit — frontend/src/components/result-header.test.tsx ("styles the copy button as a small outline button")
 - 수정 파일: frontend/src/components/result-header.tsx
 - 커밋: feat(ui): restyle the result header
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (복사 버튼·카드 클래스 불일치)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T13 작업 화면의 안내·실패 카드 링크가 공유 링크 클래스를 쓴다
 - AC: AC-7

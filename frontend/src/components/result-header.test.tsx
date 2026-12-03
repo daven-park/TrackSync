@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { JobStatus } from "@/lib/job-status";
 import { ResultHeader } from "./result-header";
+import { BUTTON_OUTLINE_SM, CARD } from "./ui";
 
 describe("ResultHeader", () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -22,6 +23,15 @@ describe("ResultHeader", () => {
     expect(screen.queryByText("YouTube")).not.toBeInTheDocument();
     expect(screen.queryByText("파일")).not.toBeInTheDocument();
     expect(screen.queryByText(/분$/)).not.toBeInTheDocument();
+  });
+
+  it("styles the copy button as a small outline button inside a card", () => {
+    render(<ResultHeader title="x" platform="youtube" thumbnailUrl={null} channelName={null} durationSeconds={15158} status="done" finishedAt={null} trackCount={4} untitledCount={0} singingSeconds={0} commentText="00:14 a - b" />);
+
+    expect(screen.getByRole("button", { name: "타임스탬프 복사" })).toHaveClass(...BUTTON_OUTLINE_SM.split(" "));
+    expect(screen.getByRole("button", { name: "타임스탬프 복사" })).not.toHaveClass("text-primary");
+    expect(screen.getByRole("region", { name: "작업 요약" })).toHaveClass(...CARD.split(" "), "p-4", "md:p-6");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveClass("tracking-tight");
   });
 
   it("uses the body font for the meta line", () => {

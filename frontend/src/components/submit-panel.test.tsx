@@ -1,11 +1,11 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 import { SubmitPanel } from "./submit-panel";
-import { BUTTON_OUTLINE, BUTTON_OUTLINE_SM, BUTTON_PRIMARY, INPUT, LINK } from "./ui";
+import { BUTTON_OUTLINE, BUTTON_OUTLINE_SM, BUTTON_PRIMARY_LG, INPUT, LINK } from "./ui";
 
 const YOUTUBE_URL = "https://www.youtube.com/watch?v=abc";
 const ACCEPTED = { ok: true, status: 202, json: async () => ({ jobId: 12, status: "queued" }) };
@@ -60,6 +60,19 @@ describe("SubmitPanel", () => {
     }
   });
 
+  it("shows the file limits and a full-width start button", () => {
+    render(<SubmitPanel />);
+
+    expect(screen.getByRole("button", { name: "분석 시작" })).toHaveClass(...BUTTON_PRIMARY_LG.split(" "));
+    fireEvent.click(screen.getByRole("tab", { name: "파일 업로드" }));
+
+    const dropArea = screen.getByRole("group", { name: "파일을 여기에 끌어다 놓으세요" });
+    expect(within(dropArea).getByText("영상·오디오 파일 · 500MB 이하")).toBeVisible();
+    expect(screen.getByRole("button", { name: "분석 시작" })).toHaveClass(
+      ...BUTTON_PRIMARY_LG.split(" "), "w-full", "h-12",
+    );
+  });
+
   it("switches between link and file inputs", () => {
     render(<SubmitPanel />);
 
@@ -93,7 +106,7 @@ describe("SubmitPanel", () => {
       );
     }
     expect(screen.getByLabelText("YouTube 다시보기 링크")).toHaveClass(...INPUT.split(" "));
-    expect(screen.getByRole("button", { name: "분석 시작" })).toHaveClass(...BUTTON_PRIMARY.split(" "));
+    expect(screen.getByRole("button", { name: "분석 시작" })).toHaveClass(...BUTTON_PRIMARY_LG.split(" "));
 
     fireEvent.change(screen.getByLabelText("YouTube 다시보기 링크"), { target: { value: YOUTUBE_URL } });
     fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { API_URL } from "@/lib/auth";
-import { BUTTON_OUTLINE, BUTTON_OUTLINE_SM, BUTTON_PRIMARY, CARD, FOCUS, INPUT, LINK } from "./ui";
+import { BUTTON_OUTLINE, BUTTON_OUTLINE_SM, BUTTON_PRIMARY_LG, CARD, FOCUS, INPUT, LINK } from "./ui";
 
 type Mode = "youtube" | "file";
 
@@ -167,6 +167,7 @@ export function SubmitPanel() {
             className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-outline bg-surface-container-low p-4 text-center text-on-surface-variant"
           >
             파일을 여기에 끌어다 놓으세요
+            <p className="text-sm text-on-surface-variant">영상·오디오 파일 · 500MB 이하</p>
             <label className={`cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-secondary ${BUTTON_OUTLINE_SM}`}>
               파일 선택
               <input
@@ -187,7 +188,7 @@ export function SubmitPanel() {
         <button
           type="submit"
           disabled={!request || submitting}
-          className={BUTTON_PRIMARY}
+          className={BUTTON_PRIMARY_LG}
         >
           {submitting ? "제출 중…" : "분석 시작"}
         </button>

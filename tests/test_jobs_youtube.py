@@ -1,3 +1,4 @@
+import subprocess
 from collections.abc import Generator
 from unittest.mock import patch
 
@@ -169,6 +170,23 @@ def test_submit_youtube_job_rejects_unreadable_link_with_422(authed_client) -> N
     assert response.status_code == 422
     assert response.json() == {"detail": "could not read the YouTube video"}
     mock_run.assert_not_called()
+    with session_local() as session:
+        assert session.query(SourceRecord).count() == 0
+
+
+def test_submit_youtube_job_timeout_does_not_queue_a_job(authed_client) -> None:
+    client, session_local = authed_client
+    with (
+        patch(
+            "setlister.ingest.size_check.subprocess.run", side_effect=subprocess.TimeoutExpired("yt-dlp", 30)
+        ),
+        patch("setlister.api.routers.jobs.run_youtube_job") as run_job,
+    ):
+        response = client.post("/jobs/youtube", json={"url": "https://www.youtube.com/watch?v=YXcQtsZGdYc"})
+
+    assert response.status_code == 422
+    assert response.json() == {"detail": "YouTube video lookup timed out"}
+    run_job.assert_not_called()
     with session_local() as session:
         assert session.query(SourceRecord).count() == 0
 

@@ -13,6 +13,8 @@ import subprocess
 from pydantic import BaseModel, ConfigDict
 
 FREE_TIER_MAX_BYTES = 500 * 1024 * 1024  # 500MB
+_YOUTUBE_PROBE_TIMEOUT_SECONDS = 30
+_YOUTUBE_VIDEO_UNREADABLE = "could not read the YouTube video"
 
 # Audio-only extraction is small even for long streams (see DESIGN.md 7);
 # used only when yt-dlp reports neither filesize nor filesize_approx.
@@ -39,16 +41,24 @@ class YoutubeProbeError(Exception):
 
 def probe_youtube(url: str) -> YoutubeProbe:
     """Title, duration, and the free-tier size verdict for `url` from a single yt-dlp call."""
-    result = subprocess.run(
-        ["yt-dlp", "-f", "bestaudio", "--dump-json", url],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if result.returncode != 0:
-        raise YoutubeProbeError("could not read the YouTube video")
+    try:
+        result = subprocess.run(
+            ["yt-dlp", "-f", "bestaudio", "--dump-json", "--", url],
+            capture_output=True,
+            check=False,
+            timeout=_YOUTUBE_PROBE_TIMEOUT_SECONDS,
+        )
+        if result.returncode != 0:
+            raise YoutubeProbeError(_YOUTUBE_VIDEO_UNREADABLE)
 
-    info = json.loads(result.stdout)
+        info = json.loads(result.stdout)
+    except subprocess.TimeoutExpired as error:
+        raise YoutubeProbeError("YouTube video lookup timed out") from error
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise YoutubeProbeError(_YOUTUBE_VIDEO_UNREADABLE) from error
+    if not isinstance(info, dict):
+        raise YoutubeProbeError(_YOUTUBE_VIDEO_UNREADABLE)
+
     duration = info.get("duration")
     size_bytes = info.get("filesize") or info.get("filesize_approx")
     if size_bytes is None:

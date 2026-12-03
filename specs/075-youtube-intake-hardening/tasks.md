@@ -20,7 +20,7 @@
 - 테스트: unit · `tests/test_size_check.py`의 실행 시간 상한과 오류 변환, integration · `tests/test_jobs_youtube.py`의 시간 초과 응답.
 - 수정 파일: `src/setlister/ingest/size_check.py`
 - 커밋: `fix(ingest): bound YouTube metadata lookup`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT

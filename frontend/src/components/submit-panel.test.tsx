@@ -5,7 +5,7 @@ const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 import { SubmitPanel } from "./submit-panel";
-import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY, INPUT, LINK } from "./ui";
+import { BUTTON_OUTLINE, BUTTON_OUTLINE_SM, BUTTON_PRIMARY, INPUT, LINK } from "./ui";
 
 const YOUTUBE_URL = "https://www.youtube.com/watch?v=abc";
 const ACCEPTED = { ok: true, status: 202, json: async () => ({ jobId: 12, status: "queued" }) };
@@ -16,22 +16,46 @@ describe("SubmitPanel", () => {
     push.mockClear();
   });
 
+  it("labels the link field and pastes the clipboard into it", async () => {
+    const readText = vi.fn().mockResolvedValue("https://youtu.be/x");
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { readText } });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 500 }));
+    render(<SubmitPanel />);
+
+    const input = screen.getByLabelText("YouTube 다시보기 링크");
+    expect(screen.getByRole("textbox", { name: /YouTube/ })).toBe(input);
+    expect(input).toHaveClass(...INPUT.split(" "), "min-w-0", "flex-1");
+    fireEvent.change(input, { target: { value: YOUTUBE_URL } });
+    fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
+    await screen.findByRole("alert");
+
+    const paste = screen.getByRole("button", { name: "붙여넣기" });
+    expect(paste).toHaveAttribute("type", "button");
+    expect(paste).toHaveClass(...BUTTON_OUTLINE.split(" "), "shrink-0");
+    fireEvent.click(paste);
+
+    await waitFor(() => expect(input).toHaveValue("https://youtu.be/x"));
+    expect(readText).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "분석 시작" })).toBeEnabled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("switches between link and file inputs", () => {
     render(<SubmitPanel />);
 
     expect(screen.getByRole("tab", { name: "YouTube 링크" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByLabelText("YouTube 링크")).toBeInTheDocument();
+    expect(screen.getByLabelText("YouTube 다시보기 링크")).toBeInTheDocument();
     expect(screen.queryByLabelText("파일을 여기에 끌어다 놓으세요")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("tab", { name: "파일 업로드" }));
 
     expect(screen.getByRole("tab", { name: "파일 업로드" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByLabelText("파일을 여기에 끌어다 놓으세요")).toBeInTheDocument();
-    expect(screen.queryByLabelText("YouTube 링크")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("YouTube 다시보기 링크")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("tab", { name: "YouTube 링크" }));
 
-    expect(screen.getByLabelText("YouTube 링크")).toBeInTheDocument();
+    expect(screen.getByLabelText("YouTube 다시보기 링크")).toBeInTheDocument();
     expect(screen.queryByLabelText("파일을 여기에 끌어다 놓으세요")).not.toBeInTheDocument();
   });
 
@@ -48,10 +72,10 @@ describe("SubmitPanel", () => {
         "focus-visible:outline-secondary",
       );
     }
-    expect(screen.getByLabelText("YouTube 링크")).toHaveClass(...INPUT.split(" "));
+    expect(screen.getByLabelText("YouTube 다시보기 링크")).toHaveClass(...INPUT.split(" "));
     expect(screen.getByRole("button", { name: "분석 시작" })).toHaveClass(...BUTTON_PRIMARY.split(" "));
 
-    fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: YOUTUBE_URL } });
+    fireEvent.change(screen.getByLabelText("YouTube 다시보기 링크"), { target: { value: YOUTUBE_URL } });
     fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
     expect(await screen.findByRole("link", { name: "로그인하기" })).toHaveClass(...LINK.split(" "));
     fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
@@ -76,7 +100,7 @@ describe("SubmitPanel", () => {
     const file = new File(["audio"], "clip.wav", { type: "audio/wav" });
     fireEvent.change(screen.getByLabelText("파일 선택"), { target: { files: [file] } });
     fireEvent.click(screen.getByRole("tab", { name: "YouTube 링크" }));
-    fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: YOUTUBE_URL } });
+    fireEvent.change(screen.getByLabelText("YouTube 다시보기 링크"), { target: { value: YOUTUBE_URL } });
     fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
 
     await waitFor(() =>
@@ -94,9 +118,9 @@ describe("SubmitPanel", () => {
     const submit = screen.getByRole("button", { name: "분석 시작" });
 
     expect(submit).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: "   " } });
+    fireEvent.change(screen.getByLabelText("YouTube 다시보기 링크"), { target: { value: "   " } });
     expect(submit).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: YOUTUBE_URL } });
+    fireEvent.change(screen.getByLabelText("YouTube 다시보기 링크"), { target: { value: YOUTUBE_URL } });
     expect(submit).toBeEnabled();
   });
 
@@ -104,10 +128,11 @@ describe("SubmitPanel", () => {
     vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {}))); // never resolves
     render(<SubmitPanel />);
 
-    fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: YOUTUBE_URL } });
+    fireEvent.change(screen.getByLabelText("YouTube 다시보기 링크"), { target: { value: YOUTUBE_URL } });
     fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
 
     expect(await screen.findByRole("button", { name: "제출 중…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "붙여넣기" })).toBeDisabled();
     expect(screen.getByRole("tab", { name: "파일 업로드" })).toBeDisabled();
   });
 
@@ -115,7 +140,7 @@ describe("SubmitPanel", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ACCEPTED));
     render(<SubmitPanel />);
 
-    fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: YOUTUBE_URL } });
+    fireEvent.change(screen.getByLabelText("YouTube 다시보기 링크"), { target: { value: YOUTUBE_URL } });
     fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/jobs/12"));
@@ -126,7 +151,7 @@ describe("SubmitPanel", () => {
     vi.stubGlobal("fetch", fetchMock);
     render(<SubmitPanel />);
 
-    fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: YOUTUBE_URL } });
+    fireEvent.change(screen.getByLabelText("YouTube 다시보기 링크"), { target: { value: YOUTUBE_URL } });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
     });
@@ -139,21 +164,21 @@ describe("SubmitPanel", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 500 }));
     render(<SubmitPanel />);
 
-    fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: YOUTUBE_URL } });
+    fireEvent.change(screen.getByLabelText("YouTube 다시보기 링크"), { target: { value: YOUTUBE_URL } });
     fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("요청을 처리하지 못했어요 (상태 코드 500)");
     expect(screen.getByRole("button", { name: "분석 시작" })).toBeEnabled();
     expect(push).not.toHaveBeenCalled();
 
-    fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: `${YOUTUBE_URL}1` } });
+    fireEvent.change(screen.getByLabelText("YouTube 다시보기 링크"), { target: { value: `${YOUTUBE_URL}1` } });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("clears the error when the tab changes", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 500 }));
     render(<SubmitPanel />);
-    fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: YOUTUBE_URL } });
+    fireEvent.change(screen.getByLabelText("YouTube 다시보기 링크"), { target: { value: YOUTUBE_URL } });
     fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
     await screen.findByRole("alert");
 
@@ -166,7 +191,7 @@ describe("SubmitPanel", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ...ACCEPTED, json: async () => ({ status: "queued" }) }));
     render(<SubmitPanel />);
 
-    fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: YOUTUBE_URL } });
+    fireEvent.change(screen.getByLabelText("YouTube 다시보기 링크"), { target: { value: YOUTUBE_URL } });
     fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("요청을 처리하지 못했어요 (상태 코드 202)");
@@ -181,7 +206,7 @@ describe("SubmitPanel", () => {
         .mockResolvedValueOnce({ ok: false, status: 422 }),
     );
     render(<SubmitPanel />);
-    fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: YOUTUBE_URL } });
+    fireEvent.change(screen.getByLabelText("YouTube 다시보기 링크"), { target: { value: YOUTUBE_URL } });
 
     fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("500MB를 넘는 영상은 아직 처리할 수 없어요");
@@ -196,7 +221,7 @@ describe("SubmitPanel", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 401 }));
     render(<SubmitPanel />);
 
-    fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: YOUTUBE_URL } });
+    fireEvent.change(screen.getByLabelText("YouTube 다시보기 링크"), { target: { value: YOUTUBE_URL } });
     fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("로그인이 필요해요");
@@ -207,7 +232,7 @@ describe("SubmitPanel", () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
     render(<SubmitPanel />);
 
-    fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: YOUTUBE_URL } });
+    fireEvent.change(screen.getByLabelText("YouTube 다시보기 링크"), { target: { value: YOUTUBE_URL } });
     fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("서버에 연결할 수 없어요");
@@ -239,7 +264,7 @@ describe("SubmitPanel", () => {
     vi.stubGlobal("fetch", fetchMock);
     render(<SubmitPanel />);
 
-    fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: YOUTUBE_URL } });
+    fireEvent.change(screen.getByLabelText("YouTube 다시보기 링크"), { target: { value: YOUTUBE_URL } });
     fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
     fireEvent.click(await screen.findByRole("button", { name: "파일 업로드로 계속" }));
 

@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { API_URL } from "@/lib/auth";
-import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY, CARD, FOCUS, INPUT, LINK } from "./ui";
+import { BUTTON_OUTLINE, BUTTON_OUTLINE_SM, BUTTON_PRIMARY, CARD, FOCUS, INPUT, LINK } from "./ui";
 
 type Mode = "youtube" | "file";
 
@@ -49,6 +49,7 @@ function buildRequest(mode: Mode, url: string, file: File | null): { path: strin
 
 export function SubmitPanel() {
   const router = useRouter();
+  const id = useId();
   const [mode, setMode] = useState<Mode>("youtube");
   const [url, setUrl] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -56,6 +57,12 @@ export function SubmitPanel() {
   const [error, setError] = useState<Failure | null>(null);
 
   const request = buildRequest(mode, url, file);
+
+  async function paste() {
+    const text = await navigator.clipboard.readText();
+    setUrl(text);
+    setError(null);
+  }
 
   // Shared by drop and the file chooser. Closing the chooser without a file leaves the selection alone.
   function choose(files: File[]) {
@@ -98,7 +105,7 @@ export function SubmitPanel() {
   }
 
   return (
-    <section className={`flex flex-col gap-4 ${CARD} p-4 break-keep md:p-6`}>
+    <section className={`flex flex-col gap-5 ${CARD} p-4 break-keep md:p-6`}>
       <div role="tablist" className="flex gap-1 rounded-lg bg-surface-container p-1">
         {TABS.map((tab) => (
           <button
@@ -119,17 +126,30 @@ export function SubmitPanel() {
       </div>
       <form role="tabpanel" onSubmit={submit} className="flex flex-col gap-4">
         {mode === "youtube" ? (
-          <input
-            type="url"
-            aria-label="YouTube 링크"
-            placeholder="https://www.youtube.com/watch?v=…"
-            value={url}
-            onChange={(event) => {
-              setUrl(event.target.value);
-              setError(null);
-            }}
-            className={INPUT}
-          />
+          <>
+            <label htmlFor={id} className="text-sm font-medium text-on-surface">YouTube 다시보기 링크</label>
+            <div className="flex gap-2">
+              <input
+                id={id}
+                type="url"
+                placeholder="https://www.youtube.com/watch?v=…"
+                value={url}
+                onChange={(event) => {
+                  setUrl(event.target.value);
+                  setError(null);
+                }}
+                className={`${INPUT} min-w-0 flex-1`}
+              />
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={paste}
+                className={`${BUTTON_OUTLINE} shrink-0`}
+              >
+                붙여넣기
+              </button>
+            </div>
+          </>
         ) : (
           <div
             role="group"

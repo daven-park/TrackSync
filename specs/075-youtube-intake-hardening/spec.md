@@ -1,5 +1,5 @@
 ---
-status: Ready
+status: Planned
 milestone: Post-MVP
 domains: [ING]
 prd: [FR-02, FR-05]

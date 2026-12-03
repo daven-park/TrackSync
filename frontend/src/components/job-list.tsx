@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { API_URL } from "@/lib/auth";
 import { formatDateTime, formatDuration } from "@/lib/format";
 import { isRecord } from "@/lib/guards";
 import { type ChunkProgress, isChunkProgress, isFinished, isJobStatus, JOB_STATUS, type JobStatus } from "@/lib/job-status";
 import { isPlatform, type Platform, PlatformBadge } from "./platform-badge";
 import { Thumbnail } from "./thumbnail";
+import { CARD, LINK } from "./ui";
+
+const EMPTY_NOTE = "rounded-xl border border-dashed border-outline-variant bg-surface-container-low p-6 text-center text-on-surface-variant";
 
 type JobSummary = {
   jobId: number;
@@ -60,33 +63,43 @@ async function fetchView(): Promise<View> {
   }
 }
 
+// The status word with its dot (the label stays: colour alone never carries the status).
+function StatusText({ className, children }: { className: string; children: ReactNode }) {
+  return (
+    <span className={`inline-flex items-center gap-2 ${className}`}>
+      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-current" />
+      {children}
+    </span>
+  );
+}
+
 // The status word, with the track count after it for a finished job (specs/013 R9), or the chunk count and bar
 // while segmenting with progress (specs/011 R9).
 function StatusCell({ job }: { job: JobSummary }) {
   const { label, className } = JOB_STATUS[job.status];
   if (job.status === "done" || job.status === "partial") {
     return (
-      <span className={className}>
+      <StatusText className={className}>
         {label} · {job.trackCount}곡
-      </span>
+      </StatusText>
     );
   }
-  if (job.status !== "segmenting" || !job.progress) return <span className={className}>{label}</span>;
+  if (job.status !== "segmenting" || !job.progress) return <StatusText className={className}>{label}</StatusText>;
   const { done, total } = job.progress;
   return (
     <div className="flex flex-col gap-1">
-      <span className={className}>
+      <StatusText className={className}>
         {label} {done}/{total}
-      </span>
+      </StatusText>
       <div
         role="progressbar"
         aria-label="분석 진행"
         aria-valuemin={0}
         aria-valuenow={done}
         aria-valuemax={total}
-        className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-highest"
+        className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-high"
       >
-        <div className="h-full bg-primary" style={{ width: `${(done / total) * 100}%` }} />
+        <div className="h-full bg-secondary" style={{ width: `${(done / total) * 100}%` }} />
       </div>
     </div>
   );
@@ -122,23 +135,23 @@ export function JobList() {
       {view.state === "loading" && <p className="text-on-surface-variant">작업 목록을 불러오는 중</p>}
       {view.state === "failed" && <p className="text-error">작업 목록을 불러오지 못했어요</p>}
       {view.state === "signedOut" && (
-        <p className="text-on-surface-variant">
+        <p className={EMPTY_NOTE}>
           로그인하면 최근 작업이 여기에 보여요{" "}
-          <Link href="/login" className="font-semibold text-primary underline">
+          <Link href="/login" className={LINK}>
             로그인하기
           </Link>
         </p>
       )}
       {view.state === "ready" && view.list.jobs.length === 0 && (
-        <p className="text-on-surface-variant">아직 분석한 영상이 없어요</p>
+        <p className={EMPTY_NOTE}>아직 분석한 영상이 없어요</p>
       )}
       {view.state === "ready" && view.list.jobs.length > 0 && (
         <>
           <div className="flex items-baseline justify-between gap-2">
-            <h2 className="text-xl font-bold text-on-surface">최근 작업</h2>
+            <h2 className="text-lg font-semibold text-on-surface">최근 작업</h2>
             <span className="text-on-surface-variant">총 {view.list.total}건</span>
           </div>
-          <div className="divide-y divide-outline-variant rounded-2xl border border-outline-variant bg-surface-container-low">
+          <div className={`divide-y divide-outline-variant overflow-hidden ${CARD}`}>
             {view.list.jobs.map((job) => (
               <div
                 key={job.jobId}
@@ -148,7 +161,7 @@ export function JobList() {
                 onKeyDown={(event) => {
                   if (event.key === "Enter") router.push(`/jobs/${job.jobId}`);
                 }}
-                className="flex cursor-pointer items-start gap-3 p-4 hover:bg-surface-container focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary md:items-center md:grid md:grid-cols-[4rem_minmax(0,1fr)_6rem_11rem_8rem] md:gap-4"
+                className="flex cursor-pointer items-start gap-3 p-4 hover:bg-surface-container-low focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-secondary md:items-center md:grid md:grid-cols-[4rem_minmax(0,1fr)_6rem_11rem_8rem] md:gap-4"
               >
                 <Thumbnail url={job.thumbnailUrl} alt="" width={64} height={36} />
                 <div className="flex min-w-0 flex-1 flex-col gap-2 md:contents">

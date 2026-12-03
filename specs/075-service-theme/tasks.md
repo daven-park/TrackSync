@@ -107,7 +107,7 @@
 - 테스트: unit — frontend/src/components/job-list.test.tsx ("draws the list as a card with a focus outline on rows, an accent progress bar and a status dot")
 - 수정 파일: frontend/src/components/job-list.tsx
 - 커밋: feat(ui): restyle the job list as a bordered card
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (카드·포커스·진행 바·상태 점 불일치)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T10 결과 화면의 진행 카드 진행 바가 secondary이고 플랫폼 배지가 알약이다
 - AC: AC-10

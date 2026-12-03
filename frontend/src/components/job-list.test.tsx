@@ -5,6 +5,7 @@ const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 import { JobList } from "./job-list";
+import { CARD, LINK } from "./ui";
 
 type Job = {
   jobId: number;
@@ -88,6 +89,39 @@ describe("JobList", () => {
     expect(finished.getByText("완료 · 18곡")).toBeInTheDocument();
     expect(finished.queryByRole("progressbar")).not.toBeInTheDocument();
     expect(finished.getByText("4시간 12분")).toBeInTheDocument();
+  });
+
+  it("draws the list as a card with a focus outline on rows, an accent progress bar and a status dot", async () => {
+    respondWith({
+      total: 2,
+      jobs: [job({ jobId: 2, status: "segmenting", progress: { done: 2, total: 5 } }), job({ jobId: 1 })],
+    });
+    const { unmount } = render(<JobList />);
+    await screen.findByText("총 2건");
+
+    const [segmenting, done] = screen.getAllByRole("link");
+    expect(segmenting.parentElement).toHaveClass(...CARD.split(" "), "divide-y", "divide-outline-variant");
+    expect(done).toHaveClass("hover:bg-surface-container-low", "focus-visible:outline-secondary", "focus-visible:-outline-offset-2");
+    const bar = within(segmenting).getByRole("progressbar");
+    expect(bar).toHaveClass("bg-surface-container-high");
+    expect(bar.firstElementChild).toHaveClass("bg-secondary");
+    const dot = within(done).getByText("완료 · 18곡").firstElementChild;
+    expect(dot).toHaveAttribute("aria-hidden", "true");
+    expect(dot).toHaveClass("size-2", "rounded-full", "bg-current");
+    unmount();
+
+    respondWith({ total: 0, jobs: [] });
+    const empty = render(<JobList />);
+    expect(await screen.findByText("아직 분석한 영상이 없어요")).toHaveClass(
+      "rounded-xl",
+      "border-dashed",
+      "bg-surface-container-low",
+    );
+    empty.unmount();
+
+    respondWith({ detail: "Not authenticated" }, 401);
+    render(<JobList />);
+    expect(await screen.findByRole("link", { name: "로그인하기" })).toHaveClass(...LINK.split(" "));
   });
 
   it("shows a thumbnail image or a placeholder box per row", async () => {

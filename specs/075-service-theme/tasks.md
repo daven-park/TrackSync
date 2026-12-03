@@ -100,7 +100,7 @@
 - 테스트: unit — frontend/src/components/submit-panel.test.tsx ("fills the selected tab with the accent and gives every control a focus outline")
 - 수정 파일: frontend/src/components/submit-panel.tsx, frontend/src/app/page.tsx (제목 크기는 모양만이라 테스트 없이 AC-16)
 - 커밋: feat(ui): restyle the submit panel with the shared classes
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (선택 탭·컨트롤 클래스 불일치 (tablist 부모 단언은 구현 뒤 수정))  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T9 작업 목록의 행·링크·진행 바·빈 상태가 새 모양이고 상태 점이 있다
 - AC: AC-7, AC-10

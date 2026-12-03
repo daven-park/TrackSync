@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { API_URL } from "@/lib/auth";
+import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY, CARD, FOCUS, INPUT, LINK } from "./ui";
 
 type Mode = "youtube" | "file";
 
@@ -97,8 +98,8 @@ export function SubmitPanel() {
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 break-keep md:p-6">
-      <div role="tablist" className="flex gap-2 rounded-lg bg-surface-container p-1">
+    <section className={`flex flex-col gap-4 ${CARD} p-4 break-keep md:p-6`}>
+      <div role="tablist" className="flex gap-1 rounded-lg bg-surface-container p-1">
         {TABS.map((tab) => (
           <button
             key={tab.mode}
@@ -110,7 +111,7 @@ export function SubmitPanel() {
               setMode(tab.mode);
               setError(null);
             }}
-            className="flex-1 rounded-md px-3 py-2 text-on-surface-variant aria-selected:bg-primary aria-selected:text-on-primary disabled:opacity-60"
+            className={`flex-1 rounded-lg px-3 py-2 text-on-surface-variant hover:text-on-surface aria-selected:bg-primary-container aria-selected:font-semibold aria-selected:text-on-primary-container disabled:opacity-60 ${FOCUS}`}
           >
             {tab.label}
           </button>
@@ -127,7 +128,7 @@ export function SubmitPanel() {
               setUrl(event.target.value);
               setError(null);
             }}
-            className="w-full rounded-lg border border-outline bg-surface-container-lowest px-3 py-2 text-on-surface"
+            className={INPUT}
           />
         ) : (
           <div
@@ -138,10 +139,10 @@ export function SubmitPanel() {
               event.preventDefault();
               choose(Array.from(event.dataTransfer.files));
             }}
-            className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-outline p-4 text-center text-on-surface-variant"
+            className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-outline bg-surface-container-low p-4 text-center text-on-surface-variant"
           >
             파일을 여기에 끌어다 놓으세요
-            <label className="cursor-pointer rounded-lg border border-outline px-3 py-1.5 text-on-surface has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary">
+            <label className={`cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-secondary ${BUTTON_OUTLINE_SM}`}>
               파일 선택
               <input
                 type="file"
@@ -161,17 +162,17 @@ export function SubmitPanel() {
         <button
           type="submit"
           disabled={!request || submitting}
-          className="rounded-lg bg-primary px-4 py-3 font-semibold text-on-primary disabled:opacity-50"
+          className={BUTTON_PRIMARY}
         >
           {submitting ? "제출 중…" : "분석 시작"}
         </button>
         {error && (
-          <p role="alert" className="text-error">
+          <p role="alert" className="text-sm text-error">
             {error.message}
             {error.signIn && (
               <>
                 {" "}
-                <Link href="/login" className="font-semibold underline">
+                <Link href="/login" className={LINK}>
                   로그인하기
                 </Link>
               </>
@@ -185,7 +186,7 @@ export function SubmitPanel() {
               setMode("file");
               setError(null);
             }}
-            className="self-start rounded-lg border border-outline px-3 py-2 text-sm font-semibold text-on-surface"
+            className={`self-start ${BUTTON_OUTLINE_SM}`}
           >
             파일 업로드로 계속
           </button>

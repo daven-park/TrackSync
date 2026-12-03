@@ -5,6 +5,7 @@ const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 import { SubmitPanel } from "./submit-panel";
+import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY, INPUT, LINK } from "./ui";
 
 const YOUTUBE_URL = "https://www.youtube.com/watch?v=abc";
 const ACCEPTED = { ok: true, status: 202, json: async () => ({ jobId: 12, status: "queued" }) };
@@ -32,6 +33,38 @@ describe("SubmitPanel", () => {
 
     expect(screen.getByLabelText("YouTube 링크")).toBeInTheDocument();
     expect(screen.queryByLabelText("파일을 여기에 끌어다 놓으세요")).not.toBeInTheDocument();
+  });
+
+  it("fills the selected tab with the accent and gives every control a focus outline", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce({ ok: false, status: 401 }).mockResolvedValueOnce({ ok: false, status: 422 });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<SubmitPanel />);
+
+    expect(screen.getByRole("tablist").parentElement).toHaveClass("rounded-xl", "border-outline-variant", "bg-surface-container-lowest");
+    for (const name of ["YouTube 링크", "파일 업로드"]) {
+      expect(screen.getByRole("tab", { name })).toHaveClass(
+        "aria-selected:bg-primary-container",
+        "aria-selected:text-on-primary-container",
+        "focus-visible:outline-secondary",
+      );
+    }
+    expect(screen.getByLabelText("YouTube 링크")).toHaveClass(...INPUT.split(" "));
+    expect(screen.getByRole("button", { name: "분석 시작" })).toHaveClass(...BUTTON_PRIMARY.split(" "));
+
+    fireEvent.change(screen.getByLabelText("YouTube 링크"), { target: { value: YOUTUBE_URL } });
+    fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
+    expect(await screen.findByRole("link", { name: "로그인하기" })).toHaveClass(...LINK.split(" "));
+    fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
+    expect(await screen.findByRole("button", { name: "파일 업로드로 계속" })).toHaveClass(...BUTTON_OUTLINE_SM.split(" "));
+    expect(screen.getByRole("alert")).toHaveClass("text-error");
+
+    fireEvent.click(screen.getByRole("button", { name: "파일 업로드로 계속" }));
+    expect(screen.getByRole("group")).toHaveClass("border-dashed", "border-outline", "bg-surface-container-low");
+    expect(screen.getByLabelText("파일 선택").closest("label")).toHaveClass(
+      ...BUTTON_OUTLINE_SM.split(" "),
+      "has-[:focus-visible]:outline-2",
+      "has-[:focus-visible]:outline-secondary",
+    );
   });
 
   it("submits a YouTube link", async () => {

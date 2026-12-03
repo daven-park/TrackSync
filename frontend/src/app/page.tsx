@@ -4,7 +4,7 @@ import { SubmitPanel } from "@/components/submit-panel";
 export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 break-keep md:p-8">
-      <h1 className="text-3xl leading-tight font-bold text-on-surface">
+      <h1 className="text-2xl font-bold tracking-tight text-on-surface md:text-3xl">
         노래방송 다시보기의 셋리스트를 타임스탬프로
       </h1>
       <p className="text-on-surface-variant">

@@ -147,42 +147,58 @@ export function JobList() {
       )}
       {view.state === "ready" && view.list.jobs.length > 0 && (
         <>
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 className="text-lg font-semibold text-on-surface">최근 작업</h2>
-            <span className="text-on-surface-variant">총 {view.list.total}건</span>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div className="flex items-baseline gap-3">
+              <h2 className="text-xl font-semibold text-on-surface">최근 작업</h2>
+              <span className="rounded-full border border-outline-variant px-2.5 py-0.5 text-sm text-on-surface-variant">총 {view.list.total}건</span>
+            </div>
           </div>
-          <div className={`divide-y divide-outline-variant overflow-hidden ${CARD}`}>
-            {view.list.jobs.map((job) => (
-              <div
-                key={job.jobId}
-                role="link"
-                tabIndex={0}
-                onClick={() => router.push(`/jobs/${job.jobId}`)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") router.push(`/jobs/${job.jobId}`);
-                }}
-                className="flex cursor-pointer items-start gap-3 p-4 hover:bg-surface-container-low focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-secondary md:items-center md:grid md:grid-cols-[4rem_minmax(0,1fr)_6rem_11rem_8rem] md:gap-4"
-              >
-                <Thumbnail url={job.thumbnailUrl} alt="" width={64} height={36} />
-                <div className="flex min-w-0 flex-1 flex-col gap-2 md:contents">
-                  <div className="min-w-0">
-                    <p className="font-semibold break-words text-on-surface">{job.title ?? "제목 없음"}</p>
-                    <p className="text-sm text-on-surface-variant">{formatDateTime(job.createdAt)}</p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 md:contents">
-                    <div>
-                      {job.platform && <PlatformBadge platform={job.platform} />}
+          <div className={`${CARD} overflow-hidden`}>
+            <div
+              aria-hidden="true"
+              className="hidden md:grid md:grid-cols-[7rem_minmax(0,1fr)_6rem_11rem_7rem_6rem] md:gap-4 border-b border-outline-variant bg-surface-container-low px-4 py-2 text-xs font-semibold text-on-surface-variant"
+            >
+              <span />
+              <span>영상 정보</span>
+              <span>플랫폼</span>
+              <span>분석 상태</span>
+              <span>길이</span>
+              <span />
+            </div>
+            <div className="divide-y divide-outline-variant">
+              {view.list.jobs.map((job) => (
+                <div
+                  key={job.jobId}
+                  role="link"
+                  tabIndex={0}
+                  onClick={() => router.push(`/jobs/${job.jobId}`)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") router.push(`/jobs/${job.jobId}`);
+                  }}
+                  className="flex cursor-pointer items-start gap-3 p-4 hover:bg-surface-container-low focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-secondary md:items-center md:grid md:grid-cols-[7rem_minmax(0,1fr)_6rem_11rem_7rem_6rem] md:gap-4"
+                >
+                  <Thumbnail url={job.thumbnailUrl} alt="" width={64} height={36} />
+                  <div className="flex min-w-0 flex-1 flex-col gap-2 md:contents">
+                    <div className="min-w-0">
+                      <p className="font-semibold break-words text-on-surface">{job.title ?? "제목 없음"}</p>
+                      <p className="text-sm text-on-surface-variant">{formatDateTime(job.createdAt)}</p>
                     </div>
-                    <StatusCell job={job} />
-                    <span className="text-on-surface-variant">{formatDuration(job.durationSeconds)}</span>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 md:contents">
+                      <div>
+                        {job.platform && <PlatformBadge platform={job.platform} />}
+                      </div>
+                      <StatusCell job={job} />
+                      <span className="text-on-surface-variant">{formatDuration(job.durationSeconds)}</span>
+                    </div>
                   </div>
+                  <span aria-hidden="true" className="hidden md:inline text-sm font-semibold text-secondary">결과 보기 →</span>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
+            <p className="border-t border-outline-variant bg-surface-container-low px-4 py-3 text-sm text-on-surface-variant">
+              결과는 <code className="font-mono">00:14:32 아티스트 - 곡명</code> 형식으로 복사할 수 있어요
+            </p>
           </div>
-          <p className="text-sm text-on-surface-variant">
-            결과는 <code className="font-mono">00:14:32 아티스트 - 곡명</code> 형식으로 복사할 수 있어요
-          </p>
         </>
       )}
     </section>

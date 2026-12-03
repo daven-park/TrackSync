@@ -91,6 +91,33 @@ describe("JobList", () => {
     expect(finished.getByText("4시간 12분")).toBeInTheDocument();
   });
 
+  it("draws the jobs as a table with column heads and a result cue", async () => {
+    respondWith({ total: 2, jobs: [job({ jobId: 2 }), job({ jobId: 1 })] });
+    render(<JobList />);
+    const total = await screen.findByText("총 2건");
+    expect(total).toHaveClass("rounded-full", "border", "border-outline-variant", "px-2.5", "py-0.5", "text-sm");
+
+    const grid = "md:grid-cols-[7rem_minmax(0,1fr)_6rem_11rem_7rem_6rem]";
+    const header = screen.getByText("영상 정보").closest('[aria-hidden="true"]');
+    expect(header).not.toBeNull();
+    expect(header).toHaveClass("hidden", "md:grid", grid);
+    for (const text of ["영상 정보", "플랫폼", "분석 상태", "길이"]) {
+      expect(screen.getByText(text).closest('[aria-hidden="true"]')).toBe(header);
+    }
+    const rows = screen.getAllByRole("link");
+    for (const row of rows) {
+      expect(row).toHaveClass(grid);
+      const cue = within(row).getByText("결과 보기 →");
+      expect(cue).toHaveAttribute("aria-hidden", "true");
+      expect(cue).toHaveClass("hidden", "md:inline", "text-secondary");
+    }
+    const card = rows[0].parentElement?.parentElement;
+    expect(card).toHaveClass(...CARD.split(" "), "overflow-hidden");
+    const note = screen.getByText("00:14:32 아티스트 - 곡명").closest("p");
+    expect(note?.parentElement).toBe(card);
+    expect(note).toHaveClass("border-t", "border-outline-variant", "bg-surface-container-low");
+  });
+
   it("draws the list as a card with a focus outline on rows, an accent progress bar and a status dot", async () => {
     respondWith({
       total: 2,
@@ -100,7 +127,8 @@ describe("JobList", () => {
     await screen.findByText("총 2건");
 
     const [segmenting, done] = screen.getAllByRole("link");
-    expect(segmenting.parentElement).toHaveClass(...CARD.split(" "), "divide-y", "divide-outline-variant");
+    expect(segmenting.parentElement).toHaveClass("divide-y", "divide-outline-variant");
+    expect(segmenting.parentElement?.parentElement).toHaveClass(...CARD.split(" "));
     expect(done).toHaveClass("hover:bg-surface-container-low", "focus-visible:outline-secondary", "focus-visible:-outline-offset-2");
     const bar = within(segmenting).getByRole("progressbar");
     expect(bar).toHaveClass("bg-surface-container-high");

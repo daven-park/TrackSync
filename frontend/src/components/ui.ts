@@ -12,6 +12,8 @@ export const BUTTON_PRIMARY_SM = BUTTON_PRIMARY.replace("h-10", "h-9").replace("
 
 export const BUTTON_OUTLINE_SM = BUTTON_OUTLINE.replace("h-10", "h-9").replace("px-4", "px-3 text-sm");
 
+export const BUTTON_PRIMARY_LG = BUTTON_PRIMARY.replace("h-10", "h-12").replace("px-4", "w-full px-6 text-base");
+
 export const LINK = `rounded-sm font-semibold text-secondary underline underline-offset-4 hover:no-underline ${FOCUS}`;
 
 export const INPUT =

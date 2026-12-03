@@ -57,16 +57,20 @@ section aria-label="분석 모델"   CARD flex flex-col gap-4 p-4 md:p-6
 ├─ h2 "분석 모델"                 text-lg font-semibold text-on-surface
 ├─ p  "요금제에 따라 곡 인식 모델이 달라져요."     text-sm text-on-surface-variant
 └─ div role="radiogroup" aria-label="분석 모델 선택"   flex flex-col gap-3
-    ├─ label (표준)   rounded-xl border p-4  border-secondary bg-primary-container/25
-    │   ├─ input type="radio" name="analysis-model" value="standard" checked readOnly  (클래스: accent-secondary + FOCUS)
-    │   ├─ "표준"  font-semibold text-on-surface   + 배지 "기본 · 무료"
-    │   └─ 설명  span block text-sm text-on-surface-variant
-    └─ label (Pro)    rounded-xl border border-outline-variant p-4 opacity-60 cursor-not-allowed
-        ├─ input type="radio" name="analysis-model" value="pro" disabled  (클래스: accent-secondary + FOCUS)
-        ├─ "Pro"  font-semibold text-on-surface   + 배지 "준비 중"
-        ├─ 설명  span block
-        └─ 기능 3줄  각각 span block text-sm text-on-surface-variant, 줄 앞 aria-hidden "·"
+    ├─ label (표준)   flex items-start gap-3 rounded-xl border p-4  border-secondary bg-primary-container/25
+    │   ├─ input type="radio" name="analysis-model" value="standard" checked readOnly  (클래스: mt-1 size-4 shrink-0 accent-secondary + FOCUS)
+    │   └─ span flex min-w-0 flex-col gap-1           (본문 칸 — 라디오 오른쪽에 세로로 쌓인다)
+    │       ├─ span flex flex-wrap items-center gap-2  → "표준"(font-semibold text-on-surface) + 배지 "기본 · 무료"
+    │       └─ 설명  span block text-sm text-on-surface-variant
+    └─ label (Pro)    flex items-start gap-3 rounded-xl border border-outline-variant p-4 opacity-60 cursor-not-allowed
+        ├─ input type="radio" name="analysis-model" value="pro" disabled  (클래스: mt-1 size-4 shrink-0 accent-secondary + FOCUS)
+        └─ span flex min-w-0 flex-col gap-1
+            ├─ span flex flex-wrap items-center gap-2  → "Pro" + 배지 "준비 중"
+            ├─ 설명  span block text-sm text-on-surface-variant
+            └─ 기능 3줄  span flex flex-col gap-0.5 안에 각각 span block text-sm text-on-surface-variant, 줄 앞 aria-hidden "·"
 ```
+
+(2026-12-04 설계 대조 점검에서 보완: 처음 계약에 label 안 배치가 없어 라디오·제목·배지가 간격 없이 한 줄로 붙었다. 시안 `_4`처럼 라디오는 왼쪽, 제목+배지 줄 아래 설명이 같은 들여쓰기로 쌓인다.)
 
 `<label>` 안에는 phrasing 요소만 둔다(HTML 규칙: `<p>`·`<ul>`·`<div>` 금지). 그래서 설명·기능 줄은 `span block`이다.
 

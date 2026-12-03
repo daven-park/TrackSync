@@ -32,7 +32,7 @@
 | AC-5 | T4 |
 | AC-6 | T6 |
 | AC-7 | T1, T6 |
-| AC-8 | T2 |
+| AC-8 | T2, T11 |
 | AC-9 | T2 |
 | AC-10 | T7 |
 | AC-11 | T8 |
@@ -153,3 +153,12 @@
   VERIFY에 `pnpm --dir frontend test:e2e`(전체)도 한 번 돌려 기존 스펙이 셀렉터 변경 없이 통과하는지 본다(AC-15).
 - 커밋: test(e2e): check the new home and opening a job
 - [x] RED (N/A — 확인 테스트, h1 한 글자 바꿔 가드 실패 확인)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (1dd3cf9)
+
+### T11 분석 모델 카드의 각 선택지가 라디오 왼쪽, 제목·배지 줄 아래 설명으로 배치된다
+- 담당: Codex
+- AC: AC-8 (설계 대조 점검 보완 — 시안 `_4`와 화면 대조에서 라디오·제목·배지가 간격 없이 한 줄로 붙음)
+- 테스트: unit — frontend/src/components/analysis-model-card.test.tsx (`it("lays out each option with the radio beside a stacked title and description", …)`: 두 `label`이 `flex`·`items-start`·`gap-3`, 두 라디오가 `mt-1`·`size-4`·`shrink-0`,
+  각 label의 라디오 다음 형제가 `flex-col` span이고 그 안 첫 줄 span(`flex`·`items-center`·`gap-2`)에 제목과 배지가 함께 있다; label 안 `p·ul·li` 없음 기대는 유지)
+- 수정 파일: frontend/src/components/analysis-model-card.tsx
+- 메모: contract.md "분석 모델 카드" 구조 그림(2026-12-04 보완본)을 그대로. 문구·라디오 상태·기존 테스트 기대(checked/disabled/문구/포커스 클래스)는 바꾸지 않는다.
+- 커밋: fix(ui): stack the model card options beside their radios

@@ -99,7 +99,7 @@ section aria-label="최근 작업"
     ├─ div  divide-y divide-outline-variant
     │   └─ 행(role="link", 기존 동작)  md:grid-cols-[7rem_minmax(0,1fr)_6rem_11rem_7rem_6rem]
     │       ├─ div relative shrink-0  → <Thumbnail width={112} height={63} />
-    │       │     + durationSeconds !== null 이면 span  absolute right-1 bottom-1 rounded px-1 font-mono text-xs tabular-nums bg-primary text-on-primary
+    │       │     + durationSeconds !== null 이면 span  absolute right-1 bottom-1 rounded px-1 font-mono text-xs tabular-nums bg-surface-container-lowest/90 text-on-surface
     │       │       글자 = formatTimestamp(durationSeconds, durationSeconds >= 3600)   (lib/timecode.ts)
     │       ├─ 제목·날짜 (그대로)
     │       ├─ 플랫폼 배지 (그대로)
@@ -113,6 +113,7 @@ section aria-label="최근 작업"
 - 폴링 중 = 마지막 응답이 `ready`이고 `jobs` 중 끝나지 않은 작업(`!isFinished`)이 있다. 기존 `load()`가 다음 요청을 예약하는 조건과 같은 식을 쓴다.
 - "결과 보기"는 `aria-hidden`이다: 행 전체가 이미 링크라 안에 버튼을 두지 않는다(중첩된 상호작용 금지).
 - 썸네일 위 시각 배지는 썸네일 placeholder(`null`/비 https)에도 붙는다(길이를 알면).
+- 배지는 `bg-primary`+`text-on-primary`를 쓰지 않는다: 075의 `ui-classes.test.ts`가 그 조합을 주 버튼 복사본으로 막는다. 대신 바탕색 반투명 알약(`bg-surface-container-lowest/90 text-on-surface`, 라이트는 흰 바탕·검정 글자, 다크는 검정 바탕·흰 글자)이다.
 
 ## 사용자 문구 (한국어, 그대로 복사)
 

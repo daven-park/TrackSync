@@ -58,7 +58,7 @@
   - 유형: 확인 테스트 — T1 뒤에는 처음부터 통과한다(계약 값은 이 기준으로 골랐다). 가드가 잡는지 값 하나를 임시로 바꿔(`warning`을 `#fbbf24` → 라이트에 `#f59e0b`, `secondary`를 `#7c3aed`) 실패를 확인하고 되돌린다.
 - 수정 파일: 없음 (테스트만)
 - 커밋: test(ui): check warning contrast and the purple ban in the service theme
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (확인 테스트; warning→#f59e0b·secondary→#7c3aed로 바꿔 대비·보라 가드 실패를 확인하고 되돌림)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 작업 상태 색이 진행 중 secondary, 부분 완료 warning이다
 - AC: AC-4

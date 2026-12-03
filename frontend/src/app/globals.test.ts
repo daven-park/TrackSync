@@ -131,7 +131,7 @@ describe("service theme palette", () => {
   });
 
   it("keeps text tokens at 4.5:1 on their surfaces and outlines at 3:1", () => {
-    const TEXT = ["on-surface", "on-surface-variant", "primary", "secondary", "tertiary", "error"];
+    const TEXT = ["on-surface", "on-surface-variant", "primary", "secondary", "tertiary", "warning", "error"];
     const SURFACES = ["background", "surface-container-lowest", "surface-container-low", "surface-container"];
     const PAIRS = ["primary", "secondary", "tertiary", "error", "primary-container", "error-container"];
     for (const [theme, tokens] of [["light", lightTokens()], ["dark", darkTokens()]] as const) {

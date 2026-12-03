@@ -1,7 +1,7 @@
 ---
 id: "076"
 title: 홈 화면 개편 (시안 _4 구조 + 분석 모델 카드)
-status: Ready
+status: Planned
 milestone: Post-MVP
 domains: [UI]
 prd: [FR-02, FR-03, FR-10, FR-22, NFR-08, NFR-10]
@@ -59,7 +59,7 @@ depends_on: ["075"]
 | AC-8 | Given 분석 모델 카드, Then `radiogroup` "분석 모델 선택" 안에 "표준" 라디오는 선택·활성, "Pro" 라디오는 비활성이고, "기본 · 무료"·"준비 중" 배지와 contract.md의 설명 문구가 보인다 | R6 | unit |
 | AC-9 | Given 분석 모델 카드, When "Pro"를 누르면, Then 선택은 "표준"에 그대로 있다 | R6 | unit |
 | AC-10 | Given 작업 목록(작업 1개 이상), Then 열 머리 "영상 정보"·"플랫폼"·"분석 상태"·"길이"가 `aria-hidden` 머리 줄에 있고 각 행에 "결과 보기"가 보이며, 안내 줄이 목록 카드 안에 있다 | R7 | unit |
-| AC-11 | Given `durationSeconds`가 3725인 작업과 `null`인 작업, Then 앞 행 썸네일 위에 "1:02:05"가 겹쳐 보이고 뒤 행에는 겹친 시각이 없다 | R7 | unit |
+| AC-11 | Given `durationSeconds`가 3725인 작업과 `null`인 작업, Then 앞 행 썸네일 위에 "01:02:05"가 겹쳐 보이고 뒤 행에는 겹친 시각이 없다 | R7 | unit |
 | AC-12 | Given 끝나지 않은 작업이 있는 목록, Then "5초마다 자동 갱신"이 보이고, Given 모두 끝난 목록, Then 보이지 않는다 | R8 | unit |
 | AC-13 | Given "붙여넣기" 버튼과 두 라디오, Then 포커스 외곽선 클래스(`focus-visible:outline-secondary`)가 있다 | R9 | unit |
 | AC-14 | Given 실제 프런트·백엔드와 로그인한 e2e 사용자, When 홈을 열면, Then 새 `h1`, "분석 모델" 영역의 비활성 "Pro" 라디오가 보이고, 파일을 올려 만든 작업 행의 "결과 보기"가 보이며 그 행을 누르면 `/jobs/<id>`로 간다 | R1, R6, R7 | e2e |

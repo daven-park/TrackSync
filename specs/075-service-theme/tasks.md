@@ -135,7 +135,7 @@
 - 테스트: unit — frontend/src/components/job-view.test.tsx ("styles the problem and failure links with the shared link classes")
 - 수정 파일: frontend/src/components/job-view.tsx
 - 커밋: feat(ui): restyle the notices of the result screen
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (링크 text-primary underline 불일치)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T14 결과 영역 카드와 내보내기 버튼이 새 모양이다
 - AC: AC-7

@@ -13,6 +13,7 @@ import { JobProgress } from "./job-progress";
 import { isPlatform, type Platform } from "./platform-badge";
 import { ResultArea } from "./result-area";
 import { ResultHeader } from "./result-header";
+import { CARD, LINK } from "./ui";
 
 type Step = { label: string; done: boolean };
 type JobStatusBody = {
@@ -152,10 +153,10 @@ export function JobView({ jobId }: { jobId: number }) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 break-keep md:p-8">
       {notice && (
-        <div className="flex flex-col items-start gap-3 rounded-2xl border border-outline-variant bg-surface-container-low p-4">
+        <div className={`flex flex-col items-start gap-3 ${CARD} p-4`}>
           <p className={problem === "failed" ? "text-error" : "text-on-surface"}>{notice.message}</p>
           {notice.link && (
-            <Link href={notice.link.href} className="font-semibold text-primary underline">
+            <Link href={notice.link.href} className={LINK}>
               {notice.link.label}
             </Link>
           )}
@@ -186,14 +187,14 @@ export function JobView({ jobId }: { jobId: number }) {
         />
       )}
       {content?.job?.status === "partial" && (
-        <p className="rounded-xl border border-outline-variant bg-surface-container p-3 text-on-surface-variant">
+        <p className="rounded-xl border border-outline-variant bg-surface-container-low p-4 text-on-surface-variant">
           일부 구간을 처리하지 못했어요. 나머지 결과는 그대로 쓸 수 있어요
         </p>
       )}
       {content?.job?.status === "failed" && (
-        <div className="flex flex-col items-start gap-3 rounded-2xl border border-outline-variant bg-surface-container-low p-4">
+        <div className={`flex flex-col items-start gap-3 ${CARD} p-4`}>
           <p className="text-error">분석에 실패했어요. 다른 링크나 파일로 다시 시도해 주세요</p>
-          <Link href="/" className="font-semibold text-primary underline">
+          <Link href="/" className={LINK}>
             홈으로
           </Link>
         </div>

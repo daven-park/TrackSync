@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { YtPlayerOptions } from "@/lib/youtube";
 
 import { JobView } from "./job-view";
+import { CARD, LINK } from "./ui";
 
 type Step = { label: string; done: boolean };
 
@@ -463,6 +464,21 @@ describe("JobView", () => {
     await advance(60_000);
     expect(callsTo("/jobs/7")).toBe(2);
     expect(callsTo("/timeline/7")).toBe(1);
+  });
+
+  it("styles the problem and failure links with the shared link classes", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => reply({ detail: "x" }, 404)));
+    const missing = render(<JobView jobId={7} />);
+    const homeLink = await screen.findByRole("link", { name: "홈으로" });
+    expect(homeLink).toHaveClass(...LINK.split(" "));
+    expect(homeLink.parentElement).toHaveClass(...CARD.split(" "), "p-4");
+    missing.unmount();
+
+    stubApi(jobBody("failed", { progressText: "실패", steps: steps(0) }));
+    render(<JobView jobId={7} />);
+    const failedLink = await screen.findByRole("link", { name: "홈으로" });
+    expect(failedLink).toHaveClass(...LINK.split(" "));
+    expect(failedLink.parentElement).toHaveClass(...CARD.split(" "), "p-4");
   });
 
   it("shows a load failure when the response is unusable", async () => {

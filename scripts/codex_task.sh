@@ -48,7 +48,22 @@ if [ -n "$HANDLE" ] && orca terminal read --terminal "$HANDLE" --json >/dev/null
 else
   RESULT=$(orca agent launch --agent codex --surface terminal --model "$MODEL" --effort "$EFFORT" \
     --worktree "path:$ROOT" --prompt "$PROMPT" --json)
-  HANDLE=$(echo "$RESULT" | python3 -c 'import json,sys; r=json.load(sys.stdin)["result"]; print(r.get("launch",{}).get("outcome",{}).get("handle") or r.get("agentTerminalHandle",""))')
+  # The launch JSON's shape varies across Orca versions: take the newest terminal Orca lists for this checkout.
+  HANDLE=$(orca terminal list --json | python3 -c '
+import json, sys
+root = sys.argv[1]
+found = []
+def walk(node):
+    if isinstance(node, dict):
+        if node.get("worktreePath") == root and str(node.get("handle", "")).startswith("term_"):
+            found.append(node["handle"])
+        for value in node.values():
+            walk(value)
+    elif isinstance(node, list):
+        for value in node:
+            walk(value)
+walk(json.load(sys.stdin))
+print(found[-1] if found else "")' "$ROOT")
   echo "$HANDLE" > "$STATE"
   echo "$RESULT" | grep -q '"not-delivered"' && echo "WARNING: prompt not delivered (Codex update menu?). Answer it: orca terminal send --terminal $HANDLE --text 3 --enter, then rerun this command." >&2
 fi

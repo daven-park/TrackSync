@@ -52,6 +52,7 @@
 - 수정 파일: frontend/src/components/ui.ts
 - 메모: 계약 "`ui.ts` 추가 상수"의 한 줄을 그대로 넣는다(`BUTTON_PRIMARY.replace("h-10", "h-12").replace("px-4", "w-full px-6 text-base")`). 기존 `_SM` 상수 바로 아래. 기존 ui.test.ts의 스타일을 따른다.
 - 커밋: feat(ui): add a large primary button class
+- [x] RED (상수 없음(TypeError))  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (5594733)
 
 ### T2 분석 모델 카드가 표준을 선택된 채로, Pro를 준비 중으로 보인다
 - 담당: Codex
@@ -64,6 +65,7 @@
 - 메모: 계약 "분석 모델 카드"의 구조·클래스·문구를 그대로. 라디오 이름이 라벨 전체 글자가 되므로 `name: /표준/`처럼 정규식으로 찾는다. 표준 라디오는 `checked readOnly`, Pro는 `disabled`.
   `"use client"`는 필요 없다(상태·이벤트 핸들러 없음). `CARD`·`FOCUS`는 `./ui`에서 가져온다.
 - 커밋: feat(ui): show the analysis model card with Pro coming soon
+- [x] RED (모듈 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (572a8ee, 검토 수정 e7ed0c8 — label 안 phrasing 요소만)
 
 ### T3 홈이 두 줄 히어로와 제출·모델 2단 배치를 보인다
 - 담당: Codex
@@ -75,6 +77,7 @@
 - 메모: 계약 "화면 구조"를 그대로. `<br />` 앞에 `{" "}`를 둬 접근 가능한 이름에 공백이 들어가게 한다. 제출 패널의 바깥 요소는 지금 `section`(role 없음)이다 — 부모 비교는 `tablist.closest("section")?.parentElement`로 한다.
   기존 테스트의 fetch 스텁(`never answers`)을 그대로 쓴다.
 - 커밋: feat(ui): lay out the home hero with the submit and model cards
+- [x] RED (옛 h1 문구)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (9224e2c)
 
 ### T4 링크 칸에 보이는 라벨과 클립보드 붙여넣기 버튼이 있다
 - 담당: Codex
@@ -87,6 +90,7 @@
 - 메모: 계약 "제출 패널"의 링크 라벨·링크 줄·붙여넣기 동작. `useId`를 `react`에서 가져온다. 입력칸의 `aria-label="YouTube 링크"`(지금 124줄)는 지운다. 붙여넣기 핸들러는 `async`로 `navigator.clipboard.readText()`를 기다린 뒤
   `setUrl(text)`·`setError(null)`. 이 태스크는 **성공 경로만** 구현한다(`try`·`?.` 없이). 실패 처리(거절·미지원)는 T5가 더한다.
 - 커밋: feat(ui): label the link field and paste from the clipboard
+- [x] RED (라벨·붙여넣기 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (91a7a0c)
 
 ### T5 클립보드를 읽지 못하면 직접 붙여넣으라고 알린다
 - 담당: Codex
@@ -95,6 +99,7 @@
 - 수정 파일: frontend/src/components/submit-panel.tsx
 - 메모: 오류는 기존 `error` 상태(`Failure`, `signIn: false`)로 보인다. `navigator.clipboard?.readText`가 없으면 같은 문구.
 - 커밋: feat(ui): explain when the clipboard cannot be read
+- [x] RED (실패 안내 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (cd5d10c)
 
 ### T6 파일 칸 안내와 카드 폭의 큰 분석 시작 버튼
 - 담당: Codex
@@ -105,6 +110,7 @@
 - 수정 파일: frontend/src/components/submit-panel.tsx
 - 메모: 파일 안내는 놓기 칸 안, "파일을 여기에 끌어다 놓으세요" 바로 아래 `<p>`. 놓기 칸의 `aria-label`은 그대로 둔다. import에서 쓰지 않게 된 `BUTTON_PRIMARY`는 지운다.
 - 커밋: feat(ui): show the file limits and a full-width start button
+- [x] RED (안내·큰 버튼 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (e2958f4)
 
 ### T7 최근 작업이 열 머리·결과 보기·카드 안 안내 줄이 있는 표로 보인다
 - 담당: Codex
@@ -115,6 +121,7 @@
 - 메모: 계약 "최근 작업 목록"의 구조·격자 열(`md:grid-cols-[7rem_minmax(0,1fr)_6rem_11rem_7rem_6rem]`)을 머리 줄과 행에 똑같이 쓴다. 행의 `role="link"`·클릭·Enter 동작과 기존 클래스(포커스 외곽선 등)는 유지.
   썸네일 크기·시각 배지는 T8, 자동 갱신 표시는 T9에서 한다. "총 N건" 알약 모양(계약)도 이 태스크에서 바꾼다(글자는 그대로).
 - 커밋: feat(ui): draw recent jobs as a table with a result cue
+- [x] RED (열 머리·결과 보기 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (30b3dba)
 
 ### T8 영상 길이를 아는 작업은 썸네일 위에 시각이 겹쳐 보인다
 - 담당: Codex
@@ -124,6 +131,7 @@
 - 메모: `formatTimestamp(seconds, seconds >= 3600)`는 `@/lib/timecode`에 있다(새로 만들지 않는다). 3725초 → `"01:02:05"`(시간도 두 자리, Claude가 확인함).
   길이 칸의 `formatDuration`은 그대로 둔다.
 - 커밋: feat(ui): overlay the video length on job thumbnails
+- [x] RED (배지 없음; 첫 시도 STOPPED — 계약 배지 색이 075 버튼 가드와 충돌, 계약 수정 2a326cf 뒤 재인계)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (4f6db5f)
 
 ### T9 끝나지 않은 작업이 있을 때만 자동 갱신 표시가 보인다
 - 담당: Codex
@@ -132,6 +140,7 @@
 - 수정 파일: frontend/src/components/job-list.tsx
 - 메모: 표시 조건은 `load()`가 다음 요청을 예약하는 조건(`!jobs.every((job) => isFinished(job.status))`)과 같은 식을 한 번만 정의해 둘 다 쓴다. 점은 `aria-hidden`.
 - 커밋: feat(ui): show the auto-refresh note while jobs are running
+- [x] RED (갱신 표시 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (ca843d4)
 
 ### T10 실제 서버에서 새 홈과 결과 보기 이동이 동작한다
 - 담당: Codex
@@ -143,3 +152,4 @@
 - 메모: 업로드 흐름은 `frontend/e2e/submit.spec.ts`·`job-list.spec.ts`의 기존 패턴(파일 만들기, `setInputFiles`, 이동 대기)을 그대로 따른다. 서버는 `playwright.config.ts`의 webServer가 띄운다. 포트 3000·8000이 이미 쓰이고 있으면 기다리고, 남이 띄운 서버는 끄지 않는다.
   VERIFY에 `pnpm --dir frontend test:e2e`(전체)도 한 번 돌려 기존 스펙이 셀렉터 변경 없이 통과하는지 본다(AC-15).
 - 커밋: test(e2e): check the new home and opening a job
+- [x] RED (N/A — 확인 테스트, h1 한 글자 바꿔 가드 실패 확인)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (1dd3cf9)

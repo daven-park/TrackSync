@@ -1,7 +1,7 @@
 ---
 id: "076"
 title: 홈 화면 개편 (시안 _4 구조 + 분석 모델 카드)
-status: Planned
+status: In Progress
 milestone: Post-MVP
 domains: [UI]
 prd: [FR-02, FR-03, FR-10, FR-22, NFR-08, NFR-10]

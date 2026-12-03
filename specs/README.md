@@ -109,7 +109,7 @@ specs/NNN-이름/
 | [073](073-linked-youtube-upload/spec.md) | YouTube 다시보기와 분석 파일 연결 | Post-MVP | 005, 009, 029, 072 | Done |
 | [074](074-exclusive-submission-ui/spec.md) | 링크 제출과 파일 업로드 선택 | Post-MVP | 009, 073 | Done |
 | [075](075-service-theme/spec.md) | 서비스 테마 (흰·검정 바탕 + 포인트 #B3B9F4, Pretendard, 컴포넌트 정돈) | Post-MVP | 030, 074 | Done |
-| [076](076-home-redesign/spec.md) | 홈 화면 개편 (시안 _4 구조 + 분석 모델 카드) | Post-MVP | 075 | Planned |
+| [076](076-home-redesign/spec.md) | 홈 화면 개편 (시안 _4 구조 + 분석 모델 카드) | Post-MVP | 075 | In Progress |
 
 **다음 차례: 076 홈 화면 개편 (스펙 정의 완료, codex-relay로 구현). 그다음 백로그 "시안 UI" 077~080. 021·운영 곡 인식·Pro 모델은 보류.**
 승인된 시연 환경의 실 Google OAuth 및 자원 실측은 [배포 운영 문서](../deploy/README.md)를 따른다.

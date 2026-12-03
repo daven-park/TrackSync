@@ -193,7 +193,7 @@
   - 유형: 확인 테스트 — T1·T20 뒤에는 통과한다. 기대값 하나를 틀리게 바꿔 실패를 확인하고 되돌린다. 로그인 화면이 켜진 뒤(`document.fonts.ready`)의 `body` `font-family`를 본다.
 - 수정 파일: 없음 (테스트만)
 - 커밋: test(e2e): check the service theme colors and font in a real browser
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (확인 테스트; 라이트 배경 기대값을 옛 값으로 바꿔 실패를 확인하고 되돌림)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T22 설계 문서가 서비스 테마를 설명한다
 - AC: AC-15

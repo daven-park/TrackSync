@@ -7,6 +7,7 @@ import { CommentPreview } from "./comment-preview";
 import { ExportButtons } from "./export-buttons";
 import { TrackForm } from "./track-form";
 import { TrackList } from "./track-list";
+import { CARD } from "./ui";
 import { VideoPlayer } from "./video-player";
 
 type Props = {
@@ -32,9 +33,9 @@ export function ResultArea({ jobId, tracks, durationSeconds, sourceTitle, videoI
   return (
     <section
       aria-label="분석 결과"
-      className="flex flex-col gap-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 break-keep"
+      className={`flex flex-col gap-4 ${CARD} p-4 break-keep md:p-6`}
     >
-      <h2 className="text-xl font-bold text-on-surface">트랙</h2>
+      <h2 className="text-lg font-semibold text-on-surface">트랙</h2>
       {videoId !== null && (
         <VideoPlayer
           videoId={videoId}

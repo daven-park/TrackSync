@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Track } from "@/lib/tracks";
 import type { YtPlayerOptions } from "@/lib/youtube";
 import { ResultArea } from "./result-area";
+import { CARD } from "./ui";
 
 function track(overrides: Partial<Track> = {}): Track {
   return {
@@ -41,6 +42,14 @@ describe("ResultArea", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+  });
+
+  it("draws the result area as a card", () => {
+    stubFetch();
+    render(<ResultArea jobId={1} tracks={[]} durationSeconds={300} sourceTitle="제목" videoId={null} onChange={vi.fn()} />);
+
+    expect(screen.getByRole("region", { name: "분석 결과" })).toHaveClass(...CARD.split(" "), "p-4", "md:p-6");
+    expect(screen.getByRole("heading", { level: 2, name: "트랙" })).toHaveClass("text-lg", "font-semibold");
   });
 
   it("shows the player when a video id is given", async () => {

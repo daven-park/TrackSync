@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ExportInput, ExportTrack } from "@/lib/export";
 import { ExportButtons } from "./export-buttons";
+import { BUTTON_OUTLINE_SM } from "./ui";
 
 const INPUT: ExportInput = {
   tracks: [
@@ -35,6 +36,14 @@ async function bytesToText(blob: Blob) {
 }
 
 describe("ExportButtons", () => {
+  it("styles the download buttons as small outline buttons", () => {
+    render(<ExportButtons input={INPUT} />);
+
+    for (const name of ["TXT 받기", "CSV 받기"]) {
+      expect(screen.getByRole("button", { name })).toHaveClass(...BUTTON_OUTLINE_SM.split(" "));
+    }
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
     Reflect.deleteProperty(URL, "createObjectURL");

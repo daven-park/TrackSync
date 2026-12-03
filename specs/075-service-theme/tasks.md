@@ -142,7 +142,7 @@
 - 테스트: unit — frontend/src/components/export-buttons.test.tsx ("styles the download buttons as small outline buttons") + frontend/src/components/result-area.test.tsx ("draws the result area as a card")
 - 수정 파일: frontend/src/components/export-buttons.tsx, frontend/src/components/result-area.tsx
 - 커밋: feat(ui): restyle the result area and the export buttons
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (내보내기 버튼·결과 카드 클래스 불일치)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T15 댓글 미리보기의 복사 버튼이 주 버튼이다
 - AC: AC-7

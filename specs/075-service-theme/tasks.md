@@ -72,7 +72,7 @@
 - 테스트: unit — frontend/src/components/ui.test.ts ("gives every shared control class the focus outline and derives small buttons by size")
 - 수정 파일: frontend/src/components/ui.ts (새 파일)
 - 커밋: feat(ui): add the shared component class constants
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (ui 모듈 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T5 사이드바 메뉴가 포인트 채움으로 현재 위치를 보이고 포커스 외곽선이 있다
 - AC: AC-7, AC-10

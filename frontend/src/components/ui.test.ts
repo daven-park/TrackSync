@@ -1,0 +1,30 @@
+// @vitest-environment node
+import { describe, expect, it } from "vitest";
+import {
+  BUTTON_OUTLINE,
+  BUTTON_OUTLINE_SM,
+  BUTTON_PRIMARY,
+  BUTTON_PRIMARY_SM,
+  CARD,
+  FOCUS,
+  INPUT,
+  LINK,
+} from "./ui";
+
+const classes = (value: string) => value.split(/\s+/);
+
+describe("shared component classes (specs/075)", () => {
+  it("gives every shared control class the focus outline and derives small buttons by size", () => {
+    for (const control of [FOCUS, BUTTON_PRIMARY, BUTTON_OUTLINE, BUTTON_PRIMARY_SM, BUTTON_OUTLINE_SM, LINK, INPUT]) {
+      expect(classes(control)).toContain("focus-visible:outline-secondary");
+    }
+    expect(classes(BUTTON_PRIMARY)).toEqual(expect.arrayContaining(["h-10", "px-4", "bg-primary", "text-on-primary"]));
+    expect(classes(BUTTON_OUTLINE)).toEqual(expect.arrayContaining(["h-10", "px-4", "border-outline-variant"]));
+    for (const small of [BUTTON_PRIMARY_SM, BUTTON_OUTLINE_SM]) {
+      expect(classes(small)).toEqual(expect.arrayContaining(["h-9", "px-3", "text-sm"]));
+      expect(classes(small)).not.toContain("h-10"); // one height per element: Tailwind's output order would pick a winner
+      expect(classes(small)).not.toContain("px-4");
+    }
+    expect(classes(CARD)).toEqual(["rounded-xl", "border", "border-outline-variant", "bg-surface-container-lowest"]);
+  });
+});

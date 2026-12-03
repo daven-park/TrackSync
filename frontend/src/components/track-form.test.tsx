@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Track } from "@/lib/tracks";
 import { TrackForm } from "./track-form";
+import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY, CARD, INPUT } from "./ui";
 
 const SAVED: Track = {
   id: 7,
@@ -36,6 +37,24 @@ const sent = (fetchMock: ReturnType<typeof stubFetch>) => JSON.parse(fetchMock.m
 
 describe("TrackForm", () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it("gives the add form inputs and buttons the shared classes and a focus outline", () => {
+    render(<TrackForm jobId={3} onAdded={vi.fn()} />);
+
+    for (const name of ["트랙 추가", "챕터 추가"]) {
+      expect(screen.getByRole("button", { name })).toHaveClass(
+        ...BUTTON_OUTLINE_SM.split(" "),
+        "aria-pressed:bg-primary-container",
+        "aria-pressed:text-on-primary-container",
+      );
+    }
+    expect(screen.getByRole("form", { name: "트랙 추가" })).toHaveClass(...CARD.split(" "), "p-4");
+    for (const label of ["시작 시각", "끝 시각", "곡명", "아티스트"]) {
+      expect(screen.getByLabelText(label)).toHaveClass(...INPUT.split(" "));
+    }
+    expect(screen.getByText("곡명").closest("label")).toHaveClass("text-sm", "font-medium", "text-on-surface");
+    expect(screen.getByRole("button", { name: "추가" })).toHaveClass(...BUTTON_PRIMARY.split(" "));
+  });
 
   it("adds a track", async () => {
     const fetchMock = stubFetch();

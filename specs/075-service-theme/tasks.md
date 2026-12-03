@@ -156,7 +156,7 @@
 - 테스트: unit — frontend/src/components/track-form.test.tsx ("gives the add form inputs and buttons the shared classes and a focus outline")
 - 수정 파일: frontend/src/components/track-form.tsx
 - 커밋: feat(ui): restyle the track add form
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (추가 폼 클래스 불일치)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T17 트랙 행의 시각·재생 중·곡명 입력 필요·수정/삭제 버튼이 새 모양이다
 - AC: AC-7

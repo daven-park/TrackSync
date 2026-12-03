@@ -15,4 +15,16 @@ describe("PlatformBadge", () => {
     expect(isPlatform("upload")).toBe(true);
     expect(isPlatform("twitch")).toBe(false);
   });
+
+  it("draws the badge as a bordered pill", () => {
+    render(<PlatformBadge platform="youtube" />);
+
+    expect(screen.getByText("YouTube")).toHaveClass(
+      "rounded-full",
+      "border",
+      "border-outline-variant",
+      "text-xs",
+      "text-on-surface-variant",
+    );
+  });
 });

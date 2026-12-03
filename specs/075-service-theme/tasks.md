@@ -114,7 +114,7 @@
 - 테스트: unit — frontend/src/components/job-progress.test.tsx (새 파일, "fills the progress bar with the accent text color token") + frontend/src/components/platform-badge.test.tsx ("draws the badge as a bordered pill")
 - 수정 파일: frontend/src/components/job-progress.tsx, frontend/src/components/platform-badge.tsx
 - 커밋: feat(ui): restyle the progress card and the platform badge
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (진행 바 bg-primary·배지 rounded-md 불일치)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T11 로그인 화면이 새 패널·버튼 모양과 포커스 외곽선을 가진다
 - AC: AC-7

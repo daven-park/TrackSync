@@ -1,4 +1,5 @@
 import type { ChunkProgress, JobStatus } from "@/lib/job-status";
+import { CARD } from "./ui";
 
 type Props = {
   status: JobStatus;
@@ -14,7 +15,7 @@ export function JobProgress({ status, progressText, steps, progress }: Props) {
   return (
     <section
       aria-label="진행 상황"
-      className="flex flex-col gap-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 break-keep"
+      className={`flex flex-col gap-4 ${CARD} p-4 break-keep`}
     >
       <p className="font-semibold text-on-surface">{progressText}</p>
       <div
@@ -23,9 +24,9 @@ export function JobProgress({ status, progressText, steps, progress }: Props) {
         aria-valuemin={0}
         aria-valuenow={bar.done}
         aria-valuemax={bar.total}
-        className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-highest"
+        className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-high"
       >
-        <div className="h-full bg-primary" style={{ width: `${(bar.done / bar.total) * 100}%` }} />
+        <div className="h-full bg-secondary" style={{ width: `${(bar.done / bar.total) * 100}%` }} />
       </div>
       <ol className="flex flex-col gap-2">
         {steps.map((step) => (

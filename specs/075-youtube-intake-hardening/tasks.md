@@ -10,10 +10,10 @@
 - 테스트: integration · `tests/test_jobs_youtube.py`의 거절 및 표준 주소 확인. 기존 테스트의 짧은 모의 ID를 유효한 형식으로 교체한다.
 - 수정 파일: `src/setlister/api/routers/jobs.py`
 - 커밋: `fix(ingest): validate YouTube submissions`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T2 YouTube 메타데이터 조회를 제한한다
 

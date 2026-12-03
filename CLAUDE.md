@@ -3,6 +3,9 @@
 - **지금 브랜치에서 할 일**: [specs/README.md](specs/README.md) "다음 차례"가 가리키는 스펙에 `HANDOFF.md`가 있으면 그 목표·멈출 지점을 따른다.
 - 기능 작업 요청(스펙 번호, "진행해줘", 새 기능)은 **sdd 스킬**로 처리한다: 스펙 정의 → 태스크 정의 → 구현 → 검증.
   단계를 건너뛰지 않는다.
+- **역할 경계**: Claude는 기획·UI/UX·설계·문서(스펙·계약·태스크·PRD·ERD·DESIGN.md)·검토·검증을 한다. 기능·코드·설정 구현은
+  **codex-relay 스킬**로 Codex(gpt-6.1-sol, medium)에게 태스크 하나씩 맡기고, DONE 보고를 검토한 뒤 다음 태스크를 넘긴다.
+  Codex 쪽 규칙은 [AGENTS.md](AGENTS.md), 범위는 commit-msg 훅 `scripts/agent_scope.py`가 막는다.
 - [specs/README.md](specs/README.md)의 **ML 보류**(017~021)는 자동으로 구현하지 않는다 — 모델·데이터 결정을 먼저 묻는다.
 - 기준 문서: [docs/prd.md](docs/prd.md), [docs/erd.md](docs/erd.md), [docs/contracts/](docs/contracts/README.md),
   [specs/](specs/README.md). 구현이 문서와 다르면 문서를 먼저 고친다.

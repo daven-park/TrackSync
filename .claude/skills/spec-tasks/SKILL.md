@@ -22,9 +22,13 @@ spec.md(AC), contract.md, 관련 코드와 기존 테스트 파일, CONTRIBUTING
    데이터 모델 → 순수 로직 → 도메인 서비스 → API → 화면 컴포넌트 → 화면 연결 → e2e.
 2. **태스크마다**
    - 제목: 동작 한 문장 (`### T<n> …`)
+   - `담당:` `Codex`(코드·테스트·설정) 또는 `Claude`(문서를 바꾸는 태스크). 구현은 Codex가 기본이다 —
+     [codex-relay](../codex-relay/SKILL.md) "인계 가능한 태스크"의 규칙을 지킨다.
    - `AC:` 연결된 AC id
-   - `테스트:` 티어 — 백엔드 `tests/<파일>.py::<함수>`, 프론트 `<파일>.test.tsx` + `it` 이름, e2e `frontend/e2e/<파일>.spec.ts` 또는 `tests/test_e2e_*.py`
-   - `수정 파일:` 소스 파일 (테스트 파일 제외, 1~2개 원칙 — 넘으면 이유를 적는다)
+   - `테스트:` 티어 — 백엔드 `tests/<파일>.py::<함수>`, 프론트 `frontend/src/<파일>.test.tsx` + `it` 이름, e2e `frontend/e2e/<파일>.spec.ts` 또는 `tests/test_e2e_*.py`.
+     **저장소 루트 기준 전체 경로**(commit-msg 훅 `scripts/agent_scope.py`가 이 줄과 `수정 파일:` 줄의 경로만 허용한다)
+   - `수정 파일:` 소스 파일 전체 경로 (테스트 파일 제외, 1~2개 원칙 — 넘으면 이유를 적는다). 새 파일도 적는다. Codex 태스크에는 `*.md`·`docs/`·`specs/`를 넣지 않는다
+   - `메모:` Codex가 다른 문서를 해석하지 않고 끝낼 수 있게: 따라 할 기존 코드, mock 경로, 바꾸면 안 되는 role·문구, 기대값의 contract.md 절, 새 의존성
    - `커밋:` Conventional Commits, scope 포함 (`feat(api): …`)
    - 체크박스 `- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT`
 3. **확인 테스트**: 앞 태스크 때문에 처음부터 통과할 테스트(대개 e2e, 같은 코드 경로의 두 번째 진입점)는

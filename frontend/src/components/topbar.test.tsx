@@ -5,6 +5,7 @@ const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 import { Topbar } from "./topbar";
+import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY_SM } from "./ui";
 
 const ME_RESPONSE = { ok: true, json: async () => ({ id: 1, email: "user@example.com" }) };
 
@@ -28,6 +29,23 @@ describe("Topbar", () => {
     expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/auth/me", {
       credentials: "include",
     });
+  });
+
+  it("styles the sign-out and sign-in buttons with the shared small button classes", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(ME_RESPONSE));
+    const { unmount } = render(<Topbar />);
+    const signOut = await screen.findByRole("button", { name: "로그아웃" });
+
+    expect(signOut).toHaveClass(...BUTTON_OUTLINE_SM.split(" "));
+    expect(signOut).toHaveClass("focus-visible:outline-secondary");
+    unmount();
+
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 401 }));
+    render(<Topbar />);
+    const signIn = await screen.findByRole("link", { name: "로그인" });
+
+    expect(signIn).toHaveClass(...BUTTON_PRIMARY_SM.split(" "));
+    expect(screen.getByRole("banner")).toHaveClass("bg-surface");
   });
 
   it("shows no user when the /auth/me body has the wrong shape", async () => {

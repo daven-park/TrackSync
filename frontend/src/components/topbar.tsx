@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { API_URL, fetchMe, type Me } from "@/lib/auth";
+import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY_SM } from "./ui";
 
 export function Topbar() {
   const router = useRouter();
@@ -23,24 +24,17 @@ export function Topbar() {
   }
 
   return (
-    <header className="col-start-2 row-start-1 flex items-center justify-end gap-4 bg-surface-container-low px-3 pt-3 md:h-16 md:border-b md:border-outline-variant md:bg-transparent md:px-6 md:pt-0">
+    <header className="col-start-2 row-start-1 flex items-center justify-end gap-4 bg-surface px-3 pt-3 md:h-16 md:border-b md:border-outline-variant md:px-6 md:pt-0">
       {me && (
         <>
           <span className="hidden text-sm text-on-surface-variant md:inline">{me.email}</span>
-          <button
-            type="button"
-            onClick={logout}
-            className="rounded-lg border border-outline px-3 py-1.5 text-sm text-on-surface"
-          >
+          <button type="button" onClick={logout} className={BUTTON_OUTLINE_SM}>
             로그아웃
           </button>
         </>
       )}
       {me === null && (
-        <Link
-          href="/login"
-          className="rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-on-primary"
-        >
+        <Link href="/login" className={BUTTON_PRIMARY_SM}>
           로그인
         </Link>
       )}

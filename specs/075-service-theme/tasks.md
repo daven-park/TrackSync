@@ -86,7 +86,7 @@
 - 테스트: unit — frontend/src/components/topbar.test.tsx ("styles the sign-out and sign-in buttons with the shared small button classes")
 - 수정 파일: frontend/src/components/topbar.tsx
 - 커밋: feat(ui): use the shared button classes in the top bar
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (공유 작은 버튼 클래스 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T7 로고가 그라데이션 없이 검정·페리윙클·흰색만 쓴다
 - AC: AC-9

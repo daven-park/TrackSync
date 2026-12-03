@@ -200,4 +200,4 @@
 - 테스트: 없음 (문서; spec-verify가 확인)
 - 수정 파일: DESIGN.md (11장 "디자인 시스템"; PRD FR-17과 tokens-*.md 머리말은 이미 갱신됨 — 확인만)
 - 커밋: docs(design): describe the service theme in the design system
-- [ ] RED N/A (문서 태스크)  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (문서 태스크)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT

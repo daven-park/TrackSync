@@ -435,23 +435,27 @@ VINet은 공식 ISMIR2024의 8000 CQT 프레임, CQTNet은 Sony DVI의 150초, C
 
 ### 디자인 시스템
 
-- **토큰**: [tokens-dark.md](docs/design/tokens-dark.md)(TrackSync Studio Dark) /
-  [tokens-light.md](docs/design/tokens-light.md)(TrackSync Studio Light) — 두 벌의 토큰 이름 구조가
-  같다(`surface`, `surface-container`, `on-surface`, `primary`, `secondary`, `tertiary`, `outline` …).
+- **토큰**: [tokens-dark.md](docs/design/tokens-dark.md)(TrackSync Service Dark) /
+  [tokens-light.md](docs/design/tokens-light.md)(TrackSync Service Light) — 두 벌의 토큰 이름 구조가
+  같다(`surface`, `surface-container`, `on-surface`, `primary`, `secondary`, `tertiary`, `warning`, `outline` …, 25개).
   값의 기준은 `frontend/src/app/globals.css`이고 두 문서는 그 사본이다(테스트가 같은지 확인한다).
-- **색 컨셉 — 스튜디오 팔레트** (2026-11-17, [030](specs/030-studio-palette/spec.md)): 와이어프레임의 보라·시안(다크는 남색 바탕에 네온 보라·시안, 로고는 보라→시안 그라데이션)이
-  "AI 서비스" 같다는 피드백으로 바꿨다. 방송 부스·믹서 콘솔에서 가져온 **따뜻한 먹색(다크) / 종이색(라이트) 바탕 + 앰버 강조**다.
-  역할: `primary` 앰버(주 동작·진행 중) · `tertiary` 초록(완료; 치지직 계열 초록을 눌러 씀) · `secondary` 강청(해야 할 일) · `error` 산호 빨강(실패; 유튜브 빨강 계열).
-  보라·인디고·시안·네온 광채·그라데이션은 쓰지 않는다(테스트가 보라 색상각과 로고의 그라데이션을 막는다). 글자 대비는 WCAG AA 4.5:1 이상.
-  **와이어프레임 PNG의 색은 더 이상 기준이 아니다**(레이아웃·구성만 기준). Twitch의 보라는 일부러 피했다.
-- **테마**: 다크/라이트 둘 다, **OS 설정(`prefers-color-scheme`)을 따른다**. 같은 토큰 이름을
+- **색 컨셉 — 서비스 테마** (2026-12-03, [075](specs/075-service-theme/spec.md), [030](specs/030-studio-palette/spec.md)의 스튜디오 팔레트를 대체):
+  **흰색(라이트)·검정(다크) 바탕 위에 포인트 색 `#B3B9F4`(밝은 페리윙클) 하나**다. 바탕·글자는 무채색(zinc 회색 단계)이고, 깊이는 그림자 대신
+  1px 테두리와 회색 표면 단계로 만든다. 역할: `primary` 흑백 주 버튼(라이트 검정·다크 흰색) · `primary-container` 포인트 채움(현재 메뉴, 선택된 탭; 위 글자는 검정) ·
+  `secondary` 포인트 글자·선(진행 중·링크·포커스 외곽선·진행 바·해야 할 일; 라이트는 같은 색상각의 진한 톤 `#454dba`, 다크는 `#b3b9f4`) ·
+  `tertiary` 초록(완료) · `warning` 앰버(부분 완료) · `error` 빨강(실패). `#B3B9F4`는 흰 바탕에서 대비가 1.88:1이라 라이트에서는 글자·선으로 쓰지 않는다.
+  보라 대역(색상각 250°~320°)·그라데이션·네온 광채는 쓰지 않는다(테스트가 막는다). 글자 대비는 WCAG AA 4.5:1 이상. 상태는 색만이 아니라 글자 라벨(과 점)로 구분한다.
+  **와이어프레임 PNG의 색은 더 이상 기준이 아니다**(레이아웃·구성만 기준).
+- **컴포넌트 클래스**: 주 버튼·테두리 버튼·작은 버튼·링크·입력칸·카드·포커스 외곽선의 클래스는 `frontend/src/components/ui.ts`의 상수 한 벌에서 가져온다
+  (`BUTTON_PRIMARY`, `BUTTON_OUTLINE`, `*_SM`, `LINK`, `INPUT`, `CARD`, `FOCUS`). 모든 버튼·링크·입력칸은 키보드 포커스(`:focus-visible`)에서 `secondary` 색 2px 외곽선을 보인다.
+- **테마**: 다크/라이트 둘 다, **OS 설정(`prefers-color-scheme`)을 따른다**(수동 전환 없음). 같은 토큰 이름을
   `frontend/src/app/globals.css`에 CSS 변수로 한 벌 정의하고 값만 테마별로 바꾼 뒤 Tailwind 테마에
   연결한다. 컴포넌트는 토큰 클래스만 쓰고 hex 색을 직접 쓰지 않는다.
-- **타이포그래피**: Plus Jakarta Sans(본문·제목), JetBrains Mono(타임스탬프·수치) — `next/font/google`.
-  숫자는 항상 `tabular-nums`.
+- **타이포그래피**: Pretendard 가변(본문·제목; 한글·라틴 함께, SIL OFL 1.1, `frontend/src/app/fonts/`에 파일과 라이선스, `next/font/local`),
+  JetBrains Mono(타임스탬프·댓글 미리보기; `next/font/google`). 숫자는 항상 `tabular-nums`.
   - 2026-10-11 [014](specs/014-comment-export/spec.md)에서 갱신: 모노 폰트는 **트랙 행의 시각과 댓글 미리보기**에만 쓴다.
     결과 헤더 메타 줄(길이·총 N곡·총 가창시간·분석 완료)은 한글 라벨 자간이 벌어져 보여서 본문 폰트 + `tabular-nums`다.
-- **아이콘**: Material Symbols Outlined.
+- **아이콘**: 아이콘 세트는 쓰지 않는다(Material Symbols는 도입하지 않았다). 상태 점·체크 표시는 CSS·글자로 그린다.
 - **로고**: [logo.svg](docs/design/logo.svg). 화면 표기는 "TrackSync".
 - 와이어프레임의 `code.html`(Tailwind CDN)은 시각 참고용이다. 그대로 붙이지 않고 위 토큰으로 다시 만든다.
 

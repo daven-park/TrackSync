@@ -50,7 +50,7 @@
 - 수정 파일: frontend/src/app/globals.css, docs/design/tokens-light.md, docs/design/tokens-dark.md (문서는 `design-tokens-doc.test.ts`가 같은 커밋에서 통과해야 해서 함께; 문서 머리말·타이포그래피·컨셉도 계약대로 쓴다)
 - 커밋: feat(ui): switch the color tokens to the service theme
 - 메모: 기대값은 contract.md 표를 테스트 안 객체로 옮겨 적는다(라이트·다크 각 25개; `surface`는 `background`와 같고 `on-background`는 `on-surface`와 같다).
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (팔레트 값·warning 불일치)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 글자·짝·테두리 대비와 보라 대역 금지가 새 값에서 지켜진다
 - AC: AC-2, AC-3

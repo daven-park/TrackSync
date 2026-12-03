@@ -1,7 +1,7 @@
 ---
 id: "075"
 title: 서비스 테마 (흰·검정 바탕 + 포인트 #B3B9F4, Pretendard, 컴포넌트 정돈)
-status: Planned
+status: In Progress
 milestone: Post-MVP
 domains: [UI]
 prd: [FR-17, NFR-08, NFR-10]

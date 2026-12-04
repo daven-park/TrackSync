@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { Segment } from "@/lib/segments";
 import { SegmentTimeline } from "./segment-timeline";
-import { CARD } from "./ui";
+import { BUTTON_OUTLINE_SM, CARD } from "./ui";
 
 const SEGMENTS: Segment[] = [
   { startTime: 0, endTime: 600, label: "singing", confidence: null },
@@ -12,6 +12,72 @@ const SEGMENTS: Segment[] = [
 ];
 
 afterEach(() => vi.restoreAllMocks());
+
+it("zooms and pans the visible window", () => {
+  const loudness = Array.from({ length: 1200 }, (_, i) => i < 600 ? 20 : 80);
+  render(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} currentTime={null} loudness={loudness} />);
+  const zoomIn = screen.getByRole("button", { name: "확대" });
+  const zoomOut = screen.getByRole("button", { name: "축소" });
+  expect(zoomOut).toBeDisabled();
+  expect(screen.getByText("1×")).toHaveClass("text-xs", "tabular-nums", "text-on-surface-variant");
+  expect(screen.queryByRole("slider", { name: "보기 위치" })).not.toBeInTheDocument();
+  expect(zoomIn).toHaveClass(...BUTTON_OUTLINE_SM.split(" "));
+  expect(zoomOut).toHaveClass(...BUTTON_OUTLINE_SM.split(" "));
+  expect(zoomIn.querySelector("svg")).toHaveClass("lucide-zoom-in");
+  expect(zoomOut.querySelector("svg")).toHaveClass("lucide-zoom-out");
+  fireEvent.click(zoomIn);
+  fireEvent.click(zoomIn);
+  expect(screen.getByText("4×")).toBeInTheDocument();
+  const ticks = screen.getByText("00:00").parentElement;
+  expect(ticks?.lastElementChild).toHaveTextContent("05:00");
+  const slider = screen.getByRole("slider", { name: "보기 위치" });
+  expect(slider).toHaveClass("w-full", "accent-secondary");
+  expect(slider).toHaveAttribute("min", "0");
+  expect(slider).toHaveAttribute("max", "900");
+  expect(slider).toHaveAttribute("step", "15");
+  expect(screen.getByRole("img", { name: "음량 파형" }).querySelector("rect")).toHaveAttribute("height", "20");
+  fireEvent.change(slider, { target: { value: "900" } });
+  expect(ticks?.firstElementChild).toHaveTextContent("15:00");
+  expect(ticks?.lastElementChild).toHaveTextContent("20:00");
+  expect(slider).toHaveValue("900");
+  expect(screen.getByRole("img", { name: "음량 파형" }).querySelector("rect")).toHaveAttribute("height", "80");
+  expect(screen.getByRole("img", { name: "음량 파형" }).querySelector("rect")).toHaveClass("fill-secondary/45");
+  fireEvent.click(zoomOut);
+  expect(slider).toHaveValue("600");
+  fireEvent.click(zoomOut);
+  expect(screen.getByText("1×")).toBeInTheDocument();
+  expect(ticks?.firstElementChild).toHaveTextContent("00:00");
+  expect(screen.queryByRole("slider", { name: "보기 위치" })).not.toBeInTheDocument();
+  for (let i = 0; i < 4; i++) fireEvent.click(zoomIn);
+  expect(screen.getByText("8×")).toBeInTheDocument();
+  expect(zoomIn).toBeDisabled();
+});
+
+it("seeks within the zoomed window", () => {
+  const onSeek = vi.fn();
+  const props = { segments: SEGMENTS, durationSeconds: 1200, onSeek };
+  const { rerender } = render(<SegmentTimeline {...props} currentTime={300} />);
+  fireEvent.click(screen.getByRole("button", { name: "확대" }));
+  fireEvent.click(screen.getByRole("button", { name: "확대" }));
+  fireEvent.change(screen.getByRole("slider", { name: "보기 위치" }), { target: { value: "600" } });
+  expect(screen.queryByTestId("segment-cursor")).not.toBeInTheDocument();
+  const bar = screen.getByTestId("segment-bar");
+  const blocks = bar.querySelectorAll("span");
+  expect(blocks).toHaveLength(1);
+  expect(blocks[0]).toHaveClass("bg-outline");
+  expect(blocks[0]).toHaveStyle({ left: "0%", width: "100%" });
+  vi.spyOn(bar, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 400, 40));
+  fireEvent.click(bar, { clientX: 200 });
+  expect(onSeek).toHaveBeenLastCalledWith(750);
+  for (const [currentTime, left] of [[600, "0%"], [750, "50%"], [900, "100%"]] as const) {
+    rerender(<SegmentTimeline {...props} currentTime={currentTime} />);
+    expect(screen.getByTestId("segment-cursor").style.left).toBe(left);
+  }
+  rerender(<SegmentTimeline {...props} currentTime={901} />);
+  expect(screen.queryByTestId("segment-cursor")).not.toBeInTheDocument();
+  rerender(<SegmentTimeline {...props} currentTime={null} />);
+  expect(screen.queryByTestId("segment-cursor")).not.toBeInTheDocument();
+});
 
 it("hides the quarter ticks on narrow screens", () => {
   render(<SegmentTimeline segments={SEGMENTS} durationSeconds={15158} currentTime={null} />);

@@ -13,6 +13,32 @@ const SEGMENTS: Segment[] = [
 
 afterEach(() => vi.restoreAllMocks());
 
+it("shows the measured shares", () => {
+  const { container, rerender } = render(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} currentTime={null} />);
+  const shares = container.querySelector("dl");
+  expect(shares).toHaveClass("grid", "grid-cols-2", "gap-2", "sm:grid-cols-4");
+  const cells = Array.from(container.querySelectorAll("dl > div"));
+  expect(cells.map((cell) => cell.textContent?.replace(/\s/g, ""))).toEqual([
+    "완곡가창50%", "짧은허밍/후렴8%", "대화/소통25%", "BGM17%",
+  ]);
+  const colors = ["bg-secondary", "bg-primary-container", "bg-outline", "bg-surface-container-highest"];
+  cells.forEach((cell, index) => {
+    expect(cell).toHaveClass("rounded-lg", "border", "border-outline-variant", "p-3");
+    expect(cell.querySelector("dt")).toHaveClass("flex", "items-center", "gap-1.5", "text-xs", "text-on-surface-variant");
+    expect(cell.querySelector('dt span[aria-hidden="true"]')).toHaveClass("size-2", "shrink-0", "rounded-full", colors[index]);
+    expect(cell.querySelector("dd")).toHaveClass("text-lg", "font-semibold", "tabular-nums", "text-on-surface");
+  });
+  const hint = screen.getByText("분류된 시간 기준");
+  expect(hint).toHaveClass("text-xs", "text-on-surface-variant");
+  expect(hint.parentElement).toHaveClass("flex", "flex-col", "gap-2");
+  expect(hint.previousElementSibling).toBe(shares);
+
+  rerender(<SegmentTimeline segments={SEGMENTS} durationSeconds={2400} currentTime={null} />);
+  expect(cells.map((cell) => cell.textContent?.replace(/\s/g, ""))).toEqual([
+    "완곡가창50%", "짧은허밍/후렴8%", "대화/소통25%", "BGM17%",
+  ]);
+});
+
 it("marks the current position", () => {
   const { rerender } = render(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} currentTime={300} />);
   const cursor = screen.getByTestId("segment-cursor");

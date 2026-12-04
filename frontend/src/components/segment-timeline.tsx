@@ -2,7 +2,7 @@
 
 import type { JSX } from "react";
 import { AudioWaveform } from "lucide-react";
-import { SEGMENT_LEGEND, timelineEnd, type Segment } from "@/lib/segments";
+import { SEGMENT_LEGEND, segmentShares, timelineEnd, type Segment } from "@/lib/segments";
 import { formatTimestamp } from "@/lib/timecode";
 import { CARD } from "./ui";
 
@@ -16,6 +16,7 @@ type Props = {
 export function SegmentTimeline({ segments, durationSeconds, currentTime, onSeek }: Props): JSX.Element | null {
   const end = timelineEnd(segments, durationSeconds);
   if (segments.length === 0 || end <= 0) return null;
+  const shares = segmentShares(segments);
   const useHours = end >= 3600;
   const pct = (time: number) => `${(time / end) * 100}%`;
 
@@ -67,6 +68,20 @@ export function SegmentTimeline({ segments, durationSeconds, currentTime, onSeek
         </div>
       </div>
       {onSeek && <p className="text-sm text-on-surface-variant">막대를 누르면 그 시각으로 이동해요</p>}
+      <div className="flex flex-col gap-2">
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {(["singing", "humming", "talk", "bgm"] as const).map((label) => (
+            <div key={label} className="rounded-lg border border-outline-variant p-3">
+              <dt className="flex items-center gap-1.5 text-xs text-on-surface-variant">
+                <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${SEGMENT_LEGEND[label].color}`} />
+                {SEGMENT_LEGEND[label].name}
+              </dt>
+              <dd className="text-lg font-semibold tabular-nums text-on-surface">{shares[label]}%</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="text-xs text-on-surface-variant">분류된 시간 기준</p>
+      </div>
     </section>
   );
 }

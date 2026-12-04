@@ -7,6 +7,39 @@ const response = (body: unknown, status = 200) => new Response(JSON.stringify(bo
 describe("HomeHeader", () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it("shows my totals in a card", async () => {
+    vi.stubGlobal("fetch", vi.fn((url: string) => Promise.resolve(url.endsWith("/health")
+      ? response({ status: "ok" })
+      : response({ videoCount: 7, songCount: 1234, activeCount: 2 }))));
+    render(<HomeHeader>홈 내용</HomeHeader>);
+
+    expect(screen.queryByRole("region", { name: "내 기록" })).not.toBeInTheDocument();
+    const card = await screen.findByRole("region", { name: "내 기록" });
+    expect(within(card).getByText("1,234")).toBeVisible();
+    expect(within(card).getByText("7")).toBeVisible();
+    expect(within(card).getByText("곡")).toBeVisible();
+    expect(within(card).getByText("개")).toBeVisible();
+    for (const label of ["지금까지 정리한 곡", "분석한 영상"]) {
+      const text = within(card).getByText(label);
+      expect(text).toBeVisible();
+      expect(text.firstElementChild).toBe(text.querySelector('svg[aria-hidden="true"]'));
+      expect(text.firstElementChild).toHaveClass("size-4", "shrink-0");
+    }
+    expect(card).toHaveClass("grid", "grid-cols-2", "divide-x", "divide-outline-variant", "p-4", "md:p-6", "lg:min-w-80");
+    expect(card.parentElement).toHaveClass("lg:grid-cols-[minmax(0,1fr)_auto]");
+  });
+
+  it("hides the card and job count when stats are unavailable", async () => {
+    vi.stubGlobal("fetch", vi.fn((url: string) => Promise.resolve(url.endsWith("/health")
+      ? response({ status: "ok" })
+      : response({ detail: "not authenticated" }, 401))));
+    render(<HomeHeader>홈 내용</HomeHeader>);
+
+    await screen.findByText("분석 서버 연결됨");
+    expect(screen.queryByRole("region", { name: "내 기록" })).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).not.toHaveTextContent(/분석 중|진행 중인 작업 없음/);
+  });
+
   it("shows the server as connected with the active job count", async () => {
     for (const activeCount of [2, 0]) {
       const fetchMock = vi.fn((url: string) => Promise.resolve(url.endsWith("/health")

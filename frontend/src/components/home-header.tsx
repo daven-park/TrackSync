@@ -1,8 +1,10 @@
 "use client";
 
 import { type JSX, type ReactNode, useEffect, useState } from "react";
+import { Film, Music } from "lucide-react";
 import { API_URL } from "@/lib/auth";
 import { isRecord } from "@/lib/guards";
+import { CARD, ICON } from "./ui";
 
 type JobStats = { videoCount: number; songCount: number; activeCount: number };
 type Connection = "checking" | "connected" | "down";
@@ -62,6 +64,28 @@ export function HomeHeader({ children }: { children: ReactNode }): JSX.Element {
         </p>
         {children}
       </div>
+      {stats && (
+        <section aria-label="내 기록" className={`${CARD} grid grid-cols-2 divide-x divide-outline-variant p-4 md:p-6 lg:min-w-80`}>
+          <div className="flex flex-col gap-1 pr-4">
+            <p className="flex items-center gap-2 text-sm text-on-surface-variant">
+              <Music aria-hidden="true" className={ICON} />
+              지금까지 정리한 곡
+            </p>
+            <p className="text-3xl md:text-4xl font-bold tabular-nums text-on-surface">
+              {stats.songCount.toLocaleString("ko-KR")}<span className="ml-1 text-base font-semibold text-secondary">곡</span>
+            </p>
+          </div>
+          <div className="flex flex-col gap-1 pl-4">
+            <p className="flex items-center gap-2 text-sm text-on-surface-variant">
+              <Film aria-hidden="true" className={ICON} />
+              분석한 영상
+            </p>
+            <p className="text-3xl md:text-4xl font-bold tabular-nums text-on-surface">
+              {stats.videoCount.toLocaleString("ko-KR")}<span className="ml-1 text-base font-semibold text-secondary">개</span>
+            </p>
+          </div>
+        </section>
+      )}
     </header>
   );
 }

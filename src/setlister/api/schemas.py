@@ -120,6 +120,12 @@ class JobListOut(BaseModel):
     jobs: list[JobSummaryOut]
 
 
+class UsageOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    month_seconds: float = Field(alias="monthSeconds")
+
+
 class JobStatsOut(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 

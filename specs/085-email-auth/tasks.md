@@ -43,7 +43,7 @@
 | AC-19 | T20 |
 | AC-20 | T20 (VERIFY와 spec-verify) |
 | AC-21 | (문서 — 스펙 정의 커밋에서 갱신, spec-verify에서 확인) |
-| AC-22 | (설계 대조 점검·spec-verify 스크린샷) |
+| AC-22 | T21, (설계 대조 점검·spec-verify 스크린샷) |
 
 ## 태스크
 
@@ -228,3 +228,12 @@
 - 메모: 보관함 경로는 백엔드 작업 디렉터리 기준(Playwright webServer `cwd: ".."`) → 테스트에서는 저장소 루트 기준 `../data/e2e-mail`을 Node `fs`로 읽는다. VERIFY에 이 스펙과 전체 `pnpm --dir frontend test:e2e`, 백엔드 `uv run pytest`. 포트가 쓰이고 있으면 STOPPED.
 - 커밋: test(e2e): sign up, verify, sign in and reset a password
 - [x] RED N/A (확인 테스트, 가드: 기대 이메일 한 글자 변경 → 1 failed)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (96ca3e9)
+
+### T21 fix: 로그인 화면의 한국어가 낱말 중간에서 줄바꿈되지 않는다
+- 담당: Codex
+- AC: AC-22
+- 테스트: unit — frontend/src/app/login/page.test.tsx (로그인 화면 `main`이 `break-keep` 클래스를 갖는다)
+- 수정 파일: frontend/src/app/login/page.tsx
+- 메모: 계약 "배치 규칙"(2026-12-05 설계 대조 점검 — 1440px에서 제목이 "직 / 접"으로 끊겼다). 클래스 하나만 더한다.
+- 커밋: fix(ui): keep Korean words whole on the login page
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

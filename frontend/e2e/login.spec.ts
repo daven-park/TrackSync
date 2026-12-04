@@ -44,7 +44,7 @@ test.describe("signed out", () => {
     await expect(page.getByRole("link", { name: "Google 계정으로 계속하기" })).toBeVisible();
   });
 
-  test("login page shows the Google sign-in link pointing at the backend and no inputs", async ({
+  test("login page shows the Google sign-in link pointing at the backend and the email form", async ({
     page,
   }) => {
     await page.goto("/login");
@@ -56,7 +56,7 @@ test.describe("signed out", () => {
       "href",
       "http://localhost:8000/auth/google/login",
     );
-    await expect(page.locator("input")).toHaveCount(0);
+    await expect(page.getByRole("form", { name: "이메일로 로그인" })).toBeVisible();
   });
 });
 

@@ -1,7 +1,7 @@
 ---
 id: "085"
 title: 이메일 가입·로그인 (시안 _3) + 인증·재설정 메일 + 약관 초안
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [IDN, UI]
 prd: [FR-30, FR-31, FR-21, FR-29, NFR-08]
@@ -86,4 +86,38 @@ Claude 기본값(로드맵): 비밀번호 8자 이상·영문+숫자, "로그인
 없음. 결정: [UI-ROADMAP-2026-12](../UI-ROADMAP-2026-12.md) 085.
 
 ## 검증 기록
-spec-verify가 채운다.
+- 날짜: 2026-12-05. 커밋 범위: `275f58b..HEAD` (Codex 구현 커밋 21개 `d7f7684`~`a36c80d` + Claude 문서 커밋). Codex STOPPED 2회 — T8: `/auth/login`도 `UserOut`을 써서 필수 `emailVerified`가 빠지면 응답 검증 오류 → 공통 `user_out`(`12c89b9`); T20: 기존 `login.spec.ts`의 "입력칸 0개" 기대 → 수정 허용(`7f53d4f`).
+- 백엔드: ruff·format(666 files)·mypy(86 files) 통과, unit `857 passed`, integration `280 passed`, 전체 `1131 passed, 8 deselected`,
+  `TOTAL 3959 0 788 0 100%` (`Required test coverage of 100% reached. Total coverage: 100.00%`; `api/email_auth.py 35 0 4 0`, `api/mailer.py 34 0 8 0`, `api/passwords.py 25 0 4 0`, `api/routers/email_auth.py 86 0 18 0` 모두 100%), e2e `8 passed`.
+- 프런트엔드(T21 뒤): lint·typecheck 통과, vitest `69 files, 381 passed`, 구문 1117/1117·분기 1005/1005·함수 339/339·라인 981/981(100%), build 통과, Playwright `40 passed`(기존 39 + email-auth 1).
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | tests/test_passwords.py | 통과 |
+| AC-2 | tests/test_mailer.py | 통과 |
+| AC-3 | tests/test_email_auth_tokens.py | 통과 |
+| AC-4·5 | tests/test_email_signup.py | 통과 |
+| AC-6 | tests/test_email_verify.py | 통과 |
+| AC-7 | tests/test_email_login.py | 통과 |
+| AC-8 | tests/test_password_reset.py | 통과 |
+| AC-9 | tests/test_email_verified_gate.py, tests/test_auth.py | 통과 |
+| AC-10 | tests/test_auth.py test_google_callback_merges_an_email_account | 통과 |
+| AC-11 | tests/test_inquiries.py 알림 두 테스트 | 통과 |
+| AC-12 | lib/auth.test.ts, lib/email-auth.test.ts | 통과 |
+| AC-13 | app/login/page.test.tsx | 통과 |
+| AC-14 | email-login-form.test.tsx | 통과 |
+| AC-15 | email-signup-form.test.tsx | 통과 |
+| AC-16 | forgot-password-form.test.tsx, reset-password-form.test.tsx, app-shell.test.tsx | 통과 |
+| AC-17 | verify-banner.test.tsx, submit-panel.test.tsx | 통과 |
+| AC-18 | app/terms·privacy page.test.tsx | 통과 |
+| AC-19 | e2e/email-auth.spec.ts (쿠키 없는 컨텍스트, 보관함 메일 링크) | 통과(확인 테스트, 가드: 기대 이메일 변경 → 1 failed) |
+| AC-20 | pytest·Playwright 전체 | 통과 |
+| AC-21 | PRD FR-30·31, ERD 두 테이블·`google_sub` 자리표시, 계약 색인, DESIGN.md, `.env.example`·README | 일치(`92812ab`; 색인 상태는 아래에서 "구현됨"으로) |
+| AC-22 | 스크린샷 대조 | 통과(T21 뒤) |
+
+- 보안 점검(Claude가 코드를 직접 읽음): 토큰은 SHA-256만 저장·`UPDATE … WHERE used_at IS NULL RETURNING`으로 원자적 1회 소비·만료 UTC 비교; 없는 계정 로그인도 더미 해시로 `verify_password`(시간 차 최소화)·같은 401 본문;
+  `hmac.compare_digest`; 비밀번호 찾기 항상 204; 요청 이메일은 스키마에서 소문자 정규화; 로그에 비밀번호·토큰 없음(보관함 파일은 개발·e2e 전용). 새 의존성 없음. `users` 스키마 변경 없음.
+- 계약 대조: 6경로·상태 코드·본문, 세션 쿠키(유지 30일·아니면 세션, HttpOnly·SameSite=Lax), `/auth/me` `emailVerified`, 제출 403, Google 합치기, 문의 운영자 메일 일치. diff에 `Any`·`any`·`# type: ignore`·`@ts-ignore`·hex 색 없음. `agent_scope --range` 전 구간 통과.
+- 설계 대조 점검에서 고친 것: 로그인 화면에만 `break-keep`이 없어 제목이 낱말 중간에서 끊김(T21).
+- 화면 확인: 쿠키 없는 컨텍스트로 로그인·회원가입 탭·비밀번호 찾기·약관 × 라이트·다크 × 1440·375px — 가로 넘침 0px. 콘솔의 401 기록은 비로그인 방문자의 `/auth/me` 확인(기존부터 같은 동작). 임시 스크립트는 지웠다.
+- 확인 못 함: 실제 SMTP 발송(자격 증명 없음 — 사용자가 `.env`에 넣은 뒤), 실제 Google 합치기 흐름(Google 자격 증명 없음, 단위·통합 테스트로만), 요청 횟수 제한(범위 밖), Safari·Firefox.

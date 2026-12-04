@@ -83,12 +83,12 @@
 | GET | `/notifications` | 구현됨 | 083 |
 | POST | `/notifications/read-all` | 구현됨 | 083 |
 | POST | `/inquiries` | 구현됨 (인증 없음) | 084 |
-| POST | `/auth/signup` | 085 계획 | 085 |
-| GET | `/auth/verify` | 085 계획 | 085 |
-| POST | `/auth/verify/resend` | 085 계획 | 085 |
-| POST | `/auth/login` | 085 계획 | 085 |
-| POST | `/auth/password/forgot` | 085 계획 | 085 |
-| POST | `/auth/password/reset` | 085 계획 | 085 |
+| POST | `/auth/signup` | 구현됨 | 085 |
+| GET | `/auth/verify` | 구현됨 | 085 |
+| POST | `/auth/verify/resend` | 구현됨 | 085 |
+| POST | `/auth/login` | 구현됨 | 085 |
+| POST | `/auth/password/forgot` | 구현됨 | 085 |
+| POST | `/auth/password/reset` | 구현됨 | 085 |
 
 ## 공통 규칙
 

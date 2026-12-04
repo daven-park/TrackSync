@@ -236,4 +236,4 @@
 - 수정 파일: frontend/src/app/login/page.tsx
 - 메모: 계약 "배치 규칙"(2026-12-05 설계 대조 점검 — 1440px에서 제목이 "직 / 접"으로 끊겼다). 클래스 하나만 더한다.
 - 커밋: fix(ui): keep Korean words whole on the login page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (break-keep 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (a36c80d)

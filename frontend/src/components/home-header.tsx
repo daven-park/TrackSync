@@ -4,12 +4,12 @@ import { type JSX, type ReactNode, useEffect, useState } from "react";
 import { Film, Music } from "lucide-react";
 import { API_URL } from "@/lib/auth";
 import { isRecord } from "@/lib/guards";
+import { fetchServerStatus, type ServerStatus } from "@/lib/server-status";
 import { CARD, ICON } from "./ui";
 
 type JobStats = { videoCount: number; songCount: number; activeCount: number };
-type Connection = "checking" | "connected" | "down";
 
-const CONNECTION: Record<Connection, { label: string; dot: string; text: string }> = {
+const CONNECTION: Record<ServerStatus, { label: string; dot: string; text: string }> = {
   checking: { label: "분석 서버 확인 중", dot: "bg-outline", text: "text-on-surface" },
   connected: { label: "분석 서버 연결됨", dot: "bg-tertiary", text: "text-on-surface" },
   down: { label: "분석 서버에 연결할 수 없어요", dot: "bg-error", text: "text-error" },
@@ -18,16 +18,6 @@ const CONNECTION: Record<Connection, { label: string; dot: string; text: string 
 function isJobStats(value: unknown): value is JobStats {
   return isRecord(value) && typeof value.videoCount === "number"
     && typeof value.songCount === "number" && typeof value.activeCount === "number";
-}
-
-async function fetchConnection(): Promise<Connection> {
-  try {
-    const res = await fetch(`${API_URL}/health`);
-    const body: unknown = res.status === 200 ? await res.json() : null;
-    return isRecord(body) && body.status === "ok" ? "connected" : "down";
-  } catch {
-    return "down";
-  }
 }
 
 async function fetchStats(): Promise<JobStats | null> {
@@ -41,11 +31,11 @@ async function fetchStats(): Promise<JobStats | null> {
 }
 
 export function HomeHeader({ children }: { children: ReactNode }): JSX.Element {
-  const [connection, setConnection] = useState<Connection>("checking");
+  const [connection, setConnection] = useState<ServerStatus>("checking");
   const [stats, setStats] = useState<JobStats | null>(null);
 
   useEffect(() => {
-    fetchConnection().then(setConnection);
+    fetchServerStatus().then(setConnection);
     fetchStats().then(setStats);
   }, []);
 

@@ -1,7 +1,7 @@
 ---
 id: "085"
 title: 이메일 가입·로그인 (시안 _3) + 인증·재설정 메일 + 약관 초안
-status: Planned
+status: In Progress
 milestone: Post-MVP
 domains: [IDN, UI]
 prd: [FR-30, FR-31, FR-21, FR-29, NFR-08]

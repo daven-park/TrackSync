@@ -54,7 +54,7 @@
 - 수정 파일: src/setlister/api/passwords.py
 - 메모: 계약 "비밀번호". `pytestmark = pytest.mark.unit`.
 - 커밋: feat(api): hash passwords with scrypt
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (passwords 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (d7f7684)
 
 ### T2 메일을 SMTP·보관함·로그 중 하나로 보낸다
 - 담당: Codex
@@ -63,7 +63,7 @@
 - 수정 파일: src/setlister/api/mailer.py
 - 메모: 계약 "메일".
 - 커밋: feat(api): send mail by SMTP or a dev outbox
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (mailer 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (f9ed740)
 
 ### T3 한 번 쓰는 메일 토큰을 해시로 저장하고 소비한다
 - 담당: Codex
@@ -72,7 +72,7 @@
 - 수정 파일: src/setlister/db/models.py, src/setlister/api/email_auth.py
 - 메모: 계약 "데이터"·"토큰". SQLite 시간대 처리 주의(계약).
 - 커밋: feat(api): store one-time email tokens as hashes
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (토큰 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (2da5bdc)
 
 ### T4 이메일로 가입하고 인증 메일을 보낸다
 - 담당: Codex
@@ -81,7 +81,7 @@
 - 수정 파일: src/setlister/api/routers/email_auth.py, src/setlister/api/schemas.py, src/setlister/api/main.py
 - 메모: 계약 "API" signup. 스키마 `SignupIn`·`AuthStatusOut`(`{"status": …}`). 검사 실패는 422(pydantic 검사기에서 `password_problem` 사유로 `ValueError`).
 - 커밋: feat(api): sign up with email and send a verification link
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (signup 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (30cf078)
 
 ### T5 인증 링크를 처리하고 인증 메일을 다시 보낸다
 - 담당: Codex
@@ -90,7 +90,7 @@
 - 수정 파일: src/setlister/api/routers/email_auth.py
 - 메모: 계약 "API" verify·resend. `FRONTEND_URL`은 `routers/auth.py`의 값을 가져다 쓴다.
 - 커밋: feat(api): verify email links and resend them
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (verify 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (a31c7f3)
 
 ### T6 이메일·비밀번호로 로그인하고 로그인 유지를 고른다
 - 담당: Codex
@@ -99,7 +99,7 @@
 - 수정 파일: src/setlister/api/auth.py, src/setlister/api/routers/email_auth.py, src/setlister/api/routers/auth.py
 - 메모: 계약 "세션 쿠키"(`secure_cookies`를 `api/auth.py`로 옮기고 `routers/auth.py`는 가져다 쓴다, Google 콜백도 `set_session_cookie(remember=True)`). 스키마 `LoginIn`. "기존 테스트 변경" T6.
 - 커밋: feat(api): sign in with email and remember the session
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (login 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (eff65c5)
 
 ### T7 메일로 비밀번호를 재설정한다
 - 담당: Codex
@@ -108,7 +108,7 @@
 - 수정 파일: src/setlister/api/routers/email_auth.py, src/setlister/api/schemas.py
 - 메모: 계약 "API" forgot·reset. 스키마 `ForgotIn`·`ResetIn`.
 - 커밋: feat(api): reset passwords by email
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (reset 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (d75ae8b)
 
 ### T8 미인증 사용자는 분석을 제출할 수 없고 /auth/me가 인증 상태를 준다
 - 담당: Codex
@@ -117,7 +117,7 @@
 - 수정 파일: src/setlister/api/auth.py, src/setlister/api/routers/jobs.py, src/setlister/api/routers/auth.py, src/setlister/api/schemas.py, src/setlister/api/email_auth.py, src/setlister/api/routers/email_auth.py
 - 메모: 계약 "`/auth/me`·제출 제한"의 `user_out` — `/auth/me`와 `POST /auth/login`이 둘 다 쓴다(T8 STOPPED 뒤 보완). `tests/test_email_login.py`의 로그인 성공 응답 기대에 `emailVerified`가 있으면 맞게, 없으면 그대로 통과(테스트 줄에 추가됨). `me`는 `UserOut`을 만들어 돌려준다(인증 상태 계산에 DB가 필요 — `Depends(get_db)` 추가). "기존 테스트 변경" T8. 기존 제출 테스트(Google 사용자)는 그대로 통과해야 한다.
 - 커밋: feat(api): gate job submission on a verified email
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (emailVerified·403 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (0f2640a)
 
 ### T9 같은 이메일의 Google 로그인을 비밀번호 계정과 합친다
 - 담당: Codex
@@ -126,7 +126,7 @@
 - 수정 파일: src/setlister/api/routers/auth.py
 - 메모: 계약 "Google 합치기".
 - 커밋: feat(api): merge Google sign-in into an email account
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (합치기 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (eb8f2f8)
 
 ### T10 문의가 오면 운영자에게 메일을 보낸다
 - 담당: Codex
@@ -135,7 +135,7 @@
 - 수정 파일: src/setlister/api/routers/inquiries.py
 - 메모: 계약 "문의 알림".
 - 커밋: feat(api): mail the operator about new inquiries
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (운영자 메일 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (992d046)
 
 ### T11 프런트의 로그인 사용자 정보가 인증 상태를 갖는다
 - 담당: Codex
@@ -144,7 +144,7 @@
 - 수정 파일: frontend/src/lib/auth.ts
 - 메모: 계약 "`lib/auth.ts` 변경". 다른 파일의 흉내(`{id, email}`)는 그대로 통과해야 한다.
 - 커밋: feat(ui): read the email verification state
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (emailVerified 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (604f0d4)
 
 ### T12 프런트가 이메일 가입·로그인·재설정 API를 부른다
 - 담당: Codex
@@ -153,7 +153,7 @@
 - 수정 파일: frontend/src/lib/email-auth.ts
 - 메모: 계약 "`lib/email-auth.ts`".
 - 커밋: feat(ui): call the email auth API
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (lib 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (f84130d)
 
 ### T13 로그인 화면이 소개 카드·탭·이메일 구분 줄과 인증 안내를 보인다
 - 담당: Codex
@@ -162,7 +162,7 @@
 - 수정 파일: frontend/src/app/login/page.tsx, frontend/src/components/email-login-form.tsx, frontend/src/components/email-signup-form.tsx
 - 메모: 계약 "로그인 화면". 아이콘 `AudioWaveform`·`Copy`·`Share2`·`LogIn`·`UserPlus`. "기존 테스트 변경" T13. 두 폼 컴포넌트는 T14·T15에서 만든다 — 이 태스크에서는 두 파일을 **빈 껍데기**(`export function EmailLoginForm(): JSX.Element | null { return null; }` 형태, 테스트로 덮이지 않으면 `/* v8 ignore */` 없이 페이지 테스트가 실제 껍데기를 그려 덮게)로만 만든다.
 - 커밋: feat(ui): redesign the login page with email tabs
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (탭·카드 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (4aae4a0)
 
 ### T14 이메일 로그인 폼이 로그인하고 오류를 알려 준다
 - 담당: Codex
@@ -171,7 +171,7 @@
 - 수정 파일: frontend/src/components/email-login-form.tsx
 - 메모: 계약 "`EmailLoginForm`". 아이콘 `Eye`·`EyeOff`.
 - 커밋: feat(ui): add the email login form
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (로그인 폼 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (9bb4235)
 
 ### T15 이메일 회원가입 폼이 약관 동의 뒤 가입하고 인증 안내를 보인다
 - 담당: Codex
@@ -180,7 +180,7 @@
 - 수정 파일: frontend/src/components/email-signup-form.tsx
 - 메모: 계약 "`EmailSignupForm`".
 - 커밋: feat(ui): add the email signup form
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (가입 폼 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (361059e)
 
 ### T16 비밀번호 찾기·재설정 화면이 셸 없이 동작한다
 - 담당: Codex
@@ -189,7 +189,7 @@
 - 수정 파일: frontend/src/components/forgot-password-form.tsx, frontend/src/components/reset-password-form.tsx, frontend/src/app/password/forgot/page.tsx, frontend/src/app/password/reset/page.tsx, frontend/src/components/app-shell.tsx
 - 메모: 계약 "비밀번호 화면". page 파일은 폼을 감싸기만(reset은 `Suspense`). page 파일이 async가 아니면 v8 제외 없이 테스트로 덮거나, 폼 테스트로 충분하면 page는 `/* v8 ignore start/stop */`(076·081 방식, 이유 주석).
 - 커밋: feat(ui): add forgot and reset password pages
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (비밀번호 화면 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (c40ce68)
 
 ### T17 미인증 사용자에게 셸 위에 인증 안내 띠가 보인다
 - 담당: Codex
@@ -198,7 +198,7 @@
 - 수정 파일: frontend/src/components/verify-banner.tsx, frontend/src/components/app-shell.tsx
 - 메모: 계약 "인증 안내 띠". 아이콘 `MailWarning`. "기존 테스트 변경" T17.
 - 커밋: feat(ui): show a verify-email banner
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (띠 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (a5e02b1)
 
 ### T18 제출 패널이 미인증 403을 안내한다
 - 담당: Codex
@@ -207,7 +207,7 @@
 - 수정 파일: frontend/src/components/submit-panel.tsx
 - 메모: 계약 "제출 패널".
 - 커밋: feat(ui): explain the verify-email gate on submit
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (403 안내 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (ceb6b2a)
 
 ### T19 이용약관·개인정보처리방침 초안 페이지가 있다
 - 담당: Codex
@@ -216,7 +216,7 @@
 - 수정 파일: frontend/src/app/terms/page.tsx, frontend/src/app/privacy/page.tsx
 - 메모: 계약 "약관 초안" — 문장을 그대로 복사.
 - 커밋: feat(ui): add draft terms and privacy pages
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (약관 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (ed55f7b)
 
 ### T20 실제 서버로 가입·인증·로그인·재설정을 끝까지 한다
 - 담당: Codex
@@ -227,4 +227,4 @@
 - 기존 테스트 변경(T20 STOPPED 뒤 보완): `frontend/e2e/login.spec.ts`의 "입력칸 0개" 기대(`:59` `page.locator("input")).toHaveCount(0)`)는 이 스펙과 정반대다 → 지우고, 대신 폼 "이메일로 로그인"이 보인다는 기대로 바꾼다. 같은 테스트의 다른 기대(제목·Google 링크 주소·셸 없음)는 그대로.
 - 메모: 보관함 경로는 백엔드 작업 디렉터리 기준(Playwright webServer `cwd: ".."`) → 테스트에서는 저장소 루트 기준 `../data/e2e-mail`을 Node `fs`로 읽는다. VERIFY에 이 스펙과 전체 `pnpm --dir frontend test:e2e`, 백엔드 `uv run pytest`. 포트가 쓰이고 있으면 STOPPED.
 - 커밋: test(e2e): sign up, verify, sign in and reset a password
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (확인 테스트, 가드: 기대 이메일 한 글자 변경 → 1 failed)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (96ca3e9)

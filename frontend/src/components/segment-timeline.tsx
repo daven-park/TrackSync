@@ -13,7 +13,7 @@ type Props = {
   onSeek?: (seconds: number) => void;
 };
 
-export function SegmentTimeline({ segments, durationSeconds }: Props): JSX.Element | null {
+export function SegmentTimeline({ segments, durationSeconds, currentTime, onSeek }: Props): JSX.Element | null {
   const end = timelineEnd(segments, durationSeconds);
   if (segments.length === 0 || end <= 0) return null;
   const useHours = end >= 3600;
@@ -36,7 +36,15 @@ export function SegmentTimeline({ segments, durationSeconds }: Props): JSX.Eleme
         </ul>
       </div>
       <div className="flex flex-col gap-1">
-        <div data-testid="segment-bar" aria-hidden="true" className="relative h-10 w-full overflow-hidden rounded-lg bg-surface-container">
+        <div
+          data-testid="segment-bar"
+          aria-hidden="true"
+          className={`relative h-10 w-full overflow-hidden rounded-lg bg-surface-container${onSeek ? " cursor-pointer" : ""}`}
+          onClick={onSeek ? (event) => {
+            const rect = event.currentTarget.getBoundingClientRect();
+            onSeek(Math.min(end, Math.max(0, ((event.clientX - rect.left) / rect.width) * end)));
+          } : undefined}
+        >
           {segments.map((segment, index) => (
             <span
               key={index}
@@ -44,6 +52,13 @@ export function SegmentTimeline({ segments, durationSeconds }: Props): JSX.Eleme
               style={{ left: pct(segment.startTime), width: pct(segment.endTime - segment.startTime) }}
             />
           ))}
+          {currentTime !== null && (
+            <span
+              data-testid="segment-cursor"
+              className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-on-surface"
+              style={{ left: pct(Math.min(end, Math.max(0, currentTime))) }}
+            />
+          )}
         </div>
         <div aria-hidden="true" className="flex justify-between font-mono text-xs tabular-nums text-on-surface-variant">
           {[0, 1, 2, 3, 4].map((step) => (
@@ -51,6 +66,7 @@ export function SegmentTimeline({ segments, durationSeconds }: Props): JSX.Eleme
           ))}
         </div>
       </div>
+      {onSeek && <p className="text-sm text-on-surface-variant">막대를 누르면 그 시각으로 이동해요</p>}
     </section>
   );
 }

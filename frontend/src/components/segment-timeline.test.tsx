@@ -1,5 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
 import type { Segment } from "@/lib/segments";
 import { SegmentTimeline } from "./segment-timeline";
 import { CARD } from "./ui";
@@ -10,6 +10,51 @@ const SEGMENTS: Segment[] = [
   { startTime: 900, endTime: 1000, label: "humming", confidence: null },
   { startTime: 1000, endTime: 1200, label: "bgm", confidence: null },
 ];
+
+afterEach(() => vi.restoreAllMocks());
+
+it("marks the current position", () => {
+  const { rerender } = render(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} currentTime={300} />);
+  const cursor = screen.getByTestId("segment-cursor");
+  expect(cursor.style.left).toBe("25%");
+  expect(cursor).toHaveClass("absolute", "inset-y-0", "w-0.5", "-translate-x-1/2", "bg-on-surface");
+  expect(cursor.parentElement).toBe(screen.getByTestId("segment-bar"));
+
+  rerender(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} currentTime={-50} />);
+  expect(cursor.style.left).toBe("0%");
+  rerender(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} currentTime={1500} />);
+  expect(cursor.style.left).toBe("100%");
+  rerender(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} currentTime={null} />);
+  expect(screen.queryByTestId("segment-cursor")).not.toBeInTheDocument();
+});
+
+it("seeks to the clicked time only with a player", () => {
+  const onSeek = vi.fn();
+  const { rerender } = render(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} currentTime={null} onSeek={onSeek} />);
+  const bar = screen.getByTestId("segment-bar");
+  const rect = vi.spyOn(bar, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 400, 40));
+  expect(bar).toHaveClass("cursor-pointer");
+  expect(screen.getByText("막대를 누르면 그 시각으로 이동해요")).toHaveClass("text-sm", "text-on-surface-variant");
+  fireEvent.click(bar, { clientX: 100 });
+  expect(onSeek).toHaveBeenLastCalledWith(300);
+  fireEvent.click(bar, { clientX: -50 });
+  expect(onSeek).toHaveBeenLastCalledWith(0);
+  fireEvent.click(bar, { clientX: 500 });
+  expect(onSeek).toHaveBeenLastCalledWith(1200);
+  rect.mockReturnValue(new DOMRect(100, 0, 400, 40));
+  fireEvent.click(bar, { clientX: 200 });
+  expect(onSeek).toHaveBeenLastCalledWith(300);
+  expect(onSeek).toHaveBeenCalledTimes(4);
+
+  onSeek.mockClear();
+  rect.mockClear();
+  rerender(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} currentTime={null} />);
+  expect(bar).not.toHaveClass("cursor-pointer");
+  expect(screen.queryByText("막대를 누르면 그 시각으로 이동해요")).not.toBeInTheDocument();
+  fireEvent.click(bar, { clientX: 100 });
+  expect(onSeek).not.toHaveBeenCalled();
+  expect(rect).not.toHaveBeenCalled();
+});
 
 it("draws one coloured block per segment", () => {
   render(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} currentTime={null} />);

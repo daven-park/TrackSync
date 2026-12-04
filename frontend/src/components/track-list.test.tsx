@@ -53,6 +53,24 @@ const SONGS = [track({ id: 1, startTime: 872, endTime: 1094 }), track({ id: 2, s
 describe("TrackList", () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it("shows the singing score only for valid confidences", () => {
+    const tracks = [0.874, null, 1.5, -0.1, 0, 1].map((confidence, index) =>
+      track({ id: index + 1, title: null, artist: null, method: "segment", confidence }),
+    );
+    render(<TrackList jobId={3} onChange={vi.fn()} tracks={tracks} durationSeconds={15158} />);
+
+    const rows = screen.getAllByRole("listitem").map((row) => within(row));
+    const score = rows[0].getByText("가창 87%");
+    expect(score).toHaveClass("rounded-md", "border", "border-outline-variant", "px-1.5", "py-0.5", "text-xs", "font-semibold", "tabular-nums", "text-tertiary");
+    expect(score.parentElement).toBe(rows[0].getByText("00:14:32").parentElement);
+    expect(rows[0].getByText("곡명 입력 필요")).toBeInTheDocument();
+    for (const row of rows.slice(1, 4)) {
+      expect(row.queryByText(/가창/)).not.toBeInTheDocument();
+    }
+    expect(rows[4].getByText("가창 0%")).toBeInTheDocument();
+    expect(rows[5].getByText("가창 100%")).toBeInTheDocument();
+  });
+
   it("draws each track as a card with a play tile and a time chip", () => {
     const props = { jobId: 3, onChange: vi.fn(), tracks: SONGS, durationSeconds: 15158, onPlay: vi.fn() };
     const { rerender } = render(<TrackList {...props} />);

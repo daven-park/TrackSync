@@ -255,6 +255,11 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
                 {formatLength(track.endTime - track.startTime)}
               </span>
             )}
+            {track.confidence !== null && 0 <= track.confidence && track.confidence <= 1 && (
+              <span className="rounded-md border border-outline-variant px-1.5 py-0.5 text-xs font-semibold tabular-nums text-tertiary">
+                가창 {Math.round(track.confidence * 100)}%
+              </span>
+            )}
             {nowPlaying && <span className="text-sm font-semibold text-secondary">재생 중</span>}
           </div>
           {track.title === null ? (

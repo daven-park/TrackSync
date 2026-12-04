@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import secrets
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -34,3 +34,15 @@ def create_share(
         db.add(share)
         db.commit()
     return ShareOut(token=share.token)
+
+
+@router.delete("/jobs/{job_id}/share", status_code=204)
+def delete_share(
+    source: SourceRecord = Depends(owned_job),
+    db: Session = Depends(get_db),
+) -> Response:
+    share = db.scalar(select(ShareLinkRecord).where(ShareLinkRecord.source_id == source.id))
+    if share is not None:
+        db.delete(share)
+        db.commit()
+    return Response(status_code=204)

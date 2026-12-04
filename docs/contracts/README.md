@@ -45,6 +45,7 @@
 | 014 댓글 내보내기 | [contract.md](../../specs/014-comment-export/contract.md) | EXP, UI |
 | 015 구간 파이프라인 | [contract.md](../../specs/015-segment-pipeline/contract.md) | SEG, TRK |
 | 016 정정 기록 | [contract.md](../../specs/016-correction-log/contract.md) | TRK |
+| 083 공통 셸 보강 | [contract.md](../../specs/083-app-shell-extras/contract.md) | ING, IDN, UI |
 | 082 감지 구간 고도화 | [contract.md](../../specs/082-segment-waveform/contract.md) | ING, SEG, UI |
 | 081 공유 링크 | [contract.md](../../specs/081-share-link/contract.md) | TRK, IDN, UI |
 | 077 홈 보강 | [contract.md](../../specs/077-home-extras/contract.md) | ING, UI |
@@ -76,6 +77,9 @@
 | DELETE | `/jobs/{jobId}/tracks/{trackId}` | 구현됨 | 012 |
 | GET·POST·DELETE | `/jobs/{jobId}/share` | 구현됨 | 081 |
 | GET | `/shared/{token}` | 구현됨 (인증 없음) | 081 |
+| GET | `/jobs/usage` | 083 계획 | 083 |
+| GET | `/notifications` | 083 계획 | 083 |
+| POST | `/notifications/read-all` | 083 계획 | 083 |
 
 ## 공통 규칙
 

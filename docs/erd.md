@@ -21,7 +21,17 @@ erDiagram
     songs |o--o{ tracks : "인식 결과 (M4)"
     sources ||--o| share_links : "공유 (081)"
     sources ||--o| source_loudness : "음량 (082)"
+    users ||--o{ notifications : "알림 (083)"
+    sources ||--o{ notifications : "대상 작업"
 
+    notifications {
+        int id PK
+        int user_id FK
+        int source_id FK
+        text kind "job_done|job_partial|job_failed"
+        datetime created_at
+        datetime read_at "nullable"
+    }
     source_loudness {
         int source_id PK,FK
         json values "1초당 0~100 정수"
@@ -252,6 +262,19 @@ erDiagram
 
 082 이전 작업과 청크 파일이 없던 작업은 행이 없다(파형 대신 구간 칸 막대).
 
+### notifications — 083
+
+앱 안 알림. 작업이 끝 상태가 될 때 `ingest/notifications.py` `notify_job_finished`가 주인에게 하나 만든다.
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | INTEGER | PK | |
+| user_id | INTEGER | NOT NULL, FK users.id, INDEX | 받는 사람(작업 주인) |
+| source_id | INTEGER | NOT NULL, FK sources.id | 알림 대상 작업 |
+| kind | TEXT | NOT NULL | `job_done` \| `job_partial` \| `job_failed` (`NotificationKind`). 087에서 스트림 종류 추가 |
+| created_at | DATETIME(tz) | NOT NULL, default now | |
+| read_at | DATETIME(tz) | NULL | 읽은 시각, null = 안 읽음 |
+
 ### reference_embeddings — ML
 
 지금은 DB가 아니라 파일 기반 인덱스(`index/vector_store.py`: `.npy` + id 목록 JSON)다. DB 테이블로 둘지는
@@ -277,7 +300,7 @@ DESIGN.md 7장 결제 설계 참고. MVP에서 만들지 않는다.
 
 ## 삭제 정책
 
-- 작업(sources) 삭제 기능은 MVP에 없다. 생기면 그때 tracks·segments·chunks·corrections·share_links(081)·source_loudness(082)의 삭제 규칙을 정한다.
+- 작업(sources) 삭제 기능은 MVP에 없다. 생기면 그때 tracks·segments·chunks·corrections·share_links(081)·source_loudness(082)·notifications(083)의 삭제 규칙을 정한다.
 - 공유 취소는 `share_links` 행을 지운다(081). 다시 공유하면 새 토큰이다.
 - 트랙 삭제 시 track_corrections는 남기고 `track_id`만 NULL로 둔다 (016). SQLite 외래 키 강제(`PRAGMA foreign_keys`)는
   켜져 있지 않고 `tracks`에 AUTOINCREMENT가 없어 지운 id가 재사용되므로, 트랙을 지우는 코드(`tracklist.service`의

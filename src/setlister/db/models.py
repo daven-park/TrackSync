@@ -22,6 +22,12 @@ class SourceStatus(StrEnum):
     FAILED = "failed"
 
 
+class NotificationKind(StrEnum):
+    JOB_DONE = "job_done"
+    JOB_PARTIAL = "job_partial"
+    JOB_FAILED = "job_failed"
+
+
 class ChunkStatus(StrEnum):
     PENDING = "pending"
     PROCESSING = "processing"
@@ -158,6 +164,19 @@ class ShareLinkRecord(Base):
     source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"), unique=True)
     token: Mapped[str] = mapped_column(unique=True, index=True)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class NotificationRecord(Base):
+    """One in-app notice for a user (specs/083)."""
+
+    __tablename__ = "notifications"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"))
+    kind: Mapped[NotificationKind] = mapped_column(_str_enum(NotificationKind))
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    read_at: Mapped[datetime.datetime | None] = mapped_column(DateTime(timezone=True), default=None)
 
 
 class SourceLoudnessRecord(Base):

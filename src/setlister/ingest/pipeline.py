@@ -30,6 +30,7 @@ from setlister.db.models import (
 )
 from setlister.ingest.ffmpeg import extract_and_chunk
 from setlister.ingest.loudness import stitch_loudness
+from setlister.ingest.notifications import notify_job_finished
 from setlister.ingest.orchestrator import ChunkProcessor, process_chunks, stub_processor
 from setlister.ingest.retry import TransientError, retry_with_backoff
 from setlister.ingest.youtube import download_youtube_audio
@@ -165,6 +166,7 @@ def finalize_source(session: Session, source: SourceRecord) -> None:
         source.status = SourceStatus.PARTIAL
     else:
         source.status = SourceStatus.FAILED
+    notify_job_finished(session, source)
     windows = [
         (Path(chunk.audio_path), start, end)
         for chunk in chunks
@@ -210,6 +212,7 @@ def process_youtube_job(
         _extract_chunks_and_finish(session, source, audio_path, processor)
     except Exception:
         source.status = SourceStatus.FAILED
+        notify_job_finished(session, source)
         session.commit()
         remove_source_dir(source_id)
         raise
@@ -236,6 +239,7 @@ def process_upload_job(
         _extract_chunks_and_finish(session, source, Path(uploaded_path), processor)
     except Exception:
         source.status = SourceStatus.FAILED
+        notify_job_finished(session, source)
         session.commit()
         remove_source_dir(source_id)
         raise

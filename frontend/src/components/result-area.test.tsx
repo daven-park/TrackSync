@@ -114,13 +114,11 @@ describe("ResultArea", () => {
     const onStateChange = getLastOptions()?.events.onStateChange;
     onStateChange?.({ data: 1 }); // PLAYING: ResultArea's onTimeUpdate receives 150 via the first poll tick
     act(() => vi.advanceTimersByTime(500));
-    expect(screen.getByText("NOW PLAYING — 사건의 지평선")).toBeInTheDocument();
 
     onStateChange?.({ data: 2 }); // stops polling; the highlight is the last known value, kept as-is
     act(() => vi.advanceTimersByTime(1500));
     expect(player.getCurrentTime).toHaveBeenCalledOnce();
     expect(screen.getByText("재생 중")).toBeInTheDocument();
-    expect(screen.getByText("NOW PLAYING — 사건의 지평선")).toBeInTheDocument();
   });
 
   it("shows the untitled fallback and clears the indicator outside any track", async () => {
@@ -133,7 +131,6 @@ describe("ResultArea", () => {
     player.getCurrentTime.mockReturnValue(150);
     getLastOptions()?.events.onStateChange?.({ data: 1 });
     act(() => vi.advanceTimersByTime(500));
-    expect(screen.getByText("NOW PLAYING — 미정")).toBeInTheDocument();
     player.getCurrentTime.mockReturnValue(250);
     act(() => vi.advanceTimersByTime(500));
     expect(screen.queryByText("재생 중")).not.toBeInTheDocument();

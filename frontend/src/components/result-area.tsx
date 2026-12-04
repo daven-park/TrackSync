@@ -40,7 +40,6 @@ export function ResultArea({ jobId, tracks, durationSeconds, sourceTitle, videoI
         <VideoPlayer
           videoId={videoId}
           seekRequest={seekRequest}
-          nowPlayingLabel={nowPlaying && (nowPlaying.title ?? "미정")}
           onTimeUpdate={setCurrentTime}
         />
       )}

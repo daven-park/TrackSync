@@ -10,7 +10,7 @@ const LOGIN_PATH = "/login";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  if (pathname === LOGIN_PATH || pathname.startsWith("/shared/")) return <div className="flex-1">{children}</div>;
+  if (pathname === LOGIN_PATH || pathname.startsWith("/shared/") || pathname.startsWith("/password/")) return <div className="flex-1">{children}</div>;
 
   return (
     // One grid for both sizes. <768px: row 1 = logo + account actions, row 2 = menu, row 3 = content.

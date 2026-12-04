@@ -36,6 +36,17 @@ describe("AppShell", () => {
     expect(fetchMock).not.toHaveBeenCalled(); // the top bar's sign-in check is not even started
   });
 
+  it.each(["/password/forgot", "/password/reset"])("renders %s without the shell", (pathname) => {
+    navigation.pathname = pathname;
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    render(<AppShell><main>비밀번호 화면</main></AppShell>);
+    expect(screen.getByRole("main")).toHaveTextContent("비밀번호 화면");
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    expect(screen.queryByRole("banner")).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("renders shared pages without the shell", async () => {
     navigation.pathname = "/shared/abc";
     signedOut();

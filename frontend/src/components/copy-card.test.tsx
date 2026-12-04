@@ -7,7 +7,7 @@ import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY_LG, CARD } from "./ui";
 it("gathers the copy, download and add actions", () => {
   const input: ExportInput = { tracks: [], durationSeconds: null, sourceTitle: null };
   const onAddTrack = vi.fn();
-  const { rerender } = render(<CopyCard text="00:14:32 윤하 - 사건의 지평선" input={input} onAddTrack={onAddTrack} />);
+  const { rerender } = render(<CopyCard text="00:14:32 윤하 - 사건의 지평선" input={input} onAddTrack={onAddTrack} format="standard" onFormatChange={vi.fn()} />);
 
   const card = screen.getByRole("region", { name: "유튜브 댓글용 타임스탬프" });
   expect(card).toHaveClass(...CARD.split(" "), "flex", "flex-col", "gap-4", "p-4", "md:p-6");
@@ -30,6 +30,30 @@ it("gathers the copy, download and add actions", () => {
   }
   fireEvent.click(add);
   expect(onAddTrack).toHaveBeenCalledTimes(1);
-  rerender(<CopyCard text="" input={input} onAddTrack={onAddTrack} />);
+  rerender(<CopyCard text="" input={input} onAddTrack={onAddTrack} format="standard" onFormatChange={vi.fn()} />);
   expect(copy).toBeDisabled();
+});
+
+it("offers the comment formats", () => {
+  const onFormatChange = vi.fn();
+  render(<CopyCard text="" input={{ tracks: [], durationSeconds: null, sourceTitle: null }} onAddTrack={vi.fn()} format="standard" onFormatChange={onFormatChange} />);
+
+  const select = screen.getByRole("combobox", { name: "댓글 형식" });
+  expect(select).toHaveValue("standard");
+  expect(within(select).getAllByRole("option").map((option) => [option.getAttribute("value"), option.textContent])).toEqual([
+    ["standard", "00:00 가수 - 제목"],
+    ["bracket", "[00:00] 가수 - 제목"],
+    ["title-first", "00:00 제목 / 가수"],
+    ["markdown", "Markdown 목록"],
+  ]);
+  const heading = screen.getByRole("heading", { name: "유튜브 댓글용 타임스탬프" });
+  expect(heading.parentElement).toBe(select.parentElement);
+  expect(heading.parentElement).toHaveClass("flex", "flex-wrap", "items-center", "justify-between", "gap-2");
+  expect(select).toHaveClass("h-9", "rounded-lg", "border", "border-outline-variant", "bg-surface-container-lowest", "px-2", "text-sm", "text-on-surface");
+
+  fireEvent.change(select, { target: { value: "title-first" } });
+  expect(onFormatChange).toHaveBeenCalledWith("title-first");
+  onFormatChange.mockClear();
+  fireEvent.change(select, { target: { value: "unknown" } });
+  expect(onFormatChange).not.toHaveBeenCalled();
 });

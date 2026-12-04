@@ -51,6 +51,31 @@ describe("ResultArea", () => {
     vi.restoreAllMocks();
   });
 
+  it("applies the chosen format to the preview and copy", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    render(<ResultArea segments={[]} jobId={1} tracks={[track({ startTime: 872 })]} durationSeconds={15158} sourceTitle="제목" videoId={null} onChange={vi.fn()} />);
+
+    const preview = screen.getByLabelText("댓글 미리보기");
+    expect(preview.tagName).toBe("PRE");
+    expect(preview.textContent).toBe("00:14:32 윤하 - 사건의 지평선");
+    const select = screen.getByRole("combobox", { name: "댓글 형식" });
+    fireEvent.change(select, { target: { value: "title-first" } });
+    expect(select).toHaveValue("title-first");
+    expect(preview.textContent).toBe("00:14:32 사건의 지평선 / 윤하");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "전체 복사" })));
+    expect(writeText).toHaveBeenCalledWith("00:14:32 사건의 지평선 / 윤하");
+
+    const blobs: Blob[] = [];
+    vi.stubGlobal("URL", {
+      createObjectURL: vi.fn((blob: Blob) => { blobs.push(blob); return "blob:format-test"; }),
+      revokeObjectURL: vi.fn(),
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    fireEvent.click(screen.getByRole("button", { name: "TXT 받기" }));
+    expect(await blobs[0].text()).toBe("00:14:32 사건의 지평선 / 윤하");
+  });
+
   it("puts the segment timeline under the player and seeks the player", async () => {
     const { player, PlayerCtor, getLastOptions } = stubYt();
     render(<ResultArea segments={SEGMENTS} jobId={1} tracks={[track()]} durationSeconds={1200} sourceTitle="제목" videoId="abc123" onChange={vi.fn()} />);

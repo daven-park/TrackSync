@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ListMusic } from "lucide-react";
-import { formatComment } from "@/lib/export";
+import { formatComment, type CommentFormat } from "@/lib/export";
 import type { Segment } from "@/lib/segments";
 import { sortTracks, trackAtTime, type Track } from "@/lib/tracks";
 import { CommentPreview } from "./comment-preview";
@@ -30,6 +30,8 @@ type SeekRequest = { time: number; nonce: number };
 // YouTube player and its seek/now-playing wiring with the track list.
 export function ResultArea({ jobId, tracks, segments, durationSeconds, sourceTitle, videoId, onChange }: Props) {
   const input = { tracks, durationSeconds, sourceTitle };
+  const [format, setFormat] = useState<CommentFormat>("standard");
+  const comment = formatComment(input, format);
   // null = playback has not started yet, so no track is "now playing" (specs/029 R6) instead of track 1 at t=0.
   const [currentTime, setCurrentTime] = useState<number | null>(null);
   const [seekRequest, setSeekRequest] = useState<SeekRequest | null>(null);
@@ -66,7 +68,7 @@ export function ResultArea({ jobId, tracks, segments, durationSeconds, sourceTit
       )}
       {videoId === null && <SegmentTimeline segments={segments} durationSeconds={durationSeconds} currentTime={null} />}
       <div className="flex min-w-0 flex-col gap-6">
-        <CopyCard text={formatComment(input)} input={input} onAddTrack={focusAddTrack} />
+        <CopyCard text={comment} input={input} onAddTrack={focusAddTrack} format={format} onFormatChange={setFormat} />
         <div className={`${CARD} flex flex-col gap-4 p-4 md:p-6`}>
           <h2 className="flex items-center gap-2 text-lg font-semibold text-on-surface">
             <ListMusic aria-hidden="true" className="size-5 shrink-0 text-secondary" />
@@ -86,7 +88,7 @@ export function ResultArea({ jobId, tracks, segments, durationSeconds, sourceTit
           />
           <TrackForm jobId={jobId} onAdded={(track) => onChange(sortTracks([...tracks, track]))} />
         </div>
-        <CommentPreview text={formatComment(input)} />
+        <CommentPreview text={comment} />
       </div>
     </section>
   );

@@ -16,6 +16,45 @@ describe("SubmitPanel", () => {
     push.mockClear();
   });
 
+  it("shows the coming-soon platforms and the singing detection note", () => {
+    render(<SubmitPanel />);
+
+    expect(screen.getByText("다른 플랫폼")).toBeVisible();
+    const chip = screen.getByText("치지직·트위치 지원 예정");
+    expect(chip).toBeVisible();
+    expect(chip.tagName).toBe("SPAN");
+    expect(chip).toHaveAttribute("aria-disabled", "true");
+    expect(chip).not.toHaveAttribute("tabindex");
+    expect(chip.querySelector('svg[aria-hidden="true"]')).toHaveClass("size-3.5", "shrink-0");
+
+    for (const tab of ["YouTube 링크", "파일 업로드"]) {
+      fireEvent.click(screen.getByRole("tab", { name: tab }));
+      const note = screen.getByText("가창 구간 자동 감지 · 기본 적용");
+      expect(note).toBeVisible();
+      expect(screen.getByText("토크·BGM 구간을 나눠 노래 구간만 트랙 후보로 만들어요")).toBeVisible();
+      const box = note.parentElement?.parentElement;
+      expect(box?.querySelector('svg[aria-hidden="true"]')).toHaveClass("mt-0.5", "size-5", "shrink-0", "text-secondary");
+      expect(box?.nextElementSibling).toBe(screen.getByRole("button", { name: "분석 시작" }));
+    }
+    expect(screen.queryByText("치지직·트위치 지원 예정")).not.toBeInTheDocument();
+    expect(screen.queryByText("최대 500MB · 영상 또는 오디오 파일")).not.toBeInTheDocument();
+  });
+
+  it("puts icons on the tabs and buttons without changing their names", () => {
+    render(<SubmitPanel />);
+
+    for (const name of ["YouTube 링크", "파일 업로드"]) {
+      const tab = screen.getByRole("tab", { name });
+      expect(tab.querySelector('svg[aria-hidden="true"]')).toHaveClass("size-4", "shrink-0");
+      expect(tab).toHaveClass("inline-flex", "items-center", "justify-center", "gap-2");
+    }
+    expect(screen.getByRole("button", { name: "붙여넣기" }).querySelector('svg[aria-hidden="true"]')).toHaveClass("size-4", "shrink-0");
+    for (const name of ["YouTube 링크", "파일 업로드"]) {
+      fireEvent.click(screen.getByRole("tab", { name }));
+      expect(screen.getByRole("button", { name: "분석 시작" }).querySelector('svg[aria-hidden="true"]')).toHaveClass("size-5", "shrink-0");
+    }
+  });
+
   it("labels the link field and pastes the clipboard into it", async () => {
     const readText = vi.fn().mockResolvedValue("https://youtu.be/x");
     vi.stubGlobal("navigator", { ...navigator, clipboard: { readText } });
@@ -340,7 +379,7 @@ describe("SubmitPanel", () => {
     fireEvent.drop(dropArea, { dataTransfer: { files: [file] } });
 
     expect(screen.getByText("show.mp4 · 2.5MB")).toBeInTheDocument();
-    expect(screen.getByText("최대 500MB · 영상 또는 오디오 파일")).toBeInTheDocument();
+    expect(screen.queryByText("최대 500MB · 영상 또는 오디오 파일")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "분석 시작" })).toBeEnabled();
   });
 

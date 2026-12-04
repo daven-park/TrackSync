@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
+import { AudioLines, AudioWaveform, ClipboardPaste, Link2, Lock, Upload, type LucideIcon } from "lucide-react";
 import { API_URL } from "@/lib/auth";
-import { BUTTON_OUTLINE, BUTTON_OUTLINE_SM, BUTTON_PRIMARY_LG, CARD, FOCUS, INPUT, LINK } from "./ui";
+import { BUTTON_OUTLINE, BUTTON_OUTLINE_SM, BUTTON_PRIMARY_LG, CARD, FOCUS, ICON, INPUT, LINK } from "./ui";
 
 type Mode = "youtube" | "file";
 
@@ -15,9 +16,9 @@ function isJobCreated(body: unknown): body is { jobId: number } {
   return typeof body === "object" && body !== null && "jobId" in body && typeof body.jobId === "number";
 }
 
-const TABS: { mode: Mode; label: string }[] = [
-  { mode: "youtube", label: "YouTube 링크" },
-  { mode: "file", label: "파일 업로드" },
+const TABS: { mode: Mode; label: string; icon: LucideIcon }[] = [
+  { mode: "youtube", label: "YouTube 링크", icon: Link2 },
+  { mode: "file", label: "파일 업로드", icon: Upload },
 ];
 
 type Failure = { message: string; signIn: boolean; offerFileUpload?: true };
@@ -123,8 +124,9 @@ export function SubmitPanel() {
               setMode(tab.mode);
               setError(null);
             }}
-            className={`flex-1 rounded-lg px-3 py-2 text-on-surface-variant hover:text-on-surface aria-selected:bg-primary-container aria-selected:font-semibold aria-selected:text-on-primary-container disabled:opacity-60 ${FOCUS}`}
+            className={`inline-flex items-center justify-center gap-2 flex-1 rounded-lg px-3 py-2 text-on-surface-variant hover:text-on-surface aria-selected:bg-primary-container aria-selected:font-semibold aria-selected:text-on-primary-container disabled:opacity-60 ${FOCUS}`}
           >
+            <tab.icon aria-hidden="true" className={ICON} />
             {tab.label}
           </button>
         ))}
@@ -151,8 +153,16 @@ export function SubmitPanel() {
                 onClick={paste}
                 className={`${BUTTON_OUTLINE} shrink-0`}
               >
+                <ClipboardPaste aria-hidden="true" className={ICON} />
                 붙여넣기
               </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-on-surface-variant">다른 플랫폼</span>
+              <span aria-disabled="true" className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant px-3 py-1 text-on-surface-variant opacity-60">
+                <Lock aria-hidden="true" className="size-3.5 shrink-0" />
+                치지직·트위치 지원 예정
+              </span>
             </div>
           </>
         ) : (
@@ -182,14 +192,21 @@ export function SubmitPanel() {
                 {file.name} · {(file.size / (1024 * 1024)).toFixed(1)}MB
               </p>
             )}
-            <p className="text-sm">최대 500MB · 영상 또는 오디오 파일</p>
           </div>
         )}
+        <div className="flex items-start gap-3 rounded-xl border border-outline-variant bg-surface-container-low p-4">
+          <AudioWaveform aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-secondary" />
+          <div className="flex flex-col gap-0.5">
+            <p className="text-sm font-semibold text-on-surface">가창 구간 자동 감지 · 기본 적용</p>
+            <p className="text-sm text-on-surface-variant">토크·BGM 구간을 나눠 노래 구간만 트랙 후보로 만들어요</p>
+          </div>
+        </div>
         <button
           type="submit"
           disabled={!request || submitting}
           className={BUTTON_PRIMARY_LG}
         >
+          <AudioLines aria-hidden="true" className="size-5 shrink-0" />
           {submitting ? "제출 중…" : "분석 시작"}
         </button>
         {error && (

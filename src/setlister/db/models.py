@@ -160,6 +160,15 @@ class ShareLinkRecord(Base):
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class SourceLoudnessRecord(Base):
+    """1-second loudness (0..100) of a job's audio, saved before the audio is deleted (specs/082)."""
+
+    __tablename__ = "source_loudness"
+
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"), primary_key=True)
+    values: Mapped[list[int]] = mapped_column(JSON)
+
+
 class TrackSuggestionRecord(Base):
     """One locally ranked song for an untitled segment track (specs/071)."""
 

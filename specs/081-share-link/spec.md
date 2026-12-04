@@ -1,7 +1,7 @@
 ---
 id: "081"
 title: 공유 링크 (읽기 전용 트랙 목록)
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [UI, TRK, IDN]
 prd: [FR-25, NFR-08]
@@ -72,4 +72,32 @@ depends_on: ["080"]
 없음. 사용자 결정(2026-12-05): 링크 가진 누구나, 취소할 때까지 유지, 공유 화면은 트랙 목록과 복사만.
 
 ## 검증 기록
-spec-verify가 채운다.
+- 날짜: 2026-12-05. 커밋 범위: `9a3d8ca..HEAD` (Codex 구현 커밋 11개 `7cbf10a`~`bbd9b96` + Claude 문서 커밋). 구현은 codex-relay(Codex gpt-6.1-sol medium), 검토·점검은 Claude.
+  Codex STOPPED 2회(T1: 계약 예제 코드가 ruff 형식 위반, T11: 같은 스펙 T6 테스트의 클래스 기대 변경 지시 누락) — 둘 다 문서 보완 뒤 재진행.
+- 백엔드: ruff·format(632 files)·mypy(78 files) 통과, unit `831 passed`, integration `206 passed`, 전체 `1037 passed, 8 deselected`,
+  `TOTAL 3542 0 724 0 100%` (`Required test coverage of 100% reached. Total coverage: 100.00%`; `api/routers/shares.py 36 0 6 0 100%`), e2e `8 passed`.
+- 프런트엔드(T11 뒤): lint·typecheck 통과, vitest `49 files, 318 passed`, 구문 821/821·분기 754/754·함수 241/241·라인 710/710(100%), build 통과(`ƒ /shared/[token]`), Playwright `36 passed`(기존 35 + share-link 1, result-layout 기대 4영역으로 수정).
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | tests/test_shares.py::test_create_share_is_idempotent_and_readable | 통과 |
+| AC-2 | tests/test_shares.py::test_delete_share_revokes_and_a_new_share_gets_a_new_token | 통과 |
+| AC-3 | test_share_routes_require_owner, test_delete_share_requires_owner | 통과 |
+| AC-4 | test_shared_timeline_shows_titled_tracks_only (응답 키 집합 정확 비교) | 통과 |
+| AC-5 | test_shared_timeline_404s_for_unknown_or_revoked_tokens | 통과 |
+| AC-6·7 | share-card.test.tsx "creates a link and shows it", "revokes the link and reports failures", lib/share.test.ts | 통과 |
+| AC-8 | share.test.ts "fetches a shared timeline without credentials" | 통과 |
+| AC-9·10 | shared-view.test.tsx 두 테스트 | 통과 |
+| AC-11 | app-shell.test.tsx "renders shared pages without the shell" | 통과 |
+| AC-12 | e2e/share-link.spec.ts (쿠키 없는 컨텍스트) | 통과(확인 테스트, 가드: 문구 한 글자 변경 → 1 failed) |
+| AC-13 | pytest 전체·Playwright 전체 | 통과 |
+| AC-14 | PRD FR-25, ERD `share_links`, 계약 색인, DESIGN.md 11장 | 일치(`94758cb`; 색인 상태는 아래에서 "구현됨"으로 갱신) |
+| AC-15 | 스크린샷 대조 | 통과(T11 뒤) |
+
+- 계약 대조: 네 경로·상태 코드·오류 본문(`"no job with that id"`, `"share link not found"`, 401 `"not authenticated"`) 일치. 공개 응답은 계약 필드만(테스트가 키 집합을 정확히 비교).
+  ERD와 `ShareLinkRecord` 일치(source_id UNIQUE, token UNIQUE·INDEX). 프런트 응답은 모두 가드로 좁힌다. diff에 `Any`·`any`·`# type: ignore`·`@ts-ignore`·hex 색 없음. `agent_scope --range` 전 구간 통과.
+- 설계 대조 점검에서 고친 것: '공유 링크 만들기'가 카드 폭으로 늘어남, 375px에서 주소 칸이 `http://l`만 보일 만큼 줄어듦(T11 — 기본 `flex-1`의 basis 0이 `w-full`을 이김).
+- 화면 확인: e2e DB로 주인 결과 화면(공유 전·후 카드 1440·375px)과 쿠키 없는 새 브라우저 컨텍스트의 공유 화면(라이트·다크 × 1440·375px) — 가로 넘침 0px, 공유 화면 `meta robots = "noindex, nofollow"`,
+  셸·로그아웃·편집 버튼 없음. 취소 뒤 새로고침 → "공유가 끝났거나 없는 링크예요"(이때 브라우저 콘솔의 404 리소스 기록 1건은 막힌 링크 확인의 정상 결과). 임시 스크린샷 스크립트는 지웠다.
+- 알려진 한계: 같은 작업에 `POST`가 정확히 동시에 두 번 오면 UNIQUE 제약으로 하나가 500이 될 수 있다(카드가 누르는 동안 버튼을 막아 화면에서는 생기지 않음). 공개 API 요청 제한은 범위 밖.
+- 확인 못 함: 실제 배포 도메인에서의 공유 주소, 검색엔진의 실제 색인 여부, Safari·Firefox.

@@ -147,4 +147,4 @@
 - 메모: 계약 "공유 카드" 트리의 두 줄(2026-12-05 설계 대조 점검). 클래스만 바꾼다.
   기존 테스트 변경: 같은 파일 "creates a link and shows it"의 주소 칸 기대 `toHaveClass(...INPUT.split(" "), "min-w-0", "flex-1", "font-mono", "text-sm")`에서 `"flex-1"`을 빼고 `"w-full", "sm:w-auto", "sm:flex-1"`을 더한다(T6 때 계약을 고정한 기대라 이 태스크에서 함께 바꾼다).
 - 커밋: fix(ui): lay out the share card on narrow screens
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (self-start·반응형 클래스 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (bbd9b96)

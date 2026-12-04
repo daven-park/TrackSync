@@ -1,10 +1,14 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { JSX } from "react";
+
+vi.mock("./share-card", () => ({ ShareCard: vi.fn((): JSX.Element | null => null) }));
 
 import type { Track } from "@/lib/tracks";
 import type { Segment } from "@/lib/segments";
 import type { YtPlayerOptions } from "@/lib/youtube";
 import { ResultArea } from "./result-area";
+import { ShareCard } from "./share-card";
 import { CARD, INPUT } from "./ui";
 
 const SEGMENTS: Segment[] = [
@@ -49,6 +53,19 @@ describe("ResultArea", () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it("puts the share card after the copy card", () => {
+    vi.mocked(ShareCard).mockReturnValueOnce(<section aria-label="공유 링크" />);
+    render(<ResultArea segments={[]} jobId={7} tracks={[]} durationSeconds={300} sourceTitle="제목" videoId={null} onChange={vi.fn()} />);
+
+    const copy = screen.getByRole("region", { name: "유튜브 댓글용 타임스탬프" });
+    const share = screen.getByRole("region", { name: "공유 링크" });
+    const trackCard = screen.getByRole("heading", { name: "트랙 0개" }).parentElement;
+    expect(copy.nextElementSibling).toBe(share);
+    expect(share.nextElementSibling).toBe(trackCard);
+    expect(share.parentElement).toBe(copy.parentElement);
+    expect(vi.mocked(ShareCard).mock.calls.at(-1)?.[0]).toEqual({ jobId: 7 });
   });
 
   it("filters the track cards with the search box", async () => {

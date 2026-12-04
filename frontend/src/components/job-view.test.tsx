@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("./share-card", () => ({ ShareCard: () => null }));
+
 import type { YtPlayerOptions } from "@/lib/youtube";
 
 import { JobView } from "./job-view";

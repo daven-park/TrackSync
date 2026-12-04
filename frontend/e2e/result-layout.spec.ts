@@ -11,9 +11,10 @@ test("shows the upload result cards and focuses the add form before copying a tr
   await expect(area.getByRole("region", { name: "영상 플레이어" })).toHaveCount(0);
   await expect(area.getByRole("region", { name: "지금 재생 중" })).toHaveCount(0);
   const cards = area.getByRole("region");
-  await expect(cards).toHaveCount(3);
+  await expect(cards).toHaveCount(4);
   expect(await cards.evaluateAll((elements) => elements.map((element) => element.getAttribute("aria-label")))).toEqual([
     "유튜브 댓글용 타임스탬프",
+    "공유 링크",
     "트랙 목록",
     "유튜브 댓글 미리보기",
   ]);

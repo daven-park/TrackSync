@@ -53,6 +53,45 @@ const SONGS = [track({ id: 1, startTime: 872, endTime: 1094 }), track({ id: 2, s
 describe("TrackList", () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it("shows only matching tracks but saves the full list", async () => {
+    const tracks = [...SONGS, track({ id: 3, startTime: 3940, title: "Sparks", artist: null })];
+    const saved = { ...SONGS[1], title: "Hype Boy Live" };
+    const fetchMock = stubFetch(reply(saved));
+    const onChange = vi.fn();
+    const { rerender } = render(<TrackList jobId={3} tracks={tracks} durationSeconds={null} onChange={onChange} query="hype" />);
+
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.getByText("Hype Boy")).toBeVisible();
+    expect(screen.queryByText("사건의 지평선")).not.toBeInTheDocument();
+    expect(screen.queryByText("Sparks")).not.toBeInTheDocument();
+    expect(screen.getByText("00:28:10")).toBeVisible();
+    edit("Hype Boy");
+    fill("곡명", "Hype Boy Live");
+    save();
+
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith([tracks[0], saved, tracks[2]]));
+    expect(body(fetchMock)).toEqual({ title: "Hype Boy Live" });
+
+    rerender(<TrackList jobId={3} tracks={[tracks[0], saved, tracks[2]]} durationSeconds={null} onChange={onChange} query="hype" />);
+    stubFetch({ status: 204 });
+    askToDelete("Hype Boy Live");
+    fireEvent.click(within(confirmGroup("Hype Boy Live")).getByRole("button", { name: "삭제" }));
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith([tracks[0], tracks[2]]));
+  });
+
+  it("says when no track matches", () => {
+    const props = { jobId: 3, tracks: SONGS, durationSeconds: 15158, onChange: vi.fn(), query: "없는곡" };
+    const { rerender } = render(<TrackList {...props} />);
+
+    expect(screen.getByText("검색과 맞는 트랙이 없어요")).toBeVisible();
+    expect(screen.getByText("검색과 맞는 트랙이 없어요")).toHaveClass("rounded-xl", "border", "border-dashed", "border-outline-variant", "bg-surface-container-low", "p-4", "text-on-surface-variant");
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+
+    rerender(<TrackList {...props} tracks={[]} />);
+    expect(screen.queryByText("검색과 맞는 트랙이 없어요")).not.toBeInTheDocument();
+    expect(screen.getByText("아직 트랙이 없어요. 곡이 시작한 시각과 곡명을 넣어 추가해 보세요.")).toBeVisible();
+  });
+
   it("lets the play block take the free width", () => {
     const props = {
       jobId: 3,

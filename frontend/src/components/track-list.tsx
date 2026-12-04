@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { AudioLines, Pencil, Play, Trash2 } from "lucide-react";
 import { formatLength, formatTimestamp, parseTimestamp, TIMESTAMP_FORMAT_ERROR, hoursFor } from "@/lib/timecode";
-import { confirmTrackSuggestion, deleteTrack, failureMessage, sortTracks, type Track, type TrackSuggestion, type TrackUpdateBody, updateTrack } from "@/lib/tracks";
+import { confirmTrackSuggestion, deleteTrack, failureMessage, matchesTrackQuery, sortTracks, type Track, type TrackSuggestion, type TrackUpdateBody, updateTrack } from "@/lib/tracks";
 import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY_SM, CARD, FOCUS, ICON, INPUT } from "./ui";
 
 type Props = {
@@ -13,6 +13,7 @@ type Props = {
   onChange: (tracks: Track[]) => void; // the new list, in the API's order
   onPlay?: (track: Track) => void; // specs/029: given only when a video player exists
   nowPlayingTrackId?: number | null;
+  query?: string;
 };
 
 // What the edit form shows, one string per input.
@@ -338,21 +339,26 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
   );
 }
 
-export function TrackList({ jobId, tracks, durationSeconds, onChange, onPlay, nowPlayingTrackId = null }: Props) {
+export function TrackList({ jobId, tracks, durationSeconds, onChange, onPlay, nowPlayingTrackId = null, query = "" }: Props) {
   const useHours = hoursFor(
     durationSeconds,
     tracks.map((track) => track.startTime),
   );
   const section = useRef<HTMLElement>(null);
+  const matchingTracks = tracks.filter((track) => matchesTrackQuery(track, query));
   return (
     <section ref={section} aria-label="트랙 목록" tabIndex={-1} className="break-keep">
       {tracks.length === 0 ? (
         <p className="rounded-xl border border-dashed border-outline-variant bg-surface-container-low p-4 text-on-surface-variant">
           아직 트랙이 없어요. 곡이 시작한 시각과 곡명을 넣어 추가해 보세요.
         </p>
+      ) : matchingTracks.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-outline-variant bg-surface-container-low p-4 text-on-surface-variant">
+          검색과 맞는 트랙이 없어요
+        </p>
       ) : (
         <ul className="flex flex-col gap-3">
-          {tracks.map((track) => (
+          {matchingTracks.map((track) => (
             <li
               key={track.id}
               className={nowPlayingTrackId === track.id

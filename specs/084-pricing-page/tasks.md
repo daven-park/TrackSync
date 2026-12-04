@@ -37,7 +37,7 @@
 - 수정 파일: src/setlister/db/models.py, src/setlister/api/schemas.py, src/setlister/api/routers/inquiries.py, src/setlister/api/main.py
 - 메모: 계약 "API"·"데이터". `pytestmark = pytest.mark.integration`.
 - 커밋: feat(api): store pricing inquiries
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (문의 경로 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (4f995ef)
 
 ### T2 플랜 데이터와 연간 가격을 계산한다
 - 담당: Codex
@@ -46,7 +46,7 @@
 - 수정 파일: frontend/src/lib/plans.ts
 - 메모: 계약 "`lib/plans.ts`".
 - 커밋: feat(ui): define plans and yearly prices
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (plans 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (29796c7)
 
 ### T3 프런트가 문의를 보낸다
 - 담당: Codex
@@ -55,7 +55,7 @@
 - 수정 파일: frontend/src/lib/inquiry.ts
 - 메모: 계약 "`lib/inquiry.ts`".
 - 커밋: feat(ui): submit inquiries
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (inquiry lib 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (a4055fb)
 
 ### T4 플랜 카드가 결제 주기에 따라 가격을 바꾼다
 - 담당: Codex
@@ -64,7 +64,7 @@
 - 수정 파일: frontend/src/components/pricing-plans.tsx
 - 메모: 계약 "`PricingPlans`". 아이콘 `Check`. Pro 카드 테두리는 CARD 문자열 치환(078 재생 중 카드와 같은 이유).
 - 커밋: feat(ui): add pricing plan cards
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (카드 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (d139e00)
 
 ### T5 기능 비교표가 실제 값만 보인다
 - 담당: Codex
@@ -73,7 +73,7 @@
 - 수정 파일: frontend/src/components/pricing-comparison.tsx
 - 메모: 계약 "`PricingComparison`".
 - 커밋: feat(ui): add the plan comparison table
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (비교표 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (4887a5e)
 
 ### T6 FAQ와 신뢰 카드가 실제 정책을 보인다
 - 담당: Codex
@@ -82,7 +82,7 @@
 - 수정 파일: frontend/src/components/pricing-faq.tsx
 - 메모: 계약 "`PricingFaq`" 두 표. 아이콘 `Trash2`·`CreditCard`·`Gift`.
 - 커밋: feat(ui): add the pricing FAQ and trust notes
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (FAQ 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (3c9b880)
 
 ### T7 문의 폼이 보내고 결과를 알려 준다
 - 담당: Codex
@@ -91,7 +91,7 @@
 - 수정 파일: frontend/src/components/inquiry-form.tsx
 - 메모: 계약 "`InquiryForm`".
 - 커밋: feat(ui): add the inquiry form
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (폼 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (ec98b14)
 
 ### T8 요금제 페이지가 모든 부분을 순서대로 놓는다
 - 담당: Codex
@@ -100,7 +100,7 @@
 - 수정 파일: frontend/src/app/pricing/page.tsx
 - 메모: 계약 "페이지". `metadata` 포함.
 - 커밋: feat(ui): add the pricing page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (페이지 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (17ac415)
 
 ### T9 실제 서버로 연간 가격을 보고 문의를 보낸다
 - 담당: Codex
@@ -110,4 +110,4 @@
   - 유형: 확인 테스트 — T1~T8 뒤 처음부터 통과한다. 가드 확인: 기대 가격을 "₩15,300"으로 바꿔 실패를 확인하고 되돌린다(보고서에 적기).
 - 메모: VERIFY에 이 스펙과 전체 `pnpm --dir frontend test:e2e`, 백엔드 `uv run pytest`. 포트가 쓰이고 있으면 STOPPED.
 - 커밋: test(e2e): view yearly prices and send an inquiry
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (확인 테스트, 가드: 기대 가격 ₩15,300 → 1 failed)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (ad7eb16)

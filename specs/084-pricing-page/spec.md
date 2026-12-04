@@ -1,7 +1,7 @@
 ---
 id: "084"
 title: 요금제 & 멤버십 페이지 (시안 _2) + 문의 폼
-status: Planned
+status: In Progress
 milestone: Post-MVP
 domains: [UI, IDN]
 prd: [FR-22, FR-29, NFR-08, NFR-10]

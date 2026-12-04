@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ListMusic } from "lucide-react";
+import { ListMusic, Search } from "lucide-react";
 import { formatComment, type CommentFormat } from "@/lib/export";
 import type { Segment } from "@/lib/segments";
 import { sortTracks, trackAtTime, type Track } from "@/lib/tracks";
@@ -11,7 +11,7 @@ import { NowPlayingCard } from "./now-playing-card";
 import { SegmentTimeline } from "./segment-timeline";
 import { ADD_TRACK_START_ID, TrackForm } from "./track-form";
 import { TrackList } from "./track-list";
-import { CARD } from "./ui";
+import { CARD, INPUT } from "./ui";
 import { VideoPlayer } from "./video-player";
 
 type Props = {
@@ -31,6 +31,7 @@ type SeekRequest = { time: number; nonce: number };
 export function ResultArea({ jobId, tracks, segments, durationSeconds, sourceTitle, videoId, onChange }: Props) {
   const input = { tracks, durationSeconds, sourceTitle };
   const [format, setFormat] = useState<CommentFormat>("standard");
+  const [query, setQuery] = useState("");
   const comment = formatComment(input, format);
   // null = playback has not started yet, so no track is "now playing" (specs/029 R6) instead of track 1 at t=0.
   const [currentTime, setCurrentTime] = useState<number | null>(null);
@@ -74,9 +75,21 @@ export function ResultArea({ jobId, tracks, segments, durationSeconds, sourceTit
             <ListMusic aria-hidden="true" className="size-5 shrink-0 text-secondary" />
             트랙 <span className="text-sm font-normal text-on-surface-variant">{tracks.length}개</span>
           </h2>
+          <div className="relative">
+            <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-on-surface-variant" />
+            <input
+              type="search"
+              aria-label="트랙 검색"
+              placeholder="곡명, 아티스트 검색"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              className={`${INPUT} pl-9`}
+            />
+          </div>
           <TrackList
             jobId={jobId}
             tracks={tracks}
+            query={query}
             durationSeconds={durationSeconds}
             onChange={onChange}
             onPlay={

@@ -5,7 +5,7 @@ import type { Track } from "@/lib/tracks";
 import type { Segment } from "@/lib/segments";
 import type { YtPlayerOptions } from "@/lib/youtube";
 import { ResultArea } from "./result-area";
-import { CARD } from "./ui";
+import { CARD, INPUT } from "./ui";
 
 const SEGMENTS: Segment[] = [
   { startTime: 0, endTime: 600, label: "singing", confidence: null },
@@ -49,6 +49,40 @@ describe("ResultArea", () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it("filters the track cards with the search box", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const tracks = [track(), track({ id: 2, startTime: 300, endTime: null, title: "Sparks", artist: null })];
+    render(<ResultArea segments={[]} jobId={1} tracks={tracks} durationSeconds={1200} sourceTitle="제목" videoId={null} onChange={vi.fn()} />);
+
+    const search = screen.getByRole("searchbox", { name: "트랙 검색" });
+    expect(search).toHaveValue("");
+    expect(search).toHaveAttribute("placeholder", "곡명, 아티스트 검색");
+    expect(search).toHaveClass(...INPUT.split(" "), "pl-9");
+    expect(search.parentElement).toHaveClass("relative");
+    expect(search.parentElement?.previousElementSibling).toBe(screen.getByRole("heading", { name: "트랙 2개" }));
+    const icon = search.parentElement?.querySelector('svg[aria-hidden="true"]');
+    expect(search.previousElementSibling).toBe(icon);
+    expect(icon).toHaveClass("lucide-search", "pointer-events-none", "absolute", "top-1/2", "left-3", "size-4", "-translate-y-1/2", "text-on-surface-variant");
+    const list = within(screen.getByRole("region", { name: "트랙 목록" }));
+    const preview = screen.getByLabelText("댓글 미리보기");
+    const comment = "01:40 윤하 - 사건의 지평선\n05:00 Sparks";
+    expect(list.getAllByRole("listitem")).toHaveLength(2);
+    expect(preview.textContent).toBe(comment);
+
+    fireEvent.change(search, { target: { value: "sparks" } });
+    expect(search).toHaveValue("sparks");
+    expect(list.getAllByRole("listitem")).toHaveLength(1);
+    expect(list.getByText("Sparks")).toBeVisible();
+    expect(list.queryByText("사건의 지평선")).not.toBeInTheDocument();
+    expect(preview.textContent).toBe(comment);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "전체 복사" })));
+    expect(writeText).toHaveBeenCalledWith(comment);
+
+    fireEvent.change(search, { target: { value: "" } });
+    expect(list.getAllByRole("listitem")).toHaveLength(2);
   });
 
   it("applies the chosen format to the preview and copy", async () => {

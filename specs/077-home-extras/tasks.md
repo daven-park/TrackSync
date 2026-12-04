@@ -51,7 +51,7 @@
 | AC-16 | T13 |
 | AC-17 | (기존 Playwright 전체 — T13 VERIFY와 spec-verify) |
 | AC-18 | (문서 — 스펙 정의 커밋에서 갱신, spec-verify에서 확인) |
-| AC-19 | (설계 대조 점검·spec-verify 스크린샷) |
+| AC-19 | T14, (설계 대조 점검·spec-verify 스크린샷) |
 
 ## 태스크
 
@@ -188,3 +188,12 @@
   8000·3000 포트가 다른 프로세스에 쓰이고 있으면 STOPPED로 보고한다(끄지 않는다).
 - 커밋: test(e2e): check the home overview and the job history page
 - [x] RED N/A (확인 테스트, 가드: 기대 문구 한 글자 변경 → 1 failed)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (d66e909)
+
+### T14 fix: 작업 목록 안내 줄이 좁은 화면에서 한 문장으로 이어진다
+- 담당: Codex
+- AC: AC-19
+- 테스트: unit — frontend/src/components/job-list.test.tsx (`it("keeps the copy note as one sentence beside its icon", …)`: 안내 `p`의 자식이 정확히 두 개(`svg[aria-hidden="true"]`와 `span`)이고, `span`의 글자가 "결과는 00:14:32 아티스트 - 곡명 형식으로 복사할 수 있어요"이며 그 안에 `code`가 있다; `p`가 `flex`·`items-start`·`gap-2`)
+- 수정 파일: frontend/src/components/job-list.tsx
+- 메모: 계약 아이콘 표 "작업 목록 안내 줄 앞" 행(2026-12-04 설계 대조 점검 보완). 375px 스크린샷에서 flex가 "결과는"·코드·"형식으로…"를 세 칸으로 나눴다. 문구·`code` 클래스는 그대로. 기존 "explains the copy format" 테스트는 통과해야 한다.
+- 커밋: fix(ui): keep the job list copy note on one line flow
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

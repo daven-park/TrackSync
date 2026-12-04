@@ -57,7 +57,7 @@ export const ICON = "size-4 shrink-0";
 | 통계 카드 "지금까지 정리한 곡" / "분석한 영상" 앞 | `Music` / `Film` | `ICON` |
 | 작업 목록 "5초마다 자동 갱신" 앞(기존 점 대신) | `RefreshCw` | `size-3.5 shrink-0 text-secondary` |
 | 작업 목록 "전체 기록" 뒤 | `ChevronRight` | `ICON` |
-| 작업 목록 안내 줄 앞 | `Info` | `ICON` (안내 `p`에 `flex items-center gap-2`) |
+| 작업 목록 안내 줄 앞 | `Info` | `mt-0.5 size-4 shrink-0` (안내 `p`에 `flex items-start gap-2`, 아이콘 뒤 글자 전체 — "결과는 " · `<code>` · " 형식으로…" — 를 **`<span>` 하나로 감싼다**. 감싸지 않으면 flex가 글자 조각마다 칸을 나눠 375px에서 세 칸으로 쪼개진다 — 2026-12-04 설계 대조 점검) |
 | 페이지 "이전" 앞 / "다음" 뒤 | `ChevronLeft` / `ChevronRight` | `ICON` |
 | 사이드바 "업로드 & 분석" / "분석 결과" 앞 | `AudioLines` / `ListMusic` | `ICON` (항목에 `inline-flex items-center justify-center gap-2 md:justify-start`) |
 

@@ -182,7 +182,7 @@
 - 수정 파일: frontend/src/components/track-list.tsx
 - 메모: 계약 "트랙 목록"의 재생 블록 줄(2026-12-04 설계 대조 점검). 1440px에서 "가창 87%"가 붙은 후보 카드만 버튼이 다음 줄로 내려갔다. 클래스만 바꾼다.
 - 커밋: fix(ui): keep track actions beside a wide first line
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (재생 블록에 flex-1 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (3cb0eb3)
 
 ### T15 fix: 좁은 화면에서 헤더 길이 배지가 썸네일 위에 붙는다
 - 담당: Codex
@@ -191,7 +191,7 @@
 - 수정 파일: frontend/src/components/result-header.tsx
 - 메모: 계약 "헤더 카드"의 썸네일 감싸개 줄. 375px에서 감싸개가 카드 폭으로 늘어나 배지가 카드 오른쪽 끝에 붙었다.
 - 커밋: fix(ui): pin the header duration badge to the thumbnail
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (감싸개에 self-start 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (1613203)
 
 ### T16 fix: 복사 카드에 미리보기와 겹치는 설명이 없다
 - 담당: Codex
@@ -200,4 +200,4 @@
 - 수정 파일: frontend/src/components/copy-card.tsx
 - 메모: 계약 "복사 카드" 트리(설명 `p` 삭제). 같은 문장은 미리보기 카드 안내 줄에 남는다(comment-preview는 바꾸지 않는다).
 - 커밋: fix(ui): drop the duplicated copy card description
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (설명 문장 있음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (80ba2de)

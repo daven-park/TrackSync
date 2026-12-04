@@ -1,7 +1,7 @@
 ---
 id: "078"
 title: 결과 화면 2단 레이아웃 (시안 _1)
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [UI]
 prd: [FR-11, FR-12, FR-13, FR-14, FR-20, NFR-08, NFR-10]
@@ -88,4 +88,31 @@ depends_on: ["077"]
 없음. 결정(2026-12-04): 시안 요소 분류는 077의 사용자 원칙(실데이터만 최대 포함)을 따른다. `confidence`는 노래 점수라 "가창 N%"로 표기한다(시안의 "매칭"·"인식 신뢰도"는 사실과 달라 뺀다).
 
 ## 검증 기록
-spec-verify가 채운다.
+- 날짜: 2026-12-04. 커밋 범위: `03f158d..HEAD` (Codex 구현 커밋 16개 `5c545bb`~`80ba2de` + Claude 문서 커밋). 구현은 codex-relay(Codex gpt-6.1-sol medium), 검토·점검은 Claude. Codex STOPPED 0회.
+- 백엔드(변경 없음, 회귀 확인): ruff·format(621 files)·mypy(77 files) 통과, unit `831 passed`, integration `200 passed`, 전체 `1031 passed, 8 deselected`,
+  `TOTAL 3482 0 718 0 100%` (`Required test coverage of 100% reached. Total coverage: 100.00%`), e2e `8 passed`.
+- 프런트엔드(T16 뒤): lint·typecheck 통과, vitest `45 files, 290 passed`, 구문 686/686·분기 634/634·함수 195/195·라인 600/600(100%), build 통과, Playwright `33 passed`(기존 32 + result-layout 1).
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | job-view.test.tsx "uses the wide page width" | 통과 |
+| AC-2·3 | result-header.test.tsx "shows a large thumbnail…", "hides the thumbnail…", "keeps the thumbnail wrapper…" | 통과 |
+| AC-4·5 | result-area.test.tsx "lays out a player column…", "stacks one column for uploads and focuses the add form" | 통과 |
+| AC-6 | now-playing-card.test.tsx 두 테스트, result-area.test.tsx 순번 | 통과 |
+| AC-7 | video-player.test.tsx "has no overlay and no width cap" | 통과 |
+| AC-8 | copy-card.test.tsx, track-form.test.tsx "gives the start input a fixed id", result-area.test.tsx 포커스 | 통과 |
+| AC-9 | track-list.test.tsx "draws each track as a card…", "has no play tile without a player", "lets the play block take the free width" | 통과 |
+| AC-10 | track-list.test.tsx "shows the singing score only for valid confidences" | 통과 |
+| AC-11 | track-list.test.tsx "uses icon buttons for edit and delete" | 통과 |
+| AC-12 | comment-preview.test.tsx "shows the preview card…" | 통과 |
+| AC-13 | copy-button.test.tsx 두 테스트 | 통과 |
+| AC-14 | e2e/result-layout.spec.ts | 통과(확인 테스트, 가드: 이름 한 글자 변경 → 1 failed) |
+| AC-15 | Playwright 전체 33개(video-player.spec 두 곳·thumbnail.spec 크기 수정 포함) | 통과 |
+| AC-16 | DESIGN.md 11장 "분석 결과" 행 | 일치(`7c211f8`) |
+| AC-17 | 스크린샷 대조 | 통과(T14~T16 뒤) |
+
+- 계약 대조: 화면 트리·문구·아이콘·클래스 일치(복사 카드 설명 삭제는 계약·R5에 반영). 재생 중 카드는 CARD 문자열 치환으로 테두리·바탕 클래스가 겹치지 않는다. diff에 `any`·`@ts-ignore`·hex 색 없음. `agent_scope --range` 전 구간 통과.
+- 설계 대조 점검에서 고친 것(모두 계약 누락): 후보 트랙의 "가창 87%" 때문에 수정·삭제가 다음 줄로 밀림(T14), 375px 헤더 길이 배지가 카드 끝에 붙음(T15), 복사 카드 설명과 미리보기 안내가 같은 문장(T16).
+- 화면 확인: e2e DB(`data/e2e.db`)의 업로드 작업 + 유튜브 작업은 기존 video-player.spec 방식의 플레이어 흉내와 `/timeline` 응답 가로채기(트랙 5개, 노래 점수 0.874 후보 1개, https 썸네일, 긴 제목)로
+  유튜브·업로드 × 라이트·다크 × 1440·375px 8장 — 가로 넘침 0px, 콘솔 오류 0. 시안 `_1`과 헤더 → 2단 구조·순서 같음. "Sparks 재생" 클릭 → "#4 NOW PLAYING"·카드 강조 확인. 임시 스크린샷 스크립트는 지웠다.
+- 확인 못 함: 실제 유튜브 플레이어(오프라인 흉내만), 실제 분류기가 만든 후보의 점수(응답 가로채기로만), 스크롤 중 왼쪽 칸 sticky 동작(정지 스크린샷만), Safari·Firefox.

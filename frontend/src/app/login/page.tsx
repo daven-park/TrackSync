@@ -49,7 +49,7 @@ function LoginContent() {
   if (me) return null;
 
   return (
-    <main className="mx-auto grid w-full max-w-5xl gap-6 p-4 md:grid-cols-2 md:p-8">
+    <main className="mx-auto grid w-full max-w-5xl gap-6 p-4 break-keep md:grid-cols-2 md:p-8">
       <section className="flex flex-col gap-6 rounded-xl bg-surface-container-low p-6 md:p-10">
         <span aria-hidden="true" className="h-1 w-12 rounded-full bg-primary-container" />
         <Logo />

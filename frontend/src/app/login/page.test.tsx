@@ -61,6 +61,7 @@ describe("LoginPage", () => {
     const { container } = render(<LoginPage />);
     const google = await screen.findByRole("link", { name: "Google 계정으로 계속하기" });
 
+    expect(screen.getByRole("main")).toHaveClass("break-keep");
     expect(google).toHaveClass(...BUTTON_OUTLINE.split(" "));
     expect(screen.getByRole("heading", { level: 1 }).parentElement).toHaveClass("rounded-xl", "bg-surface-container-low");
     expect(screen.getByRole("heading", { name: "TrackSync 시작하기" }).parentElement).toHaveClass(...CARD.split(" "));

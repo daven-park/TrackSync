@@ -12,6 +12,7 @@ from setlister.api.schemas import (
     JobCreatedOut,
     JobListOut,
     JobProgressOut,
+    JobStatsOut,
     JobStatusOut,
     JobSummaryOut,
     StepOut,
@@ -253,6 +254,29 @@ def list_jobs(
             for source in sources
         ],
     )
+
+
+@router.get("/stats", response_model=JobStatsOut)
+def get_job_stats(
+    user: UserRecord = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> JobStatsOut:
+    mine = SourceRecord.user_id == user.id
+    video_count = db.execute(
+        select(func.count())
+        .select_from(SourceRecord)
+        .where(mine, SourceRecord.status.in_((SourceStatus.DONE, SourceStatus.PARTIAL)))
+    ).scalar_one()
+    song_count = db.execute(
+        select(func.count())
+        .select_from(TrackRecord)
+        .join(SourceRecord, TrackRecord.source_id == SourceRecord.id)
+        .where(mine, TrackRecord.kind == TrackKind.SONG)
+    ).scalar_one()
+    active_count = db.execute(
+        select(func.count()).select_from(SourceRecord).where(mine, SourceRecord.status.in_(_PIPELINE_STAGES))
+    ).scalar_one()
+    return JobStatsOut(videoCount=video_count, songCount=song_count, activeCount=active_count)
 
 
 @router.get("/{job_id}", response_model=JobStatusOut)

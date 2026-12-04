@@ -77,6 +77,14 @@ class JobListOut(BaseModel):
     jobs: list[JobSummaryOut]
 
 
+class JobStatsOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    video_count: int = Field(alias="videoCount")
+    song_count: int = Field(alias="songCount")
+    active_count: int = Field(alias="activeCount")
+
+
 class SegmentOut(BaseModel):
     """One classified stretch of the video (specs/015). `model` and `chunk_index` stay out of the response."""
 

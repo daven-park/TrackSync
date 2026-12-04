@@ -63,7 +63,9 @@ export function SegmentTimeline({ segments, durationSeconds, currentTime, onSeek
         </div>
         <div aria-hidden="true" className="flex justify-between font-mono text-xs tabular-nums text-on-surface-variant">
           {[0, 1, 2, 3, 4].map((step) => (
-            <span key={step}>{formatTimestamp((end * step) / 4, useHours)}</span>
+            <span key={step} className={step === 1 || step === 3 ? "hidden sm:inline" : undefined}>
+              {formatTimestamp((end * step) / 4, useHours)}
+            </span>
           ))}
         </div>
       </div>

@@ -13,6 +13,22 @@ const SEGMENTS: Segment[] = [
 
 afterEach(() => vi.restoreAllMocks());
 
+it("hides the quarter ticks on narrow screens", () => {
+  render(<SegmentTimeline segments={SEGMENTS} durationSeconds={15158} currentTime={null} />);
+
+  const ticks = Array.from(screen.getByText("00:00:00").parentElement?.children ?? []);
+  expect(ticks).toHaveLength(5);
+  expect(ticks[4]).toHaveTextContent("04:12:38");
+  ticks.forEach((tick, index) => {
+    if (index === 1 || index === 3) {
+      expect(tick).toHaveClass("hidden", "sm:inline");
+    } else {
+      expect(tick).not.toHaveClass("hidden");
+      expect(tick).not.toHaveClass("sm:inline");
+    }
+  });
+});
+
 it("shows the measured shares", () => {
   const { container, rerender } = render(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} currentTime={null} />);
   const shares = container.querySelector("dl");

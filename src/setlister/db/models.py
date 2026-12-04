@@ -28,6 +28,12 @@ class NotificationKind(StrEnum):
     JOB_FAILED = "job_failed"
 
 
+class InquiryKind(StrEnum):
+    STUDIO = "studio"
+    ENTERPRISE = "enterprise"
+    OTHER = "other"
+
+
 class ChunkStatus(StrEnum):
     PENDING = "pending"
     PROCESSING = "processing"
@@ -236,4 +242,17 @@ class TrackCorrectionRecord(Base):
     # Full track values (tracklist.schemas.TrackSnapshot). JSON columns come back untyped: validate on read.
     before_json: Mapped[dict[str, JsonValue]] = mapped_column(JSON)
     after_json: Mapped[dict[str, JsonValue] | None] = mapped_column(JSON, default=None)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class InquiryRecord(Base):
+    """A pricing-page inquiry (specs/084). Stored only; mail notice comes with specs/085."""
+
+    __tablename__ = "inquiries"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    email: Mapped[str]
+    kind: Mapped[InquiryKind] = mapped_column(_str_enum(InquiryKind))
+    message: Mapped[str]
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

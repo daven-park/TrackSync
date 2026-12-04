@@ -1,11 +1,20 @@
 from __future__ import annotations
 
 import datetime
+import re
 from typing import Annotated
 
-from pydantic import UUID4, AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import UUID4, AfterValidator, BaseModel, ConfigDict, Field, field_validator
 
-from setlister.db.models import NotificationKind, Platform, SegmentLabel, SourceStatus, TrackKind, TrackMethod
+from setlister.db.models import (
+    InquiryKind,
+    NotificationKind,
+    Platform,
+    SegmentLabel,
+    SourceStatus,
+    TrackKind,
+    TrackMethod,
+)
 
 
 def _as_utc(value: datetime.datetime) -> datetime.datetime:
@@ -207,3 +216,23 @@ class UserOut(BaseModel):
 
     id: int
     email: str
+
+
+class InquiryIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=50)
+    email: str = Field(max_length=254)
+    kind: InquiryKind
+    message: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, value: str) -> str:
+        if re.fullmatch(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", value) is None:
+            raise ValueError("Invalid email address")
+        return value
+
+
+class InquiryCreatedOut(BaseModel):
+    id: int

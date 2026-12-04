@@ -42,6 +42,7 @@ export function Sidebar() {
         </Link>
         <Link
           href="/pricing"
+          prefetch={false}
           aria-current={pathname.startsWith("/pricing") ? "page" : undefined}
           className={`inline-flex items-center justify-center gap-2 md:justify-start shrink-0 rounded-lg px-3 py-2 text-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface md:flex-none md:px-4 md:text-left ${CURRENT} ${FOCUS}`}
         >
@@ -50,6 +51,7 @@ export function Sidebar() {
         </Link>
         <Link
           href="/monitor"
+          prefetch={false}
           aria-current={pathname.startsWith("/monitor") ? "page" : undefined}
           className={`inline-flex items-center justify-center gap-2 md:justify-start shrink-0 rounded-lg px-3 py-2 text-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface md:flex-none md:px-4 md:text-left ${CURRENT} ${FOCUS}`}
         >

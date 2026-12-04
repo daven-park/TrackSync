@@ -1,6 +1,13 @@
+import type { ComponentProps } from "react";
+import Link from "next/link";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("next/link", () => ({
+  default: vi.fn(({ prefetch, ...props }: ComponentProps<"a"> & { prefetch?: boolean }) => (
+    <a {...props} data-prefetch={String(prefetch)} />
+  )),
+}));
 vi.mock("next/navigation", () => ({ usePathname: vi.fn() }));
 vi.mock("./usage-card", () => ({ UsageCard: vi.fn(() => null) }));
 
@@ -11,6 +18,15 @@ import { UsageCard } from "./usage-card";
 describe("Sidebar", () => {
   beforeEach(() => {
     vi.mocked(usePathname).mockReturnValue("/");
+  });
+
+  it("disables prefetch for the pricing and monitor menus", () => {
+    vi.mocked(Link).mockClear();
+    render(<Sidebar />);
+
+    for (const href of ["/pricing", "/monitor"]) {
+      expect(vi.mocked(Link).mock.calls.some(([props]) => props.href === href && props.prefetch === false)).toBe(true);
+    }
   });
 
   it("places the usage card last in the nav in a desktop-only bottom wrapper", () => {

@@ -20,7 +20,7 @@ function ServerStatusBadge() {
   useEffect(() => { fetchServerStatus().then(setStatus); }, []);
   const appearance = SERVER_STATUS[status];
   return (
-    <p role="status" className={`hidden md:inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-3 py-1 text-xs ${status === "down" ? "text-error" : "text-on-surface"}`}>
+    <p data-testid="server-status" className={`hidden md:inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-3 py-1 text-xs ${status === "down" ? "text-error" : "text-on-surface"}`}>
       <span aria-hidden="true" className={`size-2 rounded-full ${appearance.dot}`} />
       {appearance.label}
     </p>
@@ -50,7 +50,7 @@ export function Topbar() {
       <div className="flex items-center gap-2 md:gap-3">
         {me && (
           <>
-            <Link href="/pricing" aria-label="PRO 업그레이드" className={`inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary-container px-3 text-sm font-semibold text-on-primary-container ${FOCUS}`}>
+            <Link href="/pricing" prefetch={false} aria-label="PRO 업그레이드" className={`inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary-container px-3 text-sm font-semibold text-on-primary-container ${FOCUS}`}>
               <Sparkles aria-hidden="true" className={ICON} />
               <span className="hidden sm:inline">PRO 업그레이드</span>
             </Link>

@@ -1,7 +1,14 @@
+import type { ComponentProps } from "react";
+import Link from "next/link";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.hoisted(() => vi.fn());
+vi.mock("next/link", () => ({
+  default: vi.fn(({ prefetch, ...props }: ComponentProps<"a"> & { prefetch?: boolean }) => (
+    <a {...props} data-prefetch={String(prefetch)} />
+  )),
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/lib/server-status", () => ({ fetchServerStatus: vi.fn().mockResolvedValue("connected") }));
 vi.mock("./notification-bell", () => ({ NotificationBell: () => <button type="button">알림</button> }));
@@ -26,10 +33,11 @@ describe("Topbar", () => {
       vi.mocked(fetchServerStatus).mockResolvedValueOnce(connection);
       vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ME_RESPONSE));
       const { unmount } = render(<Topbar />);
-      expect(screen.getByRole("status")).toHaveTextContent("분석 서버 확인 중");
-      expect(screen.getByRole("status").firstElementChild).toHaveClass("bg-outline");
+      expect(screen.getByTestId("server-status")).toHaveTextContent("분석 서버 확인 중");
+      expect(screen.getByTestId("server-status").firstElementChild).toHaveClass("bg-outline");
       await screen.findByText(label);
-      const status = screen.getByRole("status");
+      const status = screen.getByTestId("server-status");
+      expect(status).not.toHaveAttribute("role");
       expect(status).toHaveClass("hidden", "md:inline-flex", "items-center", "gap-2", "rounded-full", "border", "border-outline-variant", "bg-surface-container-low", "px-3", "py-1", "text-xs");
       expect(status.firstElementChild).toHaveClass("size-2", "rounded-full", dot);
       expect(status.firstElementChild).toHaveAttribute("aria-hidden", "true");
@@ -55,6 +63,15 @@ describe("Topbar", () => {
     expect(screen.queryByRole("link", { name: "PRO 업그레이드" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "알림" })).not.toBeInTheDocument();
     expect(screen.queryByText("Free 플랜")).not.toBeInTheDocument();
+  });
+
+  it("disables prefetch on the upgrade link", async () => {
+    vi.mocked(Link).mockClear();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ME_RESPONSE));
+    render(<Topbar />);
+
+    await screen.findByRole("link", { name: "PRO 업그레이드" });
+    expect(vi.mocked(Link).mock.calls.some(([props]) => props.href === "/pricing" && props.prefetch === false)).toBe(true);
   });
 
   it("shows the signed-in user's email and a logout button", async () => {

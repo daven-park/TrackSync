@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import PurePath
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, UploadFile
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
@@ -38,7 +38,8 @@ from setlister.ingest.youtube_url import canonical_playback_url
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
 UPLOAD_READ_CHUNK_SIZE = 1024 * 1024  # 1MB
-JOB_LIST_LIMIT = 20
+JOB_LIST_DEFAULT_LIMIT = 20
+JOB_LIST_MAX_LIMIT = 100
 
 # Non-terminal Source.status values in pipeline order. DONE/PARTIAL/FAILED are
 # terminal and handled separately in _steps below.
@@ -197,6 +198,8 @@ async def submit_video_job(
 def list_jobs(
     user: UserRecord = Depends(get_current_user),
     db: Session = Depends(get_db),
+    limit: int = Query(JOB_LIST_DEFAULT_LIMIT, ge=1, le=JOB_LIST_MAX_LIMIT),
+    offset: int = Query(0, ge=0),
 ) -> JobListOut:
     mine = SourceRecord.user_id == user.id
     total = db.execute(select(func.count()).select_from(SourceRecord).where(mine)).scalar_one()
@@ -204,7 +207,8 @@ def list_jobs(
         select(SourceRecord)
         .where(mine)
         .order_by(SourceRecord.created_at.desc(), SourceRecord.id.desc())
-        .limit(JOB_LIST_LIMIT)
+        .offset(offset)
+        .limit(limit)
     ).all()
 
     # One grouped query for every listed job's chunk counts, not one query per job.

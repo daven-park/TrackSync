@@ -6,7 +6,7 @@ from collections.abc import Generator
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, event
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
 from setlister.api.auth import SESSION_COOKIE_NAME, issue_session_token
 from setlister.api.main import app
@@ -227,6 +227,57 @@ def test_list_jobs_caps_at_twenty_and_reports_total(authed_client):
     # The 20 newest: minutes 24 down to 5.
     assert body["jobs"][0]["createdAt"] == "2026-10-10T12:24:00Z"
     assert body["jobs"][-1]["createdAt"] == "2026-10-10T12:05:00Z"
+
+
+def test_list_pages_with_limit_and_offset(
+    authed_client: tuple[TestClient, sessionmaker[Session], Engine],
+) -> None:
+    client, session_local, _ = authed_client
+    start = datetime.datetime(2026, 10, 10, 12, 0, 0)
+    with session_local() as session:
+        me = session.query(UserRecord).one()
+        sources = [
+            SourceRecord(
+                user_id=me.id,
+                status=SourceStatus.SEGMENTING,
+                created_at=start + datetime.timedelta(minutes=minute),
+            )
+            for minute in range(25)
+        ]
+        session.add_all(sources)
+        other = UserRecord(google_sub="sub-2", email="b@example.com")
+        session.add(other)
+        session.flush()
+        session.add(SourceRecord(user_id=other.id, status=SourceStatus.DONE))
+        _add_chunks(session, sources[4].id, [ChunkStatus.DONE, ChunkStatus.PENDING])
+        session.add(TrackRecord(source_id=sources[4].id, start_time=0, method=TrackMethod.MANUAL))
+        session.commit()
+        ids = [source.id for source in reversed(sources)]
+
+    response = client.get("/jobs?limit=10&offset=20")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["total"] == 25
+    assert [job["jobId"] for job in body["jobs"]] == ids[20:]
+    assert body["jobs"][0]["progress"] == {"done": 1, "total": 2}
+    assert body["jobs"][0]["trackCount"] == 1
+    default = client.get("/jobs").json()
+    assert default["total"] == 25
+    assert [job["jobId"] for job in default["jobs"]] == ids[:20]
+    assert len(client.get("/jobs?limit=100&offset=0").json()["jobs"]) == 25
+    assert client.get("/jobs?limit=1&offset=25").json() == {"total": 25, "jobs": []}
+
+
+@pytest.mark.parametrize("query", ["limit=0", "limit=101", "offset=-1"])
+def test_list_rejects_out_of_range_paging(
+    authed_client: tuple[TestClient, sessionmaker[Session], Engine], query: str
+) -> None:
+    client, _, _ = authed_client
+
+    response = client.get(f"/jobs?{query}")
+
+    assert response.status_code == 422
 
 
 def test_list_jobs_excludes_other_users_jobs(authed_client):

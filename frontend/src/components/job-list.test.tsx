@@ -162,9 +162,9 @@ describe("JobList", () => {
     expect(refresh.firstElementChild).toBe(refreshIcon);
     const note = screen.getByText("00:14:32 아티스트 - 곡명").closest("p");
     const info = note?.querySelector('svg[aria-hidden="true"]');
-    expect(info).toHaveClass("size-4", "shrink-0");
+    expect(info).toHaveClass("mt-0.5", "size-4", "shrink-0");
     expect(note?.firstElementChild).toBe(info);
-    expect(note).toHaveClass("flex", "items-center", "gap-2");
+    expect(note).toHaveClass("flex", "items-start", "gap-2");
     expect(note).toHaveTextContent("결과는 00:14:32 아티스트 - 곡명 형식으로 복사할 수 있어요");
   });
 
@@ -491,6 +491,24 @@ describe("JobList", () => {
     expect(screen.getByText("작업 목록을 불러오지 못했어요")).toBeInTheDocument();
     await act(() => vi.advanceTimersByTimeAsync(60_000));
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the copy note as one sentence beside its icon", async () => {
+    respondWith({ total: 1, jobs: [job({})] });
+    render(<JobList />);
+
+    const sample = await screen.findByText("00:14:32 아티스트 - 곡명");
+    const note = sample.closest("p");
+    expect(note).toHaveClass("flex", "items-start", "gap-2");
+    expect(note?.childNodes).toHaveLength(2);
+    expect(note?.children).toHaveLength(2);
+    expect(note?.firstElementChild).toBe(note?.querySelector('svg[aria-hidden="true"]'));
+    const sentence = note?.lastElementChild;
+    expect(sentence?.tagName).toBe("SPAN");
+    expect(sentence).toHaveTextContent("결과는 00:14:32 아티스트 - 곡명 형식으로 복사할 수 있어요");
+    expect(sentence).toContainElement(sample);
+    expect(sample.tagName).toBe("CODE");
+    expect(sample).toHaveClass("font-mono");
   });
 
   it("explains the copy format", async () => {

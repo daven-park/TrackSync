@@ -233,9 +233,9 @@ export function JobList({ variant = "recent" }: { variant?: "recent" | "all" }):
                 </div>
               ))}
             </div>
-            <p className="flex items-center gap-2 border-t border-outline-variant bg-surface-container-low px-4 py-3 text-sm text-on-surface-variant">
-              <Info aria-hidden="true" className={ICON} />
-              결과는 <code className="font-mono">00:14:32 아티스트 - 곡명</code> 형식으로 복사할 수 있어요
+            <p className="flex items-start gap-2 border-t border-outline-variant bg-surface-container-low px-4 py-3 text-sm text-on-surface-variant">
+              <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <span>결과는 <code className="font-mono">00:14:32 아티스트 - 곡명</code> 형식으로 복사할 수 있어요</span>
             </p>
           </div>
           {variant === "all" && (

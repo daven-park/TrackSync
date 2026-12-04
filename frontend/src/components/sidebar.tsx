@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AudioLines, ListMusic } from "lucide-react";
+import { AudioLines, CreditCard, ListMusic, Radio } from "lucide-react";
 import { Logo } from "./logo";
 import { FOCUS, ICON } from "./ui";
 
@@ -22,11 +22,11 @@ export function Sidebar() {
       <div className="col-start-1 row-start-1 flex items-center bg-surface px-3 pt-3 md:p-0">
         <Logo />
       </div>
-      <div className="col-span-2 row-start-2 flex gap-2 border-b border-outline-variant bg-surface p-3 md:flex-col md:gap-1 md:border-b-0 md:p-0">
+      <div className="col-span-2 row-start-2 flex gap-2 overflow-x-auto md:overflow-visible border-b border-outline-variant bg-surface p-3 md:flex-col md:gap-1 md:border-b-0 md:p-0">
         <Link
           href="/"
           aria-current={pathname === "/" ? "page" : undefined}
-          className={`inline-flex items-center justify-center gap-2 md:justify-start flex-1 rounded-lg px-3 py-2 text-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface md:flex-none md:px-4 md:text-left ${CURRENT} ${FOCUS}`}
+          className={`inline-flex items-center justify-center gap-2 md:justify-start shrink-0 rounded-lg px-3 py-2 text-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface md:flex-none md:px-4 md:text-left ${CURRENT} ${FOCUS}`}
         >
           <AudioLines aria-hidden="true" className={ICON} />
           업로드 & 분석
@@ -34,10 +34,26 @@ export function Sidebar() {
         <Link
           href="/jobs"
           aria-current={onResultPage ? "page" : undefined}
-          className={`inline-flex items-center justify-center gap-2 md:justify-start flex-1 rounded-lg px-3 py-2 text-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface md:flex-none md:px-4 md:text-left ${CURRENT} ${FOCUS}`}
+          className={`inline-flex items-center justify-center gap-2 md:justify-start shrink-0 rounded-lg px-3 py-2 text-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface md:flex-none md:px-4 md:text-left ${CURRENT} ${FOCUS}`}
         >
           <ListMusic aria-hidden="true" className={ICON} />
           분석 결과
+        </Link>
+        <Link
+          href="/pricing"
+          aria-current={pathname.startsWith("/pricing") ? "page" : undefined}
+          className={`inline-flex items-center justify-center gap-2 md:justify-start shrink-0 rounded-lg px-3 py-2 text-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface md:flex-none md:px-4 md:text-left ${CURRENT} ${FOCUS}`}
+        >
+          <CreditCard aria-hidden="true" className={ICON} />
+          요금제 & 멤버십
+        </Link>
+        <Link
+          href="/monitor"
+          aria-current={pathname.startsWith("/monitor") ? "page" : undefined}
+          className={`inline-flex items-center justify-center gap-2 md:justify-start shrink-0 rounded-lg px-3 py-2 text-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface md:flex-none md:px-4 md:text-left ${CURRENT} ${FOCUS}`}
+        >
+          <Radio aria-hidden="true" className={ICON} />
+          실시간 스트림 모니터
         </Link>
       </div>
     </nav>

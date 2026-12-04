@@ -240,7 +240,7 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
           cannot wrap other buttons without breaking their accessibility, so it stays off the outer row. */}
       <div
         {...playProps}
-        className={`flex min-w-0 items-start gap-3 ${onPlay ? `cursor-pointer rounded-lg ${FOCUS}` : ""}`}
+        className={`flex min-w-0 flex-1 items-start gap-3 ${onPlay ? `cursor-pointer rounded-lg ${FOCUS}` : ""}`}
       >
         {onPlay && (
           <span aria-hidden="true" className={`grid size-10 shrink-0 place-items-center rounded-lg ${nowPlaying ? "bg-primary-container text-on-primary-container" : "bg-surface-container text-on-surface-variant"}`}>

@@ -53,6 +53,24 @@ const SONGS = [track({ id: 1, startTime: 872, endTime: 1094 }), track({ id: 2, s
 describe("TrackList", () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it("lets the play block take the free width", () => {
+    const props = {
+      jobId: 3,
+      onChange: vi.fn(),
+      tracks: [track({ title: null, artist: null, confidence: 0.874, method: "segment" })],
+      durationSeconds: 15158,
+    };
+    const { rerender } = render(<TrackList {...props} onPlay={vi.fn()} />);
+
+    expect(screen.getByRole("button", { name: "제목 없음 재생" })).toHaveClass("flex-1", "min-w-0");
+    expect(screen.getByText("가창 87%")).toBeInTheDocument();
+
+    rerender(<TrackList {...props} />);
+    const info = screen.getByText("곡명 입력 필요").parentElement?.parentElement;
+    expect(info).toHaveClass("flex-1", "min-w-0");
+    expect(screen.queryByRole("button", { name: "제목 없음 재생" })).not.toBeInTheDocument();
+  });
+
   it("uses icon buttons for edit and delete", () => {
     render(<TrackList jobId={3} onChange={vi.fn()} tracks={SONGS} durationSeconds={15158} />);
 

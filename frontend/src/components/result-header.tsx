@@ -41,7 +41,7 @@ export function ResultHeader({
       className={`${CARD} flex flex-col gap-4 p-4 md:flex-row md:items-center md:p-6 break-keep`}
     >
       {isHttpsUrl(thumbnailUrl) && (
-        <div className="relative shrink-0">
+        <div className="relative shrink-0 self-start">
           <Thumbnail url={thumbnailUrl} alt="영상 썸네일" width={160} height={90} />
           {durationSeconds !== null && (
             <span className="absolute right-1 bottom-1 rounded px-1 font-mono text-xs tabular-nums bg-surface-container-lowest/90 text-on-surface">

@@ -6,6 +6,14 @@ import { ResultHeader } from "./result-header";
 import { BUTTON_OUTLINE_SM, CARD } from "./ui";
 
 describe("ResultHeader", () => {
+  it("keeps the thumbnail wrapper as wide as the thumbnail", () => {
+    render(<ResultHeader title="노래 방송" platform="youtube" thumbnailUrl="https://example.test/image.jpg" channelName="채널" durationSeconds={3725} status="done" finishedAt={null} trackCount={3} untitledCount={0} singingSeconds={300} commentText="타임스탬프" />);
+
+    const thumbnail = screen.getByRole("img", { name: "영상 썸네일" });
+    expect(thumbnail.parentElement).toHaveClass("self-start");
+    expect(screen.getByText("01:02:05").parentElement).toBe(thumbnail.parentElement);
+  });
+
   it("shows a large thumbnail with a duration badge and icon stats", () => {
     const finishedAt = new Date(2026, 9, 10, 12, 5).toISOString();
     const { rerender } = render(<ResultHeader title="노래 방송" platform="youtube" thumbnailUrl="https://example.test/image.jpg" channelName="채널" durationSeconds={3725} status="done" finishedAt={finishedAt} trackCount={3} untitledCount={1} singingSeconds={300} commentText="타임스탬프" />);

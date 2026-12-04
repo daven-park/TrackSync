@@ -74,7 +74,9 @@ test("shows a youtube player and seeks it when a track row is clicked", async ({
   await expect.poll(() => page.evaluate(() => window.__ytCalls)).toContainEqual({ method: "seekTo", seconds: 1, allowSeekAhead: true });
   expect(await page.evaluate(() => window.__ytCalls)).toContainEqual({ method: "playVideo" });
   await expect(page.getByText("재생 중", { exact: true })).toBeVisible();
-  await expect(page.getByText("NOW PLAYING — 사건의 지평선")).toBeVisible();
+  const nowPlaying = page.getByRole("region", { name: "지금 재생 중" });
+  await expect(nowPlaying).toContainText("NOW PLAYING");
+  await expect(nowPlaying).toContainText("사건의 지평선");
 
   await mkdir("/tmp/setlister-029", { recursive: true });
   for (const state of [
@@ -101,9 +103,8 @@ test("shows a youtube player and seeks it when a track row is clicked", async ({
 test("shows no video player for an upload job", async ({ page }) => {
   await finishedJob(page, "video-player-upload");
   await expect(page.getByRole("region", { name: "영상 플레이어" })).toHaveCount(0);
-  // The add block (027's kind toggle + form) immediately follows the heading: no empty player wrapper remains for uploads.
-  const afterHeading = page.getByRole("region", { name: "분석 결과" }).locator(":scope > h2 + *");
-  await expect(afterHeading.getByRole("form", { name: "트랙 추가" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "분석 결과" })).not.toHaveClass(/lg:grid-cols/);
+  await expect(page.getByRole("region", { name: "지금 재생 중" })).toHaveCount(0);
   await mkdir("/tmp/setlister-029", { recursive: true });
   await page.setViewportSize({ width: 375, height: 900 });
   await page.emulateMedia({ colorScheme: "light" });

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Track } from "@/lib/tracks";
@@ -42,14 +42,69 @@ describe("ResultArea", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
-  it("draws the result area as a card", () => {
+  it("lays out a player column and an actions column for youtube jobs", async () => {
+    const { player, PlayerCtor, getLastOptions } = stubYt();
+    const tracks = [track({ id: 1, startTime: 0, endTime: 40 }), track({ id: 2, startTime: 40, endTime: 100 }), track({ id: 3 })];
+    render(<ResultArea jobId={1} tracks={tracks} durationSeconds={300} sourceTitle="제목" videoId="abc123" onChange={vi.fn()} />);
+
+    const area = screen.getByRole("region", { name: "분석 결과" });
+    expect(area).toHaveClass("grid", "gap-6", "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]", "lg:items-start");
+    expect(area).not.toHaveClass("border");
+    const [playerColumn, actionsColumn] = Array.from(area.children);
+    expect(playerColumn).toHaveClass("flex", "flex-col", "gap-4", "lg:sticky", "lg:top-6");
+    expect(screen.getByRole("region", { name: "영상 플레이어" }).parentElement).toBe(playerColumn);
+    const nowPlaying = screen.getByRole("region", { name: "지금 재생 중" });
+    expect(nowPlaying.parentElement).toBe(playerColumn);
+    expect(within(nowPlaying).getByText("트랙을 누르면 그 시각부터 재생돼요")).toBeInTheDocument();
+    expect(actionsColumn).toHaveClass("flex", "min-w-0", "flex-col", "gap-6");
+    const [copyCard, trackCard, preview] = Array.from(actionsColumn.children);
+    expect(copyCard).toBe(screen.getByRole("region", { name: "유튜브 댓글용 타임스탬프" }));
+    expect(trackCard).toHaveClass(...CARD.split(" "), "flex", "flex-col", "gap-4", "p-4", "md:p-6");
+    const heading = screen.getByRole("heading", { level: 2, name: "트랙 3개" });
+    expect(heading.parentElement).toBe(trackCard);
+    expect(heading).toHaveClass("flex", "items-center", "gap-2", "text-lg", "font-semibold", "text-on-surface");
+    expect(heading.querySelector('svg[aria-hidden="true"]')).toHaveClass("lucide-list-music", "size-5", "shrink-0", "text-secondary");
+    expect(within(heading).getByText("3개")).toHaveClass("text-sm", "font-normal", "text-on-surface-variant");
+    expect(screen.getByRole("region", { name: "트랙 목록" }).parentElement).toBe(trackCard);
+    expect(screen.getByRole("form", { name: "트랙 추가" }).parentElement?.parentElement).toBe(trackCard);
+    expect(preview).toBe(screen.getByRole("region", { name: "유튜브 댓글 미리보기" }));
+    expect(screen.getAllByRole("button", { name: "전체 복사" })).toHaveLength(1);
+
+    await waitFor(() => expect(PlayerCtor).toHaveBeenCalledOnce());
+    vi.useFakeTimers();
+    player.getCurrentTime.mockReturnValue(150);
+    getLastOptions()?.events.onStateChange?.({ data: 1 });
+    act(() => vi.advanceTimersByTime(500));
+    expect(within(nowPlaying).getByText("#3 NOW PLAYING")).toBeInTheDocument();
+    expect(within(nowPlaying).getByText("사건의 지평선")).toBeInTheDocument();
+    expect(within(nowPlaying).getByText("윤하")).toBeInTheDocument();
+  });
+
+  it("stacks one column for uploads and focuses the add form", () => {
     stubFetch();
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
     render(<ResultArea jobId={1} tracks={[]} durationSeconds={300} sourceTitle="제목" videoId={null} onChange={vi.fn()} />);
 
-    expect(screen.getByRole("region", { name: "분석 결과" })).toHaveClass(...CARD.split(" "), "p-4", "md:p-6");
-    expect(screen.getByRole("heading", { level: 2, name: "트랙" })).toHaveClass("text-lg", "font-semibold");
+    const area = screen.getByRole("region", { name: "분석 결과" });
+    expect(area).toHaveClass("flex", "flex-col", "gap-6");
+    expect(area.className).not.toContain("grid");
+    expect(screen.queryByRole("region", { name: "영상 플레이어" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "지금 재생 중" })).not.toBeInTheDocument();
+    expect(area.firstElementChild?.firstElementChild).toBe(screen.getByRole("region", { name: "유튜브 댓글용 타임스탬프" }));
+    const start = screen.getByLabelText("시작 시각");
+    fireEvent.click(screen.getByRole("button", { name: "직접 곡 추가" }));
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "center" });
+    expect(scrollIntoView.mock.contexts[0]).toBe(start);
+    expect(start).toHaveFocus();
+
+    scrollIntoView.mockClear();
+    vi.spyOn(document, "getElementById").mockReturnValueOnce(null);
+    fireEvent.click(screen.getByRole("button", { name: "직접 곡 추가" }));
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
   it("shows the player when a video id is given", async () => {
@@ -131,6 +186,7 @@ describe("ResultArea", () => {
     player.getCurrentTime.mockReturnValue(150);
     getLastOptions()?.events.onStateChange?.({ data: 1 });
     act(() => vi.advanceTimersByTime(500));
+    expect(within(screen.getByRole("region", { name: "지금 재생 중" })).getByText("곡명 미정")).toBeInTheDocument();
     player.getCurrentTime.mockReturnValue(250);
     act(() => vi.advanceTimersByTime(500));
     expect(screen.queryByText("재생 중")).not.toBeInTheDocument();

@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { ListMusic } from "lucide-react";
 import { formatComment } from "@/lib/export";
 import { sortTracks, trackAtTime, type Track } from "@/lib/tracks";
 import { CommentPreview } from "./comment-preview";
-import { ExportButtons } from "./export-buttons";
-import { TrackForm } from "./track-form";
+import { CopyCard } from "./copy-card";
+import { NowPlayingCard } from "./now-playing-card";
+import { ADD_TRACK_START_ID, TrackForm } from "./track-form";
 import { TrackList } from "./track-list";
 import { CARD } from "./ui";
 import { VideoPlayer } from "./video-player";
@@ -30,34 +32,53 @@ export function ResultArea({ jobId, tracks, durationSeconds, sourceTitle, videoI
   const [seekRequest, setSeekRequest] = useState<SeekRequest | null>(null);
   const nowPlaying = currentTime === null ? null : trackAtTime(tracks, currentTime, durationSeconds);
 
+  function focusAddTrack() {
+    const start = document.getElementById(ADD_TRACK_START_ID);
+    if (!start) return;
+    start.scrollIntoView({ block: "center" });
+    start.focus();
+  }
+
   return (
     <section
       aria-label="분석 결과"
-      className={`flex flex-col gap-4 ${CARD} p-4 break-keep md:p-6`}
+      className={videoId !== null
+        ? "grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start"
+        : "flex flex-col gap-6"}
     >
-      <h2 className="text-lg font-semibold text-on-surface">트랙</h2>
       {videoId !== null && (
-        <VideoPlayer
-          videoId={videoId}
-          seekRequest={seekRequest}
-          onTimeUpdate={setCurrentTime}
-        />
+        <div className="flex flex-col gap-4 lg:sticky lg:top-6">
+          <VideoPlayer
+            videoId={videoId}
+            seekRequest={seekRequest}
+            onTimeUpdate={setCurrentTime}
+          />
+          <NowPlayingCard track={nowPlaying} index={nowPlaying ? tracks.indexOf(nowPlaying) + 1 : null} />
+        </div>
       )}
-      <TrackForm jobId={jobId} onAdded={(track) => onChange(sortTracks([...tracks, track]))} />
-      <TrackList
-        jobId={jobId}
-        tracks={tracks}
-        durationSeconds={durationSeconds}
-        onChange={onChange}
-        onPlay={
-          videoId === null
-            ? undefined
-            : (track) => setSeekRequest((prev) => ({ time: track.startTime, nonce: (prev?.nonce ?? 0) + 1 }))
-        }
-        nowPlayingTrackId={nowPlaying?.id ?? null}
-      />
-      <CommentPreview text={formatComment(input)} />
-      <ExportButtons input={input} />
+      <div className="flex min-w-0 flex-col gap-6">
+        <CopyCard text={formatComment(input)} input={input} onAddTrack={focusAddTrack} />
+        <div className={`${CARD} flex flex-col gap-4 p-4 md:p-6`}>
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-on-surface">
+            <ListMusic aria-hidden="true" className="size-5 shrink-0 text-secondary" />
+            트랙 <span className="text-sm font-normal text-on-surface-variant">{tracks.length}개</span>
+          </h2>
+          <TrackList
+            jobId={jobId}
+            tracks={tracks}
+            durationSeconds={durationSeconds}
+            onChange={onChange}
+            onPlay={
+              videoId === null
+                ? undefined
+                : (track) => setSeekRequest((prev) => ({ time: track.startTime, nonce: (prev?.nonce ?? 0) + 1 }))
+            }
+            nowPlayingTrackId={nowPlaying?.id ?? null}
+          />
+          <TrackForm jobId={jobId} onAdded={(track) => onChange(sortTracks([...tracks, track]))} />
+        </div>
+        <CommentPreview text={formatComment(input)} />
+      </div>
     </section>
   );
 }

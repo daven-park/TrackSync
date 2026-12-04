@@ -1,7 +1,7 @@
 ---
 id: "079"
 title: 감지 구간 타임라인 (시안 _1 왼쪽 아래)
-status: Planned
+status: In Progress
 milestone: Post-MVP
 domains: [UI, SEG]
 prd: [FR-14, FR-20, NFR-08, NFR-10]

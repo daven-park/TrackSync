@@ -44,7 +44,7 @@
 - 수정 파일: frontend/src/lib/segments.ts
 - 메모: 계약 "라벨 표"·"`lib/segments.ts` 추가 함수". 기존 `isSegmentList` 가드는 그대로.
 - 커밋: feat(ui): compute segment shares and the timeline end
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (함수 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (a68aa10)
 
 ### T2 감지 구간 카드가 라벨별 구간 막대·범례·눈금을 그린다
 - 담당: Codex
@@ -54,7 +54,7 @@
 - 수정 파일: frontend/src/components/segment-timeline.tsx
 - 메모: 계약 "`SegmentTimeline`" 트리의 머리 줄·막대·눈금(현재 위치·클릭·비율은 T3·T4). 아이콘 `AudioWaveform`. props는 계약 그대로 다 받되 `currentTime`·`onSeek`는 T3에서 쓴다.
 - 커밋: feat(ui): draw the segment timeline bar
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (segment-timeline 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (c025669)
 
 ### T3 감지 구간 막대가 현재 위치를 보이고 누른 시각으로 이동한다
 - 담당: Codex
@@ -64,7 +64,7 @@
 - 수정 파일: frontend/src/components/segment-timeline.tsx
 - 메모: 계약 트리의 `onClick`·커서·안내 줄. `onSeek`가 없을 땐 `onClick`·`cursor-pointer`를 두지 않는다.
 - 커밋: feat(ui): seek from the segment timeline
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (커서·클릭 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (11237ab)
 
 ### T4 감지 구간 카드가 분류된 시간 기준 비율을 보인다
 - 담당: Codex
@@ -73,7 +73,7 @@
 - 수정 파일: frontend/src/components/segment-timeline.tsx
 - 메모: 계약 트리의 비율 부분. 값은 T1의 `segmentShares`.
 - 커밋: feat(ui): show segment shares
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (비율 칸 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (a1654a4)
 
 ### T5 결과 화면이 감지 구간 카드를 유튜브는 왼쪽 칸, 업로드는 맨 위에 놓는다
 - 담당: Codex
@@ -83,7 +83,7 @@
 - 수정 파일: frontend/src/components/result-area.tsx, frontend/src/components/job-view.tsx
 - 메모: 계약 "결과 영역"·"작업 화면". 트랙 재생과 막대 이동은 같은 `seek(time)`으로. "기존 테스트 변경" T5 항목. 플레이어 흉내는 result-area.test.tsx가 이미 쓰는 방식을 따른다.
 - 커밋: feat(ui): place the segment timeline on the result page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (카드 배치 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (ae47038)
 
 ### T6 실제 서버로 감지 구간 막대를 눌러 플레이어를 옮긴다
 - 담당: Codex
@@ -96,4 +96,4 @@
 - 메모: VERIFY에 이 스펙과 전체 `pnpm --dir frontend test:e2e`(AC-11). 포트 8000·3000이 쓰이고 있으면 STOPPED(끄지 않는다). `declare global`의 `__ytCalls` 선언이 video-player.spec.ts와 겹쳐 타입 오류가 나면
   같은 모양으로 선언해 병합되게 한다(다른 파일은 고치지 않는다).
 - 커밋: test(e2e): seek the player from the segment timeline
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (확인 테스트, 가드: 범위 900~960 → 1 failed, 실제 598.6)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (2342b7c)

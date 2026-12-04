@@ -94,9 +94,9 @@ section aria-label="감지 구간" (079 그대로) …
 │   ├─ h2 (079 그대로)
 │   ├─ ul 범례 (079 그대로)
 │   └─ div flex items-center gap-1
-│        button BUTTON_OUTLINE_SM aria-label="축소" disabled={zoom === 1}  <ZoomOut/>
+│        button BUTTON_OUTLINE_SM aria-label="축소" disabled={zoom === 1}  <ZoomOut aria-hidden className={ICON}/>
 │        span text-xs tabular-nums text-on-surface-variant  "{zoom}×"
-│        button BUTTON_OUTLINE_SM aria-label="확대" disabled={zoom === 8}  <ZoomIn/>
+│        button BUTTON_OUTLINE_SM aria-label="확대" disabled={zoom === 8}  <ZoomIn aria-hidden className={ICON}/>
 ├─ div flex flex-col gap-1
 │   ├─ div data-testid="segment-bar"  relative w-full  (높이: loudness 있으면 h-20, 없으면 h-14; onSeek 있으면 cursor-pointer)
 │   │     onClick(onSeek 있을 때): time = viewStart + ((clientX - r.left) / r.width) × span  (0..end로 자름)
@@ -112,7 +112,7 @@ section aria-label="감지 구간" (079 그대로) …
 │   │   │   └─ 커서 (079 그대로 + aria-hidden="true"): t = clamp(currentTime, 0, end)(079의 0%·100% 자르기 그대로), 그다음 viewStart ≤ t ≤ viewStart + span(양 끝 포함)일 때만 그린다 — 1×에선 항상 보인다
 │   │   ├─ 트랙 마커 (잘리지 않는 쪽): 곡명 있고 시작이 보이는 구간 안인 트랙마다
 │   │   │     button type="button" aria-label="{title} {formatTimestamp(start, useHours)}"
-│   │   │       className={`absolute top-0 z-10 h-3 w-3 -translate-x-1/2 rounded-b-sm bg-on-surface ${FOCUS}`}  style={{ left: pct(start) }}
+│   │   │       className={`absolute top-1 z-10 size-2.5 -translate-x-1/2 rounded-full bg-on-surface ring-2 ring-surface-container-lowest ${FOCUS}`}  style={{ left: pct(start) }}
 │   │   │       onClick={(e) => { e.stopPropagation(); onSeek?.(start); }}  disabled={!onSeek}
 │   │   └─ 말풍선 (hover !== null, 잘리지 않는 쪽): div aria-hidden="true" pointer-events-none absolute -top-1 z-20 -translate-x-1/2 -translate-y-full rounded-md bg-surface-container-highest px-2 py-1 text-xs font-medium whitespace-nowrap text-on-surface
 │   │         style={{ left: `${Math.min(95, Math.max(5, hover.x * 100))}%` }}   글자 "{formatTimestamp(hover.time, useHours)} · {라벨 이름 또는 "분류 안 됨"}"
@@ -141,3 +141,5 @@ section aria-label="감지 구간" (079 그대로) …
 ## 내부 인터페이스
 - `loudness_per_second`·`stitch_loudness`·`SILENCE_DBFS`(`ingest/loudness.py`), `SourceLoudnessRecord`(`db/models.py`), `TimelineOut.loudness`.
 - `SEGMENT_FILL`·`UNCLASSIFIED_FILL`·`isLoudness`·`downsampleMax`·`labelAt`(`lib/segments.ts`), `SegmentTimeline`의 `loudness`·`tracks`, `ResultArea`의 `loudness`.
+
+(2026-12-05 설계 대조 점검 보완: 확대/축소 아이콘에 크기가 없어 24px로 컸고, 마커가 `h-3 w-3 rounded-b-sm` 검은 네모라 파형 위에서 무거웠다 → 아이콘 `ICON`, 마커는 바탕색 테두리 두른 작은 원.)

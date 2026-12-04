@@ -35,7 +35,7 @@
 | AC-12 | T10 |
 | AC-13 | T3, T10 (VERIFY와 spec-verify) |
 | AC-14 | (문서 — 스펙 정의 커밋에서 갱신, spec-verify에서 확인) |
-| AC-15 | (설계 대조 점검·spec-verify 스크린샷) |
+| AC-15 | T11, (설계 대조 점검·spec-verify 스크린샷) |
 
 ## 태스크
 
@@ -133,3 +133,12 @@
 - 메모: VERIFY에 이 스펙과 전체 `pnpm --dir frontend test:e2e`, 백엔드 `uv run pytest`(AC-13). 포트 8000·3000이 쓰이고 있으면 STOPPED(끄지 않는다).
 - 커밋: test(e2e): explore the loudness waveform
 - [x] RED N/A (확인 테스트, 가드: 마커 기대 301 → 1 failed)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (80ef3d5)
+
+### T11 fix: 확대/축소 아이콘과 트랙 마커가 파형 위에서 가볍게 보인다
+- 담당: Codex
+- AC: AC-15
+- 테스트: unit — frontend/src/components/segment-timeline.test.tsx (`it("keeps the zoom icons small and the markers light", …)`: 두 버튼 안 `svg`가 `size-4`·`shrink-0`(`ICON`), 마커가 `top-1`·`size-2.5`·`rounded-full`·`ring-2`·`ring-surface-container-lowest`이고 `rounded-b-sm`·`h-3`·`w-3`이 없다)
+- 수정 파일: frontend/src/components/segment-timeline.tsx
+- 메모: 계약 "`SegmentTimeline` 변경"의 확대/축소 버튼·트랙 마커 줄(2026-12-05 설계 대조 점검). 기존 테스트 변경: 같은 파일 `:69`의 마커 클래스 기대(`"top-0", "h-3", "w-3", "rounded-b-sm"`)를 새 클래스(`"top-1", "size-2.5", "rounded-full", "ring-2", "ring-surface-container-lowest"`)로 바꾼다(T8이 고정한 기대). `:106-107`의 아이콘 이름 기대는 그대로 통과.
+- 커밋: fix(ui): lighten the segment timeline markers and zoom icons
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

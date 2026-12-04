@@ -60,7 +60,8 @@ it("marks the current position", () => {
   const cursor = screen.getByTestId("segment-cursor");
   expect(cursor.style.left).toBe("25%");
   expect(cursor).toHaveClass("absolute", "inset-y-0", "w-0.5", "-translate-x-1/2", "bg-on-surface");
-  expect(cursor.parentElement).toBe(screen.getByTestId("segment-bar"));
+  expect(cursor).toHaveAttribute("aria-hidden", "true");
+  expect(cursor.parentElement?.parentElement).toBe(screen.getByTestId("segment-bar"));
 
   rerender(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} currentTime={-50} />);
   expect(cursor.style.left).toBe("0%");
@@ -103,8 +104,9 @@ it("draws one coloured block per segment", () => {
 
   expect(screen.getByRole("region", { name: "감지 구간" })).toHaveClass(...CARD.split(" "), "flex", "flex-col", "gap-4", "p-4", "md:p-6");
   const bar = screen.getByTestId("segment-bar");
-  expect(bar).toHaveAttribute("aria-hidden", "true");
-  expect(bar).toHaveClass("relative", "h-10", "w-full", "overflow-hidden", "rounded-lg", "bg-surface-container");
+  expect(bar).not.toHaveAttribute("aria-hidden");
+  expect(bar).toHaveClass("relative", "h-14", "w-full");
+  expect(bar.firstElementChild).toHaveClass("absolute", "inset-0", "overflow-hidden", "rounded-lg", "bg-surface-container");
   const blocks = bar.querySelectorAll("span");
   expect(blocks).toHaveLength(4);
   const positions = [0, 50, 75, 1000 / 12];
@@ -117,6 +119,61 @@ it("draws one coloured block per segment", () => {
     expect(block.style.width).toMatch(/%$/);
     expect(block).toHaveClass("absolute", "inset-y-0", colors[index]);
   });
+});
+
+it("draws a loudness waveform coloured by segment", () => {
+  const loudness = Array.from({ length: 1205 }, (_, i) => i === 1204 ? 100 : i % 2 === 0 ? 0 : 80);
+  const segments = [SEGMENTS[0]];
+  const { rerender } = render(<SegmentTimeline segments={segments} durationSeconds={1200} currentTime={300} loudness={loudness} />);
+  const bar = screen.getByTestId("segment-bar");
+  const svg = screen.getByRole("img", { name: "음량 파형" });
+  expect(bar).toHaveClass("relative", "w-full", "h-20");
+  expect(bar).not.toHaveAttribute("aria-hidden");
+  expect(svg.parentElement).not.toHaveAttribute("aria-hidden");
+  expect(svg.parentElement).toBe(bar.firstElementChild);
+  expect(svg).toHaveAttribute("viewBox", "0 0 240 100");
+  expect(svg).toHaveAttribute("preserveAspectRatio", "none");
+  expect(svg).toHaveClass("absolute", "inset-0", "h-full", "w-full");
+  const rects = Array.from(svg.querySelectorAll("rect"));
+  expect(rects).toHaveLength(240);
+  rects.forEach((rect, i) => {
+    expect(rect).toHaveClass(i < 120 ? "fill-secondary" : "fill-outline-variant");
+    expect(rect).toHaveAttribute("x", String(i + 0.15));
+    expect(rect).toHaveAttribute("width", "0.7");
+    expect(rect).toHaveAttribute("height", "80");
+    expect(rect).toHaveAttribute("y", "10");
+  });
+  expect(screen.getByTestId("segment-cursor").style.left).toBe("25%");
+  rerender(<SegmentTimeline segments={segments} durationSeconds={1200} currentTime={null} loudness={[0, 100]} />);
+  const small = screen.getByRole("img", { name: "음량 파형" });
+  expect(small).toHaveAttribute("viewBox", "0 0 2 100");
+  expect(small.querySelectorAll("rect")[0]).toHaveAttribute("height", "2");
+  expect(small.querySelectorAll("rect")[0]).toHaveAttribute("y", "49");
+  expect(small.querySelectorAll("rect")[1]).toHaveAttribute("height", "100");
+  expect(small.querySelectorAll("rect")[1]).toHaveAttribute("y", "0");
+});
+
+it("polishes the block bar without loudness", () => {
+  const segments: Segment[] = [
+    { startTime: -10, endTime: 600, label: "singing", confidence: 0.5 },
+    { startTime: 600, endTime: 1300, label: "talk", confidence: null },
+    { startTime: -100, endTime: 0, label: "bgm", confidence: null },
+    { startTime: 1200, endTime: 1300, label: "humming", confidence: null },
+  ];
+  render(<SegmentTimeline segments={segments} durationSeconds={1200} currentTime={null} loudness={null} />);
+  const bar = screen.getByTestId("segment-bar");
+  expect(bar).toHaveClass("h-14");
+  expect(screen.queryByRole("img", { name: "음량 파형" })).not.toBeInTheDocument();
+  const blocks = bar.querySelectorAll("span");
+  expect(blocks).toHaveLength(2);
+  blocks.forEach((block) => {
+    expect(block).toHaveAttribute("aria-hidden", "true");
+    expect(block).toHaveClass("absolute", "inset-y-0", "border-r", "border-surface-container");
+    expect(block.style.width).toBe("50%");
+  });
+  expect(blocks[0]).toHaveStyle({ left: "0%" });
+  expect(Number(blocks[0].style.opacity)).toBeCloseTo(0.725);
+  expect(blocks[1]).toHaveStyle({ left: "50%", opacity: 1 });
 });
 
 it("shows the legend and five ticks, or nothing without segments", () => {

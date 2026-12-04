@@ -44,6 +44,18 @@ describe("ExportButtons", () => {
     }
   });
 
+  it("puts download icons on the buttons in a contents wrapper", () => {
+    render(<ExportButtons input={INPUT} />);
+
+    for (const name of ["TXT 받기", "CSV 받기"]) {
+      const button = screen.getByRole("button", { name });
+      const icon = button.querySelector('svg[aria-hidden="true"]');
+      expect(icon).toHaveClass("size-4", "shrink-0");
+      expect(button.firstElementChild).toBe(icon);
+      expect(button.parentElement).toHaveClass("contents");
+    }
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
     Reflect.deleteProperty(URL, "createObjectURL");

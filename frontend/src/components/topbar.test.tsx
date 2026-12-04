@@ -49,6 +49,11 @@ describe("Topbar", () => {
       expect(upgrade.querySelector("svg")).toHaveClass("lucide-sparkles", ...ICON.split(" "));
       expect(screen.getByText("PRO 업그레이드")).toHaveClass("hidden", "sm:inline");
       expect(screen.getByRole("button", { name: "알림" })).toBeInTheDocument();
+      const settings = screen.getByRole("link", { name: "설정" });
+      expect(settings).toHaveAttribute("href", "/settings");
+      expect(settings).toHaveClass(...BUTTON_OUTLINE_SM.split(" "), "px-2");
+      expect(settings.querySelector("svg")).toHaveClass("lucide-settings", ...ICON.split(" "));
+      expect(screen.getByRole("button", { name: "알림" }).nextElementSibling).toBe(settings);
       expect(screen.getByText("U")).toHaveClass("hidden", "sm:grid", "size-8", "shrink-0", "place-items-center", "rounded-full", "bg-primary-container");
       expect(screen.getByText("U")).not.toHaveClass("grid");
       expect(screen.getByText("U")).toHaveAttribute("aria-hidden", "true");
@@ -63,6 +68,7 @@ describe("Topbar", () => {
     await screen.findByRole("link", { name: "로그인" });
     expect(screen.queryByRole("link", { name: "PRO 업그레이드" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "알림" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "설정" })).not.toBeInTheDocument();
     expect(screen.queryByText("Free 플랜")).not.toBeInTheDocument();
   });
 

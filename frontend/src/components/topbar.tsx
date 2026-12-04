@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Sparkles } from "lucide-react";
+import { Settings, Sparkles } from "lucide-react";
 import { API_URL, fetchMe, type Me } from "@/lib/auth";
 import { fetchServerStatus, type ServerStatus } from "@/lib/server-status";
 import { NotificationBell } from "./notification-bell";
@@ -55,6 +55,9 @@ export function Topbar() {
               <span className="hidden sm:inline">PRO 업그레이드</span>
             </Link>
             <NotificationBell />
+            <Link href="/settings" aria-label="설정" className={`${BUTTON_OUTLINE_SM} px-2`}>
+              <Settings className={ICON} />
+            </Link>
             <div className="flex items-center gap-2">
               <span aria-hidden="true" className="hidden sm:grid size-8 shrink-0 place-items-center rounded-full bg-primary-container text-sm font-semibold text-on-primary-container">{me.email[0].toUpperCase()}</span>
               <div className="hidden md:flex flex-col leading-tight">

@@ -148,7 +148,7 @@ export default function PricingPage() {
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-12 p-4 break-keep md:p-8">
       <header className="flex flex-col items-center gap-3 text-center">
         <p className="rounded-full border border-outline-variant px-3 py-1 text-xs font-semibold text-on-surface-variant">요금제 & 멤버십</p>
-        <h1 className="text-3xl font-bold tracking-tight text-on-surface md:text-5xl">라이브 노래방송을 위한<br /><span className="text-secondary">TrackSync 요금제</span></h1>
+        <h1 className="text-3xl font-bold tracking-tight text-on-surface md:text-5xl">라이브 노래방송을 위한{" "}<br /><span className="text-secondary">TrackSync 요금제</span></h1>
         <p className="max-w-2xl text-on-surface-variant">지금은 모든 기능을 무료로 쓸 수 있어요. Creator Pro와 Studio는 출시를 준비하고 있어요.</p>
       </header>
       <PricingPlans /> <PricingComparison /> <PricingFaq /> <InquiryForm />
@@ -156,7 +156,7 @@ export default function PricingPage() {
   );
 }
 ```
-(동기 서버 컴포넌트라 단위 테스트로 그릴 수 있다 — `app/pricing/page.test.tsx`.)
+(동기 서버 컴포넌트라 단위 테스트로 그릴 수 있다 — `app/pricing/page.test.tsx`. `<br />` 앞 `{" "}`는 접근 가능한 이름이 "…위한 TrackSync…"로 띄어지게 한다 — 076 홈 히어로와 같은 방식.)
 
 ## 문서 갱신 (스펙 정의 커밋에서 Claude가)
 PRD FR-29, ERD `inquiries`, 계약 색인 `POST /inquiries`, DESIGN.md 11장 "요금제 & 멤버십" 행.

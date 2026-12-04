@@ -4,19 +4,22 @@ import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from setlister.api.auth import get_current_user
-from setlister.api.email_auth import EMAIL_SUB_PREFIX, consume_token, issue_token
+from setlister.api.auth import get_current_user, set_session_cookie
+from setlister.api.email_auth import EMAIL_SUB_PREFIX, consume_token, issue_token, normalize_email
 from setlister.api.mailer import send_mail
-from setlister.api.passwords import hash_password
+from setlister.api.passwords import hash_password, verify_password
 from setlister.api.routers.auth import FRONTEND_URL
-from setlister.api.schemas import AuthStatusOut, SignupIn
+from setlister.api.schemas import AuthStatusOut, SignupIn, UserOut
 from setlister.db.database import get_db
 from setlister.db.models import AuthTokenPurpose, PasswordCredentialRecord, UserRecord
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+DUMMY_PASSWORD_HASH = "scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA==$Mse03rFfFDdwkSEr5qUmGt8mfOxsjUqVTGwu/c2vwdk="
 
 
 @router.post("/signup", status_code=201, response_model=AuthStatusOut)
@@ -76,3 +79,23 @@ def resend_verification(
             f"{api_base}/auth/verify?token={token}\n",
         )
     return Response(status_code=204)
+
+
+class LoginIn(BaseModel):
+    email: str
+    password: str
+    remember: bool = False
+
+
+@router.post("/login", response_model=UserOut)
+def login(body: LoginIn, response: Response, db: Session = Depends(get_db)) -> UserRecord:
+    credential = db.scalar(
+        select(PasswordCredentialRecord).where(PasswordCredentialRecord.email == normalize_email(body.email))
+    )
+    stored = DUMMY_PASSWORD_HASH if credential is None else credential.password_hash
+    valid = verify_password(body.password, stored)
+    if credential is None or not valid:
+        raise HTTPException(status_code=401, detail="invalid email or password")
+    user = db.get_one(UserRecord, credential.user_id)
+    set_session_cookie(response, user.id, body.remember)
+    return user

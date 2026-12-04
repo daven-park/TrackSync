@@ -108,11 +108,11 @@ div relative
 
 ```
 header (기존 클래스에서 justify-end → justify-between)
-├─ <ServerStatusBadge/>  — 같은 파일 안 작은 컴포넌트: 마운트 때 fetchServerStatus, p role="status" hidden md:inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-3 py-1 text-xs
+├─ <ServerStatusBadge/>  — 같은 파일 안 작은 컴포넌트: 마운트 때 fetchServerStatus, p (role 없음 — 실시간 안내가 아닌 표시라 `status` 역할을 주지 않는다; 주면 화면의 다른 `role="status"`(복사 토스트·홈 배지)와 겹친다) data-testid="server-status" hidden md:inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-3 py-1 text-xs
 │     점(size-2 rounded-full bg-outline/bg-tertiary/bg-error) + "분석 서버 확인 중" / "분석 서버 연결됨" / "분석 서버에 연결할 수 없어요"(text-error)
 └─ div flex items-center gap-2 md:gap-3
     me 있음:
-      Link href="/pricing" aria-label="PRO 업그레이드" className={`inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary-container px-3 text-sm font-semibold text-on-primary-container ${FOCUS}`}
+      Link href="/pricing" prefetch={false} aria-label="PRO 업그레이드" className={`inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary-container px-3 text-sm font-semibold text-on-primary-container ${FOCUS}`}
           <Sparkles className={ICON}/> <span className="hidden sm:inline">PRO 업그레이드</span>
       <NotificationBell/>
       div flex items-center gap-2
@@ -129,6 +129,7 @@ header (기존 클래스에서 justify-end → justify-between)
 - 메뉴 묶음 div: 기존 클래스에 `overflow-x-auto md:overflow-visible`. 각 링크에 `shrink-0`(기존 `flex-1`은 `md:`에서만 유지하지 않고 지운다 — 4개라 균등 분할 대신 내용 폭).
 - 메뉴 4개(아이콘 `ICON`): 업로드 & 분석 `/`(`AudioLines`, 현재: `pathname === "/"`) · 분석 결과 `/jobs`(`ListMusic`, 현재: `/jobs` 또는 `/jobs/…`) ·
   요금제 & 멤버십 `/pricing`(`CreditCard`, 현재: `/pricing…`) · 실시간 스트림 모니터 `/monitor`(`Radio`, 현재: `/monitor…`). 클래스는 기존 링크와 같다.
+- `/pricing`·`/monitor` 링크는 `prefetch={false}`(그 페이지는 084·087에서 생긴다 — 미리 불러오기가 404를 내 콘솔 오류가 된다. 페이지가 생긴 뒤에도 그대로 둔다).
 - 메뉴 아래(md 이상) `<UsageCard/>`: nav 안 마지막, `hidden md:block md:mt-auto`.
 
 ## `UsageCard` (`components/usage-card.tsx`, 새, client)
@@ -152,3 +153,5 @@ section aria-label="이번 달 사용량"  CARD flex flex-col gap-1 p-3
 ## 내부 인터페이스
 - `NotificationKind`·`NotificationRecord`(`db/models.py`), `notify_job_finished`(`ingest/notifications.py`), `api/routers/notifications.py`, `UsageOut`·`/jobs/usage`.
 - `fetchServerStatus`(`lib/server-status.ts`), `lib/notifications.ts`, `fetchMonthUsage`(`lib/usage.ts`), `NotificationBell`, `UsageCard`.
+
+(2026-12-05 T11 STOPPED 뒤 보완: 상단바 배지의 `role="status"`가 기존 e2e의 `getByRole("status")`와 겹쳤고, 아직 없는 `/pricing`·`/monitor`를 Next가 미리 불러와 결과 화면 e2e에 콘솔 404가 생겼다.)

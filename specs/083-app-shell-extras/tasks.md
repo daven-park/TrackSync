@@ -30,7 +30,7 @@
 | AC-9 | T9 |
 | AC-10 | T10 |
 | AC-11 | T11 |
-| AC-12 | T8, T9, T11 (VERIFY와 spec-verify) |
+| AC-12 | T8, T9, T12, T11 (VERIFY와 spec-verify) |
 | AC-13 | (문서 — 스펙 정의 커밋에서 갱신, spec-verify에서 확인) |
 | AC-14 | (설계 대조 점검·spec-verify 스크린샷) |
 
@@ -127,12 +127,22 @@
 - 커밋: feat(ui): show this month's usage in the sidebar
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
+### T12 fix: 상단바 서버 상태가 다른 status와 겹치지 않고 없는 페이지를 미리 불러오지 않는다
+- 담당: Codex
+- AC: AC-12
+- 테스트: unit — frontend/src/components/topbar.test.tsx (서버 상태 기대를 `getByRole("status")` 대신 `getByTestId("server-status")`로 찾고, 그 요소에 `role` 속성이 없다; 링크 "PRO 업그레이드"에 prefetch 끔 — `next/link`를 흉내 내 받은 `prefetch` prop이 false), frontend/src/components/sidebar.test.tsx (메뉴 "요금제 & 멤버십"·"실시간 스트림 모니터"의 `prefetch`가 false — 같은 흉내 방식)
+- 수정 파일: frontend/src/components/topbar.tsx, frontend/src/components/sidebar.tsx
+- 메모: 계약 "상단바"의 `ServerStatusBadge`(role 없음, `data-testid="server-status"`)와 "사이드바"의 prefetch 줄(2026-12-05 T11 STOPPED 뒤 보완). 기존 테스트 변경: topbar.test.tsx `:29-32`의 `getByRole("status")` → `getByTestId("server-status")`.
+  T11이 찾은 회귀: 전역 `getByRole("status")`를 쓰는 e2e 4개(home-extras·manual-tracklist 2·result-layout)와 콘솔 오류 0을 기대하는 e2e 6개 — 이 수정 뒤 VERIFY에 전체 `pnpm --dir frontend test:e2e`를 돌려 통과를 확인한다(포트가 쓰이고 있으면 STOPPED). 그래도 콘솔 404가 남으면 어떤 주소인지 보고서에 적고 멈춘다.
+- 커밋: fix(ui): keep the top bar status out of the live region and skip prefetching unbuilt pages
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
 ### T11 실제 서버로 끝난 작업 알림을 받고 사용량을 본다
 - 담당: Codex
 - AC: AC-11, AC-12
 - 테스트: e2e — frontend/e2e/shell-extras.spec.ts (새 파일. 시작 전 `POST /notifications/read-all`(e2e 쿠키로 `page.request`)로 비운 뒤 `finishedJob`으로 파일 작업 하나를 끝낸다 → 종 이름 "알림 (안 읽음 1개)" 이상, 열면 "알림 목록"에 그 작업 제목, 누르면 `/jobs/{id}`, 다시 열어 "모두 읽음" → 종 이름 "알림"; 1280px에서 영역 "이번 달 사용량" 보임)
 - 수정 파일: frontend/e2e/shell-extras.spec.ts
-  - 유형: 확인 테스트 — T1~T10 뒤 처음부터 통과한다. 가드 확인: "모두 읽음" 뒤 기대 이름을 "알림 (안 읽음 1개)"로 바꿔 실패를 확인하고 되돌린다(보고서에 적기).
+  - 유형: 확인 테스트 — T1~T10·T12 뒤 처음부터 통과한다. 가드 확인: "모두 읽음" 뒤 기대 이름을 "알림 (안 읽음 1개)"로 바꿔 실패를 확인하고 되돌린다(보고서에 적기).
 - 메모: e2e DB에는 다른 스펙이 남긴 작업이 많다 — 개수 대신 "그 작업 제목이 목록에 있다"로 확인. VERIFY에 이 스펙과 전체 `pnpm --dir frontend test:e2e`(셸 배치 `shell.spec.ts` 포함), 백엔드 `uv run pytest`. 포트가 쓰이고 있으면 STOPPED.
 - 커밋: test(e2e): receive a job notification and see usage
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

@@ -113,9 +113,9 @@
 ### T8 미인증 사용자는 분석을 제출할 수 없고 /auth/me가 인증 상태를 준다
 - 담당: Codex
 - AC: AC-9
-- 테스트: integration — tests/test_email_verified_gate.py (새 파일. AC-9), tests/test_auth.py (기존 기대 수정만)
-- 수정 파일: src/setlister/api/auth.py, src/setlister/api/routers/jobs.py, src/setlister/api/routers/auth.py, src/setlister/api/schemas.py
-- 메모: 계약 "`/auth/me`·제출 제한". `me`는 `UserOut`을 만들어 돌려준다(인증 상태 계산에 DB가 필요 — `Depends(get_db)` 추가). "기존 테스트 변경" T8. 기존 제출 테스트(Google 사용자)는 그대로 통과해야 한다.
+- 테스트: integration — tests/test_email_verified_gate.py (새 파일. AC-9 + 로그인 응답에도 `emailVerified`), tests/test_auth.py, tests/test_email_login.py (기존 기대 수정만)
+- 수정 파일: src/setlister/api/auth.py, src/setlister/api/routers/jobs.py, src/setlister/api/routers/auth.py, src/setlister/api/schemas.py, src/setlister/api/email_auth.py, src/setlister/api/routers/email_auth.py
+- 메모: 계약 "`/auth/me`·제출 제한"의 `user_out` — `/auth/me`와 `POST /auth/login`이 둘 다 쓴다(T8 STOPPED 뒤 보완). `tests/test_email_login.py`의 로그인 성공 응답 기대에 `emailVerified`가 있으면 맞게, 없으면 그대로 통과(테스트 줄에 추가됨). `me`는 `UserOut`을 만들어 돌려준다(인증 상태 계산에 DB가 필요 — `Depends(get_db)` 추가). "기존 테스트 변경" T8. 기존 제출 테스트(Google 사용자)는 그대로 통과해야 한다.
 - 커밋: feat(api): gate job submission on a verified email
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 

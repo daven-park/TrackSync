@@ -123,6 +123,7 @@ def set_session_cookie(response: Response, user_id: int, remember: bool) -> None
 
 ### `/auth/me`·제출 제한
 - `UserOut`에 `email_verified: bool = Field(alias="emailVerified")`(`populate_by_name`). 값: 그 사용자의 비밀번호 계정이 없으면 true(Google), 있으면 `verified_at is not None` 또는 `google_sub`가 자리표시가 아님(Google로 합쳐진 계정).
+- `api/email_auth.py`에 `user_out(db: Session, user: UserRecord) -> UserOut`(위 규칙으로 `emailVerified` 계산) — `/auth/me`와 `POST /auth/login`이 **둘 다** 이것으로 응답을 만든다(로그인도 `response_model=UserOut`이라 필수 필드가 빠지면 응답 검증 오류 — 2026-12-05 T8 STOPPED에서 발견).
 - `api/auth.py`에 `require_verified_user(user = Depends(get_current_user), db = Depends(get_db)) -> UserRecord` — 미인증이면 403 `"email not verified"`. `POST /jobs/youtube`·`POST /jobs/video`의 `get_current_user`를 이것으로 바꾼다.
 
 ### Google 합치기 (`routers/auth.py` `google_callback`)

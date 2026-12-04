@@ -111,7 +111,7 @@ specs/NNN-이름/
 | [075](075-service-theme/spec.md) | 서비스 테마 (흰·검정 바탕 + 포인트 #B3B9F4, Pretendard, 컴포넌트 정돈) | Post-MVP | 030, 074 | Done |
 | [076](076-home-redesign/spec.md) | 홈 화면 개편 (시안 _4 구조 + 분석 모델 카드) | Post-MVP | 075 | Done |
 | [077](077-home-extras/spec.md) | 홈 보강 (실데이터 표시·내 기록 카드·서버 배지·전체 작업 기록·아이콘) | Post-MVP | 076 | Done |
-| [078](078-result-layout/spec.md) | 결과 화면 2단 레이아웃 (시안 _1: 헤더·플레이어+재생 중·복사 카드·트랙 카드·미리보기·토스트) | Post-MVP | 077 | Planned |
+| [078](078-result-layout/spec.md) | 결과 화면 2단 레이아웃 (시안 _1: 헤더·플레이어+재생 중·복사 카드·트랙 카드·미리보기·토스트) | Post-MVP | 077 | In Progress |
 
 **다음 차례: 078 결과 화면 2단 레이아웃 (시안 _1, 백로그 "시안 UI"). 077 완료. 021·운영 곡 인식·Pro 모델은 보류.**
 승인된 시연 환경의 실 Google OAuth 및 자원 실측은 [배포 운영 문서](../deploy/README.md)를 따른다.

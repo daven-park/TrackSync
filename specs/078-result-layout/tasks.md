@@ -55,7 +55,7 @@
 - 수정 파일: frontend/src/components/job-view.tsx
 - 메모: 계약 "화면 구조"의 `main` 한 줄. 다른 것은 바꾸지 않는다.
 - 커밋: feat(ui): widen the result page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (max-w-3xl)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (5c545bb)
 
 ### T2 복사 성공 알림이 화면 아래 토스트로 뜨고 버튼에 아이콘을 붙일 수 있다
 - 담당: Codex
@@ -65,7 +65,7 @@
 - 수정 파일: frontend/src/components/copy-button.tsx
 - 메모: 계약 "복사 버튼". 클립보드는 기존 comment-preview.test.tsx가 `lib/clipboard`를 흉내 내는 방식을 따른다. 타이머는 `vi.useFakeTimers()`.
 - 커밋: feat(ui): show copy success as a toast
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (토스트 클래스·아이콘 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (3a3c1ae)
 
 ### T3 헤더 카드가 큰 썸네일·길이 배지·아이콘 통계 줄을 보인다
 - 담당: Codex
@@ -74,7 +74,7 @@
 - 수정 파일: frontend/src/components/result-header.tsx
 - 메모: 계약 "헤더 카드" 트리. 아이콘 `ListMusic`·`Mic`·`Clock`·`Copy`(복사 버튼은 T2의 `icon` prop). "기존 테스트 변경" T3 항목. VERIFY에 `pnpm --dir frontend test:e2e e2e/thumbnail.spec.ts`.
 - 커밋: feat(ui): redesign the result header card
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (새 헤더 구조 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (795303d)
 
 ### T4 지금 재생 중 카드가 재생 중인 트랙 또는 안내를 보인다
 - 담당: Codex
@@ -84,7 +84,7 @@
 - 수정 파일: frontend/src/components/now-playing-card.tsx
 - 메모: 계약 "지금 재생 중 카드". `Track` 타입은 `@/lib/tracks`. 테스트용 트랙은 기존 track-list.test.tsx의 픽스처 모양을 따른다.
 - 커밋: feat(ui): add a now playing card
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (now-playing-card 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (216a0a4)
 
 ### T5 영상 플레이어가 겹침 글자 없이 칸 폭을 채운다
 - 담당: Codex
@@ -95,7 +95,7 @@
   같은 이유로 result-area.test.tsx의 겹침 글자 기대(`:117`·`:123`·`:136`의 `getByText("NOW PLAYING — …")`)는 이 태스크에서 지운다 — 재생 중 표시는 T12가 영역 "지금 재생 중"으로 다시 검사한다.
   `:86`·`:140`의 "NOW PLAYING 없음" 기대는 그대로 통과한다. "기존 테스트 변경" T5 항목(video-player.test.tsx).
 - 커밋: feat(ui): drop the player overlay and width cap
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (NOW PLAYING 겹침 있음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (9f565c6)
 
 ### T6 복사 카드가 큰 전체 복사·내려받기·직접 곡 추가를 모은다
 - 담당: Codex
@@ -104,7 +104,7 @@
 - 수정 파일: frontend/src/components/copy-card.tsx, frontend/src/components/export-buttons.tsx
 - 메모: 계약 "복사 카드"·"내려받기 버튼". 아이콘 `Copy`·`Plus`·`Download`. 내려받기 동작 테스트는 기존 export-buttons.test.tsx 그대로 통과해야 한다.
 - 커밋: feat(ui): add the copy card
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (copy-card 없음·내려받기 아이콘 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (7184d21)
 
 ### T7 댓글 미리보기가 복사 버튼 없는 카드가 된다
 - 담당: Codex
@@ -114,7 +114,7 @@
 - 메모: 계약 "댓글 미리보기 카드". 이 컴포넌트를 쓰는 `result-area.tsx`는 그대로 둔다(T12). "기존 테스트 변경" T7 항목 — 복사 동작 테스트는 지운다(T2 copy-button.test.tsx·T6 copy-card.test.tsx가 대신한다).
   이 태스크 뒤 결과 화면에 "전체 복사"가 잠시 없다(T12에서 복사 카드가 들어온다). e2e는 T12·T13에서 돈다.
 - 커밋: feat(ui): turn the comment preview into a card
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (영역 "유튜브 댓글 미리보기" 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (5210a67)
 
 ### T8 트랙 추가 폼의 시작 시각 칸에 고정 id가 있다
 - 담당: Codex
@@ -123,7 +123,7 @@
 - 수정 파일: frontend/src/components/track-form.tsx
 - 메모: 계약 "트랙 추가 폼". 종류를 "챕터 추가"로 바꿔도 같은 칸이라 id가 유지된다.
 - 커밋: feat(ui): give the add-track start input an id
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (id 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (3709a87)
 
 ### T9 트랙이 카드마다 재생 타일과 시각 칩으로 보인다
 - 담당: Codex
@@ -133,7 +133,7 @@
 - 수정 파일: frontend/src/components/track-list.tsx
 - 메모: 계약 "트랙 목록"의 목록·`li`·재생 블록·첫 줄(시각 칩·길이·재생 중). 아이콘 `Play`·`AudioLines`. 가창 점수는 T10, 아이콘 버튼은 T11. "기존 테스트 변경" T9 항목.
 - 커밋: feat(ui): draw tracks as cards with a play tile
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (divide 구조·li 카드 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (07f362c)
 
 ### T10 노래 점수가 있는 후보 트랙에 가창 점수가 보인다
 - 담당: Codex
@@ -142,7 +142,7 @@
 - 수정 파일: frontend/src/components/track-list.tsx
 - 메모: 계약 "트랙 목록"의 가창 점수. `Math.round(confidence * 100)`.
 - 커밋: feat(ui): show the singing score on candidate tracks
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED ("가창 87%" 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (9057069)
 
 ### T11 트랙의 수정·삭제가 아이콘 버튼이다
 - 담당: Codex
@@ -151,7 +151,7 @@
 - 수정 파일: frontend/src/components/track-list.tsx
 - 메모: 계약 "트랙 목록"의 수정·삭제 버튼. 아이콘 `Pencil`·`Trash2`. 삭제 확인 그룹 안의 "삭제"·"취소" 글자 버튼은 그대로(기존 테스트·e2e가 쓴다). 기존 테스트가 `getByText("수정")`처럼 보이는 글자로 찾으면 이름(`getByRole("button", { name: "… 수정" })`)으로 바꾼다.
 - 커밋: feat(ui): use icon buttons for track edit and delete
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (버튼 글자 "수정")  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (4b74ef4)
 
 ### T12 결과 영역이 유튜브 작업은 2단, 업로드 작업은 한 열로 놓인다
 - 담당: Codex
@@ -162,7 +162,7 @@
 - 메모: 계약 "결과 영역". `scrollIntoView`는 jsdom에 없으니 테스트에서 `Element.prototype.scrollIntoView = vi.fn()`. "기존 테스트 변경" T12 항목(result-area.test.tsx·video-player.spec.ts).
   VERIFY에 `pnpm --dir frontend test:e2e e2e/video-player.spec.ts`. 8000·3000 포트가 쓰이고 있으면 STOPPED(끄지 않는다).
 - 커밋: feat(ui): lay out the result page in two columns
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (격자·한 열 구성 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (77c991c)
 
 ### T13 실제 서버로 업로드 결과 화면의 복사 카드·직접 곡 추가·토스트가 동작한다
 - 담당: Codex
@@ -173,4 +173,4 @@
   - 유형: 확인 테스트 — T2~T12 뒤 처음부터 통과한다. 가드 확인: "직접 곡 추가" 기대 이름을 한 글자 바꿔 실패를 확인하고 되돌린다(보고서에 적기).
 - 메모: VERIFY에 이 스펙과 전체 `pnpm --dir frontend test:e2e`(AC-15). 포트가 쓰이고 있으면 STOPPED.
 - 커밋: test(e2e): check the result layout actions
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (확인 테스트, 가드: "직접 곡 추가" → "직접 곡 추기" → 1 failed)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (60e50bd)

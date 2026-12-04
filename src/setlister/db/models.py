@@ -149,6 +149,17 @@ class TrackRecord(Base):
     )
 
 
+class ShareLinkRecord(Base):
+    """A job's public read-only link (specs/081). At most one per job; revoking deletes the row."""
+
+    __tablename__ = "share_links"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"), unique=True)
+    token: Mapped[str] = mapped_column(unique=True, index=True)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class TrackSuggestionRecord(Base):
     """One locally ranked song for an untitled segment track (specs/071)."""
 

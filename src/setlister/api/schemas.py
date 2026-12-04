@@ -33,6 +33,10 @@ class StatusOut(BaseModel):
     status: str
 
 
+class ShareOut(BaseModel):
+    token: str | None
+
+
 class StepOut(BaseModel):
     label: str
     done: bool

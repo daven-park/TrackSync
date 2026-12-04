@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
 from setlister.api.auth import MIN_JWT_SECRET_BYTES, jwt_secret
-from setlister.api.routers import auth, jobs, songs, timeline, tracks
+from setlister.api.routers import auth, jobs, shares, songs, timeline, tracks
 from setlister.api.schemas import StatusOut
 from setlister.db.database import Base, engine
 from setlister.ingest.resume import recover_on_startup
@@ -59,6 +59,7 @@ app.include_router(auth.router)
 app.include_router(jobs.router)
 app.include_router(timeline.router)
 app.include_router(tracks.router)
+app.include_router(shares.router)
 
 
 @app.get("/health", response_model=StatusOut)

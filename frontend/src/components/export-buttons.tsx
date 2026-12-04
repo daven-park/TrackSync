@@ -1,6 +1,6 @@
 "use client";
 
-import { type ExportInput, exportFileName, formatComment, toCsv } from "@/lib/export";
+import { type CommentFormat, type ExportInput, exportFileName, formatComment, toCsv } from "@/lib/export";
 import { Download } from "lucide-react";
 import { BUTTON_OUTLINE_SM, ICON } from "./ui";
 
@@ -14,8 +14,8 @@ function download(content: string, fileName: string, type: string) {
   URL.revokeObjectURL(url);
 }
 
-export function ExportButtons({ input }: { input: ExportInput }) {
-  const comment = formatComment(input);
+export function ExportButtons({ input, format }: { input: ExportInput; format?: CommentFormat }) {
+  const comment = formatComment(input, format);
   return (
     <div className="contents">
       <button

@@ -74,6 +74,22 @@ describe("ExportButtons", () => {
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:tracksync-test");
   });
 
+  it("downloads the TXT in the chosen format", async () => {
+    const { blobs, clicked, revokeObjectURL } = stubDownload();
+    const { rerender } = render(<ExportButtons input={INPUT} format="bracket" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "TXT 받기" }));
+
+    expect(clicked).toEqual([{ href: "blob:tracksync-test", download: "a_b-tracklist.txt" }]);
+    expect(blobs[0].type).toBe("text/plain;charset=utf-8");
+    expect(await bytesToText(blobs[0])).toBe("[00:14:32] 윤하 - 사건의 지평선\n[00:28:10] NewJeans - Hype Boy");
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:tracksync-test");
+
+    rerender(<ExportButtons input={{ ...INPUT, tracks: [ { ...INPUT.tracks[0], title: null } ] }} format="bracket" />);
+    expect(screen.getByRole("button", { name: "TXT 받기" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "CSV 받기" })).toBeEnabled();
+  });
+
   it("downloads the tracks as CSV", async () => {
     const { blobs, clicked, revokeObjectURL } = stubDownload();
     render(<ExportButtons input={INPUT} />);

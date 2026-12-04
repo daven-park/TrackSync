@@ -45,6 +45,7 @@
 | 014 댓글 내보내기 | [contract.md](../../specs/014-comment-export/contract.md) | EXP, UI |
 | 015 구간 파이프라인 | [contract.md](../../specs/015-segment-pipeline/contract.md) | SEG, TRK |
 | 016 정정 기록 | [contract.md](../../specs/016-correction-log/contract.md) | TRK |
+| 081 공유 링크 | [contract.md](../../specs/081-share-link/contract.md) | TRK, IDN, UI |
 | 077 홈 보강 | [contract.md](../../specs/077-home-extras/contract.md) | ING, UI |
 | 031 로컬 Google 로그인 | [contract.md](../../specs/031-local-google-login/contract.md) | IDN, UI |
 | 030 스튜디오 팔레트 | [contract.md](../../specs/030-studio-palette/contract.md) | UI |
@@ -72,6 +73,8 @@
 | POST | `/jobs/{jobId}/tracks` | 구현됨, 026에서 `note`, 027에서 `kind` 추가 | 012, 026, 027 |
 | PATCH | `/jobs/{jobId}/tracks/{trackId}` | 구현됨, 026에서 `note`, 027에서 `kind` 추가 | 012, 026, 027 |
 | DELETE | `/jobs/{jobId}/tracks/{trackId}` | 구현됨 | 012 |
+| GET·POST·DELETE | `/jobs/{jobId}/share` | 081 계획 | 081 |
+| GET | `/shared/{token}` | 081 계획 (인증 없음) | 081 |
 
 ## 공통 규칙
 

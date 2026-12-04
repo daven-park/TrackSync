@@ -19,7 +19,14 @@ erDiagram
     users ||--o{ track_corrections : "고쳤다"
     sources ||--o{ track_corrections : "작업 기준"
     songs |o--o{ tracks : "인식 결과 (M4)"
+    sources ||--o| share_links : "공유 (081)"
 
+    share_links {
+        int id PK
+        int source_id FK,UK
+        text token UK "secrets.token_urlsafe(24)"
+        datetime created_at
+    }
     users {
         int id PK
         text google_sub UK "Google OIDC sub"
@@ -216,6 +223,19 @@ erDiagram
 | after_json | JSON | NULL | 변경 후 트랙 값 전체. `delete`면 NULL |
 | created_at | DATETIME(tz) | NOT NULL, default now | |
 
+### share_links — 081
+
+작업의 읽기 전용 공유 링크. 작업마다 0개 또는 1개, 취소하면 행을 지운다(만료 없음 — 사용자 결정 2026-12-05).
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | INTEGER | PK | |
+| source_id | INTEGER | NOT NULL, UNIQUE, FK sources.id | 작업 하나에 링크 하나 |
+| token | TEXT | NOT NULL, UNIQUE, INDEX | `secrets.token_urlsafe(24)` (32자, 추측 불가). `GET /shared/{token}`의 키 |
+| created_at | DATETIME(tz) | NOT NULL, default now | |
+
+새 테이블이라 기존 로컬 DB에도 시작 시 `create_all`이 만든다.
+
 ### reference_embeddings — ML
 
 지금은 DB가 아니라 파일 기반 인덱스(`index/vector_store.py`: `.npy` + id 목록 JSON)다. DB 테이블로 둘지는
@@ -241,7 +261,8 @@ DESIGN.md 7장 결제 설계 참고. MVP에서 만들지 않는다.
 
 ## 삭제 정책
 
-- 작업(sources) 삭제 기능은 MVP에 없다. 생기면 그때 tracks·segments·chunks·corrections의 삭제 규칙을 정한다.
+- 작업(sources) 삭제 기능은 MVP에 없다. 생기면 그때 tracks·segments·chunks·corrections·share_links(081)의 삭제 규칙을 정한다.
+- 공유 취소는 `share_links` 행을 지운다(081). 다시 공유하면 새 토큰이다.
 - 트랙 삭제 시 track_corrections는 남기고 `track_id`만 NULL로 둔다 (016). SQLite 외래 키 강제(`PRAGMA foreign_keys`)는
   켜져 있지 않고 `tracks`에 AUTOINCREMENT가 없어 지운 id가 재사용되므로, 트랙을 지우는 코드(`tracklist.service`의
   `delete_track`·`replace_candidate_tracks`)가 같은 트랜잭션에서 직접 NULL로 만든다. 기존 `tracks` 스키마는 바꾸지 않는다.

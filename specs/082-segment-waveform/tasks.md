@@ -47,7 +47,7 @@
 - 수정 파일: src/setlister/ingest/loudness.py
 - 메모: 계약 "음량 계산". `numpy` 금지(아키텍처 가드). `TARGET_SAMPLE_RATE`는 `setlister.ingest.ffmpeg`에서 가져온다. 함수 둘, 클래스·Protocol 없음.
 - 커밋: feat(ingest): compute per-second loudness from chunk audio
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (loudness 모듈 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (d0c95b5)
 
 ### T2 처리를 마칠 때 오디오를 지우기 전에 음량을 저장한다
 - 담당: Codex
@@ -56,7 +56,7 @@
 - 수정 파일: src/setlister/db/models.py, src/setlister/ingest/pipeline.py
 - 메모: 계약 "데이터"·"저장". `SourceLoudnessRecord`는 `ShareLinkRecord` 근처. `session.merge`로 다시 처리 시 덮어씀. 실패는 `logger.warning` 후 계속(작업을 실패로 만들지 않는다). 기존 파이프라인 테스트(없는 청크 경로)는 그대로 통과해야 한다.
 - 커밋: feat(ingest): save loudness before deleting a job's audio
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (음량 저장 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (b29ed7d)
 
 ### T3 타임라인 응답이 음량을 준다
 - 담당: Codex
@@ -65,7 +65,7 @@
 - 수정 파일: src/setlister/api/routers/timeline.py, src/setlister/api/schemas.py
 - 메모: 계약 "API". "기존 테스트 변경" T3 항목.
 - 커밋: feat(api): include loudness in the timeline
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (loudness 필드 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (5420c5f)
 
 ### T4 프런트가 음량을 검사하고 줄이고 시각의 라벨을 찾는다
 - 담당: Codex
@@ -74,7 +74,7 @@
 - 수정 파일: frontend/src/lib/segments.ts
 - 메모: 계약 "프런트 `lib/segments.ts` 추가".
 - 커밋: feat(ui): check, downsample and label loudness
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (함수 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (d1386be)
 
 ### T5 결과 화면이 음량과 트랙을 감지 구간 카드에 넘긴다
 - 담당: Codex
@@ -83,7 +83,7 @@
 - 수정 파일: frontend/src/components/job-view.tsx, frontend/src/components/result-area.tsx, frontend/src/components/segment-timeline.tsx
 - 메모: 계약 "작업 화면·결과 영역". `segment-timeline.tsx`는 **Props에 선택 prop 두 개(`loudness?`·`tracks?`)를 선언만** 한다(그리기는 T6~T9). 흉내는 `vi.mock`을 파일 맨 위에 두면 다른 테스트에도 걸리므로, 이 테스트만 `vi.doMock`+동적 import를 쓰거나 별도 describe에서 `vi.spyOn`으로 모듈 함수를 감싼다(기존 테스트 기대는 바꾸지 않는다).
 - 커밋: feat(ui): pass loudness and tracks to the segment timeline
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (prop 전달 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (454731c)
 
 ### T6 감지 구간 카드가 음량이 있으면 구간 색 파형을, 없으면 다듬은 칸 막대를 그린다
 - 담당: Codex
@@ -93,7 +93,7 @@
 - 수정 파일: frontend/src/components/segment-timeline.tsx
 - 메모: 계약 "`SegmentTimeline` 변경"의 막대 구조(감싸개·svg·칸 span·커서). 확대/축소·마커·말풍선은 T7~T9. "기존 테스트 변경" T6 항목.
 - 커밋: feat(ui): draw a loudness waveform in the segment timeline
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (파형·다듬은 막대 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (a31c52c)
 
 ### T7 감지 구간 카드를 확대·축소하고 보기 위치를 옮긴다
 - 담당: Codex
@@ -103,7 +103,7 @@
 - 메모: 계약의 `zoom`·`viewStart`·`span`·`pct`·머리 줄 버튼·슬라이더. 아이콘 `ZoomIn`·`ZoomOut`.
   커서: 계약 갱신(2026-12-05 T7 STOPPED 뒤) — 먼저 0~end로 자르고(079), 보이는 구간(양 끝 포함) 안일 때만 그린다. 그래서 기존 "marks the current position"(1×에서 -50→0%, 1500→100%)은 그대로 통과해야 하고, 새 테스트에 "4×·보기 시작 600에서 currentTime 300이면 커서 없음, 600이면 0%"를 더한다.
 - 커밋: feat(ui): zoom and pan the segment timeline
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (확대/축소 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (19ba1cb)
 
 ### T8 감지 구간 막대에 곡 시작 마커가 있고 누르면 이동한다
 - 담당: Codex
@@ -112,7 +112,7 @@
 - 수정 파일: frontend/src/components/segment-timeline.tsx
 - 메모: 계약의 트랙 마커. 트랙 픽스처는 track-list.test.tsx 모양.
 - 커밋: feat(ui): mark track starts on the segment timeline
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (마커 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (5782ea5)
 
 ### T9 감지 구간 막대에 마우스를 올리면 시각과 라벨 말풍선이 뜬다
 - 담당: Codex
@@ -121,7 +121,7 @@
 - 수정 파일: frontend/src/components/segment-timeline.tsx
 - 메모: 계약의 말풍선.
 - 커밋: feat(ui): show a hover tooltip on the segment timeline
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (말풍선 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (8dce606)
 
 ### T10 실제 서버로 파형·확대·마커 이동이 된다
 - 담당: Codex
@@ -132,4 +132,4 @@
   - 유형: 확인 테스트 — T1~T9 뒤 처음부터 통과한다. 가드 확인: 마커 기대 시각을 301로 바꿔 실패를 확인하고 되돌린다(보고서에 적기).
 - 메모: VERIFY에 이 스펙과 전체 `pnpm --dir frontend test:e2e`, 백엔드 `uv run pytest`(AC-13). 포트 8000·3000이 쓰이고 있으면 STOPPED(끄지 않는다).
 - 커밋: test(e2e): explore the loudness waveform
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (확인 테스트, 가드: 마커 기대 301 → 1 failed)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (80ef3d5)

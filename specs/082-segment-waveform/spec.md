@@ -1,7 +1,7 @@
 ---
 id: "082"
 title: 감지 구간 고도화 (실제 음량 파형·트랙 마커·확대/축소·막대 디자인)
-status: Planned
+status: In Progress
 milestone: Post-MVP
 domains: [ING, UI, SEG]
 prd: [FR-14, FR-20, FR-26, NFR-08, NFR-10]

@@ -93,7 +93,8 @@ div relative
 ├─ button type="button" aria-label={unread > 0 ? `알림 (안 읽음 ${unread}개)` : "알림"} aria-expanded={open} aria-haspopup="true"
 │     className={`relative ${BUTTON_OUTLINE_SM} px-2`}   <Bell className={ICON}/>
 │     (unread > 0) span aria-hidden absolute top-1 right-1 size-2 rounded-full bg-error
-└─ (open) section aria-label="알림 목록"  absolute right-0 top-full z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] {CARD} p-2 shadow-lg
+└─ (open) section aria-label="알림 목록"  fixed inset-x-4 top-16 z-50 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 {CARD} p-2 shadow-lg
+     (640px 미만은 화면 양옆 1rem 여백으로 고정 — 종 기준 오른쪽 정렬이면 375px에서 왼쪽으로 잘린다)
      ├─ div flex items-center justify-between px-2 py-1: p text-sm font-semibold "알림" + button text-xs LINK "모두 읽음" disabled={unread === 0}
      ├─ items 0개 → p px-2 py-4 text-center text-sm text-on-surface-variant "아직 알림이 없어요"
      └─ ul flex max-h-96 flex-col overflow-y-auto
@@ -116,7 +117,8 @@ header (기존 클래스에서 justify-end → justify-between)
           <Sparkles className={ICON}/> <span className="hidden sm:inline">PRO 업그레이드</span>
       <NotificationBell/>
       div flex items-center gap-2
-          span aria-hidden grid size-8 shrink-0 place-items-center rounded-full bg-primary-container text-sm font-semibold text-on-primary-container  {email[0].toUpperCase()}
+          span aria-hidden hidden sm:grid size-8 shrink-0 place-items-center rounded-full bg-primary-container text-sm font-semibold text-on-primary-container  {email[0].toUpperCase()}
+              (640px 미만에선 숨김 — 첫 줄에 로고·PRO·종·로그아웃만 두어야 로고 글자가 잘리지 않는다)
           div hidden md:flex flex-col leading-tight:  span text-sm text-on-surface-variant {email}  ·  span text-xs text-on-surface-variant "Free 플랜"
       button "로그아웃" (기존 그대로)
     me null: Link "로그인" (기존 그대로)
@@ -155,3 +157,5 @@ section aria-label="이번 달 사용량"  CARD flex flex-col gap-1 p-3
 - `fetchServerStatus`(`lib/server-status.ts`), `lib/notifications.ts`, `fetchMonthUsage`(`lib/usage.ts`), `NotificationBell`, `UsageCard`.
 
 (2026-12-05 T11 STOPPED 뒤 보완: 상단바 배지의 `role="status"`가 기존 e2e의 `getByRole("status")`와 겹쳤고, 아직 없는 `/pricing`·`/monitor`를 Next가 미리 불러와 결과 화면 e2e에 콘솔 404가 생겼다.)
+
+(2026-12-05 설계 대조 점검 보완: 375px에서 알림 목록이 왼쪽 화면 밖으로 잘렸고, 첫 줄이 비좁아 로고 글자가 'TrackSyn'으로 잘렸다.)

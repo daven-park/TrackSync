@@ -32,7 +32,7 @@
 | AC-11 | T11 |
 | AC-12 | T8, T9, T12, T11 (VERIFY와 spec-verify) |
 | AC-13 | (문서 — 스펙 정의 커밋에서 갱신, spec-verify에서 확인) |
-| AC-14 | (설계 대조 점검·spec-verify 스크린샷) |
+| AC-14 | T13, (설계 대조 점검·spec-verify 스크린샷) |
 
 ## 태스크
 
@@ -146,3 +146,13 @@
 - 메모: e2e DB에는 다른 스펙이 남긴 작업이 많다 — 개수 대신 "그 작업 제목이 목록에 있다"로 확인. VERIFY에 이 스펙과 전체 `pnpm --dir frontend test:e2e`(셸 배치 `shell.spec.ts` 포함), 백엔드 `uv run pytest`. 포트가 쓰이고 있으면 STOPPED.
 - 커밋: test(e2e): receive a job notification and see usage
 - [x] RED N/A (확인 테스트, 가드: 모두 읽음 뒤 기대 '알림 (안 읽음 1개)' → 1 failed)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (ea8763e)
+
+### T13 fix: 375px에서 알림 목록이 화면 안에 있고 로고 글자가 잘리지 않는다
+- 담당: Codex
+- AC: AC-14
+- 테스트: unit — frontend/src/components/notification-bell.test.tsx (목록 클래스 `fixed`·`inset-x-4`·`top-16`·`sm:absolute`·`sm:inset-x-auto`·`sm:right-0`·`sm:top-full`·`sm:mt-2`·`sm:w-80`), frontend/src/components/topbar.test.tsx (아바타 `hidden`·`sm:grid`이고 `grid`만 있지 않다)
+- 수정 파일: frontend/src/components/notification-bell.tsx, frontend/src/components/topbar.tsx
+- 메모: 계약 "`NotificationBell`" 목록 줄과 "상단바" 아바타 줄(2026-12-05 설계 대조 점검). 기존 테스트 변경: notification-bell.test.tsx `:38`의 목록 클래스 기대(`"absolute", "right-0", "top-full", "mt-2", "w-80", "max-w-[calc(100vw-2rem)]"`) → 위 새 클래스, topbar.test.tsx `:52`의 아바타 `"grid"` → `"hidden", "sm:grid"`(같은 스펙 T7·T8이 고정한 기대).
+  VERIFY에 `pnpm --dir frontend test:e2e e2e/shell.spec.ts e2e/shell-extras.spec.ts`. 포트가 쓰이고 있으면 STOPPED.
+- 커밋: fix(ui): keep the notification list and logo inside narrow screens
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

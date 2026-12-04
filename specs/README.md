@@ -115,7 +115,7 @@ specs/NNN-이름/
 | [079](079-segment-timeline/spec.md) | 감지 구간 타임라인 (라벨별 구간 막대·범례·현재 위치·클릭 이동·비율) | Post-MVP | 078 | Done |
 | [080](080-export-format-search/spec.md) | 댓글 형식 선택 + 트랙 검색 (기본·대괄호·곡명 먼저·Markdown, 곡명·아티스트 검색) | Post-MVP | 079 | Done |
 | [081](081-share-link/spec.md) | 공유 링크 (링크 가진 누구나·취소할 때까지·트랙 목록과 복사만) | Post-MVP | 080 | Done |
-| [082](082-segment-waveform/spec.md) | 감지 구간 고도화 (실제 음량 파형·트랙 마커·확대/축소·막대 디자인) | Post-MVP | 081 | Ready |
+| [082](082-segment-waveform/spec.md) | 감지 구간 고도화 (실제 음량 파형·트랙 마커·확대/축소·막대 디자인) | Post-MVP | 081 | Planned |
 
 **다음 차례: 082 감지 구간 고도화 → 083~087 (백로그 "시안 UI 2차", 사용자 결정 2026-12-05 — [결정 기록](UI-ROADMAP-2026-12.md)). 사용자 없이 순서대로 진행한다. 021·운영 곡 인식·Pro 모델은 보류.**
 승인된 시연 환경의 실 Google OAuth 및 자원 실측은 [배포 운영 문서](../deploy/README.md)를 따른다.

@@ -7,6 +7,8 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
+vi.mock("./verify-banner", () => ({ VerifyBanner: () => <div data-testid="verify-banner" /> }));
+
 import { AppShell } from "./app-shell";
 
 function signedOut() {
@@ -78,6 +80,10 @@ describe("AppShell", () => {
     expect(screen.getByRole("navigation", { name: "주 메뉴" })).toBeInTheDocument();
     expect(screen.getByRole("banner")).toBeInTheDocument();
     expect(screen.getByRole("main")).toBeInTheDocument();
+    const banner = screen.getByTestId("verify-banner");
+    expect(banner.parentElement).toBe(screen.getByRole("main").parentElement);
+    expect(banner.parentElement?.firstElementChild).toBe(banner);
+    expect(banner.nextElementSibling).toBe(screen.getByRole("main"));
     expect(await screen.findByRole("link", { name: "로그인" })).toBeInTheDocument();
   });
 });

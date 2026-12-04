@@ -1,7 +1,7 @@
 ---
 id: "080"
 title: 댓글 형식 선택 + 트랙 검색 (시안 _1 오른쪽)
-status: Planned
+status: In Progress
 milestone: Post-MVP
 domains: [UI, EXP]
 prd: [FR-11, FR-12, FR-13, NFR-08]

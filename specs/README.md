@@ -113,7 +113,7 @@ specs/NNN-이름/
 | [077](077-home-extras/spec.md) | 홈 보강 (실데이터 표시·내 기록 카드·서버 배지·전체 작업 기록·아이콘) | Post-MVP | 076 | Done |
 | [078](078-result-layout/spec.md) | 결과 화면 2단 레이아웃 (시안 _1: 헤더·플레이어+재생 중·복사 카드·트랙 카드·미리보기·토스트) | Post-MVP | 077 | Done |
 | [079](079-segment-timeline/spec.md) | 감지 구간 타임라인 (라벨별 구간 막대·범례·현재 위치·클릭 이동·비율) | Post-MVP | 078 | Done |
-| [080](080-export-format-search/spec.md) | 댓글 형식 선택 + 트랙 검색 (기본·대괄호·곡명 먼저·Markdown, 곡명·아티스트 검색) | Post-MVP | 079 | Planned |
+| [080](080-export-format-search/spec.md) | 댓글 형식 선택 + 트랙 검색 (기본·대괄호·곡명 먼저·Markdown, 곡명·아티스트 검색) | Post-MVP | 079 | In Progress |
 
 **다음 차례: 080 내보내기 형식 선택 + 트랙 검색 (시안 _1 오른쪽, 백로그 "시안 UI"). 079 완료. 021·운영 곡 인식·Pro 모델은 보류.**
 승인된 시연 환경의 실 Google OAuth 및 자원 실측은 [배포 운영 문서](../deploy/README.md)를 따른다.

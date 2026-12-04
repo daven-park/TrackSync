@@ -40,7 +40,7 @@
 - 수정 파일: frontend/src/lib/export.ts
 - 메모: 계약 "`lib/export.ts`". 기존 export.test.ts의 기본 형식 테스트는 그대로 통과해야 한다(기본값).
 - 커밋: feat(ui): format the comment in four styles
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (형식 인자 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (96d64d3)
 
 ### T2 검색어가 트랙의 곡명·아티스트와 맞는지 판단한다
 - 담당: Codex
@@ -49,7 +49,7 @@
 - 수정 파일: frontend/src/lib/tracks.ts
 - 메모: 계약 "`lib/tracks.ts`".
 - 커밋: feat(ui): match tracks against a search query
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (함수 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (f188270)
 
 ### T3 트랙 목록이 검색어에 맞는 트랙만 그리고 편집은 전체 목록으로 돌려준다
 - 담당: Codex
@@ -59,7 +59,7 @@
 - 수정 파일: frontend/src/components/track-list.tsx
 - 메모: 계약 "트랙 목록". 걸러진 목록은 `<ul>`을 그릴 때만 쓴다. `onDeleted`의 `onChange(tracks.filter(...))`도 전체 `tracks` 기준.
 - 커밋: feat(ui): filter the track list by a query
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (query 걸러내기 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (5d0fdb3)
 
 ### T4 TXT 받기가 고른 형식을 쓴다
 - 담당: Codex
@@ -68,7 +68,7 @@
 - 수정 파일: frontend/src/components/export-buttons.tsx
 - 메모: 계약 "내려받기 버튼". `format`을 생략한 기존 테스트는 그대로 통과.
 - 커밋: feat(ui): download the TXT in the chosen format
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (format 무시)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (750eaf8)
 
 ### T5 복사 카드의 댓글 형식 선택이 결과 화면의 미리보기·복사에 반영된다
 - 담당: Codex
@@ -78,7 +78,7 @@
 - 메모: 계약 "복사 카드"와 "결과 영역"의 `format` 상태·`comment` 부분(검색칸은 T6). `CopyCard`에 필수 prop이 생기면 `result-area.tsx`가 바로 깨지므로 같은 태스크에서 연결한다.
   `ExportButtons`에 `format`을 넘긴다. "기존 테스트 변경" T5 항목. 복사 흉내는 result-area.test.tsx·copy-button.test.tsx가 쓰는 `lib/clipboard` 방식.
 - 커밋: feat(ui): choose the comment format on the copy card
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (형식 선택 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (2673887)
 
 ### T6 결과 화면의 검색칸이 트랙 카드를 거른다
 - 담당: Codex
@@ -87,7 +87,7 @@
 - 수정 파일: frontend/src/components/result-area.tsx
 - 메모: 계약 "결과 영역"의 검색칸·`query`. 아이콘 `Search`. `job-view.tsx`는 바꾸지 않는다.
 - 커밋: feat(ui): search tracks on the result page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (검색칸 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (6b0f7df)
 
 ### T7 실제 서버로 형식을 바꾸고 트랙을 검색한다
 - 담당: Codex
@@ -97,4 +97,4 @@
   - 유형: 확인 테스트 — T1~T6 뒤 처음부터 통과한다. 가드 확인: 기대 `listitem` 개수를 2로 바꿔 실패를 확인하고 되돌린다(보고서에 적기).
 - 메모: VERIFY에 이 스펙과 전체 `pnpm --dir frontend test:e2e`(AC-10). 포트 8000·3000이 쓰이고 있으면 STOPPED(끄지 않는다).
 - 커밋: test(e2e): change the comment format and search tracks
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (확인 테스트, 가드: listitem 2개 기대 → 1 failed)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (d439164)

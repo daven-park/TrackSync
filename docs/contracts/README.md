@@ -45,6 +45,7 @@
 | 014 댓글 내보내기 | [contract.md](../../specs/014-comment-export/contract.md) | EXP, UI |
 | 015 구간 파이프라인 | [contract.md](../../specs/015-segment-pipeline/contract.md) | SEG, TRK |
 | 016 정정 기록 | [contract.md](../../specs/016-correction-log/contract.md) | TRK |
+| 082 감지 구간 고도화 | [contract.md](../../specs/082-segment-waveform/contract.md) | ING, SEG, UI |
 | 081 공유 링크 | [contract.md](../../specs/081-share-link/contract.md) | TRK, IDN, UI |
 | 077 홈 보강 | [contract.md](../../specs/077-home-extras/contract.md) | ING, UI |
 | 031 로컬 Google 로그인 | [contract.md](../../specs/031-local-google-login/contract.md) | IDN, UI |
@@ -69,7 +70,7 @@
 | GET | `/jobs` | 구현됨, 012에서 `trackCount` 추가, 027에서 song만 집계, 028에서 `thumbnailUrl` 추가, 077에서 `limit`·`offset` 추가 | 010, 012, 027, 028, 077 |
 | GET | `/jobs/stats` | 구현됨 | 077 |
 | GET | `/jobs/{jobId}` | 구현됨, 024에서 `steps` 의미 변경 + `progress` 필드 추가 | 001, 024 |
-| GET | `/timeline/{videoId}` | 구현됨, 005·012에서 필드 추가, 015에서 `segments` 의미 변경, 026에서 `note`, 027에서 `kind` 추가, 028에서 `thumbnailUrl` 채움 + `channelName` 추가 | 001, 005, 012, 015, 026, 027, 028 |
+| GET | `/timeline/{videoId}` | 구현됨, 005·012에서 필드 추가, 015에서 `segments` 의미 변경, 026에서 `note`, 027에서 `kind` 추가, 028에서 `thumbnailUrl` 채움 + `channelName` 추가, 082에서 `loudness` 추가 | 001, 005, 012, 015, 026, 027, 028, 082 |
 | POST | `/jobs/{jobId}/tracks` | 구현됨, 026에서 `note`, 027에서 `kind` 추가 | 012, 026, 027 |
 | PATCH | `/jobs/{jobId}/tracks/{trackId}` | 구현됨, 026에서 `note`, 027에서 `kind` 추가 | 012, 026, 027 |
 | DELETE | `/jobs/{jobId}/tracks/{trackId}` | 구현됨 | 012 |

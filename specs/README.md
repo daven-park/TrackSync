@@ -110,7 +110,7 @@ specs/NNN-이름/
 | [074](074-exclusive-submission-ui/spec.md) | 링크 제출과 파일 업로드 선택 | Post-MVP | 009, 073 | Done |
 | [075](075-service-theme/spec.md) | 서비스 테마 (흰·검정 바탕 + 포인트 #B3B9F4, Pretendard, 컴포넌트 정돈) | Post-MVP | 030, 074 | Done |
 | [076](076-home-redesign/spec.md) | 홈 화면 개편 (시안 _4 구조 + 분석 모델 카드) | Post-MVP | 075 | Done |
-| [077](077-home-extras/spec.md) | 홈 보강 (실데이터 표시·내 기록 카드·서버 배지·전체 작업 기록·아이콘) | Post-MVP | 076 | Planned |
+| [077](077-home-extras/spec.md) | 홈 보강 (실데이터 표시·내 기록 카드·서버 배지·전체 작업 기록·아이콘) | Post-MVP | 076 | In Progress |
 
 **다음 차례: 077 홈 보강 (시안 _4의 나머지 실데이터 표시, 사용자 결정 2026-12-04). 그다음 078 결과 화면 2단. 021·운영 곡 인식·Pro 모델은 보류.**
 승인된 시연 환경의 실 Google OAuth 및 자원 실측은 [배포 운영 문서](../deploy/README.md)를 따른다.

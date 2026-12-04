@@ -63,7 +63,7 @@
 - 메모: 계약 "`GET /jobs/stats`". 라우트는 `@router.get("/{job_id}")`보다 **위**. `JobStatsOut`은 `JobListOut` 근처에, camelCase alias + `populate_by_name=True`.
   끝나지 않은 상태 묶음은 이미 있는 `_PIPELINE_STAGES`를 쓴다. 곡 수는 `TrackRecord`를 `SourceRecord`와 join해 `user_id`로 거른다.
 - 커밋: feat(api): add job stats for the home overview
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (라우트 없음 → 422)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (3011bbe)
 
 ### T2 `GET /jobs`가 `limit`·`offset`으로 페이지를 나눈다
 - 담당: Codex
@@ -73,7 +73,7 @@
 - 메모: 계약 "`GET /jobs` (변경)". `JOB_LIST_LIMIT`를 `JOB_LIST_DEFAULT_LIMIT = 20`·`JOB_LIST_MAX_LIMIT = 100`으로 바꾸고, 그 이름을 쓰는 다른 곳(테스트 포함)이 있으면 `grep`으로 찾아 함께 고친다(테스트 파일은 이 태스크의 테스트 파일만 허용 — 다른 파일이 쓰면 STOPPED로 보고).
   `from fastapi import Query`. 청크·트랙 집계는 지금처럼 가져온 행의 id로만.
 - 커밋: feat(api): page the job list with limit and offset
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (페이지 매개변수 무시·422 대신 200)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (15a9044)
 
 ### T3 아이콘 라이브러리와 아이콘 크기 상수가 있다
 - 담당: Codex
@@ -83,7 +83,7 @@
 - 메모: `PATH=… pnpm --dir frontend add --save-exact lucide-react`로 추가한다(`pnpm-lock.yaml`은 자동 갱신, 함께 커밋). 버전 범위 기호(`^`)가 없어야 한다. 계약 "`ui.ts` 추가 상수".
   이 태스크에서는 아이콘을 아직 화면에 붙이지 않는다.
 - 커밋: build(frontend): add lucide-react and an icon size class
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (ICON 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (9697638)
 
 ### T4 `formatElapsed`가 걸린 시간을 초·분·시간으로 쓴다
 - 담당: Codex
@@ -92,7 +92,7 @@
 - 수정 파일: frontend/src/lib/format.ts
 - 메모: 계약 "`lib/format.ts` 추가". 기존 `formatDuration`은 바꾸지 않는다.
 - 커밋: feat(ui): format elapsed times
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (formatElapsed 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (f9eefe0)
 
 ### T5 홈 머리의 서버 배지가 `/health` 결과와 분석 중 작업 수를 보인다
 - 담당: Codex
@@ -103,7 +103,7 @@
 - 메모: 계약 "`HomeHeader`". `fetch`는 URL로 나눠 흉내 낸다(`vi.fn((url) => url.endsWith("/health") ? … : …)`). 통계 가드 `isJobStats`는 이 파일 안에(`isRecord` 사용).
   이 태스크에서는 배지와 `children`만 — 통계 카드는 T6. 배지 `p`는 `role="status"`.
 - 커밋: feat(ui): show the analysis server status on the home header
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (home-header 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (0a3866e)
 
 ### T6 홈 히어로 오른쪽에 내 기록 카드가 실제 집계로 보인다
 - 담당: Codex
@@ -114,7 +114,7 @@
 - 메모: 계약 "`HomeHeader`" 트리와 "홈". `page.tsx`의 `<header className="flex flex-col gap-4">`를 `<HomeHeader>`로 바꾸고 `h1`·`p`는 그대로 children. 아이콘 `Music`·`Film`.
   page.test.tsx는 fetch가 영원히 응답하지 않게 이미 흉내 내므로 고치지 않아도 될 것이다(고쳐야 하면 STOPPED).
 - 커밋: feat(ui): show my totals beside the home hero
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (영역 "내 기록" 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (76cdc00)
 
 ### T7 제출 패널이 다른 플랫폼 칩과 가창 구간 안내를 보이고 겹친 문구가 없다
 - 담당: Codex
@@ -125,7 +125,7 @@
 - 메모: 계약 "제출 패널"과 아이콘 표(탭 `Link2`/`Upload` — `TABS` 배열에 아이콘 컴포넌트를 더해도 된다, `ClipboardPaste`, `AudioLines`, `Lock`, `AudioWaveform`). 탭 버튼 클래스에 `inline-flex items-center justify-center gap-2` 추가.
   "기존 테스트 변경" T7 항목(옛 문구 기대 → 없음). 칩은 `span`이고 `tabIndex` 없음.
 - 커밋: feat(ui): add the platform chip and singing detection note to the submit panel
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (안내·칩·아이콘 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (3e69995)
 
 ### T8 분석 모델 카드 제목 앞에 아이콘이 있다
 - 담당: Codex
@@ -134,7 +134,7 @@
 - 수정 파일: frontend/src/components/analysis-model-card.tsx
 - 메모: 아이콘 표 `SlidersHorizontal` `size-5 shrink-0 text-secondary`. 나머지 카드는 그대로.
 - 커밋: feat(ui): add an icon to the model card heading
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (제목 아이콘 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (874427c)
 
 ### T9 작업 행에 작업 번호와 끝난 작업의 걸린 시간이 보인다
 - 담당: Codex
@@ -143,7 +143,7 @@
 - 수정 파일: frontend/src/components/job-list.tsx
 - 메모: 계약 "작업 목록"의 `updatedAt`·격자·머리 칸·날짜 줄·길이 칸 항목. 테스트 픽스처 작업들에 `updatedAt`을 더해야 가드를 통과한다(같은 파일 안). "기존 테스트 변경" T9 항목.
 - 커밋: feat(ui): show job numbers and elapsed times in the job list
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (#번호·updatedAt 검증 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (beb6ed9)
 
 ### T10 홈 목록이 최근 5개만 부르고 전체 기록 링크와 아이콘을 보인다
 - 담당: Codex
@@ -153,7 +153,7 @@
 - 수정 파일: frontend/src/components/job-list.tsx
 - 메모: 계약 "작업 목록" 표의 `recent` 열. `variant` prop을 이 태스크에서 도입하되 `all` 동작은 T11. "기존 테스트 변경" T10 항목.
 - 커밋: feat(ui): limit the home job list and link to the full history
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (limit·offset·아이콘 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (f4d0b6d)
 
 ### T11 `/jobs` 전체 작업 기록 화면이 20개씩 페이지를 넘긴다
 - 담당: Codex
@@ -165,7 +165,7 @@
   page.test.tsx는 `next/navigation`의 `useRouter`를 기존 job-list 테스트처럼 흉내 내고 fetch는 응답하지 않게 둔다.
   T10 검토 보완: "5초마다 자동 갱신"을 감싼 `span`에 `inline-flex items-center gap-1.5`를 더한다(계약 "작업 목록" 자동 갱신 항목). T10이 남긴 `void variant;` 자리를 실제 `all` 동작으로 바꾼다. 테스트에 `inline-flex` 클래스 확인 한 줄을 더한다.
 - 커밋: feat(ui): add the full job history page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (전체 작업 영역·/jobs page 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (5165df0)
 
 ### T12 사이드바 "분석 결과"가 전체 기록 링크이고 메뉴에 아이콘이 있다
 - 담당: Codex
@@ -175,7 +175,7 @@
 - 수정 파일: frontend/src/components/sidebar.tsx
 - 메모: 계약 "사이드바". "기존 테스트 변경" T12 항목(옛 두 테스트를 새 동작으로 바꾼다). 클래스는 "업로드 & 분석" 링크와 같게.
 - 커밋: feat(ui): link the result menu to the job history
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (링크·메뉴 아이콘 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (091f09a)
 
 ### T13 실제 서버로 홈 배지·내 기록 카드와 전체 기록 이동이 된다
 - 담당: Codex
@@ -187,4 +187,4 @@
 - 메모: 로그인·작업 만들기는 `e2e/home.spec.ts`·`e2e/finished-job.ts`의 방식을 그대로 쓴다. VERIFY에 `pnpm --dir frontend test:e2e e2e/home-extras.spec.ts`와 전체 `pnpm --dir frontend test:e2e`(기존 스펙 셀렉터 변경 없이 통과, AC-17).
   8000·3000 포트가 다른 프로세스에 쓰이고 있으면 STOPPED로 보고한다(끄지 않는다).
 - 커밋: test(e2e): check the home overview and the job history page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (확인 테스트, 가드: 기대 문구 한 글자 변경 → 1 failed)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (d66e909)

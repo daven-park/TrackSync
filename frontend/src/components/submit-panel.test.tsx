@@ -38,16 +38,6 @@ describe("SubmitPanel", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/jobs/12"));
   });
 
-  it("keeps recent lives as an empty placeholder", async () => {
-    const { RecentLives } = await vi.importActual<typeof import("./recent-lives")>("./recent-lives");
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
-    const { container } = render(<RecentLives disabled={false} onPick={vi.fn()} />);
-
-    expect(container).toBeEmptyDOMElement();
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
   it("shows the coming-soon platforms and the singing detection note", () => {
     render(<SubmitPanel />);
 

@@ -6,6 +6,7 @@ from test_job_list import authed_client as authed_client
 
 from setlister.api.auth import SESSION_COOKIE_NAME, issue_session_token
 from setlister.db.models import UserRecord
+from setlister.ingest.channel import ChannelReadError, ChannelVideo
 
 pytestmark = pytest.mark.integration
 
@@ -66,3 +67,90 @@ def test_settings_rejects_invalid_channels_and_requires_authentication(
     for response in [client.get("/settings"), client.put("/settings", json={"youtubeChannelUrl": None})]:
         assert response.status_code == 401
         assert response.json() == {"detail": "not authenticated"}
+
+
+def test_recent_lives_lists_the_channel_streams(
+    authed_client: tuple[TestClient, sessionmaker[Session], Engine], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, _, _ = authed_client
+    assert client.put("/settings", json={"youtubeChannelUrl": "youtube.com/@Ine_Ch"}).status_code == 200
+    called: list[str] = []
+    items = [
+        ChannelVideo(
+            "abc", "다시보기", "https://www.youtube.com/watch?v=abc", "https://example.com/abc.jpg", 15158.0
+        ),
+        ChannelVideo("def", None, "https://www.youtube.com/watch?v=def", None, None),
+    ]
+
+    def fake_streams(channel_url: str) -> list[ChannelVideo]:
+        called.append(channel_url)
+        return items
+
+    monkeypatch.setattr("setlister.api.routers.settings.recent_streams", fake_streams, raising=False)
+    response = client.get("/settings/recent-lives")
+    assert response.status_code == 200
+    assert response.json() == {
+        "items": [
+            {
+                "videoId": "abc",
+                "title": "다시보기",
+                "url": "https://www.youtube.com/watch?v=abc",
+                "thumbnailUrl": "https://example.com/abc.jpg",
+                "durationSeconds": 15158.0,
+            },
+            {
+                "videoId": "def",
+                "title": None,
+                "url": "https://www.youtube.com/watch?v=def",
+                "thumbnailUrl": None,
+                "durationSeconds": None,
+            },
+        ]
+    }
+    assert called == ["https://www.youtube.com/@Ine_Ch"]
+    items.clear()
+    assert client.get("/settings/recent-lives").json() == {"items": []}
+
+
+def test_recent_lives_404s_without_a_channel(
+    authed_client: tuple[TestClient, sessionmaker[Session], Engine], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, _, _ = authed_client
+    called: list[str] = []
+
+    def fake_streams(channel_url: str) -> list[ChannelVideo]:
+        called.append(channel_url)
+        return []
+
+    monkeypatch.setattr("setlister.api.routers.settings.recent_streams", fake_streams, raising=False)
+    response = client.get("/settings/recent-lives")
+    assert response.status_code == 404
+    assert response.json() == {"detail": "no channel set"}
+    assert client.put("/settings", json={"youtubeChannelUrl": None}).status_code == 200
+    response = client.get("/settings/recent-lives")
+    assert response.status_code == 404
+    assert response.json() == {"detail": "no channel set"}
+    client.cookies.clear()
+    response = client.get("/settings/recent-lives")
+    assert response.status_code == 401
+    assert response.json() == {"detail": "not authenticated"}
+    assert called == []
+
+
+def test_recent_lives_502s_when_the_channel_cannot_be_read(
+    authed_client: tuple[TestClient, sessionmaker[Session], Engine], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, _, _ = authed_client
+    assert client.put("/settings", json={"youtubeChannelUrl": "youtube.com/@Ine_Ch"}).status_code == 200
+    called: list[str] = []
+
+    def fail_streams(channel_url: str) -> list[ChannelVideo]:
+        called.append(channel_url)
+        raise ChannelReadError("internal details")
+
+    monkeypatch.setattr("setlister.api.routers.settings.recent_streams", fail_streams, raising=False)
+    response = client.get("/settings/recent-lives")
+    assert response.status_code == 502
+    assert response.json() == {"detail": "could not read the channel"}
+    assert called == ["https://www.youtube.com/@Ine_Ch"]
+    assert client.get("/settings").json() == {"youtubeChannelUrl": "https://www.youtube.com/@Ine_Ch"}

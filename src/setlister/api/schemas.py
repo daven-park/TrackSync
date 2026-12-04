@@ -311,3 +311,17 @@ class SettingsOut(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     youtube_channel_url: str | None = Field(alias="youtubeChannelUrl")
+
+
+class ChannelVideoOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, from_attributes=True)
+
+    video_id: str = Field(alias="videoId")
+    title: str | None
+    url: str
+    thumbnail_url: str | None = Field(alias="thumbnailUrl")
+    duration_seconds: float | None = Field(alias="durationSeconds")
+
+
+class RecentLivesOut(BaseModel):
+    items: list[ChannelVideoOut]

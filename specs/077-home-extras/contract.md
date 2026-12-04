@@ -7,7 +7,7 @@
 ## API
 
 ### `GET /jobs/stats` (새)
-- 인증: 필요(없으면 401 `{"detail": "Not authenticated"}` — 기존 `get_current_user` 그대로).
+- 인증: 필요(없으면 401 `{"detail": "not authenticated"}` — 기존 `get_current_user`(`api/auth.py`) 그대로).
 - 응답 `200`
   ```json
   { "videoCount": 3, "songCount": 4, "activeCount": 1 }

@@ -15,6 +15,7 @@ from setlister.api.routers import (
     inquiries,
     jobs,
     notifications,
+    settings,
     shares,
     songs,
     timeline,
@@ -73,6 +74,7 @@ app.include_router(tracks.router)
 app.include_router(shares.router)
 app.include_router(notifications.router)
 app.include_router(inquiries.router)
+app.include_router(settings.router)
 
 
 @app.get("/health", response_model=StatusOut)

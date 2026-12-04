@@ -286,3 +286,12 @@ class AuthTokenRecord(Base):
     token_hash: Mapped[str] = mapped_column(unique=True, index=True)
     expires_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True))
     used_at: Mapped[datetime.datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+
+
+class UserSettingsRecord(Base):
+    """Per-user settings (specs/086). Kept apart from `users` so old databases need no column change."""
+
+    __tablename__ = "user_settings"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    youtube_channel_url: Mapped[str | None] = mapped_column(default=None)

@@ -16,6 +16,7 @@ from setlister.db.models import (
     TrackKind,
     TrackMethod,
 )
+from setlister.ingest.channel import normalize_channel_url
 
 
 def _as_utc(value: datetime.datetime) -> datetime.datetime:
@@ -288,3 +289,25 @@ class ResetIn(BaseModel):
         if problem is not None:
             raise ValueError(problem)
         return value
+
+
+class SettingsIn(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    youtube_channel_url: str | None = Field(alias="youtubeChannelUrl")
+
+    @field_validator("youtube_channel_url")
+    @classmethod
+    def validate_channel_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        normalized = normalize_channel_url(value)
+        if normalized is None:
+            raise ValueError("invalid YouTube channel URL")
+        return normalized
+
+
+class SettingsOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    youtube_channel_url: str | None = Field(alias="youtubeChannelUrl")

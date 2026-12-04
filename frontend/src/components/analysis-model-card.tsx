@@ -1,10 +1,14 @@
 import type { JSX } from "react";
+import { SlidersHorizontal } from "lucide-react";
 import { CARD, FOCUS } from "./ui";
 
 export function AnalysisModelCard(): JSX.Element {
   return (
     <section aria-label="분석 모델" className={`${CARD} flex flex-col gap-4 p-4 md:p-6`}>
-      <h2 className="text-lg font-semibold text-on-surface">분석 모델</h2>
+      <h2 className="flex items-center gap-2 text-lg font-semibold text-on-surface">
+        <SlidersHorizontal aria-hidden="true" className="size-5 shrink-0 text-secondary" />
+        분석 모델
+      </h2>
       <p className="text-sm text-on-surface-variant">요금제에 따라 곡 인식 모델이 달라져요.</p>
       <div role="radiogroup" aria-label="분석 모델 선택" className="flex flex-col gap-3">
         <label className="flex items-start gap-3 rounded-xl border p-4 border-secondary bg-primary-container/25">

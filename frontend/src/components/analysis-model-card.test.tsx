@@ -4,6 +4,17 @@ import { AnalysisModelCard } from "./analysis-model-card";
 import { CARD, FOCUS } from "./ui";
 
 describe("AnalysisModelCard", () => {
+  it("puts an icon before the heading", () => {
+    render(<AnalysisModelCard />);
+
+    const heading = screen.getByRole("heading", { level: 2, name: "분석 모델" });
+    const icon = heading.querySelector('svg[aria-hidden="true"]');
+    expect(icon).toBeInTheDocument();
+    expect(heading.firstElementChild).toBe(icon);
+    expect(icon).toHaveClass("size-5", "shrink-0", "text-secondary");
+    expect(heading).toHaveClass("flex", "items-center", "gap-2");
+  });
+
   it("shows the standard model selected and Pro as coming soon", () => {
     const { container } = render(<AnalysisModelCard />);
 

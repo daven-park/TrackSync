@@ -77,9 +77,10 @@ section aria-label="공유 링크"  CARD flex flex-col gap-3 p-4 md:p-6
 ├─ p text-sm text-on-surface-variant  "링크를 가진 사람은 로그인 없이 트랙 목록을 볼 수 있어요"
 ├─ 상태별
 │   loading  → p text-sm text-on-surface-variant "불러오는 중"
-│   token null → button BUTTON_OUTLINE_SM  <Link2/> "공유 링크 만들기"   (누르는 동안 disabled)
+│   token null → button `${BUTTON_OUTLINE_SM} self-start`  <Link2/> "공유 링크 만들기"   (누르는 동안 disabled; self-start: 세로 flex에서 카드 폭으로 늘어나지 않게)
 │   token 있음 → div flex flex-wrap items-center gap-2
-│                 ├─ input readOnly aria-label="공유 링크 주소" value={shareUrl(token)}  className={`${INPUT} min-w-0 flex-1 font-mono text-sm`}  onFocus → select()
+│                 ├─ input readOnly aria-label="공유 링크 주소" value={shareUrl(token)}  className={`${INPUT} w-full min-w-0 font-mono text-sm sm:w-auto sm:flex-1`}  onFocus → select()
+│                 │     (640px 미만: 주소 칸이 한 줄을 다 쓰고 버튼 둘은 아래 줄. 기본에 `flex-1`을 주면 basis 0이 `w-full`을 이겨 칸이 쪼그라든다)
 │                 ├─ <CopyButton text={shareUrl(token)} label="링크 복사" className={BUTTON_OUTLINE_SM} icon={Copy} />
 │                 └─ button BUTTON_OUTLINE_SM의 글자색만 text-error  <Link2Off/> "공유 취소"   (누르는 동안 disabled)
 └─ (오류) p role="alert" text-sm text-error  "공유 링크를 불러오지 못했어요"(처음 조회 실패) / "공유 링크를 바꾸지 못했어요"(만들기·취소 실패)
@@ -156,3 +157,5 @@ div min-h-full bg-background
 ## 내부 인터페이스
 - `ShareLinkRecord`(`db/models.py`), `ShareOut`·`SharedTrackOut`·`SharedTimelineOut`(`api/schemas.py`), `api/routers/shares.py`.
 - `lib/share.ts` 함수·타입, `ShareCard`, `SharedView`, `app/shared/[token]/page.tsx`.
+
+(2026-12-05 설계 대조 점검 보완: 처음 계약대로면 '공유 링크 만들기'가 카드 폭으로 늘어났고, 375px에서 주소 칸이 `http://l`만 보일 만큼 줄었다.)

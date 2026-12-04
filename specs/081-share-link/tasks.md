@@ -36,7 +36,7 @@
 | AC-12 | T10 |
 | AC-13 | T8, T10 (VERIFY와 spec-verify) |
 | AC-14 | (문서 — 스펙 정의 커밋에서 갱신, spec-verify에서 확인) |
-| AC-15 | (설계 대조 점검·spec-verify 스크린샷) |
+| AC-15 | T11, (설계 대조 점검·spec-verify 스크린샷) |
 
 ## 태스크
 
@@ -138,3 +138,12 @@
 - 메모: VERIFY에 이 스펙과 전체 `pnpm --dir frontend test:e2e`, 백엔드 `uv run pytest`(AC-13). 포트 8000·3000이 쓰이고 있으면 STOPPED(끄지 않는다).
 - 커밋: test(e2e): share a result link and revoke it
 - [x] RED N/A (확인 테스트, 가드: 취소 뒤 문구 한 글자 변경 → 1 failed)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (ac8eab5)
+
+### T11 fix: 공유 카드의 버튼이 늘어나지 않고 좁은 화면에서 주소가 한 줄을 쓴다
+- 담당: Codex
+- AC: AC-15
+- 테스트: unit — frontend/src/components/share-card.test.tsx (`it("keeps the create button compact and gives the url a full row on narrow screens", …)`: "공유 링크 만들기"가 `self-start`, 입력칸 "공유 링크 주소"가 `w-full`·`sm:w-auto`·`sm:flex-1`을 갖고 기본 `flex-1`은 없다)
+- 수정 파일: frontend/src/components/share-card.tsx
+- 메모: 계약 "공유 카드" 트리의 두 줄(2026-12-05 설계 대조 점검). 클래스만 바꾼다.
+- 커밋: fix(ui): lay out the share card on narrow screens
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

@@ -5,7 +5,7 @@ import { AudioWaveform, ZoomIn, ZoomOut } from "lucide-react";
 import { downsampleMax, labelAt, SEGMENT_FILL, SEGMENT_LEGEND, segmentShares, timelineEnd, UNCLASSIFIED_FILL, type Segment } from "@/lib/segments";
 import { formatTimestamp } from "@/lib/timecode";
 import type { Track } from "@/lib/tracks";
-import { BUTTON_OUTLINE_SM, CARD } from "./ui";
+import { BUTTON_OUTLINE_SM, CARD, FOCUS } from "./ui";
 
 type Zoom = 1 | 2 | 4 | 8;
 const ZOOM_IN: Record<Zoom, Zoom> = { 1: 2, 2: 4, 4: 8, 8: 8 };
@@ -20,7 +20,7 @@ type Props = {
   onSeek?: (seconds: number) => void;
 };
 
-export function SegmentTimeline({ segments, durationSeconds, currentTime, onSeek, loudness = null }: Props): JSX.Element | null {
+export function SegmentTimeline({ segments, durationSeconds, currentTime, onSeek, loudness = null, tracks = [] }: Props): JSX.Element | null {
   const [zoom, setZoom] = useState<Zoom>(1);
   const [position, setPosition] = useState(0);
   const end = timelineEnd(segments, durationSeconds);
@@ -98,6 +98,17 @@ export function SegmentTimeline({ segments, durationSeconds, currentTime, onSeek
               />
             )}
           </div>
+          {tracks.filter((track) => track.title && track.startTime >= viewStart && track.startTime <= viewStart + span).map((track) => (
+            <button
+              key={track.id}
+              type="button"
+              aria-label={`${track.title} ${formatTimestamp(track.startTime, useHours)}`}
+              className={`absolute top-0 z-10 h-3 w-3 -translate-x-1/2 rounded-b-sm bg-on-surface ${FOCUS}`}
+              style={{ left: pct(track.startTime) }}
+              onClick={onSeek ? (event) => { event.stopPropagation(); onSeek(track.startTime); } : undefined}
+              disabled={!onSeek}
+            />
+          ))}
         </div>
         <div aria-hidden="true" className="flex justify-between font-mono text-xs tabular-nums text-on-surface-variant">
           {[0, 1, 2, 3, 4].map((step) => (

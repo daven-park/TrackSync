@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { Segment } from "@/lib/segments";
+import type { Track } from "@/lib/tracks";
 import { SegmentTimeline } from "./segment-timeline";
-import { BUTTON_OUTLINE_SM, CARD } from "./ui";
+import { BUTTON_OUTLINE_SM, CARD, FOCUS } from "./ui";
 
 const SEGMENTS: Segment[] = [
   { startTime: 0, endTime: 600, label: "singing", confidence: null },
@@ -12,6 +13,49 @@ const SEGMENTS: Segment[] = [
 ];
 
 afterEach(() => vi.restoreAllMocks());
+
+it("marks titled tracks and seeks from a marker", () => {
+  const track: Track = {
+    id: 1, startTime: 872, endTime: 1094, title: "사건의 지평선", artist: "윤하",
+    note: null, confidence: null, kind: "song", method: "manual",
+  };
+  const tracks: Track[] = [track, { ...track, id: 2, startTime: 9000, title: "Sparks" }, { ...track, id: 3, title: null }];
+  const onSeek = vi.fn();
+  const props = { segments: SEGMENTS, durationSeconds: 15158, currentTime: null, tracks };
+  const { rerender } = render(<SegmentTimeline {...props} onSeek={onSeek} />);
+  const bar = screen.getByTestId("segment-bar");
+  const rect = vi.spyOn(bar, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 400, 40));
+  const first = screen.getByRole("button", { name: "사건의 지평선 00:14:32" });
+  const second = screen.getByRole("button", { name: "Sparks 02:30:00" });
+  expect(within(bar).getAllByRole("button")).toHaveLength(2);
+  expect(first.parentElement).toBe(bar);
+  expect(first).toHaveAttribute("type", "button");
+  expect(first).toHaveClass("absolute", "top-0", "z-10", "h-3", "w-3", "-translate-x-1/2", "rounded-b-sm", "bg-on-surface", ...FOCUS.split(" "));
+  expect(parseFloat(first.style.left)).toBeCloseTo(872 / 15158 * 100);
+  expect(parseFloat(second.style.left)).toBeCloseTo(9000 / 15158 * 100);
+  fireEvent.click(first);
+  expect(onSeek).toHaveBeenCalledExactlyOnceWith(872);
+  expect(rect).not.toHaveBeenCalled();
+  fireEvent.click(second);
+  expect(onSeek).toHaveBeenLastCalledWith(9000);
+  expect(onSeek).toHaveBeenCalledTimes(2);
+  expect(rect).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "확대" }));
+  expect(screen.queryByRole("button", { name: "Sparks 02:30:00" })).not.toBeInTheDocument();
+  expect(parseFloat(first.style.left)).toBeCloseTo(872 / 7579 * 100);
+  fireEvent.change(screen.getByRole("slider", { name: "보기 위치" }), { target: { value: "1000" } });
+  expect(screen.queryByRole("button", { name: "사건의 지평선 00:14:32" })).not.toBeInTheDocument();
+  fireEvent.change(screen.getByRole("slider", { name: "보기 위치" }), { target: { value: "872" } });
+  expect(screen.getByRole("button", { name: "사건의 지평선 00:14:32" }).style.left).toBe("0%");
+
+  onSeek.mockClear();
+  rerender(<SegmentTimeline {...props} />);
+  const disabled = screen.getByRole("button", { name: "사건의 지평선 00:14:32" });
+  expect(disabled).toBeDisabled();
+  fireEvent.click(disabled);
+  expect(onSeek).not.toHaveBeenCalled();
+});
 
 it("zooms and pans the visible window", () => {
   const loudness = Array.from({ length: 1200 }, (_, i) => i < 600 ? 20 : 80);

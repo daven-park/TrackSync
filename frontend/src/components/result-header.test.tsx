@@ -6,18 +6,58 @@ import { ResultHeader } from "./result-header";
 import { BUTTON_OUTLINE_SM, CARD } from "./ui";
 
 describe("ResultHeader", () => {
+  it("shows a large thumbnail with a duration badge and icon stats", () => {
+    const finishedAt = new Date(2026, 9, 10, 12, 5).toISOString();
+    const { rerender } = render(<ResultHeader title="노래 방송" platform="youtube" thumbnailUrl="https://example.test/image.jpg" channelName="채널" durationSeconds={3725} status="done" finishedAt={finishedAt} trackCount={3} untitledCount={1} singingSeconds={300} commentText="타임스탬프" />);
+    const card = screen.getByRole("region", { name: "작업 요약" });
+    expect(card).toHaveClass("md:items-center");
+    const image = screen.getByRole("img", { name: "영상 썸네일" });
+    expect(image).toHaveAttribute("width", "160");
+    expect(image).toHaveAttribute("height", "90");
+    expect(image.parentElement).toHaveClass("relative", "shrink-0");
+    const badge = screen.getByText("01:02:05");
+    expect(badge.parentElement).toBe(image.parentElement);
+    expect(badge).toHaveClass("absolute", "right-1", "bottom-1", "rounded", "px-1", "font-mono", "text-xs", "tabular-nums", "bg-surface-container-lowest/90", "text-on-surface");
+    const title = screen.getByRole("heading", { name: "노래 방송" });
+    expect(title).toHaveClass("line-clamp-2");
+    const meta = title.previousElementSibling;
+    for (const text of ["YouTube", "채널", "완료", "분석 완료 2026.10.10 12:05"]) {
+      expect(meta).toContainElement(screen.getByText(text));
+    }
+    const stats = title.nextElementSibling;
+    for (const text of ["총 3곡", "총 가창시간 5분", "영상 길이 1시간 2분"]) {
+      const label = screen.getByText(text);
+      expect(label.parentElement).toBe(stats);
+      expect(label).toHaveClass("inline-flex", "items-center", "gap-1.5");
+      expect(label.querySelector('svg[aria-hidden="true"]')).toHaveClass("size-4", "shrink-0");
+    }
+    expect(stats).toContainElement(screen.getByText("곡명 미정 1개"));
+    const copy = screen.getByRole("button", { name: "타임스탬프 복사" });
+    expect(copy.querySelector('svg[aria-hidden="true"]')).toHaveClass("size-4", "shrink-0");
+    expect(copy.parentElement?.parentElement?.parentElement).toBe(card);
+    rerender(<ResultHeader title="노래 방송" platform="youtube" thumbnailUrl="https://example.test/image.jpg" channelName="채널" durationSeconds={65} status="done" finishedAt={finishedAt} trackCount={3} untitledCount={1} singingSeconds={300} commentText="타임스탬프" />);
+    expect(screen.getByText("01:05")).toBeVisible();
+  });
+
+  it("hides the thumbnail, badge and video length when unknown", () => {
+    render(<ResultHeader title="x" platform={null} thumbnailUrl={null} channelName={null} durationSeconds={null} status="done" finishedAt={null} trackCount={0} untitledCount={0} singingSeconds={0} commentText="" />);
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.queryByText(/영상 길이/)).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "작업 요약" }).querySelector(".absolute")).not.toBeInTheDocument();
+  });
+
   afterEach(() => vi.unstubAllGlobals());
 
   it("shows title, platform, and length", () => {
     const { rerender } = render(<ResultHeader title="240518 노래방송 다시보기" platform="youtube" thumbnailUrl={null} channelName={null} durationSeconds={15158} status="done" finishedAt={null} trackCount={0} untitledCount={0} singingSeconds={0} commentText="" />);
     expect(screen.getByRole("heading", { level: 1, name: "240518 노래방송 다시보기" })).toBeInTheDocument();
     expect(screen.getByText("YouTube")).toBeInTheDocument();
-    expect(screen.getByText("4시간 12분")).toBeInTheDocument();
+    expect(screen.getByText("영상 길이 4시간 12분")).toBeInTheDocument();
 
     rerender(<ResultHeader title={null} platform="upload" thumbnailUrl={null} channelName={null} durationSeconds={2700} status="done" finishedAt={null} trackCount={0} untitledCount={0} singingSeconds={0} commentText="" />);
     expect(screen.getByRole("heading", { level: 1, name: "제목 없음" })).toBeInTheDocument();
     expect(screen.getByText("파일")).toBeInTheDocument();
-    expect(screen.getByText("45분")).toBeInTheDocument();
+    expect(screen.getByText("영상 길이 45분")).toBeInTheDocument();
 
     rerender(<ResultHeader title="x" platform={null} thumbnailUrl={null} channelName={null} durationSeconds={null} status="done" finishedAt={null} trackCount={0} untitledCount={0} singingSeconds={0} commentText="" />);
     expect(screen.queryByText("YouTube")).not.toBeInTheDocument();
@@ -43,7 +83,7 @@ describe("ResultHeader", () => {
     // The Korean labels look spaced out in the monospace font; digits stay aligned with tabular-nums instead.
     const meta = screen.getByText("총 4곡").parentElement;
     expect(meta).toHaveClass("tabular-nums");
-    for (const text of ["YouTube", "완료", "4시간 12분", "총 4곡", "총 가창시간 9분", "분석 완료 2026.10.11 11:35"]) {
+    for (const text of ["YouTube", "완료", "영상 길이 4시간 12분", "총 4곡", "총 가창시간 9분", "분석 완료 2026.10.11 11:35"]) {
       expect(screen.getByText(text)).not.toHaveClass("font-mono");
     }
     expect(meta).not.toHaveClass("font-mono");

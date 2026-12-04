@@ -185,7 +185,7 @@ describe("JobView", () => {
     answerTimeline(reply(timelineBody()));
     expect(await screen.findByRole("heading", { level: 1, name: "240518 노래방송 다시보기" })).toBeInTheDocument();
     expect(screen.getByText("YouTube")).toBeInTheDocument();
-    expect(screen.getByText("4시간 12분")).toBeInTheDocument();
+    expect(screen.getByText("영상 길이 4시간 12분")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/timeline/7", { credentials: "include" });
   });
 

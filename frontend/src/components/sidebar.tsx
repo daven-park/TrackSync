@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { AudioLines, CreditCard, ListMusic, Radio } from "lucide-react";
 import { Logo } from "./logo";
 import { FOCUS, ICON } from "./ui";
+import { UsageCard } from "./usage-card";
 
 const CURRENT = "aria-[current=page]:bg-primary-container aria-[current=page]:font-semibold aria-[current=page]:text-on-primary-container";
 
@@ -55,6 +56,9 @@ export function Sidebar() {
           <Radio aria-hidden="true" className={ICON} />
           실시간 스트림 모니터
         </Link>
+      </div>
+      <div className="hidden md:block md:mt-auto">
+        <UsageCard />
       </div>
     </nav>
   );

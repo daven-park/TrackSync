@@ -2,13 +2,23 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ usePathname: vi.fn() }));
+vi.mock("./usage-card", () => ({ UsageCard: vi.fn(() => null) }));
 
 import { usePathname } from "next/navigation";
 import { Sidebar } from "./sidebar";
+import { UsageCard } from "./usage-card";
 
 describe("Sidebar", () => {
   beforeEach(() => {
     vi.mocked(usePathname).mockReturnValue("/");
+  });
+
+  it("places the usage card last in the nav in a desktop-only bottom wrapper", () => {
+    render(<Sidebar />);
+
+    const nav = screen.getByRole("navigation", { name: "주 메뉴" });
+    expect(nav.lastElementChild).toHaveClass("hidden", "md:block", "md:mt-auto");
+    expect(UsageCard).toHaveBeenCalled();
   });
 
   it("lists four menus and marks pricing and monitor current", () => {

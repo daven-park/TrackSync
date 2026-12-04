@@ -455,7 +455,7 @@ VINet은 공식 ISMIR2024의 8000 CQT 프레임, CQTNet은 Sony DVI의 150초, C
   JetBrains Mono(타임스탬프·댓글 미리보기; `next/font/google`). 숫자는 항상 `tabular-nums`.
   - 2026-10-11 [014](specs/014-comment-export/spec.md)에서 갱신: 모노 폰트는 **트랙 행의 시각과 댓글 미리보기**에만 쓴다.
     결과 헤더 메타 줄(길이·총 N곡·총 가창시간·분석 완료)은 한글 라벨 자간이 벌어져 보여서 본문 폰트 + `tabular-nums`다.
-- **아이콘**: 아이콘 세트는 쓰지 않는다(Material Symbols는 도입하지 않았다). 상태 점·체크 표시는 CSS·글자로 그린다.
+- **아이콘**: `lucide-react`의 선 아이콘만 쓴다(077에서 도입, 사용자 결정 2026-12-04; Material Symbols는 쓰지 않는다). 아이콘은 장식이라 항상 `aria-hidden`이고 글자 이름을 대신하지 않는다. 크기는 `ui.ts`의 `ICON`(16px), 강조 자리만 20px.
 - **로고**: [logo.svg](docs/design/logo.svg). 화면 표기는 "TrackSync".
 - 와이어프레임의 `code.html`(Tailwind CDN)은 시각 참고용이다. 그대로 붙이지 않고 위 토큰으로 다시 만든다.
 
@@ -470,7 +470,7 @@ VINet은 공식 ISMIR2024의 8000 CQT 프레임, CQTNet은 Sony DVI의 150초, C
 | 화면 | 라우트 | 와이어프레임 | MVP에 포함 | 제외 (Post-MVP 또는 삭제) |
 |---|---|---|---|---|
 | 로그인 | `/login` | [다크](docs/design/wireframes/login-dark.png) · [라이트](docs/design/wireframes/login-light.png) | 좌측 소개 패널, "Google로 계속하기" 버튼(기존 OAuth) | 이메일·비밀번호 폼, 회원가입 탭, 통계 카드, 후기 |
-| 업로드 & 분석 | `/` | 기준 시안 `tracksync_UI/_4`(2026-12-03, 구조만 — [076](specs/076-home-redesign/spec.md)) · 옛 [다크](docs/design/wireframes/upload-dark.png) · [라이트](docs/design/wireframes/upload-light.png) | 두 줄 히어로, YouTube 링크(붙여넣기 버튼) / 파일 업로드 탭, 분석 시작 버튼, **분석 모델 카드**(표준 선택됨 · Pro "준비 중" — 비즈니스 모델, FR-22), 최근 작업 표(열 머리·썸네일 위 길이·결과 보기·자동 갱신 표시) | 오늘 추출 수·정확도 통계, "1분 만에"·"보컬 핑거프린팅" 문구, 엔진 배지, 최근 라이브 가져오기, 가창 구간 감지기 토글, 분석 소요·예상 시간·대기열·우선 분석, 전체 히스토리, 크레딧·멤버십 관리 |
+| 업로드 & 분석 | `/`, `/jobs` | 기준 시안 `tracksync_UI/_4`(2026-12-03, 구조만 — [076](specs/076-home-redesign/spec.md)·[077](specs/077-home-extras/spec.md)) · 옛 [다크](docs/design/wireframes/upload-dark.png) · [라이트](docs/design/wireframes/upload-light.png) | 서버 연결 배지(+분석 중 N개), 두 줄 히어로 + 내 기록 카드(정리한 곡·분석한 영상, 실제 집계), YouTube 링크(붙여넣기 버튼, 치지직·트위치 지원 예정 칩) / 파일 업로드 탭, 가창 구간 자동 감지 안내, 분석 시작 버튼, **분석 모델 카드**(표준 선택됨 · Pro "준비 중" — FR-22), 최근 작업 표 5개(열 머리·썸네일 위 길이·작업 번호·걸린 시간·결과 보기·자동 갱신 표시·전체 기록 링크), 전체 작업 기록 화면(`/jobs`, 20개씩 페이지) | 오늘 추출 수·평균 정확도, "1분 만에"·"보컬 핑거프린팅"·"4K/60FPS" 문구, 엔진 버전·GPU, 최근 라이브 가져오기, 가창 구간 감지기 토글, 예상 남은 시간·대기열 순번(대기열 없음)·우선 분석, 크레딧·할당량·멤버십 관리 |
 | 분석 결과 | `/jobs/[jobId]` | [다크](docs/design/wireframes/result-dark.png) · [라이트](docs/design/wireframes/result-light.png) | 헤더(제목·곡 수·총 가창시간), 처리 중이면 진행 상태(4초 폴링), 트랙 목록(시작 시각·길이·곡명·아티스트·신뢰도), 곡 수정/삭제/직접 추가, 유튜브 댓글 포맷 미리보기 + 원클릭 복사, TXT/CSV 다운로드, 영상 플레이어 재생 동기화(029, 유튜브 작업만 — 업로드 파일은 원본을 지워 플레이어 없음) | 파형 + 감지 구간, 하단 통계 카드(BGM 비율·MR 분리율·저작권 상태), 검색·필터, 공유 링크, 영상 줌, 트랙 행 전용 재생 버튼(행 클릭으로 대체) |
 | 요금제 | — | [다크](docs/design/wireframes/pricing-dark.png) · [라이트](docs/design/wireframes/pricing-light.png) | 없음 | 전체 Post-MVP (결제와 함께) |
 

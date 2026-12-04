@@ -48,7 +48,7 @@
 - 수정 파일: src/setlister/db/models.py, src/setlister/api/schemas.py, src/setlister/api/routers/shares.py, src/setlister/api/main.py
 - 메모: 계약 "데이터"·"API"의 `GET`·`POST`(`DELETE`는 T2, 공개 경로는 T3). `ShareLinkRecord`는 `TrackRecord` 근처. 라우터는 `APIRouter(tags=["shares"])` 하나, 경로는 `/jobs/{job_id}/share`. `owned_job` 의존성.
 - 커밋: feat(api): create and read a job's share link
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (공유 경로 없음 → 404)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (7cbf10a)
 
 ### T2 주인이 공유 링크를 취소한다
 - 담당: Codex
@@ -57,7 +57,7 @@
 - 수정 파일: src/setlister/api/routers/shares.py
 - 메모: 계약 "API"의 `DELETE`(204, `Response(status_code=204)`, 없어도 204).
 - 커밋: feat(api): revoke a job's share link
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (DELETE 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (386b493)
 
 ### T3 누구나 공유 토큰으로 곡명 있는 트랙 목록을 본다
 - 담당: Codex
@@ -67,7 +67,7 @@
 - 수정 파일: src/setlister/api/routers/shares.py, src/setlister/api/schemas.py
 - 메모: 계약 "`GET /shared/{token}`". 트랙은 `tracklist.service.list_tracks`로 가져와 `title is not None`만. 인증 의존성 없음.
 - 커밋: feat(api): serve a shared read-only timeline
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (공개 경로 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (bc11ff3)
 
 ### T4 프런트가 주인 공유 API를 부르고 공유 주소를 만든다
 - 담당: Codex
@@ -77,7 +77,7 @@
 - 수정 파일: frontend/src/lib/share.ts
 - 메모: 계약 "프런트 `lib/share.ts`"의 주인 함수와 `shareUrl`(공개 조회는 T5). 주소는 `lib/auth.ts`의 `API_URL`.
 - 커밋: feat(ui): call the share API
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (lib/share 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (1d5fa48)
 
 ### T5 프런트가 공유 타임라인을 조회한다
 - 담당: Codex
@@ -86,7 +86,7 @@
 - 수정 파일: frontend/src/lib/share.ts
 - 메모: 계약의 `SharedTrack`·`SharedTimeline`·`fetchSharedTimeline`. `Platform` 가드는 `components/platform-badge.tsx`의 `isPlatform`.
 - 커밋: feat(ui): fetch a shared timeline
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (fetchSharedTimeline 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (6c0d1a5)
 
 ### T6 공유 카드가 링크를 만들고 보여 주고 취소한다
 - 담당: Codex
@@ -96,7 +96,7 @@
 - 수정 파일: frontend/src/components/share-card.tsx
 - 메모: 계약 "공유 카드". 아이콘 `Share2`·`Link2`·`Copy`·`Link2Off`. 취소 버튼 클래스는 `BUTTON_OUTLINE_SM.replace("text-on-surface", "text-error")`.
 - 커밋: feat(ui): add the share card
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (share-card 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (f7e64ea)
 
 ### T7 공유 화면은 앱 셸 없이 그린다
 - 담당: Codex
@@ -105,7 +105,7 @@
 - 수정 파일: frontend/src/components/app-shell.tsx
 - 메모: 계약 "앱 셸". `usePathname` 흉내는 기존 app-shell.test.tsx 방식.
 - 커밋: feat(ui): render shared pages without the app shell
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (/shared/에도 셸)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (4e64252)
 
 ### T8 결과 화면 복사 카드 아래에 공유 카드가 놓인다
 - 담당: Codex
@@ -114,7 +114,7 @@
 - 수정 파일: frontend/src/components/result-area.tsx
 - 메모: 계약 "결과 영역". "기존 테스트 변경" T8 항목 두 개. VERIFY에 `pnpm --dir frontend test:e2e e2e/result-layout.spec.ts`(백엔드는 T1~T3로 이미 공유 API가 있다). 포트 8000·3000이 쓰이고 있으면 STOPPED.
 - 커밋: feat(ui): place the share card on the result page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (공유 카드 배치 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (cfa68ae)
 
 ### T9 공유 화면이 로그인 없이 트랙 목록과 복사를 보인다
 - 담당: Codex
@@ -125,7 +125,7 @@
 - 메모: 계약 "공유 화면". page.tsx는 계약 코드 그대로(async 서버 컴포넌트라 `/* v8 ignore start/stop */`, `app/jobs/[jobId]/page.tsx`와 같은 주석). 형식 선택은 CopyCard와 같은 클래스·`COMMENT_FORMATS.find` 좁히기.
   Logo는 `components/logo.tsx`. Next 16의 `params` Promise·`metadata.robots`는 `frontend/node_modules/next/dist/docs/`에서 확인.
 - 커밋: feat(ui): add the shared timeline page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (shared-view 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (17d385c)
 
 ### T10 실제 서버로 공유 링크를 만들어 로그인 없이 열고 취소한다
 - 담당: Codex
@@ -137,4 +137,4 @@
   - 유형: 확인 테스트 — T1~T9 뒤 처음부터 통과한다. 가드 확인: 취소 뒤 기대 문구를 한 글자 바꿔 실패를 확인하고 되돌린다(보고서에 적기).
 - 메모: VERIFY에 이 스펙과 전체 `pnpm --dir frontend test:e2e`, 백엔드 `uv run pytest`(AC-13). 포트 8000·3000이 쓰이고 있으면 STOPPED(끄지 않는다).
 - 커밋: test(e2e): share a result link and revoke it
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (확인 테스트, 가드: 취소 뒤 문구 한 글자 변경 → 1 failed)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (ac8eab5)

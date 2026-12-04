@@ -1,7 +1,7 @@
 ---
 id: "081"
 title: 공유 링크 (읽기 전용 트랙 목록)
-status: Planned
+status: In Progress
 milestone: Post-MVP
 domains: [UI, TRK, IDN]
 prd: [FR-25, NFR-08]

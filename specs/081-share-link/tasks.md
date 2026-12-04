@@ -145,5 +145,6 @@
 - 테스트: unit — frontend/src/components/share-card.test.tsx (`it("keeps the create button compact and gives the url a full row on narrow screens", …)`: "공유 링크 만들기"가 `self-start`, 입력칸 "공유 링크 주소"가 `w-full`·`sm:w-auto`·`sm:flex-1`을 갖고 기본 `flex-1`은 없다)
 - 수정 파일: frontend/src/components/share-card.tsx
 - 메모: 계약 "공유 카드" 트리의 두 줄(2026-12-05 설계 대조 점검). 클래스만 바꾼다.
+  기존 테스트 변경: 같은 파일 "creates a link and shows it"의 주소 칸 기대 `toHaveClass(...INPUT.split(" "), "min-w-0", "flex-1", "font-mono", "text-sm")`에서 `"flex-1"`을 빼고 `"w-full", "sm:w-auto", "sm:flex-1"`을 더한다(T6 때 계약을 고정한 기대라 이 태스크에서 함께 바꾼다).
 - 커밋: fix(ui): lay out the share card on narrow screens
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

@@ -1,7 +1,7 @@
 ---
 id: "079"
 title: 감지 구간 타임라인 (시안 _1 왼쪽 아래)
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [UI, SEG]
 prd: [FR-14, FR-20, NFR-08, NFR-10]
@@ -74,4 +74,25 @@ depends_on: ["078"]
 없음. 결정(2026-12-04): 파형 대신 구간 막대(백로그), `bgm` 범례 이름 "BGM", 비율은 분류된 시간 기준, 구간이 없으면 카드를 숨긴다. 색은 상태 색(완료·부분·실패)과 겹치지 않게 포인트·무채색 토큰만 쓴다.
 
 ## 검증 기록
-spec-verify가 채운다.
+- 날짜: 2026-12-04. 커밋 범위: `8bc5d0b..HEAD` (Codex 구현 커밋 8개 `a68aa10`~`8a067fb` + Claude 문서 커밋). 구현은 codex-relay(Codex gpt-6.1-sol medium), 검토·점검은 Claude. Codex STOPPED 0회.
+- 백엔드(변경 없음, 회귀 확인): ruff·format(624 files)·mypy(77 files) 통과, unit `831 passed`, integration `200 passed`, 전체 `1031 passed, 8 deselected`,
+  `TOTAL 3482 0 718 0 100%` (`Required test coverage of 100% reached. Total coverage: 100.00%`), e2e `8 passed`.
+- 프런트엔드(T8 뒤): lint·typecheck 통과, vitest `46 files, 300 passed`, 구문 716/716·분기 656/656·함수 206/206·라인 626/626(100%), build 통과, Playwright `34 passed`(기존 33 + segment-timeline 1).
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1·2 | segments.test.ts "computes label shares…", "finds the timeline end" | 통과 |
+| AC-3·4·5 | segment-timeline.test.tsx "draws one coloured block per segment", "shows the legend and five ticks, or nothing without segments", "hides the quarter ticks on narrow screens" | 통과 |
+| AC-6·7 | segment-timeline.test.tsx "marks the current position", "seeks to the clicked time only with a player" | 통과 |
+| AC-8 | segment-timeline.test.tsx "shows the measured shares" | 통과 |
+| AC-9 | result-area.test.tsx "puts the segment timeline under the player and seeks the player", "puts the segment timeline first for uploads" | 통과 |
+| AC-10 | e2e/segment-timeline.spec.ts | 통과(확인 테스트; 가운데 클릭 → `seekTo` 598.6초, 가드: 범위 900~960 → 1 failed) |
+| AC-11 | Playwright 전체 34개 | 통과(셀렉터 변경 없음) |
+| AC-12 | DESIGN.md 11장 "분석 결과" 행, 구간 분류 도메인 계약 `bgm` 범례 | 일치(`10584f6`) |
+| AC-13 | 스크린샷 대조 | 통과(T7·T8 뒤) |
+
+- 계약 대조: 라벨 표·트리·문구·아이콘 일치(허밍 색·좁은 화면 눈금은 계약 보완 뒤 반영). 상태 색 미사용. diff에 `any`·`@ts-ignore`·hex 색 없음. `agent_scope --range` 전 구간 통과.
+- 설계 대조 점검에서 고친 것(모두 계약 쪽): 다크에서 `secondary`와 `primary-container`가 같은 #b3b9f4라 완곡 가창·짧은 허밍/후렴이 같은 색(T7 → `bg-secondary/45`), 375px에서 `04:12:38` 눈금 다섯 개가 붙음(T8 → 1/4·3/4 숨김).
+- 화면 확인: e2e DB의 업로드 작업에 `/timeline` 가로채기로 4시간(15158초) 구간 10개를 넣고, 유튜브는 078과 같은 플레이어 흉내로 유튜브·업로드 × 라이트·다크 × 1440·375px 8장 — 가로 넘침 0px, 콘솔 오류 0.
+  시안 `_1`처럼 플레이어·지금 재생 중 아래 막대·범례·비율. 업로드는 한 열 맨 위. 임시 스크린샷 스크립트는 지웠다.
+- 확인 못 함: 실제 PANNs 분류기가 만든 구간(가로채기로만, e2e 분류기는 stub), 실제 유튜브 플레이어, Safari·Firefox.

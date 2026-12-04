@@ -105,7 +105,7 @@
 - 수정 파일: frontend/src/lib/segments.ts
 - 메모: 계약 "라벨 표"(2026-12-04 설계 대조 점검). 다크에서 `secondary`와 `primary-container`가 같은 #b3b9f4다. segment-timeline.test.tsx가 허밍 색 클래스를 문자열로 확인하면 `SEGMENT_LEGEND`를 쓰도록 이미 되어 있는지 보고, 문자열이면 STOPPED가 아니라 그 파일도 고쳐도 된다(테스트 줄에 있음).
 - 커밋: fix(ui): tell humming from singing in the dark theme
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (허밍 색이 primary-container)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (fe01554)
 
 ### T8 fix: 좁은 화면에서 감지 구간 눈금이 붙지 않는다
 - 담당: Codex
@@ -114,4 +114,4 @@
 - 수정 파일: frontend/src/components/segment-timeline.tsx
 - 메모: 계약 "`SegmentTimeline`" 눈금 줄(2026-12-04 설계 대조 점검).
 - 커밋: fix(ui): show three segment ticks on narrow screens
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (눈금 숨김 클래스 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (8a067fb)

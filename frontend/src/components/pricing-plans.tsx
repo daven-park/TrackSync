@@ -12,7 +12,7 @@ export function PricingPlans() {
     <section aria-label="요금제" className="flex flex-col gap-6">
       <div role="radiogroup" aria-label="결제 주기" className="self-center inline-flex gap-1 rounded-lg bg-surface-container p-1">
         {[{ label: "월간", yearly: false }, { label: "연간 (20% 할인)", yearly: true }].map((cycle) => (
-          <label key={cycle.label} className={`inline-flex items-center justify-center gap-2 flex-1 rounded-lg px-3 py-2 text-on-surface-variant hover:text-on-surface has-[:checked]:bg-primary-container has-[:checked]:font-semibold has-[:checked]:text-on-primary-container ${FOCUS.replaceAll("focus-visible:", "has-[:focus-visible]:")}`}>
+          <label key={cycle.label} className={`inline-flex items-center justify-center gap-2 flex-1 rounded-lg whitespace-nowrap px-4 py-2 text-on-surface-variant hover:text-on-surface has-[:checked]:bg-primary-container has-[:checked]:font-semibold has-[:checked]:text-on-primary-container ${FOCUS.replaceAll("focus-visible:", "has-[:focus-visible]:")}`}>
             <input type="radio" name="billing-cycle" className="sr-only" checked={yearly === cycle.yearly} onChange={() => setYearly(cycle.yearly)} />
             {cycle.label}
           </label>
@@ -21,7 +21,7 @@ export function PricingPlans() {
       <div className="grid gap-6 lg:grid-cols-3">
         {PLANS.map((plan) => (
           <article key={plan.id} aria-label={plan.name} className={`${plan.id === "pro" ? `${CARD.replace("border-outline-variant", "border-secondary")} ring-1 ring-secondary` : CARD} flex flex-col gap-4 p-6`}>
-            <div className="flex items-center justify-between">
+            <div className="flex min-h-6 items-center justify-between">
               <p className="text-xs font-semibold tracking-wide text-on-surface-variant">{plan.tier}</p>
               {plan.status === "coming" && <span className="rounded-full border border-outline-variant px-2 py-0.5 text-xs font-semibold text-on-surface-variant">출시 예정</span>}
             </div>

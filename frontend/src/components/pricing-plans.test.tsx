@@ -11,12 +11,17 @@ it("shows monthly plan cards, their features and available actions", () => {
   expect(cycle).toHaveClass("self-center", "inline-flex", "gap-1", "rounded-lg", "bg-surface-container", "p-1");
   expect(within(cycle).getByRole("radio", { name: "월간" })).toBeChecked();
   expect(within(cycle).getByRole("radio", { name: "연간 (20% 할인)" })).not.toBeChecked();
+  for (const radio of within(cycle).getAllByRole("radio")) {
+    expect(radio.parentElement).toHaveClass("whitespace-nowrap", "px-4");
+    expect(radio.parentElement).not.toHaveClass("px-3");
+  }
   expect(section).toHaveClass("flex", "flex-col", "gap-6");
   const articles = within(section).getAllByRole("article");
   expect(articles.map((card) => card.getAttribute("aria-label"))).toEqual(PLANS.map((plan) => plan.name));
   expect(articles[0].parentElement).toHaveClass("grid", "gap-6", "lg:grid-cols-3");
   for (const plan of PLANS) {
     const card = within(section).getByRole("article", { name: plan.name });
+    expect(card.firstElementChild).toHaveClass("flex", "min-h-6", "items-center", "justify-between");
     expect(card).toHaveClass("flex", "flex-col", "gap-4", "p-6");
     expect(within(card).getByRole("heading", { level: 3, name: plan.name })).toBeVisible();
     expect(within(card).getByText(plan.description)).toBeVisible();
@@ -33,6 +38,9 @@ it("shows monthly plan cards, their features and available actions", () => {
   const free = screen.getByRole("article", { name: "Free" });
   expect(free).toHaveClass(...CARD.split(" "));
   expect(within(free).getByText("₩0")).toBeVisible();
+  expect(within(free).getAllByText("기본 플랜", { exact: true })).toHaveLength(1);
+  expect(within(free).getAllByText("지금 쓰는 플랜", { exact: true })).toHaveLength(1);
+  expect(free.firstElementChild).toHaveTextContent("기본 플랜");
   expect(free.lastElementChild).toHaveTextContent("지금 쓰는 플랜");
   expect(within(free).queryByRole("button")).not.toBeInTheDocument();
   const pro = screen.getByRole("article", { name: "Creator Pro" });

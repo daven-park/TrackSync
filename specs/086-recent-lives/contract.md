@@ -55,7 +55,7 @@ def recent_streams(channel_url: str, limit: int = 5) -> list[ChannelVideo]:
 |---|---|---|---|---|
 | `GET /settings` | 필요 | | 200 `{"youtubeChannelUrl": "https://www.youtube.com/@Ine_Ch"}` 또는 `null` | 401 |
 | `PUT /settings` | 필요 | `{"youtubeChannelUrl": "youtube.com/@Ine_Ch"}` 또는 `null` | 200 저장된 정규형 | 422(정규화 실패 — pydantic 검사기), 401 |
-| `GET /settings/recent-lives` | 필요 | | 200 `{"items": [{"videoId": "abc", "title": "…", "url": "https://www.youtube.com/watch?v=abc", "thumbnailUrl": "https://…", "durationSeconds": 15158.0}]}` | 404 `"no channel set"`, 502 `"could not read the channel"`, 401 |
+| `GET /settings/recent-lives` | 필요 | | 200 `{"channelSet": true, "items": [{"videoId": "abc", "title": "…", "url": "https://www.youtube.com/watch?v=abc", "thumbnailUrl": "https://…", "durationSeconds": 15158.0}]}`, 채널이 없으면 200 `{"channelSet": false, "items": []}` | 502 `"could not read the channel"`, 401 |
 - 스키마 `SettingsIn`·`SettingsOut`(camelCase, `populate_by_name`), `ChannelVideoOut`, `RecentLivesOut`.
 - `PUT`은 행이 없으면 만들고(`session.merge`) 값을 바꾼다.
 
@@ -68,7 +68,7 @@ export type ChannelVideo = { videoId: string; title: string | null; url: string;
 export function fetchSettings(): Promise<Settings | null>                    // 200+가드 아니면 null
 export function saveSettings(url: string | null): Promise<{ kind: "ok"; settings: Settings } | { kind: "invalid" } | { kind: "failed" }>  // 200/422/그 밖
 export type RecentLives = { kind: "ok"; items: ChannelVideo[] } | { kind: "noChannel" } | { kind: "signedOut" } | { kind: "failed" };
-export function fetchRecentLives(): Promise<RecentLives>                       // 200/404/401/그 밖
+export function fetchRecentLives(): Promise<RecentLives>                       // 200 channelSet true → ok, 200 channelSet false → noChannel, 401 → signedOut, 그 밖 → failed
 ```
 모두 `credentials: "include"`, 가드로 좁힌다.
 
@@ -121,3 +121,5 @@ PRD FR-32, ERD `user_settings`, 계약 색인 3경로, DESIGN.md 11장(업로드
 ## 내부 인터페이스
 - `UserSettingsRecord`, `ingest/channel.py`(`normalize_channel_url`·`recent_streams`·`ChannelVideo`·`ChannelReadError`), `api/routers/settings.py`.
 - `lib/settings.ts`, `SettingsForm`, `RecentLives`, `app/settings/page.tsx`.
+
+(2026-12-05 T9 STOPPED 뒤 보완: 처음엔 채널이 없을 때 404였는데, 채널 미설정은 정상 상태라 홈을 거치는 모든 화면의 브라우저 콘솔에 404 기록이 남아 "콘솔 오류 0"을 기대하는 기존 e2e 5개가 깨졌다 → 200 `channelSet: false`.)

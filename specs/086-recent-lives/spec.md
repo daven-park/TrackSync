@@ -25,7 +25,7 @@ depends_on: ["085"]
 
 ## 요구사항
 - R1. **설정 저장.** `GET /settings`는 `{youtubeChannelUrl}`(없으면 null), `PUT /settings {youtubeChannelUrl}`는 YouTube 채널 주소(`@핸들`·`/channel/UC…`·`/c/…`·`/user/…`, 호스트 `youtube.com`·`www.`·`m.`)만 받아 정규형(`https://www.youtube.com/<경로>`)으로 저장하고, null이면 지운다. 그 밖 422. 로그인 필요. (FR-32)
-- R2. **최근 다시보기.** `GET /settings/recent-lives`는 저장된 채널의 `/streams`에서 최근 5개 `{videoId, title, url, thumbnailUrl, durationSeconds}`를 준다. 채널이 없으면 404 `"no channel set"`, yt-dlp 실패면 502 `"could not read the channel"`. (FR-32)
+- R2. **최근 다시보기.** `GET /settings/recent-lives`는 저장된 채널의 `/streams`에서 최근 5개 `{videoId, title, url, thumbnailUrl, durationSeconds}`를 준다. 채널이 없으면 200 `{channelSet: false, items: []}`(정상 상태라 오류 코드가 아니다), yt-dlp 실패면 502 `"could not read the channel"`. (FR-32)
 - R3. **설정 화면.** `/settings`에 "YouTube 채널" 칸(현재 값), "저장"·"지우기", 저장 결과 안내. 상단바에 "설정" 링크. (FR-32)
 - R4. **최근 내 라이브.** 링크 탭에 "최근 내 라이브" 줄: 채널이 있으면 다시보기 칩(제목·길이) 최대 5개, 누르면 그 링크를 칸에 넣고 바로 분석을 시작한다. 채널이 없으면 "채널을 설정하면 최근 라이브를 바로 고를 수 있어요"(→ `/settings`), 불러오는 중·실패 안내, 비로그인이면 줄 없음. (FR-32, FR-02)
 - R5. **회귀.** 기존 제출 흐름·이름·셸은 그대로다. (NFR-08)
@@ -36,11 +36,11 @@ depends_on: ["085"]
 |---|---|---|---|
 | AC-1 | Given 로그인 사용자, When `PUT /settings {"youtubeChannelUrl": "youtube.com/@Ine_Ch"}`, Then 200 `{"youtubeChannelUrl": "https://www.youtube.com/@Ine_Ch"}`이고 `GET`이 같은 값; `/channel/UCabc…`·`m.youtube.com/c/x` 허용; `https://evil.com/@x`·`https://youtube.com/watch?v=1`·`abc` 422; null로 지움; 비로그인 401 | R1 | integration |
 | AC-2 | Given yt-dlp 흉내가 `entries` 6개(썸네일 https·http 섞임, duration 없음 포함), When `recent_streams(channel)`, Then 5개, `url` = `https://www.youtube.com/watch?v=<id>`, https가 아닌 썸네일은 null, duration 없으면 null; 호출 인자에 `--flat-playlist`·`-J`·`--playlist-end`·`5`·`<채널>/streams`; 실패(returncode≠0·JSON 아님)면 `ChannelReadError` | R2 | unit |
-| AC-3 | Given 채널이 저장된 사용자, When `GET /settings/recent-lives`(흉내), Then 200 목록; 채널 없음 404; `ChannelReadError` 502; 비로그인 401 | R2 | integration |
+| AC-3 | Given 채널이 저장된 사용자, When `GET /settings/recent-lives`(흉내), Then 200 `channelSet: true` 목록; 채널 없음 200 `{channelSet: false, items: []}`; `ChannelReadError` 502; 비로그인 401 | R2 | integration |
 | AC-4 | Given 설정 화면, Then 칸 "YouTube 채널"에 현재 값, "저장" → `saveSettings` 호출 후 "채널을 저장했어요", 422 → "YouTube 채널 주소를 확인해 주세요", "지우기" → null 저장 후 칸 비움 | R3 | unit |
 | AC-5 | Given 로그인 상태 상단바, Then 링크 "설정"(`href="/settings"`, 아이콘); 비로그인이면 없음 | R3 | unit |
 | AC-6 | Given 최근 다시보기 2개, Then 링크 탭에 "최근 내 라이브"와 칩 2개(제목·길이), When 칩을 누르면, Then 링크 칸 값이 그 주소가 되고 `POST /jobs/youtube`가 그 주소로 불린다 | R4 | unit |
-| AC-7 | Given 채널 없음(404)·실패·비로그인(401), Then 각각 설정 안내 링크 / "최근 라이브를 불러오지 못했어요" / 줄 없음; 불러오는 동안 "최근 라이브를 찾는 중" | R4 | unit |
+| AC-7 | Given 채널 없음(`channelSet: false`)·실패·비로그인(401), Then 각각 설정 안내 링크 / "최근 라이브를 불러오지 못했어요" / 줄 없음; 불러오는 동안 "최근 라이브를 찾는 중" | R4 | unit |
 | AC-8 | Given 실제 프런트·백엔드, When 설정에서 채널을 저장하고(백엔드 yt-dlp는 e2e 흉내 응답 — 아래 계약), 홈 링크 탭을 열면, Then "최근 내 라이브" 칩이 보이고 누르면 결과 화면(`/jobs/<id>`)으로 간다 | R1~R4 | e2e |
 | AC-9 | Given 기존 pytest·Playwright 전체, Then 통과한다 | R5 | e2e |
 | AC-10 | Given 갱신된 문서, Then PRD FR-32, ERD `user_settings`, 계약 색인, DESIGN.md 11장이 이 스펙과 같다 | R1~R4 | 문서 (spec-verify에서 확인) |

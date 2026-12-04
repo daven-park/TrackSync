@@ -26,7 +26,7 @@
 | AC-6 | T7 |
 | AC-7 | T8 |
 | AC-8 | T9 |
-| AC-9 | T9 (VERIFY와 spec-verify) |
+| AC-9 | T10, T9 (VERIFY와 spec-verify) |
 | AC-10 | (문서 — 스펙 정의 커밋에서 갱신, spec-verify에서 확인) |
 | AC-11 | (설계 대조 점검·spec-verify 스크린샷) |
 
@@ -104,12 +104,21 @@
 - 커밋: feat(ui): show recent lives as quick picks
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
+### T10 fix: 채널 미설정이 오류 응답이 아니다
+- 담당: Codex
+- AC: AC-3, AC-7, AC-9
+- 테스트: integration — tests/test_settings_api.py (채널 없음 → 200 `{"channelSet": false, "items": []}`, 있음 → `channelSet: true`; 기존 404 기대를 이것으로 바꾼다), unit — frontend/src/lib/settings.test.ts (200 `channelSet: false` → noChannel, `channelSet: true` → ok, 404 기대는 지움)
+- 수정 파일: src/setlister/api/routers/settings.py, src/setlister/api/schemas.py, frontend/src/lib/settings.ts
+- 메모: 계약 "API" `GET /settings/recent-lives`와 "`lib/settings.ts`" 보완(2026-12-05 T9 STOPPED — 채널 미설정 404가 홈을 거치는 모든 e2e의 콘솔 오류가 됐다). 스키마 `RecentLivesOut`에 `channel_set: bool`(alias `channelSet`). 컴포넌트(`recent-lives.tsx`)는 결과 종류가 같아서 바꾸지 않는다.
+- 커밋: fix(api): answer a missing channel with an empty list, not 404
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
 ### T9 실제 서버로 채널을 저장하고 최근 라이브를 골라 분석한다
 - 담당: Codex
 - AC: AC-8, AC-9
 - 테스트: e2e — frontend/e2e/recent-lives.spec.ts (새 파일. `/settings`에서 채널 `https://www.youtube.com/@e2e` 저장 → 홈 링크 탭에 "최근 내 라이브"와 흉내 다시보기 칩 → 칩 클릭 → URL `/jobs/\d+`. **`afterEach`에서 `PUT /settings {youtubeChannelUrl: null}`로 되돌린다**(e2e 계정을 다른 스펙과 같이 쓴다)), frontend/e2e/e2e-env.ts (`E2E_ENV`에 `SETLISTER_FAKE_CHANNEL_STREAMS`: `JSON.stringify({ entries: [{ id: "e2e-live-1", title: "E2E 노래방송 다시보기", duration: 3, thumbnails: [] }] })`)
 - 수정 파일: frontend/e2e/recent-lives.spec.ts, frontend/e2e/e2e-env.ts
-  - 유형: 확인 테스트 — T1~T8 뒤 처음부터 통과한다. 가드 확인: 칩 이름 기대를 한 글자 바꿔 실패를 확인하고 되돌린다(보고서에 적기).
+  - 유형: 확인 테스트 — T1~T8·T10 뒤 처음부터 통과한다. 가드 확인: 칩 이름 기대를 한 글자 바꿔 실패를 확인하고 되돌린다(보고서에 적기).
 - 메모: e2e 백엔드에서 실제 유튜브 제출은 yt-dlp가 네트워크를 타 실패한다 → 먼저 `finishedJob`(e2e/finished-job.ts)으로 끝난 업로드 작업 하나를 만들어 그 id를 얻고, `page.route`로 `POST http://localhost:8000/jobs/youtube`를 가로채 요청 본문의 `url`이 `https://www.youtube.com/watch?v=e2e-live-1`인지 확인한 뒤 `202 {jobId: <그 id>, status: "done"}`로 응답한다. 칩 클릭 → `/jobs/<그 id>`. VERIFY에 이 스펙과 전체 `pnpm --dir frontend test:e2e`, 백엔드 `uv run pytest`. 포트가 쓰이고 있으면 STOPPED.
 - 커밋: test(e2e): save a channel and analyse a recent live
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

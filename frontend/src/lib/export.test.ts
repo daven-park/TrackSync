@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { exportFileName, formatComment, toCsv, type ExportInput, type ExportTrack } from "./export";
+import { COMMENT_FORMATS, exportFileName, formatComment, toCsv, type CommentFormat, type ExportInput, type ExportTrack } from "./export";
 
 function track(overrides: Partial<ExportTrack> = {}): ExportTrack {
   return { kind: "song", startTime: 872, endTime: null, title: "사건의 지평선", artist: "윤하", note: null, confidence: null, ...overrides };
@@ -11,6 +11,47 @@ function input(overrides: Partial<ExportInput> = {}): ExportInput {
 }
 
 describe("formatComment", () => {
+  it("formats the comment in four styles", () => {
+    const example = input({
+      durationSeconds: 15158,
+      tracks: [
+        track({ startTime: 3940, title: "Sparks", artist: null }),
+        track({ startTime: 1690, title: "Hype Boy", artist: "NewJeans", note: "레전드" }),
+        track({ startTime: 2640, title: null }),
+        track(),
+        track({ kind: "chapter", startTime: 0, title: "오프닝", artist: null }),
+      ],
+    });
+    const examples: { format: CommentFormat; text: string }[] = [
+      { format: "standard", text: `00:00:00 🎙️ 오프닝
+00:14:32 윤하 - 사건의 지평선
+00:28:10 NewJeans - Hype Boy (레전드)
+01:05:40 Sparks` },
+      { format: "bracket", text: `[00:00:00] 🎙️ 오프닝
+[00:14:32] 윤하 - 사건의 지평선
+[00:28:10] NewJeans - Hype Boy (레전드)
+[01:05:40] Sparks` },
+      { format: "title-first", text: `00:00:00 🎙️ 오프닝
+00:14:32 사건의 지평선 / 윤하
+00:28:10 Hype Boy / NewJeans (레전드)
+01:05:40 Sparks` },
+      { format: "markdown", text: `- **00:00:00** 🎙️ 오프닝
+- **00:14:32** 윤하 - 사건의 지평선
+- **00:28:10** NewJeans - Hype Boy (레전드)
+- **01:05:40** Sparks` },
+    ];
+    for (const { format, text } of examples) {
+      expect(formatComment(example, format)).toBe(text);
+    }
+    expect(formatComment(example)).toBe(examples[0].text);
+    expect(COMMENT_FORMATS).toEqual([
+      { value: "standard", label: "00:00 가수 - 제목" },
+      { value: "bracket", label: "[00:00] 가수 - 제목" },
+      { value: "title-first", label: "00:00 제목 / 가수" },
+      { value: "markdown", label: "Markdown 목록" },
+    ]);
+  });
+
   it("formats tracks as YouTube comment lines", () => {
     const tracks = [
       track({ startTime: 1690, title: "Hype Boy", artist: "NewJeans" }), // out of order: the function sorts

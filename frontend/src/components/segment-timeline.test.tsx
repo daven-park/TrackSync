@@ -1,0 +1,66 @@
+import { render, screen, within } from "@testing-library/react";
+import { expect, it } from "vitest";
+import type { Segment } from "@/lib/segments";
+import { SegmentTimeline } from "./segment-timeline";
+import { CARD } from "./ui";
+
+const SEGMENTS: Segment[] = [
+  { startTime: 0, endTime: 600, label: "singing", confidence: null },
+  { startTime: 600, endTime: 900, label: "talk", confidence: null },
+  { startTime: 900, endTime: 1000, label: "humming", confidence: null },
+  { startTime: 1000, endTime: 1200, label: "bgm", confidence: null },
+];
+
+it("draws one coloured block per segment", () => {
+  render(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} currentTime={null} />);
+
+  expect(screen.getByRole("region", { name: "감지 구간" })).toHaveClass(...CARD.split(" "), "flex", "flex-col", "gap-4", "p-4", "md:p-6");
+  const bar = screen.getByTestId("segment-bar");
+  expect(bar).toHaveAttribute("aria-hidden", "true");
+  expect(bar).toHaveClass("relative", "h-10", "w-full", "overflow-hidden", "rounded-lg", "bg-surface-container");
+  const blocks = bar.querySelectorAll("span");
+  expect(blocks).toHaveLength(4);
+  const positions = [0, 50, 75, 1000 / 12];
+  const widths = [50, 25, 100 / 12, 200 / 12];
+  const colors = ["bg-secondary", "bg-outline", "bg-primary-container", "bg-surface-container-highest"];
+  blocks.forEach((block, index) => {
+    expect(parseFloat(block.style.left)).toBeCloseTo(positions[index]);
+    expect(parseFloat(block.style.width)).toBeCloseTo(widths[index]);
+    expect(block.style.left).toMatch(/%$/);
+    expect(block.style.width).toMatch(/%$/);
+    expect(block).toHaveClass("absolute", "inset-y-0", colors[index]);
+  });
+});
+
+it("shows the legend and five ticks, or nothing without segments", () => {
+  const { container, rerender } = render(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} currentTime={null} />);
+  const heading = screen.getByRole("heading", { level: 2, name: "감지 구간" });
+  expect(heading).toHaveClass("flex", "items-center", "gap-2", "text-lg", "font-semibold", "text-on-surface");
+  expect(heading.querySelector('svg[aria-hidden="true"]')).toHaveClass("lucide-audio-waveform", "size-5", "shrink-0", "text-secondary");
+  expect(heading.parentElement).toHaveClass("flex", "flex-wrap", "items-center", "justify-between", "gap-x-4", "gap-y-2");
+  const legend = screen.getByRole("list", { name: "범례" });
+  expect(legend).toHaveClass("flex", "flex-wrap", "gap-x-3", "gap-y-1", "text-xs", "text-on-surface-variant");
+  const items = within(legend).getAllByRole("listitem");
+  const labels = ["완곡 가창", "짧은 허밍/후렴", "대화/소통", "BGM"];
+  const colors = ["bg-secondary", "bg-primary-container", "bg-outline", "bg-surface-container-highest"];
+  expect(items.map((item) => item.textContent)).toEqual(labels);
+  items.forEach((item, index) => {
+    expect(item).toHaveClass("inline-flex", "items-center", "gap-1.5");
+    expect(item.querySelector('span[aria-hidden="true"]')).toHaveClass("size-2.5", "shrink-0", "rounded-full", colors[index]);
+  });
+  const ticks = screen.getByText("00:00").parentElement;
+  expect(ticks).toHaveAttribute("aria-hidden", "true");
+  expect(ticks).toHaveClass("flex", "justify-between", "font-mono", "text-xs", "tabular-nums", "text-on-surface-variant");
+  expect(Array.from(ticks?.children ?? [], (tick) => tick.textContent)).toEqual(["00:00", "05:00", "10:00", "15:00", "20:00"]);
+
+  rerender(<SegmentTimeline segments={SEGMENTS} durationSeconds={7200} currentTime={null} />);
+  expect(screen.getByText("02:00:00")).toBeInTheDocument();
+  rerender(<SegmentTimeline segments={SEGMENTS} durationSeconds={null} currentTime={null} />);
+  expect(screen.getByText("20:00")).toBeInTheDocument();
+  rerender(<SegmentTimeline segments={[]} durationSeconds={1200} currentTime={null} />);
+  expect(container).toBeEmptyDOMElement();
+  for (const durationSeconds of [0, -1]) {
+    rerender(<SegmentTimeline segments={SEGMENTS} durationSeconds={durationSeconds} currentTime={null} />);
+    expect(container).toBeEmptyDOMElement();
+  }
+});

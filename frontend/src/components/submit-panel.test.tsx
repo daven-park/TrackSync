@@ -289,6 +289,31 @@ describe("SubmitPanel", () => {
     );
   });
 
+  it("explains the verify-email gate", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 403 });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<SubmitPanel />);
+    fireEvent.change(screen.getByLabelText("YouTube 다시보기 링크"), { target: { value: YOUTUBE_URL } });
+    fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("이메일 인증을 마친 뒤 분석할 수 있어요");
+    expect(screen.queryByRole("link", { name: "로그인하기" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "분석 시작" })).toBeEnabled();
+    expect(push).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("tab", { name: "파일 업로드" }));
+    fireEvent.change(screen.getByLabelText(/파일 선택/), {
+      target: { files: [new File(["audio"], "clip.wav", { type: "audio/wav" })] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("이메일 인증을 마친 뒤 분석할 수 있어요");
+    expect(screen.queryByRole("link", { name: "로그인하기" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "분석 시작" })).toBeEnabled();
+    expect(push).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "http://localhost:8000/jobs/youtube", "http://localhost:8000/jobs/video",
+    ]);
+  });
+
   it("prompts sign-in on 401", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 401 }));
     render(<SubmitPanel />);

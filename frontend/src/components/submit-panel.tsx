@@ -25,6 +25,7 @@ type Failure = { message: string; signIn: boolean; offerFileUpload?: true };
 
 function failureFor(status: number, mode: Mode): Failure {
   if (status === 401) return { message: "로그인이 필요해요", signIn: true };
+  if (status === 403) return { message: "이메일 인증을 마친 뒤 분석할 수 있어요", signIn: false };
   if (status === 413) return { message: "500MB를 넘는 영상은 아직 처리할 수 없어요", signIn: false };
   if (status === 422 && mode === "youtube") {
     return { message: "영상 정보를 읽을 수 없어요. 링크를 확인해 주세요", signIn: false, offerFileUpload: true };

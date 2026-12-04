@@ -14,7 +14,6 @@ export function CopyCard({ text, input, onAddTrack }: { text: string; input: Exp
         <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-secondary" />
         유튜브 댓글용 타임스탬프
       </h2>
-      <p className="text-sm text-on-surface-variant">유튜브 댓글에 붙여넣으면 시각이 재생 링크로 바뀌어요</p>
       <CopyButton text={text} label="전체 복사" className={BUTTON_PRIMARY_LG} icon={Copy} />
       <div className="flex flex-wrap gap-2">
         <ExportButtons input={input} />

@@ -15,7 +15,7 @@ it("gathers the copy, download and add actions", () => {
   expect(heading).toHaveClass("flex", "items-center", "gap-2");
   expect(heading.firstElementChild).toHaveAttribute("aria-hidden", "true");
   expect(heading.firstElementChild).toHaveClass("size-2", "shrink-0", "rounded-full", "bg-secondary");
-  expect(within(card).getByText("유튜브 댓글에 붙여넣으면 시각이 재생 링크로 바뀌어요")).toBeVisible();
+  expect(within(card).queryByText("유튜브 댓글에 붙여넣으면 시각이 재생 링크로 바뀌어요")).not.toBeInTheDocument();
   const copy = within(card).getByRole("button", { name: "전체 복사" });
   expect(copy).toHaveClass(...BUTTON_PRIMARY_LG.split(" "));
   expect(copy).toBeEnabled();

@@ -21,7 +21,7 @@ it("shows the measured shares", () => {
   expect(cells.map((cell) => cell.textContent?.replace(/\s/g, ""))).toEqual([
     "완곡가창50%", "짧은허밍/후렴8%", "대화/소통25%", "BGM17%",
   ]);
-  const colors = ["bg-secondary", "bg-primary-container", "bg-outline", "bg-surface-container-highest"];
+  const colors = ["bg-secondary", "bg-secondary/45", "bg-outline", "bg-surface-container-highest"];
   cells.forEach((cell, index) => {
     expect(cell).toHaveClass("rounded-lg", "border", "border-outline-variant", "p-3");
     expect(cell.querySelector("dt")).toHaveClass("flex", "items-center", "gap-1.5", "text-xs", "text-on-surface-variant");
@@ -93,7 +93,7 @@ it("draws one coloured block per segment", () => {
   expect(blocks).toHaveLength(4);
   const positions = [0, 50, 75, 1000 / 12];
   const widths = [50, 25, 100 / 12, 200 / 12];
-  const colors = ["bg-secondary", "bg-outline", "bg-primary-container", "bg-surface-container-highest"];
+  const colors = ["bg-secondary", "bg-outline", "bg-secondary/45", "bg-surface-container-highest"];
   blocks.forEach((block, index) => {
     expect(parseFloat(block.style.left)).toBeCloseTo(positions[index]);
     expect(parseFloat(block.style.width)).toBeCloseTo(widths[index]);
@@ -113,7 +113,7 @@ it("shows the legend and five ticks, or nothing without segments", () => {
   expect(legend).toHaveClass("flex", "flex-wrap", "gap-x-3", "gap-y-1", "text-xs", "text-on-surface-variant");
   const items = within(legend).getAllByRole("listitem");
   const labels = ["완곡 가창", "짧은 허밍/후렴", "대화/소통", "BGM"];
-  const colors = ["bg-secondary", "bg-primary-container", "bg-outline", "bg-surface-container-highest"];
+  const colors = ["bg-secondary", "bg-secondary/45", "bg-outline", "bg-surface-container-highest"];
   expect(items.map((item) => item.textContent)).toEqual(labels);
   items.forEach((item, index) => {
     expect(item).toHaveClass("inline-flex", "items-center", "gap-1.5");

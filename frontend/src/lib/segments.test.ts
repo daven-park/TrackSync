@@ -16,11 +16,15 @@ const SEGMENTS: Segment[] = [
 it("computes label shares of the classified time", () => {
   expect(SEGMENT_LEGEND).toEqual({
     singing: { name: "완곡 가창", color: "bg-secondary" },
-    humming: { name: "짧은 허밍/후렴", color: "bg-primary-container" },
+    humming: { name: "짧은 허밍/후렴", color: "bg-secondary/45" },
     talk: { name: "대화/소통", color: "bg-outline" },
     bgm: { name: "BGM", color: "bg-surface-container-highest" },
   });
   expect(Object.keys(SEGMENT_LEGEND)).toEqual(["singing", "humming", "talk", "bgm"]);
+  expect(SEGMENT_LEGEND.humming.color).toBe("bg-secondary/45");
+  const colors = Object.values(SEGMENT_LEGEND).map(({ color }) => color);
+  expect(new Set(colors).size).toBe(4);
+  for (const color of colors) expect(color).not.toContain("primary-container");
   expect(segmentShares(SEGMENTS)).toEqual({ singing: 50, humming: 8, talk: 25, bgm: 17 });
   expect(segmentShares([])).toEqual({ singing: 0, humming: 0, talk: 0, bgm: 0 });
   expect(segmentShares([segment({ startTime: 10, endTime: 10 })])).toEqual({ singing: 0, humming: 0, talk: 0, bgm: 0 });

@@ -12,7 +12,7 @@ export type Segment = {
 
 export const SEGMENT_LEGEND: Record<Segment["label"], { name: string; color: string }> = {
   singing: { name: "완곡 가창", color: "bg-secondary" },
-  humming: { name: "짧은 허밍/후렴", color: "bg-primary-container" },
+  humming: { name: "짧은 허밍/후렴", color: "bg-secondary/45" },
   talk: { name: "대화/소통", color: "bg-outline" },
   bgm: { name: "BGM", color: "bg-surface-container-highest" },
 };

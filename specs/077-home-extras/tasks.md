@@ -21,6 +21,11 @@
 - T9: `frontend/src/components/job-list.test.tsx:100` 격자 클래스 `…_11rem_7rem_6rem]` → `…_11rem_8rem_6rem]`, `:104` 머리 칸 "길이" → "길이 / 걸린 시간"(R5).
 - T10: 같은 파일 `:75` `toHaveBeenCalledWith("http://localhost:8000/jobs", …)` → `"http://localhost:8000/jobs?limit=5&offset=0"`(R7). 자동 갱신 표시 주변 기대(`:376` 근처)가
   점 span(`rounded-full bg-secondary`)을 확인한다면 `RefreshCw` 아이콘(`svg[aria-hidden]`)으로 바꾼다.
+  - (2026-12-04 Codex STOPPED 뒤 보완) 머리 줄에 `next/link`가 늘 생기면서, Next `Link`가 jsdom에서 만드는 내부 타이머 때문에
+    "clears its refresh timer when unmounted"의 `vi.getTimerCount()` 기대(1 → 0)가 2가 된다. **기대값은 바꾸지 않는다.** 대신 job-list.test.tsx 맨 위에
+    `vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: ComponentProps<"a">) => <a href={href} {...rest}>{children}</a> }))` 식으로
+    `next/link`를 평범한 `<a>`로 흉내 낸다(이 파일은 Link의 프리페치가 아니라 목록 동작을 검사한다). 타입은 `any` 없이.
+  - `getAllByRole("link")`로 작업 행을 세는 기존 테스트는 "전체 기록" 링크까지 세게 되므로, 행을 찾는 셀렉터를 좁혀도 된다(예: 이름에 `#<jobId>`가 들어간 링크, 또는 `name: /결과 보기/`가 아닌 행 `role="link"` 중 `tabIndex=0`). 기대하는 행 수·순서는 바꾸지 않는다.
 - T12: `frontend/src/components/sidebar.test.tsx`의 "marks the result menu as the current page on a result page"(링크가 없다는 기대)와
   "disables the result menu with a tooltip outside result pages"(비활성·title 기대) → `/jobs` 링크이고 결과·목록 경로에서 현재, 그 밖에선 현재 아님(R8).
 

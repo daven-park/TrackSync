@@ -58,6 +58,19 @@ describe("JobView", () => {
     vi.unstubAllGlobals();
   });
 
+  it("passes the timeline loudness through", async () => {
+    for (const fields of [{ loudness: [10, 20] }, { loudness: null }, {}]) {
+      stubApi(jobBody("done"), timelineBody(fields));
+      const { unmount } = render(<JobView jobId={7} />);
+      expect(await screen.findByRole("region", { name: "분석 결과" })).toBeInTheDocument();
+      unmount();
+    }
+    stubApi(jobBody("done"), timelineBody({ loudness: [500] }));
+    render(<JobView jobId={7} />);
+    expect(await screen.findByText("작업 상태를 불러오지 못했어요")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "분석 결과" })).not.toBeInTheDocument();
+  });
+
   it("uses the wide page width", async () => {
     stubApi(jobBody("done"));
     render(<JobView jobId={7} />);

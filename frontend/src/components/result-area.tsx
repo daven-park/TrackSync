@@ -19,6 +19,7 @@ type Props = {
   jobId: number;
   tracks: Track[];
   segments: Segment[];
+  loudness?: number[] | null;
   durationSeconds: number | null;
   sourceTitle: string | null;
   videoId: string | null; // specs/029: parsed from the timeline's sourceUrl; null = no player, no empty space
@@ -29,7 +30,7 @@ type SeekRequest = { time: number; nonce: number };
 
 // The tracklist (013) and what to do with it: the comment preview and the downloads (014), plus (029) the
 // YouTube player and its seek/now-playing wiring with the track list.
-export function ResultArea({ jobId, tracks, segments, durationSeconds, sourceTitle, videoId, onChange }: Props) {
+export function ResultArea({ jobId, tracks, segments, loudness = null, durationSeconds, sourceTitle, videoId, onChange }: Props) {
   const input = { tracks, durationSeconds, sourceTitle };
   const [format, setFormat] = useState<CommentFormat>("standard");
   const [query, setQuery] = useState("");
@@ -65,10 +66,10 @@ export function ResultArea({ jobId, tracks, segments, durationSeconds, sourceTit
             onTimeUpdate={setCurrentTime}
           />
           <NowPlayingCard track={nowPlaying} index={nowPlaying ? tracks.indexOf(nowPlaying) + 1 : null} />
-          <SegmentTimeline segments={segments} durationSeconds={durationSeconds} currentTime={currentTime} onSeek={seek} />
+          <SegmentTimeline segments={segments} loudness={loudness} tracks={tracks} durationSeconds={durationSeconds} currentTime={currentTime} onSeek={seek} />
         </div>
       )}
-      {videoId === null && <SegmentTimeline segments={segments} durationSeconds={durationSeconds} currentTime={null} />}
+      {videoId === null && <SegmentTimeline segments={segments} loudness={loudness} tracks={tracks} durationSeconds={durationSeconds} currentTime={null} />}
       <div className="flex min-w-0 flex-col gap-6">
         <CopyCard text={comment} input={input} onAddTrack={focusAddTrack} format={format} onFormatChange={setFormat} />
         <ShareCard jobId={jobId} />

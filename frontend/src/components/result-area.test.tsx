@@ -8,6 +8,7 @@ import type { Track } from "@/lib/tracks";
 import type { Segment } from "@/lib/segments";
 import type { YtPlayerOptions } from "@/lib/youtube";
 import { ResultArea } from "./result-area";
+import * as segmentTimeline from "./segment-timeline";
 import { ShareCard } from "./share-card";
 import { CARD, INPUT } from "./ui";
 
@@ -53,6 +54,23 @@ describe("ResultArea", () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it("hands loudness and tracks to the segment timeline", async () => {
+    const timeline = vi.spyOn(segmentTimeline, "SegmentTimeline").mockReturnValue(null);
+    const tracks = [track()];
+    const loudness = [10, 20];
+    const props = { segments: SEGMENTS, jobId: 1, tracks, durationSeconds: 1200, sourceTitle: "제목", onChange: vi.fn() };
+    const { rerender } = render(<ResultArea {...props} videoId={null} loudness={loudness} />);
+    expect(timeline.mock.calls.at(-1)?.[0]).toEqual(expect.objectContaining({ loudness, tracks }));
+
+    const { PlayerCtor } = stubYt();
+    rerender(<ResultArea {...props} videoId="abc123" loudness={loudness} />);
+    await waitFor(() => expect(PlayerCtor).toHaveBeenCalledOnce());
+    expect(timeline.mock.calls.at(-1)?.[0]).toEqual(expect.objectContaining({ loudness, tracks }));
+
+    rerender(<ResultArea {...props} videoId={null} />);
+    expect(timeline.mock.calls.at(-1)?.[0]).toEqual(expect.objectContaining({ loudness: null, tracks }));
   });
 
   it("puts the share card after the copy card", () => {

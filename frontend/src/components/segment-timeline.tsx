@@ -4,9 +4,12 @@ import type { JSX } from "react";
 import { AudioWaveform } from "lucide-react";
 import { SEGMENT_LEGEND, segmentShares, timelineEnd, type Segment } from "@/lib/segments";
 import { formatTimestamp } from "@/lib/timecode";
+import type { Track } from "@/lib/tracks";
 import { CARD } from "./ui";
 
 type Props = {
+  loudness?: number[] | null;
+  tracks?: Track[];
   segments: Segment[];
   durationSeconds: number | null;
   currentTime: number | null;

@@ -6,7 +6,7 @@ import { API_URL } from "@/lib/auth";
 import { formatComment } from "@/lib/export";
 import { isRecord } from "@/lib/guards";
 import { type ChunkProgress, isChunkProgress, isFinished, isJobStatus, type JobStatus } from "@/lib/job-status";
-import { isSegmentList, type Segment } from "@/lib/segments";
+import { isLoudness, isSegmentList, type Segment } from "@/lib/segments";
 import { isTrackList, singingSeconds, type Track } from "@/lib/tracks";
 import { videoIdFromUrl } from "@/lib/youtube";
 import { JobProgress } from "./job-progress";
@@ -42,6 +42,7 @@ function isJobStatusBody(body: unknown): body is JobStatusBody {
 }
 
 type Timeline = {
+  loudness: number[] | null;
   segments: Segment[];
   tracks: Track[];
   sourceTitle: string | null;
@@ -63,7 +64,8 @@ function isTimeline(body: unknown): body is Timeline {
     (body.platform === null || isPlatform(body.platform)) &&
     (body.thumbnailUrl === null || typeof body.thumbnailUrl === "string") &&
     (body.channelName === null || typeof body.channelName === "string") &&
-    (body.durationSeconds === null || typeof body.durationSeconds === "number")
+    (body.durationSeconds === null || typeof body.durationSeconds === "number") &&
+    (body.loudness === undefined || body.loudness === null || isLoudness(body.loudness))
   );
 }
 
@@ -119,7 +121,7 @@ export function JobView({ jobId }: { jobId: number }) {
       const next = await fetchBody(`/timeline/${jobId}`, isTimeline);
       if (over) return;
       if (next.kind === "ok") {
-        setTimeline(next.body);
+        setTimeline({ ...next.body, loudness: next.body.loudness ?? null });
         return;
       }
       fail(next.kind);
@@ -204,6 +206,7 @@ export function JobView({ jobId }: { jobId: number }) {
           jobId={jobId}
           tracks={content.timeline.tracks}
           segments={content.timeline.segments}
+          loudness={content.timeline.loudness}
           durationSeconds={content.timeline.durationSeconds}
           sourceTitle={content.timeline.sourceTitle}
           videoId={videoIdFromUrl(content.timeline.sourceUrl)}

@@ -24,8 +24,13 @@ erDiagram
     users ||--o{ notifications : "알림 (083)"
     users ||--o| password_credentials : "이메일 로그인 (085)"
     users ||--o{ auth_tokens : "메일 링크 (085)"
+    users ||--o| user_settings : "설정 (086)"
     sources ||--o{ notifications : "대상 작업"
 
+    user_settings {
+        int user_id PK,FK
+        text youtube_channel_url "nullable"
+    }
     password_credentials {
         int user_id PK,FK
         text email UK "소문자"
@@ -341,6 +346,15 @@ erDiagram
 | expires_at | DATETIME(tz) | NOT NULL | |
 | used_at | DATETIME(tz) | NULL | 쓴 시각, null = 아직 |
 
+### user_settings — 086
+
+사용자별 설정. `users`를 바꾸지 않으려고 따로 둔다(085와 같은 이유).
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| user_id | INTEGER | PK, FK users.id | |
+| youtube_channel_url | TEXT | NULL | 정규형 `https://www.youtube.com/<@핸들·channel/…·c/…·user/…>` |
+
 ### reference_embeddings — ML
 
 지금은 DB가 아니라 파일 기반 인덱스(`index/vector_store.py`: `.npy` + id 목록 JSON)다. DB 테이블로 둘지는
@@ -366,7 +380,7 @@ DESIGN.md 7장 결제 설계 참고. MVP에서 만들지 않는다.
 
 ## 삭제 정책
 
-- 작업(sources) 삭제 기능은 MVP에 없다. 생기면 그때 tracks·segments·chunks·corrections·share_links(081)·source_loudness(082)·notifications(083)·password_credentials·auth_tokens(085)의 삭제 규칙을 정한다.
+- 작업(sources) 삭제 기능은 MVP에 없다. 생기면 그때 tracks·segments·chunks·corrections·share_links(081)·source_loudness(082)·notifications(083)·password_credentials·auth_tokens(085)·user_settings(086)의 삭제 규칙을 정한다.
 - 공유 취소는 `share_links` 행을 지운다(081). 다시 공유하면 새 토큰이다.
 - 트랙 삭제 시 track_corrections는 남기고 `track_id`만 NULL로 둔다 (016). SQLite 외래 키 강제(`PRAGMA foreign_keys`)는
   켜져 있지 않고 `tracks`에 AUTOINCREMENT가 없어 지운 id가 재사용되므로, 트랙을 지우는 코드(`tracklist.service`의

@@ -45,6 +45,7 @@
 | 014 댓글 내보내기 | [contract.md](../../specs/014-comment-export/contract.md) | EXP, UI |
 | 015 구간 파이프라인 | [contract.md](../../specs/015-segment-pipeline/contract.md) | SEG, TRK |
 | 016 정정 기록 | [contract.md](../../specs/016-correction-log/contract.md) | TRK |
+| 086 설정 + 최근 내 라이브 | [contract.md](../../specs/086-recent-lives/contract.md) | ING, IDN, UI |
 | 085 이메일 가입·로그인 | [contract.md](../../specs/085-email-auth/contract.md) | IDN, UI |
 | 084 요금제 & 멤버십 | [contract.md](../../specs/084-pricing-page/contract.md) | IDN, UI |
 | 083 공통 셸 보강 | [contract.md](../../specs/083-app-shell-extras/contract.md) | ING, IDN, UI |
@@ -89,6 +90,8 @@
 | POST | `/auth/login` | 구현됨 | 085 |
 | POST | `/auth/password/forgot` | 구현됨 | 085 |
 | POST | `/auth/password/reset` | 구현됨 | 085 |
+| GET·PUT | `/settings` | 086 계획 | 086 |
+| GET | `/settings/recent-lives` | 086 계획 | 086 |
 
 ## 공통 규칙
 

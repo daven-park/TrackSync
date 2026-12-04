@@ -1,0 +1,115 @@
+# 086 태스크
+
+규칙: 태스크 하나 = 한 문장 동작 하나 = 테스트 함수 1~2개 = 소스 파일 1~2개 = 커밋 하나
+(CONTRIBUTING.md 5.1). 모든 수용 기준은 아래 표에서 태스크 하나 이상에 연결돼야 한다.
+
+공통
+- **구현은 Codex**(codex-relay). 문서(PRD FR-32, ERD `user_settings`, 계약 색인, DESIGN.md)는 스펙 정의 커밋에서 갱신했다.
+- 백엔드 VERIFY: `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest`(커버리지 100%). 프런트 VERIFY: `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --dir frontend test`(Node 22).
+- 테스트에서 실제 yt-dlp·네트워크를 부르지 않는다(`subprocess.run` 흉내, 085까지와 같다). 새 의존성 없음. 아키텍처 가드(새 최상위 패키지 금지, `ingest`에 ML 라이브러리 금지).
+- 값·문구·클래스는 [contract.md](contract.md)에서 **그대로 복사**. 프런트 응답은 가드로(`as` 없음).
+
+## 기존 테스트 변경
+- T7: `frontend/src/components/submit-panel.test.tsx` — 패널이 이제 `RecentLives`를 그리고 그것이 마운트 때 fetch를 한다. 기존 테스트의 fetch 흉내·`mock.calls[0]` 기대가 깨지지 않게
+  파일 맨 위에 `vi.mock("./recent-lives", () => ({ RecentLives: ({ onPick }: { onPick: (url: string) => void }) => <button type="button" onClick={() => onPick("https://youtu.be/picked")}>최근 라이브 흉내</button> }))`를 더한다(새 테스트도 이 흉내를 쓴다). 기존 기대값은 바꾸지 않는다.
+- T6: `frontend/src/components/topbar.test.tsx` — 로그인 상태 기대에 링크 "설정"이 더해진다(기존 기대는 그대로).
+
+## 수용 기준 → 태스크
+
+| AC | 태스크 |
+|---|---|
+| AC-1 | T2 |
+| AC-2 | T1 |
+| AC-3 | T3 |
+| AC-4 | T5 |
+| AC-5 | T6 |
+| AC-6 | T7 |
+| AC-7 | T8 |
+| AC-8 | T9 |
+| AC-9 | T9 (VERIFY와 spec-verify) |
+| AC-10 | (문서 — 스펙 정의 커밋에서 갱신, spec-verify에서 확인) |
+| AC-11 | (설계 대조 점검·spec-verify 스크린샷) |
+
+## 태스크
+
+### T1 채널 주소를 정규화하고 최근 다시보기를 한 번에 읽는다
+- 담당: Codex
+- AC: AC-2
+- 테스트: unit — tests/test_channel.py (새 파일. `normalize_channel_url` 허용·거부 경우들(AC-1의 주소 포함), `recent_streams` AC-2 — `patch("subprocess.run", …)`로 `entries` JSON, 실패·JSON 아님·`TimeoutExpired` → `ChannelReadError`, `SETLISTER_FAKE_CHANNEL_STREAMS` 설정 시 yt-dlp를 부르지 않음)
+- 수정 파일: src/setlister/ingest/channel.py
+- 메모: 계약 "채널 목록". `pytestmark = pytest.mark.unit`.
+- 커밋: feat(ingest): list a channel's recent live replays
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T2 내 YouTube 채널 설정을 저장하고 읽는다
+- 담당: Codex
+- AC: AC-1
+- 테스트: integration — tests/test_settings_api.py (새 파일. AC-1)
+- 수정 파일: src/setlister/db/models.py, src/setlister/api/schemas.py, src/setlister/api/routers/settings.py, src/setlister/api/main.py
+- 메모: 계약 "데이터"·"API" `GET`·`PUT`. `authed_client` 픽스처. 검사기에서 `normalize_channel_url`이 None이면 `ValueError`(→422).
+- 커밋: feat(api): store the user's YouTube channel setting
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T3 저장된 채널의 최근 다시보기를 준다
+- 담당: Codex
+- AC: AC-3
+- 테스트: integration — tests/test_settings_api.py (`test_recent_lives_lists_the_channel_streams`·`…_404s_without_a_channel`·`…_502s_when_the_channel_cannot_be_read`, `monkeypatch`로 `recent_streams` 흉내)
+- 수정 파일: src/setlister/api/routers/settings.py, src/setlister/api/schemas.py
+- 메모: 계약 "API" `GET /settings/recent-lives`.
+- 커밋: feat(api): list recent lives from the saved channel
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T4 프런트가 설정과 최근 다시보기를 부른다
+- 담당: Codex
+- AC: AC-4, AC-6
+- 테스트: unit — frontend/src/lib/settings.test.ts (새 파일. 세 함수의 상태 코드 → 결과, 가드 실패 → null/failed, `credentials: "include"`, `PUT` 본문)
+- 수정 파일: frontend/src/lib/settings.ts
+- 메모: 계약 "`lib/settings.ts`".
+- 커밋: feat(ui): call the settings API
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T5 설정 화면에서 채널을 저장하고 지운다
+- 담당: Codex
+- AC: AC-4
+- 테스트: unit — frontend/src/components/settings-form.test.tsx (새 파일. `vi.mock("@/lib/settings", …)`. AC-4, 비로그인 안내), frontend/src/app/settings/page.test.tsx (새 파일. h1 "설정"과 영역 "YouTube 채널" — 폼 흉내)
+- 수정 파일: frontend/src/components/settings-form.tsx, frontend/src/app/settings/page.tsx
+- 메모: 계약 "설정 화면". 아이콘 `Youtube`(lucide 이름 확인 — 없으면 `Tv`로 하고 보고서에 적기).
+- 커밋: feat(ui): add the settings page
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T6 상단바에 설정 링크가 있다
+- 담당: Codex
+- AC: AC-5
+- 테스트: unit — frontend/src/components/topbar.test.tsx (로그인 상태에 링크 "설정" `href="/settings"`·아이콘, 비로그인엔 없음)
+- 수정 파일: frontend/src/components/topbar.tsx
+- 메모: 계약 "상단바". 아이콘 `Settings`. "기존 테스트 변경" T6.
+- 커밋: feat(ui): link settings from the top bar
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T7 제출 패널에서 최근 라이브를 고르면 바로 분석한다
+- 담당: Codex
+- AC: AC-6
+- 테스트: unit — frontend/src/components/submit-panel.test.tsx (`it("analyses a picked recent live right away", …)`: 흉내 버튼 클릭 → 링크 칸 값 `https://youtu.be/picked`, `fetch`가 `…/jobs/youtube`로 `{url: "https://youtu.be/picked"}`를 보냄, 성공이면 `/jobs/<id>`로 이동)
+- 수정 파일: frontend/src/components/submit-panel.tsx, frontend/src/components/recent-lives.tsx
+- 메모: 계약 "제출 패널"(링크 제출을 `submitYoutube(url)`로 뽑기). `recent-lives.tsx`는 이 태스크에서 Props 타입과 자리만 갖는 **빈 껍데기**(`return null`)로 만들고 동작은 T8. "기존 테스트 변경" T7.
+- 커밋: feat(ui): analyse a picked recent live from the submit panel
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T8 최근 내 라이브 줄이 상태별로 칩·안내를 보인다
+- 담당: Codex
+- AC: AC-7, AC-6
+- 테스트: unit — frontend/src/components/recent-lives.test.tsx (새 파일. `vi.mock("@/lib/settings", …)`. 칩 2개(제목·길이·이름 "… 분석하기")·클릭 시 `onPick(url)`·`disabled` 반영, noChannel 링크 `/settings`, failed 문구, 0개 문구, signedOut → 비어 있음, 불러오는 중 문구)
+- 수정 파일: frontend/src/components/recent-lives.tsx
+- 메모: 계약 "최근 내 라이브". 아이콘 `History`.
+- 커밋: feat(ui): show recent lives as quick picks
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T9 실제 서버로 채널을 저장하고 최근 라이브를 골라 분석한다
+- 담당: Codex
+- AC: AC-8, AC-9
+- 테스트: e2e — frontend/e2e/recent-lives.spec.ts (새 파일. `/settings`에서 채널 `https://www.youtube.com/@e2e` 저장 → 홈 링크 탭에 "최근 내 라이브"와 흉내 다시보기 칩 → 칩 클릭 → URL `/jobs/\d+`. **`afterEach`에서 `PUT /settings {youtubeChannelUrl: null}`로 되돌린다**(e2e 계정을 다른 스펙과 같이 쓴다)), frontend/e2e/e2e-env.ts (`E2E_ENV`에 `SETLISTER_FAKE_CHANNEL_STREAMS`: `JSON.stringify({ entries: [{ id: "e2e-live-1", title: "E2E 노래방송 다시보기", duration: 3, thumbnails: [] }] })`)
+- 수정 파일: frontend/e2e/recent-lives.spec.ts, frontend/e2e/e2e-env.ts
+  - 유형: 확인 테스트 — T1~T8 뒤 처음부터 통과한다. 가드 확인: 칩 이름 기대를 한 글자 바꿔 실패를 확인하고 되돌린다(보고서에 적기).
+- 메모: e2e 백엔드에서 실제 유튜브 제출은 yt-dlp가 네트워크를 타 실패한다 → 먼저 `finishedJob`(e2e/finished-job.ts)으로 끝난 업로드 작업 하나를 만들어 그 id를 얻고, `page.route`로 `POST http://localhost:8000/jobs/youtube`를 가로채 요청 본문의 `url`이 `https://www.youtube.com/watch?v=e2e-live-1`인지 확인한 뒤 `202 {jobId: <그 id>, status: "done"}`로 응답한다. 칩 클릭 → `/jobs/<그 id>`. VERIFY에 이 스펙과 전체 `pnpm --dir frontend test:e2e`, 백엔드 `uv run pytest`. 포트가 쓰이고 있으면 STOPPED.
+- 커밋: test(e2e): save a channel and analyse a recent live
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

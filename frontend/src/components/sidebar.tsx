@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AudioLines, ListMusic } from "lucide-react";
 import { Logo } from "./logo";
-import { FOCUS } from "./ui";
+import { FOCUS, ICON } from "./ui";
 
 const CURRENT = "aria-[current=page]:bg-primary-container aria-[current=page]:font-semibold aria-[current=page]:text-on-primary-container";
 
 export function Sidebar() {
   const pathname = usePathname();
-  const onResultPage = pathname.startsWith("/jobs/");
+  const onResultPage = pathname === "/jobs" || pathname.startsWith("/jobs/");
 
   return (
     <nav
@@ -25,19 +26,19 @@ export function Sidebar() {
         <Link
           href="/"
           aria-current={pathname === "/" ? "page" : undefined}
-          className={`flex-1 rounded-lg px-3 py-2 text-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface md:flex-none md:px-4 md:text-left ${CURRENT} ${FOCUS}`}
+          className={`inline-flex items-center justify-center gap-2 md:justify-start flex-1 rounded-lg px-3 py-2 text-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface md:flex-none md:px-4 md:text-left ${CURRENT} ${FOCUS}`}
         >
+          <AudioLines aria-hidden="true" className={ICON} />
           업로드 & 분석
         </Link>
-        {/* No result list page exists, so this is not a link: it is only ever "current" on a result page. */}
-        <span
+        <Link
+          href="/jobs"
           aria-current={onResultPage ? "page" : undefined}
-          aria-disabled={onResultPage ? undefined : true}
-          title={onResultPage ? undefined : "작업 목록에서 결과를 선택하세요"}
-          className={`flex-1 rounded-lg px-3 py-2 text-center text-on-surface-variant md:flex-none md:px-4 md:text-left ${CURRENT} aria-disabled:opacity-50`}
+          className={`inline-flex items-center justify-center gap-2 md:justify-start flex-1 rounded-lg px-3 py-2 text-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface md:flex-none md:px-4 md:text-left ${CURRENT} ${FOCUS}`}
         >
+          <ListMusic aria-hidden="true" className={ICON} />
           분석 결과
-        </span>
+        </Link>
       </div>
     </nav>
   );

@@ -51,23 +51,34 @@ describe("Sidebar", () => {
     expect(screen.getByRole("link", { name: "업로드 & 분석" })).not.toHaveAttribute("aria-current");
   });
 
-  it("marks the result menu as the current page on a result page", () => {
-    vi.mocked(usePathname).mockReturnValue("/jobs/12");
+  it("links the result menu to the job history and marks it current there", () => {
+    for (const pathname of ["/jobs", "/jobs/3", "/", "/login", "/jobs-other"]) {
+      vi.mocked(usePathname).mockReturnValue(pathname);
+      const { unmount } = render(<Sidebar />);
 
-    render(<Sidebar />);
-
-    const results = screen.getByText("분석 결과");
-    expect(results).toHaveAttribute("aria-current", "page");
-    expect(results).not.toHaveAttribute("aria-disabled");
-    expect(screen.queryByRole("link", { name: "분석 결과" })).not.toBeInTheDocument();
+      const results = screen.getByRole("link", { name: "분석 결과" });
+      expect(results).toHaveAttribute("href", "/jobs");
+      expect(results).not.toHaveAttribute("aria-disabled");
+      expect(results).not.toHaveAttribute("title");
+      if (pathname === "/jobs" || pathname === "/jobs/3") {
+        expect(results).toHaveAttribute("aria-current", "page");
+      } else {
+        expect(results).not.toHaveAttribute("aria-current");
+      }
+      expect(results.className).toBe(screen.getByRole("link", { name: "업로드 & 분석" }).className);
+      unmount();
+    }
   });
 
-  it("disables the result menu with a tooltip outside result pages", () => {
+  it("puts icons on the menu items", () => {
     render(<Sidebar />);
 
-    const results = screen.getByText("분석 결과");
-    expect(results).toHaveAttribute("aria-disabled", "true");
-    expect(results).toHaveAttribute("title", "작업 목록에서 결과를 선택하세요");
-    expect(results).not.toHaveAttribute("aria-current");
+    for (const name of ["업로드 & 분석", "분석 결과"]) {
+      const link = screen.getByRole("link", { name });
+      const icon = link.querySelector('svg[aria-hidden="true"]');
+      expect(icon).toHaveClass("size-4", "shrink-0");
+      expect(link.firstElementChild).toBe(icon);
+      expect(link).toHaveClass("inline-flex", "items-center", "justify-center", "gap-2", "md:justify-start");
+    }
   });
 });

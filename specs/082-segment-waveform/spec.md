@@ -17,7 +17,7 @@ depends_on: ["081"]
 코드에서 확인한 사실:
 - 파형을 그릴 오디오가 없다: `ingest/pipeline.py` `finalize_source`가 끝 상태를 저장한 뒤 `remove_source_dir`로 오디오를 지운다(004).
   그러나 `finalize_source` 시점엔 청크 wav(모노 22050Hz, 600초 + 겹침 15초, `ingest/ffmpeg.py` `extract_and_chunk`)가 아직 있다 → **지우기 전에 1초 단위 음량을 계산해 저장**하면 실제 파형을 그릴 수 있다.
-  `soundfile`·`numpy`는 이미 의존성이다(`segmentation/heuristic.py`가 쓴다). 4시간 = 약 15,000개 정수(JSON 수십 KB).
+  `ingest`는 `numpy`를 import할 수 없으므로(아키텍처 가드, 017) **이미 쓰는 ffmpeg의 `astats` 필터**로 1초 RMS를 잰다. 4시간 = 약 15,000개 정수(JSON 수십 KB).
 - 앞으로 처리하는 작업부터 생긴다. 이미 끝난 작업은 음량이 없다(`loudness: null`) → 079 칸 막대(디자인만 다듬음)를 그대로 보인다.
 - 파이프라인 테스트(`tests/test_upload_pipeline.py` 등)는 존재하지 않는 청크 경로로 `finalize_source`를 부른다 → 청크 파일이 하나라도 없으면 음량을 저장하지 않고 넘어간다(작업 실패로 만들지 않는다).
 - `GET /timeline`의 응답을 정확히 비교하는 테스트가 있다(`tests/test_timeline.py:178`) → 새 필드 추가 시 함께 고친다.
@@ -27,7 +27,7 @@ depends_on: ["081"]
 - 스트리머로서 곡이 시작된 자리를 막대에서 바로 누르고, 확대해서 구간 경계를 자세히 보고 싶다.
 
 ## 요구사항
-- R1. **음량 계산.** 청크 wav에서 1초마다 RMS를 dBFS로 바꿔 `round(clamp((dBFS + 60) / 60, 0, 1) × 100)`(0~100 정수)를 만든다. 청크의 겹침 구간은 다음 청크 쪽 값을 쓴다(각 청크는 다음 청크 시작 전까지만). (FR-26, NFR-10)
+- R1. **음량 계산.** 청크 wav를 ffmpeg `astats`로 1초마다 RMS dBFS를 재서 `round(clamp((dBFS + 60) / 60, 0, 1) × 100)`(0~100 정수)를 만든다. 청크의 겹침 구간은 다음 청크 쪽 값을 쓴다(각 청크는 다음 청크 시작 전까지만). (FR-26, NFR-10)
 - R2. **음량 저장.** `finalize_source`가 오디오를 지우기 전에 작업의 음량 목록을 새 테이블 `source_loudness`에 저장한다(같은 커밋, 다시 처리되면 덮어씀). 청크 파일이 하나라도 없거나 읽기에 실패하면 저장하지 않고 진행한다. (FR-26)
 - R3. **응답.** `GET /timeline/{id}`가 `loudness: int[] | null`(1초당 하나, 없으면 null)을 준다. (FR-26)
 - R4. **파형.** 음량이 있으면 감지 구간 카드가 막대 대신 **가운데 기준 위아래 대칭 파형**(SVG 막대)을 그리고, 각 막대는 그 시각의 구간 라벨 색(구간 밖은 중립색)이다. 화면 폭에 맞게 묶어(`downsampleMax`) 최대 240개 막대. (FR-14, FR-26)
@@ -41,7 +41,7 @@ depends_on: ["081"]
 
 | ID | 수용 기준 (Given / When / Then) | 요구사항 | 티어 |
 |---|---|---|---|
-| AC-1 | Given 22050Hz wav(처음 2초 무음, 다음 2초 진폭 0.5 사인파), When `loudness_per_second(path, 0, 4)`, Then `[0, 0, v, v]`이고 v = round((20·log10(0.5/√2) + 60)/60 × 100) = 85 (±1) | R1 | unit |
+| AC-1 | Given ffmpeg 출력이 초마다 RMS `-inf`·`-inf`·`-9.03`·`-9.03`, When `loudness_per_second(path, 0, 4)`, Then `[0, 0, 85, 85]`; `offset 2`·`count 3`이면 `[85, 85, 0]`; ffmpeg 실패면 `RuntimeError` | R1 | unit |
 | AC-2 | Given 청크 두 개(0~615초·600~1215초 파일)의 음량, When `stitch_loudness`, Then 길이 = 원본 길이(1215)이고 600~614초는 둘째 청크 값이다 | R1 | unit |
 | AC-3 | Given 실제 wav 청크가 있는 작업, When `finalize_source`, Then `source_loudness` 행이 생기고 값 개수 = 영상 길이(초, 올림)이며, 청크 파일이 없는 작업은 행 없이 끝 상태가 된다 | R2 | integration |
 | AC-4 | Given 음량이 저장된 작업과 없는 작업, When `GET /timeline/{id}`, Then 각각 `loudness`가 정수 배열 / `null` | R3 | integration |

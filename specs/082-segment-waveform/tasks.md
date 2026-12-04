@@ -7,7 +7,7 @@
 - **구현은 Codex**(codex-relay). 문서(PRD FR-26, ERD `source_loudness`, 계약 색인, 구간 도메인 계약, DESIGN.md)는 스펙 정의 커밋 `6b9de62`에서 갱신했다.
 - 백엔드 VERIFY: `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest`(커버리지 100%).
   프런트 VERIFY: `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --dir frontend test`(Node 22 `PATH=$HOME/.nvm/versions/node/v22.21.1/bin:$PATH`).
-- 백엔드 테스트용 wav는 `soundfile.write(tmp_path / "x.wav", numpy 배열, 22050)`으로 만든다(실제 `data/` 금지). `numpy`·`soundfile`은 이미 의존성.
+- `ingest`는 `numpy`·`soundfile` 등을 import하지 않는다(아키텍처 가드). 음량은 ffmpeg 출력으로 잰다. 백엔드 테스트는 `tests/test_ffmpeg.py`처럼 `subprocess.run`을 흉내 내 ffmpeg 출력을 주고, 실제 `data/`를 건드리지 않는다.
 - 값·문구·클래스는 [contract.md](contract.md)에서 **그대로 복사**. 프런트 응답 가드는 `as` 없이.
 - 새 props(`loudness`·`tracks`)는 **선택 prop**이라 기존 렌더는 그대로 컴파일된다(계약).
 
@@ -39,19 +39,20 @@
 
 ## 태스크
 
-### T1 wav에서 1초 단위 음량을 계산하고 청크를 이어 붙인다
+### T1 ffmpeg 출력으로 1초 단위 음량을 만들고 청크를 이어 붙인다
 - 담당: Codex
 - AC: AC-1, AC-2
-- 테스트: unit — tests/test_loudness.py (새 파일. `test_loudness_per_second_maps_rms_to_0_100`: AC-1(무음 → 0, 진폭 0.5 사인 → 85±1, 파일 끝을 넘는 초는 0); `test_stitch_loudness_gives_the_overlap_to_the_next_chunk`: AC-2 — 짧은 길이로 축소한 두 청크(예: 0~6초·4~10초, 첫 청크 값 10·둘째 20 근처가 되게 진폭을 달리)로 길이 10, 4~5초가 둘째 청크 값)
+- 테스트: unit — tests/test_loudness.py (새 파일. `test_loudness_per_second_reads_ffmpeg_rms`: AC-1 — `patch("subprocess.run", return_value=…)`로 계약 형식의 stdout(`frame:… pts_time:…` 줄과 `lavfi.astats.Overall.RMS_level=-inf` / `=-9.03` 줄)을 주고 결과, 호출 인자에 `-af`와 `RMS_FILTER`, 실패(returncode 1) → `RuntimeError`;
+  `test_stitch_loudness_gives_the_overlap_to_the_next_chunk`: AC-2 — `loudness_per_second`를 흉내 내(청크 경로별로 다른 값 목록) 두 청크 0~615·600~1215 → 길이 1215, 600~614번째가 둘째 청크 값)
 - 수정 파일: src/setlister/ingest/loudness.py
-- 메모: 계약 "음량 계산". 구현이 하나뿐이라 Protocol·클래스 없이 함수 둘. `pytestmark = pytest.mark.unit`.
+- 메모: 계약 "음량 계산". `numpy` 금지(아키텍처 가드). `TARGET_SAMPLE_RATE`는 `setlister.ingest.ffmpeg`에서 가져온다. 함수 둘, 클래스·Protocol 없음.
 - 커밋: feat(ingest): compute per-second loudness from chunk audio
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
 ### T2 처리를 마칠 때 오디오를 지우기 전에 음량을 저장한다
 - 담당: Codex
 - AC: AC-3
-- 테스트: integration — tests/test_upload_pipeline.py (`test_finalize_saves_loudness_before_removing_audio`: 실제 짧은 wav 청크 두 개를 만든 작업에서 `finalize_source` → `source_loudness` 행, 값 개수 = ceil(마지막 청크 end); `test_finalize_skips_loudness_when_chunk_audio_is_missing`: 파일 없는 청크 → 행 없음, 상태는 기존과 같은 끝 상태)
+- 테스트: integration — tests/test_upload_pipeline.py (`test_finalize_saves_loudness_before_removing_audio`: 청크 파일 두 개를 `touch`로 만든 작업에서 `pipeline.stitch_loudness`를 흉내 내(`monkeypatch`, 예: `[1, 2, 3]`) `finalize_source` → `source_loudness` 행의 값이 그 목록, 흉내에 넘어간 (경로, start, end) 목록 확인; `test_finalize_skips_loudness_when_chunk_audio_is_missing`: 파일 없는 청크 → 행 없음, 상태는 기존과 같은 끝 상태)
 - 수정 파일: src/setlister/db/models.py, src/setlister/ingest/pipeline.py
 - 메모: 계약 "데이터"·"저장". `SourceLoudnessRecord`는 `ShareLinkRecord` 근처. `session.merge`로 다시 처리 시 덮어씀. 실패는 `logger.warning` 후 계속(작업을 실패로 만들지 않는다). 기존 파이프라인 테스트(없는 청크 경로)는 그대로 통과해야 한다.
 - 커밋: feat(ingest): save loudness before deleting a job's audio

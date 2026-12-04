@@ -5,8 +5,16 @@
 
 ## 음량 계산 (`src/setlister/ingest/loudness.py`, 새)
 
+`ingest`는 ML 라이브러리(`numpy` 등)를 import할 수 없다(`tests/test_architecture.py` `test_api_ingest_and_db_do_not_import_ml_libraries` — 서버는 ML 의존성 없이 뜬다, 017).
+그래서 음량은 **ingest가 이미 쓰는 ffmpeg**의 `astats` 필터로 잰다(파이썬은 출력만 읽는다).
+
 ```python
 SILENCE_DBFS = -60.0
+RMS_FILTER = (
+    f"asetnsamples=n={TARGET_SAMPLE_RATE}:p=0,"
+    "astats=metadata=1:reset=1,"
+    "ametadata=mode=print:key=lavfi.astats.Overall.RMS_level:file=-"
+)
 
 
 def loudness_per_second(path: Path, offset_seconds: float, count: int) -> list[int]:
@@ -17,9 +25,12 @@ def stitch_loudness(chunks: list[tuple[Path, float, float]]) -> list[int]:
     """(wav, start, end) per chunk in timeline order. Each chunk covers [start, next start) — the overlap goes to the next
     chunk — and the last covers [start, end). Returns ceil(last end) values."""
 ```
-- `loudness_per_second`: `soundfile.read(path, dtype="float32", always_2d=True)` → 첫 채널. 초 `k`의 표본 `[(offset+k)·sr, (offset+k+1)·sr)`(파일 끝에서 잘림, 표본 0개면 0).
-  `rms = sqrt(mean(x²))`, `dbfs = 20·log10(rms)`(rms 0이면 `SILENCE_DBFS`), 값 = `round(min(1, max(0, (dbfs - SILENCE_DBFS) / -SILENCE_DBFS)) × 100)`.
+- `loudness_per_second`: `subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-af", RMS_FILTER, "-f", "null", "-"], capture_output=True, text=True, check=False)`.
+  `returncode != 0`이면 `RuntimeError`. stdout에서 `lavfi.astats.Overall.RMS_level=` 줄의 값을 순서대로 읽는다(1초 = 22050표본 프레임 하나, `TARGET_SAMPLE_RATE`는 `ingest/ffmpeg.py`).
+  값이 `-inf`·`nan`이면 `SILENCE_DBFS`. 0~100 = `round(min(1, max(0, (dbfs - SILENCE_DBFS) / -SILENCE_DBFS)) * 100)`.
+  결과는 `floor(offset_seconds)`번째부터 `count`개(모자라면 0으로 채움).
 - `stitch_loudness`: 청크 `i`에서 `count_i = ceil(next_start) - floor(start)`(마지막은 `ceil(end) - floor(start)`)개를 `offset 0`부터 읽어 이어 붙인다. 결과 길이 = `ceil(마지막 end)`.
+- 확인한 실제 출력(진폭 1/16 사인 3초): `frame:0 … pts_time:0` 다음 줄 `lavfi.astats.Overall.RMS_level=-27.094175`가 초마다 반복.
 
 ## 데이터 (`src/setlister/db/models.py`)
 

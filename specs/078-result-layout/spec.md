@@ -1,7 +1,7 @@
 ---
 id: "078"
 title: 결과 화면 2단 레이아웃 (시안 _1)
-status: Ready
+status: Planned
 milestone: Post-MVP
 domains: [UI]
 prd: [FR-11, FR-12, FR-13, FR-14, FR-20, NFR-08, NFR-10]

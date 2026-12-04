@@ -6,7 +6,15 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 from test_job_list import authed_client as authed_client
 
-from setlister.db.models import SourceRecord, SourceStatus, UserRecord
+from setlister.db.models import (
+    Platform,
+    SourceRecord,
+    SourceStatus,
+    TrackKind,
+    TrackMethod,
+    TrackRecord,
+    UserRecord,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -128,3 +136,116 @@ def test_delete_share_requires_owner(
         response = client.delete(f"/jobs/{target_id}/share")
         assert response.status_code == 401
         assert response.json() == {"detail": "not authenticated"}
+
+
+def test_shared_timeline_shows_titled_tracks_only(
+    authed_client: tuple[TestClient, sessionmaker[Session], Engine],
+) -> None:
+    client, session_local, _ = authed_client
+    with session_local() as session:
+        me = session.query(UserRecord).one()
+        source = SourceRecord(
+            user_id=me.id,
+            status=SourceStatus.DONE,
+            title="240518 노래방송",
+            platform=Platform.YOUTUBE,
+            channel_name="아이네 Ch.",
+            duration_seconds=15158.0,
+            source_url="https://www.youtube.com/watch?v=private",
+            thumbnail_url="https://example.com/private.jpg",
+        )
+        session.add(source)
+        session.flush()
+        session.add_all(
+            [
+                TrackRecord(
+                    source_id=source.id,
+                    start_time=1690,
+                    title="Hype Boy",
+                    artist="NewJeans",
+                    note="레전드",
+                    method=TrackMethod.MANUAL,
+                ),
+                TrackRecord(
+                    source_id=source.id,
+                    start_time=872,
+                    end_time=1094,
+                    title="사건의 지평선",
+                    artist="윤하",
+                    confidence=0.9,
+                    method=TrackMethod.SEGMENT,
+                ),
+                TrackRecord(
+                    source_id=source.id,
+                    start_time=0,
+                    kind=TrackKind.CHAPTER,
+                    title="오프닝",
+                    method=TrackMethod.MANUAL,
+                ),
+                TrackRecord(source_id=source.id, start_time=100, method=TrackMethod.SEGMENT),
+            ]
+        )
+        session.commit()
+        job_id = source.id
+
+    token = client.post(f"/jobs/{job_id}/share").json()["token"]
+    client.cookies.clear()
+    response = client.get(f"/shared/{token}")
+    assert response.status_code == 200
+    body = response.json()
+    assert set(body) == {"sourceTitle", "platform", "channelName", "durationSeconds", "tracks"}
+    assert body == {
+        "sourceTitle": "240518 노래방송",
+        "platform": "youtube",
+        "channelName": "아이네 Ch.",
+        "durationSeconds": 15158.0,
+        "tracks": [
+            {
+                "kind": "chapter",
+                "startTime": 0.0,
+                "endTime": None,
+                "title": "오프닝",
+                "artist": None,
+                "note": None,
+            },
+            {
+                "kind": "song",
+                "startTime": 872.0,
+                "endTime": 1094.0,
+                "title": "사건의 지평선",
+                "artist": "윤하",
+                "note": None,
+            },
+            {
+                "kind": "song",
+                "startTime": 1690.0,
+                "endTime": None,
+                "title": "Hype Boy",
+                "artist": "NewJeans",
+                "note": "레전드",
+            },
+        ],
+    }
+    for track in body["tracks"]:
+        assert set(track) == {"kind", "startTime", "endTime", "title", "artist", "note"}
+
+
+def test_shared_timeline_404s_for_unknown_or_revoked_tokens(
+    authed_client: tuple[TestClient, sessionmaker[Session], Engine],
+) -> None:
+    client, session_local, _ = authed_client
+    with session_local() as session:
+        me = session.query(UserRecord).one()
+        source = SourceRecord(user_id=me.id, status=SourceStatus.DONE)
+        session.add(source)
+        session.commit()
+        job_id = source.id
+
+    path = f"/jobs/{job_id}/share"
+    token = client.post(path).json()["token"]
+    assert client.delete(path).status_code == 204
+    client.cookies.clear()
+    for value in ("unknown", token):
+        response = client.get(f"/shared/{value}")
+        assert response.status_code == 404
+        assert response.json() == {"detail": "share link not found"}

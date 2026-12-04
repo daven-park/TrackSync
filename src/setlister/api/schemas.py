@@ -37,6 +37,27 @@ class ShareOut(BaseModel):
     token: str | None
 
 
+class SharedTrackOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, from_attributes=True)
+
+    kind: TrackKind
+    start_time: float = Field(alias="startTime")
+    end_time: float | None = Field(alias="endTime")
+    title: str
+    artist: str | None
+    note: str | None
+
+
+class SharedTimelineOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    source_title: str | None = Field(alias="sourceTitle")
+    platform: Platform | None
+    channel_name: str | None = Field(alias="channelName")
+    duration_seconds: float | None = Field(alias="durationSeconds")
+    tracks: list[SharedTrackOut]
+
+
 class StepOut(BaseModel):
     label: str
     done: bool

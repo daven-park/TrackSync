@@ -23,6 +23,7 @@ type Props = {
 export function SegmentTimeline({ segments, durationSeconds, currentTime, onSeek, loudness = null, tracks = [] }: Props): JSX.Element | null {
   const [zoom, setZoom] = useState<Zoom>(1);
   const [position, setPosition] = useState(0);
+  const [hover, setHover] = useState<{ x: number; time: number } | null>(null);
   const end = timelineEnd(segments, durationSeconds);
   if (segments.length === 0 || end <= 0) return null;
   const shares = segmentShares(segments);
@@ -32,6 +33,7 @@ export function SegmentTimeline({ segments, durationSeconds, currentTime, onSeek
   const pct = (time: number) => `${((time - viewStart) / span) * 100}%`;
   const values = loudness === null ? null : downsampleMax(loudness.slice(Math.floor(viewStart), Math.ceil(viewStart + span)), 240);
   const cursorTime = currentTime === null ? null : Math.min(end, Math.max(0, currentTime));
+  const hoverLabel = hover === null ? null : labelAt(segments, hover.time);
 
   function changeZoom(next: Zoom) {
     setPosition(Math.min(end - end / next, viewStart));
@@ -62,6 +64,12 @@ export function SegmentTimeline({ segments, durationSeconds, currentTime, onSeek
       <div className="flex flex-col gap-1">
         <div
           data-testid="segment-bar"
+          onMouseMove={(event) => {
+            const rect = event.currentTarget.getBoundingClientRect();
+            const x = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+            setHover({ x, time: viewStart + x * span });
+          }}
+          onMouseLeave={() => setHover(null)}
           className={`relative w-full ${values === null ? "h-14" : "h-20"}${onSeek ? " cursor-pointer" : ""}`}
           onClick={onSeek ? (event) => {
             const rect = event.currentTarget.getBoundingClientRect();
@@ -109,6 +117,15 @@ export function SegmentTimeline({ segments, durationSeconds, currentTime, onSeek
               disabled={!onSeek}
             />
           ))}
+          {hover !== null && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-1 z-20 -translate-x-1/2 -translate-y-full rounded-md bg-surface-container-highest px-2 py-1 text-xs font-medium whitespace-nowrap text-on-surface"
+              style={{ left: `${Math.min(95, Math.max(5, hover.x * 100))}%` }}
+            >
+              {formatTimestamp(hover.time, useHours)} · {hoverLabel === null ? "분류 안 됨" : SEGMENT_LEGEND[hoverLabel].name}
+            </div>
+          )}
         </div>
         <div aria-hidden="true" className="flex justify-between font-mono text-xs tabular-nums text-on-surface-variant">
           {[0, 1, 2, 3, 4].map((step) => (

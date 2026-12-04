@@ -14,6 +14,42 @@ const SEGMENTS: Segment[] = [
 
 afterEach(() => vi.restoreAllMocks());
 
+it("shows a time and label tooltip on hover", () => {
+  const segments = [SEGMENTS[0]];
+  const { rerender } = render(<SegmentTimeline segments={segments} durationSeconds={1200} currentTime={null} />);
+  const bar = screen.getByTestId("segment-bar");
+  const rect = vi.spyOn(bar, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 400, 40));
+  expect(screen.queryByText(/ · /)).not.toBeInTheDocument();
+  fireEvent.mouseMove(bar, { clientX: 100 });
+  const tooltip = screen.getByText("05:00 · 완곡 가창");
+  expect(tooltip).toHaveAttribute("aria-hidden", "true");
+  expect(tooltip.parentElement).toBe(bar);
+  expect(tooltip).toHaveClass("pointer-events-none", "absolute", "-top-1", "z-20", "-translate-x-1/2", "-translate-y-full", "rounded-md", "bg-surface-container-highest", "px-2", "py-1", "text-xs", "font-medium", "whitespace-nowrap", "text-on-surface");
+  expect(tooltip.style.left).toBe("25%");
+  fireEvent.mouseMove(bar, { clientX: 300 });
+  expect(screen.getByText("15:00 · 분류 안 됨")).toBe(tooltip);
+  expect(tooltip.style.left).toBe("75%");
+  fireEvent.mouseMove(bar, { clientX: -10 });
+  expect(tooltip).toHaveTextContent("00:00 · 완곡 가창");
+  expect(tooltip.style.left).toBe("5%");
+  fireEvent.mouseMove(bar, { clientX: 410 });
+  expect(tooltip).toHaveTextContent("20:00 · 분류 안 됨");
+  expect(tooltip.style.left).toBe("95%");
+  fireEvent.mouseLeave(bar);
+  expect(tooltip).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "확대" }));
+  fireEvent.click(screen.getByRole("button", { name: "확대" }));
+  fireEvent.change(screen.getByRole("slider", { name: "보기 위치" }), { target: { value: "600" } });
+  rect.mockReturnValue(new DOMRect(100, 0, 400, 40));
+  fireEvent.mouseMove(bar, { clientX: 300 });
+  expect(screen.getByText("12:30 · 분류 안 됨").style.left).toBe("50%");
+  fireEvent.mouseLeave(bar);
+  rerender(<SegmentTimeline segments={segments} durationSeconds={7200} currentTime={null} />);
+  fireEvent.mouseMove(bar, { clientX: 300 });
+  expect(screen.getByText("00:25:00 · 분류 안 됨")).toBeInTheDocument();
+});
+
 it("marks titled tracks and seeks from a marker", () => {
   const track: Track = {
     id: 1, startTime: 872, endTime: 1094, title: "사건의 지평선", artist: "윤하",

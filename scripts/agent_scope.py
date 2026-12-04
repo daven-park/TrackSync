@@ -41,8 +41,13 @@ def task_section(tasks_md: str, number: int) -> str | None:
 
 def allowed_paths(section: str) -> set[str]:
     allowed: set[str] = set()
+    in_field = False  # an indented line that is not a new "- key:" item continues the field above it
     for line in section.splitlines():
         if re.match(r"^\s*-\s*(테스트|수정 파일)\s*:", line):
+            in_field = True
+        elif re.match(r"^\s*-\s", line) or not line.startswith((" ", "\t")):
+            in_field = False
+        if in_field:
             allowed.update(PATH_TOKEN.findall(line))
     for path in list(allowed):
         name = path.rsplit("/", 1)[-1]

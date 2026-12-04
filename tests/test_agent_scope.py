@@ -9,6 +9,7 @@ TASKS = """# 099 태스크
 ### T1 동작 하나
 - 담당: Codex
 - 테스트: unit — tests/test_x.py::test_y
+  (이어지는 줄) frontend/src/app/x/page.test.tsx
 - 수정 파일: src/setlister/x.py, frontend/package.json
 - 커밋: feat(x): add x
 
@@ -36,7 +37,12 @@ def root(tmp_path: Path) -> Path:
 
 
 def test_listed_files_pass_and_others_fail(scope, root: Path) -> None:
-    ok = ["tests/test_x.py", "src/setlister/x.py", "frontend/pnpm-lock.yaml"]
+    ok = [
+        "tests/test_x.py",
+        "src/setlister/x.py",
+        "frontend/pnpm-lock.yaml",
+        "frontend/src/app/x/page.test.tsx",
+    ]
     assert scope.problems(CODEX, ok, root) == []
     found = scope.problems(CODEX, ["src/setlister/other.py", "specs/099-thing/tasks.md", "README.md"], root)
     assert len(found) == 3

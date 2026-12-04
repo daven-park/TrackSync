@@ -145,7 +145,7 @@ pnpm --dir frontend test
 
 ### 로컬 Google 로그인 (031)
 
-로그인은 Google OAuth만 쓴다(비밀번호·개발용 우회 로그인 없음). 자격 증명은 Google Cloud Console에서 직접 만들어야 하고, 없으면 "Google 계정으로 계속하기"를 눌렀을 때
+로그인은 Google OAuth와 이메일·비밀번호(085)를 쓴다(개발용 우회 로그인 없음). 자격 증명은 Google Cloud Console에서 직접 만들어야 하고, 없으면 "Google 계정으로 계속하기"를 눌렀을 때
 로그인 화면에 설정이 필요하다는 안내가 뜬다.
 
 1. Google Cloud Console → 프로젝트 선택 → "API 및 서비스" → "OAuth 동의 화면"(외부, 테스트 사용자에 본인 Google 계정 추가).
@@ -157,3 +157,12 @@ pnpm --dir frontend test
 7. 확인: "Google 계정으로 계속하기" → 동의 → 홈(`/`)으로 돌아오고 상단바에 이메일이 보이면 성공이다.
 
 로그인 화면의 안내: `이 서버에는 Google 로그인이 아직 설정되지 않았어요` = 3~5번이 빠졌다 · `로그인을 취소했어요` = 동의 화면에서 취소 · `로그인하지 못했어요` = 네트워크 오류나 리디렉션 URI 불일치 같은 실패(서버 로그의 `google login failed` 줄을 본다).
+
+### 이메일 가입 메일 (085)
+
+이메일 가입은 인증 메일, 비밀번호 찾기는 재설정 메일을 보낸다. `.env`에 SMTP를 넣으면 실제로 보내고, 없으면 보내지 않는다.
+
+- SMTP: `SETLISTER_SMTP_HOST`(예: Gmail `smtp.gmail.com`), `SETLISTER_SMTP_PORT`(기본 587), `SETLISTER_SMTP_STARTTLS`(기본 1), `SETLISTER_SMTP_USER`·`SETLISTER_SMTP_PASSWORD`(Gmail은 앱 비밀번호), `SETLISTER_MAIL_FROM`.
+- SMTP 없이 개발할 때: `SETLISTER_MAIL_OUTBOX=data/mail-outbox`로 두면 메일이 그 폴더에 파일로 남아 인증·재설정 링크를 열 수 있다(둘 다 없으면 받는 사람·제목만 로그에 남는다).
+- 요금제 페이지 문의를 메일로 받으려면 `SETLISTER_OPERATOR_EMAIL`에 받을 주소를 넣는다.
+

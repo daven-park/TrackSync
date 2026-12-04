@@ -22,8 +22,25 @@ erDiagram
     sources ||--o| share_links : "공유 (081)"
     sources ||--o| source_loudness : "음량 (082)"
     users ||--o{ notifications : "알림 (083)"
+    users ||--o| password_credentials : "이메일 로그인 (085)"
+    users ||--o{ auth_tokens : "메일 링크 (085)"
     sources ||--o{ notifications : "대상 작업"
 
+    password_credentials {
+        int user_id PK,FK
+        text email UK "소문자"
+        text password_hash "scrypt"
+        datetime verified_at "nullable"
+        datetime created_at
+    }
+    auth_tokens {
+        int id PK
+        int user_id FK
+        text purpose "verify|reset"
+        text token_hash UK "sha256"
+        datetime expires_at
+        datetime used_at "nullable"
+    }
     inquiries {
         int id PK
         text name
@@ -296,6 +313,34 @@ erDiagram
 | message | TEXT | NOT NULL | 1~2000자 |
 | created_at | DATETIME(tz) | NOT NULL, default now | |
 
+### password_credentials — 085
+
+이메일·비밀번호 로그인. 사용자당 0개 또는 1개.
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| user_id | INTEGER | PK, FK users.id | |
+| email | TEXT | NOT NULL, UNIQUE, INDEX | 소문자로 저장 |
+| password_hash | TEXT | NOT NULL | `scrypt$N$r$p$<salt b64>$<hash b64>` (원문 저장 안 함) |
+| verified_at | DATETIME(tz) | NULL | 인증 메일 링크를 연 시각(또는 같은 이메일 Google 로그인으로 합쳐진 시각) |
+| created_at | DATETIME(tz) | NOT NULL, default now | |
+
+**`users.google_sub` 자리표시(085)**: `users`는 바꾸지 않는다(기존 DB에 제약 변경이 반영되지 않는다). 이메일로만 가입한 사용자의 `google_sub`는 `"email:" + 소문자 이메일`이고,
+같은 이메일로 Google 로그인하면 진짜 `sub`로 바뀐다.
+
+### auth_tokens — 085
+
+한 번 쓰는 메일 링크 토큰. 원문은 메일에만 있고 DB에는 SHA-256만 둔다.
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | INTEGER | PK | |
+| user_id | INTEGER | NOT NULL, FK users.id, INDEX | |
+| purpose | TEXT | NOT NULL | `verify`(24시간) \| `reset`(1시간) (`AuthTokenPurpose`) |
+| token_hash | TEXT | NOT NULL, UNIQUE, INDEX | sha256 hex |
+| expires_at | DATETIME(tz) | NOT NULL | |
+| used_at | DATETIME(tz) | NULL | 쓴 시각, null = 아직 |
+
 ### reference_embeddings — ML
 
 지금은 DB가 아니라 파일 기반 인덱스(`index/vector_store.py`: `.npy` + id 목록 JSON)다. DB 테이블로 둘지는
@@ -321,7 +366,7 @@ DESIGN.md 7장 결제 설계 참고. MVP에서 만들지 않는다.
 
 ## 삭제 정책
 
-- 작업(sources) 삭제 기능은 MVP에 없다. 생기면 그때 tracks·segments·chunks·corrections·share_links(081)·source_loudness(082)·notifications(083)의 삭제 규칙을 정한다.
+- 작업(sources) 삭제 기능은 MVP에 없다. 생기면 그때 tracks·segments·chunks·corrections·share_links(081)·source_loudness(082)·notifications(083)·password_credentials·auth_tokens(085)의 삭제 규칙을 정한다.
 - 공유 취소는 `share_links` 행을 지운다(081). 다시 공유하면 새 토큰이다.
 - 트랙 삭제 시 track_corrections는 남기고 `track_id`만 NULL로 둔다 (016). SQLite 외래 키 강제(`PRAGMA foreign_keys`)는
   켜져 있지 않고 `tracks`에 AUTOINCREMENT가 없어 지운 id가 재사용되므로, 트랙을 지우는 코드(`tracklist.service`의

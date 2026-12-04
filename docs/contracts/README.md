@@ -45,6 +45,7 @@
 | 014 댓글 내보내기 | [contract.md](../../specs/014-comment-export/contract.md) | EXP, UI |
 | 015 구간 파이프라인 | [contract.md](../../specs/015-segment-pipeline/contract.md) | SEG, TRK |
 | 016 정정 기록 | [contract.md](../../specs/016-correction-log/contract.md) | TRK |
+| 085 이메일 가입·로그인 | [contract.md](../../specs/085-email-auth/contract.md) | IDN, UI |
 | 084 요금제 & 멤버십 | [contract.md](../../specs/084-pricing-page/contract.md) | IDN, UI |
 | 083 공통 셸 보강 | [contract.md](../../specs/083-app-shell-extras/contract.md) | ING, IDN, UI |
 | 082 감지 구간 고도화 | [contract.md](../../specs/082-segment-waveform/contract.md) | ING, SEG, UI |
@@ -64,7 +65,7 @@
 | GET | `/health` | 구현됨 | 000 |
 | GET | `/auth/google/login` | 구현됨, 031에서 설정 누락·실패를 `/login?error=`로 안내 | 000, 031 |
 | GET | `/auth/google/callback` | 구현됨, 031에서 OAuth 실패를 `/login?error=`로 안내 | 000, 031 |
-| GET | `/auth/me` | 구현됨 | 000 |
+| GET | `/auth/me` | 구현됨, 085에서 `emailVerified` 추가 | 000, 085 |
 | POST | `/auth/logout` | 구현됨 | 000 |
 | GET | `/songs`, `/songs/{songId}` | 구현됨 | 000 |
 | POST | `/jobs/youtube` | 구현됨, 005에서 응답 확장 | 001, 005 |
@@ -82,6 +83,12 @@
 | GET | `/notifications` | 구현됨 | 083 |
 | POST | `/notifications/read-all` | 구현됨 | 083 |
 | POST | `/inquiries` | 구현됨 (인증 없음) | 084 |
+| POST | `/auth/signup` | 085 계획 | 085 |
+| GET | `/auth/verify` | 085 계획 | 085 |
+| POST | `/auth/verify/resend` | 085 계획 | 085 |
+| POST | `/auth/login` | 085 계획 | 085 |
+| POST | `/auth/password/forgot` | 085 계획 | 085 |
+| POST | `/auth/password/reset` | 085 계획 | 085 |
 
 ## 공통 규칙
 

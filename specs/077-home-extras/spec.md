@@ -1,7 +1,7 @@
 ---
 id: "077"
 title: 홈 보강 (시안 _4 실데이터 표시 + 전체 작업 기록 + 아이콘)
-status: Ready
+status: Planned
 milestone: Post-MVP
 domains: [UI, ING]
 prd: [FR-02, FR-10, FR-23, FR-24, NFR-08, NFR-10]

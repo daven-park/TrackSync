@@ -5,6 +5,8 @@ import { parseTimestamp, TIMESTAMP_FORMAT_ERROR } from "@/lib/timecode";
 import { createTrack, failureMessage, type Track, type TrackCreateBody, type TrackKind } from "@/lib/tracks";
 import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY, CARD, INPUT } from "./ui";
 
+export const ADD_TRACK_START_ID = "add-track-start";
+
 type Props = {
   jobId: number;
   onAdded: (track: Track) => void;
@@ -92,6 +94,7 @@ export function TrackForm({ jobId, onAdded }: Props) {
         <label className="flex flex-col gap-1 text-sm font-medium text-on-surface">
           시작 시각
           <input
+            id={ADD_TRACK_START_ID}
             ref={startInput}
             required
             placeholder="00:14:32"

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Track } from "@/lib/tracks";
-import { TrackForm } from "./track-form";
+import { ADD_TRACK_START_ID, TrackForm } from "./track-form";
 import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY, CARD, INPUT } from "./ui";
 
 const SAVED: Track = {
@@ -37,6 +37,19 @@ const sent = (fetchMock: ReturnType<typeof stubFetch>) => JSON.parse(fetchMock.m
 
 describe("TrackForm", () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it("gives the start input a fixed id", () => {
+    render(<TrackForm jobId={3} onAdded={vi.fn()} />);
+
+    const start = screen.getByLabelText("시작 시각");
+    expect(start).toHaveAttribute("id", "add-track-start");
+    expect(ADD_TRACK_START_ID).toBe("add-track-start");
+    expect(start).toHaveAttribute("id", ADD_TRACK_START_ID);
+
+    fireEvent.click(screen.getByRole("button", { name: "챕터 추가" }));
+    expect(screen.getByLabelText("시작 시각")).toBe(start);
+    expect(screen.getByLabelText("시작 시각")).toHaveAttribute("id", ADD_TRACK_START_ID);
+  });
 
   it("gives the add form inputs and buttons the shared classes and a focus outline", () => {
     render(<TrackForm jobId={3} onAdded={vi.fn()} />);

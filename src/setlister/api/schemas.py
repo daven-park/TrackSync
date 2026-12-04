@@ -262,3 +262,28 @@ class SignupIn(BaseModel):
 
 class AuthStatusOut(BaseModel):
     status: str
+
+
+class ForgotIn(BaseModel):
+    email: str
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, value: str) -> str:
+        email = normalize_email(value)
+        if EMAIL_PATTERN.fullmatch(email) is None:
+            raise ValueError("Invalid email address")
+        return email
+
+
+class ResetIn(BaseModel):
+    token: str
+    password: str
+
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, value: str) -> str:
+        problem = password_problem(value)
+        if problem is not None:
+            raise ValueError(problem)
+        return value

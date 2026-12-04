@@ -5,7 +5,7 @@ import datetime
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from setlister.api.auth import get_current_user, set_session_cookie
@@ -13,9 +13,9 @@ from setlister.api.email_auth import EMAIL_SUB_PREFIX, consume_token, issue_toke
 from setlister.api.mailer import send_mail
 from setlister.api.passwords import hash_password, verify_password
 from setlister.api.routers.auth import FRONTEND_URL
-from setlister.api.schemas import AuthStatusOut, SignupIn, UserOut
+from setlister.api.schemas import AuthStatusOut, ForgotIn, ResetIn, SignupIn, UserOut
 from setlister.db.database import get_db
-from setlister.db.models import AuthTokenPurpose, PasswordCredentialRecord, UserRecord
+from setlister.db.models import AuthTokenPurpose, AuthTokenRecord, PasswordCredentialRecord, UserRecord
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -99,3 +99,43 @@ def login(body: LoginIn, response: Response, db: Session = Depends(get_db)) -> U
     user = db.get_one(UserRecord, credential.user_id)
     set_session_cookie(response, user.id, body.remember)
     return user
+
+
+@router.post("/password/forgot", status_code=204)
+def forgot_password(body: ForgotIn, db: Session = Depends(get_db)) -> Response:
+    credential = db.scalar(
+        select(PasswordCredentialRecord).where(PasswordCredentialRecord.email == body.email)
+    )
+    if credential is not None:
+        token = issue_token(db, credential.user_id, AuthTokenPurpose.RESET)
+        db.commit()
+        send_mail(
+            body.email,
+            "TrackSync 비밀번호 재설정",
+            "아래 링크에서 새 비밀번호를 정해 주세요(1시간 동안 유효).\n\n"
+            f"{FRONTEND_URL}/password/reset?token={token}\n",
+        )
+    return Response(status_code=204)
+
+
+@router.post("/password/reset", status_code=204)
+def reset_password(body: ResetIn, db: Session = Depends(get_db)) -> Response:
+    user_id = consume_token(db, body.token, AuthTokenPurpose.RESET)
+    if user_id is None:
+        raise HTTPException(status_code=400, detail="invalid or expired token")
+    credential = db.get_one(PasswordCredentialRecord, user_id)
+    credential.password_hash = hash_password(body.password)
+    now = datetime.datetime.now(datetime.UTC)
+    db.execute(
+        update(AuthTokenRecord)
+        .where(
+            AuthTokenRecord.user_id == user_id,
+            AuthTokenRecord.purpose == AuthTokenPurpose.RESET,
+            AuthTokenRecord.used_at.is_(None),
+        )
+        .values(used_at=now)
+    )
+    if credential.verified_at is None:
+        credential.verified_at = now
+    db.commit()
+    return Response(status_code=204)

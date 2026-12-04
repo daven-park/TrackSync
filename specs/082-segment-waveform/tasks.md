@@ -101,6 +101,7 @@
 - 테스트: unit — frontend/src/components/segment-timeline.test.tsx (`it("zooms and pans the visible window", …)`: AC-7 — 버튼 "확대"·"축소", "4×" 표시, 눈금, `getByRole("slider", { name: "보기 위치" })` `fireEvent.change`; `it("seeks within the zoomed window", …)`: AC-8 — 기존 `getBoundingClientRect` 흉내)
 - 수정 파일: frontend/src/components/segment-timeline.tsx
 - 메모: 계약의 `zoom`·`viewStart`·`span`·`pct`·머리 줄 버튼·슬라이더. 아이콘 `ZoomIn`·`ZoomOut`.
+  커서: 계약 갱신(2026-12-05 T7 STOPPED 뒤) — 먼저 0~end로 자르고(079), 보이는 구간(양 끝 포함) 안일 때만 그린다. 그래서 기존 "marks the current position"(1×에서 -50→0%, 1500→100%)은 그대로 통과해야 하고, 새 테스트에 "4×·보기 시작 600에서 currentTime 300이면 커서 없음, 600이면 0%"를 더한다.
 - 커밋: feat(ui): zoom and pan the segment timeline
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 

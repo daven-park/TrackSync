@@ -109,7 +109,7 @@ section aria-label="감지 구간" (079 그대로) …
 │   │   │   │       className = labelAt(segments, 그 막대 가운데 시각)이 있으면 SEGMENT_FILL[label], 없으면 UNCLASSIFIED_FILL
 │   │   │   ├─ loudness 없음 → 보이는 구간과 겹치는 구간마다 span aria-hidden="true" absolute inset-y-0 {SEGMENT_LEGEND[label].color} border-r border-surface-container
 │   │   │   │       style={{ left: pct(max(start, viewStart)), width: `${(겹침 길이 / span) * 100}%`, opacity: confidence === null ? 1 : 0.45 + 0.55 * confidence }}
-│   │   │   └─ 커서 (079 그대로 + aria-hidden="true", 보이는 구간 안일 때만)
+│   │   │   └─ 커서 (079 그대로 + aria-hidden="true"): t = clamp(currentTime, 0, end)(079의 0%·100% 자르기 그대로), 그다음 viewStart ≤ t ≤ viewStart + span(양 끝 포함)일 때만 그린다 — 1×에선 항상 보인다
 │   │   ├─ 트랙 마커 (잘리지 않는 쪽): 곡명 있고 시작이 보이는 구간 안인 트랙마다
 │   │   │     button type="button" aria-label="{title} {formatTimestamp(start, useHours)}"
 │   │   │       className={`absolute top-0 z-10 h-3 w-3 -translate-x-1/2 rounded-b-sm bg-on-surface ${FOCUS}`}  style={{ left: pct(start) }}

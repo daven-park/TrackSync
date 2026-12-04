@@ -66,7 +66,7 @@
 | POST | `/jobs/youtube` | 구현됨, 005에서 응답 확장 | 001, 005 |
 | POST | `/jobs/video` | 구현됨, 005에서 메타데이터 저장 | 001, 005 |
 | GET | `/jobs` | 구현됨, 012에서 `trackCount` 추가, 027에서 song만 집계, 028에서 `thumbnailUrl` 추가, 077에서 `limit`·`offset` 추가 | 010, 012, 027, 028, 077 |
-| GET | `/jobs/stats` | 077 계획 | 077 |
+| GET | `/jobs/stats` | 구현됨 | 077 |
 | GET | `/jobs/{jobId}` | 구현됨, 024에서 `steps` 의미 변경 + `progress` 필드 추가 | 001, 024 |
 | GET | `/timeline/{videoId}` | 구현됨, 005·012에서 필드 추가, 015에서 `segments` 의미 변경, 026에서 `note`, 027에서 `kind` 추가, 028에서 `thumbnailUrl` 채움 + `channelName` 추가 | 001, 005, 012, 015, 026, 027, 028 |
 | POST | `/jobs/{jobId}/tracks` | 구현됨, 026에서 `note`, 027에서 `kind` 추가 | 012, 026, 027 |

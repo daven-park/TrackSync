@@ -1,7 +1,7 @@
 ---
 id: "077"
 title: 홈 보강 (시안 _4 실데이터 표시 + 전체 작업 기록 + 아이콘)
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [UI, ING]
 prd: [FR-02, FR-10, FR-23, FR-24, NFR-08, NFR-10]
@@ -89,4 +89,34 @@ depends_on: ["076"]
 없음. 사용자 결정(2026-12-04): 홈 보강을 결과 화면보다 먼저(077), 실데이터 표시·통계 카드·전체 기록·엔진 상태 모두 포함, 아이콘 도입. 대기열 순번은 대기열이 없어 분석 중 작업 수로 바꿨다.
 
 ## 검증 기록
-spec-verify가 채운다.
+- 날짜: 2026-12-04. 커밋 범위: `8e4f2d0..HEAD` (Codex 구현 커밋 14개 `3011bbe`~`ca1b301` + Claude 문서·하네스 커밋). 구현은 codex-relay(Codex gpt-6.1-sol medium, 태스크 하나씩), 검토·점검은 Claude.
+- 백엔드: ruff·format(618 files)·mypy(77 files) 통과, unit `831 passed`, integration `200 passed`, 전체 `1031 passed, 8 deselected`,
+  `TOTAL 3482 0 718 0 100%` (`Required test coverage of 100% reached. Total coverage: 100.00%`; `api/routers/jobs.py 109 0 16 0 100%`, `api/schemas.py 94 0 0 0 100%`), e2e `8 passed`.
+- 프런트엔드: lint·typecheck 통과, vitest `42 files, 276 passed`, 구문 677/677·분기 609/609·함수 192/192·라인 592/592(100%), build 통과(`/jobs` 정적 경로), Playwright `32 passed`(기존 31 + home-extras 1, T14 뒤 재실행).
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | tests/test_job_stats.py::test_stats_count_only_my_jobs | 통과 |
+| AC-2 | tests/test_job_stats.py::test_stats_require_login | 통과 |
+| AC-3 | tests/test_job_list.py::test_list_pages_with_limit_and_offset | 통과 |
+| AC-4 | tests/test_job_list.py::test_list_rejects_out_of_range_paging | 통과 |
+| AC-5·6 | home-header.test.tsx "shows the server as connected…", "shows checking, then a connection error" | 통과 |
+| AC-7 | home-header.test.tsx "shows my totals in a card", "hides the card…" | 통과 |
+| AC-8 | job-list.test.tsx "shows the job number and how long finished jobs took" | 통과 |
+| AC-9 | format.test.ts "formats an elapsed time" | 통과 |
+| AC-10 | submit-panel.test.tsx "shows the coming-soon platforms…" | 통과 |
+| AC-11 | job-list.test.tsx "asks for five jobs and links to the full history" | 통과 |
+| AC-12·13 | job-list.test.tsx "pages through all jobs", "disables next on the last page"; app/jobs/page.test.tsx | 통과 |
+| AC-14 | sidebar.test.tsx "links the result menu to the job history…" | 통과 |
+| AC-15 | 각 컴포넌트의 아이콘 테스트(T3·T6·T7·T8·T10·T11·T12) | 통과 |
+| AC-16 | e2e/home-extras.spec.ts | 통과(확인 테스트, 가드: 문구 한 글자 변경 → 1 failed) |
+| AC-17 | Playwright 전체 32개 | 통과(예외 1: job-list.spec.ts 첫 행 셀렉터에서 "전체 기록" 링크 제외 — AC-17 본문) |
+| AC-18 | PRD FR-23·24, DESIGN.md 11장 업로드 행·아이콘 규칙, 계약 색인 | 일치(`f58c055`; 색인 `/jobs/stats` 상태는 아래에서 "구현됨"으로 갱신) |
+| AC-19 | 스크린샷 대조 | 통과(T14 뒤) |
+
+- 계약 대조: `/jobs/stats`가 `/{job_id}` 위, 쿼리 3개·남의 작업 제외, `limit`·`offset` 검증, 화면 트리·문구·아이콘 표 일치. diff에 `Any`·`any`·`@ts-ignore`·hex 색 없음. `agent_scope --range` 전 구간 통과.
+- 설계 대조 점검에서 고친 것(모두 설계·하네스 쪽): 401 문구 대소문자(계약), Next `Link` 타이머와 기존 타이머 테스트 충돌(태스크 지시), `- 테스트:` 이어지는 줄을 못 읽던 scope 훅(`443b472`),
+  e2e 확인 테스트 표기 누락, 홈 "전체 기록" 링크가 기존 e2e의 "영역 첫 링크"를 가로챔(AC-17 예외), 자동 갱신 아이콘이 블록으로 밀림(계약 → T11), 안내 줄이 375px에서 세 칸으로 쪼개짐(계약 → T14).
+- 화면 확인: e2e DB(`data/e2e.db`, 작업 124개)와 e2e 세션으로 라이트·다크 × 1440·375px, 홈·`/jobs` 8장 — 가로 넘침 0px, 콘솔 오류 0. 시안 `_4`와 구조·순서 같음.
+  `/jobs`에서 "다음" → "2 / 7 페이지" 확인. "걸린 시간 0초"·"0분"은 3초 테스트 파일의 실제 값이다.
+- 확인 못 함: 서버가 꺼진 상태의 배지(단위 테스트로만), 실제 YouTube 썸네일·진행 중 작업이 섞인 목록(e2e 데이터에 없음), Safari·Firefox.

@@ -196,4 +196,4 @@
 - 수정 파일: frontend/src/components/job-list.tsx
 - 메모: 계약 아이콘 표 "작업 목록 안내 줄 앞" 행(2026-12-04 설계 대조 점검 보완). 375px 스크린샷에서 flex가 "결과는"·코드·"형식으로…"를 세 칸으로 나눴다. 문구·`code` 클래스는 그대로. 기존 "explains the copy format" 테스트는 통과해야 한다.
 - 커밋: fix(ui): keep the job list copy note on one line flow
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (자식이 글자 조각으로 나뉨)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (ca1b301)

@@ -77,9 +77,9 @@
 | DELETE | `/jobs/{jobId}/tracks/{trackId}` | 구현됨 | 012 |
 | GET·POST·DELETE | `/jobs/{jobId}/share` | 구현됨 | 081 |
 | GET | `/shared/{token}` | 구현됨 (인증 없음) | 081 |
-| GET | `/jobs/usage` | 083 계획 | 083 |
-| GET | `/notifications` | 083 계획 | 083 |
-| POST | `/notifications/read-all` | 083 계획 | 083 |
+| GET | `/jobs/usage` | 구현됨 | 083 |
+| GET | `/notifications` | 구현됨 | 083 |
+| POST | `/notifications/read-all` | 구현됨 | 083 |
 
 ## 공통 규칙
 

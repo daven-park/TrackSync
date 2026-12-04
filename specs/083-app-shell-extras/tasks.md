@@ -155,4 +155,4 @@
 - 메모: 계약 "`NotificationBell`" 목록 줄과 "상단바" 아바타 줄(2026-12-05 설계 대조 점검). 기존 테스트 변경: notification-bell.test.tsx `:38`의 목록 클래스 기대(`"absolute", "right-0", "top-full", "mt-2", "w-80", "max-w-[calc(100vw-2rem)]"`) → 위 새 클래스, topbar.test.tsx `:52`의 아바타 `"grid"` → `"hidden", "sm:grid"`(같은 스펙 T7·T8이 고정한 기대).
   VERIFY에 `pnpm --dir frontend test:e2e e2e/shell.spec.ts e2e/shell-extras.spec.ts`. 포트가 쓰이고 있으면 STOPPED.
 - 커밋: fix(ui): keep the notification list and logo inside narrow screens
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (목록 absolute·아바타 항상 보임)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (b9fe7d3)

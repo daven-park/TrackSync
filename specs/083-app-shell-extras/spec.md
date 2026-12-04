@@ -1,7 +1,7 @@
 ---
 id: "083"
 title: 공통 셸 보강 (서버 상태·PRO 업그레이드·알림·프로필·사이드바 메뉴·이번 달 사용량)
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [UI, ING, IDN]
 prd: [FR-27, FR-28, NFR-08, NFR-10]
@@ -69,4 +69,28 @@ depends_on: ["082"]
 없음. 결정: [UI-ROADMAP-2026-12](../UI-ROADMAP-2026-12.md) 083. Claude 기본값: 알림 20개, 달은 UTC 달력, 플랜은 모두 "Free"(결제 없음).
 
 ## 검증 기록
-spec-verify가 채운다.
+- 날짜: 2026-12-05. 커밋 범위: `71e7f1d..HEAD` (Codex 구현 커밋 13개 `11eec4b`~`b9fe7d3` + Claude 문서 커밋). 구현은 codex-relay, 검토·점검은 Claude.
+  Codex STOPPED 1회 — T11: 전체 e2e 10개 회귀(상단바 배지 `role="status"`가 기존 `getByRole("status")`와 겹침 4개, 아직 없는 `/pricing`·`/monitor` 미리 불러오기 404로 콘솔 오류 6개) → T12로 고침.
+- 백엔드: ruff·format(646 files)·mypy(81 files) 통과, unit `839 passed`, integration `233 passed`, 전체 `1066 passed, 8 deselected`,
+  `TOTAL 3650 0 736 0 100%` (`Required test coverage of 100% reached. Total coverage: 100.00%`; `api/routers/notifications.py 20 0 0 0 100%`, `ingest/notifications.py 8 0 2 0 100%`), e2e `8 passed`.
+- 프런트엔드(T13 뒤): lint·typecheck 통과, vitest `54 files, 343 passed`, 구문 928/928·분기 861/861·함수 282/282·라인 801/801(100%), build 통과, Playwright `38 passed`(기존 37 + shell-extras 1).
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | tests/test_notifications.py 두 테스트 | 통과 |
+| AC-2·3 | tests/test_notifications_api.py | 통과 |
+| AC-4 | tests/test_job_usage.py | 통과 |
+| AC-5 | lib/server-status.test.ts, home-header.test.tsx(호출 2회 그대로) | 통과 |
+| AC-6 | topbar.test.tsx "shows the server status, upgrade link, bell and profile when signed in" | 통과 |
+| AC-7·8 | notification-bell.test.tsx 두 테스트 | 통과 |
+| AC-9 | sidebar.test.tsx "lists four menus and marks pricing and monitor current" | 통과 |
+| AC-10 | usage-card.test.tsx, lib/usage.test.ts | 통과 |
+| AC-11 | e2e/shell-extras.spec.ts | 통과(확인 테스트, 가드: 모두 읽음 뒤 기대 이름 변경 → 1 failed) |
+| AC-12 | pytest·Playwright 전체(shell.spec 375·1280 포함) | 통과 |
+| AC-13 | PRD FR-27·28, ERD `notifications`, 계약 색인, DESIGN.md 셸 | 일치(`04c1b73`; 색인 상태는 아래에서 "구현됨"으로) |
+| AC-14 | 스크린샷 대조 | 통과(T13 뒤) |
+
+- 계약 대조: 알림은 끝 상태 세 곳에서 생성, 알림·사용량 API 경로·본문·401 일치, `/jobs/usage`는 `/{job_id}` 위. 상단바 배지는 role 없음(`data-testid`), `/pricing`·`/monitor` 링크 `prefetch={false}`. diff에 `Any`·`any`·`# type: ignore`·`@ts-ignore`·hex 색 없음. `agent_scope --range` 전 구간 통과. 새 최상위 패키지 없음(아키텍처 가드 통과).
+- 설계 대조 점검에서 고친 것: 375px에서 알림 목록이 왼쪽 밖으로 잘림, 로고 글자가 잘림(T13).
+- 화면 확인: e2e DB로 홈·알림 목록 열림 × 라이트·다크 × 1440·375px 8장 + 결과 화면 — 가로 넘침 0px, 콘솔 오류 0. 임시 스크립트는 지웠다.
+- 확인 못 함: 실제 PANNs 작업의 알림(e2e는 stub), 여러 탭에서의 알림 동기화(열 때만 다시 부름), Safari·Firefox. `/pricing`·`/monitor`는 084·087 전까지 404.

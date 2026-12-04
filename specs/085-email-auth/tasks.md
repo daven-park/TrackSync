@@ -222,8 +222,9 @@
 - 담당: Codex
 - AC: AC-19, AC-20
 - 테스트: e2e — frontend/e2e/email-auth.spec.ts (새 파일. 쿠키 없는 컨텍스트(`browser.newContext({ storageState: { cookies: [], origins: [] } })`)로: 고유 이메일 회원가입 → 보관함(`data/e2e-mail`)에서 그 이메일의 가장 새 파일을 읽어 `/auth/verify?token=` 링크 열기 → `/login?verified=1` 안내 → 이메일·비밀번호·로그인 상태 유지로 로그인 → 홈, 상단바에 그 이메일, "이메일 인증" 띠 없음 → 로그아웃 → 비밀번호 찾기 → 보관함의 재설정 링크 → 새 비밀번호 → 로그인 성공), frontend/e2e/e2e-env.ts (`E2E_ENV`에 `SETLISTER_MAIL_OUTBOX: "data/e2e-mail"` 추가)
-- 수정 파일: frontend/e2e/email-auth.spec.ts, frontend/e2e/e2e-env.ts
+- 수정 파일: frontend/e2e/email-auth.spec.ts, frontend/e2e/e2e-env.ts, frontend/e2e/login.spec.ts
   - 유형: 확인 테스트 — T1~T19 뒤 처음부터 통과한다. 가드 확인: 로그인 뒤 기대 이메일을 한 글자 바꿔 실패를 확인하고 되돌린다(보고서에 적기).
+- 기존 테스트 변경(T20 STOPPED 뒤 보완): `frontend/e2e/login.spec.ts`의 "입력칸 0개" 기대(`:59` `page.locator("input")).toHaveCount(0)`)는 이 스펙과 정반대다 → 지우고, 대신 폼 "이메일로 로그인"이 보인다는 기대로 바꾼다. 같은 테스트의 다른 기대(제목·Google 링크 주소·셸 없음)는 그대로.
 - 메모: 보관함 경로는 백엔드 작업 디렉터리 기준(Playwright webServer `cwd: ".."`) → 테스트에서는 저장소 루트 기준 `../data/e2e-mail`을 Node `fs`로 읽는다. VERIFY에 이 스펙과 전체 `pnpm --dir frontend test:e2e`, 백엔드 `uv run pytest`. 포트가 쓰이고 있으면 STOPPED.
 - 커밋: test(e2e): sign up, verify, sign in and reset a password
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

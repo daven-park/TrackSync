@@ -3,9 +3,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("@/lib/server-status", () => ({ fetchServerStatus: vi.fn().mockResolvedValue("connected") }));
+vi.mock("./notification-bell", () => ({ NotificationBell: () => <button type="button">알림</button> }));
 
+import { fetchServerStatus } from "@/lib/server-status";
 import { Topbar } from "./topbar";
-import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY_SM } from "./ui";
+import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY_SM, FOCUS, ICON } from "./ui";
 
 const ME_RESPONSE = { ok: true, json: async () => ({ id: 1, email: "user@example.com" }) };
 
@@ -13,6 +16,45 @@ describe("Topbar", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     push.mockClear();
+  });
+
+  it("shows the server status, upgrade link, bell and profile when signed in", async () => {
+    for (const [connection, label, dot] of [
+      ["connected", "분석 서버 연결됨", "bg-tertiary"],
+      ["down", "분석 서버에 연결할 수 없어요", "bg-error"],
+    ] as const) {
+      vi.mocked(fetchServerStatus).mockResolvedValueOnce(connection);
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ME_RESPONSE));
+      const { unmount } = render(<Topbar />);
+      expect(screen.getByRole("status")).toHaveTextContent("분석 서버 확인 중");
+      expect(screen.getByRole("status").firstElementChild).toHaveClass("bg-outline");
+      await screen.findByText(label);
+      const status = screen.getByRole("status");
+      expect(status).toHaveClass("hidden", "md:inline-flex", "items-center", "gap-2", "rounded-full", "border", "border-outline-variant", "bg-surface-container-low", "px-3", "py-1", "text-xs");
+      expect(status.firstElementChild).toHaveClass("size-2", "rounded-full", dot);
+      expect(status.firstElementChild).toHaveAttribute("aria-hidden", "true");
+      expect(status).toHaveClass(connection === "down" ? "text-error" : "text-on-surface");
+      expect(screen.getByRole("banner")).toHaveClass("justify-between");
+      const upgrade = screen.getByRole("link", { name: "PRO 업그레이드" });
+      expect(upgrade).toHaveAttribute("href", "/pricing");
+      expect(upgrade).toHaveClass("inline-flex", "h-9", "items-center", "gap-1.5", "rounded-lg", "bg-primary-container", "px-3", "text-sm", "font-semibold", "text-on-primary-container", ...FOCUS.split(" "));
+      expect(upgrade.querySelector("svg")).toHaveClass("lucide-sparkles", ...ICON.split(" "));
+      expect(screen.getByText("PRO 업그레이드")).toHaveClass("hidden", "sm:inline");
+      expect(screen.getByRole("button", { name: "알림" })).toBeInTheDocument();
+      expect(screen.getByText("U")).toHaveClass("grid", "size-8", "shrink-0", "place-items-center", "rounded-full", "bg-primary-container");
+      expect(screen.getByText("U")).toHaveAttribute("aria-hidden", "true");
+      expect(screen.getByText("user@example.com").parentElement).toHaveClass("hidden", "md:flex", "flex-col", "leading-tight");
+      expect(screen.getByText("Free 플랜")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "로그아웃" })).toBeInTheDocument();
+      expect(upgrade.parentElement).toHaveClass("flex", "items-center", "gap-2", "md:gap-3");
+      unmount();
+    }
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 401 }));
+    render(<Topbar />);
+    await screen.findByRole("link", { name: "로그인" });
+    expect(screen.queryByRole("link", { name: "PRO 업그레이드" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "알림" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Free 플랜")).not.toBeInTheDocument();
   });
 
   it("shows the signed-in user's email and a logout button", async () => {

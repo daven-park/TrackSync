@@ -48,14 +48,14 @@ export function ShareCard({ jobId }: { jobId: number }): JSX.Element {
       {share === null ? (
         <p className="text-sm text-on-surface-variant">불러오는 중</p>
       ) : share.kind === "ok" ? share.token === null ? (
-        <button type="button" disabled={busy} className={`${BUTTON_OUTLINE_SM} shrink-0`} onClick={create}>
+        <button type="button" disabled={busy} className={`${BUTTON_OUTLINE_SM} self-start`} onClick={create}>
           <Link2 aria-hidden="true" className={ICON} />
           공유 링크 만들기
         </button>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           <input readOnly aria-label="공유 링크 주소" value={shareUrl(share.token)}
-            className={`${INPUT} min-w-0 flex-1 font-mono text-sm`} onFocus={(event) => event.currentTarget.select()} />
+            className={`${INPUT} w-full min-w-0 font-mono text-sm sm:w-auto sm:flex-1`} onFocus={(event) => event.currentTarget.select()} />
           <CopyButton text={shareUrl(share.token)} label="링크 복사" className={`${BUTTON_OUTLINE_SM} shrink-0`} icon={Copy} />
           <button type="button" disabled={busy} className={`${BUTTON_OUTLINE_SM.replace("text-on-surface", "text-error")} shrink-0`} onClick={revoke}>
             <Link2Off aria-hidden="true" className={ICON} />

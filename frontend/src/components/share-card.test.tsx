@@ -33,7 +33,7 @@ it("creates a link and shows it", async () => {
   const address = screen.getByRole("textbox", { name: "공유 링크 주소" });
   expect(address).toHaveValue(shareUrl("abc"));
   expect(address).toHaveAttribute("readonly");
-  expect(address).toHaveClass(...INPUT.split(" "), "min-w-0", "flex-1", "font-mono", "text-sm");
+  expect(address).toHaveClass(...INPUT.split(" "), "min-w-0", "w-full", "sm:w-auto", "sm:flex-1", "font-mono", "text-sm");
   expect(address.parentElement).toHaveClass("flex", "flex-wrap", "items-center", "gap-2");
   fireEvent.focus(address);
   expect(address).toHaveProperty("selectionStart", 0);
@@ -46,6 +46,19 @@ it("creates a link and shows it", async () => {
   const pending = render(<ShareCard jobId={8} />);
   pending.unmount();
   await act(async () => finishFetch({ kind: "ok", token: "late" }));
+});
+
+it("keeps the create button compact and gives the url a full row on narrow screens", async () => {
+  vi.mocked(fetchShare).mockResolvedValueOnce({ kind: "ok", token: null });
+  vi.mocked(createShare).mockResolvedValueOnce({ kind: "ok", token: "abc" });
+  render(<ShareCard jobId={7} />);
+
+  const create = await screen.findByRole("button", { name: "공유 링크 만들기" });
+  expect(create).toHaveClass("self-start");
+  fireEvent.click(create);
+  const address = await screen.findByRole("textbox", { name: "공유 링크 주소" });
+  expect(address).toHaveClass("w-full", "sm:w-auto", "sm:flex-1");
+  expect(address).not.toHaveClass("flex-1");
 });
 
 it("revokes the link and reports failures", async () => {

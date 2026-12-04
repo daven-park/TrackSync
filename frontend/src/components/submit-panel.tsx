@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { AudioLines, AudioWaveform, ClipboardPaste, Link2, Lock, Upload, type LucideIcon } from "lucide-react";
 import { API_URL } from "@/lib/auth";
+import { RecentLives } from "./recent-lives";
 import { BUTTON_OUTLINE, BUTTON_OUTLINE_SM, BUTTON_PRIMARY_LG, CARD, FOCUS, ICON, INPUT, LINK } from "./ui";
 
 type Mode = "youtube" | "file";
@@ -88,27 +89,39 @@ export function SubmitPanel() {
     setError(null);
   }
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!request) return;
+  async function sendRequest(pending: ReturnType<typeof buildRequest>, requestMode: Mode) {
+    if (!pending) return;
     setError(null);
     setSubmitting(true);
     try {
-      const res = await fetch(`${API_URL}/jobs/${request.path}`, {
+      const res = await fetch(`${API_URL}/jobs/${pending.path}`, {
         method: "POST",
         credentials: "include",
-        ...request.init,
+        ...pending.init,
       });
       const body: unknown = res.ok ? await res.json() : null;
       if (isJobCreated(body)) {
         router.push(`/jobs/${body.jobId}`);
         return;
       }
-      setError(failureFor(res.status, mode));
+      setError(failureFor(res.status, requestMode));
     } catch {
       setError({ message: "서버에 연결할 수 없어요", signIn: false });
     }
     setSubmitting(false);
+  }
+
+  async function submitYoutube(url: string) {
+    await sendRequest(buildRequest("youtube", url, null), "youtube");
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (mode === "youtube") {
+      await submitYoutube(url);
+    } else {
+      await sendRequest(request, mode);
+    }
   }
 
   return (
@@ -158,6 +171,7 @@ export function SubmitPanel() {
                 붙여넣기
               </button>
             </div>
+            <RecentLives disabled={submitting} onPick={(picked) => { setUrl(picked); void submitYoutube(picked); }} />
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="text-on-surface-variant">다른 플랫폼</span>
               <span aria-disabled="true" className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant px-3 py-1 text-on-surface-variant opacity-60">

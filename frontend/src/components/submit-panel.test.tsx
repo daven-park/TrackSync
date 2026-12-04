@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("./recent-lives", () => ({ RecentLives: ({ onPick }: { onPick: (url: string) => void }) => <button type="button" onClick={() => onPick("https://youtu.be/picked")}>최근 라이브 흉내</button> }));
 
 import { SubmitPanel } from "./submit-panel";
 import { BUTTON_OUTLINE, BUTTON_OUTLINE_SM, BUTTON_PRIMARY_LG, INPUT, LINK } from "./ui";
@@ -14,6 +15,37 @@ describe("SubmitPanel", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     push.mockClear();
+  });
+
+  it("analyses a picked recent live right away", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(ACCEPTED);
+    vi.stubGlobal("fetch", fetchMock);
+    render(<SubmitPanel />);
+    const input = screen.getByLabelText("YouTube 다시보기 링크");
+    fireEvent.change(input, { target: { value: YOUTUBE_URL } });
+
+    const recent = screen.getByRole("button", { name: "최근 라이브 흉내" });
+    expect(recent.nextElementSibling).toContainElement(screen.getByText("다른 플랫폼"));
+    fireEvent.click(recent);
+
+    expect(input).toHaveValue("https://youtu.be/picked");
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith("http://localhost:8000/jobs/youtube", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: "https://youtu.be/picked" }),
+    });
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/jobs/12"));
+  });
+
+  it("keeps recent lives as an empty placeholder", async () => {
+    const { RecentLives } = await vi.importActual<typeof import("./recent-lives")>("./recent-lives");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const { container } = render(<RecentLives disabled={false} onPick={vi.fn()} />);
+
+    expect(container).toBeEmptyDOMElement();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("shows the coming-soon platforms and the singing detection note", () => {

@@ -53,6 +53,31 @@ const SONGS = [track({ id: 1, startTime: 872, endTime: 1094 }), track({ id: 2, s
 describe("TrackList", () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it("uses icon buttons for edit and delete", () => {
+    render(<TrackList jobId={3} onChange={vi.fn()} tracks={SONGS} durationSeconds={15158} />);
+
+    for (const song of SONGS) {
+      const editButton = screen.getByRole("button", { name: `${song.title} 수정` });
+      const deleteButton = screen.getByRole("button", { name: `${song.title} 삭제` });
+      expect(editButton.textContent?.trim()).toBe("");
+      expect(deleteButton.textContent?.trim()).toBe("");
+      expect(editButton.querySelector('svg[aria-hidden="true"]')).toHaveClass("lucide-pencil", ...ICON.split(" "));
+      expect(deleteButton.querySelector('svg[aria-hidden="true"]')).toHaveClass("lucide-trash-2", ...ICON.split(" "));
+    }
+
+    edit("사건의 지평선");
+    expect(screen.getByRole("form", { name: "사건의 지평선 편집" })).toBeInTheDocument();
+    expect(screen.getByLabelText("시작 시각")).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "취소" }));
+    expect(screen.getByRole("button", { name: "사건의 지평선 수정" })).toHaveFocus();
+
+    askToDelete("사건의 지평선");
+    const group = within(confirmGroup("사건의 지평선"));
+    expect(group.getByRole("button", { name: "삭제" }).textContent?.trim()).toBe("삭제");
+    expect(group.getByRole("button", { name: "취소" }).textContent?.trim()).toBe("취소");
+    expect(group.getByRole("button", { name: "취소" })).toHaveFocus();
+  });
+
   it("shows the singing score only for valid confidences", () => {
     const tracks = [0.874, null, 1.5, -0.1, 0, 1].map((confidence, index) =>
       track({ id: index + 1, title: null, artist: null, method: "segment", confidence }),

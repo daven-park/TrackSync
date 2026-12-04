@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { AudioLines, Play } from "lucide-react";
+import { AudioLines, Pencil, Play, Trash2 } from "lucide-react";
 import { formatLength, formatTimestamp, parseTimestamp, TIMESTAMP_FORMAT_ERROR, hoursFor } from "@/lib/timecode";
 import { confirmTrackSuggestion, deleteTrack, failureMessage, sortTracks, type Track, type TrackSuggestion, type TrackUpdateBody, updateTrack } from "@/lib/tracks";
 import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY_SM, CARD, FOCUS, ICON, INPUT } from "./ui";
@@ -310,7 +310,7 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
             }}
             className={BUTTON}
           >
-            수정
+            <Pencil aria-hidden="true" className={ICON} />
           </button>
           <button
             type="button"
@@ -322,7 +322,7 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
             }}
             className={DELETE_BUTTON}
           >
-            삭제
+            <Trash2 aria-hidden="true" className={ICON} />
           </button>
         </div>
       )}

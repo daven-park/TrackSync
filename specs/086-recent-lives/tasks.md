@@ -98,9 +98,9 @@
 ### T8 최근 내 라이브 줄이 상태별로 칩·안내를 보인다
 - 담당: Codex
 - AC: AC-7, AC-6
-- 테스트: unit — frontend/src/components/recent-lives.test.tsx (새 파일. `vi.mock("@/lib/settings", …)`. 칩 2개(제목·길이·이름 "… 분석하기")·클릭 시 `onPick(url)`·`disabled` 반영, noChannel 링크 `/settings`, failed 문구, 0개 문구, signedOut → 비어 있음, 불러오는 중 문구)
+- 테스트: unit — frontend/src/components/recent-lives.test.tsx, frontend/src/components/submit-panel.test.tsx (T7이 빈 껍데기용으로 넣은 "keeps recent lives as an empty placeholder" 테스트 삭제만) (recent-lives.test.tsx는 새 파일. `vi.mock("@/lib/settings", …)`. 칩 2개(제목·길이·이름 "… 분석하기")·클릭 시 `onPick(url)`·`disabled` 반영, noChannel 링크 `/settings`, failed 문구, 0개 문구, signedOut → 비어 있음, 불러오는 중 문구)
 - 수정 파일: frontend/src/components/recent-lives.tsx
-- 메모: 계약 "최근 내 라이브". 아이콘 `History`.
+- 메모: 계약 "최근 내 라이브". 아이콘 `History`. 기존 테스트 변경(T8 STOPPED 뒤 보완): T7이 빈 껍데기를 덮으려고 `submit-panel.test.tsx`에 넣은 "keeps recent lives as an empty placeholder"(`vi.importActual`로 실제 컴포넌트를 그려 비어 있고 fetch가 없다고 기대)는 이 태스크의 실제 동작과 반대이므로 지운다. 나머지 제출 패널 테스트는 그대로.
 - 커밋: feat(ui): show recent lives as quick picks
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 

@@ -151,7 +151,7 @@ export function JobView({ jobId }: { jobId: number }) {
   const content = problem === null ? { job, timeline } : null;
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 break-keep md:p-8">
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 break-keep md:p-8">
       {notice && (
         <div className={`flex flex-col items-start gap-3 ${CARD} p-4`}>
           <p className={problem === "failed" ? "text-error" : "text-on-surface"}>{notice.message}</p>

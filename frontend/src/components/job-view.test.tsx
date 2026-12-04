@@ -56,6 +56,15 @@ describe("JobView", () => {
     vi.unstubAllGlobals();
   });
 
+  it("uses the wide page width", async () => {
+    stubApi(jobBody("done"));
+    render(<JobView jobId={7} />);
+
+    await screen.findByRole("region", { name: "작업 요약" });
+    expect(screen.getByRole("main")).toHaveClass("max-w-6xl");
+    expect(screen.getByRole("main")).not.toHaveClass("max-w-3xl");
+  });
+
   it.each([
     { platform: "youtube", description: "a youtube job with a parseable source url" },
     { platform: "upload", description: "a linked upload" },

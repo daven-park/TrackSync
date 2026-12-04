@@ -1,7 +1,7 @@
 ---
 id: "086"
 title: 설정(내 YouTube 채널) + 최근 내 라이브 가져오기 (시안 _4)
-status: Planned
+status: In Progress
 milestone: Post-MVP
 domains: [UI, ING, IDN]
 prd: [FR-32, FR-02, NFR-08]

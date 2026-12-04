@@ -39,7 +39,7 @@
 - 수정 파일: src/setlister/ingest/channel.py
 - 메모: 계약 "채널 목록". `pytestmark = pytest.mark.unit`.
 - 커밋: feat(ingest): list a channel's recent live replays
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (channel 모듈 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (9678002)
 
 ### T2 내 YouTube 채널 설정을 저장하고 읽는다
 - 담당: Codex
@@ -48,7 +48,7 @@
 - 수정 파일: src/setlister/db/models.py, src/setlister/api/schemas.py, src/setlister/api/routers/settings.py, src/setlister/api/main.py
 - 메모: 계약 "데이터"·"API" `GET`·`PUT`. `authed_client` 픽스처. 검사기에서 `normalize_channel_url`이 None이면 `ValueError`(→422).
 - 커밋: feat(api): store the user's YouTube channel setting
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (설정 API 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (76d03e8)
 
 ### T3 저장된 채널의 최근 다시보기를 준다
 - 담당: Codex
@@ -57,7 +57,7 @@
 - 수정 파일: src/setlister/api/routers/settings.py, src/setlister/api/schemas.py
 - 메모: 계약 "API" `GET /settings/recent-lives`.
 - 커밋: feat(api): list recent lives from the saved channel
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (recent-lives 경로 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (fcdca2b)
 
 ### T4 프런트가 설정과 최근 다시보기를 부른다
 - 담당: Codex
@@ -66,7 +66,7 @@
 - 수정 파일: frontend/src/lib/settings.ts
 - 메모: 계약 "`lib/settings.ts`".
 - 커밋: feat(ui): call the settings API
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (lib 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (51cb083)
 
 ### T5 설정 화면에서 채널을 저장하고 지운다
 - 담당: Codex
@@ -75,7 +75,7 @@
 - 수정 파일: frontend/src/components/settings-form.tsx, frontend/src/app/settings/page.tsx
 - 메모: 계약 "설정 화면". 아이콘 `Youtube`(lucide 이름 확인 — 없으면 `Tv`로 하고 보고서에 적기).
 - 커밋: feat(ui): add the settings page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (설정 화면 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (c7b99e1)
 
 ### T6 상단바에 설정 링크가 있다
 - 담당: Codex
@@ -84,7 +84,7 @@
 - 수정 파일: frontend/src/components/topbar.tsx
 - 메모: 계약 "상단바". 아이콘 `Settings`. "기존 테스트 변경" T6.
 - 커밋: feat(ui): link settings from the top bar
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (설정 링크 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (73fac7f)
 
 ### T7 제출 패널에서 최근 라이브를 고르면 바로 분석한다
 - 담당: Codex
@@ -93,7 +93,7 @@
 - 수정 파일: frontend/src/components/submit-panel.tsx, frontend/src/components/recent-lives.tsx
 - 메모: 계약 "제출 패널"(링크 제출을 `submitYoutube(url)`로 뽑기). `recent-lives.tsx`는 이 태스크에서 Props 타입과 자리만 갖는 **빈 껍데기**(`return null`)로 만들고 동작은 T8. "기존 테스트 변경" T7.
 - 커밋: feat(ui): analyse a picked recent live from the submit panel
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (고르기 연결 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (808567b)
 
 ### T8 최근 내 라이브 줄이 상태별로 칩·안내를 보인다
 - 담당: Codex
@@ -102,7 +102,7 @@
 - 수정 파일: frontend/src/components/recent-lives.tsx
 - 메모: 계약 "최근 내 라이브". 아이콘 `History`. 기존 테스트 변경(T8 STOPPED 뒤 보완): T7이 빈 껍데기를 덮으려고 `submit-panel.test.tsx`에 넣은 "keeps recent lives as an empty placeholder"(`vi.importActual`로 실제 컴포넌트를 그려 비어 있고 fetch가 없다고 기대)는 이 태스크의 실제 동작과 반대이므로 지운다. 나머지 제출 패널 테스트는 그대로.
 - 커밋: feat(ui): show recent lives as quick picks
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (칩 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (18b8723)
 
 ### T10 fix: 채널 미설정이 오류 응답이 아니다
 - 담당: Codex
@@ -111,7 +111,7 @@
 - 수정 파일: src/setlister/api/routers/settings.py, src/setlister/api/schemas.py, frontend/src/lib/settings.ts
 - 메모: 계약 "API" `GET /settings/recent-lives`와 "`lib/settings.ts`" 보완(2026-12-05 T9 STOPPED — 채널 미설정 404가 홈을 거치는 모든 e2e의 콘솔 오류가 됐다). 스키마 `RecentLivesOut`에 `channel_set: bool`(alias `channelSet`). 컴포넌트(`recent-lives.tsx`)는 결과 종류가 같아서 바꾸지 않는다.
 - 커밋: fix(api): answer a missing channel with an empty list, not 404
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (채널 없음 404)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (b4fe9c9)
 
 ### T9 실제 서버로 채널을 저장하고 최근 라이브를 골라 분석한다
 - 담당: Codex
@@ -121,4 +121,4 @@
   - 유형: 확인 테스트 — T1~T8·T10 뒤 처음부터 통과한다. 가드 확인: 칩 이름 기대를 한 글자 바꿔 실패를 확인하고 되돌린다(보고서에 적기).
 - 메모: e2e 백엔드에서 실제 유튜브 제출은 yt-dlp가 네트워크를 타 실패한다 → 먼저 `finishedJob`(e2e/finished-job.ts)으로 끝난 업로드 작업 하나를 만들어 그 id를 얻고, `page.route`로 `POST http://localhost:8000/jobs/youtube`를 가로채 요청 본문의 `url`이 `https://www.youtube.com/watch?v=e2e-live-1`인지 확인한 뒤 `202 {jobId: <그 id>, status: "done"}`로 응답한다. 칩 클릭 → `/jobs/<그 id>`. VERIFY에 이 스펙과 전체 `pnpm --dir frontend test:e2e`, 백엔드 `uv run pytest`. 포트가 쓰이고 있으면 STOPPED.
 - 커밋: test(e2e): save a channel and analyse a recent live
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (확인 테스트)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (408e98a)

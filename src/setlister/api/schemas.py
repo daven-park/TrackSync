@@ -324,4 +324,7 @@ class ChannelVideoOut(BaseModel):
 
 
 class RecentLivesOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    channel_set: bool = Field(alias="channelSet")
     items: list[ChannelVideoOut]

@@ -90,6 +90,7 @@ def test_recent_lives_lists_the_channel_streams(
     response = client.get("/settings/recent-lives")
     assert response.status_code == 200
     assert response.json() == {
+        "channelSet": True,
         "items": [
             {
                 "videoId": "abc",
@@ -105,14 +106,14 @@ def test_recent_lives_lists_the_channel_streams(
                 "thumbnailUrl": None,
                 "durationSeconds": None,
             },
-        ]
+        ],
     }
     assert called == ["https://www.youtube.com/@Ine_Ch"]
     items.clear()
-    assert client.get("/settings/recent-lives").json() == {"items": []}
+    assert client.get("/settings/recent-lives").json() == {"channelSet": True, "items": []}
 
 
-def test_recent_lives_404s_without_a_channel(
+def test_recent_lives_returns_an_empty_list_without_a_channel(
     authed_client: tuple[TestClient, sessionmaker[Session], Engine], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     client, _, _ = authed_client
@@ -124,12 +125,12 @@ def test_recent_lives_404s_without_a_channel(
 
     monkeypatch.setattr("setlister.api.routers.settings.recent_streams", fake_streams, raising=False)
     response = client.get("/settings/recent-lives")
-    assert response.status_code == 404
-    assert response.json() == {"detail": "no channel set"}
+    assert response.status_code == 200
+    assert response.json() == {"channelSet": False, "items": []}
     assert client.put("/settings", json={"youtubeChannelUrl": None}).status_code == 200
     response = client.get("/settings/recent-lives")
-    assert response.status_code == 404
-    assert response.json() == {"detail": "no channel set"}
+    assert response.status_code == 200
+    assert response.json() == {"channelSet": False, "items": []}
     client.cookies.clear()
     response = client.get("/settings/recent-lives")
     assert response.status_code == 401

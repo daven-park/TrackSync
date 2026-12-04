@@ -31,9 +31,9 @@ def get_recent_lives(
 ) -> RecentLivesOut:
     settings = db.get(UserSettingsRecord, user.id)
     if settings is None or settings.youtube_channel_url is None:
-        raise HTTPException(status_code=404, detail="no channel set")
+        return RecentLivesOut(channelSet=False, items=[])
     try:
         videos = recent_streams(settings.youtube_channel_url)
     except ChannelReadError as exc:
         raise HTTPException(status_code=502, detail="could not read the channel") from exc
-    return RecentLivesOut(items=[ChannelVideoOut.model_validate(video) for video in videos])
+    return RecentLivesOut(channelSet=True, items=[ChannelVideoOut.model_validate(video) for video in videos])

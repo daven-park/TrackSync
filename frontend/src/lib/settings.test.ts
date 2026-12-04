@@ -44,19 +44,21 @@ it("reads validated recent lives and distinguishes missing channels, signed-out 
   const video = { videoId: "abc", title: "다시보기", url: "https://www.youtube.com/watch?v=abc", thumbnailUrl: "https://example.com/abc.jpg", durationSeconds: 15158 };
   const nullable = { ...video, title: null, thumbnailUrl: null, durationSeconds: null };
   for (const items of [[video, nullable], []]) {
-    fetchMock.mockResolvedValueOnce({ status: 200, json: async () => ({ items }) });
+    fetchMock.mockResolvedValueOnce({ status: 200, json: async () => ({ channelSet: true, items }) });
     expect(await fetchRecentLives()).toEqual({ kind: "ok", items });
     expect(fetchMock).toHaveBeenLastCalledWith("http://localhost:8000/settings/recent-lives", { credentials: "include" });
   }
+  fetchMock.mockResolvedValueOnce({ status: 200, json: async () => ({ channelSet: false, items: [] }) });
+  expect(await fetchRecentLives()).toEqual({ kind: "noChannel" });
   const invalidItems = [
     null,
     ...[{ videoId: 1 }, { title: 1 }, { url: null }, { thumbnailUrl: 1 }, { durationSeconds: "1" }, { title: undefined }].map((overrides) => ({ ...video, ...overrides })),
   ];
-  for (const body of [null, {}, { items: null }, ...invalidItems.map((item) => ({ items: [item] }))]) {
+  for (const body of [null, {}, { items: [] }, { channelSet: "false", items: [] }, { channelSet: null, items: [] }, { channelSet: true, items: null }, ...invalidItems.map((item) => ({ channelSet: true, items: [item] }))]) {
     fetchMock.mockResolvedValueOnce({ status: 200, json: async () => body });
     expect(await fetchRecentLives()).toEqual({ kind: "failed" });
   }
-  for (const [status, kind] of [[404, "noChannel"], [401, "signedOut"], [502, "failed"], [500, "failed"], [201, "failed"]]) {
+  for (const [status, kind] of [[401, "signedOut"], [502, "failed"], [500, "failed"], [201, "failed"]]) {
     fetchMock.mockResolvedValueOnce({ status });
     expect(await fetchRecentLives()).toEqual({ kind });
   }

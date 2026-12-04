@@ -61,12 +61,11 @@ export async function saveSettings(url: string | null): Promise<
 export async function fetchRecentLives(): Promise<RecentLives> {
   try {
     const response = await fetch(`${API_URL}/settings/recent-lives`, { credentials: "include" });
-    if (response.status === 404) return { kind: "noChannel" };
     if (response.status === 401) return { kind: "signedOut" };
     if (response.status !== 200) return { kind: "failed" };
     const body: unknown = await response.json();
-    if (isRecord(body) && Array.isArray(body.items) && body.items.every(isChannelVideo)) {
-      return { kind: "ok", items: body.items };
+    if (isRecord(body) && typeof body.channelSet === "boolean" && Array.isArray(body.items) && body.items.every(isChannelVideo)) {
+      return body.channelSet ? { kind: "ok", items: body.items } : { kind: "noChannel" };
     }
     return { kind: "failed" };
   } catch {

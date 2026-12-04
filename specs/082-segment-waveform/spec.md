@@ -1,7 +1,7 @@
 ---
 id: "082"
 title: 감지 구간 고도화 (실제 음량 파형·트랙 마커·확대/축소·막대 디자인)
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [ING, UI, SEG]
 prd: [FR-14, FR-20, FR-26, NFR-08, NFR-10]
@@ -70,4 +70,31 @@ depends_on: ["081"]
 없음. 결정: [UI-ROADMAP-2026-12](../UI-ROADMAP-2026-12.md) 082. Claude 기본값(로드맵 취지): 음량은 1초·0~100 정수, -60dBFS 이하 0, 최대 240막대, 배율 1·2·4·8.
 
 ## 검증 기록
-spec-verify가 채운다.
+- 날짜: 2026-12-05. 커밋 범위: `44ae850..HEAD` (Codex 구현 커밋 11개 `d0c95b5`~`222d866` + Claude 문서 커밋). 구현은 codex-relay, 검토·점검은 Claude.
+  Codex STOPPED 2회 — T1: 계약이 `ingest`에서 `numpy`를 쓰게 해 아키텍처 가드(017)와 충돌 → ffmpeg `astats`로 재설계(`b5d27b1`); T7: 커서 표시 규칙이 079 테스트(0%·100% 자르기)와 충돌 → "자른 뒤 보이는 구간에서만"으로 보완(`16f3f10`).
+- 백엔드: ruff·format(638 files)·mypy(79 files) 통과, unit `839 passed`, integration `215 passed`, 전체 `1048 passed, 8 deselected`,
+  `TOTAL 3584 0 734 0 100%` (`Required test coverage of 100% reached. Total coverage: 100.00%`; `ingest/loudness.py 28 0 8 0 100%`, `ingest/pipeline.py 120 0 20 0 100%`), e2e `8 passed`.
+- 프런트엔드(T11 뒤): lint·typecheck 통과, vitest `49 files, 328 passed`, 구문 858/858·분기 803/803·함수 258/258·라인 743/743(100%), build 통과, Playwright `37 passed`(기존 36 + segment-waveform 1).
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1·2 | tests/test_loudness.py 두 테스트 (ffmpeg 출력 흉내) | 통과 |
+| AC-3 | tests/test_upload_pipeline.py test_finalize_saves_loudness_before_removing_audio, test_finalize_skips_loudness_when_chunk_audio_is_missing | 통과 |
+| AC-4 | tests/test_timeline.py test_timeline_includes_loudness_when_saved | 통과 |
+| AC-5 | segments.test.ts "checks, downsamples and labels" | 통과 |
+| AC-6·11 | segment-timeline.test.tsx "draws a loudness waveform coloured by segment", "polishes the block bar without loudness"; job-view·result-area 전달 테스트 | 통과 |
+| AC-7·8 | "zooms and pans the visible window", "seeks within the zoomed window" | 통과 |
+| AC-9 | "marks titled tracks and seeks from a marker" | 통과 |
+| AC-10 | "shows a time and label tooltip on hover" | 통과 |
+| AC-12 | e2e/segment-waveform.spec.ts | 통과(확인 테스트, 가드: 마커 기대 301 → 1 failed) |
+| AC-13 | pytest·Playwright 전체 | 통과 |
+| AC-14 | PRD FR-26, ERD `source_loudness`, 계약 색인, 구간 도메인 계약, DESIGN.md | 일치(`6b9de62`, 음량 방식은 `b5d27b1`) |
+| AC-15 | 스크린샷 대조 | 통과(T11 뒤) |
+
+- 계약 대조: 음량은 ffmpeg `astats` 1초 RMS → 0~100(-60dBFS 이하 0), 겹침은 다음 청크 값, 청크 파일이 없으면 저장 생략. `ingest`에 `numpy` 없음(아키텍처 가드 통과). 응답 `loudness` null/배열.
+  화면 트리·문구·아이콘 일치. diff에 `Any`·`any`·`# type: ignore`·`@ts-ignore`·hex 색 없음. `agent_scope --range` 전 구간 통과.
+- 실제 ffmpeg 확인: 진폭 1/16 사인 3초 wav에 계약의 필터를 돌려 초마다 `RMS_level=-27.09`가 나옴(스펙 정의 때).
+- 설계 대조 점검에서 고친 것: 확대/축소 아이콘이 24px로 큼, 트랙 마커가 검은 네모로 무거움(T11).
+- 화면 확인: e2e DB 업로드 작업 + `/timeline` 가로채기(구간 10개, 15158초 음량을 구간별 기준값으로 지어 넣음, 트랙 5개) + 플레이어 흉내로 8장 + 1× 카드·4× 확대·말풍선 — 가로 넘침 0px, 콘솔 오류 0.
+  음량 없는 업로드 화면은 다듬은 칸 막대(h-14·간격·점수 진하기). 임시 스크린샷 스크립트는 지웠다.
+- 확인 못 함: 실제 방송 오디오로 계산한 음량의 모양(스크린샷 값은 지어낸 흉내), 실제 PANNs 구간, 터치 기기 말풍선, Safari·Firefox.

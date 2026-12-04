@@ -141,4 +141,4 @@
 - 수정 파일: frontend/src/components/segment-timeline.tsx
 - 메모: 계약 "`SegmentTimeline` 변경"의 확대/축소 버튼·트랙 마커 줄(2026-12-05 설계 대조 점검). 기존 테스트 변경: 같은 파일 `:69`의 마커 클래스 기대(`"top-0", "h-3", "w-3", "rounded-b-sm"`)를 새 클래스(`"top-1", "size-2.5", "rounded-full", "ring-2", "ring-surface-container-lowest"`)로 바꾼다(T8이 고정한 기대). `:106-107`의 아이콘 이름 기대는 그대로 통과.
 - 커밋: fix(ui): lighten the segment timeline markers and zoom icons
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (마커 네모·아이콘 크기 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (222d866)

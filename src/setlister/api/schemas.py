@@ -167,6 +167,7 @@ class TimelineOut(BaseModel):
     channel_name: str | None = Field(default=None, alias="channelName")
     duration_seconds: float | None = Field(default=None, alias="durationSeconds")
     tracks: list[TrackOut]
+    loudness: list[int] | None = None
 
 
 class SongOut(BaseModel):

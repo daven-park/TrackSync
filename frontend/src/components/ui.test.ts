@@ -8,6 +8,7 @@ import {
   BUTTON_PRIMARY_SM,
   CARD,
   FOCUS,
+  ICON,
   INPUT,
   LINK,
 } from "./ui";
@@ -15,6 +16,10 @@ import {
 const classes = (value: string) => value.split(/\s+/);
 
 describe("shared component classes (specs/075)", () => {
+  it("has an icon size class", () => {
+    expect(ICON).toBe("size-4 shrink-0");
+  });
+
   it("has a large primary button that fills its card", () => {
     expect(classes(BUTTON_PRIMARY_LG)).toEqual(expect.arrayContaining([
       "h-12", "w-full", "px-6", "text-base", "bg-primary", "text-on-primary", "focus-visible:outline-secondary",

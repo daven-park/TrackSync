@@ -20,3 +20,5 @@ export const INPUT =
   "h-10 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-on-surface placeholder:text-on-surface-variant focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-secondary";
 
 export const CARD = "rounded-xl border border-outline-variant bg-surface-container-lowest";
+
+export const ICON = "size-4 shrink-0";

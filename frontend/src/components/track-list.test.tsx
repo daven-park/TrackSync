@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Track } from "@/lib/tracks";
 import { TrackList } from "./track-list";
-import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY_SM, CARD, INPUT } from "./ui";
+import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY_SM, CARD, ICON, INPUT } from "./ui";
 
 function track(overrides: Partial<Track> = {}): Track {
   return {
@@ -52,6 +52,51 @@ const SONGS = [track({ id: 1, startTime: 872, endTime: 1094 }), track({ id: 2, s
 
 describe("TrackList", () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it("draws each track as a card with a play tile and a time chip", () => {
+    const props = { jobId: 3, onChange: vi.fn(), tracks: SONGS, durationSeconds: 15158, onPlay: vi.fn() };
+    const { rerender } = render(<TrackList {...props} />);
+
+    expect(screen.getByRole("list")).toHaveClass("flex", "flex-col", "gap-3");
+    expect(screen.getByRole("list")).not.toHaveClass("divide-y", "border", "overflow-hidden");
+    for (const song of SONGS) {
+      const play = screen.getByRole("button", { name: `${song.title} 재생` });
+      expect(play.closest("li")).toHaveClass(...CARD.split(" "), "p-4", "hover:bg-surface-container-low");
+      expect(play).toHaveClass("flex", "items-start", "gap-3");
+      const tile = play.firstElementChild;
+      expect(tile?.tagName).toBe("SPAN");
+      expect(tile).toHaveAttribute("aria-hidden", "true");
+      expect(tile).toHaveClass("grid", "size-10", "shrink-0", "place-items-center", "rounded-lg", "bg-surface-container", "text-on-surface-variant");
+      expect(tile?.querySelector('svg[aria-hidden="true"]')).toHaveClass("lucide-play", ...ICON.split(" "));
+      expect(play.lastElementChild).toHaveClass("flex", "min-w-0", "flex-col", "gap-1");
+    }
+    const time = screen.getByText("00:14:32");
+    expect(time).toHaveClass("rounded-md", "bg-surface-container", "px-2", "py-0.5", "font-mono", "text-sm", "tabular-nums", "text-secondary");
+    expect(time.parentElement).toHaveClass("flex", "flex-wrap", "items-center", "gap-2");
+    expect(screen.getByText("3:42")).toHaveClass("font-mono", "text-sm", "tabular-nums", "text-on-surface-variant");
+
+    rerender(<TrackList {...props} nowPlayingTrackId={SONGS[0].id} />);
+    const playing = screen.getByRole("button", { name: "사건의 지평선 재생" });
+    expect(playing.closest("li")).toHaveClass("rounded-xl", "border", "border-secondary", "bg-primary-container/25", "p-4");
+    for (const className of ["border-outline-variant", "bg-surface-container-lowest", "hover:bg-surface-container-low"]) {
+      expect(playing.closest("li")).not.toHaveClass(className);
+    }
+    expect(playing.firstElementChild).toHaveClass("bg-primary-container", "text-on-primary-container");
+    expect(playing.firstElementChild).not.toHaveClass("bg-surface-container", "text-on-surface-variant");
+    expect(playing.firstElementChild?.querySelector('svg[aria-hidden="true"]')).toHaveClass("lucide-audio-lines", ...ICON.split(" "));
+    expect(within(playing).getByText("재생 중")).toHaveClass("text-sm", "font-semibold", "text-secondary");
+    expect(screen.getByRole("button", { name: "Hype Boy 재생" }).closest("li")).toHaveClass(...CARD.split(" "));
+  });
+
+  it("has no play tile without a player", () => {
+    render(<TrackList jobId={3} onChange={vi.fn()} tracks={SONGS} durationSeconds={15158} />);
+
+    for (const row of screen.getAllByRole("listitem")) {
+      expect(row).toHaveClass(...CARD.split(" "));
+      expect(row.querySelector('span[aria-hidden="true"].size-10')).toBeNull();
+      expect(within(row).queryByRole("button", { name: / 재생$/ })).not.toBeInTheDocument();
+    }
+  });
 
   it("renders tracks in time order", () => {
     const tracks = [
@@ -121,8 +166,9 @@ describe("TrackList", () => {
     );
 
     const [playing, idle, untitled] = screen.getAllByRole("listitem");
-    expect(playing.parentElement).toHaveClass(...CARD.split(" "), "divide-y", "divide-outline-variant");
-    expect(playing).toHaveClass("bg-primary-container/25");
+    expect(playing.parentElement).toHaveClass("flex", "flex-col", "gap-3");
+    expect(playing).toHaveClass("border-secondary", "bg-primary-container/25");
+    expect(idle).toHaveClass(...CARD.split(" "));
     expect(idle).not.toHaveClass("bg-primary-container/25");
     expect(idle).toHaveClass("hover:bg-surface-container-low");
     expect(within(playing).getByText("재생 중")).toHaveClass("text-sm", "font-semibold", "text-secondary");

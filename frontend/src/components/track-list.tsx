@@ -1,9 +1,10 @@
 "use client";
 
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { AudioLines, Play } from "lucide-react";
 import { formatLength, formatTimestamp, parseTimestamp, TIMESTAMP_FORMAT_ERROR, hoursFor } from "@/lib/timecode";
 import { confirmTrackSuggestion, deleteTrack, failureMessage, sortTracks, type Track, type TrackSuggestion, type TrackUpdateBody, updateTrack } from "@/lib/tracks";
-import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY_SM, CARD, FOCUS, INPUT } from "./ui";
+import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY_SM, CARD, FOCUS, ICON, INPUT } from "./ui";
 
 type Props = {
   jobId: number;
@@ -239,27 +240,34 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
           cannot wrap other buttons without breaking their accessibility, so it stays off the outer row. */}
       <div
         {...playProps}
-        className={`flex min-w-0 flex-col gap-1 ${onPlay ? `cursor-pointer rounded-lg ${FOCUS}` : ""}`}
+        className={`flex min-w-0 items-start gap-3 ${onPlay ? `cursor-pointer rounded-lg ${FOCUS}` : ""}`}
       >
-        <div className="flex items-center gap-3">
-          <span className="font-mono tabular-nums text-secondary">{formatTimestamp(track.startTime, useHours)}</span>
-          {track.endTime !== null && (
-            <span className="font-mono tabular-nums text-on-surface-variant">
-              {formatLength(track.endTime - track.startTime)}
-            </span>
-          )}
-          {nowPlaying && <span className="text-sm font-semibold text-secondary">재생 중</span>}
-        </div>
-        {track.title === null ? (
-          // A job to do, not a warning: the secondary token, not the error one (specs/015).
-          <p className="w-fit rounded-full border border-secondary px-2 py-0.5 text-xs font-semibold break-keep text-secondary">
-            곡명 입력 필요
-          </p>
-        ) : (
-          <p className="font-semibold break-words text-on-surface">{track.kind === "chapter" && "🎙️ "}{track.title}</p>
+        {onPlay && (
+          <span aria-hidden="true" className={`grid size-10 shrink-0 place-items-center rounded-lg ${nowPlaying ? "bg-primary-container text-on-primary-container" : "bg-surface-container text-on-surface-variant"}`}>
+            {nowPlaying ? <AudioLines aria-hidden="true" className={ICON} /> : <Play aria-hidden="true" className={ICON} />}
+          </span>
         )}
-        {track.artist && <p className="text-sm break-words text-on-surface-variant">{track.artist}</p>}
-        {track.note && <p className="text-sm italic break-words text-on-surface-variant">{track.note}</p>}
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-md bg-surface-container px-2 py-0.5 font-mono text-sm tabular-nums text-secondary">{formatTimestamp(track.startTime, useHours)}</span>
+            {track.endTime !== null && (
+              <span className="font-mono text-sm tabular-nums text-on-surface-variant">
+                {formatLength(track.endTime - track.startTime)}
+              </span>
+            )}
+            {nowPlaying && <span className="text-sm font-semibold text-secondary">재생 중</span>}
+          </div>
+          {track.title === null ? (
+            // A job to do, not a warning: the secondary token, not the error one (specs/015).
+            <p className="w-fit rounded-full border border-secondary px-2 py-0.5 text-xs font-semibold break-keep text-secondary">
+              곡명 입력 필요
+            </p>
+          ) : (
+            <p className="font-semibold break-words text-on-surface">{track.kind === "chapter" && "🎙️ "}{track.title}</p>
+          )}
+          {track.artist && <p className="text-sm break-words text-on-surface-variant">{track.artist}</p>}
+          {track.note && <p className="text-sm italic break-words text-on-surface-variant">{track.note}</p>}
+        </div>
       </div>
       {confirming ? (
         <div
@@ -338,11 +346,13 @@ export function TrackList({ jobId, tracks, durationSeconds, onChange, onPlay, no
           아직 트랙이 없어요. 곡이 시작한 시각과 곡명을 넣어 추가해 보세요.
         </p>
       ) : (
-        <ul className={`divide-y divide-outline-variant overflow-hidden ${CARD}`}>
+        <ul className="flex flex-col gap-3">
           {tracks.map((track) => (
             <li
               key={track.id}
-              className={`p-4 hover:bg-surface-container-low ${nowPlayingTrackId === track.id ? "bg-primary-container/25" : ""}`}
+              className={nowPlayingTrackId === track.id
+                ? `${CARD.replace("border-outline-variant", "border-secondary").replace("bg-surface-container-lowest", "bg-primary-container/25")} p-4`
+                : `${CARD} p-4 hover:bg-surface-container-low`}
             >
               <TrackRow
                 jobId={jobId}

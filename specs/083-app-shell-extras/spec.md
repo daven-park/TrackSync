@@ -1,7 +1,7 @@
 ---
 id: "083"
 title: 공통 셸 보강 (서버 상태·PRO 업그레이드·알림·프로필·사이드바 메뉴·이번 달 사용량)
-status: Planned
+status: In Progress
 milestone: Post-MVP
 domains: [UI, ING, IDN]
 prd: [FR-27, FR-28, NFR-08, NFR-10]

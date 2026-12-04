@@ -43,7 +43,7 @@
 - 수정 파일: src/setlister/db/models.py, src/setlister/ingest/notifications.py, src/setlister/ingest/pipeline.py
 - 메모: 계약 "데이터"·"알림 만들기". 호출 위치 세 곳(`finalize_source`, 두 `except`). 기존 파이프라인 테스트는 그대로 통과해야 한다. `pytestmark = pytest.mark.integration`.
 - 커밋: feat(ingest): notify the owner when a job finishes
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (알림 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (11eec4b)
 
 ### T2 내 알림을 조회하고 모두 읽음으로 바꾼다
 - 담당: Codex
@@ -52,7 +52,7 @@
 - 수정 파일: src/setlister/api/routers/notifications.py, src/setlister/api/schemas.py, src/setlister/api/main.py
 - 메모: 계약 "API" 알림 두 경로.
 - 커밋: feat(api): list notifications and mark them read
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (알림 API 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (92d63b2)
 
 ### T3 이번 달 사용량을 준다
 - 담당: Codex
@@ -61,7 +61,7 @@
 - 수정 파일: src/setlister/api/routers/jobs.py, src/setlister/api/schemas.py
 - 메모: 계약 "`GET /jobs/usage`". `/{job_id}` 위에 둔다(077 `/stats`와 같은 이유). 달의 시작은 `datetime.now(UTC)`의 1일 0시.
 - 커밋: feat(api): report this month's analysed length
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (usage 경로 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (1bf4cf1)
 
 ### T4 서버 상태 확인을 홈 머리와 상단바가 함께 쓴다
 - 담당: Codex
@@ -70,7 +70,7 @@
 - 수정 파일: frontend/src/lib/server-status.ts, frontend/src/components/home-header.tsx
 - 메모: 계약 "`lib/server-status.ts`". home-header의 호출 수(2번)·기대는 그대로.
 - 커밋: refactor(ui): share the server status check
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (server-status 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (3520087)
 
 ### T5 프런트가 알림을 조회하고 모두 읽음을 보낸다
 - 담당: Codex
@@ -79,7 +79,7 @@
 - 수정 파일: frontend/src/lib/notifications.ts
 - 메모: 계약 "`lib/notifications.ts`".
 - 커밋: feat(ui): call the notifications API
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (lib 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (8316115)
 
 ### T6 프런트가 이번 달 사용량을 조회한다
 - 담당: Codex
@@ -88,7 +88,7 @@
 - 수정 파일: frontend/src/lib/usage.ts
 - 메모: 계약 "`lib/usage.ts`".
 - 커밋: feat(ui): fetch this month's usage
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (lib 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (f290950)
 
 ### T7 알림 종이 목록을 열고 읽음 처리한다
 - 담당: Codex
@@ -98,7 +98,7 @@
 - 수정 파일: frontend/src/components/notification-bell.tsx
 - 메모: 계약 "`NotificationBell`". 아이콘 `Bell`. `next/link`는 081~080 테스트처럼 `<a>`로 흉내 내도 된다.
 - 커밋: feat(ui): add the notification bell
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (종 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (beb19bb)
 
 ### T8 상단바에 서버 상태·PRO 업그레이드·알림·프로필이 있다
 - 담당: Codex
@@ -107,7 +107,7 @@
 - 수정 파일: frontend/src/components/topbar.tsx
 - 메모: 계약 "상단바". 아이콘 `Sparkles`. "기존 테스트 변경" T8 항목. 이메일 숨김 규칙(375px)·로그아웃 동작 그대로.
 - 커밋: feat(ui): add status, upgrade, bell and profile to the top bar
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (상단바 요소 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (dd4b429)
 
 ### T9 사이드바에 메뉴 4개가 있고 좁은 화면에서 가로로 넘긴다
 - 담당: Codex
@@ -116,7 +116,7 @@
 - 수정 파일: frontend/src/components/sidebar.tsx
 - 메모: 계약 "사이드바"(UsageCard 자리는 T10). 아이콘 `CreditCard`·`Radio`. "기존 테스트 변경" T9 항목.
 - 커밋: feat(ui): add pricing and monitor menus to the sidebar
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (메뉴 2개)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (aecbf0c)
 
 ### T10 사이드바 아래에 이번 달 사용량 카드가 있다
 - 담당: Codex
@@ -125,7 +125,7 @@
 - 수정 파일: frontend/src/components/usage-card.tsx, frontend/src/components/sidebar.tsx
 - 메모: 계약 "`UsageCard`"와 사이드바 마지막 줄. 아이콘 `Gauge`.
 - 커밋: feat(ui): show this month's usage in the sidebar
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (사용량 카드 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (afad15f)
 
 ### T12 fix: 상단바 서버 상태가 다른 status와 겹치지 않고 없는 페이지를 미리 불러오지 않는다
 - 담당: Codex
@@ -135,7 +135,7 @@
 - 메모: 계약 "상단바"의 `ServerStatusBadge`(role 없음, `data-testid="server-status"`)와 "사이드바"의 prefetch 줄(2026-12-05 T11 STOPPED 뒤 보완). 기존 테스트 변경: topbar.test.tsx `:29-32`의 `getByRole("status")` → `getByTestId("server-status")`.
   T11이 찾은 회귀: 전역 `getByRole("status")`를 쓰는 e2e 4개(home-extras·manual-tracklist 2·result-layout)와 콘솔 오류 0을 기대하는 e2e 6개 — 이 수정 뒤 VERIFY에 전체 `pnpm --dir frontend test:e2e`를 돌려 통과를 확인한다(포트가 쓰이고 있으면 STOPPED). 그래도 콘솔 404가 남으면 어떤 주소인지 보고서에 적고 멈춘다.
 - 커밋: fix(ui): keep the top bar status out of the live region and skip prefetching unbuilt pages
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (testid·prefetch 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (70327ec)
 
 ### T11 실제 서버로 끝난 작업 알림을 받고 사용량을 본다
 - 담당: Codex
@@ -145,4 +145,4 @@
   - 유형: 확인 테스트 — T1~T10·T12 뒤 처음부터 통과한다. 가드 확인: "모두 읽음" 뒤 기대 이름을 "알림 (안 읽음 1개)"로 바꿔 실패를 확인하고 되돌린다(보고서에 적기).
 - 메모: e2e DB에는 다른 스펙이 남긴 작업이 많다 — 개수 대신 "그 작업 제목이 목록에 있다"로 확인. VERIFY에 이 스펙과 전체 `pnpm --dir frontend test:e2e`(셸 배치 `shell.spec.ts` 포함), 백엔드 `uv run pytest`. 포트가 쓰이고 있으면 STOPPED.
 - 커밋: test(e2e): receive a job notification and see usage
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (확인 테스트, 가드: 모두 읽음 뒤 기대 '알림 (안 읽음 1개)' → 1 failed)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (ea8763e)

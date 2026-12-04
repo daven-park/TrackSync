@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime
 import logging
 import os
 from typing import Literal
@@ -22,10 +23,10 @@ from setlister.api.auth import (
 from setlister.api.auth import (
     secure_cookies as secure_cookies,
 )
-from setlister.api.email_auth import user_out
+from setlister.api.email_auth import normalize_email, user_out
 from setlister.api.schemas import StatusOut, UserOut
 from setlister.db.database import get_db
-from setlister.db.models import UserRecord
+from setlister.db.models import PasswordCredentialRecord, UserRecord
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -65,8 +66,19 @@ async def google_callback(request: Request, db: Session = Depends(get_db)) -> Re
 
     user = db.scalar(select(UserRecord).where(UserRecord.google_sub == profile.sub))
     if user is None:
-        user = UserRecord(google_sub=profile.sub, email=profile.email)
-        db.add(user)
+        credential = db.scalar(
+            select(PasswordCredentialRecord).where(
+                PasswordCredentialRecord.email == normalize_email(profile.email)
+            )
+        )
+        if credential is None:
+            user = UserRecord(google_sub=profile.sub, email=profile.email)
+            db.add(user)
+        else:
+            user = db.get_one(UserRecord, credential.user_id)
+            user.google_sub = profile.sub
+            if credential.verified_at is None:
+                credential.verified_at = datetime.datetime.now(datetime.UTC)
         db.commit()
         db.refresh(user)
 

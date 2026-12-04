@@ -56,7 +56,7 @@ export function Topbar() {
             </Link>
             <NotificationBell />
             <div className="flex items-center gap-2">
-              <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-container text-sm font-semibold text-on-primary-container">{me.email[0].toUpperCase()}</span>
+              <span aria-hidden="true" className="hidden sm:grid size-8 shrink-0 place-items-center rounded-full bg-primary-container text-sm font-semibold text-on-primary-container">{me.email[0].toUpperCase()}</span>
               <div className="hidden md:flex flex-col leading-tight">
                 <span className="text-sm text-on-surface-variant">{me.email}</span>
                 <span className="text-xs text-on-surface-variant">Free 플랜</span>

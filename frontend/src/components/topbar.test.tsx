@@ -49,7 +49,8 @@ describe("Topbar", () => {
       expect(upgrade.querySelector("svg")).toHaveClass("lucide-sparkles", ...ICON.split(" "));
       expect(screen.getByText("PRO 업그레이드")).toHaveClass("hidden", "sm:inline");
       expect(screen.getByRole("button", { name: "알림" })).toBeInTheDocument();
-      expect(screen.getByText("U")).toHaveClass("grid", "size-8", "shrink-0", "place-items-center", "rounded-full", "bg-primary-container");
+      expect(screen.getByText("U")).toHaveClass("hidden", "sm:grid", "size-8", "shrink-0", "place-items-center", "rounded-full", "bg-primary-container");
+      expect(screen.getByText("U")).not.toHaveClass("grid");
       expect(screen.getByText("U")).toHaveAttribute("aria-hidden", "true");
       expect(screen.getByText("user@example.com").parentElement).toHaveClass("hidden", "md:flex", "flex-col", "leading-tight");
       expect(screen.getByText("Free 플랜")).toBeInTheDocument();

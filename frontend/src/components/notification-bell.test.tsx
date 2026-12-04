@@ -35,7 +35,7 @@ it("shows unread notices and marks them read", async () => {
   fireEvent.click(bell);
   const panel = screen.getByRole("region", { name: "알림 목록" });
   await waitFor(() => expect(fetchNotifications).toHaveBeenCalledTimes(2));
-  expect(panel).toHaveClass("absolute", "right-0", "top-full", "z-50", "mt-2", "w-80", "max-w-[calc(100vw-2rem)]", ...CARD.split(" "), "p-2", "shadow-lg");
+  expect(panel).toHaveClass("fixed", "inset-x-4", "top-16", "z-50", "sm:absolute", "sm:inset-x-auto", "sm:right-0", "sm:top-full", "sm:mt-2", "sm:w-80", ...CARD.split(" "), "p-2", "shadow-lg");
   expect(bell).toHaveAttribute("aria-expanded", "true");
   const links = within(panel).getAllByRole("link");
   expect(links.map((link) => link.getAttribute("href"))).toEqual(["/jobs/12", "/jobs/13", "/jobs/14"]);

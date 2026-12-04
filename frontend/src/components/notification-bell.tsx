@@ -62,7 +62,7 @@ export function NotificationBell(): JSX.Element {
         {unread > 0 && <span aria-hidden="true" className="absolute top-1 right-1 size-2 rounded-full bg-error" />}
       </button>
       {open && (
-        <section aria-label="알림 목록" className={`absolute right-0 top-full z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] ${CARD} p-2 shadow-lg`}>
+        <section aria-label="알림 목록" className={`fixed inset-x-4 top-16 z-50 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 ${CARD} p-2 shadow-lg`}>
           <div className="flex items-center justify-between px-2 py-1">
             <p className="text-sm font-semibold">알림</p>
             <button type="button" className={`text-xs ${LINK}`} disabled={unread === 0} onClick={readAll}>모두 읽음</button>

@@ -31,7 +31,7 @@ formatTimestamp(seconds: number, useHours: boolean): string
 hoursFor(durationSeconds: number | null, startTimes: number[]): boolean   // 2026-10-11 025에서 갱신: 옛 이름 useHoursFor (훅이 아니라 순수 함수)
 
 // frontend/src/lib/export.ts (014)
-formatComment(input: ExportInput): string     // 유튜브 댓글 포맷 (TXT도 같은 내용)
+formatComment(input: ExportInput, format: CommentFormat = "standard"): string  // 유튜브 댓글 포맷 (TXT도 같은 내용), 080에서 형식 추가
 toCsv(input: ExportInput): string
 exportFileName(sourceTitle: string | null, ext: "txt" | "csv"): string
 ```
@@ -52,6 +52,14 @@ exportFileName(sourceTitle: string | null, ext: "txt" | "csv"): string
 - 시작 시각 오름차순, 같으면 원래 순서.
 - 줄바꿈 `\n`, 마지막 줄 뒤에 줄바꿈 없음. 머리말·꼬리말·홍보 문구를 붙이지 않는다.
 - 내보낼 트랙이 없으면 빈 문자열.
+- 형식(080, `CommentFormat`): 시각 부분과 song 본문만 다르고 나머지 규칙은 위와 같다.
+
+  | format | 시각 부분 | song 본문(아티스트 있음 / 없음) | chapter 본문 |
+  |---|---|---|---|
+  | `standard`(기본) | `시각` | `아티스트 - 곡명` / `곡명` | `🎙️ 제목` |
+  | `bracket` | `[시각]` | `아티스트 - 곡명` / `곡명` | `🎙️ 제목` |
+  | `title-first` | `시각` | `곡명 / 아티스트` / `곡명` | `🎙️ 제목` |
+  | `markdown` | `- **시각**` | `아티스트 - 곡명` / `곡명` | `🎙️ 제목` |
 
 예 (길이 4시간, 두 번째 트랙에 메모 있음):
 ```

@@ -10,6 +10,34 @@ export type Segment = {
   confidence: number | null;
 };
 
+export const SEGMENT_LEGEND: Record<Segment["label"], { name: string; color: string }> = {
+  singing: { name: "완곡 가창", color: "bg-secondary" },
+  humming: { name: "짧은 허밍/후렴", color: "bg-primary-container" },
+  talk: { name: "대화/소통", color: "bg-outline" },
+  bgm: { name: "BGM", color: "bg-surface-container-highest" },
+};
+
+export type SegmentShares = Record<Segment["label"], number>;
+
+export function segmentShares(segments: Segment[]): SegmentShares {
+  const shares: SegmentShares = { singing: 0, humming: 0, talk: 0, bgm: 0 };
+  let total = 0;
+  for (const segment of segments) {
+    const duration = segment.endTime - segment.startTime;
+    shares[segment.label] += duration;
+    total += duration;
+  }
+  if (total === 0) return shares;
+  for (const label of SEGMENT_LABELS) {
+    shares[label] = Math.round((shares[label] / total) * 100);
+  }
+  return shares;
+}
+
+export function timelineEnd(segments: Segment[], durationSeconds: number | null): number {
+  return durationSeconds ?? Math.max(0, ...segments.map((segment) => segment.endTime));
+}
+
 // Narrows a `SegmentOut` (CONTRIBUTING.md 3.1: no unchecked `as` on API responses).
 function isSegment(value: unknown): value is Segment {
   return (

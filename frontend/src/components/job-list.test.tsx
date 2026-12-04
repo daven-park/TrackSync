@@ -52,6 +52,47 @@ describe("JobList", () => {
     push.mockClear();
   });
 
+  it("shows the job number and how long finished jobs took", async () => {
+    respondWith({
+      total: 4,
+      jobs: ["done", "partial", "segmenting", "failed"].map((status, index) => job({
+        jobId: 12 - index,
+        status,
+        createdAt: "2026-12-01T00:00:00Z",
+        updatedAt: "2026-12-01T00:01:18Z",
+        durationSeconds: 2700,
+      })),
+    });
+    render(<JobList />);
+
+    const rows = await screen.findAllByRole("link");
+    for (const [index, row] of rows.entries()) {
+      const number = within(row).getByText(`#${12 - index}`);
+      expect(number).toHaveClass("font-mono");
+      expect(number.parentElement?.tagName).toBe("P");
+      expect(number.parentElement).toHaveTextContent(/2026\.12\.01 \d{2}:00 · #\d+/);
+      const duration = within(row).getByText("45분");
+      expect(duration.parentElement).toHaveClass("flex", "flex-col", "gap-0.5");
+      if (index < 2) {
+        const elapsed = within(row).getByText("걸린 시간 1분 18초");
+        expect(elapsed).toBeVisible();
+        expect(elapsed).toHaveClass("text-xs", "text-on-surface-variant");
+        expect(duration.nextElementSibling).toBe(elapsed);
+      } else {
+        expect(within(row).queryByText(/걸린 시간/)).not.toBeInTheDocument();
+      }
+    }
+  });
+
+  it("rejects jobs without a string update timestamp", async () => {
+    for (const updatedAt of [undefined, null, 123]) {
+      respondWith({ total: 1, jobs: [{ ...job({}), updatedAt }] });
+      const { unmount } = render(<JobList />);
+      expect(await screen.findByText("작업 목록을 불러오지 못했어요")).toBeVisible();
+      unmount();
+    }
+  });
+
   it("renders a row per job with status and progress", async () => {
     const fetchMock = respondWith({
       total: 2,
@@ -83,7 +124,7 @@ describe("JobList", () => {
     expect(inProgress.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
     expect(inProgress.getByRole("progressbar")).toHaveAttribute("aria-valuemax", "5");
     expect(inProgress.getByText("45분")).toBeInTheDocument();
-    expect(inProgress.getByText("2026.10.10 12:05")).toBeInTheDocument();
+    expect(inProgress.getByText("2026.10.10 12:05 ·")).toBeInTheDocument();
     expect(finished.getByText("240518 노래방송 다시보기")).toBeInTheDocument();
     expect(finished.getByText("YouTube")).toBeInTheDocument();
     expect(finished.getByText("완료 · 18곡")).toBeInTheDocument();
@@ -97,11 +138,11 @@ describe("JobList", () => {
     const total = await screen.findByText("총 2건");
     expect(total).toHaveClass("rounded-full", "border", "border-outline-variant", "px-2.5", "py-0.5", "text-sm");
 
-    const grid = "md:grid-cols-[7rem_minmax(0,1fr)_6rem_11rem_7rem_6rem]";
+    const grid = "md:grid-cols-[7rem_minmax(0,1fr)_6rem_11rem_8rem_6rem]";
     const header = screen.getByText("영상 정보").closest('[aria-hidden="true"]');
     expect(header).not.toBeNull();
     expect(header).toHaveClass("hidden", "md:grid", grid);
-    for (const text of ["영상 정보", "플랫폼", "분석 상태", "길이"]) {
+    for (const text of ["영상 정보", "플랫폼", "분석 상태", "길이 / 걸린 시간"]) {
       expect(screen.getByText(text).closest('[aria-hidden="true"]')).toBe(header);
     }
     const rows = screen.getAllByRole("link");

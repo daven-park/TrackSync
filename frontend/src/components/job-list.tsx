@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { API_URL } from "@/lib/auth";
-import { formatDateTime, formatDuration } from "@/lib/format";
+import { formatDateTime, formatDuration, formatElapsed } from "@/lib/format";
 import { isRecord } from "@/lib/guards";
 import { type ChunkProgress, isChunkProgress, isFinished, isJobStatus, JOB_STATUS, type JobStatus } from "@/lib/job-status";
 import { formatTimestamp } from "@/lib/timecode";
@@ -24,6 +24,7 @@ type JobSummary = {
   trackCount: number;
   durationSeconds: number | null;
   createdAt: string;
+  updatedAt: string;
 };
 
 type JobListBody = { total: number; jobs: JobSummary[] };
@@ -39,7 +40,8 @@ function isJobSummary(value: unknown): value is JobSummary {
     (value.progress === null || isChunkProgress(value.progress)) &&
     typeof value.trackCount === "number" &&
     (value.durationSeconds === null || typeof value.durationSeconds === "number") &&
-    typeof value.createdAt === "string"
+    typeof value.createdAt === "string" &&
+    typeof value.updatedAt === "string"
   );
 }
 
@@ -167,13 +169,13 @@ export function JobList() {
           <div className={`${CARD} overflow-hidden`}>
             <div
               aria-hidden="true"
-              className="hidden md:grid md:grid-cols-[7rem_minmax(0,1fr)_6rem_11rem_7rem_6rem] md:gap-4 border-b border-outline-variant bg-surface-container-low px-4 py-2 text-xs font-semibold text-on-surface-variant"
+              className="hidden md:grid md:grid-cols-[7rem_minmax(0,1fr)_6rem_11rem_8rem_6rem] md:gap-4 border-b border-outline-variant bg-surface-container-low px-4 py-2 text-xs font-semibold text-on-surface-variant"
             >
               <span />
               <span>영상 정보</span>
               <span>플랫폼</span>
               <span>분석 상태</span>
-              <span>길이</span>
+              <span>길이 / 걸린 시간</span>
               <span />
             </div>
             <div className="divide-y divide-outline-variant">
@@ -186,7 +188,7 @@ export function JobList() {
                   onKeyDown={(event) => {
                     if (event.key === "Enter") router.push(`/jobs/${job.jobId}`);
                   }}
-                  className="flex cursor-pointer items-start gap-3 p-4 hover:bg-surface-container-low focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-secondary md:items-center md:grid md:grid-cols-[7rem_minmax(0,1fr)_6rem_11rem_7rem_6rem] md:gap-4"
+                  className="flex cursor-pointer items-start gap-3 p-4 hover:bg-surface-container-low focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-secondary md:items-center md:grid md:grid-cols-[7rem_minmax(0,1fr)_6rem_11rem_8rem_6rem] md:gap-4"
                 >
                   <div className="relative shrink-0">
                     <Thumbnail url={job.thumbnailUrl} alt="" width={112} height={63} />
@@ -199,14 +201,21 @@ export function JobList() {
                   <div className="flex min-w-0 flex-1 flex-col gap-2 md:contents">
                     <div className="min-w-0">
                       <p className="font-semibold break-words text-on-surface">{job.title ?? "제목 없음"}</p>
-                      <p className="text-sm text-on-surface-variant">{formatDateTime(job.createdAt)}</p>
+                      <p className="text-sm text-on-surface-variant">{formatDateTime(job.createdAt)} · <span className="font-mono">#{job.jobId}</span></p>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 md:contents">
                       <div>
                         {job.platform && <PlatformBadge platform={job.platform} />}
                       </div>
                       <StatusCell job={job} />
-                      <span className="text-on-surface-variant">{formatDuration(job.durationSeconds)}</span>
+                      <div className="flex flex-col gap-0.5">
+                        <span className="text-on-surface-variant">{formatDuration(job.durationSeconds)}</span>
+                        {(job.status === "done" || job.status === "partial") && (
+                          <span className="text-xs text-on-surface-variant">
+                            걸린 시간 {formatElapsed((Date.parse(job.updatedAt) - Date.parse(job.createdAt)) / 1000)}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
                   <span aria-hidden="true" className="hidden md:inline text-sm font-semibold text-secondary">결과 보기 →</span>

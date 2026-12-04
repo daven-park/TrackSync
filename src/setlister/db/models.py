@@ -34,6 +34,11 @@ class InquiryKind(StrEnum):
     OTHER = "other"
 
 
+class AuthTokenPurpose(StrEnum):
+    VERIFY = "verify"
+    RESET = "reset"
+
+
 class ChunkStatus(StrEnum):
     PENDING = "pending"
     PROCESSING = "processing"
@@ -256,3 +261,28 @@ class InquiryRecord(Base):
     kind: Mapped[InquiryKind] = mapped_column(_str_enum(InquiryKind))
     message: Mapped[str]
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PasswordCredentialRecord(Base):
+    """Email + password sign-in for a user (specs/085). One per user; the email is stored lower-cased."""
+
+    __tablename__ = "password_credentials"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    email: Mapped[str] = mapped_column(unique=True, index=True)
+    password_hash: Mapped[str]
+    verified_at: Mapped[datetime.datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AuthTokenRecord(Base):
+    """A one-time email link (specs/085). Only the SHA-256 of the token is kept."""
+
+    __tablename__ = "auth_tokens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    purpose: Mapped[AuthTokenPurpose] = mapped_column(_str_enum(AuthTokenPurpose))
+    token_hash: Mapped[str] = mapped_column(unique=True, index=True)
+    expires_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime.datetime | None] = mapped_column(DateTime(timezone=True), default=None)

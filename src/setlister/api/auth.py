@@ -9,6 +9,7 @@ from fastapi import Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy.orm import Session
 
+from setlister.api.email_auth import user_out
 from setlister.db.database import get_db
 from setlister.db.models import UserRecord
 
@@ -116,3 +117,11 @@ def set_session_cookie(response: Response, user_id: int, remember: bool) -> None
         samesite="lax",
         max_age=int(REMEMBER_TTL.total_seconds()) if remember else None,
     )
+
+
+def require_verified_user(
+    user: UserRecord = Depends(get_current_user), db: Session = Depends(get_db)
+) -> UserRecord:
+    if not user_out(db, user).email_verified:
+        raise HTTPException(status_code=403, detail="email not verified")
+    return user

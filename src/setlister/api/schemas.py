@@ -6,7 +6,7 @@ from typing import Annotated
 
 from pydantic import UUID4, AfterValidator, BaseModel, ConfigDict, Field, field_validator
 
-from setlister.api.email_auth import EMAIL_PATTERN, normalize_email, password_problem
+from setlister.api import email_auth
 from setlister.db.models import (
     InquiryKind,
     NotificationKind,
@@ -213,10 +213,11 @@ class SongOut(BaseModel):
 
 
 class UserOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
     id: int
     email: str
+    email_verified: bool = Field(alias="emailVerified")
 
 
 class InquiryIn(BaseModel):
@@ -246,15 +247,15 @@ class SignupIn(BaseModel):
     @field_validator("email")
     @classmethod
     def validate_email(cls, value: str) -> str:
-        email = normalize_email(value)
-        if EMAIL_PATTERN.fullmatch(email) is None:
+        email = email_auth.normalize_email(value)
+        if email_auth.EMAIL_PATTERN.fullmatch(email) is None:
             raise ValueError("Invalid email address")
         return email
 
     @field_validator("password")
     @classmethod
     def validate_password(cls, value: str) -> str:
-        problem = password_problem(value)
+        problem = email_auth.password_problem(value)
         if problem is not None:
             raise ValueError(problem)
         return value
@@ -270,8 +271,8 @@ class ForgotIn(BaseModel):
     @field_validator("email")
     @classmethod
     def validate_email(cls, value: str) -> str:
-        email = normalize_email(value)
-        if EMAIL_PATTERN.fullmatch(email) is None:
+        email = email_auth.normalize_email(value)
+        if email_auth.EMAIL_PATTERN.fullmatch(email) is None:
             raise ValueError("Invalid email address")
         return email
 
@@ -283,7 +284,7 @@ class ResetIn(BaseModel):
     @field_validator("password")
     @classmethod
     def validate_password(cls, value: str) -> str:
-        problem = password_problem(value)
+        problem = email_auth.password_problem(value)
         if problem is not None:
             raise ValueError(problem)
         return value

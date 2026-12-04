@@ -7,7 +7,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPExcepti
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
-from setlister.api.auth import get_current_user
+from setlister.api.auth import get_current_user, require_verified_user
 from setlister.api.ownership import owned_job
 from setlister.api.schemas import (
     JobCreatedOut,
@@ -115,7 +115,7 @@ def _safe_upload_name(filename: str | None) -> str:
 def submit_youtube_job(
     body: YoutubeJobIn,
     background_tasks: BackgroundTasks,
-    user: UserRecord = Depends(get_current_user),
+    user: UserRecord = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> JobCreatedOut:
     processor = configured_processor()  # a bad SETLISTER_SEGMENT_CLASSIFIER fails before anything is stored
@@ -149,7 +149,7 @@ def submit_youtube_job(
 async def submit_video_job(
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
-    user: UserRecord = Depends(get_current_user),
+    user: UserRecord = Depends(require_verified_user),
     db: Session = Depends(get_db),
     youtube_url: str | None = Form(None, alias="youtubeUrl"),
 ) -> JobCreatedOut:

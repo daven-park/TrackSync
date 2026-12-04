@@ -64,7 +64,7 @@ def test_me_with_valid_session_cookie_returns_user(client_and_user_id: tuple[Tes
     response = client.get("/auth/me")
 
     assert response.status_code == 200
-    assert response.json() == {"id": user_id, "email": "test@example.com"}
+    assert response.json() == {"id": user_id, "email": "test@example.com", "emailVerified": True}
 
 
 def test_me_with_malformed_cookie_returns_401(client_and_user_id: tuple[TestClient, int]) -> None:

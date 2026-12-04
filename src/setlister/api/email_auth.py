@@ -8,7 +8,8 @@ import secrets
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from setlister.db.models import AuthTokenPurpose, AuthTokenRecord
+from setlister.api import schemas
+from setlister.db.models import AuthTokenPurpose, AuthTokenRecord, PasswordCredentialRecord, UserRecord
 
 EMAIL_SUB_PREFIX = "email:"
 VERIFY_TTL = datetime.timedelta(hours=24)
@@ -61,3 +62,13 @@ def consume_token(db: Session, token: str, purpose: AuthTokenPurpose) -> int | N
         .values(used_at=now)
         .returning(AuthTokenRecord.user_id)
     )
+
+
+def user_out(db: Session, user: UserRecord) -> schemas.UserOut:
+    credential = db.get(PasswordCredentialRecord, user.id)
+    verified = (
+        credential is None
+        or credential.verified_at is not None
+        or not user.google_sub.startswith(EMAIL_SUB_PREFIX)
+    )
+    return schemas.UserOut(id=user.id, email=user.email, emailVerified=verified)

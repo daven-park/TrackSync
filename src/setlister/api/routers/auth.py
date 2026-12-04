@@ -22,6 +22,7 @@ from setlister.api.auth import (
 from setlister.api.auth import (
     secure_cookies as secure_cookies,
 )
+from setlister.api.email_auth import user_out
 from setlister.api.schemas import StatusOut, UserOut
 from setlister.db.database import get_db
 from setlister.db.models import UserRecord
@@ -75,8 +76,8 @@ async def google_callback(request: Request, db: Session = Depends(get_db)) -> Re
 
 
 @router.get("/me", response_model=UserOut)
-def me(user: UserRecord = Depends(get_current_user)) -> UserRecord:
-    return user
+def me(user: UserRecord = Depends(get_current_user), db: Session = Depends(get_db)) -> UserOut:
+    return user_out(db, user)
 
 
 @router.post("/logout", response_model=StatusOut)

@@ -9,7 +9,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from setlister.api.auth import get_current_user, set_session_cookie
-from setlister.api.email_auth import EMAIL_SUB_PREFIX, consume_token, issue_token, normalize_email
+from setlister.api.email_auth import EMAIL_SUB_PREFIX, consume_token, issue_token, normalize_email, user_out
 from setlister.api.mailer import send_mail
 from setlister.api.passwords import hash_password, verify_password
 from setlister.api.routers.auth import FRONTEND_URL
@@ -88,7 +88,7 @@ class LoginIn(BaseModel):
 
 
 @router.post("/login", response_model=UserOut)
-def login(body: LoginIn, response: Response, db: Session = Depends(get_db)) -> UserRecord:
+def login(body: LoginIn, response: Response, db: Session = Depends(get_db)) -> UserOut:
     credential = db.scalar(
         select(PasswordCredentialRecord).where(PasswordCredentialRecord.email == normalize_email(body.email))
     )
@@ -98,7 +98,7 @@ def login(body: LoginIn, response: Response, db: Session = Depends(get_db)) -> U
         raise HTTPException(status_code=401, detail="invalid email or password")
     user = db.get_one(UserRecord, credential.user_id)
     set_session_cookie(response, user.id, body.remember)
-    return user
+    return user_out(db, user)
 
 
 @router.post("/password/forgot", status_code=204)

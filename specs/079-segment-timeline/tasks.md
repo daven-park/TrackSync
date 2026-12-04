@@ -33,7 +33,7 @@
 | AC-10 | T6 |
 | AC-11 | T6 (VERIFY와 spec-verify) |
 | AC-12 | (문서 — 스펙 정의 커밋에서 갱신, spec-verify에서 확인) |
-| AC-13 | (설계 대조 점검·spec-verify 스크린샷) |
+| AC-13 | T7, T8, (설계 대조 점검·spec-verify 스크린샷) |
 
 ## 태스크
 
@@ -97,3 +97,21 @@
   같은 모양으로 선언해 병합되게 한다(다른 파일은 고치지 않는다).
 - 커밋: test(e2e): seek the player from the segment timeline
 - [x] RED N/A (확인 테스트, 가드: 범위 900~960 → 1 failed, 실제 598.6)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (2342b7c)
+
+### T7 fix: 다크 테마에서도 완곡 가창과 짧은 허밍/후렴의 색이 다르다
+- 담당: Codex
+- AC: AC-13
+- 테스트: unit — frontend/src/lib/segments.test.ts, frontend/src/components/segment-timeline.test.tsx (허밍 색을 문자열로 확인하는 곳이 있으면 맞춤만) (`SEGMENT_LEGEND.humming.color`가 "bg-secondary/45"이고, 네 라벨의 색이 서로 다르며 `primary-container`를 쓰지 않는다)
+- 수정 파일: frontend/src/lib/segments.ts
+- 메모: 계약 "라벨 표"(2026-12-04 설계 대조 점검). 다크에서 `secondary`와 `primary-container`가 같은 #b3b9f4다. segment-timeline.test.tsx가 허밍 색 클래스를 문자열로 확인하면 `SEGMENT_LEGEND`를 쓰도록 이미 되어 있는지 보고, 문자열이면 STOPPED가 아니라 그 파일도 고쳐도 된다(테스트 줄에 있음).
+- 커밋: fix(ui): tell humming from singing in the dark theme
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T8 fix: 좁은 화면에서 감지 구간 눈금이 붙지 않는다
+- 담당: Codex
+- AC: AC-13
+- 테스트: unit — frontend/src/components/segment-timeline.test.tsx (`it("hides the quarter ticks on narrow screens", …)`: 눈금 다섯 개 중 2·4번째만 `hidden`·`sm:inline` 클래스, 1·3·5번째는 없음)
+- 수정 파일: frontend/src/components/segment-timeline.tsx
+- 메모: 계약 "`SegmentTimeline`" 눈금 줄(2026-12-04 설계 대조 점검).
+- 커밋: fix(ui): show three segment ticks on narrow screens
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

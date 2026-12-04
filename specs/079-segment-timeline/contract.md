@@ -10,12 +10,13 @@
 // frontend/src/lib/segments.ts
 export const SEGMENT_LEGEND: Record<Segment["label"], { name: string; color: string }> = {
   singing: { name: "완곡 가창", color: "bg-secondary" },
-  humming: { name: "짧은 허밍/후렴", color: "bg-primary-container" },
+  humming: { name: "짧은 허밍/후렴", color: "bg-secondary/45" },
   talk: { name: "대화/소통", color: "bg-outline" },
   bgm: { name: "BGM", color: "bg-surface-container-highest" },
 };
 ```
 순서(범례·비율 칸): singing → humming → talk → bgm. 상태 색(`tertiary`·`warning`·`error`)은 쓰지 않는다.
+허밍은 가창의 옅은 색이다: 다크 테마에서 `primary-container`와 `secondary`가 같은 #b3b9f4라 처음 계약(`bg-primary-container`)으로는 두 라벨이 구분되지 않았다(2026-12-04 설계 대조 점검).
 
 ## `lib/segments.ts` 추가 함수
 
@@ -55,7 +56,7 @@ section aria-label="감지 구간"  CARD flex flex-col gap-4 p-4 md:p-6
 │   │   ├─ 구간마다 span  absolute inset-y-0 {color}   style={{ left: pct(start), width: pct(end - start) }}
 │   │   └─ (currentTime !== null) span data-testid="segment-cursor"  absolute inset-y-0 w-0.5 -translate-x-1/2 bg-on-surface   style={{ left: pct(clamp(currentTime, 0, end)) }}
 │   └─ div aria-hidden="true"  flex justify-between font-mono text-xs tabular-nums text-on-surface-variant
-│        span ×5   formatTimestamp(end * k / 4, useHours)  (k = 0..4)
+│        span ×5   formatTimestamp(end * k / 4, useHours)  (k = 0..4). k = 1·3은 `hidden sm:inline`(375px에서 `04:12:38` 다섯 개가 붙어 보여 세 개만 — 2026-12-04 설계 대조 점검)
 ├─ (onSeek) p text-sm text-on-surface-variant  "막대를 누르면 그 시각으로 이동해요"
 └─ div flex flex-col gap-2
     ├─ dl grid grid-cols-2 gap-2 sm:grid-cols-4

@@ -45,6 +45,7 @@
 | 014 댓글 내보내기 | [contract.md](../../specs/014-comment-export/contract.md) | EXP, UI |
 | 015 구간 파이프라인 | [contract.md](../../specs/015-segment-pipeline/contract.md) | SEG, TRK |
 | 016 정정 기록 | [contract.md](../../specs/016-correction-log/contract.md) | TRK |
+| 084 요금제 & 멤버십 | [contract.md](../../specs/084-pricing-page/contract.md) | IDN, UI |
 | 083 공통 셸 보강 | [contract.md](../../specs/083-app-shell-extras/contract.md) | ING, IDN, UI |
 | 082 감지 구간 고도화 | [contract.md](../../specs/082-segment-waveform/contract.md) | ING, SEG, UI |
 | 081 공유 링크 | [contract.md](../../specs/081-share-link/contract.md) | TRK, IDN, UI |
@@ -80,6 +81,7 @@
 | GET | `/jobs/usage` | 구현됨 | 083 |
 | GET | `/notifications` | 구현됨 | 083 |
 | POST | `/notifications/read-all` | 구현됨 | 083 |
+| POST | `/inquiries` | 084 계획 (인증 없음) | 084 |
 
 ## 공통 규칙
 

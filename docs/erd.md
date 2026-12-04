@@ -24,6 +24,14 @@ erDiagram
     users ||--o{ notifications : "알림 (083)"
     sources ||--o{ notifications : "대상 작업"
 
+    inquiries {
+        int id PK
+        text name
+        text email
+        text kind "studio|enterprise|other"
+        text message
+        datetime created_at
+    }
     notifications {
         int id PK
         int user_id FK
@@ -274,6 +282,19 @@ erDiagram
 | kind | TEXT | NOT NULL | `job_done` \| `job_partial` \| `job_failed` (`NotificationKind`). 087에서 스트림 종류 추가 |
 | created_at | DATETIME(tz) | NOT NULL, default now | |
 | read_at | DATETIME(tz) | NULL | 읽은 시각, null = 안 읽음 |
+
+### inquiries — 084
+
+요금제 페이지 문의. 로그인 없이 받는다(사용자와 연결하지 않음). 운영자 메일 알림은 085.
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | INTEGER | PK | |
+| name | TEXT | NOT NULL | 1~50자 |
+| email | TEXT | NOT NULL | 답장 주소(형식만 검사) |
+| kind | TEXT | NOT NULL | `studio` \| `enterprise` \| `other` (`InquiryKind`) |
+| message | TEXT | NOT NULL | 1~2000자 |
+| created_at | DATETIME(tz) | NOT NULL, default now | |
 
 ### reference_embeddings — ML
 

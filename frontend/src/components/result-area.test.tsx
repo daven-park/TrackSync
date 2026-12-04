@@ -2,9 +2,15 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Track } from "@/lib/tracks";
+import type { Segment } from "@/lib/segments";
 import type { YtPlayerOptions } from "@/lib/youtube";
 import { ResultArea } from "./result-area";
 import { CARD } from "./ui";
+
+const SEGMENTS: Segment[] = [
+  { startTime: 0, endTime: 600, label: "singing", confidence: null },
+  { startTime: 600, endTime: 1200, label: "talk", confidence: null },
+];
 
 function track(overrides: Partial<Track> = {}): Track {
   return {
@@ -45,10 +51,52 @@ describe("ResultArea", () => {
     vi.restoreAllMocks();
   });
 
+  it("puts the segment timeline under the player and seeks the player", async () => {
+    const { player, PlayerCtor, getLastOptions } = stubYt();
+    render(<ResultArea segments={SEGMENTS} jobId={1} tracks={[track()]} durationSeconds={1200} sourceTitle="제목" videoId="abc123" onChange={vi.fn()} />);
+
+    const playerColumn = screen.getByRole("region", { name: "영상 플레이어" }).parentElement;
+    const timeline = screen.getByRole("region", { name: "감지 구간" });
+    expect(timeline.parentElement).toBe(playerColumn);
+    expect(Array.from(playerColumn?.children ?? [], (child) => child.getAttribute("aria-label"))).toEqual([
+      "영상 플레이어", "지금 재생 중", "감지 구간",
+    ]);
+    expect(screen.queryByTestId("segment-cursor")).not.toBeInTheDocument();
+    await waitFor(() => expect(PlayerCtor).toHaveBeenCalledOnce());
+    const bar = within(timeline).getByTestId("segment-bar");
+    vi.spyOn(bar, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 400, 40));
+    fireEvent.click(bar, { clientX: 100 });
+    expect(player.seekTo).toHaveBeenLastCalledWith(300, true);
+    fireEvent.click(bar, { clientX: 100 });
+    expect(player.seekTo).toHaveBeenCalledTimes(2);
+    expect(player.playVideo).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: "사건의 지평선 재생" }));
+    expect(player.seekTo).toHaveBeenLastCalledWith(100, true);
+
+    vi.useFakeTimers();
+    player.getCurrentTime.mockReturnValue(300);
+    getLastOptions()?.events.onStateChange?.({ data: 1 });
+    act(() => vi.advanceTimersByTime(500));
+    expect(within(timeline).getByTestId("segment-cursor").style.left).toBe("25%");
+  });
+
+  it("puts the segment timeline first for uploads", () => {
+    render(<ResultArea segments={SEGMENTS} jobId={1} tracks={[]} durationSeconds={1200} sourceTitle="제목" videoId={null} onChange={vi.fn()} />);
+
+    const area = screen.getByRole("region", { name: "분석 결과" });
+    const timeline = screen.getByRole("region", { name: "감지 구간" });
+    expect(area.firstElementChild).toBe(timeline);
+    expect(timeline.nextElementSibling?.firstElementChild).toBe(screen.getByRole("region", { name: "유튜브 댓글용 타임스탬프" }));
+    expect(within(timeline).queryByText("막대를 누르면 그 시각으로 이동해요")).not.toBeInTheDocument();
+    expect(within(timeline).getByTestId("segment-bar")).not.toHaveClass("cursor-pointer");
+    expect(within(timeline).queryByTestId("segment-cursor")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "영상 플레이어" })).not.toBeInTheDocument();
+  });
+
   it("lays out a player column and an actions column for youtube jobs", async () => {
     const { player, PlayerCtor, getLastOptions } = stubYt();
     const tracks = [track({ id: 1, startTime: 0, endTime: 40 }), track({ id: 2, startTime: 40, endTime: 100 }), track({ id: 3 })];
-    render(<ResultArea jobId={1} tracks={tracks} durationSeconds={300} sourceTitle="제목" videoId="abc123" onChange={vi.fn()} />);
+    render(<ResultArea segments={[]} jobId={1} tracks={tracks} durationSeconds={300} sourceTitle="제목" videoId="abc123" onChange={vi.fn()} />);
 
     const area = screen.getByRole("region", { name: "분석 결과" });
     expect(area).toHaveClass("grid", "gap-6", "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]", "lg:items-start");
@@ -87,7 +135,7 @@ describe("ResultArea", () => {
     stubFetch();
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;
-    render(<ResultArea jobId={1} tracks={[]} durationSeconds={300} sourceTitle="제목" videoId={null} onChange={vi.fn()} />);
+    render(<ResultArea segments={[]} jobId={1} tracks={[]} durationSeconds={300} sourceTitle="제목" videoId={null} onChange={vi.fn()} />);
 
     const area = screen.getByRole("region", { name: "분석 결과" });
     expect(area).toHaveClass("flex", "flex-col", "gap-6");
@@ -111,7 +159,7 @@ describe("ResultArea", () => {
     stubYt();
     stubFetch();
     render(
-      <ResultArea jobId={1} tracks={[]} durationSeconds={300} sourceTitle="제목" videoId="abc123" onChange={vi.fn()} />,
+      <ResultArea segments={[]} jobId={1} tracks={[]} durationSeconds={300} sourceTitle="제목" videoId="abc123" onChange={vi.fn()} />,
     );
     expect(screen.getByRole("region", { name: "영상 플레이어" })).toBeInTheDocument();
   });
@@ -119,7 +167,7 @@ describe("ResultArea", () => {
   it("shows nothing in its place when there is no video id", () => {
     stubFetch();
     render(
-      <ResultArea jobId={1} tracks={[]} durationSeconds={300} sourceTitle="제목" videoId={null} onChange={vi.fn()} />,
+      <ResultArea segments={[]} jobId={1} tracks={[]} durationSeconds={300} sourceTitle="제목" videoId={null} onChange={vi.fn()} />,
     );
     expect(screen.queryByRole("region", { name: "영상 플레이어" })).not.toBeInTheDocument();
   });
@@ -128,7 +176,7 @@ describe("ResultArea", () => {
     stubYt();
     stubFetch();
     render(
-      <ResultArea
+      <ResultArea segments={[]}
         jobId={1}
         tracks={[track()]}
         durationSeconds={300}
@@ -146,7 +194,7 @@ describe("ResultArea", () => {
     stubFetch();
     const tracks = [track({ id: 1, startTime: 100, endTime: 200, title: "사건의 지평선" })];
     render(
-      <ResultArea
+      <ResultArea segments={[]}
         jobId={1}
         tracks={tracks}
         durationSeconds={300}
@@ -179,7 +227,7 @@ describe("ResultArea", () => {
   it("shows the untitled fallback and clears the indicator outside any track", async () => {
     const { player, PlayerCtor, getLastOptions } = stubYt();
     render(
-      <ResultArea jobId={1} tracks={[track({ title: null })]} durationSeconds={300} sourceTitle={null} videoId="abc123" onChange={vi.fn()} />,
+      <ResultArea segments={[]} jobId={1} tracks={[track({ title: null })]} durationSeconds={300} sourceTitle={null} videoId="abc123" onChange={vi.fn()} />,
     );
     await waitFor(() => expect(PlayerCtor).toHaveBeenCalledOnce());
     vi.useFakeTimers();

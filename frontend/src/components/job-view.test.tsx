@@ -541,6 +541,7 @@ describe("JobView", () => {
     stubApi(jobBody("done"), timelineBody({ segments: [good, { startTime: 1094.5, endTime: 1680, label: "talk", confidence: null }] }));
     const ok = render(<JobView jobId={7} />);
     expect(await screen.findByRole("region", { name: "분석 결과" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "감지 구간" })).toBeInTheDocument();
     expect(screen.queryByText(failure)).not.toBeInTheDocument();
     ok.unmount();
 

@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { ListMusic } from "lucide-react";
 import { formatComment } from "@/lib/export";
+import type { Segment } from "@/lib/segments";
 import { sortTracks, trackAtTime, type Track } from "@/lib/tracks";
 import { CommentPreview } from "./comment-preview";
 import { CopyCard } from "./copy-card";
 import { NowPlayingCard } from "./now-playing-card";
+import { SegmentTimeline } from "./segment-timeline";
 import { ADD_TRACK_START_ID, TrackForm } from "./track-form";
 import { TrackList } from "./track-list";
 import { CARD } from "./ui";
@@ -15,6 +17,7 @@ import { VideoPlayer } from "./video-player";
 type Props = {
   jobId: number;
   tracks: Track[];
+  segments: Segment[];
   durationSeconds: number | null;
   sourceTitle: string | null;
   videoId: string | null; // specs/029: parsed from the timeline's sourceUrl; null = no player, no empty space
@@ -25,12 +28,16 @@ type SeekRequest = { time: number; nonce: number };
 
 // The tracklist (013) and what to do with it: the comment preview and the downloads (014), plus (029) the
 // YouTube player and its seek/now-playing wiring with the track list.
-export function ResultArea({ jobId, tracks, durationSeconds, sourceTitle, videoId, onChange }: Props) {
+export function ResultArea({ jobId, tracks, segments, durationSeconds, sourceTitle, videoId, onChange }: Props) {
   const input = { tracks, durationSeconds, sourceTitle };
   // null = playback has not started yet, so no track is "now playing" (specs/029 R6) instead of track 1 at t=0.
   const [currentTime, setCurrentTime] = useState<number | null>(null);
   const [seekRequest, setSeekRequest] = useState<SeekRequest | null>(null);
   const nowPlaying = currentTime === null ? null : trackAtTime(tracks, currentTime, durationSeconds);
+
+  function seek(time: number) {
+    setSeekRequest((prev) => ({ time, nonce: (prev?.nonce ?? 0) + 1 }));
+  }
 
   function focusAddTrack() {
     const start = document.getElementById(ADD_TRACK_START_ID);
@@ -54,8 +61,10 @@ export function ResultArea({ jobId, tracks, durationSeconds, sourceTitle, videoI
             onTimeUpdate={setCurrentTime}
           />
           <NowPlayingCard track={nowPlaying} index={nowPlaying ? tracks.indexOf(nowPlaying) + 1 : null} />
+          <SegmentTimeline segments={segments} durationSeconds={durationSeconds} currentTime={currentTime} onSeek={seek} />
         </div>
       )}
+      {videoId === null && <SegmentTimeline segments={segments} durationSeconds={durationSeconds} currentTime={null} />}
       <div className="flex min-w-0 flex-col gap-6">
         <CopyCard text={formatComment(input)} input={input} onAddTrack={focusAddTrack} />
         <div className={`${CARD} flex flex-col gap-4 p-4 md:p-6`}>
@@ -71,7 +80,7 @@ export function ResultArea({ jobId, tracks, durationSeconds, sourceTitle, videoI
             onPlay={
               videoId === null
                 ? undefined
-                : (track) => setSeekRequest((prev) => ({ time: track.startTime, nonce: (prev?.nonce ?? 0) + 1 }))
+                : (track) => seek(track.startTime)
             }
             nowPlayingTrackId={nowPlaying?.id ?? null}
           />

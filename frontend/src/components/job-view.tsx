@@ -203,6 +203,7 @@ export function JobView({ jobId }: { jobId: number }) {
         <ResultArea
           jobId={jobId}
           tracks={content.timeline.tracks}
+          segments={content.timeline.segments}
           durationSeconds={content.timeline.durationSeconds}
           sourceTitle={content.timeline.sourceTitle}
           videoId={videoIdFromUrl(content.timeline.sourceUrl)}

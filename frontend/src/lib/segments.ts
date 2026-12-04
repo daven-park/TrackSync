@@ -17,6 +17,28 @@ export const SEGMENT_LEGEND: Record<Segment["label"], { name: string; color: str
   bgm: { name: "BGM", color: "bg-surface-container-highest" },
 };
 
+export const SEGMENT_FILL: Record<Segment["label"], string> = {
+  singing: "fill-secondary", humming: "fill-secondary/45", talk: "fill-outline", bgm: "fill-surface-container-highest",
+};
+export const UNCLASSIFIED_FILL = "fill-outline-variant";
+
+export function isLoudness(value: unknown): value is number[] {
+  return Array.isArray(value) && value.every(
+    (item: unknown) => typeof item === "number" && Number.isInteger(item) && item >= 0 && item <= 100,
+  );
+}
+
+export function downsampleMax(values: number[], bars: number): number[] {
+  if (values.length <= bars) return values;
+  return Array.from({ length: bars }, (_, i) => Math.max(...values.slice(
+    Math.floor(i * values.length / bars), Math.floor((i + 1) * values.length / bars),
+  )));
+}
+
+export function labelAt(segments: Segment[], time: number): Segment["label"] | null {
+  return segments.find((segment) => segment.startTime <= time && time < segment.endTime)?.label ?? null;
+}
+
 export type SegmentShares = Record<Segment["label"], number>;
 
 export function segmentShares(segments: Segment[]): SegmentShares {

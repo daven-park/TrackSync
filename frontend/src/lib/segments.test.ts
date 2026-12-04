@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { isSegmentList, SEGMENT_LEGEND, segmentShares, timelineEnd, type Segment } from "./segments";
+import {
+  downsampleMax, isLoudness, isSegmentList, labelAt, SEGMENT_FILL, SEGMENT_LEGEND,
+  segmentShares, timelineEnd, UNCLASSIFIED_FILL, type Segment,
+} from "./segments";
 
 function segment(overrides: Partial<Segment> = {}): Segment {
   return { startTime: 872, endTime: 1094.5, label: "singing", confidence: 0.91, ...overrides };
@@ -12,6 +15,34 @@ const SEGMENTS: Segment[] = [
   segment({ startTime: 900, endTime: 1000, label: "humming" }),
   segment({ startTime: 1000, endTime: 1200, label: "bgm" }),
 ];
+
+it("checks, downsamples and labels", () => {
+  expect(isLoudness([0, 100])).toBe(true);
+  expect(isLoudness([])).toBe(true);
+  for (const value of [null, {}, "audio", [101], [-1], [1.5], ["a"], [NaN], [Infinity]]) {
+    expect(isLoudness(value)).toBe(false);
+  }
+  expect(downsampleMax([1, 5, 2, 8, 3, 3], 3)).toEqual([5, 8, 3]);
+  expect(downsampleMax([1, 9, 2, 8, 3], 2)).toEqual([9, 8]);
+  const short = [1, 5];
+  expect(downsampleMax(short, 3)).toBe(short);
+  expect(downsampleMax(short, 2)).toBe(short);
+  expect(downsampleMax([], 3)).toEqual([]);
+  expect(labelAt(SEGMENTS, 0)).toBe("singing");
+  expect(labelAt(SEGMENTS, 599.9)).toBe("singing");
+  expect(labelAt(SEGMENTS, 600)).toBe("talk");
+  expect(labelAt(SEGMENTS, 900)).toBe("humming");
+  expect(labelAt(SEGMENTS, 1000)).toBe("bgm");
+  expect(labelAt(SEGMENTS, 1200)).toBeNull();
+  expect(labelAt(SEGMENTS, -1)).toBeNull();
+  expect(labelAt([], 0)).toBeNull();
+  expect(labelAt([segment({ startTime: 10, endTime: 20 })], 5)).toBeNull();
+  expect(labelAt([segment({ startTime: 0, endTime: 10 }), segment({ startTime: 0, endTime: 10, label: "talk" })], 5)).toBe("singing");
+  expect(SEGMENT_FILL).toEqual({
+    singing: "fill-secondary", humming: "fill-secondary/45", talk: "fill-outline", bgm: "fill-surface-container-highest",
+  });
+  expect(UNCLASSIFIED_FILL).toBe("fill-outline-variant");
+});
 
 it("computes label shares of the classified time", () => {
   expect(SEGMENT_LEGEND).toEqual({

@@ -36,6 +36,24 @@ describe("AppShell", () => {
     expect(fetchMock).not.toHaveBeenCalled(); // the top bar's sign-in check is not even started
   });
 
+  it("renders shared pages without the shell", async () => {
+    navigation.pathname = "/shared/abc";
+    signedOut();
+    const { rerender } = render(<AppShell><main>공유 화면</main></AppShell>);
+
+    expect(screen.getByRole("main")).toHaveTextContent("공유 화면");
+    expect(screen.queryByRole("navigation", { name: "주 메뉴" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("banner")).not.toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
+
+    navigation.pathname = "/jobs/1";
+    rerender(<AppShell><main>작업 화면</main></AppShell>);
+    expect(screen.getByRole("navigation", { name: "주 메뉴" })).toBeInTheDocument();
+    expect(screen.getByRole("banner")).toBeInTheDocument();
+    expect(screen.getByRole("main")).toHaveTextContent("작업 화면");
+    expect(await screen.findByRole("link", { name: "로그인" })).toBeInTheDocument();
+  });
+
   it.each(["/", "/jobs/1"])("wraps %s in the sidebar and the top bar", async (pathname) => {
     navigation.pathname = pathname;
     signedOut();

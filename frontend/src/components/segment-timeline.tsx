@@ -5,7 +5,7 @@ import { AudioWaveform, ZoomIn, ZoomOut } from "lucide-react";
 import { downsampleMax, labelAt, SEGMENT_FILL, SEGMENT_LEGEND, segmentShares, timelineEnd, UNCLASSIFIED_FILL, type Segment } from "@/lib/segments";
 import { formatTimestamp } from "@/lib/timecode";
 import type { Track } from "@/lib/tracks";
-import { BUTTON_OUTLINE_SM, CARD, FOCUS } from "./ui";
+import { BUTTON_OUTLINE_SM, CARD, FOCUS, ICON } from "./ui";
 
 type Zoom = 1 | 2 | 4 | 8;
 const ZOOM_IN: Record<Zoom, Zoom> = { 1: 2, 2: 4, 4: 8, 8: 8 };
@@ -56,9 +56,9 @@ export function SegmentTimeline({ segments, durationSeconds, currentTime, onSeek
           ))}
         </ul>
         <div className="flex items-center gap-1">
-          <button type="button" className={BUTTON_OUTLINE_SM} aria-label="축소" disabled={zoom === 1} onClick={() => changeZoom(ZOOM_OUT[zoom])}><ZoomOut aria-hidden="true" /></button>
+          <button type="button" className={BUTTON_OUTLINE_SM} aria-label="축소" disabled={zoom === 1} onClick={() => changeZoom(ZOOM_OUT[zoom])}><ZoomOut aria-hidden="true" className={ICON} /></button>
           <span className="text-xs tabular-nums text-on-surface-variant">{zoom}×</span>
-          <button type="button" className={BUTTON_OUTLINE_SM} aria-label="확대" disabled={zoom === 8} onClick={() => changeZoom(ZOOM_IN[zoom])}><ZoomIn aria-hidden="true" /></button>
+          <button type="button" className={BUTTON_OUTLINE_SM} aria-label="확대" disabled={zoom === 8} onClick={() => changeZoom(ZOOM_IN[zoom])}><ZoomIn aria-hidden="true" className={ICON} /></button>
         </div>
       </div>
       <div className="flex flex-col gap-1">
@@ -111,7 +111,7 @@ export function SegmentTimeline({ segments, durationSeconds, currentTime, onSeek
               key={track.id}
               type="button"
               aria-label={`${track.title} ${formatTimestamp(track.startTime, useHours)}`}
-              className={`absolute top-0 z-10 h-3 w-3 -translate-x-1/2 rounded-b-sm bg-on-surface ${FOCUS}`}
+              className={`absolute top-1 z-10 size-2.5 -translate-x-1/2 rounded-full bg-on-surface ring-2 ring-surface-container-lowest ${FOCUS}`}
               style={{ left: pct(track.startTime) }}
               onClick={onSeek ? (event) => { event.stopPropagation(); onSeek(track.startTime); } : undefined}
               disabled={!onSeek}

@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { Segment } from "@/lib/segments";
 import type { Track } from "@/lib/tracks";
 import { SegmentTimeline } from "./segment-timeline";
-import { BUTTON_OUTLINE_SM, CARD, FOCUS } from "./ui";
+import { BUTTON_OUTLINE_SM, CARD, FOCUS, ICON } from "./ui";
 
 const SEGMENTS: Segment[] = [
   { startTime: 0, endTime: 600, label: "singing", confidence: null },
@@ -13,6 +13,22 @@ const SEGMENTS: Segment[] = [
 ];
 
 afterEach(() => vi.restoreAllMocks());
+
+it("keeps the zoom icons small and the markers light", () => {
+  const tracks: Track[] = [{
+    id: 1, startTime: 300, endTime: 600, title: "사건의 지평선", artist: "윤하",
+    note: null, confidence: null, kind: "song", method: "manual",
+  }];
+  render(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} currentTime={null} tracks={tracks} />);
+  for (const name of ["확대", "축소"]) {
+    const icon = screen.getByRole("button", { name }).querySelector("svg");
+    expect(icon).toHaveClass(...ICON.split(" "));
+    expect(icon).toHaveAttribute("aria-hidden", "true");
+  }
+  const marker = screen.getByRole("button", { name: "사건의 지평선 05:00" });
+  expect(marker).toHaveClass("top-1", "size-2.5", "rounded-full", "ring-2", "ring-surface-container-lowest");
+  for (const oldClass of ["top-0", "rounded-b-sm", "h-3", "w-3"]) expect(marker).not.toHaveClass(oldClass);
+});
 
 it("shows a time and label tooltip on hover", () => {
   const segments = [SEGMENTS[0]];
@@ -66,7 +82,7 @@ it("marks titled tracks and seeks from a marker", () => {
   expect(within(bar).getAllByRole("button")).toHaveLength(2);
   expect(first.parentElement).toBe(bar);
   expect(first).toHaveAttribute("type", "button");
-  expect(first).toHaveClass("absolute", "top-0", "z-10", "h-3", "w-3", "-translate-x-1/2", "rounded-b-sm", "bg-on-surface", ...FOCUS.split(" "));
+  expect(first).toHaveClass("absolute", "top-1", "z-10", "size-2.5", "-translate-x-1/2", "rounded-full", "bg-on-surface", "ring-2", "ring-surface-container-lowest", ...FOCUS.split(" "));
   expect(parseFloat(first.style.left)).toBeCloseTo(872 / 15158 * 100);
   expect(parseFloat(second.style.left)).toBeCloseTo(9000 / 15158 * 100);
   fireEvent.click(first);

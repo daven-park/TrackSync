@@ -154,7 +154,7 @@ export function JobList({ variant = "recent" }: { variant?: "recent" | "all" }):
 - 행 날짜 줄: `{formatDateTime(createdAt)} · <span class="font-mono">#{jobId}</span>`.
 - 행 길이 칸: `div flex flex-col gap-0.5` 안에 기존 `formatDuration` span, 그리고 `status`가 `done`·`partial`일 때만
   `span text-xs text-on-surface-variant "걸린 시간 {formatElapsed((Date.parse(updatedAt) - Date.parse(createdAt)) / 1000)}"`.
-- 자동 갱신 표시: 앞의 점 span을 `RefreshCw` 아이콘으로 바꾼다(문구 그대로). 안내 줄 앞에 `Info`.
+- 자동 갱신 표시: 앞의 점 span을 `RefreshCw` 아이콘으로 바꾸고(문구 그대로), 감싼 `span`에 `inline-flex items-center gap-1.5`를 준다(Tailwind 기본 스타일이 `svg`를 `display:block`으로 둬서, flex가 아니면 아이콘이 글자 위 줄로 밀린다 — 2026-12-04 T10 검토). 안내 줄 앞에 `Info`.
 
 ## 전체 기록 화면 (`frontend/src/app/jobs/page.tsx`, 새)
 

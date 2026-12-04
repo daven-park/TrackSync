@@ -163,6 +163,7 @@
 - 수정 파일: frontend/src/components/job-list.tsx, frontend/src/app/jobs/page.tsx
 - 메모: 계약 "작업 목록"의 `all` 열·페이지 이동, "전체 기록 화면". `app/jobs/[jobId]/page.tsx`와 함께 쓰는 방식은 `frontend/node_modules/next/dist/docs/`에서 확인.
   page.test.tsx는 `next/navigation`의 `useRouter`를 기존 job-list 테스트처럼 흉내 내고 fetch는 응답하지 않게 둔다.
+  T10 검토 보완: "5초마다 자동 갱신"을 감싼 `span`에 `inline-flex items-center gap-1.5`를 더한다(계약 "작업 목록" 자동 갱신 항목). T10이 남긴 `void variant;` 자리를 실제 `all` 동작으로 바꾼다. 테스트에 `inline-flex` 클래스 확인 한 줄을 더한다.
 - 커밋: feat(ui): add the full job history page
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 

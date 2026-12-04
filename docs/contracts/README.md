@@ -81,7 +81,7 @@
 | GET | `/jobs/usage` | 구현됨 | 083 |
 | GET | `/notifications` | 구현됨 | 083 |
 | POST | `/notifications/read-all` | 구현됨 | 083 |
-| POST | `/inquiries` | 084 계획 (인증 없음) | 084 |
+| POST | `/inquiries` | 구현됨 (인증 없음) | 084 |
 
 ## 공통 규칙
 

@@ -1,7 +1,7 @@
 ---
 id: "084"
 title: 요금제 & 멤버십 페이지 (시안 _2) + 문의 폼
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [UI, IDN]
 prd: [FR-22, FR-29, NFR-08, NFR-10]
@@ -63,4 +63,27 @@ depends_on: ["083"]
 없음. 결정: [UI-ROADMAP-2026-12](../UI-ROADMAP-2026-12.md) 084. Claude 기본값: 연간 가격은 월 가격 × 0.8을 100원 단위 반올림, 문의 종류 3개.
 
 ## 검증 기록
-spec-verify가 채운다.
+- 날짜: 2026-12-05. 커밋 범위: `941f9e8..HEAD` (Codex 구현 커밋 10개 `4f995ef`~`fb7dd06` + Claude 문서 커밋). Codex STOPPED 1회 — T8: 계약의 h1 `<br />` 앞 공백 누락으로 접근 가능한 이름이 붙음 → `{" "}` 추가(`dcbc2d6`).
+- 백엔드: ruff·format(651 files)·mypy(82 files) 통과, unit `839 passed`, integration `244 passed`, 전체 `1077 passed, 8 deselected`,
+  `TOTAL 3692 0 738 0 100%` (`Required test coverage of 100% reached. Total coverage: 100.00%`; `api/routers/inquiries.py 14 0 0 0 100%`), e2e `8 passed`.
+- 프런트엔드(T10 뒤): lint·typecheck 통과, vitest `61 files, 355 passed`, 구문 986/986·분기 914/914·함수 305/305·라인 855/855(100%), build 통과(`○ /pricing`), Playwright `39 passed`(기존 38 + pricing 1).
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | tests/test_inquiries.py 두 테스트 | 통과 |
+| AC-2 | lib/plans.test.ts | 통과 |
+| AC-3 | pricing-plans.test.tsx | 통과 |
+| AC-4 | pricing-comparison.test.tsx | 통과 |
+| AC-5 | pricing-faq.test.tsx | 통과 |
+| AC-6 | inquiry-form.test.tsx | 통과 |
+| AC-7 | lib/inquiry.test.ts | 통과 |
+| AC-8 | e2e/pricing.spec.ts | 통과(확인 테스트, 가드: 기대 가격 ₩15,300 → 1 failed) |
+| AC-9 | pytest·Playwright 전체 | 통과 |
+| AC-10 | PRD FR-29, ERD `inquiries`, 계약 색인, DESIGN.md "요금제 & 멤버십" 행 | 일치(`c54647b`; 색인 상태는 아래에서 "구현됨"으로) |
+| AC-11 | 스크린샷 대조 | 통과(T10 뒤) |
+
+- 계약 대조: 문의 API(인증 없음·검사·422 칸 이름), 플랜·가격 계산(연 ₩182,400·월 ₩15,200), 비교표·FAQ·신뢰 카드 문구 일치. 새 의존성 없음(정규식 이메일 검사). 시안의 지어낸 수치·약속은 화면에 없음.
+  diff에 `Any`·`any`·`# type: ignore`·`@ts-ignore`·hex 색 없음. `agent_scope --range` 전 구간 통과.
+- 설계 대조 점검에서 고친 것: "연간 (20% 할인)" 세 줄 접힘, Free 라벨 중복, 카드 제목 높이 어긋남(T10).
+- 화면 확인: `/pricing` 라이트·다크 × 1440·375px — 가로 넘침 0px, 콘솔 오류 0. 375px 카드 한 열, 비교표만 표 안 가로 스크롤. 임시 스크립트는 지웠다.
+- 확인 못 함: 운영자 메일 알림(085에서), 스팸·대량 문의 대응(범위 밖), Safari·Firefox의 `details` 모양.

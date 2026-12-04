@@ -119,4 +119,4 @@
 - 수정 파일: frontend/src/components/pricing-plans.tsx, frontend/src/lib/plans.ts
 - 메모: 계약 "`lib/plans.ts`" Free 줄과 "`PricingPlans`" 결제 주기·머리 줄(2026-12-05 설계 대조 점검). 기존 테스트 변경: 같은 스펙 T2·T4가 Free `tier` "지금 쓰는 플랜"을 고정했다면 "기본 플랜"으로 바꾸고, "지금 쓰는 플랜" 글자를 `getAllByText`로 세던 곳은 하나로 바꾼다. e2e `pricing.spec.ts`는 이 글자를 쓰지 않는다.
 - 커밋: fix(ui): tidy the pricing cycle toggle and plan headers
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (줄바꿈·라벨 중복·머리 높이)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (fb7dd06)

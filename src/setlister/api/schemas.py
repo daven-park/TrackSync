@@ -5,7 +5,7 @@ from typing import Annotated
 
 from pydantic import UUID4, AfterValidator, BaseModel, ConfigDict, Field
 
-from setlister.db.models import Platform, SegmentLabel, SourceStatus, TrackKind, TrackMethod
+from setlister.db.models import NotificationKind, Platform, SegmentLabel, SourceStatus, TrackKind, TrackMethod
 
 
 def _as_utc(value: datetime.datetime) -> datetime.datetime:
@@ -31,6 +31,24 @@ class YoutubeJobIn(BaseModel):
 
 class StatusOut(BaseModel):
     status: str
+
+
+class NotificationOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    id: int
+    kind: NotificationKind
+    job_id: int = Field(alias="jobId")
+    job_title: str | None = Field(alias="jobTitle")
+    created_at: UtcDateTime = Field(alias="createdAt")
+    read: bool
+
+
+class NotificationListOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    unread_count: int = Field(alias="unreadCount")
+    items: list[NotificationOut]
 
 
 class ShareOut(BaseModel):

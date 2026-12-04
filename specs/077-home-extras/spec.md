@@ -66,7 +66,7 @@ depends_on: ["076"]
 | AC-14 | Given 경로 `/jobs`와 `/jobs/3`, Then 사이드바 "분석 결과"가 `/jobs` 링크이고 `aria-current="page"`이며, `/`에서는 현재 표시가 없다 | R8 | unit |
 | AC-15 | Given 홈·`/jobs`, Then contract.md 아이콘 표의 자리마다 `svg[aria-hidden="true"]`가 있고 버튼·탭·링크의 접근 가능한 이름이 076과 같다 | R9, R10 | unit |
 | AC-16 | Given 실제 프런트·백엔드와 로그인한 e2e 사용자, When 홈을 열면, Then "분석 서버 연결됨"과 통계 카드가 보이고, When "전체 기록"을 누르면 `/jobs`에 "전체 작업 기록"과 작업 행이 보인다 | R3, R4, R7 | e2e |
-| AC-17 | Given 기존 Playwright 스펙 전체, Then 셀렉터를 고치지 않고 통과한다 | R10 | e2e |
+| AC-17 | Given 기존 Playwright 스펙 전체, Then 셀렉터를 고치지 않고 통과한다. 예외 하나: `e2e/job-list.spec.ts`의 "영역의 첫 링크 = 가장 새 작업 행"은 같은 영역에 "전체 기록" 링크가 생겨, 그 링크를 빼고 첫 행을 고른다(의도·기대값 그대로, 2026-12-04 T13 STOPPED에서 발견) | R10 | e2e |
 | AC-18 | Given 갱신된 문서, Then PRD FR-23·FR-24, DESIGN.md 11장 업로드 행·아이콘 규칙, 계약 색인이 이 스펙과 같다 | R1~R9 | 문서 (spec-verify에서 확인) |
 | AC-19 | Given 홈·`/jobs`를 라이트·다크 × 1440·375px로 띄워 시안 `_4`와 나란히 봄, Then 배지 → 히어로|통계 카드 → 2단 → 작업 표 순서가 같고, 375px에서 가로 스크롤이 없다 | R3~R9 | 문서 (설계 대조 점검·spec-verify 스크린샷) |
 

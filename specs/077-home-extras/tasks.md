@@ -181,7 +181,8 @@
 - 담당: Codex
 - AC: AC-16
 - 테스트: e2e — frontend/e2e/home-extras.spec.ts (새 파일. 로그인한 e2e 사용자로 홈: "분석 서버 연결됨"과 영역 "내 기록"; 링크 "전체 기록" 클릭 → URL `/jobs`, `heading level 1` "전체 작업 기록", 영역 "전체 작업"에 행(작업이 없으면 기존 e2e 헬퍼로 파일 작업을 하나 만든다 — `e2e/home.spec.ts` 방식))
-- 수정 파일: frontend/e2e/home-extras.spec.ts
+- 수정 파일: frontend/e2e/home-extras.spec.ts, frontend/e2e/job-list.spec.ts
+  - 기존 테스트 변경(AC-17 예외): `frontend/e2e/job-list.spec.ts:19` `list.getByRole("link").first()` → `list.getByRole("link").filter({ hasNotText: "전체 기록" }).first()`. "전체 기록" 링크가 영역 안 행들보다 앞에 있어 첫 링크가 되기 때문이다. 기대(`toContainText(name)`)와 주석의 뜻은 그대로, 주석에 "전체 기록 링크는 뺀다"를 덧붙인다.
   - 유형: 확인 테스트 — T5·T6·T10·T11 뒤 처음부터 통과한다. 가드 확인: "전체 작업 기록" 기대 문구를 한 글자 바꿔 실패를 확인하고 되돌린다(보고서에 적기).
 - 메모: 로그인·작업 만들기는 `e2e/home.spec.ts`·`e2e/finished-job.ts`의 방식을 그대로 쓴다. VERIFY에 `pnpm --dir frontend test:e2e e2e/home-extras.spec.ts`와 전체 `pnpm --dir frontend test:e2e`(기존 스펙 셀렉터 변경 없이 통과, AC-17).
   8000·3000 포트가 다른 프로세스에 쓰이고 있으면 STOPPED로 보고한다(끄지 않는다).

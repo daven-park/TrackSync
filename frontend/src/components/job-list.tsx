@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type JSX, type ReactNode, useEffect, useState } from "react";
-import { ChevronRight, Info, RefreshCw } from "lucide-react";
+import { ChevronLeft, ChevronRight, Info, RefreshCw } from "lucide-react";
 import { API_URL } from "@/lib/auth";
 import { formatDateTime, formatDuration, formatElapsed } from "@/lib/format";
 import { isRecord } from "@/lib/guards";
@@ -11,7 +11,7 @@ import { type ChunkProgress, isChunkProgress, isFinished, isJobStatus, JOB_STATU
 import { formatTimestamp } from "@/lib/timecode";
 import { isPlatform, type Platform, PlatformBadge } from "./platform-badge";
 import { Thumbnail } from "./thumbnail";
-import { CARD, ICON, LINK } from "./ui";
+import { BUTTON_OUTLINE_SM, CARD, ICON, LINK } from "./ui";
 
 const EMPTY_NOTE = "rounded-xl border border-dashed border-outline-variant bg-surface-container-low p-6 text-center text-on-surface-variant";
 
@@ -60,9 +60,9 @@ function isRefreshing(view: View): boolean {
 }
 
 // 401 and anything unusable (non-2xx, a wrong-shaped body, a network error) each get their own state.
-async function fetchView(): Promise<View> {
+async function fetchView(limit: number, offset: number): Promise<View> {
   try {
-    const res = await fetch(`${API_URL}/jobs?limit=5&offset=0`, { credentials: "include" });
+    const res = await fetch(`${API_URL}/jobs?limit=${limit}&offset=${offset}`, { credentials: "include" });
     if (res.status === 401) return { state: "signedOut" };
     const body: unknown = res.ok ? await res.json() : null;
     return isJobListBody(body) ? { state: "ready", list: body } : { state: "failed" };
@@ -114,10 +114,12 @@ function StatusCell({ job }: { job: JobSummary }) {
 }
 
 export function JobList({ variant = "recent" }: { variant?: "recent" | "all" }): JSX.Element {
-  // The all variant's behaviour is implemented in T11.
-  void variant;
   const router = useRouter();
   const [view, setView] = useState<View>({ state: "loading" });
+  const [page, setPage] = useState(1);
+  const limit = variant === "recent" ? 5 : 20;
+  const offset = variant === "recent" ? 0 : (page - 1) * 20;
+  const pages = view.state === "ready" ? Math.max(1, Math.ceil(view.list.total / 20)) : 1;
 
   useEffect(() => {
     let cancelled = false;
@@ -125,7 +127,7 @@ export function JobList({ variant = "recent" }: { variant?: "recent" | "all" }):
 
     // Each answer decides whether to ask again, so the loop ends by itself once every job is finished.
     async function load() {
-      const next = await fetchView();
+      const next = await fetchView(limit, offset);
       if (cancelled) return;
       setView(next);
       if (isRefreshing(next)) {
@@ -138,10 +140,10 @@ export function JobList({ variant = "recent" }: { variant?: "recent" | "all" }):
       cancelled = true;
       clearTimeout(timer);
     };
-  }, []);
+  }, [limit, offset]);
 
   return (
-    <section aria-label="최근 작업" className="flex flex-col gap-3 break-keep">
+    <section aria-label={variant === "recent" ? "최근 작업" : "전체 작업"} className="flex flex-col gap-3 break-keep">
       {view.state === "loading" && <p className="text-on-surface-variant">작업 목록을 불러오는 중</p>}
       {view.state === "failed" && <p className="text-error">작업 목록을 불러오지 못했어요</p>}
       {view.state === "signedOut" && (
@@ -159,20 +161,20 @@ export function JobList({ variant = "recent" }: { variant?: "recent" | "all" }):
         <>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-3">
-              <h2 className="text-xl font-semibold text-on-surface">최근 작업</h2>
+              {variant === "recent" && <h2 className="text-xl font-semibold text-on-surface">최근 작업</h2>}
               <span className="rounded-full border border-outline-variant px-2.5 py-0.5 text-sm text-on-surface-variant">총 {view.list.total}건</span>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               {isRefreshing(view) && (
-                <span className="text-sm text-on-surface-variant">
+                <span className="inline-flex items-center gap-1.5 text-sm text-on-surface-variant">
                   <RefreshCw aria-hidden="true" className="size-3.5 shrink-0 text-secondary" />{" "}
                   5초마다 자동 갱신
                 </span>
               )}
-              <Link href="/jobs" className={`${LINK} inline-flex items-center gap-1`}>
+              {variant === "recent" && <Link href="/jobs" className={`${LINK} inline-flex items-center gap-1`}>
                 전체 기록
                 <ChevronRight aria-hidden="true" className={ICON} />
-              </Link>
+              </Link>}
             </div>
           </div>
           <div className={`${CARD} overflow-hidden`}>
@@ -236,6 +238,25 @@ export function JobList({ variant = "recent" }: { variant?: "recent" | "all" }):
               결과는 <code className="font-mono">00:14:32 아티스트 - 곡명</code> 형식으로 복사할 수 있어요
             </p>
           </div>
+          {variant === "all" && (
+            <nav aria-label="페이지" className="flex items-center justify-center gap-3">
+              <button type="button" className={BUTTON_OUTLINE_SM} disabled={page === 1} onClick={() => {
+                setView({ state: "loading" });
+                setPage(page - 1);
+              }}>
+                <ChevronLeft aria-hidden="true" className={ICON} />
+                이전
+              </button>
+              <span className="text-sm tabular-nums text-on-surface-variant">{page} / {pages} 페이지</span>
+              <button type="button" className={BUTTON_OUTLINE_SM} disabled={page === pages} onClick={() => {
+                setView({ state: "loading" });
+                setPage(page + 1);
+              }}>
+                다음
+                <ChevronRight aria-hidden="true" className={ICON} />
+              </button>
+            </nav>
+          )}
         </>
       )}
     </section>

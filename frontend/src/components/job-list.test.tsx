@@ -9,7 +9,7 @@ vi.mock("next/link", () => ({
 }));
 
 import { JobList } from "./job-list";
-import { CARD, LINK } from "./ui";
+import { BUTTON_OUTLINE_SM, CARD, LINK } from "./ui";
 
 type Job = {
   jobId: number;
@@ -56,6 +56,79 @@ describe("JobList", () => {
     push.mockClear();
   });
 
+  it("pages through all jobs", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn((url: string) => {
+      const offset = Number(new URL(url).searchParams.get("offset"));
+      return Promise.resolve({ ok: true, status: 200, json: async () => ({
+        total: 45,
+        jobs: Array.from({ length: 20 }, (_, index) => job({
+          jobId: 45 - offset - index,
+          status: offset === 20 ? "segmenting" : "done",
+        })),
+      }) });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<JobList variant="all" />);
+    expect(screen.getByRole("region", { name: "전체 작업" })).toBeVisible();
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(fetchMock).toHaveBeenLastCalledWith("http://localhost:8000/jobs?limit=20&offset=0", { credentials: "include" });
+    expect(screen.getByText("1 / 3 페이지")).toBeVisible();
+    expect(screen.getByRole("button", { name: "이전" })).toBeDisabled();
+    expect(screen.queryByRole("heading", { name: "최근 작업" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "전체 기록" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /#\d+/ })).toHaveLength(20);
+    for (const name of ["이전", "다음"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button).toHaveClass(...BUTTON_OUTLINE_SM.split(" "));
+      expect(button.querySelector('svg[aria-hidden="true"]')).toHaveClass("size-4", "shrink-0");
+    }
+    expect(screen.getByRole("navigation", { name: "페이지" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "다음" }));
+    expect(screen.getByText("작업 목록을 불러오는 중")).toBeVisible();
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(fetchMock).toHaveBeenLastCalledWith("http://localhost:8000/jobs?limit=20&offset=20", { credentials: "include" });
+    expect(screen.getByText("2 / 3 페이지")).toBeVisible();
+    expect(screen.getByRole("button", { name: "이전" })).toBeEnabled();
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenLastCalledWith("http://localhost:8000/jobs?limit=20&offset=20", { credentials: "include" });
+    fireEvent.click(screen.getByRole("button", { name: "이전" }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(screen.getByText("1 / 3 페이지")).toBeVisible();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("disables next on the last page", async () => {
+    respondWith({ total: 45, jobs: [job({})] });
+    const { unmount } = render(<JobList variant="all" />);
+    await screen.findByText("1 / 3 페이지");
+    fireEvent.click(screen.getByRole("button", { name: "다음" }));
+    await screen.findByText("2 / 3 페이지");
+    fireEvent.click(screen.getByRole("button", { name: "다음" }));
+    await screen.findByText("3 / 3 페이지");
+    expect(screen.getByRole("button", { name: "다음" })).toBeDisabled();
+    unmount();
+
+    respondWith({ total: 1, jobs: [job({})] });
+    const single = render(<JobList variant="all" />);
+    await screen.findByText("1 / 1 페이지");
+    expect(screen.getByRole("button", { name: "다음" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "이전" })).toBeDisabled();
+    single.unmount();
+    for (const [body, status, message] of [
+      [{ total: 0, jobs: [] }, 200, "아직 분석한 영상이 없어요"],
+      [{}, 401, "로그인하면 최근 작업이 여기에 보여요"],
+      [{}, 500, "작업 목록을 불러오지 못했어요"],
+    ] as const) {
+      respondWith(body, status);
+      const empty = render(<JobList variant="all" />);
+      expect(await screen.findByText(message, { exact: false })).toBeVisible();
+      expect(screen.queryByRole("navigation", { name: "페이지" })).not.toBeInTheDocument();
+      empty.unmount();
+    }
+  });
+
   it("asks for five jobs and links to the full history", async () => {
     const fetchMock = respondWith({
       total: 8,
@@ -83,6 +156,7 @@ describe("JobList", () => {
     render(<JobList />);
 
     const refresh = await screen.findByText("5초마다 자동 갱신");
+    expect(refresh).toHaveClass("inline-flex", "items-center", "gap-1.5");
     const refreshIcon = refresh.querySelector('svg[aria-hidden="true"]');
     expect(refreshIcon).toHaveClass("size-3.5", "shrink-0", "text-secondary");
     expect(refresh.firstElementChild).toBe(refreshIcon);

@@ -21,6 +21,13 @@ export type Track = {
   suggestions?: TrackSuggestion[];
 };
 
+export function matchesTrackQuery(track: Track, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (q === "") return true;
+  if (track.title === null) return false;
+  return track.title.toLowerCase().includes(q) || (track.artist !== null && track.artist.toLowerCase().includes(q));
+}
+
 const isNumberOrNull = (value: unknown) => value === null || typeof value === "number";
 const isStringOrNull = (value: unknown) => value === null || typeof value === "string";
 

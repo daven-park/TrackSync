@@ -1,8 +1,12 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ComponentProps } from "react";
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...rest }: ComponentProps<"a">) => <a href={href} {...rest}>{children}</a>,
+}));
 
 import { JobList } from "./job-list";
 import { CARD, LINK } from "./ui";
@@ -52,6 +56,44 @@ describe("JobList", () => {
     push.mockClear();
   });
 
+  it("asks for five jobs and links to the full history", async () => {
+    const fetchMock = respondWith({
+      total: 8,
+      jobs: Array.from({ length: 5 }, (_, index) => job({ jobId: 8 - index })),
+    });
+    const { unmount } = render(<JobList />);
+
+    expect(await screen.findByText("총 8건")).toBeVisible();
+    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/jobs?limit=5&offset=0", { credentials: "include" });
+    expect(screen.getAllByRole("link", { name: /#\d+/ })).toHaveLength(5);
+    const history = screen.getByRole("link", { name: "전체 기록" });
+    expect(history).toHaveAttribute("href", "/jobs");
+    expect(history).toHaveClass(...LINK.split(" "), "inline-flex", "items-center", "gap-1");
+    const icon = history.querySelector('svg[aria-hidden="true"]');
+    expect(icon).toHaveClass("size-4", "shrink-0");
+    expect(history.lastElementChild).toBe(icon);
+    unmount();
+
+    render(<JobList variant="recent" />);
+    expect(await screen.findByRole("link", { name: "전체 기록" })).toBeVisible();
+  });
+
+  it("marks the refresh note and the copy note with icons", async () => {
+    respondWith({ total: 1, jobs: [job({ status: "segmenting" })] });
+    render(<JobList />);
+
+    const refresh = await screen.findByText("5초마다 자동 갱신");
+    const refreshIcon = refresh.querySelector('svg[aria-hidden="true"]');
+    expect(refreshIcon).toHaveClass("size-3.5", "shrink-0", "text-secondary");
+    expect(refresh.firstElementChild).toBe(refreshIcon);
+    const note = screen.getByText("00:14:32 아티스트 - 곡명").closest("p");
+    const info = note?.querySelector('svg[aria-hidden="true"]');
+    expect(info).toHaveClass("size-4", "shrink-0");
+    expect(note?.firstElementChild).toBe(info);
+    expect(note).toHaveClass("flex", "items-center", "gap-2");
+    expect(note).toHaveTextContent("결과는 00:14:32 아티스트 - 곡명 형식으로 복사할 수 있어요");
+  });
+
   it("shows the job number and how long finished jobs took", async () => {
     respondWith({
       total: 4,
@@ -65,7 +107,7 @@ describe("JobList", () => {
     });
     render(<JobList />);
 
-    const rows = await screen.findAllByRole("link");
+    const rows = await screen.findAllByRole("link", { name: /#\d+/ });
     for (const [index, row] of rows.entries()) {
       const number = within(row).getByText(`#${12 - index}`);
       expect(number).toHaveClass("font-mono");
@@ -113,9 +155,9 @@ describe("JobList", () => {
     expect(screen.getByText("작업 목록을 불러오는 중")).toBeInTheDocument();
     expect(await screen.findByText("총 2건")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "최근 작업" })).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/jobs", { credentials: "include" });
+    expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/jobs?limit=5&offset=0", { credentials: "include" });
 
-    const rows = screen.getAllByRole("link");
+    const rows = screen.getAllByRole("link", { name: /#\d+/ });
     expect(rows).toHaveLength(2);
     const [inProgress, finished] = rows.map((row) => within(row));
     expect(inProgress.getByText("song.wav")).toBeInTheDocument();
@@ -145,7 +187,7 @@ describe("JobList", () => {
     for (const text of ["영상 정보", "플랫폼", "분석 상태", "길이 / 걸린 시간"]) {
       expect(screen.getByText(text).closest('[aria-hidden="true"]')).toBe(header);
     }
-    const rows = screen.getAllByRole("link");
+    const rows = screen.getAllByRole("link", { name: /#\d+/ });
     for (const row of rows) {
       expect(row).toHaveClass(grid);
       const cue = within(row).getByText("결과 보기 →");
@@ -167,7 +209,7 @@ describe("JobList", () => {
     const { unmount } = render(<JobList />);
     await screen.findByText("총 2건");
 
-    const [segmenting, done] = screen.getAllByRole("link");
+    const [segmenting, done] = screen.getAllByRole("link", { name: /#\d+/ });
     expect(segmenting.parentElement).toHaveClass("divide-y", "divide-outline-variant");
     expect(segmenting.parentElement?.parentElement).toHaveClass(...CARD.split(" "));
     expect(done).toHaveClass("hover:bg-surface-container-low", "focus-visible:outline-secondary", "focus-visible:-outline-offset-2");
@@ -205,7 +247,7 @@ describe("JobList", () => {
       ],
     });
     render(<JobList />);
-    const [known, unknown, placeholder, nonHttps] = await screen.findAllByRole("link");
+    const [known, unknown, placeholder, nonHttps] = await screen.findAllByRole("link", { name: /#\d+/ });
     const image = known.querySelector("img");
     const badge = within(known).getByText("01:02:05");
     expect(image).toHaveAttribute("width", "112");
@@ -242,7 +284,7 @@ describe("JobList", () => {
 
     await screen.findByText("총 3건");
     // The thumbnail is decorative (alt=""), so it has role "presentation", not "img" -- query the <img> tag itself.
-    const [withThumbnail, withoutThumbnail, nonHttps] = screen.getAllByRole("link");
+    const [withThumbnail, withoutThumbnail, nonHttps] = screen.getAllByRole("link", { name: /#\d+/ });
     expect(withThumbnail.querySelector("img")).toHaveAttribute("src", "https://i.ytimg.com/vi/abc/hqdefault.jpg");
     expect(withoutThumbnail.querySelector("img")).not.toBeInTheDocument();
     expect(nonHttps.querySelector("img")).not.toBeInTheDocument();
@@ -260,7 +302,7 @@ describe("JobList", () => {
     render(<JobList />);
 
     await screen.findByText("총 3건");
-    const [queued, partial, failed] = screen.getAllByRole("link").map((row) => within(row));
+    const [queued, partial, failed] = screen.getAllByRole("link", { name: /#\d+/ }).map((row) => within(row));
     expect(queued.getByText("제목 없음")).toBeInTheDocument();
     expect(queued.getByText("대기 중")).toBeInTheDocument();
     expect(queued.getByText("—")).toBeInTheDocument();
@@ -285,7 +327,7 @@ describe("JobList", () => {
     render(<JobList />);
 
     await screen.findByText("총 5건");
-    const rows = screen.getAllByRole("link").map((row) => within(row));
+    const rows = screen.getAllByRole("link", { name: /#\d+/ }).map((row) => within(row));
     expect(rows[0].getByText("완료 · 18곡")).toBeInTheDocument();
     expect(rows[1].getByText("부분 완료 · 3곡")).toBeInTheDocument();
     expect(rows[2].getByText("완료 · 0곡")).toBeInTheDocument();
@@ -317,7 +359,7 @@ describe("JobList", () => {
 
     await screen.findByText("총 5건");
     const [queued, downloading, extracting, segmenting, noProgress] = screen
-      .getAllByRole("link")
+      .getAllByRole("link", { name: /#\d+/ })
       .map((row) => within(row));
     expect(queued.getByText("대기 중")).toBeInTheDocument();
     expect(downloading.getByText("다운로드 중")).toBeInTheDocument();
@@ -389,7 +431,7 @@ describe("JobList", () => {
     respondWith({ total: 2, jobs: [job({ jobId: 8, title: "first" }), job({ jobId: 7, title: "second" })] });
     render(<JobList />);
 
-    const [first, second] = await screen.findAllByRole("link");
+    const [first, second] = await screen.findAllByRole("link", { name: /#\d+/ });
     expect(first).toHaveAttribute("tabindex", "0");
 
     fireEvent.click(first);
@@ -418,7 +460,7 @@ describe("JobList", () => {
     expect(note).toBeVisible();
     expect(note).toHaveClass("text-sm", "text-on-surface-variant");
     expect(note.firstElementChild).toHaveAttribute("aria-hidden", "true");
-    expect(note.firstElementChild).toHaveClass("size-2", "rounded-full", "bg-secondary");
+    expect(note.querySelector('svg[aria-hidden="true"]')).toHaveClass("size-3.5", "shrink-0", "text-secondary");
 
     await act(() => vi.advanceTimersByTimeAsync(5000));
     expect(screen.getByText("총 2건")).toBeInTheDocument();

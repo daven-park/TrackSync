@@ -6,6 +6,7 @@ from typing import Annotated
 
 from pydantic import UUID4, AfterValidator, BaseModel, ConfigDict, Field, field_validator
 
+from setlister.api.email_auth import EMAIL_PATTERN, normalize_email, password_problem
 from setlister.db.models import (
     InquiryKind,
     NotificationKind,
@@ -236,3 +237,28 @@ class InquiryIn(BaseModel):
 
 class InquiryCreatedOut(BaseModel):
     id: int
+
+
+class SignupIn(BaseModel):
+    email: str
+    password: str
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, value: str) -> str:
+        email = normalize_email(value)
+        if EMAIL_PATTERN.fullmatch(email) is None:
+            raise ValueError("Invalid email address")
+        return email
+
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, value: str) -> str:
+        problem = password_problem(value)
+        if problem is not None:
+            raise ValueError(problem)
+        return value
+
+
+class AuthStatusOut(BaseModel):
+    status: str

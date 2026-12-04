@@ -9,7 +9,17 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
 from setlister.api.auth import MIN_JWT_SECRET_BYTES, jwt_secret
-from setlister.api.routers import auth, inquiries, jobs, notifications, shares, songs, timeline, tracks
+from setlister.api.routers import (
+    auth,
+    email_auth,
+    inquiries,
+    jobs,
+    notifications,
+    shares,
+    songs,
+    timeline,
+    tracks,
+)
 from setlister.api.schemas import StatusOut
 from setlister.db.database import Base, engine
 from setlister.ingest.resume import recover_on_startup
@@ -56,6 +66,7 @@ app.add_middleware(
 
 app.include_router(songs.router)
 app.include_router(auth.router)
+app.include_router(email_auth.router)
 app.include_router(jobs.router)
 app.include_router(timeline.router)
 app.include_router(tracks.router)

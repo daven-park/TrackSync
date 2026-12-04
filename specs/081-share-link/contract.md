@@ -8,6 +8,7 @@
 ```python
 class ShareLinkRecord(Base):
     """A job's public read-only link (specs/081). At most one per job; revoking deletes the row."""
+
     __tablename__ = "share_links"
     id: Mapped[int] = mapped_column(primary_key=True)
     source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"), unique=True)

@@ -20,7 +20,7 @@
 |---|---|
 | AC-1 | T1 |
 | AC-2 | T5 |
-| AC-3 | T6 |
+| AC-3 | T5 |
 | AC-4 | T4 |
 | AC-5 | T2 |
 | AC-6 | T3 |
@@ -70,23 +70,23 @@
 - 커밋: feat(ui): download the TXT in the chosen format
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
-### T5 복사 카드에 댓글 형식 선택이 있다
+### T5 복사 카드의 댓글 형식 선택이 결과 화면의 미리보기·복사에 반영된다
 - 담당: Codex
-- AC: AC-2
-- 테스트: unit — frontend/src/components/copy-card.test.tsx (`it("offers the comment formats", …)`: `getByRole("combobox", { name: "댓글 형식" })`의 옵션 네 개 이름, 값 "standard" 선택, 바꾸면 `onFormatChange("title-first")`, 제목 줄이 `flex-wrap`·`justify-between`)
-- 수정 파일: frontend/src/components/copy-card.tsx
-- 메모: 계약 "복사 카드". `ExportButtons`에 `format`을 넘긴다. "기존 테스트 변경" T5 항목.
+- AC: AC-2, AC-3
+- 테스트: unit — frontend/src/components/copy-card.test.tsx (`it("offers the comment formats", …)`: `getByRole("combobox", { name: "댓글 형식" })`의 옵션 네 개 이름, 값 "standard" 선택, 바꾸면 `onFormatChange("title-first")`, 제목 줄이 `flex-wrap`·`justify-between`), frontend/src/components/result-area.test.tsx (`it("applies the chosen format to the preview and copy", …)`: 형식 "00:00 제목 / 가수" 선택 → `pre` "댓글 미리보기"가 곡명 먼저 형식, "전체 복사" 클릭 → 복사 흉내가 그 글자)
+- 수정 파일: frontend/src/components/copy-card.tsx, frontend/src/components/result-area.tsx
+- 메모: 계약 "복사 카드"와 "결과 영역"의 `format` 상태·`comment` 부분(검색칸은 T6). `CopyCard`에 필수 prop이 생기면 `result-area.tsx`가 바로 깨지므로 같은 태스크에서 연결한다.
+  `ExportButtons`에 `format`을 넘긴다. "기존 테스트 변경" T5 항목. 복사 흉내는 result-area.test.tsx·copy-button.test.tsx가 쓰는 `lib/clipboard` 방식.
 - 커밋: feat(ui): choose the comment format on the copy card
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
-### T6 결과 화면에서 형식이 미리보기·복사에 반영되고 검색칸이 트랙을 거른다
+### T6 결과 화면의 검색칸이 트랙 카드를 거른다
 - 담당: Codex
-- AC: AC-3, AC-8
-- 테스트: unit — frontend/src/components/result-area.test.tsx (`it("applies the chosen format to the preview and copy", …)`: 형식 "00:00 제목 / 가수" 선택 → `pre` "댓글 미리보기"에 "00:14:32 사건의 지평선 / 윤하"(또는 픽스처 값), "전체 복사" 클릭 → 복사 흉내가 그 글자;
-  `it("filters the track cards with the search box", …)`: `getByRole("searchbox", { name: "트랙 검색" })`에 입력 → "트랙 목록" 안에 맞는 트랙만, 미리보기는 전체 그대로, 검색칸 앞 `svg[aria-hidden]`)
+- AC: AC-8
+- 테스트: unit — frontend/src/components/result-area.test.tsx (`it("filters the track cards with the search box", …)`: `getByRole("searchbox", { name: "트랙 검색" })`에 입력 → "트랙 목록" 안에 맞는 트랙만, 미리보기는 전체 그대로, 검색칸 앞 `svg[aria-hidden]`)
 - 수정 파일: frontend/src/components/result-area.tsx
-- 메모: 계약 "결과 영역". 아이콘 `Search`. 복사는 result-area.test.tsx·copy-button.test.tsx가 쓰는 `lib/clipboard` 흉내 방식을 따른다. `job-view.tsx`는 바꾸지 않는다.
-- 커밋: feat(ui): wire the comment format and track search on the result page
+- 메모: 계약 "결과 영역"의 검색칸·`query`. 아이콘 `Search`. `job-view.tsx`는 바꾸지 않는다.
+- 커밋: feat(ui): search tracks on the result page
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
 ### T7 실제 서버로 형식을 바꾸고 트랙을 검색한다

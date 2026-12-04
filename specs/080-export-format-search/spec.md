@@ -1,7 +1,7 @@
 ---
 id: "080"
 title: 댓글 형식 선택 + 트랙 검색 (시안 _1 오른쪽)
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [UI, EXP]
 prd: [FR-11, FR-12, FR-13, NFR-08]
@@ -63,4 +63,28 @@ depends_on: ["079"]
 없음. 결정(2026-12-04): 형식 네 가지(기본·대괄호·곡명 먼저·Markdown), 형식은 화면을 떠나면 기본으로 돌아간다, 검색은 곡명·아티스트만.
 
 ## 검증 기록
-spec-verify가 채운다.
+- 날짜: 2026-12-04. 커밋 범위: `eaa80b4..HEAD` (Codex 구현 커밋 7개 `96d64d3`~`d439164` + Claude 문서 커밋). 구현은 codex-relay(Codex gpt-6.1-sol medium), 검토·점검은 Claude. Codex STOPPED 0회.
+- 백엔드(변경 없음, 회귀 확인): ruff·format(627 files)·mypy(77 files) 통과, unit `831 passed`, integration `200 passed`, 전체 `1031 passed, 8 deselected`,
+  `TOTAL 3482 0 718 0 100%` (`Required test coverage of 100% reached. Total coverage: 100.00%`), e2e `8 passed`.
+- 프런트엔드: lint·typecheck 통과, vitest `46 files, 308 passed`, 구문 736/736·분기 675/675·함수 212/212·라인 642/642(100%), build 통과, Playwright `35 passed`(기존 34 + export-format-search 1).
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | export.test.ts "formats the comment in four styles" | 통과 |
+| AC-2 | copy-card.test.tsx "offers the comment formats" | 통과 |
+| AC-3 | result-area.test.tsx "applies the chosen format to the preview and copy" | 통과 |
+| AC-4 | export-buttons.test.tsx "downloads the TXT in the chosen format" | 통과 |
+| AC-5 | tracks.test.ts "matches a track by title or artist" | 통과 |
+| AC-6·7 | track-list.test.tsx "shows only matching tracks but saves the full list", "says when no track matches" | 통과 |
+| AC-8 | result-area.test.tsx "filters the track cards with the search box" | 통과 |
+| AC-9 | e2e/export-format-search.spec.ts | 통과(확인 테스트, 가드: listitem 2개 기대 → 1 failed) |
+| AC-10 | Playwright 전체 35개 | 통과(셀렉터 변경 없음) |
+| AC-11 | EXP 도메인 계약 형식 표, DESIGN.md 11장 "분석 결과" 행 | 일치(`04dc981`) |
+| AC-12 | 스크린샷 대조 | 통과(수정 없음) |
+
+- 계약 대조: 형식 표·`COMMENT_FORMATS`·검색 규칙·문구 일치. `select` 값은 `as` 없이 `COMMENT_FORMATS.find`로 좁힌다. 검색칸은 `INPUT`의 `px-3`과 `pl-9`가 함께 있지만 실제 계산값 `padding-left: 36px`(`pl-9`가 이김)를 화면에서 확인했다.
+  diff에 `any`·`@ts-ignore`·hex 색 없음. `agent_scope --range` 전 구간 통과.
+- 태스크 작성 중 고친 것: `CopyCard`에 필수 prop을 더하는 태스크가 그 카드를 쓰는 `result-area.tsx`를 범위에 넣지 않아 typecheck가 깨질 뻔했다 → 형식 연결을 같은 태스크로 옮겼다(`7922345`, Codex에 넘기기 전).
+- 화면 확인: 079와 같은 방식(e2e DB 업로드 작업 + `/timeline` 가로채기 + 플레이어 흉내)으로 형식 "[00:00] 가수 - 제목"을 고르고 검색 "ne"를 넣은 상태 포함 8장 — 가로 넘침 0px, 콘솔 오류 0.
+  복사 카드 제목 줄 오른쪽에 형식 선택(375px에선 제목 아래), 트랙 목록 위 검색칸, 검색 중에도 미리보기는 전체 트랙. 임시 스크린샷 스크립트는 지웠다.
+- 확인 못 함: 대괄호·Markdown 형식이 실제 유튜브 댓글에서 링크로 바뀌는지(유튜브 쪽 동작), Safari·Firefox의 `select`·`type="search"` 지우기 버튼 모양.

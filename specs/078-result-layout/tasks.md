@@ -44,7 +44,7 @@
 | AC-14 | T13 |
 | AC-15 | T3, T12, T13 (VERIFY와 spec-verify) |
 | AC-16 | (문서 — 스펙 정의 커밋에서 갱신, spec-verify에서 확인) |
-| AC-17 | (설계 대조 점검·spec-verify 스크린샷) |
+| AC-17 | T14, T15, T16, (설계 대조 점검·spec-verify 스크린샷) |
 
 ## 태스크
 
@@ -174,3 +174,30 @@
 - 메모: VERIFY에 이 스펙과 전체 `pnpm --dir frontend test:e2e`(AC-15). 포트가 쓰이고 있으면 STOPPED.
 - 커밋: test(e2e): check the result layout actions
 - [x] RED N/A (확인 테스트, 가드: "직접 곡 추가" → "직접 곡 추기" → 1 failed)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (60e50bd)
+
+### T14 fix: 후보 트랙의 수정·삭제 버튼이 배지 때문에 다음 줄로 밀리지 않는다
+- 담당: Codex
+- AC: AC-17
+- 테스트: unit — frontend/src/components/track-list.test.tsx (`it("lets the play block take the free width", …)`: 재생 블록(`role="button"`)이 `flex-1`·`min-w-0` 클래스를 갖고, `onPlay`가 없을 때의 정보 블록도 같은 클래스를 갖는다)
+- 수정 파일: frontend/src/components/track-list.tsx
+- 메모: 계약 "트랙 목록"의 재생 블록 줄(2026-12-04 설계 대조 점검). 1440px에서 "가창 87%"가 붙은 후보 카드만 버튼이 다음 줄로 내려갔다. 클래스만 바꾼다.
+- 커밋: fix(ui): keep track actions beside a wide first line
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T15 fix: 좁은 화면에서 헤더 길이 배지가 썸네일 위에 붙는다
+- 담당: Codex
+- AC: AC-17
+- 테스트: unit — frontend/src/components/result-header.test.tsx (`it("keeps the thumbnail wrapper as wide as the thumbnail", …)`: 썸네일 감싸개(`img`의 부모)가 `self-start` 클래스를 갖는다)
+- 수정 파일: frontend/src/components/result-header.tsx
+- 메모: 계약 "헤더 카드"의 썸네일 감싸개 줄. 375px에서 감싸개가 카드 폭으로 늘어나 배지가 카드 오른쪽 끝에 붙었다.
+- 커밋: fix(ui): pin the header duration badge to the thumbnail
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T16 fix: 복사 카드에 미리보기와 겹치는 설명이 없다
+- 담당: Codex
+- AC: AC-17
+- 테스트: unit — frontend/src/components/copy-card.test.tsx (기존 설명 기대를 "없음"으로: 영역 "유튜브 댓글용 타임스탬프" 안에 "유튜브 댓글에 붙여넣으면 시각이 재생 링크로 바뀌어요"가 없다)
+- 수정 파일: frontend/src/components/copy-card.tsx
+- 메모: 계약 "복사 카드" 트리(설명 `p` 삭제). 같은 문장은 미리보기 카드 안내 줄에 남는다(comment-preview는 바꾸지 않는다).
+- 커밋: fix(ui): drop the duplicated copy card description
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

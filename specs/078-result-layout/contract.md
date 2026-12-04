@@ -21,7 +21,7 @@ props는 그대로다.
 
 ```
 section aria-label="작업 요약"  CARD flex flex-col gap-4 p-4 md:flex-row md:items-center md:p-6 break-keep
-├─ (isHttpsUrl(thumbnailUrl)) div relative shrink-0
+├─ (isHttpsUrl(thumbnailUrl)) div relative shrink-0 self-start   (self-start: 좁은 화면의 세로 배치에서 감싸개가 칸 폭으로 늘어나 배지가 썸네일 밖 오른쪽 끝에 붙지 않게 — 2026-12-04 설계 대조 점검)
 │     <Thumbnail url alt="영상 썸네일" width={160} height={90} />
 │     + (durationSeconds !== null) span  absolute right-1 bottom-1 rounded px-1 font-mono text-xs tabular-nums bg-surface-container-lowest/90 text-on-surface
 │         글자 = formatTimestamp(durationSeconds, durationSeconds >= 3600)
@@ -104,7 +104,6 @@ export function CopyCard({ text, input, onAddTrack }: { text: string; input: Exp
 ```
 section aria-label="유튜브 댓글용 타임스탬프"  CARD flex flex-col gap-4 p-4 md:p-6
 ├─ h2 flex items-center gap-2 text-lg font-semibold text-on-surface   <span aria-hidden class="size-2 shrink-0 rounded-full bg-secondary"/> "유튜브 댓글용 타임스탬프"
-├─ p text-sm text-on-surface-variant  "유튜브 댓글에 붙여넣으면 시각이 재생 링크로 바뀌어요"
 ├─ <CopyButton text={text} label="전체 복사" className={BUTTON_PRIMARY_LG} icon={Copy} />
 └─ div flex flex-wrap gap-2
       ├─ <ExportButtons input={input} />
@@ -143,7 +142,7 @@ export const ADD_TRACK_START_ID = "add-track-start";
   재생 중 아님 → `${CARD} p-4 hover:bg-surface-container-low`,
   재생 중 → `${CARD.replace("border-outline-variant", "border-secondary").replace("bg-surface-container-lowest", "bg-primary-container/25")} p-4`
   (테두리·바탕 색이 한 요소에 두 개씩 겹치지 않게 문자열을 바꾼다 — 같은 속성 클래스 두 개는 Tailwind 출력 순서가 이긴다, ui.ts 주석과 같은 이유).
-- 재생 블록(지금의 `playProps` div) 안을 `flex items-start gap-3`으로 하고:
+- 재생 블록(지금의 `playProps` div)은 `flex min-w-0 flex-1 items-start gap-3`이다(`flex-1`: 블록이 남는 폭을 차지하고 줄어들 수 있어, 첫 줄 배지가 늘어도 수정·삭제 버튼이 다음 줄로 밀리지 않는다 — 2026-12-04 설계 대조 점검). 그 안에:
   - `onPlay`가 있을 때만 맨 앞 타일: `span aria-hidden="true" grid size-10 shrink-0 place-items-center rounded-lg`
     재생 중: `bg-primary-container text-on-primary-container` + `<AudioLines className={ICON}/>`, 아니면 `bg-surface-container text-on-surface-variant` + `<Play className={ICON}/>`.
   - 그 오른쪽 `div flex min-w-0 flex-col gap-1`:
@@ -163,7 +162,7 @@ export const ADD_TRACK_START_ID = "add-track-start";
 |---|---|
 | 헤더 | 총 {N}곡 / 곡명 미정 {N}개 / 총 가창시간 {X} / 영상 길이 {X} / 타임스탬프 복사 |
 | 지금 재생 중 | 지금 재생 중(영역 이름) / #{n} NOW PLAYING / 곡명 미정 / 트랙을 누르면 그 시각부터 재생돼요 |
-| 복사 카드 | 유튜브 댓글용 타임스탬프 / 유튜브 댓글에 붙여넣으면 시각이 재생 링크로 바뀌어요 / 전체 복사 / TXT 받기 / CSV 받기 / 직접 곡 추가 |
+| 복사 카드 | 유튜브 댓글용 타임스탬프 / 전체 복사 / TXT 받기 / CSV 받기 / 직접 곡 추가 |
 | 트랙 카드 | 트랙 / {N}개 / 가창 {N}% / 재생 중 |
 | 미리보기 카드 | 유튜브 댓글 미리보기 / 댓글 미리보기(pre 이름) / 유튜브 댓글에 붙여넣으면 시각이 재생 링크로 바뀌어요 |
 | 토스트 | 클립보드에 복사했어요 |
@@ -172,3 +171,5 @@ export const ADD_TRACK_START_ID = "add-track-start";
 
 - `CopyButton` `icon?: LucideIcon` prop, `NowPlayingCard`(`now-playing-card.tsx`), `CopyCard`(`copy-card.tsx`), `ADD_TRACK_START_ID`(`track-form.tsx`).
 - `VideoPlayer`에서 `nowPlayingLabel` prop 삭제. 나머지 props 변경 없음.
+
+(2026-12-04 설계 대조 점검 보완: 복사 카드의 설명 문장은 미리보기 카드 안내 줄과 같은 문장이라 지웠다 — 시안도 복사 카드에 설명이 없다.)

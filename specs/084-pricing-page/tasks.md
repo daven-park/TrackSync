@@ -26,7 +26,7 @@
 | AC-8 | T9 |
 | AC-9 | T9 (VERIFY와 spec-verify) |
 | AC-10 | (문서 — 스펙 정의 커밋에서 갱신, spec-verify에서 확인) |
-| AC-11 | T8, (설계 대조 점검·spec-verify 스크린샷) |
+| AC-11 | T8, T10, (설계 대조 점검·spec-verify 스크린샷) |
 
 ## 태스크
 
@@ -111,3 +111,12 @@
 - 메모: VERIFY에 이 스펙과 전체 `pnpm --dir frontend test:e2e`, 백엔드 `uv run pytest`. 포트가 쓰이고 있으면 STOPPED.
 - 커밋: test(e2e): view yearly prices and send an inquiry
 - [x] RED N/A (확인 테스트, 가드: 기대 가격 ₩15,300 → 1 failed)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (ad7eb16)
+
+### T10 fix: 결제 주기 글자가 한 줄이고 Free 라벨이 겹치지 않으며 카드 제목이 나란하다
+- 담당: Codex
+- AC: AC-11
+- 테스트: unit — frontend/src/components/pricing-plans.test.tsx (두 라벨이 `whitespace-nowrap`·`px-4`, 각 카드 머리 줄이 `min-h-6`, Free 카드에 "기본 플랜" 라벨과 아래 "지금 쓰는 플랜" 표시가 각각 하나), frontend/src/lib/plans.test.ts (Free `tier`가 "기본 플랜")
+- 수정 파일: frontend/src/components/pricing-plans.tsx, frontend/src/lib/plans.ts
+- 메모: 계약 "`lib/plans.ts`" Free 줄과 "`PricingPlans`" 결제 주기·머리 줄(2026-12-05 설계 대조 점검). 기존 테스트 변경: 같은 스펙 T2·T4가 Free `tier` "지금 쓰는 플랜"을 고정했다면 "기본 플랜"으로 바꾸고, "지금 쓰는 플랜" 글자를 `getAllByText`로 세던 곳은 하나로 바꾼다. e2e `pricing.spec.ts`는 이 글자를 쓰지 않는다.
+- 커밋: fix(ui): tidy the pricing cycle toggle and plan headers
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

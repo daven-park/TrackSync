@@ -41,7 +41,7 @@ class InquiryRecord(Base):
 export type PlanId = "free" | "pro" | "studio";
 export type Plan = { id: PlanId; name: string; tier: string; price: number; description: string; features: string[]; status: "current" | "coming" };
 export const PLANS: Plan[] = [
-  { id: "free", name: "Free", tier: "지금 쓰는 플랜", price: 0, status: "current",
+  { id: "free", name: "Free", tier: "기본 플랜", price: 0, status: "current",
     description: "TrackSync가 학습한 표준 모델로 노래방송 다시보기의 타임라인을 정리해요.",
     features: ["YouTube 링크·파일 분석 (파일 500MB 이하)", "노래 구간 자동 감지 (표준 모델)", "트랙 편집·직접 추가", "댓글 형식 4종 복사 · TXT/CSV 내려받기", "공유 링크", "감지 구간·음량 파형", "실시간 스트림 모니터 (동시 1개 · 최대 8시간)"] },
   { id: "pro", name: "Creator Pro", tier: "추천", price: 19000, status: "coming",
@@ -72,10 +72,10 @@ export function submitInquiry(input: InquiryInput): Promise<InquiryResult>
 ```
 section aria-label="요금제"  flex flex-col gap-6
 ├─ div role="radiogroup" aria-label="결제 주기"  self-center inline-flex gap-1 rounded-lg bg-surface-container p-1
-│     label 두 개(라디오 sr-only + 글자, 선택 = 포인트 채움 — 077 탭과 같은 클래스): "월간" / "연간 (20% 할인)"
+│     label 두 개(라디오 sr-only + 글자, 선택 = 포인트 채움 — 077 탭과 같은 클래스 + `whitespace-nowrap px-4`): "월간" / "연간 (20% 할인)"
 └─ div grid gap-6 lg:grid-cols-3
      article 마다 aria-label={plan.name}  {CARD} flex flex-col gap-4 p-6  (pro는 CARD 대신 border-secondary 테두리 문자열 치환 + ring-1 ring-secondary)
-       ├─ div flex items-center justify-between: p text-xs font-semibold tracking-wide text-on-surface-variant {plan.tier} + (coming) 배지 "출시 예정"(rounded-full border border-outline-variant px-2 py-0.5 text-xs font-semibold text-on-surface-variant)
+       ├─ div flex min-h-6 items-center justify-between: p text-xs font-semibold tracking-wide text-on-surface-variant {plan.tier} + (coming) 배지 "출시 예정"(rounded-full border border-outline-variant px-2 py-0.5 text-xs font-semibold text-on-surface-variant)
        ├─ h3 text-xl font-bold text-on-surface {plan.name}
        ├─ p text-sm text-on-surface-variant {plan.description}
        ├─ 가격: p flex items-baseline gap-1: span text-4xl font-bold tabular-nums text-on-surface {formatWon(월간 ? price : yearlyMonthly(price))} + span text-sm text-on-surface-variant "/ 월"
@@ -167,3 +167,5 @@ PRD FR-29, ERD `inquiries`, 계약 색인 `POST /inquiries`, DESIGN.md 11장 "�
 ## 내부 인터페이스
 - `InquiryKind`·`InquiryRecord`(`db/models.py`), `InquiryIn`·`InquiryCreatedOut`(`api/schemas.py`), `api/routers/inquiries.py`.
 - `lib/plans.ts`(`PLANS`·`yearlyMonthly`·`yearlyTotal`·`formatWon`), `lib/inquiry.ts`, `PricingPlans`·`PricingComparison`·`PricingFaq`·`InquiryForm`, `app/pricing/page.tsx`.
+
+(2026-12-05 설계 대조 점검 보완: "연간 (20% 할인)"이 세 줄로 접혔고, Free 카드 위 라벨과 아래 표시가 같은 "지금 쓰는 플랜"이었고, 배지 유무로 카드 제목 높이가 어긋났다.)

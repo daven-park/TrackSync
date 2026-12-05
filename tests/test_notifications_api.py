@@ -13,6 +13,43 @@ from setlister.db.models import NotificationKind, NotificationRecord, SourceReco
 pytestmark = pytest.mark.integration
 
 
+def test_stream_song_notification_is_returned_for_the_recording_job(
+    authed_client: tuple[TestClient, sessionmaker[Session], Engine],
+) -> None:
+    client, factory, _ = authed_client
+    created_at = datetime.datetime(2026, 12, 5, 12, tzinfo=datetime.UTC)
+    with factory() as session:
+        user = session.query(UserRecord).one()
+        source = SourceRecord(user_id=user.id, status=SourceStatus.RECORDING, title="노래방송")
+        session.add(source)
+        session.flush()
+        notice = NotificationRecord(
+            user_id=user.id,
+            source_id=source.id,
+            kind=NotificationKind.STREAM_SONG,
+            created_at=created_at,
+        )
+        session.add(notice)
+        session.commit()
+        job_id, notice_id = source.id, notice.id
+
+    response = client.get("/notifications")
+    assert response.status_code == 200
+    assert response.json() == {
+        "unreadCount": 1,
+        "items": [
+            {
+                "id": notice_id,
+                "kind": "stream_song",
+                "jobId": job_id,
+                "jobTitle": "노래방송",
+                "createdAt": "2026-12-05T12:00:00Z",
+                "read": False,
+            }
+        ],
+    }
+
+
 @pytest.mark.parametrize("signed_in", [True, False])
 def test_list_notifications_newest_first_with_unread_count(
     authed_client: tuple[TestClient, sessionmaker[Session], Engine], signed_in: bool

@@ -58,6 +58,7 @@ _STAGE_LABELS = {
     SourceStatus.SEGMENTING: "세그먼트 생성",
 }
 _STATUS_TEXT = {
+    SourceStatus.RECORDING: "실시간 녹화 중",
     SourceStatus.QUEUED: "대기 중",
     SourceStatus.DOWNLOADING: "다운로드 중",
     SourceStatus.EXTRACTING_AUDIO: "오디오 추출 중",
@@ -94,7 +95,7 @@ def _steps(status: SourceStatus, platform: Platform | None) -> list[StepOut]:
     """
     if status in (SourceStatus.DONE, SourceStatus.PARTIAL):
         finished = len(_PIPELINE_STAGES)
-    elif status == SourceStatus.FAILED:
+    elif status in (SourceStatus.RECORDING, SourceStatus.FAILED):
         finished = 0
     else:
         finished = _PIPELINE_STAGES.index(status)

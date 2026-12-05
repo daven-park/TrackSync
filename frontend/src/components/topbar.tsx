@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Settings, Sparkles } from "lucide-react";
+import { LogOut, Settings, Sparkles } from "lucide-react";
 import { API_URL, fetchMe, type Me } from "@/lib/auth";
 import { fetchServerStatus, type ServerStatus } from "@/lib/server-status";
 import { NotificationBell } from "./notification-bell";
@@ -65,8 +65,9 @@ export function Topbar() {
                 <span className="text-xs text-on-surface-variant">Free 플랜</span>
               </div>
             </div>
-            <button type="button" onClick={logout} className={BUTTON_OUTLINE_SM}>
-              로그아웃
+            <button type="button" aria-label="로그아웃" onClick={logout} className={`${BUTTON_OUTLINE_SM} px-2 sm:px-3`}>
+              <LogOut className={ICON} />
+              <span className="hidden sm:inline">로그아웃</span>
             </button>
           </>
         )}

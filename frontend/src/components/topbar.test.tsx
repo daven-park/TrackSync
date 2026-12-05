@@ -102,6 +102,11 @@ describe("Topbar", () => {
     const { unmount } = render(<Topbar />);
     const signOut = await screen.findByRole("button", { name: "로그아웃" });
 
+    expect(signOut).toHaveAttribute("aria-label", "로그아웃");
+    expect(signOut).toHaveClass("px-2", "sm:px-3");
+    expect(signOut.querySelector("span")).toHaveTextContent("로그아웃");
+    expect(signOut.querySelector("span")).toHaveClass("hidden", "sm:inline");
+    expect(signOut.querySelector("svg")).toHaveClass("lucide-log-out", ...ICON.split(" "));
     expect(signOut).toHaveClass(...BUTTON_OUTLINE_SM.split(" "));
     expect(signOut).toHaveClass("focus-visible:outline-secondary");
     unmount();

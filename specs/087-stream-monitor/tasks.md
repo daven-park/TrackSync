@@ -13,7 +13,7 @@
 
 ## 기존 테스트 변경
 - T1: `tests/test_db_enums.py` — `SourceStatus` 값 목록이 ERD와 같아야 하므로 맨 앞에 `"recording"`(T1 STOPPED 뒤 보완).
-- T6: `tests/test_auth.py` lifespan 테스트 — `recover_monitors_on_startup`도 흉내 낸다(서버 시작 때 실제 스레드가 돌지 않게). 기존 기대는 그대로.
+- T6: `tests/test_startup_recovery.py`·`tests/test_auth.py` lifespan 테스트(T6 STOPPED 뒤 보완 — 새 시작 훅이 실제 기본 DB에 닿지 않게) — `recover_monitors_on_startup`도 흉내 낸다(서버 시작 때 실제 스레드가 돌지 않게). 기존 기대는 그대로.
 - T9: `tests/test_job_status.py`·`tests/test_notifications_api.py` — 새 상태·종류를 더하는 테스트만 추가, 기존 기대는 그대로.
 - T10: 상태 목록을 통째로 고정한 프런트 테스트가 있으면(grep `"queued", "downloading"` frontend/src) 맨 앞에 `"recording"`이 더해진 값으로 고친다.
 
@@ -90,7 +90,7 @@
 ### T6 서버가 다시 시작되면 녹화된 만큼 일반 작업으로 넘긴다
 - 담당: Codex
 - AC: AC-5
-- 테스트: integration — tests/test_monitor.py (`recover_monitors`: `recording` 작업 2개(하나는 모니터 행 없음) → 있는 것 id 반환, 없는 것 `failed`; `recover_monitors_on_startup`이 스레드에서 `finish_monitor(INTERRUPTED)`; `recover_incomplete_sources`가 `recording` 작업을 그대로 둔다), tests/test_auth.py (기존 lifespan 테스트 — `patch("setlister.api.main.recover_on_startup")` 옆에 `recover_monitors_on_startup`도 흉내 내고 불렸는지 확인)
+- 테스트: integration — tests/test_monitor.py (`recover_monitors`: `recording` 작업 2개(하나는 모니터 행 없음) → 있는 것 id 반환, 없는 것 `failed`; `recover_monitors_on_startup`이 스레드에서 `finish_monitor(INTERRUPTED)`; `recover_incomplete_sources`가 `recording` 작업을 그대로 둔다), tests/test_startup_recovery.py (기존 시작 테스트 — 파일에 autouse 픽스처로 `setlister.api.main.recover_monitors_on_startup`을 흉내 내 기존 세 테스트가 실제 기본 DB에 닿지 않게 하고, `test_startup_triggers_incomplete_source_recovery` 옆에 새 훅도 불리는지 한 줄 확인. 기존 기대는 그대로), tests/test_auth.py (기존 lifespan 테스트 — `patch("setlister.api.main.recover_on_startup")` 옆에 `recover_monitors_on_startup`도 흉내 내고 불렸는지 확인)
 - 수정 파일: src/setlister/ingest/monitor.py, src/setlister/api/main.py
 - 메모: 계약 `recover_monitors`·`recover_monitors_on_startup`.
 - 커밋: feat(ingest): recover interrupted live recordings on startup

@@ -9,6 +9,7 @@ from pydantic import UUID4, AfterValidator, BaseModel, ConfigDict, Field, field_
 from setlister.api import email_auth
 from setlister.db.models import (
     InquiryKind,
+    MonitorStopReason,
     NotificationKind,
     Platform,
     SegmentLabel,
@@ -328,3 +329,25 @@ class RecentLivesOut(BaseModel):
 
     channel_set: bool = Field(alias="channelSet")
     items: list[ChannelVideoOut]
+
+
+class MonitorStartIn(BaseModel):
+    url: str
+    consent: bool = Field(default=False, strict=True)
+
+
+class MonitorOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    job_id: int = Field(alias="jobId")
+    url: str
+    title: str | None
+    channel_name: str | None = Field(alias="channelName")
+    thumbnail_url: str | None = Field(alias="thumbnailUrl")
+    status: SourceStatus
+    started_at: UtcDateTime = Field(alias="startedAt")
+    ended_at: UtcDateTime | None = Field(alias="endedAt")
+    stop_reason: MonitorStopReason | None = Field(alias="stopReason")
+    detected_segments: int = Field(alias="detectedSegments")
+    last_detected_seconds: float | None = Field(alias="lastDetectedSeconds")
+    max_seconds: int = Field(alias="maxSeconds")

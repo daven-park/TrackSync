@@ -420,3 +420,102 @@ def test_recover_monitors_on_startup_finishes_interrupted_jobs_in_a_daemon_threa
     assert factory.call_count == 2
     session.refresh(record)
     assert record.stop_reason is (MonitorStopReason.INTERRUPTED if has_recordings else None)
+
+
+def test_run_monitor_finishes_interrupted_when_the_recorder_cannot_start(
+    session: Session,
+    recording_monitor: tuple[SourceRecord, StreamMonitorRecord],
+    isolated_data_root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    source, _ = recording_monitor
+    source_id = source.id
+    monkeypatch.setattr(monitor, "SessionLocal", sessionmaker(bind=session.get_bind()))
+    popen = Mock(side_effect=FileNotFoundError("yt-dlp missing"))
+    processor = Mock(return_value=[])
+    clock, sleep = Mock(), Mock()
+
+    def finish(
+        db: Session,
+        saved_source: SourceRecord,
+        saved_monitor: StreamMonitorRecord,
+        reason: MonitorStopReason,
+        used_processor: ChunkProcessor,
+    ) -> None:
+        assert db is not session
+        assert saved_source.id == saved_monitor.source_id == source_id
+        assert reason is MonitorStopReason.INTERRUPTED
+        assert used_processor is processor
+
+    finish_mock = Mock(side_effect=finish)
+    monkeypatch.setattr(monitor, "finish_monitor", finish_mock)
+    monitor.run_monitor(
+        source_id, "https://youtu.be/live", processor=processor, popen=popen, clock=clock, sleep=sleep
+    )
+
+    finish_mock.assert_called_once()
+    assert "yt-dlp missing" in caplog.text
+    clock.assert_not_called()
+    sleep.assert_not_called()
+
+
+@pytest.mark.parametrize("stage", ["refresh", "check"])
+@pytest.mark.parametrize("already_exited", [False, True])
+def test_run_monitor_reaps_a_live_recorder_before_finishing_after_an_unexpected_error(
+    session: Session,
+    recording_monitor: tuple[SourceRecord, StreamMonitorRecord],
+    isolated_data_root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    stage: str,
+    already_exited: bool,
+) -> None:
+    source, _ = recording_monitor
+    source_id = source.id
+    worker_session = sessionmaker(bind=session.get_bind())()
+    monkeypatch.setattr(monitor, "SessionLocal", Mock(return_value=worker_session))
+    failure = RuntimeError(f"unexpected {stage} failure")
+    if stage == "refresh":
+        monkeypatch.setattr(worker_session, "refresh", Mock(side_effect=failure))
+    else:
+        monkeypatch.setattr(monitor, "probe_duration", Mock(return_value=600.0))
+        monkeypatch.setattr(monitor, "check_window", Mock(side_effect=failure))
+    process = Mock()
+    process.poll.side_effect = [None, 0 if already_exited else None]
+    processor = Mock(return_value=[])
+
+    def finish(
+        db: Session,
+        saved_source: SourceRecord,
+        saved_monitor: StreamMonitorRecord,
+        reason: MonitorStopReason,
+        used_processor: ChunkProcessor,
+    ) -> None:
+        assert db is worker_session
+        assert saved_source.id == saved_monitor.source_id == source_id
+        assert reason is MonitorStopReason.INTERRUPTED
+        assert used_processor is processor
+        if already_exited:
+            process.kill.assert_not_called()
+            process.wait.assert_not_called()
+        else:
+            process.kill.assert_called_once_with()
+            process.wait.assert_called_once_with()
+            assert process.method_calls[-2:] == [("kill", (), {}), ("wait", (), {})]
+
+    finish_mock = Mock(side_effect=finish)
+    monkeypatch.setattr(monitor, "finish_monitor", finish_mock)
+    sleep = Mock()
+    monitor.run_monitor(
+        source_id,
+        "https://youtu.be/live",
+        processor=processor,
+        popen=Mock(return_value=process),
+        clock=Mock(side_effect=[0.0, 600.0, 600.0]),
+        sleep=sleep,
+    )
+    finish_mock.assert_called_once()
+    process.send_signal.assert_not_called()
+    sleep.assert_not_called()
+    assert str(failure) in caplog.text

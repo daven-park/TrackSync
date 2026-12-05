@@ -109,39 +109,48 @@ def run_monitor(
         monitor = session.get_one(StreamMonitorRecord, source_id)
         recording = live_path(source_id)
         recording.parent.mkdir(parents=True, exist_ok=True)
-        process = popen(recorder_command(url, recording))
-        started = last_check = clock()
-        checked = 0.0
-        while True:
-            if process.poll() is not None:
-                reason = MonitorStopReason.ENDED
-                break
-            session.refresh(monitor)
-            if monitor.stop_requested:
-                process.send_signal(signal.SIGINT)
-                reason = MonitorStopReason.STOPPED
-                break
-            if clock() - started >= MAX_RECORDING_SECONDS:
-                process.send_signal(signal.SIGINT)
-                reason = MonitorStopReason.LIMIT
-                break
-            if clock() - last_check >= CHECK_SECONDS:
+        process: subprocess.Popen[bytes] | None = None
+        try:
+            process = popen(recorder_command(url, recording))
+            started = last_check = clock()
+            checked = 0.0
+            while True:
+                if process.poll() is not None:
+                    reason = MonitorStopReason.ENDED
+                    break
+                session.refresh(monitor)
+                if monitor.stop_requested:
+                    process.send_signal(signal.SIGINT)
+                    reason = MonitorStopReason.STOPPED
+                    break
+                if clock() - started >= MAX_RECORDING_SECONDS:
+                    process.send_signal(signal.SIGINT)
+                    reason = MonitorStopReason.LIMIT
+                    break
+                if clock() - last_check >= CHECK_SECONDS:
+                    try:
+                        recorded = probe_duration(recording)
+                    except Exception:
+                        logger.exception("Could not read recording duration for source %s", source_id)
+                    else:
+                        if recorded > checked:
+                            check_window(session, source, monitor, recording, checked, recorded, processor)
+                            checked = recorded
+                    last_check = clock()
+                sleep(POLL_SECONDS)
+            if reason != MonitorStopReason.ENDED:
                 try:
-                    recorded = probe_duration(recording)
-                except Exception:
-                    logger.exception("Could not read recording duration for source %s", source_id)
-                else:
-                    if recorded > checked:
-                        check_window(session, source, monitor, recording, checked, recorded, processor)
-                        checked = recorded
-                last_check = clock()
-            sleep(POLL_SECONDS)
-        if reason != MonitorStopReason.ENDED:
-            try:
-                process.wait(timeout=30)
-            except subprocess.TimeoutExpired:
+                    process.wait(timeout=30)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+        except Exception:
+            logger.exception("Could not monitor the recording for source %s", source_id)
+            if process is not None and process.poll() is None:
                 process.kill()
                 process.wait()
+            session.rollback()
+            reason = MonitorStopReason.INTERRUPTED
         finish_monitor(session, source, monitor, reason, processor)
 
 

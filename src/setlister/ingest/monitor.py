@@ -1,17 +1,21 @@
+import datetime
 import logging
 from pathlib import Path
 
 from sqlalchemy.orm import Session
 
 from setlister.db.models import (
+    MonitorStopReason,
     NotificationKind,
     NotificationRecord,
     SegmentLabel,
     SourceRecord,
+    SourceStatus,
     StreamMonitorRecord,
 )
 from setlister.ingest import pipeline
 from setlister.ingest.live import extract_window
+from setlister.ingest.notifications import notify_job_finished
 from setlister.ingest.orchestrator import ChunkProcessor
 
 logger = logging.getLogger(__name__)
@@ -48,3 +52,28 @@ def check_window(
             NotificationRecord(user_id=source.user_id, source_id=source.id, kind=NotificationKind.STREAM_SONG)
         )
     session.commit()
+
+
+def finish_monitor(
+    session: Session,
+    source: SourceRecord,
+    monitor: StreamMonitorRecord,
+    reason: MonitorStopReason,
+    processor: ChunkProcessor,
+) -> None:
+    monitor.stop_reason = reason
+    monitor.ended_at = datetime.datetime.now(datetime.UTC)
+    recording = live_path(source.id)
+    if not recording.exists() or recording.stat().st_size == 0:
+        source.status = SourceStatus.FAILED
+        notify_job_finished(session, source)
+        session.commit()
+        pipeline.remove_source_dir(source.id)
+        return
+
+    source.status = SourceStatus.QUEUED
+    session.commit()
+    try:
+        pipeline.process_upload_job(session, source.id, recording, processor=processor)
+    except Exception:
+        logger.exception("Could not analyse the recording for source %s", source.id)

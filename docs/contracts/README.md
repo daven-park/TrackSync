@@ -93,9 +93,9 @@
 | POST | `/auth/password/reset` | 구현됨 | 085 |
 | GET·PUT | `/settings` | 구현됨 | 086 |
 | GET | `/settings/recent-lives` | 구현됨 | 086 |
-| POST | `/monitors` | 087 계획 | 087 |
-| GET | `/monitors` | 087 계획 | 087 |
-| POST | `/monitors/{jobId}/stop` | 087 계획 | 087 |
+| POST | `/monitors` | 구현됨 | 087 |
+| GET | `/monitors` | 구현됨 | 087 |
+| POST | `/monitors/{jobId}/stop` | 구현됨 | 087 |
 
 ## 공통 규칙
 

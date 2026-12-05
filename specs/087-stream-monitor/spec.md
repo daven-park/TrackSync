@@ -1,7 +1,7 @@
 ---
 id: "087"
 title: 실시간 스트림 모니터 (YouTube 라이브 녹화·실시간 감지·끝나면 일반 작업)
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [UI, ING, SEG, IDN]
 prd: [FR-33, FR-01, NFR-08]
@@ -74,4 +74,35 @@ depends_on: ["086"]
 - 서버가 재시작되면 녹화를 이어 받지 않고, 녹화된 만큼 일반 작업으로 전환한다(`interrupted`).
 
 ## 검증 기록
-spec-verify가 채운다.
+- 날짜: 2026-12-05. 커밋 범위: `2954ef0..HEAD` (Codex 구현 커밋 17개 `df374c2`~`7dc0afd` + Claude 문서 커밋). Codex STOPPED 3회 — T1: 상태 값 목록을 ERD와 고정한 `tests/test_db_enums.py`(ERD 값 목록에 `recording`·`stream_song`을 빠뜨렸다 → ERD 보완·허용, `4c2ddad`); T6: 새 시작 훅이 기존 시작 테스트에서 실제 기본 DB에 닿을 수 있음 → `tests/test_startup_recovery.py` 격리 허용(`8e3eed5`); T10: 알림 문구 묶음 전체를 고정한 기대 → 갱신 허용(`4bb12b9`).
+- 설계 전 실제 확인(2026-12-05, 공개 24시간 라이브 20초): `live_status == "is_live"`; `yt-dlp -f bestaudio --hls-use-mpegts --no-part`로 MPEG-TS가 HLS 조각 단위로 커지고, 녹화 중 파일에서 ffmpeg 창 추출 성공(aac); SIGINT 뒤 3초 안에 끝나지 않음 → 30초 대기 뒤 `kill`(계약); 20초 녹화가 26초 분량 → 감지 창 끝을 녹화 파일 길이로(`5dffc43`). 임시 파일은 지웠다.
+- 백엔드: ruff·format(683 files)·mypy(91 files) 통과, unit `876 passed`, integration `318 passed`, 전체 `1188 passed, 8 deselected`,
+  `TOTAL 4341 0 858 0 100%` (`Required test coverage of 100% reached. Total coverage: 100.00%`; `api/routers/monitors.py 57 0 10 0`, `ingest/live.py 48 0 14 0`, `ingest/monitor.py 119 0 24 0` 모두 100%), e2e `8 passed`.
+- 프런트엔드: lint·typecheck 통과, vitest `79 files, 401 passed`, 구문 1293/1293·분기 1175/1175·함수 383/383·라인 1131/1131(100%), build 통과, Playwright `42 passed`(기존 41 + stream-monitor 1).
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | tests/test_live.py | 통과 |
+| AC-2 | tests/test_monitor.py `check_window` | 통과 |
+| AC-3 | tests/test_monitor.py `run_monitor`(끝·중지·8시간·kill·검사 창·실패 시 `interrupted` — T17) | 통과 |
+| AC-4 | tests/test_monitor.py `finish_monitor` | 통과 |
+| AC-5 | tests/test_monitor.py `recover_monitors*`, tests/test_startup_recovery.py, tests/test_auth.py lifespan | 통과 |
+| AC-6 | tests/test_monitors_api.py 시작, tests/test_stream_monitor_model.py, tests/test_db_enums.py | 통과 |
+| AC-7 | tests/test_monitors_api.py 목록·중지 | 통과 |
+| AC-8 | tests/test_job_status.py, tests/test_notifications_api.py | 통과 |
+| AC-9 | lib/job-status.test.ts, lib/notifications.test.ts | 통과 |
+| AC-10 | job-progress.test.tsx | 통과 |
+| AC-11 | lib/monitors.test.ts | 통과 |
+| AC-12 | monitor-start-form.test.tsx | 통과 |
+| AC-13 | live-monitor-card.test.tsx | 통과 |
+| AC-14 | monitor-board.test.tsx, app/monitor/page.test.tsx | 통과 |
+| AC-15 | e2e/stream-monitor.spec.ts (`SETLISTER_FAKE_LIVE=1` — 실제 ffmpeg가 무음을 실시간 녹화, 중지 → 전환 → 결과 화면 분석 완료) | 통과(확인 테스트, 가드: "직접 중지" 한 글자 변경 → 1 failed) |
+| AC-16 | pytest·Playwright 전체 | 통과 |
+| AC-17 | PRD FR-33, ERD(`stream_monitors`·값 목록·상태 전이), 계약 색인, DESIGN.md 11장, README "실시간 스트림 모니터 (087)" | 일치(`2954ef0`·`4c2ddad`; 색인 상태는 아래에서 "구현됨"으로) |
+| AC-18 | 스크린샷 대조 | 통과 |
+
+- 계약 대조(Claude가 `monitor.py`·`live.py`·`monitors.py`를 직접 읽음): 시작 순서(분류기 설정 → 동의 → 주소 정규화 → 409 → 라이브 확인 → 저장 → 녹화 예약), 상태 코드·문구, 소유권 404, `MonitorOut` 필드, `recording`은 `_steps` 미완료·`progressText` "실시간 녹화 중", 기존 복구는 `recording`을 건드리지 않음, `ponytail:` 주석. diff에 `Any`·`any`·`# type: ignore`·`@ts-ignore`·hex 색 없음. 새 의존성 없음. `ingest`는 `setlister.api`를 import하지 않는다. `agent_scope --range` 전 구간 통과.
+- 검토에서 보완한 것: 녹화 프로세스 실행 실패·반복 중 예외 때 작업이 `recording`에 남아 사용자가 409로 막히던 빈틈(T17).
+- 알려진 한계: 같은 사용자가 거의 동시에 두 번 시작하면 라이브 확인(수 초) 동안 둘 다 409 검사를 통과할 수 있다(화면은 보내는 동안 버튼 비활성); 녹화는 서버 스레드 하나를 최대 8시간 쓴다(사용자당 1개라 받아들임); 전환 뒤 분석 도중 서버가 재시작되면 YouTube 작업처럼 실패로 끝난다(기존 복구 규칙).
+- 화면 확인: Playwright로 e2e 계정 로그인 상태에서 `page.route`로 `GET /monitors`(녹화 중 1 + 지난 3 — 긴 제목·제목 없음·실패 포함 / 지난 것만 / 없음)를 흉내 내 `/monitor` × 라이트·다크 × 1440·375px — 가로 넘침 0px, 콘솔 오류 0건, 375px 긴 제목 말줄임. 임시 스크립트는 지웠다.
+- 확인 못 함: 실제 라이브를 끝까지(방송 종료 감지) 녹화해 분석까지 가는 흐름(위 20초 확인과 e2e 가짜 녹화로 나눠 확인), 실제 PANNs로 녹화 중 감지 알림(테스트는 분류기 흉내), Safari·Firefox.

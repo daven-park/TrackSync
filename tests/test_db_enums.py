@@ -14,6 +14,7 @@ pytestmark = pytest.mark.unit
 
 def test_status_and_platform_enums_match_the_erd_value_sets() -> None:
     assert [status.value for status in SourceStatus] == [
+        "recording",
         "queued",
         "downloading",
         "extracting_audio",

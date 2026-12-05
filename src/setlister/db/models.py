@@ -13,6 +13,7 @@ from setlister.db.database import Base
 class SourceStatus(StrEnum):
     """Source.status -- see docs/erd.md for the transition order."""
 
+    RECORDING = "recording"  # 087: a live monitor is still recording -- never in _PIPELINE_STAGES
     QUEUED = "queued"
     DOWNLOADING = "downloading"
     EXTRACTING_AUDIO = "extracting_audio"
@@ -23,9 +24,17 @@ class SourceStatus(StrEnum):
 
 
 class NotificationKind(StrEnum):
+    STREAM_SONG = "stream_song"  # 087
     JOB_DONE = "job_done"
     JOB_PARTIAL = "job_partial"
     JOB_FAILED = "job_failed"
+
+
+class MonitorStopReason(StrEnum):
+    ENDED = "ended"
+    STOPPED = "stopped"
+    LIMIT = "limit"
+    INTERRUPTED = "interrupted"
 
 
 class InquiryKind(StrEnum):
@@ -295,3 +304,20 @@ class UserSettingsRecord(Base):
 
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
     youtube_channel_url: Mapped[str | None] = mapped_column(default=None)
+
+
+class StreamMonitorRecord(Base):
+    """A live-stream recording that becomes an ordinary job when it stops (specs/087)."""
+
+    __tablename__ = "stream_monitors"
+
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    consented_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    stop_requested: Mapped[bool] = mapped_column(default=False)
+    stop_reason: Mapped[MonitorStopReason | None] = mapped_column(_str_enum(MonitorStopReason), default=None)
+    detected_segments: Mapped[int] = mapped_column(default=0)
+    last_detected_seconds: Mapped[float | None] = mapped_column(default=None)
+    ended_at: Mapped[datetime.datetime | None] = mapped_column(DateTime(timezone=True), default=None)

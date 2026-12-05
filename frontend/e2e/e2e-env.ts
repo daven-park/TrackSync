@@ -9,6 +9,7 @@ export const E2E_ENV = {
   SETLISTER_FAKE_CHANNEL_STREAMS: JSON.stringify({ entries: [{ id: "e2e-live-1", title: "E2E 노래방송 다시보기", duration: 3, thumbnails: [] }] }),
   // CI has no PANNs checkpoint, and an upload must still reach `done` (specs/018 R5).
   SETLISTER_SEGMENT_CLASSIFIER: "stub",
+  SETLISTER_FAKE_LIVE: "1",
   // Never real Google credentials: the login button must lead to the "not configured" message here (specs/031 R7).
   GOOGLE_CLIENT_ID: "",
   GOOGLE_CLIENT_SECRET: "",

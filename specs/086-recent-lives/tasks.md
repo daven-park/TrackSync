@@ -28,7 +28,7 @@
 | AC-8 | T9 |
 | AC-9 | T10, T9 (VERIFY와 spec-verify) |
 | AC-10 | (문서 — 스펙 정의 커밋에서 갱신, spec-verify에서 확인) |
-| AC-11 | T11, T12, (설계 대조 점검·spec-verify 스크린샷) |
+| AC-11 | T11, T12, T13, (설계 대조 점검·spec-verify 스크린샷) |
 
 ## 태스크
 
@@ -139,4 +139,13 @@
 - 수정 파일: frontend/src/components/topbar.tsx
 - 메모: 계약 "상단바" 보완(2026-12-05 설계 대조 점검 — 설정 버튼이 늘어 375px에서 로고가 "TrackSy"로 잘렸다). 아이콘 `LogOut`. 기존 테스트·e2e는 이름 "로그아웃"으로 버튼을 찾으므로 aria-label로 이름을 지킨다. 텍스트 내용(`toHaveTextContent`)을 기대하는 같은 스펙·기존 테스트가 있으면 함께 고친다(grep `로그아웃` frontend/src frontend/e2e).
 - 커밋: fix(ui): show an icon-only logout button on narrow screens
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T13 fix: 좁은 화면에서 홈 grid가 긴 칩 제목만큼 넓어지지 않는다
+- 담당: Codex
+- AC: AC-11
+- 테스트: unit — frontend/src/app/page.test.tsx (제출 패널과 모델 카드를 감싸는 grid가 `grid-cols-1` 클래스를 갖는다 — 기존 `lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]`는 그대로)
+- 수정 파일: frontend/src/app/page.tsx
+- 메모: 계약 "배치 규칙" 보완(2026-12-05 — T11 뒤에도 375px에서 237px 넘침. 칩의 `min-w-0`은 칩 줄 안만 풀고, `lg` 아래의 기본 `auto` grid 열은 min-content(가장 긴 제목 한 줄)까지 넓어진다). 클래스 `grid-cols-1` 하나만 더한다.
+- 커밋: fix(ui): keep the home grid within narrow screens
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

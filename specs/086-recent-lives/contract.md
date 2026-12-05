@@ -1,7 +1,7 @@
 # 086 계약 — 설정 + 최근 내 라이브
 
 공통 규칙은 [docs/contracts/README.md](../../docs/contracts/README.md#공통-규칙). 색·모양은 075 계약·`ui.ts`, 아이콘은 077 계약 규칙.
-**배치 규칙**: 칩 줄은 `flex flex-wrap gap-2`, 칩은 `min-w-0 max-w-full`이고 제목은 `truncate`(375px에서 넘치지 않음 — flex 항목의 기본 `min-width: auto`가 제목 전체 폭이라 `min-w-0` 없이는 `max-w-full`이 지고 잘리지 않는다; 2026-12-05 설계 대조 점검 보완).
+**배치 규칙**: 칩 줄은 `flex flex-wrap gap-2`, 칩은 `min-w-0 max-w-full`이고 제목은 `truncate`(375px에서 넘치지 않음 — flex 항목의 기본 `min-width: auto`가 제목 전체 폭이라 `min-w-0` 없이는 `max-w-full`이 지고 잘리지 않는다; 2026-12-05 설계 대조 점검 보완). 또 홈 `app/page.tsx`의 2단 grid는 `lg` 아래에서 열 지정이 없어 기본 `auto` 열이 가장 긴 제목 한 줄 폭까지 넓어진다 → 기본에 `grid-cols-1`(Tailwind v4: `minmax(0,1fr)`)을 둔다(T13).
 
 ## 데이터 (`src/setlister/db/models.py`)
 

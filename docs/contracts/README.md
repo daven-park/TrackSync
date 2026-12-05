@@ -90,8 +90,8 @@
 | POST | `/auth/login` | 구현됨 | 085 |
 | POST | `/auth/password/forgot` | 구현됨 | 085 |
 | POST | `/auth/password/reset` | 구현됨 | 085 |
-| GET·PUT | `/settings` | 086 계획 | 086 |
-| GET | `/settings/recent-lives` | 086 계획 | 086 |
+| GET·PUT | `/settings` | 구현됨 | 086 |
+| GET | `/settings/recent-lives` | 구현됨 | 086 |
 
 ## 공통 규칙
 

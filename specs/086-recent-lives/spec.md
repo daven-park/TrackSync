@@ -1,7 +1,7 @@
 ---
 id: "086"
 title: 설정(내 YouTube 채널) + 최근 내 라이브 가져오기 (시안 _4)
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [UI, ING, IDN]
 prd: [FR-32, FR-02, NFR-08]
@@ -59,4 +59,26 @@ depends_on: ["085"]
 없음. 결정: [UI-ROADMAP-2026-12](../UI-ROADMAP-2026-12.md) 086.
 
 ## 검증 기록
-spec-verify가 채운다.
+- 날짜: 2026-12-05. 커밋 범위: `2301aa2..HEAD`의 086 커밋 (Codex 구현 커밋 13개 `9678002`~`00a9c61` + Claude 문서 커밋). Codex STOPPED 2회 — T8: T7이 빈 껍데기용으로 넣은 테스트가 실제 동작과 반대 → 삭제 허용(`f48bd01`); T9: 채널 미설정 404가 홈을 거치는 모든 e2e의 콘솔 오류가 됨(기존 5개 실패) → 200 `channelSet: false`로 계약 변경·T10(`03d6170`).
+- 백엔드(T10 뒤, 이후 백엔드 변경 없음): ruff·format(673 files)·mypy(88 files) 통과, unit `871 passed`, integration `285 passed`, 전체 `1150 passed, 8 deselected`,
+  `TOTAL 4078 0 810 0 100%` (`Required test coverage of 100% reached. Total coverage: 100.00%`; `api/routers/settings.py 27 0 2 0`, `ingest/channel.py 60 0 16 0` 모두 100%), e2e `8 passed`.
+- 프런트엔드(T13 뒤): lint·typecheck 통과, vitest `73 files, 389 passed`, 구문 1188/1188·분기 1080/1080·함수 359/359·라인 1044/1044(100%), build 통과, Playwright `41 passed`(기존 40 + recent-lives 1).
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | tests/test_settings_api.py (저장·정규화·거부·지움·401) | 통과 |
+| AC-2 | tests/test_channel.py | 통과 |
+| AC-3 | tests/test_settings_api.py recent-lives 테스트 (`channelSet` true/false·502·401) | 통과 |
+| AC-4 | settings-form.test.tsx, app/settings/page.test.tsx | 통과 |
+| AC-5 | topbar.test.tsx | 통과 |
+| AC-6 | submit-panel.test.tsx "analyses a picked recent live right away", recent-lives.test.tsx | 통과 |
+| AC-7 | recent-lives.test.tsx, lib/settings.test.ts | 통과 |
+| AC-8 | e2e/recent-lives.spec.ts (흉내 yt-dlp 출력, 제출 가로채기, afterEach로 채널 정리) | 통과(확인 테스트, 가드: 칩 이름 한 글자 변경 → 1 failed) |
+| AC-9 | pytest·Playwright 전체 | 통과 |
+| AC-10 | PRD FR-32, ERD `user_settings`, 계약 색인, DESIGN.md 11장 | 일치(`1df5d83`; 색인 상태는 아래에서 "구현됨"으로) |
+| AC-11 | 스크린샷 대조 | 통과(T11~T13 뒤) |
+
+- 계약 대조: 3경로·상태 코드·본문(`channelSet` 포함), `user_settings` 테이블(`users` 변경 없음), 채널 주소 정규화(호스트 3개·경로 4형식·쿼리 버림), yt-dlp 한 번 호출(`--flat-playlist -J --playlist-end 5 <채널>/streams`, 60초 제한), https 썸네일만, `SETLISTER_FAKE_CHANNEL_STREAMS`는 e2e 환경에서만. 화면 문구·상태(불러오는 중·채널 없음·실패·0개·칩) 일치. 브랜드 아이콘 `Youtube`는 lucide에 없어 계약이 허용한 `Tv`를 썼다. diff에 `Any`·`any`·`# type: ignore`·`@ts-ignore`·hex 색 없음. 새 의존성 없음. `agent_scope --range` 전 구간 통과.
+- 설계 대조 점검에서 고친 것: 375px에서 긴 제목 칩이 말줄임되지 않음(T11 칩 `min-w-0` + T13 홈 grid `grid-cols-1` — `lg` 아래의 기본 `auto` 열이 가장 긴 제목 폭까지 넓어져 237px 넘쳤다), 설정 버튼이 늘어 375px 상단바에서 로고가 잘림(T12 로그아웃 모바일 아이콘만).
+- 화면 확인: Playwright로 e2e 계정 로그인 상태에서 `page.route`로 `/settings/recent-lives`(칩 5개 — 긴 제목·제목 없음·길이 없음 포함, 채널 없음)와 `GET /settings`를 흉내 내 홈 링크 탭·설정 화면 × 라이트·다크 × 1440·375px — T13 뒤 가로 넘침 0px, 콘솔 오류 0건. 임시 스크립트는 지웠다.
+- 확인 못 함: 실제 YouTube 채널에 yt-dlp 호출(테스트는 모두 흉내 — 실제 채널의 `/streams` 응답 형식은 yt-dlp 2026.08.19 기준 문서에 근거), 실제 유튜브 링크 제출 뒤 분석(기존 흐름 그대로, e2e는 가로채기), Safari·Firefox.

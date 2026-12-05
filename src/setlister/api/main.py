@@ -23,6 +23,7 @@ from setlister.api.routers import (
 )
 from setlister.api.schemas import StatusOut
 from setlister.db.database import Base, engine
+from setlister.ingest.monitor import recover_monitors_on_startup
 from setlister.ingest.resume import recover_on_startup
 
 
@@ -40,6 +41,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     jwt_secret()
     Base.metadata.create_all(engine)
     recover_on_startup()
+    recover_monitors_on_startup()
     yield
 
 

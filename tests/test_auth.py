@@ -253,6 +253,7 @@ def test_app_refuses_to_start_without_a_jwt_secret(monkeypatch: pytest.MonkeyPat
     with (
         patch("setlister.api.main.Base.metadata.create_all") as create_all,
         patch("setlister.api.main.recover_on_startup") as recover,
+        patch("setlister.api.main.recover_monitors_on_startup", create=True) as recover_monitors,
         pytest.raises(RuntimeError, match="SETLISTER_JWT_SECRET"),
         TestClient(app),
     ):
@@ -260,6 +261,7 @@ def test_app_refuses_to_start_without_a_jwt_secret(monkeypatch: pytest.MonkeyPat
 
     create_all.assert_not_called()
     recover.assert_not_called()
+    recover_monitors.assert_not_called()
 
 
 @pytest.mark.usefixtures("google_credentials")

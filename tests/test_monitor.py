@@ -1,6 +1,7 @@
 import datetime
 import signal
 import subprocess
+import threading
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -21,6 +22,7 @@ from setlister.db.models import (
 from setlister.ingest import monitor, pipeline
 from setlister.ingest.live import MAX_RECORDING_SECONDS, POLL_SECONDS, recorder_command
 from setlister.ingest.orchestrator import ChunkProcessor
+from setlister.ingest.resume import recover_incomplete_sources
 from setlister.segmentation.spans import SegmentSpan
 
 pytestmark = pytest.mark.integration
@@ -332,3 +334,89 @@ def test_run_monitor_checks_only_new_recorded_audio_and_skips_probe_failures(
     assert "duration unavailable" in caplog.text
     assert finish.call_args.args[3] is MonitorStopReason.ENDED
     process.send_signal.assert_not_called()
+
+
+def test_recover_monitors_returns_recordings_and_fails_jobs_without_a_monitor(
+    session: Session,
+    recording_monitor: tuple[SourceRecord, StreamMonitorRecord],
+    isolated_data_root: Path,
+) -> None:
+    source, record = recording_monitor
+    orphan = SourceRecord(user_id=source.user_id, status=SourceStatus.RECORDING)
+    done = SourceRecord(user_id=source.user_id, status=SourceStatus.DONE)
+    session.add_all([orphan, done])
+    session.commit()
+    assert recover_incomplete_sources(session) == []
+    session.refresh(source)
+    session.refresh(orphan)
+    assert source.status is SourceStatus.RECORDING
+    assert orphan.status is SourceStatus.RECORDING
+
+    assert monitor.recover_monitors(session) == [source.id]
+    session.rollback()
+    session.refresh(source)
+    session.refresh(orphan)
+    session.refresh(done)
+    assert source.status is SourceStatus.RECORDING
+    assert orphan.status is SourceStatus.FAILED
+    assert done.status is SourceStatus.DONE
+    assert record.stop_reason is None
+
+
+@pytest.mark.parametrize("has_recordings", [True, False])
+def test_recover_monitors_on_startup_finishes_interrupted_jobs_in_a_daemon_thread(
+    session: Session,
+    recording_monitor: tuple[SourceRecord, StreamMonitorRecord],
+    isolated_data_root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    has_recordings: bool,
+) -> None:
+    source, record = recording_monitor
+    second = SourceRecord(user_id=source.user_id, status=SourceStatus.RECORDING)
+    session.add(second)
+    session.flush()
+    session.add(StreamMonitorRecord(source_id=second.id, user_id=source.user_id))
+    if not has_recordings:
+        source.status = second.status = SourceStatus.DONE
+    session.commit()
+    expected_ids = [source.id, second.id] if has_recordings else []
+    factory = Mock(wraps=sessionmaker(bind=session.get_bind()))
+    monkeypatch.setattr(monitor, "SessionLocal", factory)
+    processor = Mock(return_value=[])
+    monkeypatch.setattr(monitor, "configured_processor", Mock(return_value=processor), raising=False)
+    entered, release = threading.Event(), threading.Event()
+    calls: list[int] = []
+
+    def finish(
+        db: Session,
+        saved_source: SourceRecord,
+        saved_monitor: StreamMonitorRecord,
+        reason: MonitorStopReason,
+        used_processor: ChunkProcessor,
+    ) -> None:
+        assert db is not session
+        assert threading.current_thread() is not threading.main_thread()
+        assert reason is MonitorStopReason.INTERRUPTED
+        assert used_processor is processor
+        assert saved_monitor.source_id == saved_source.id
+        entered.set()
+        assert release.wait(timeout=5)
+        calls.append(saved_source.id)
+        saved_monitor.stop_reason = reason
+        db.commit()
+
+    monkeypatch.setattr(monitor, "finish_monitor", finish)
+    thread = monitor.recover_monitors_on_startup()
+    try:
+        assert thread.daemon is True
+        if has_recordings:
+            assert entered.wait(timeout=5)
+            assert thread.is_alive()
+    finally:
+        release.set()
+        thread.join(timeout=5)
+    assert not thread.is_alive()
+    assert calls == expected_ids
+    assert factory.call_count == 2
+    session.refresh(record)
+    assert record.stop_reason is (MonitorStopReason.INTERRUPTED if has_recordings else None)

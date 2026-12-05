@@ -2,10 +2,12 @@ import datetime
 import logging
 import signal
 import subprocess
+import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from setlister.db.database import SessionLocal
@@ -28,7 +30,7 @@ from setlister.ingest.live import (
     recorder_command,
 )
 from setlister.ingest.notifications import notify_job_finished
-from setlister.ingest.orchestrator import ChunkProcessor
+from setlister.ingest.orchestrator import ChunkProcessor, configured_processor
 
 logger = logging.getLogger(__name__)
 
@@ -141,3 +143,35 @@ def run_monitor(
                 process.kill()
                 process.wait()
         finish_monitor(session, source, monitor, reason, processor)
+
+
+def recover_monitors(session: Session) -> list[int]:
+    source_ids: list[int] = []
+    sources = session.scalars(
+        select(SourceRecord).where(SourceRecord.status == SourceStatus.RECORDING).order_by(SourceRecord.id)
+    )
+    for source in sources:
+        if session.get(StreamMonitorRecord, source.id) is None:
+            source.status = SourceStatus.FAILED
+        else:
+            source_ids.append(source.id)
+    session.commit()
+    return source_ids
+
+
+def recover_monitors_on_startup() -> threading.Thread:
+    with SessionLocal() as session:
+        source_ids = recover_monitors(session)
+
+    def finish_in_background() -> None:
+        with SessionLocal() as session:
+            for source_id in source_ids:
+                source = session.get_one(SourceRecord, source_id)
+                monitor = session.get_one(StreamMonitorRecord, source_id)
+                finish_monitor(
+                    session, source, monitor, MonitorStopReason.INTERRUPTED, configured_processor()
+                )
+
+    thread = threading.Thread(target=finish_in_background, daemon=True)
+    thread.start()
+    return thread

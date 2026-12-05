@@ -1,9 +1,14 @@
 import datetime
 import logging
+import signal
+import subprocess
+import time
+from collections.abc import Callable
 from pathlib import Path
 
 from sqlalchemy.orm import Session
 
+from setlister.db.database import SessionLocal
 from setlister.db.models import (
     MonitorStopReason,
     NotificationKind,
@@ -14,7 +19,14 @@ from setlister.db.models import (
     StreamMonitorRecord,
 )
 from setlister.ingest import pipeline
-from setlister.ingest.live import extract_window
+from setlister.ingest.ffmpeg import probe_duration
+from setlister.ingest.live import (
+    CHECK_SECONDS,
+    MAX_RECORDING_SECONDS,
+    POLL_SECONDS,
+    extract_window,
+    recorder_command,
+)
 from setlister.ingest.notifications import notify_job_finished
 from setlister.ingest.orchestrator import ChunkProcessor
 
@@ -77,3 +89,55 @@ def finish_monitor(
         pipeline.process_upload_job(session, source.id, recording, processor=processor)
     except Exception:
         logger.exception("Could not analyse the recording for source %s", source.id)
+
+
+def run_monitor(
+    source_id: int,
+    url: str,
+    *,
+    processor: ChunkProcessor,
+    popen: Callable[[list[str]], subprocess.Popen[bytes]] = subprocess.Popen,
+    clock: Callable[[], float] = time.monotonic,
+    sleep: Callable[[float], None] = time.sleep,
+) -> None:
+    # ponytail: One recording occupies a BackgroundTasks thread for up to eight hours.
+    # One per user is acceptable for now; more concurrency needs a dedicated worker.
+    with SessionLocal() as session:
+        source = session.get_one(SourceRecord, source_id)
+        monitor = session.get_one(StreamMonitorRecord, source_id)
+        recording = live_path(source_id)
+        recording.parent.mkdir(parents=True, exist_ok=True)
+        process = popen(recorder_command(url, recording))
+        started = last_check = clock()
+        checked = 0.0
+        while True:
+            if process.poll() is not None:
+                reason = MonitorStopReason.ENDED
+                break
+            session.refresh(monitor)
+            if monitor.stop_requested:
+                process.send_signal(signal.SIGINT)
+                reason = MonitorStopReason.STOPPED
+                break
+            if clock() - started >= MAX_RECORDING_SECONDS:
+                process.send_signal(signal.SIGINT)
+                reason = MonitorStopReason.LIMIT
+                break
+            if clock() - last_check >= CHECK_SECONDS:
+                try:
+                    recorded = probe_duration(recording)
+                except Exception:
+                    logger.exception("Could not read recording duration for source %s", source_id)
+                else:
+                    if recorded > checked:
+                        check_window(session, source, monitor, recording, checked, recorded, processor)
+                        checked = recorded
+                last_check = clock()
+            sleep(POLL_SECONDS)
+        if reason != MonitorStopReason.ENDED:
+            try:
+                process.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+        finish_monitor(session, source, monitor, reason, processor)

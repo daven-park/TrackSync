@@ -1,9 +1,11 @@
 import datetime
+import signal
+import subprocess
 from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 from test_stream_monitor_model import session as session
 
 from setlister.db.models import (
@@ -17,6 +19,7 @@ from setlister.db.models import (
     UserRecord,
 )
 from setlister.ingest import monitor, pipeline
+from setlister.ingest.live import MAX_RECORDING_SECONDS, POLL_SECONDS, recorder_command
 from setlister.ingest.orchestrator import ChunkProcessor
 from setlister.segmentation.spans import SegmentSpan
 
@@ -211,3 +214,121 @@ def test_check_window_logs_failures_and_leaves_the_monitor_unchanged(
     assert source.status is SourceStatus.RECORDING
     assert f"{stage} failed" in caplog.text
     assert not window.exists()
+
+
+@pytest.mark.parametrize("mode", ["ended", "stopped", "limit", "timeout"])
+def test_run_monitor_finishes_on_end_stop_or_limit_and_kills_after_timeout(
+    session: Session,
+    recording_monitor: tuple[SourceRecord, StreamMonitorRecord],
+    isolated_data_root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    mode: str,
+) -> None:
+    source, record = recording_monitor
+    source_id = source.id
+    factory = sessionmaker(bind=session.get_bind())
+    monkeypatch.setattr(monitor, "SessionLocal", factory, raising=False)
+    monkeypatch.delenv("SETLISTER_FAKE_LIVE", raising=False)
+    process = Mock()
+    process.poll.return_value = 0 if mode == "ended" else None
+    if mode == "timeout":
+        process.wait.side_effect = [subprocess.TimeoutExpired("yt-dlp", 30), 0]
+    now = 0.0
+
+    def sleep(seconds: float) -> None:
+        nonlocal now
+        assert seconds == POLL_SECONDS
+        now = float(MAX_RECORDING_SECONDS) if mode == "limit" else seconds
+        if mode in ("stopped", "timeout"):
+            with factory() as db:
+                saved = db.get_one(StreamMonitorRecord, source_id)
+                saved.stop_requested = True
+                db.commit()
+
+    def popen(command: list[str]) -> subprocess.Popen[bytes]:
+        assert command == recorder_command("https://youtu.be/live", monitor.live_path(source_id))
+        assert monitor.live_path(source_id).parent.is_dir()
+        return process
+
+    processor = Mock(return_value=[])
+    finish = Mock()
+    monkeypatch.setattr(monitor, "finish_monitor", finish)
+    sleep_mock = Mock(side_effect=sleep)
+    monitor.run_monitor(
+        source_id,
+        "https://youtu.be/live",
+        processor=processor,
+        popen=popen,
+        clock=lambda: now,
+        sleep=sleep_mock,
+    )
+    finish.assert_called_once()
+    db, saved_source, saved_monitor, reason, used_processor = finish.call_args.args
+    assert db is not session
+    assert saved_source.id == source_id
+    assert saved_monitor.source_id == source_id
+    assert used_processor is processor
+    assert reason is (MonitorStopReason.STOPPED if mode == "timeout" else MonitorStopReason(mode))
+    if mode == "ended":
+        process.send_signal.assert_not_called()
+        process.wait.assert_not_called()
+        sleep_mock.assert_not_called()
+    else:
+        sleep_mock.assert_called_once_with(POLL_SECONDS)
+        process.send_signal.assert_called_once_with(signal.SIGINT)
+        if mode == "timeout":
+            assert process.wait.call_args_list == [(((), {"timeout": 30})), (((), {}))]
+            process.kill.assert_called_once_with()
+        else:
+            process.wait.assert_called_once_with(timeout=30)
+    if mode != "timeout":
+        process.kill.assert_not_called()
+
+
+def test_run_monitor_checks_only_new_recorded_audio_and_skips_probe_failures(
+    session: Session,
+    recording_monitor: tuple[SourceRecord, StreamMonitorRecord],
+    isolated_data_root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    source, record = recording_monitor
+    source_id = source.id
+    monkeypatch.setattr(monitor, "SessionLocal", sessionmaker(bind=session.get_bind()), raising=False)
+    process = Mock()
+    process.poll.side_effect = [None, None, None, None, None, 0]
+    probe = Mock(side_effect=[600.0, RuntimeError("duration unavailable"), 600.0, 1205.0])
+    check = Mock()
+    finish = Mock()
+    monkeypatch.setattr(monitor, "probe_duration", probe, raising=False)
+    monkeypatch.setattr(monitor, "check_window", check)
+    monkeypatch.setattr(monitor, "finish_monitor", finish)
+    now = 0.0
+
+    def sleep(seconds: float) -> None:
+        nonlocal now
+        assert seconds == POLL_SECONDS
+        now += 600
+
+    processor = Mock(return_value=[])
+    monitor.run_monitor(
+        source_id,
+        "https://youtu.be/live",
+        processor=processor,
+        popen=Mock(return_value=process),
+        clock=lambda: now,
+        sleep=sleep,
+    )
+    assert probe.call_args_list == [((monitor.live_path(source_id),), {})] * 4
+    assert len(check.call_args_list) == 2
+    for call, bounds in zip(check.call_args_list, [(0.0, 600.0), (600.0, 1205.0)], strict=True):
+        db, saved_source, saved_monitor, recording, start, end, used_processor = call.args
+        assert db is not session
+        assert saved_source.id == source_id
+        assert saved_monitor.source_id == source_id
+        assert recording == monitor.live_path(source_id)
+        assert (start, end) == bounds
+        assert used_processor is processor
+    assert "duration unavailable" in caplog.text
+    assert finish.call_args.args[3] is MonitorStopReason.ENDED
+    process.send_signal.assert_not_called()

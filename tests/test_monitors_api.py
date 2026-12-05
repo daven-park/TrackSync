@@ -9,6 +9,7 @@ from test_job_list import authed_client as authed_client
 
 from setlister.api.routers import monitors
 from setlister.db.models import (
+    MonitorStopReason,
     PasswordCredentialRecord,
     Platform,
     SourceRecord,
@@ -146,3 +147,123 @@ def test_start_monitor_checks_configuration_consent_url_busy_live_and_auth(
     assert response.json() == {"detail": "not authenticated"}
     configure.assert_not_called()
     run.assert_not_called()
+
+
+def test_list_monitors_returns_only_mine_latest_first_limited_to_twenty(
+    authed_client: tuple[TestClient, sessionmaker[Session], Engine],
+) -> None:
+    client, factory, _ = authed_client
+    assert client.get("/monitors").json() == {"items": []}
+    with factory() as db:
+        owner = db.query(UserRecord).one()
+        ids: list[int] = []
+        for index in range(25):
+            source = SourceRecord(
+                user_id=owner.id,
+                status=SourceStatus.DONE,
+                source_url=URL,
+                title=f"방송 {index}",
+                channel_name="채널",
+                thumbnail_url="https://img/live.jpg",
+                created_at=datetime.datetime(2026, 12, 5, tzinfo=datetime.UTC)
+                - datetime.timedelta(days=index),
+            )
+            db.add(source)
+            db.flush()
+            db.add(
+                StreamMonitorRecord(
+                    source_id=source.id,
+                    user_id=owner.id,
+                    stop_reason=MonitorStopReason.LIMIT,
+                    ended_at=datetime.datetime(2026, 12, 5, 12, tzinfo=datetime.UTC),
+                    detected_segments=2,
+                    last_detected_seconds=1834,
+                )
+            )
+            ids.append(source.id)
+        other = UserRecord(google_sub="other", email="other@example.com")
+        db.add(other)
+        db.flush()
+        foreign = SourceRecord(user_id=other.id, status=SourceStatus.RECORDING, source_url=URL)
+        db.add(foreign)
+        db.flush()
+        db.add(StreamMonitorRecord(source_id=foreign.id, user_id=other.id))
+        db.add(SourceRecord(user_id=owner.id, status=SourceStatus.DONE))
+        owner.google_sub = "email:" + owner.email
+        db.add(PasswordCredentialRecord(user_id=owner.id, email=owner.email, password_hash="unused"))
+        db.commit()
+    response = client.get("/monitors")
+    assert response.status_code == 200
+    items = response.json()["items"]
+    assert [item["jobId"] for item in items] == list(reversed(ids))[:20]
+    assert items[0] == {
+        "jobId": ids[-1],
+        "url": URL,
+        "title": "방송 24",
+        "channelName": "채널",
+        "thumbnailUrl": "https://img/live.jpg",
+        "status": "done",
+        "startedAt": "2026-11-11T00:00:00Z",
+        "endedAt": "2026-12-05T12:00:00Z",
+        "stopReason": "limit",
+        "detectedSegments": 2,
+        "lastDetectedSeconds": 1834.0,
+        "maxSeconds": 28800,
+    }
+    client.cookies.clear()
+    response = client.get("/monitors")
+    assert response.status_code == 401
+    assert response.json() == {"detail": "not authenticated"}
+
+
+def test_stop_monitor_requests_stop_only_for_my_recording(
+    authed_client: tuple[TestClient, sessionmaker[Session], Engine],
+) -> None:
+    client, factory, _ = authed_client
+    with factory() as db:
+        owner = db.query(UserRecord).one()
+        other = UserRecord(google_sub="other", email="other@example.com")
+        db.add(other)
+        db.flush()
+        ids: list[int] = []
+        for user_id, status in [
+            (owner.id, SourceStatus.RECORDING),
+            (other.id, SourceStatus.RECORDING),
+            (owner.id, SourceStatus.DONE),
+        ]:
+            source = SourceRecord(user_id=user_id, status=status, source_url=URL)
+            db.add(source)
+            db.flush()
+            db.add(StreamMonitorRecord(source_id=source.id, user_id=user_id))
+            ids.append(source.id)
+        plain = SourceRecord(user_id=owner.id, status=SourceStatus.RECORDING)
+        db.add(plain)
+        db.flush()
+        plain_id = plain.id
+        owner.google_sub = "email:" + owner.email
+        db.add(PasswordCredentialRecord(user_id=owner.id, email=owner.email, password_hash="unused"))
+        db.commit()
+    response = client.post(f"/monitors/{ids[0]}/stop")
+    assert response.status_code == 202
+    body = response.json()
+    assert body["jobId"] == ids[0]
+    assert body["url"] == URL
+    assert body["status"] == "recording"
+    assert body["endedAt"] is body["stopReason"] is None
+    for job_id, status, detail in [
+        (ids[1], 404, "monitor not found"),
+        (99999, 404, "monitor not found"),
+        (plain_id, 404, "monitor not found"),
+        (ids[2], 409, "monitor is not recording"),
+    ]:
+        response = client.post(f"/monitors/{job_id}/stop")
+        assert response.status_code == status
+        assert response.json() == {"detail": detail}
+    client.cookies.clear()
+    response = client.post(f"/monitors/{ids[0]}/stop")
+    assert response.status_code == 401
+    assert response.json() == {"detail": "not authenticated"}
+    with factory() as db:
+        assert db.get_one(StreamMonitorRecord, ids[0]).stop_requested is True
+        for job_id in ids[1:]:
+            assert db.get_one(StreamMonitorRecord, job_id).stop_requested is False

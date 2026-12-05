@@ -351,3 +351,7 @@ class MonitorOut(BaseModel):
     detected_segments: int = Field(alias="detectedSegments")
     last_detected_seconds: float | None = Field(alias="lastDetectedSeconds")
     max_seconds: int = Field(alias="maxSeconds")
+
+
+class MonitorListOut(BaseModel):
+    items: list[MonitorOut]

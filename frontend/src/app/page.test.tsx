@@ -38,6 +38,6 @@ describe("Home", () => {
     const model = screen.getByRole("region", { name: "분석 모델" });
     expect(submit).not.toBeNull();
     expect(submit?.parentElement).toBe(model.parentElement);
-    expect(model.parentElement).toHaveClass("grid", "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]");
+    expect(model.parentElement).toHaveClass("grid", "grid-cols-1", "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]");
   });
 });

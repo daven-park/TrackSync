@@ -15,7 +15,7 @@ export default function Home() {
           링크를 붙여넣거나 파일을 올리면 노래 구간을 찾아 유튜브 댓글·챕터에 바로 붙여넣을 수 있는 타임스탬프 목록을 만들어요.
         </p>
       </HomeHeader>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
         <SubmitPanel />
         <AnalysisModelCard />
       </div>

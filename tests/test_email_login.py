@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import datetime
 from http.cookies import SimpleCookie
 
@@ -12,9 +13,19 @@ from test_job_list import authed_client as authed_client
 
 from setlister.api.auth import JWT_ALGORITHM, SESSION_COOKIE_NAME, decode_session_token, jwt_secret
 from setlister.api.passwords import hash_password, verify_password
+from setlister.api.routers.email_auth import DUMMY_PASSWORD_HASH
 from setlister.db.models import PasswordCredentialRecord, UserRecord
 
 pytestmark = pytest.mark.integration
+
+
+@pytest.mark.unit
+def test_dummy_login_hash_has_a_random_salt_and_does_not_match_a_known_password() -> None:
+    assert DUMMY_PASSWORD_HASH.startswith("scrypt$16384$8$1$")
+    salt = base64.b64decode(DUMMY_PASSWORD_HASH.split("$")[4], validate=True)
+    assert len(salt) == 16
+    assert salt != bytes(16)
+    assert verify_password("abc12345", DUMMY_PASSWORD_HASH) is False
 
 
 @pytest.mark.parametrize("remember", [True, False, None])

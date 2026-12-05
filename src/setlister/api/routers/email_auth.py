@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime
+import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
@@ -19,7 +20,7 @@ from setlister.db.models import AuthTokenPurpose, AuthTokenRecord, PasswordCrede
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-DUMMY_PASSWORD_HASH = "scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA==$Mse03rFfFDdwkSEr5qUmGt8mfOxsjUqVTGwu/c2vwdk="
+DUMMY_PASSWORD_HASH = hash_password(secrets.token_urlsafe(32))
 
 
 @router.post("/signup", status_code=201, response_model=AuthStatusOut)

@@ -104,7 +104,7 @@ def consume_token(db: Session, token: str, purpose: AuthTokenPurpose) -> int | N
   본문: `"아래 링크를 누르면 TrackSync 이메일 인증이 끝나요(24시간 동안 유효).\n\n{API_BASE}/auth/verify?token={token}\n"`. `API_BASE` = 요청의 `request.base_url`(끝 `/` 제거).
 - `verify`: `consume_token(VERIFY)` → 그 사용자의 비밀번호 계정 `verified_at = now`(이미 있으면 그대로) → commit → 리다이렉트.
 - `resend`: 비밀번호 계정이 있고 미인증일 때만 새 토큰·메일. 그 밖은 아무것도 안 하고 204.
-- `login`: 계정을 정규화 이메일로 찾고 `verify_password`. 계정이 없으면 같은 시간이 들도록 고정 더미 해시로 `verify_password`를 한 번 부르고 401. 성공 → `set_session_cookie(response, user_id, remember)`.
+- `login`: 계정을 정규화 이메일로 찾고 `verify_password`. 계정이 없으면 같은 시간이 들도록 더미 해시로 `verify_password`를 한 번 부르고 401. 더미 해시는 소스에 적지 않고 모듈을 불러올 때 `DUMMY_PASSWORD_HASH = hash_password(secrets.token_urlsafe(32))`로 만든다(2026-12-06 보완 — 고정 문자열이 비밀 스캐너에 고엔트로피 비밀로 잡혔다; 아무 비밀번호와도 맞지 않는 값이라 동작은 같다). 성공 → `set_session_cookie(response, user_id, remember)`.
 - `forgot`: 비밀번호 계정이 있으면 `issue_token(RESET)` → commit → `send_mail(email, "TrackSync 비밀번호 재설정", "아래 링크에서 새 비밀번호를 정해 주세요(1시간 동안 유효).\n\n{FRONTEND_URL}/password/reset?token={token}\n")`. 항상 204.
 - `reset`: `password_problem` → 422. `consume_token(RESET)` → None이면 400. 비밀번호 해시 갱신, 그 사용자의 남은 RESET 토큰 `used_at = now`, 비밀번호 계정 `verified_at`이 없으면 now(메일을 받았으므로) → commit → 204.
 

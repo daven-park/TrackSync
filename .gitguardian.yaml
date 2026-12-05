@@ -1,0 +1,10 @@
+# GitGuardian / ggshield secret-scan settings (version 2 format, docs.gitguardian.com/ggshield-docs/configuration).
+# Test code holds made-up sign-in values (e.g. "abc12345" in the 085 email-auth tests) that are not secrets.
+# Real secrets live only in the untracked .env file.
+version: 2
+secret:
+  ignored_paths:
+    - 'tests/**/*'
+    - 'frontend/e2e/**/*'
+    - '**/*.test.ts'
+    - '**/*.test.tsx'

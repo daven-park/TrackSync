@@ -28,7 +28,7 @@
 | AC-4 | T4 |
 | AC-5 | T4 |
 | AC-6 | T5 |
-| AC-7 | T6 |
+| AC-7 | T6, T22 |
 | AC-8 | T7 |
 | AC-9 | T8 |
 | AC-10 | T9 |
@@ -237,3 +237,12 @@
 - 메모: 계약 "배치 규칙"(2026-12-05 설계 대조 점검 — 1440px에서 제목이 "직 / 접"으로 끊겼다). 클래스 하나만 더한다.
 - 커밋: fix(ui): keep Korean words whole on the login page
 - [x] RED (break-keep 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (a36c80d)
+
+### T22 fix: 없는 계정용 더미 해시를 소스에 적지 않고 시작할 때 만든다
+- 담당: Codex
+- AC: AC-7
+- 테스트: unit — tests/test_email_login.py (`DUMMY_PASSWORD_HASH`가 `scrypt$16384$8$1$`로 시작하고, 솔트(4번째 `$` 뒤)를 base64로 풀면 16바이트이며 **0으로만 된 바이트가 아니다**(지금의 고정값은 솔트가 0), `verify_password("abc12345", DUMMY_PASSWORD_HASH)`가 False. 새 해시 문자열을 테스트에 적지 않는다)
+- 수정 파일: src/setlister/api/routers/email_auth.py
+- 메모: 계약 "login" 보완(2026-12-06 — PR #2에서 GitGuardian 등 비밀 스캐너가 고정 해시를 고엔트로피 비밀로 볼 수 있다). `import secrets`, `DUMMY_PASSWORD_HASH = hash_password(secrets.token_urlsafe(32))`. 기존 로그인 테스트(비교한 해시의 접두사 확인)는 그대로 통과해야 한다.
+- 커밋: fix(api): build the dummy login hash at startup instead of hard-coding it
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

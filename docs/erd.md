@@ -69,7 +69,7 @@ erDiagram
         int id PK
         int user_id FK
         int source_id FK
-        text kind "job_done|job_partial|job_failed"
+        text kind "job_done|job_partial|job_failed|stream_song"
         datetime created_at
         datetime read_at "nullable"
     }
@@ -92,7 +92,7 @@ erDiagram
     sources {
         int id PK "= jobId = videoId"
         int user_id FK
-        text status "queued|downloading|extracting_audio|segmenting|done|partial|failed"
+        text status "recording|queued|downloading|extracting_audio|segmenting|done|partial|failed"
         text title "005, nullable"
         text platform "005, youtube|upload"
         text source_url "005, nullable"
@@ -312,7 +312,7 @@ erDiagram
 | id | INTEGER | PK | |
 | user_id | INTEGER | NOT NULL, FK users.id, INDEX | 받는 사람(작업 주인) |
 | source_id | INTEGER | NOT NULL, FK sources.id | 알림 대상 작업 |
-| kind | TEXT | NOT NULL | `job_done` \| `job_partial` \| `job_failed` (`NotificationKind`). 087에서 스트림 종류 추가 |
+| kind | TEXT | NOT NULL | `job_done` \| `job_partial` \| `job_failed` \| `stream_song`(087 — 녹화 중 노래 구간 감지) (`NotificationKind`) |
 | created_at | DATETIME(tz) | NOT NULL, default now | |
 | read_at | DATETIME(tz) | NULL | 읽은 시각, null = 안 읽음 |
 
@@ -394,7 +394,7 @@ DESIGN.md 7장 결제 설계 참고. MVP에서 만들지 않는다.
 
 | 대상 | 값 | 비고 |
 |---|---|---|
-| `sources.status` | `queued` → `downloading` → `extracting_audio` → `segmenting` → `done` \| `partial` \| `failed` | 업로드 작업은 `downloading`을 건너뜀. 끝 상태 3개 이후 변경 없음 |
+| `sources.status` | (`recording` →) `queued` → `downloading` → `extracting_audio` → `segmenting` → `done` \| `partial` \| `failed` | 업로드 작업은 `downloading`을 건너뜀. `recording`은 실시간 모니터(087)의 녹화 중 — 멈추면 `queued`(업로드처럼 `downloading` 없음) 또는 녹화된 게 없으면 `failed`. 끝 상태 3개 이후 변경 없음 |
 | `chunks.status` | `pending` → `processing` → `done` \| `failed` | 재시작 복구 시 `processing` → `pending` |
 | `sources.platform` | `youtube`, `upload` | |
 | `tracks.kind` | `song`(기본, 기존 행의 의미), `chapter`(수동 비노래 표식) | 027. 기존 DB는 create_all로 컬럼 추가 안 됨 |

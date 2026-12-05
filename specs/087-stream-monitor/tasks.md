@@ -12,6 +12,7 @@
 - **빈 껍데기 금지**(086 교훈): 다음 태스크가 채울 자리를 "비어 있다"고 고정하는 테스트를 만들지 않는다.
 
 ## 기존 테스트 변경
+- T1: `tests/test_db_enums.py` — `SourceStatus` 값 목록이 ERD와 같아야 하므로 맨 앞에 `"recording"`(T1 STOPPED 뒤 보완).
 - T6: `tests/test_auth.py` lifespan 테스트 — `recover_monitors_on_startup`도 흉내 낸다(서버 시작 때 실제 스레드가 돌지 않게). 기존 기대는 그대로.
 - T9: `tests/test_job_status.py`·`tests/test_notifications_api.py` — 새 상태·종류를 더하는 테스트만 추가, 기존 기대는 그대로.
 - T10: 상태 목록을 통째로 고정한 프런트 테스트가 있으면(grep `"queued", "downloading"` frontend/src) 맨 앞에 `"recording"`이 더해진 값으로 고친다.
@@ -44,7 +45,7 @@
 ### T1 녹화 중 상태와 모니터 테이블이 있다
 - 담당: Codex
 - AC: AC-6
-- 테스트: integration — tests/test_stream_monitor_model.py (새 파일. `StreamMonitorRecord`를 `recording` 작업과 함께 저장·조회 — 기본값 `stop_requested=False`·`detected_segments=0`·`stop_reason`/`ended_at` None; `NotificationKind.STREAM_SONG` 알림 저장; `INCOMPLETE_SOURCE_STATUSES`에 `RECORDING`이 없다)
+- 테스트: unit — tests/test_db_enums.py (기존 `SourceStatus` 값 목록 기대의 맨 앞에 `"recording"`을 더한다 — ERD 값 목록과 같게; 다른 enum 기대는 그대로), integration — tests/test_stream_monitor_model.py (새 파일. `StreamMonitorRecord`를 `recording` 작업과 함께 저장·조회 — 기본값 `stop_requested=False`·`detected_segments=0`·`stop_reason`/`ended_at` None; `NotificationKind.STREAM_SONG` 알림 저장; `INCOMPLETE_SOURCE_STATUSES`에 `RECORDING`이 없다)
 - 수정 파일: src/setlister/db/models.py
 - 메모: 계약 "데이터". 임시 DB 픽스처는 기존 모델 테스트와 같게.
 - 커밋: feat(db): add the recording status and stream monitors

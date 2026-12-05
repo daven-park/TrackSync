@@ -25,8 +25,19 @@ erDiagram
     users ||--o| password_credentials : "이메일 로그인 (085)"
     users ||--o{ auth_tokens : "메일 링크 (085)"
     users ||--o| user_settings : "설정 (086)"
+    sources ||--o| stream_monitors : "라이브 녹화 (087)"
     sources ||--o{ notifications : "대상 작업"
 
+    stream_monitors {
+        int source_id PK,FK
+        int user_id FK
+        datetime consented_at
+        bool stop_requested
+        text stop_reason "nullable: ended|stopped|limit|interrupted"
+        int detected_segments
+        real last_detected_seconds "nullable"
+        datetime ended_at "nullable"
+    }
     user_settings {
         int user_id PK,FK
         text youtube_channel_url "nullable"
@@ -345,6 +356,21 @@ erDiagram
 | token_hash | TEXT | NOT NULL, UNIQUE, INDEX | sha256 hex |
 | expires_at | DATETIME(tz) | NOT NULL | |
 | used_at | DATETIME(tz) | NULL | 쓴 시각, null = 아직 |
+
+### stream_monitors — 087
+
+실시간 스트림 모니터. 작업(`sources`, 녹화 중엔 상태 `recording`)과 1:1이고, 녹화가 멈추면 같은 작업이 일반 분석으로 넘어간다.
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| source_id | INTEGER | PK, FK sources.id | 이 모니터의 작업 |
+| user_id | INTEGER | FK users.id, INDEX | |
+| consented_at | DATETIME | NOT NULL | "본인·허락받은 방송" 동의 시각 |
+| stop_requested | BOOLEAN | NOT NULL, 기본 false | 사용자가 중지를 눌렀다 |
+| stop_reason | TEXT | NULL | `ended`(방송 종료)·`stopped`(직접 중지)·`limit`(8시간)·`interrupted`(서버 재시작) |
+| detected_segments | INTEGER | NOT NULL, 기본 0 | 녹화 중 감지한 노래 구간 수 |
+| last_detected_seconds | REAL | NULL | 마지막으로 감지한 노래 구간의 시작(녹화 시작 기준 초) |
+| ended_at | DATETIME | NULL | 녹화가 멈춘 시각 |
 
 ### user_settings — 086
 

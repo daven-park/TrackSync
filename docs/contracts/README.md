@@ -45,6 +45,7 @@
 | 014 댓글 내보내기 | [contract.md](../../specs/014-comment-export/contract.md) | EXP, UI |
 | 015 구간 파이프라인 | [contract.md](../../specs/015-segment-pipeline/contract.md) | SEG, TRK |
 | 016 정정 기록 | [contract.md](../../specs/016-correction-log/contract.md) | TRK |
+| 087 실시간 스트림 모니터 | [contract.md](../../specs/087-stream-monitor/contract.md) | ING, SEG, IDN, UI |
 | 086 설정 + 최근 내 라이브 | [contract.md](../../specs/086-recent-lives/contract.md) | ING, IDN, UI |
 | 085 이메일 가입·로그인 | [contract.md](../../specs/085-email-auth/contract.md) | IDN, UI |
 | 084 요금제 & 멤버십 | [contract.md](../../specs/084-pricing-page/contract.md) | IDN, UI |
@@ -92,6 +93,9 @@
 | POST | `/auth/password/reset` | 구현됨 | 085 |
 | GET·PUT | `/settings` | 구현됨 | 086 |
 | GET | `/settings/recent-lives` | 구현됨 | 086 |
+| POST | `/monitors` | 087 계획 | 087 |
+| GET | `/monitors` | 087 계획 | 087 |
+| POST | `/monitors/{jobId}/stop` | 087 계획 | 087 |
 
 ## 공통 규칙
 

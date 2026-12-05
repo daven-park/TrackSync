@@ -28,7 +28,7 @@
 | AC-8 | T9 |
 | AC-9 | T10, T9 (VERIFY와 spec-verify) |
 | AC-10 | (문서 — 스펙 정의 커밋에서 갱신, spec-verify에서 확인) |
-| AC-11 | T11, (설계 대조 점검·spec-verify 스크린샷) |
+| AC-11 | T11, T12, (설계 대조 점검·spec-verify 스크린샷) |
 
 ## 태스크
 
@@ -130,4 +130,13 @@
 - 수정 파일: frontend/src/components/recent-lives.tsx
 - 메모: 계약 "배치 규칙"·칩 className(2026-12-05 설계 대조 점검 — 375px에서 긴 제목 칩이 잘리지 않고 가로 237px 넘쳤다). 클래스 `min-w-0` 하나만 더한다. 같은 스펙 테스트 중 칩 className 전체를 고정한 기대가 있으면 함께 고친다(grep `max-w-full` frontend/src/components/*.test.tsx).
 - 커밋: fix(ui): truncate long recent-live titles on narrow screens
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T12 fix: 좁은 화면 상단바에서 로그아웃이 아이콘만 보여 로고가 잘리지 않는다
+- 담당: Codex
+- AC: AC-11
+- 테스트: unit — frontend/src/components/topbar.test.tsx (로그아웃 버튼 이름은 여전히 "로그아웃"(aria-label), 글자 span에 `hidden sm:inline`, 아이콘 있음)
+- 수정 파일: frontend/src/components/topbar.tsx
+- 메모: 계약 "상단바" 보완(2026-12-05 설계 대조 점검 — 설정 버튼이 늘어 375px에서 로고가 "TrackSy"로 잘렸다). 아이콘 `LogOut`. 기존 테스트·e2e는 이름 "로그아웃"으로 버튼을 찾으므로 aria-label로 이름을 지킨다. 텍스트 내용(`toHaveTextContent`)을 기대하는 같은 스펙·기존 테스트가 있으면 함께 고친다(grep `로그아웃` frontend/src frontend/e2e).
+- 커밋: fix(ui): show an icon-only logout button on narrow screens
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

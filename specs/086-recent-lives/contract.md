@@ -88,6 +88,7 @@ section aria-label="YouTube 채널"  {CARD} flex flex-col gap-4 p-4 md:p-6
 
 ### 상단바 (`components/topbar.tsx`)
 `me`가 있을 때 알림 종 다음에 `Link href="/settings" aria-label="설정" className={`${BUTTON_OUTLINE_SM} px-2`}`  <Settings className={ICON}/>.
+로그아웃 버튼은 PRO 링크와 같은 모바일 패턴으로: `aria-label="로그아웃"`, `<LogOut className={ICON}/>` + `<span className="hidden sm:inline">로그아웃</span>`, 모바일에서 `px-2`(`sm:px-3`). 버튼이 하나 늘어 375px에서 로고가 잘리지 않게(2026-12-05 설계 대조 점검 보완 — "TrackSy"로 잘렸다).
 
 ### 최근 내 라이브 (`components/recent-lives.tsx`, 새, client) — `submit-panel.tsx` 링크 탭의 "다른 플랫폼" 줄 **위**
 ```tsx

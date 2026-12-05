@@ -23,7 +23,7 @@
 |---|---|
 | AC-1 | T2 |
 | AC-2 | T3 |
-| AC-3 | T5 |
+| AC-3 | T5, T17 |
 | AC-4 | T4 |
 | AC-5 | T6 |
 | AC-6 | T1, T7 |
@@ -185,4 +185,13 @@
   - 유형: 확인 테스트 — T1~T15 뒤 처음부터 통과한다. 가드 확인: "직접 중지" 기대를 한 글자 바꿔 실패를 확인하고 되돌린다(보고서에 적기).
 - 메모: 가짜 녹화는 실제 ffmpeg가 무음을 실시간으로 녹화한다. 중지 후 전환·분석까지 시간이 걸리면 `expect(…).toBeVisible({ timeout })`를 넉넉히. 다른 스펙이 같은 e2e 계정을 쓰므로 테스트 끝에 녹화 중 모니터가 남지 않게(실패 시 `afterEach`에서 `POST /monitors/{id}/stop`). VERIFY에 이 스펙과 전체 `pnpm --dir frontend test:e2e`, 백엔드 `uv run pytest`. 포트가 쓰이고 있으면 STOPPED.
 - 커밋: test(e2e): monitor a live stream and open its result
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T17 fix: 녹화가 실패해도 작업이 녹화 중에 남지 않는다
+- 담당: Codex
+- AC: AC-3
+- 테스트: integration — tests/test_monitor.py (`popen`이 `FileNotFoundError` → `finish_monitor`(흉내)가 `INTERRUPTED`로 불림; 반복 중 `session.refresh`(또는 `check_window`)가 예상 못 한 예외 → 살아 있는 프로세스 `kill`·`wait` 후 `INTERRUPTED`로 `finish_monitor`; 예외를 밖으로 던지지 않음)
+- 수정 파일: src/setlister/ingest/monitor.py
+- 메모: 계약 "모니터 작업자" `run_monitor`의 "실패해도 `recording`에 남지 않는다"(2026-12-05 검토 — 그렇지 않으면 그 사용자가 409로 막힌다). 기존 T5 테스트 기대는 그대로.
+- 커밋: fix(ingest): never leave a failed recording stuck in recording
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

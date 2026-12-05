@@ -121,6 +121,7 @@ def recover_monitors_on_startup() -> threading.Thread: ...
   4. `clock() - last_check >= CHECK_SECONDS`면 `recorded = probe_duration(live_path(id))`(`ingest/ffmpeg.py`; 예외면 이번 검사를 건너뜀), `recorded > checked`일 때 `check_window(…, checked, recorded)` 후 `checked = recorded`; `last_check = clock()`. (창의 끝은 벽시계가 아니라 **녹화 파일의 실제 길이** — 2026-12-05 실제 라이브 확인: yt-dlp는 라이브 끝부분의 이전 조각도 받아 20초 녹화가 26초 분량이었다.)
   5. `sleep(POLL_SECONDS)`.
   SIGINT를 보냈으면 `process.wait(timeout=30)`, 시간 초과면 `process.kill()` 후 `process.wait()`(실제 확인: yt-dlp는 SIGINT 뒤 몇 초 안에 끝나지 않을 수 있다. MPEG-TS는 이어 쓰기라 강제 종료해도 파일이 유효하다). 그다음 `finish_monitor(reason)`.
+  **실패해도 `recording`에 남지 않는다**(2026-12-05 검토 보완): `popen`이 예외를 던지면(yt-dlp 없음 등) 녹화된 게 없으므로 바로 `finish_monitor(INTERRUPTED)`(→ `failed`); 반복 중 예상 못 한 예외는 로그를 남기고, 프로세스가 살아 있으면 `kill()`·`wait()` 후 `finish_monitor(INTERRUPTED)`(녹화된 만큼 분석). 그렇지 않으면 작업이 `recording`에 남아 서버를 재시작할 때까지 그 사용자는 409로 막힌다.
   `ponytail:` 주석 — 녹화 하나가 BackgroundTasks 스레드 하나를 최대 8시간 쓴다(사용자당 1개라 받아들임, 늘리면 전용 작업자로).
 - `finish_monitor`: `monitor.stop_reason = reason`, `monitor.ended_at = now(UTC)`. 녹화 파일이 없거나 0바이트면 `source.status = FAILED`, `notify_job_finished`, commit, `remove_source_dir`.
   아니면 `source.status = QUEUED`, commit, `process_upload_job(session, source.id, recording, processor=processor)`(예외는 그 함수가 실패 처리하고 다시 던진다 — 여기서는 잡아서 로그만).

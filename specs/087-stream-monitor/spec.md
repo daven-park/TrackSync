@@ -1,7 +1,7 @@
 ---
 id: "087"
 title: 실시간 스트림 모니터 (YouTube 라이브 녹화·실시간 감지·끝나면 일반 작업)
-status: Planned
+status: In Progress
 milestone: Post-MVP
 domains: [UI, ING, SEG, IDN]
 prd: [FR-33, FR-01, NFR-08]

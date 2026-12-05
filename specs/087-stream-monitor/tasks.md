@@ -49,7 +49,7 @@
 - 수정 파일: src/setlister/db/models.py
 - 메모: 계약 "데이터". 임시 DB 픽스처는 기존 모델 테스트와 같게.
 - 커밋: feat(db): add the recording status and stream monitors
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (새 동작 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (df374c2)
 
 ### T2 라이브인지 확인하고 녹화·창 추출 명령을 만든다
 - 담당: Codex
@@ -58,7 +58,7 @@
 - 수정 파일: src/setlister/ingest/live.py
 - 메모: 계약 "라이브". `pytestmark = pytest.mark.unit`. `SETLISTER_FAKE_LIVE`는 `monkeypatch.setenv`/`delenv`.
 - 커밋: feat(ingest): probe a live stream and build recorder commands
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (새 동작 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (e9c1df8)
 
 ### T3 새로 녹화된 구간에서 노래를 감지하면 알린다
 - 담당: Codex
@@ -67,7 +67,7 @@
 - 수정 파일: src/setlister/ingest/monitor.py
 - 메모: 계약 "모니터 작업자" `live_path`·`check_window`. 이 태스크는 이 두 함수만 만든다(다른 함수는 다음 태스크에서 같은 파일에 더한다).
 - 커밋: feat(ingest): notify songs detected while a live is recording
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (새 동작 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (03630b7)
 
 ### T4 녹화가 멈추면 같은 작업을 일반 분석으로 넘긴다
 - 담당: Codex
@@ -76,7 +76,7 @@
 - 수정 파일: src/setlister/ingest/monitor.py
 - 메모: 계약 `finish_monitor`.
 - 커밋: feat(ingest): turn a stopped recording into an ordinary job
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (새 동작 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (7d2d58d)
 
 ### T5 녹화를 지켜보다 끝·중지·8시간에 멈춘다
 - 담당: Codex
@@ -85,7 +85,7 @@
 - 수정 파일: src/setlister/ingest/monitor.py
 - 메모: 계약 `run_monitor`. `SessionLocal`은 테스트 DB로 바꾼다(기존 `run_*_job` 테스트 방식). `ponytail:` 주석 포함.
 - 커밋: feat(ingest): watch a live recording until it ends, stops or hits the limit
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (새 동작 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (3ea28b4)
 
 ### T6 서버가 다시 시작되면 녹화된 만큼 일반 작업으로 넘긴다
 - 담당: Codex
@@ -94,7 +94,7 @@
 - 수정 파일: src/setlister/ingest/monitor.py, src/setlister/api/main.py
 - 메모: 계약 `recover_monitors`·`recover_monitors_on_startup`.
 - 커밋: feat(ingest): recover interrupted live recordings on startup
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (새 동작 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (33e35fe)
 
 ### T7 모니터를 시작한다
 - 담당: Codex
@@ -103,7 +103,7 @@
 - 수정 파일: src/setlister/api/routers/monitors.py, src/setlister/api/schemas.py, src/setlister/api/main.py
 - 메모: 계약 "API" 시작 순서·`MonitorOut`. `authed_client`·미인증 사용자 픽스처는 085 테스트(`tests/test_email_verified_gate.py`) 방식.
 - 커밋: feat(api): start a live stream monitor
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (새 동작 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (8313ad1)
 
 ### T8 내 모니터를 보고 중지한다
 - 담당: Codex
@@ -112,7 +112,7 @@
 - 수정 파일: src/setlister/api/routers/monitors.py, src/setlister/api/schemas.py
 - 메모: 계약 "API".
 - 커밋: feat(api): list and stop live stream monitors
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (새 동작 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (44ab131)
 
 ### T9 녹화 중 작업과 감지 알림을 기존 API가 돌려준다
 - 담당: Codex
@@ -121,7 +121,7 @@
 - 수정 파일: src/setlister/api/routers/jobs.py
 - 메모: 계약 "작업·알림". 알림 라우터는 바뀌지 않아야 한다(바꿔야 하면 STOPPED).
 - 커밋: feat(api): report recording jobs and stream song notices
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (새 동작 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (b543a1b)
 
 ### T10 프런트가 녹화 중 상태와 감지 알림을 안다
 - 담당: Codex
@@ -130,7 +130,7 @@
 - 수정 파일: frontend/src/lib/job-status.ts, frontend/src/lib/notifications.ts
 - 메모: 계약 "`lib/job-status.ts`"·"`lib/notifications.ts`". "기존 테스트 변경" T10.
 - 커밋: feat(ui): know recording jobs and stream song notices
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (새 동작 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (7558701)
 
 ### T11 결과 화면이 녹화 중 작업을 모니터로 안내한다
 - 담당: Codex
@@ -139,7 +139,7 @@
 - 수정 파일: frontend/src/components/job-progress.tsx
 - 메모: 계약 "결과 화면". next/link는 기존 테스트 방식대로.
 - 커밋: feat(ui): point a recording job to the monitor
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (새 동작 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (b8b2c39)
 
 ### T12 프런트가 모니터 API를 부른다
 - 담당: Codex
@@ -148,7 +148,7 @@
 - 수정 파일: frontend/src/lib/monitors.ts
 - 메모: 계약 "`lib/monitors.ts`".
 - 커밋: feat(ui): call the monitor API
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (새 동작 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (372ff58)
 
 ### T13 동의해야 모니터를 시작할 수 있다
 - 담당: Codex
@@ -157,7 +157,7 @@
 - 수정 파일: frontend/src/components/monitor-start-form.tsx
 - 메모: 계약 "시작 폼". 아이콘 `Radio`·`ShieldAlert`.
 - 커밋: feat(ui): start a monitor after consent
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (새 동작 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (42a57f9)
 
 ### T14 녹화 카드가 경과·감지를 보여 주고 중지한다
 - 담당: Codex
@@ -166,7 +166,7 @@
 - 수정 파일: frontend/src/components/live-monitor-card.tsx
 - 메모: 계약 "녹화 카드". `formatTimestamp`는 기존 lib 것. 아이콘 `Square`.
 - 커밋: feat(ui): show the live recording card
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (새 동작 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (156b3b5)
 
 ### T15 모니터 화면이 상태별로 폼·카드·지난 목록을 보인다
 - 담당: Codex
@@ -175,7 +175,7 @@
 - 수정 파일: frontend/src/components/monitor-board.tsx, frontend/src/app/monitor/page.tsx
 - 메모: 계약 "모니터 화면". 날짜 형식은 기존 job-list의 날짜 함수를 재사용(있으면).
 - 커밋: feat(ui): add the stream monitor page
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (새 동작 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (961668f)
 
 ### T16 실제 서버로 라이브를 모니터하고 중지해 결과를 연다
 - 담당: Codex
@@ -185,7 +185,7 @@
   - 유형: 확인 테스트 — T1~T15 뒤 처음부터 통과한다. 가드 확인: "직접 중지" 기대를 한 글자 바꿔 실패를 확인하고 되돌린다(보고서에 적기).
 - 메모: 가짜 녹화는 실제 ffmpeg가 무음을 실시간으로 녹화한다. 중지 후 전환·분석까지 시간이 걸리면 `expect(…).toBeVisible({ timeout })`를 넉넉히. 다른 스펙이 같은 e2e 계정을 쓰므로 테스트 끝에 녹화 중 모니터가 남지 않게(실패 시 `afterEach`에서 `POST /monitors/{id}/stop`). VERIFY에 이 스펙과 전체 `pnpm --dir frontend test:e2e`, 백엔드 `uv run pytest`. 포트가 쓰이고 있으면 STOPPED.
 - 커밋: test(e2e): monitor a live stream and open its result
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED N/A (확인 테스트, 가드: "직접 중지" 한 글자 변경 → 1 failed)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (c64775f)
 
 ### T17 fix: 녹화가 실패해도 작업이 녹화 중에 남지 않는다
 - 담당: Codex
@@ -194,4 +194,4 @@
 - 수정 파일: src/setlister/ingest/monitor.py
 - 메모: 계약 "모니터 작업자" `run_monitor`의 "실패해도 `recording`에 남지 않는다"(2026-12-05 검토 — 그렇지 않으면 그 사용자가 409로 막힌다). 기존 T5 테스트 기대는 그대로.
 - 커밋: fix(ingest): never leave a failed recording stuck in recording
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (새 동작 없음)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (7dc0afd)

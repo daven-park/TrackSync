@@ -120,7 +120,7 @@ specs/NNN-이름/
 | [084](084-pricing-page/spec.md) | 요금제 & 멤버십 (가격·출시 예정·비교표·FAQ·문의 폼) | Post-MVP | 083 | Done |
 | [085](085-email-auth/spec.md) | 이메일 가입·로그인 (인증·재설정 메일·계정 합치기·로그인 유지·약관 초안) | Post-MVP | 084 | Done |
 | [086](086-recent-lives/spec.md) | 설정 + 최근 내 라이브 (채널 저장·최근 다시보기 5개·바로 분석) | Post-MVP | 085 | Done |
-| [087](087-stream-monitor/spec.md) | 실시간 스트림 모니터 (YouTube 라이브 녹화·10분마다 감지 알림·끝나면 일반 작업) | Post-MVP | 086 | Planned |
+| [087](087-stream-monitor/spec.md) | 실시간 스트림 모니터 (YouTube 라이브 녹화·10분마다 감지 알림·끝나면 일반 작업) | Post-MVP | 086 | In Progress |
 
 **다음 차례: 087 (백로그 "시안 UI 2차", 사용자 결정 2026-12-05 — [결정 기록](UI-ROADMAP-2026-12.md)). 사용자 없이 순서대로 진행한다. 021·운영 곡 인식·Pro 모델은 보류.**
 승인된 시연 환경의 실 Google OAuth 및 자원 실측은 [배포 운영 문서](../deploy/README.md)를 따른다.

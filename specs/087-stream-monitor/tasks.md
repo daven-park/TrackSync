@@ -15,7 +15,7 @@
 - T1: `tests/test_db_enums.py` — `SourceStatus` 값 목록이 ERD와 같아야 하므로 맨 앞에 `"recording"`(T1 STOPPED 뒤 보완).
 - T6: `tests/test_startup_recovery.py`·`tests/test_auth.py` lifespan 테스트(T6 STOPPED 뒤 보완 — 새 시작 훅이 실제 기본 DB에 닿지 않게) — `recover_monitors_on_startup`도 흉내 낸다(서버 시작 때 실제 스레드가 돌지 않게). 기존 기대는 그대로.
 - T9: `tests/test_job_status.py`·`tests/test_notifications_api.py` — 새 상태·종류를 더하는 테스트만 추가, 기존 기대는 그대로.
-- T10: 상태 목록을 통째로 고정한 프런트 테스트가 있으면(grep `"queued", "downloading"` frontend/src) 맨 앞에 `"recording"`이 더해진 값으로 고친다.
+- T10: `frontend/src/lib/notifications.test.ts:38`의 `NOTIFICATION_TEXT` 전체 `toEqual` 기대에 `stream_song: "실시간 모니터가 노래 구간을 감지했어요"`를 더한다(T10 STOPPED 뒤 보완). 그리고 상태 목록을 통째로 고정한 프런트 테스트가 있으면(grep `"queued", "downloading"` frontend/src) 맨 앞에 `"recording"`이 더해진 값으로 고친다.
 
 ## 수용 기준 → 태스크
 

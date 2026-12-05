@@ -34,7 +34,7 @@ export function RecentLives({ onPick, disabled }: { onPick: (url: string) => voi
               key={videoId}
               type="button"
               disabled={disabled}
-              className={`inline-flex max-w-full items-center gap-2 rounded-full border border-outline-variant px-3 py-1 text-on-surface hover:bg-surface-container ${FOCUS} disabled:opacity-60`}
+              className={`inline-flex min-w-0 max-w-full items-center gap-2 rounded-full border border-outline-variant px-3 py-1 text-on-surface hover:bg-surface-container ${FOCUS} disabled:opacity-60`}
               aria-label={`${title ?? "제목 없음"} 분석하기`}
               onClick={() => onPick(url)}
             >

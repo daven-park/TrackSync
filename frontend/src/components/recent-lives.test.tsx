@@ -28,7 +28,7 @@ describe("RecentLives", () => {
     for (const [button, title, duration] of [[first, "첫 라이브", "04:12:38"], [second, "둘째 라이브", "01:05"]] as const) {
       expect(button).toHaveAttribute("type", "button");
       expect(button).toBeEnabled();
-      expect(button).toHaveClass("inline-flex", "max-w-full", "items-center", "gap-2", "rounded-full", "border", "border-outline-variant", "px-3", "py-1", "text-on-surface", "hover:bg-surface-container", ...FOCUS.split(" "), "disabled:opacity-60");
+      expect(button).toHaveClass("inline-flex", "min-w-0", "max-w-full", "items-center", "gap-2", "rounded-full", "border", "border-outline-variant", "px-3", "py-1", "text-on-surface", "hover:bg-surface-container", ...FOCUS.split(" "), "disabled:opacity-60");
       expect(within(button).getByText(title)).toHaveClass("truncate");
       expect(within(button).getByText(duration)).toHaveClass("shrink-0", "font-mono", "text-xs", "tabular-nums", "text-on-surface-variant");
       fireEvent.click(button);

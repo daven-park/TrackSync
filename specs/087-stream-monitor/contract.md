@@ -114,13 +114,13 @@ def recover_monitors(session: Session) -> list[int]: ...
 def recover_monitors_on_startup() -> threading.Thread: ...
 ```
 - `check_window`: `extract_window(recording, start, end - start, <live 폴더>/window.wav)` → `processor(str(window))` → `label == SegmentLabel.SINGING`인 구간만 센다. 1개 이상이면 `monitor.detected_segments += n`, `monitor.last_detected_seconds = start + max(s.start for singing)`, `NotificationRecord(user_id, source_id, kind=STREAM_SONG)` 1개. commit. 창 파일은 지운다. 추출·분류 예외는 잡아서 로그만(녹화는 계속).
-- `run_monitor` (BackgroundTasks 진입점, 자기 세션): `process = popen(recorder_command(url, live_path(id)))`, `started = clock()`, `checked = 0.0`. 반복:
+- `run_monitor` (BackgroundTasks 진입점, 자기 세션): `live_path(id).parent.mkdir(parents=True, exist_ok=True)`, `process = popen(recorder_command(url, live_path(id)))`, `started = last_check = clock()`, `checked = 0.0`. 반복:
   1. `process.poll()`이 None이 아니면 → `ENDED`.
   2. 모니터를 다시 읽어(`session.refresh`) `stop_requested`면 → `process.send_signal(signal.SIGINT)` 후 `STOPPED`.
   3. `clock() - started >= MAX_RECORDING_SECONDS`면 → SIGINT 후 `LIMIT`.
-  4. `clock() - started - checked >= CHECK_SECONDS`면 `check_window(…, checked, clock() - started)` 후 `checked = clock() - started`.
+  4. `clock() - last_check >= CHECK_SECONDS`면 `recorded = probe_duration(live_path(id))`(`ingest/ffmpeg.py`; 예외면 이번 검사를 건너뜀), `recorded > checked`일 때 `check_window(…, checked, recorded)` 후 `checked = recorded`; `last_check = clock()`. (창의 끝은 벽시계가 아니라 **녹화 파일의 실제 길이** — 2026-12-05 실제 라이브 확인: yt-dlp는 라이브 끝부분의 이전 조각도 받아 20초 녹화가 26초 분량이었다.)
   5. `sleep(POLL_SECONDS)`.
-  SIGINT를 보냈으면 `process.wait(timeout=30)`, 시간 초과면 `process.kill()`. 그다음 `finish_monitor(reason)`.
+  SIGINT를 보냈으면 `process.wait(timeout=30)`, 시간 초과면 `process.kill()` 후 `process.wait()`(실제 확인: yt-dlp는 SIGINT 뒤 몇 초 안에 끝나지 않을 수 있다. MPEG-TS는 이어 쓰기라 강제 종료해도 파일이 유효하다). 그다음 `finish_monitor(reason)`.
   `ponytail:` 주석 — 녹화 하나가 BackgroundTasks 스레드 하나를 최대 8시간 쓴다(사용자당 1개라 받아들임, 늘리면 전용 작업자로).
 - `finish_monitor`: `monitor.stop_reason = reason`, `monitor.ended_at = now(UTC)`. 녹화 파일이 없거나 0바이트면 `source.status = FAILED`, `notify_job_finished`, commit, `remove_source_dir`.
   아니면 `source.status = QUEUED`, commit, `process_upload_job(session, source.id, recording, processor=processor)`(예외는 그 함수가 실패 처리하고 다시 던진다 — 여기서는 잡아서 로그만).

@@ -245,4 +245,4 @@
 - 수정 파일: src/setlister/api/routers/email_auth.py
 - 메모: 계약 "login" 보완(2026-12-06 — PR #2에서 GitGuardian 등 비밀 스캐너가 고정 해시를 고엔트로피 비밀로 볼 수 있다). `import secrets`, `DUMMY_PASSWORD_HASH = hash_password(secrets.token_urlsafe(32))`. 기존 로그인 테스트(비교한 해시의 접두사 확인)는 그대로 통과해야 한다.
 - 커밋: fix(api): build the dummy login hash at startup instead of hard-coding it
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED (솔트가 0)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (23033c8)

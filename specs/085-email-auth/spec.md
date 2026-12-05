@@ -1,7 +1,7 @@
 ---
 id: "085"
 title: 이메일 가입·로그인 (시안 _3) + 인증·재설정 메일 + 약관 초안
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [IDN, UI]
 prd: [FR-30, FR-31, FR-21, FR-29, NFR-08]
@@ -121,3 +121,4 @@ Claude 기본값(로드맵): 비밀번호 8자 이상·영문+숫자, "로그인
 - 설계 대조 점검에서 고친 것: 로그인 화면에만 `break-keep`이 없어 제목이 낱말 중간에서 끊김(T21).
 - 화면 확인: 쿠키 없는 컨텍스트로 로그인·회원가입 탭·비밀번호 찾기·약관 × 라이트·다크 × 1440·375px — 가로 넘침 0px. 콘솔의 401 기록은 비로그인 방문자의 `/auth/me` 확인(기존부터 같은 동작). 임시 스크립트는 지웠다.
 - 확인 못 함: 실제 SMTP 발송(자격 증명 없음 — 사용자가 `.env`에 넣은 뒤), 실제 Google 합치기 흐름(Google 자격 증명 없음, 단위·통합 테스트로만), 요청 횟수 제한(범위 밖), Safari·Firefox.
+- 2026-12-06 보완(PR #2 비밀 스캐너 대응): 없는 계정용 더미 해시를 소스의 고정 문자열 대신 모듈을 불러올 때 `hash_password(secrets.token_urlsafe(32))`로 만든다(T22, `23033c8`). 백엔드 `1189 passed`, `TOTAL 4342 0 858 0 100%`. 저장소 루트에 `.gitguardian.yaml`(테스트 경로 제외, `f7239c2`). `gitleaks git` PR 범위 272커밋 `no leaks found`.

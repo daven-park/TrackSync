@@ -1,7 +1,7 @@
 # 086 계약 — 설정 + 최근 내 라이브
 
 공통 규칙은 [docs/contracts/README.md](../../docs/contracts/README.md#공통-규칙). 색·모양은 075 계약·`ui.ts`, 아이콘은 077 계약 규칙.
-**배치 규칙**: 칩 줄은 `flex flex-wrap gap-2`, 칩은 `max-w-full`이고 제목은 `truncate`(375px에서 넘치지 않음).
+**배치 규칙**: 칩 줄은 `flex flex-wrap gap-2`, 칩은 `min-w-0 max-w-full`이고 제목은 `truncate`(375px에서 넘치지 않음 — flex 항목의 기본 `min-width: auto`가 제목 전체 폭이라 `min-w-0` 없이는 `max-w-full`이 지고 잘리지 않는다; 2026-12-05 설계 대조 점검 보완).
 
 ## 데이터 (`src/setlister/db/models.py`)
 
@@ -103,7 +103,7 @@ div flex flex-col gap-2 text-sm
    failed   → span text-error "최근 라이브를 불러오지 못했어요"
    ok, 0개  → span text-on-surface-variant "채널에 최근 라이브 다시보기가 없어요"
    ok       → div flex flex-wrap gap-2: button type="button" disabled={disabled} 마다
-                className="inline-flex max-w-full items-center gap-2 rounded-full border border-outline-variant px-3 py-1 text-on-surface hover:bg-surface-container {FOCUS} disabled:opacity-60"
+                className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-full border border-outline-variant px-3 py-1 text-on-surface hover:bg-surface-container {FOCUS} disabled:opacity-60"
                 aria-label={`${title ?? "제목 없음"} 분석하기`}
                 <span className="truncate">{title ?? "제목 없음"}</span> (durationSeconds !== null) <span className="shrink-0 font-mono text-xs tabular-nums text-on-surface-variant">{formatTimestamp(d, d >= 3600)}</span>
                 onClick → onPick(url)

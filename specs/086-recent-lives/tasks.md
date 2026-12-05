@@ -28,7 +28,7 @@
 | AC-8 | T9 |
 | AC-9 | T10, T9 (VERIFY와 spec-verify) |
 | AC-10 | (문서 — 스펙 정의 커밋에서 갱신, spec-verify에서 확인) |
-| AC-11 | (설계 대조 점검·spec-verify 스크린샷) |
+| AC-11 | T11, (설계 대조 점검·spec-verify 스크린샷) |
 
 ## 태스크
 
@@ -122,3 +122,12 @@
 - 메모: e2e 백엔드에서 실제 유튜브 제출은 yt-dlp가 네트워크를 타 실패한다 → 먼저 `finishedJob`(e2e/finished-job.ts)으로 끝난 업로드 작업 하나를 만들어 그 id를 얻고, `page.route`로 `POST http://localhost:8000/jobs/youtube`를 가로채 요청 본문의 `url`이 `https://www.youtube.com/watch?v=e2e-live-1`인지 확인한 뒤 `202 {jobId: <그 id>, status: "done"}`로 응답한다. 칩 클릭 → `/jobs/<그 id>`. VERIFY에 이 스펙과 전체 `pnpm --dir frontend test:e2e`, 백엔드 `uv run pytest`. 포트가 쓰이고 있으면 STOPPED.
 - 커밋: test(e2e): save a channel and analyse a recent live
 - [x] RED N/A (확인 테스트)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (408e98a)
+
+### T11 fix: 긴 제목 칩이 좁은 화면에서 말줄임된다
+- 담당: Codex
+- AC: AC-11
+- 테스트: unit — frontend/src/components/recent-lives.test.tsx (칩 버튼이 `min-w-0`·`max-w-full` 클래스를 갖고 제목 span이 `truncate`)
+- 수정 파일: frontend/src/components/recent-lives.tsx
+- 메모: 계약 "배치 규칙"·칩 className(2026-12-05 설계 대조 점검 — 375px에서 긴 제목 칩이 잘리지 않고 가로 237px 넘쳤다). 클래스 `min-w-0` 하나만 더한다. 같은 스펙 테스트 중 칩 className 전체를 고정한 기대가 있으면 함께 고친다(grep `max-w-full` frontend/src/components/*.test.tsx).
+- 커밋: fix(ui): truncate long recent-live titles on narrow screens
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

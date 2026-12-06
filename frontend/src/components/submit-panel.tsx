@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
+import { AudioLines, AudioWaveform, ClipboardPaste, Link2, Lock, Upload, type LucideIcon } from "lucide-react";
 import { API_URL } from "@/lib/auth";
+import { RecentLives } from "./recent-lives";
+import { BUTTON_OUTLINE, BUTTON_OUTLINE_SM, BUTTON_PRIMARY_LG, CARD, FOCUS, ICON, INPUT, LINK } from "./ui";
 
 type Mode = "youtube" | "file";
 
@@ -14,15 +17,16 @@ function isJobCreated(body: unknown): body is { jobId: number } {
   return typeof body === "object" && body !== null && "jobId" in body && typeof body.jobId === "number";
 }
 
-const TABS: { mode: Mode; label: string }[] = [
-  { mode: "youtube", label: "YouTube 링크" },
-  { mode: "file", label: "파일 업로드" },
+const TABS: { mode: Mode; label: string; icon: LucideIcon }[] = [
+  { mode: "youtube", label: "YouTube 링크", icon: Link2 },
+  { mode: "file", label: "파일 업로드", icon: Upload },
 ];
 
 type Failure = { message: string; signIn: boolean; offerFileUpload?: true };
 
 function failureFor(status: number, mode: Mode): Failure {
   if (status === 401) return { message: "로그인이 필요해요", signIn: true };
+  if (status === 403) return { message: "이메일 인증을 마친 뒤 분석할 수 있어요", signIn: false };
   if (status === 413) return { message: "500MB를 넘는 영상은 아직 처리할 수 없어요", signIn: false };
   if (status === 422 && mode === "youtube") {
     return { message: "영상 정보를 읽을 수 없어요. 링크를 확인해 주세요", signIn: false, offerFileUpload: true };
@@ -48,6 +52,7 @@ function buildRequest(mode: Mode, url: string, file: File | null): { path: strin
 
 export function SubmitPanel() {
   const router = useRouter();
+  const id = useId();
   const [mode, setMode] = useState<Mode>("youtube");
   const [url, setUrl] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -55,6 +60,17 @@ export function SubmitPanel() {
   const [error, setError] = useState<Failure | null>(null);
 
   const request = buildRequest(mode, url, file);
+
+  async function paste() {
+    try {
+      if (!navigator.clipboard?.readText) throw new Error("Clipboard reading is unavailable");
+      const text = await navigator.clipboard.readText();
+      setUrl(text);
+      setError(null);
+    } catch {
+      setError({ message: "클립보드를 읽을 수 없어요. 직접 붙여넣어 주세요", signIn: false });
+    }
+  }
 
   // Shared by drop and the file chooser. Closing the chooser without a file leaves the selection alone.
   function choose(files: File[]) {
@@ -73,32 +89,44 @@ export function SubmitPanel() {
     setError(null);
   }
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!request) return;
+  async function sendRequest(pending: ReturnType<typeof buildRequest>, requestMode: Mode) {
+    if (!pending) return;
     setError(null);
     setSubmitting(true);
     try {
-      const res = await fetch(`${API_URL}/jobs/${request.path}`, {
+      const res = await fetch(`${API_URL}/jobs/${pending.path}`, {
         method: "POST",
         credentials: "include",
-        ...request.init,
+        ...pending.init,
       });
       const body: unknown = res.ok ? await res.json() : null;
       if (isJobCreated(body)) {
         router.push(`/jobs/${body.jobId}`);
         return;
       }
-      setError(failureFor(res.status, mode));
+      setError(failureFor(res.status, requestMode));
     } catch {
       setError({ message: "서버에 연결할 수 없어요", signIn: false });
     }
     setSubmitting(false);
   }
 
+  async function submitYoutube(url: string) {
+    await sendRequest(buildRequest("youtube", url, null), "youtube");
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (mode === "youtube") {
+      await submitYoutube(url);
+    } else {
+      await sendRequest(request, mode);
+    }
+  }
+
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 break-keep md:p-6">
-      <div role="tablist" className="flex gap-2 rounded-lg bg-surface-container p-1">
+    <section className={`flex flex-col gap-5 ${CARD} p-4 break-keep md:p-6`}>
+      <div role="tablist" className="flex gap-1 rounded-lg bg-surface-container p-1">
         {TABS.map((tab) => (
           <button
             key={tab.mode}
@@ -110,25 +138,48 @@ export function SubmitPanel() {
               setMode(tab.mode);
               setError(null);
             }}
-            className="flex-1 rounded-md px-3 py-2 text-on-surface-variant aria-selected:bg-primary aria-selected:text-on-primary disabled:opacity-60"
+            className={`inline-flex items-center justify-center gap-2 flex-1 rounded-lg px-3 py-2 text-on-surface-variant hover:text-on-surface aria-selected:bg-primary-container aria-selected:font-semibold aria-selected:text-on-primary-container disabled:opacity-60 ${FOCUS}`}
           >
+            <tab.icon aria-hidden="true" className={ICON} />
             {tab.label}
           </button>
         ))}
       </div>
       <form role="tabpanel" onSubmit={submit} className="flex flex-col gap-4">
         {mode === "youtube" ? (
-          <input
-            type="url"
-            aria-label="YouTube 링크"
-            placeholder="https://www.youtube.com/watch?v=…"
-            value={url}
-            onChange={(event) => {
-              setUrl(event.target.value);
-              setError(null);
-            }}
-            className="w-full rounded-lg border border-outline bg-surface-container-lowest px-3 py-2 text-on-surface"
-          />
+          <>
+            <label htmlFor={id} className="text-sm font-medium text-on-surface">YouTube 다시보기 링크</label>
+            <div className="flex gap-2">
+              <input
+                id={id}
+                type="url"
+                placeholder="https://www.youtube.com/watch?v=…"
+                value={url}
+                onChange={(event) => {
+                  setUrl(event.target.value);
+                  setError(null);
+                }}
+                className={`${INPUT} min-w-0 flex-1`}
+              />
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={paste}
+                className={`${BUTTON_OUTLINE} shrink-0`}
+              >
+                <ClipboardPaste aria-hidden="true" className={ICON} />
+                붙여넣기
+              </button>
+            </div>
+            <RecentLives disabled={submitting} onPick={(picked) => { setUrl(picked); void submitYoutube(picked); }} />
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-on-surface-variant">다른 플랫폼</span>
+              <span aria-disabled="true" className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant px-3 py-1 text-on-surface-variant opacity-60">
+                <Lock aria-hidden="true" className="size-3.5 shrink-0" />
+                치지직·트위치 지원 예정
+              </span>
+            </div>
+          </>
         ) : (
           <div
             role="group"
@@ -138,10 +189,11 @@ export function SubmitPanel() {
               event.preventDefault();
               choose(Array.from(event.dataTransfer.files));
             }}
-            className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-outline p-4 text-center text-on-surface-variant"
+            className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-outline bg-surface-container-low p-4 text-center text-on-surface-variant"
           >
             파일을 여기에 끌어다 놓으세요
-            <label className="cursor-pointer rounded-lg border border-outline px-3 py-1.5 text-on-surface has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary">
+            <p className="text-sm text-on-surface-variant">영상·오디오 파일 · 500MB 이하</p>
+            <label className={`cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-secondary ${BUTTON_OUTLINE_SM}`}>
               파일 선택
               <input
                 type="file"
@@ -155,23 +207,30 @@ export function SubmitPanel() {
                 {file.name} · {(file.size / (1024 * 1024)).toFixed(1)}MB
               </p>
             )}
-            <p className="text-sm">최대 500MB · 영상 또는 오디오 파일</p>
           </div>
         )}
+        <div className="flex items-start gap-3 rounded-xl border border-outline-variant bg-surface-container-low p-4">
+          <AudioWaveform aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-secondary" />
+          <div className="flex flex-col gap-0.5">
+            <p className="text-sm font-semibold text-on-surface">가창 구간 자동 감지 · 기본 적용</p>
+            <p className="text-sm text-on-surface-variant">토크·BGM 구간을 나눠 노래 구간만 트랙 후보로 만들어요</p>
+          </div>
+        </div>
         <button
           type="submit"
           disabled={!request || submitting}
-          className="rounded-lg bg-primary px-4 py-3 font-semibold text-on-primary disabled:opacity-50"
+          className={BUTTON_PRIMARY_LG}
         >
+          <AudioLines aria-hidden="true" className="size-5 shrink-0" />
           {submitting ? "제출 중…" : "분석 시작"}
         </button>
         {error && (
-          <p role="alert" className="text-error">
+          <p role="alert" className="text-sm text-error">
             {error.message}
             {error.signIn && (
               <>
                 {" "}
-                <Link href="/login" className="font-semibold underline">
+                <Link href="/login" className={LINK}>
                   로그인하기
                 </Link>
               </>
@@ -185,7 +244,7 @@ export function SubmitPanel() {
               setMode("file");
               setError(null);
             }}
-            className="self-start rounded-lg border border-outline px-3 py-2 text-sm font-semibold text-on-surface"
+            className={`self-start ${BUTTON_OUTLINE_SM}`}
           >
             파일 업로드로 계속
           </button>

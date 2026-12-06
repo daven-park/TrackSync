@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ExportInput, ExportTrack } from "@/lib/export";
 import { ExportButtons } from "./export-buttons";
+import { BUTTON_OUTLINE_SM } from "./ui";
 
 const INPUT: ExportInput = {
   tracks: [
@@ -35,6 +36,26 @@ async function bytesToText(blob: Blob) {
 }
 
 describe("ExportButtons", () => {
+  it("styles the download buttons as small outline buttons", () => {
+    render(<ExportButtons input={INPUT} />);
+
+    for (const name of ["TXT 받기", "CSV 받기"]) {
+      expect(screen.getByRole("button", { name })).toHaveClass(...BUTTON_OUTLINE_SM.split(" "));
+    }
+  });
+
+  it("puts download icons on the buttons in a contents wrapper", () => {
+    render(<ExportButtons input={INPUT} />);
+
+    for (const name of ["TXT 받기", "CSV 받기"]) {
+      const button = screen.getByRole("button", { name });
+      const icon = button.querySelector('svg[aria-hidden="true"]');
+      expect(icon).toHaveClass("size-4", "shrink-0");
+      expect(button.firstElementChild).toBe(icon);
+      expect(button.parentElement).toHaveClass("contents");
+    }
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
     Reflect.deleteProperty(URL, "createObjectURL");
@@ -51,6 +72,22 @@ describe("ExportButtons", () => {
     expect(blobs[0].type).toBe("text/plain;charset=utf-8");
     expect(await bytesToText(blobs[0])).toBe("00:14:32 윤하 - 사건의 지평선\n00:28:10 NewJeans - Hype Boy");
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:tracksync-test");
+  });
+
+  it("downloads the TXT in the chosen format", async () => {
+    const { blobs, clicked, revokeObjectURL } = stubDownload();
+    const { rerender } = render(<ExportButtons input={INPUT} format="bracket" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "TXT 받기" }));
+
+    expect(clicked).toEqual([{ href: "blob:tracksync-test", download: "a_b-tracklist.txt" }]);
+    expect(blobs[0].type).toBe("text/plain;charset=utf-8");
+    expect(await bytesToText(blobs[0])).toBe("[00:14:32] 윤하 - 사건의 지평선\n[00:28:10] NewJeans - Hype Boy");
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:tracksync-test");
+
+    rerender(<ExportButtons input={{ ...INPUT, tracks: [ { ...INPUT.tracks[0], title: null } ] }} format="bracket" />);
+    expect(screen.getByRole("button", { name: "TXT 받기" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "CSV 받기" })).toBeEnabled();
   });
 
   it("downloads the tracks as CSV", async () => {

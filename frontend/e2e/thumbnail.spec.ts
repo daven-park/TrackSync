@@ -30,8 +30,8 @@ for (const width of [1280, 375]) {
     await expect(header.getByText("검증 채널")).toBeVisible();
     const thumbnail = header.getByRole("img", { name: "영상 썸네일" });
     await expect(thumbnail).toHaveJSProperty("naturalWidth", 640);
-    await expect(thumbnail).toHaveCSS("width", "120px");
-    await expect(thumbnail).toHaveCSS("height", "68px");
+    await expect(thumbnail).toHaveCSS("width", "160px");
+    await expect(thumbnail).toHaveCSS("height", "90px");
     if (width === 375) {
       const imageBox = await thumbnail.boundingBox();
       const titleBox = await header.getByRole("heading", { level: 1 }).boundingBox();

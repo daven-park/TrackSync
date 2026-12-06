@@ -8,7 +8,6 @@ type SeekRequest = { time: number; nonce: number };
 type Props = {
   videoId: string;
   seekRequest: SeekRequest | null;
-  nowPlayingLabel: string | null; // null = no overlay (specs/029 R5·R6)
   onTimeUpdate: (seconds: number) => void;
 };
 
@@ -17,7 +16,7 @@ type Props = {
 const CONTAINER_ID = "youtube-player";
 const POLL_MS = 500;
 
-export function VideoPlayer({ videoId, seekRequest, nowPlayingLabel, onTimeUpdate }: Props) {
+export function VideoPlayer({ videoId, seekRequest, onTimeUpdate }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YtPlayer | null>(null);
   const pendingSeek = useRef<SeekRequest | null>(null);
@@ -80,14 +79,9 @@ export function VideoPlayer({ videoId, seekRequest, nowPlayingLabel, onTimeUpdat
     <div
       role="region"
       aria-label="영상 플레이어"
-      className="relative aspect-video w-full max-w-2xl overflow-hidden rounded-2xl bg-surface-container"
+      className="relative aspect-video w-full overflow-hidden rounded-2xl bg-surface-container"
     >
       <div ref={hostRef} className="h-full w-full" />
-      {nowPlayingLabel !== null && (
-        <p className="absolute bottom-2 left-2 rounded-lg bg-surface-container-highest px-2 py-1 text-sm font-semibold text-on-surface">
-          NOW PLAYING — {nowPlayingLabel}
-        </p>
-      )}
     </div>
   );
 }

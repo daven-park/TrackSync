@@ -9,7 +9,7 @@ import {
   lightTokens,
 } from "@/test-utils/color-tokens";
 
-// The required tokens listed in specs/006-app-shell/contract.md.
+// The required tokens listed in specs/006-app-shell/contract.md, plus `warning` (specs/075).
 const REQUIRED_TOKENS = [
   "--color-background",
   "--color-on-background",
@@ -31,6 +31,7 @@ const REQUIRED_TOKENS = [
   "--color-on-secondary",
   "--color-tertiary",
   "--color-on-tertiary",
+  "--color-warning",
   "--color-error",
   "--color-on-error",
   "--color-error-container",
@@ -54,70 +55,72 @@ describe("globals.css color tokens", () => {
   });
 });
 
-// specs/030 contract: the studio palette. `surface` equals `background`, `on-background` equals `on-surface`.
-const STUDIO = {
+// specs/075 contract: the service theme. `surface` equals `background`, `on-background` equals `on-surface`.
+const SERVICE = {
   light: {
-    "--color-background": "#f6f1e7",
-    "--color-surface": "#f6f1e7",
-    "--color-on-background": "#211d17",
-    "--color-on-surface": "#211d17",
-    "--color-surface-container-lowest": "#fffdf8",
-    "--color-surface-container-low": "#f0eadd",
-    "--color-surface-container": "#e9e1d1",
-    "--color-surface-container-high": "#e0d7c4",
-    "--color-surface-container-highest": "#d6ccb6",
-    "--color-on-surface-variant": "#5a5243",
-    "--color-outline": "#7d7362",
-    "--color-outline-variant": "#cfc5b0",
-    "--color-primary": "#9a4b05",
+    "--color-background": "#ffffff",
+    "--color-surface": "#ffffff",
+    "--color-on-background": "#0a0a0a",
+    "--color-on-surface": "#0a0a0a",
+    "--color-surface-container-lowest": "#ffffff",
+    "--color-surface-container-low": "#fafafa",
+    "--color-surface-container": "#f4f4f5",
+    "--color-surface-container-high": "#e4e4e7",
+    "--color-surface-container-highest": "#d4d4d8",
+    "--color-on-surface-variant": "#52525b",
+    "--color-outline": "#71717a",
+    "--color-outline-variant": "#e4e4e7",
+    "--color-primary": "#0a0a0a",
     "--color-on-primary": "#ffffff",
-    "--color-primary-container": "#f4c27c",
-    "--color-on-primary-container": "#3a2200",
-    "--color-secondary": "#255f86",
+    "--color-primary-container": "#b3b9f4",
+    "--color-on-primary-container": "#0a0a0a",
+    "--color-secondary": "#454dba",
     "--color-on-secondary": "#ffffff",
-    "--color-tertiary": "#1c6a44",
+    "--color-tertiary": "#15803d",
     "--color-on-tertiary": "#ffffff",
-    "--color-error": "#b3261e",
+    "--color-warning": "#b45309",
+    "--color-error": "#b91c1c",
     "--color-on-error": "#ffffff",
-    "--color-error-container": "#f9dcd7",
-    "--color-on-error-container": "#5c0f0a",
+    "--color-error-container": "#fee2e2",
+    "--color-on-error-container": "#7f1d1d",
   },
   dark: {
-    "--color-background": "#16140f",
-    "--color-surface": "#16140f",
-    "--color-on-background": "#ece5d8",
-    "--color-on-surface": "#ece5d8",
-    "--color-surface-container-lowest": "#0f0d0a",
-    "--color-surface-container-low": "#1d1a15",
-    "--color-surface-container": "#25211b",
-    "--color-surface-container-high": "#2f2a23",
-    "--color-surface-container-highest": "#3a342c",
-    "--color-on-surface-variant": "#bfb6a4",
-    "--color-outline": "#8d8473",
-    "--color-outline-variant": "#4b453a",
-    "--color-primary": "#f0a53a",
-    "--color-on-primary": "#2b1900",
-    "--color-primary-container": "#6b4208",
-    "--color-on-primary-container": "#ffdcae",
-    "--color-secondary": "#7fb4de",
-    "--color-on-secondary": "#07263d",
-    "--color-tertiary": "#6fcf9f",
-    "--color-on-tertiary": "#00311e",
-    "--color-error": "#ff8a7a",
-    "--color-on-error": "#4a0903",
-    "--color-error-container": "#7a1e14",
-    "--color-on-error-container": "#ffdad4",
+    "--color-background": "#000000",
+    "--color-surface": "#000000",
+    "--color-on-background": "#fafafa",
+    "--color-on-surface": "#fafafa",
+    "--color-surface-container-lowest": "#000000",
+    "--color-surface-container-low": "#0a0a0a",
+    "--color-surface-container": "#18181b",
+    "--color-surface-container-high": "#27272a",
+    "--color-surface-container-highest": "#3f3f46",
+    "--color-on-surface-variant": "#a1a1aa",
+    "--color-outline": "#71717a",
+    "--color-outline-variant": "#27272a",
+    "--color-primary": "#fafafa",
+    "--color-on-primary": "#0a0a0a",
+    "--color-primary-container": "#b3b9f4",
+    "--color-on-primary-container": "#0a0a0a",
+    "--color-secondary": "#b3b9f4",
+    "--color-on-secondary": "#0a0a0a",
+    "--color-tertiary": "#4ade80",
+    "--color-on-tertiary": "#052e16",
+    "--color-warning": "#fbbf24",
+    "--color-error": "#f87171",
+    "--color-on-error": "#450a0a",
+    "--color-error-container": "#7f1d1d",
+    "--color-on-error-container": "#fecaca",
   },
 };
 
-describe("studio palette", () => {
-  it("uses the studio palette values in the light and dark blocks", () => {
-    expect(Object.fromEntries(lightTokens())).toEqual(STUDIO.light);
-    expect(Object.fromEntries(darkTokens())).toEqual(STUDIO.dark);
+describe("service theme palette", () => {
+  it("uses the service palette values in the light and dark blocks", () => {
+    expect(Object.fromEntries(lightTokens())).toEqual(SERVICE.light);
+    expect(Object.fromEntries(darkTokens())).toEqual(SERVICE.dark);
   });
 
   it("has no purple or indigo token", () => {
-    const PURPLE_TO_INDIGO = [250, 320]; // the hues of the old violet/indigo primary and its gradient
+    const PURPLE_TO_INDIGO = [250, 320]; // the purple-to-indigo hues the 006 wireframe palette used; the accent #b3b9f4 (234.5deg) stays below it
     for (const [theme, tokens] of [["light", lightTokens()], ["dark", darkTokens()]] as const) {
       for (const [name, hex] of tokens) {
         const { hue, saturation } = hueAndSaturation(hex);
@@ -128,7 +131,7 @@ describe("studio palette", () => {
   });
 
   it("keeps text tokens at 4.5:1 on their surfaces and outlines at 3:1", () => {
-    const TEXT = ["on-surface", "on-surface-variant", "primary", "secondary", "tertiary", "error"];
+    const TEXT = ["on-surface", "on-surface-variant", "primary", "secondary", "tertiary", "warning", "error"];
     const SURFACES = ["background", "surface-container-lowest", "surface-container-low", "surface-container"];
     const PAIRS = ["primary", "secondary", "tertiary", "error", "primary-container", "error-container"];
     for (const [theme, tokens] of [["light", lightTokens()], ["dark", darkTokens()]] as const) {

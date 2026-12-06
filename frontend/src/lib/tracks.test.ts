@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createTrack, deleteTrack, isTrack, isTrackList, singingSeconds, sortTracks, trackAtTime, type Track, updateTrack } from "./tracks";
+import { createTrack, deleteTrack, isTrack, isTrackList, matchesTrackQuery, singingSeconds, sortTracks, trackAtTime, type Track, updateTrack } from "./tracks";
 
 function track(overrides: Partial<Track> = {}): Track {
   return {
@@ -15,6 +15,20 @@ function track(overrides: Partial<Track> = {}): Track {
     ...overrides,
   };
 }
+
+it("matches a track by title or artist", () => {
+  expect(matchesTrackQuery(track(), "윤하")).toBe(true);
+  expect(matchesTrackQuery(track(), " 지평선 ")).toBe(true);
+  expect(matchesTrackQuery(track({ artist: "Yunha" }), "YUNHA")).toBe(true);
+  expect(matchesTrackQuery(track({ title: "Hype Boy", artist: null }), "HYPE")).toBe(true);
+  expect(matchesTrackQuery(track(), "없는곡")).toBe(false);
+  expect(matchesTrackQuery(track({ artist: null }), "윤하")).toBe(false);
+  expect(matchesTrackQuery(track({ title: null }), "윤하")).toBe(false);
+  for (const value of [track(), track({ artist: null }), track({ title: null, artist: null })]) {
+    expect(matchesTrackQuery(value, "")).toBe(true);
+    expect(matchesTrackQuery(value, "   ")).toBe(true);
+  }
+});
 
 describe("track guards", () => {
   it("narrows track bodies", () => {

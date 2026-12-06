@@ -1,8 +1,10 @@
 "use client";
 
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { AudioLines, Pencil, Play, Trash2 } from "lucide-react";
 import { formatLength, formatTimestamp, parseTimestamp, TIMESTAMP_FORMAT_ERROR, hoursFor } from "@/lib/timecode";
-import { confirmTrackSuggestion, deleteTrack, failureMessage, sortTracks, type Track, type TrackSuggestion, type TrackUpdateBody, updateTrack } from "@/lib/tracks";
+import { confirmTrackSuggestion, deleteTrack, failureMessage, matchesTrackQuery, sortTracks, type Track, type TrackSuggestion, type TrackUpdateBody, updateTrack } from "@/lib/tracks";
+import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY_SM, CARD, FOCUS, ICON, INPUT } from "./ui";
 
 type Props = {
   jobId: number;
@@ -11,6 +13,7 @@ type Props = {
   onChange: (tracks: Track[]) => void; // the new list, in the API's order
   onPlay?: (track: Track) => void; // specs/029: given only when a video player exists
   nowPlayingTrackId?: number | null;
+  query?: string;
 };
 
 // What the edit form shows, one string per input.
@@ -46,9 +49,8 @@ function changesOf(before: Draft, after: Draft): TrackUpdateBody | null {
   return body;
 }
 
-const INPUT =
-  "w-full rounded-lg border border-outline bg-surface-container-lowest px-3 py-1.5 text-on-surface";
-const BUTTON = "rounded-lg border border-outline px-3 py-1.5 text-on-surface hover:bg-surface-container";
+const BUTTON = BUTTON_OUTLINE_SM;
+const DELETE_BUTTON = BUTTON_OUTLINE_SM.replace("text-on-surface", "text-error"); // one text color per element, see ui.ts
 
 type RowProps = {
   jobId: number;
@@ -87,7 +89,7 @@ function SongSuggestions({ jobId, trackId, suggestions, onSaved }: SuggestionPro
 
   return (
     <details className="basis-full rounded-lg border border-outline-variant bg-surface-container-low p-3">
-      <summary className="w-fit cursor-pointer text-sm font-semibold text-secondary">
+      <summary className={`w-fit cursor-pointer rounded-sm text-sm font-semibold text-secondary ${FOCUS}`}>
         추천 곡 {suggestions.length}개
       </summary>
       <form onSubmit={confirm} className="mt-3 grid gap-2">
@@ -96,7 +98,7 @@ function SongSuggestions({ jobId, trackId, suggestions, onSaved }: SuggestionPro
           {suggestions.map((song) => (
             <label key={song.id} className="flex min-w-0 cursor-pointer items-start gap-2 rounded-lg border border-outline-variant px-2 py-2">
               <input
-                className="mt-1 accent-primary"
+                className={`mt-1 accent-secondary ${FOCUS}`}
                 type="radio"
                 name="suggestion"
                 checked={selected === song.id}
@@ -110,7 +112,7 @@ function SongSuggestions({ jobId, trackId, suggestions, onSaved }: SuggestionPro
           ))}
         </fieldset>
         <button type="submit" disabled={!selected || saving}
-          className="w-fit rounded-lg bg-primary px-3 py-1.5 font-semibold text-on-primary disabled:opacity-50">
+          className={`w-fit ${BUTTON_PRIMARY_SM}`}>
           선택한 곡 확정
         </button>
         {failed && <p role="alert" className="text-sm text-error">추천 곡을 확정하지 못했어요</p>}
@@ -201,7 +203,7 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
           <button
             type="submit"
             disabled={saving}
-            className="rounded-lg bg-primary px-3 py-1.5 font-semibold text-on-primary disabled:opacity-50"
+            className={BUTTON_PRIMARY_SM}
           >
             저장
           </button>
@@ -239,27 +241,39 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
           cannot wrap other buttons without breaking their accessibility, so it stays off the outer row. */}
       <div
         {...playProps}
-        className={`flex min-w-0 flex-col gap-1 ${onPlay ? "cursor-pointer" : ""} ${nowPlaying ? "rounded-xl ring-2 ring-primary" : ""}`}
+        className={`flex min-w-0 flex-1 items-start gap-3 ${onPlay ? `cursor-pointer rounded-lg ${FOCUS}` : ""}`}
       >
-        <div className="flex items-center gap-3">
-          <span className="font-mono tabular-nums text-primary">{formatTimestamp(track.startTime, useHours)}</span>
-          {track.endTime !== null && (
-            <span className="font-mono tabular-nums text-on-surface-variant">
-              {formatLength(track.endTime - track.startTime)}
-            </span>
-          )}
-          {nowPlaying && <span className="text-sm font-semibold text-primary">재생 중</span>}
-        </div>
-        {track.title === null ? (
-          // A job to do, not a warning: the secondary token, not the error one (specs/015).
-          <p className="w-fit rounded-md border border-secondary px-2 py-0.5 text-sm font-semibold break-keep text-secondary">
-            곡명 입력 필요
-          </p>
-        ) : (
-          <p className="font-semibold break-words text-on-surface">{track.kind === "chapter" && "🎙️ "}{track.title}</p>
+        {onPlay && (
+          <span aria-hidden="true" className={`grid size-10 shrink-0 place-items-center rounded-lg ${nowPlaying ? "bg-primary-container text-on-primary-container" : "bg-surface-container text-on-surface-variant"}`}>
+            {nowPlaying ? <AudioLines aria-hidden="true" className={ICON} /> : <Play aria-hidden="true" className={ICON} />}
+          </span>
         )}
-        {track.artist && <p className="text-sm break-words text-on-surface-variant">{track.artist}</p>}
-        {track.note && <p className="text-sm italic break-words text-on-surface-variant">{track.note}</p>}
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-md bg-surface-container px-2 py-0.5 font-mono text-sm tabular-nums text-secondary">{formatTimestamp(track.startTime, useHours)}</span>
+            {track.endTime !== null && (
+              <span className="font-mono text-sm tabular-nums text-on-surface-variant">
+                {formatLength(track.endTime - track.startTime)}
+              </span>
+            )}
+            {track.confidence !== null && 0 <= track.confidence && track.confidence <= 1 && (
+              <span className="rounded-md border border-outline-variant px-1.5 py-0.5 text-xs font-semibold tabular-nums text-tertiary">
+                가창 {Math.round(track.confidence * 100)}%
+              </span>
+            )}
+            {nowPlaying && <span className="text-sm font-semibold text-secondary">재생 중</span>}
+          </div>
+          {track.title === null ? (
+            // A job to do, not a warning: the secondary token, not the error one (specs/015).
+            <p className="w-fit rounded-full border border-secondary px-2 py-0.5 text-xs font-semibold break-keep text-secondary">
+              곡명 입력 필요
+            </p>
+          ) : (
+            <p className="font-semibold break-words text-on-surface">{track.kind === "chapter" && "🎙️ "}{track.title}</p>
+          )}
+          {track.artist && <p className="text-sm break-words text-on-surface-variant">{track.artist}</p>}
+          {track.note && <p className="text-sm italic break-words text-on-surface-variant">{track.note}</p>}
+        </div>
       </div>
       {confirming ? (
         <div
@@ -272,7 +286,7 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
           className="flex shrink-0 items-center gap-2"
         >
           <span className="text-on-surface">삭제할까요?</span>
-          <button type="button" aria-disabled={deleting} onClick={remove} className={`${BUTTON} aria-disabled:opacity-50`}>
+          <button type="button" aria-disabled={deleting} onClick={remove} className={`${DELETE_BUTTON} aria-disabled:opacity-50`}>
             삭제
           </button>
           <button
@@ -297,7 +311,7 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
             }}
             className={BUTTON}
           >
-            수정
+            <Pencil aria-hidden="true" className={ICON} />
           </button>
           <button
             type="button"
@@ -307,9 +321,9 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
               setReturnFocus(null);
               setConfirming(true);
             }}
-            className={BUTTON}
+            className={DELETE_BUTTON}
           >
-            삭제
+            <Trash2 aria-hidden="true" className={ICON} />
           </button>
         </div>
       )}
@@ -325,22 +339,32 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
   );
 }
 
-export function TrackList({ jobId, tracks, durationSeconds, onChange, onPlay, nowPlayingTrackId = null }: Props) {
+export function TrackList({ jobId, tracks, durationSeconds, onChange, onPlay, nowPlayingTrackId = null, query = "" }: Props) {
   const useHours = hoursFor(
     durationSeconds,
     tracks.map((track) => track.startTime),
   );
   const section = useRef<HTMLElement>(null);
+  const matchingTracks = tracks.filter((track) => matchesTrackQuery(track, query));
   return (
     <section ref={section} aria-label="트랙 목록" tabIndex={-1} className="break-keep">
       {tracks.length === 0 ? (
-        <p className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 text-on-surface-variant">
+        <p className="rounded-xl border border-dashed border-outline-variant bg-surface-container-low p-4 text-on-surface-variant">
           아직 트랙이 없어요. 곡이 시작한 시각과 곡명을 넣어 추가해 보세요.
         </p>
+      ) : matchingTracks.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-outline-variant bg-surface-container-low p-4 text-on-surface-variant">
+          검색과 맞는 트랙이 없어요
+        </p>
       ) : (
-        <ul className="divide-y divide-outline-variant rounded-2xl border border-outline-variant bg-surface-container-lowest">
-          {tracks.map((track) => (
-            <li key={track.id} className="p-3">
+        <ul className="flex flex-col gap-3">
+          {matchingTracks.map((track) => (
+            <li
+              key={track.id}
+              className={nowPlayingTrackId === track.id
+                ? `${CARD.replace("border-outline-variant", "border-secondary").replace("bg-surface-container-lowest", "bg-primary-container/25")} p-4`
+                : `${CARD} p-4 hover:bg-surface-container-low`}
+            >
               <TrackRow
                 jobId={jobId}
                 track={track}

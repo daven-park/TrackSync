@@ -3,17 +3,19 @@ export const API_URL = process.env.NEXT_PUBLIC_SETLISTER_API_URL ?? "http://loca
 export type Me = {
   id: number;
   email: string;
+  emailVerified: boolean;
 };
 
 // Narrows the /auth/me body (CONTRIBUTING.md 3.1: no unchecked `as` on API responses).
-function isMe(body: unknown): body is Me {
+function isMe(body: unknown): body is Omit<Me, "emailVerified"> & { emailVerified?: boolean } {
   return (
     typeof body === "object" &&
     body !== null &&
     "id" in body &&
     typeof body.id === "number" &&
     "email" in body &&
-    typeof body.email === "string"
+    typeof body.email === "string" &&
+    (!("emailVerified" in body) || typeof body.emailVerified === "boolean")
   );
 }
 
@@ -22,7 +24,7 @@ export async function fetchMe(): Promise<Me | null> {
   try {
     const res = await fetch(`${API_URL}/auth/me`, { credentials: "include" });
     const body: unknown = res.ok ? await res.json() : null;
-    return isMe(body) ? body : null;
+    return isMe(body) ? { ...body, emailVerified: body.emailVerified ?? true } : null;
   } catch {
     return null;
   }

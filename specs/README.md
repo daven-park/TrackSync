@@ -110,7 +110,8 @@ specs/NNN-이름/
 | [074](074-exclusive-submission-ui/spec.md) | 링크 제출과 파일 업로드 선택 | Post-MVP | 009, 073 | Done |
 | [075](075-youtube-intake-hardening/spec.md) | YouTube 링크 접수 검증 | Post-MVP | 005, 073, 074 | Done |
 
-**다음 차례는 GCP 비공개 시연의 실제 Google 로그인과 YouTube 링크 수집 검증이다. 021과 운영 곡 인식 적용은 보류.**
+**다음 차례는 새 워크트리의 음원·가사 인식 비교와 영상 업로드 E2E다.** [평가 입력 및 인계](../docs/experiments.md#후속-워크트리-인계--음원과-가사로-곡명-비교)
+GCP의 실제 Google 로그인과 YouTube 링크 수집, 021과 운영 곡명 자동 채움 적용은 보류 중이다.
 승인된 시연 환경의 실 Google OAuth 및 자원 실측은 [배포 운영 문서](../deploy/README.md)를 따른다.
 현재 연구 종료 범위·서비스 미승인 근거: [BRANCH-CLOSEOUT.md](../BRANCH-CLOSEOUT.md). 069 새8개는known2/2·전체가창2/6·수락2/2이며95%게이트미통과다.
 057의 새12개는 사용자가 봉인했고 058에서 고정 평가했다. 재검수는 필요없다.

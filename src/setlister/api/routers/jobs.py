@@ -1,20 +1,23 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from pathlib import PurePath
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, UploadFile
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
-from setlister.api.auth import get_current_user
+from setlister.api.auth import get_current_user, require_verified_user
 from setlister.api.ownership import owned_job
 from setlister.api.schemas import (
     JobCreatedOut,
     JobListOut,
     JobProgressOut,
+    JobStatsOut,
     JobStatusOut,
     JobSummaryOut,
     StepOut,
+    UsageOut,
     YoutubeJobIn,
 )
 from setlister.db.database import get_db
@@ -37,7 +40,8 @@ from setlister.ingest.youtube_url import canonical_playback_url
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
 UPLOAD_READ_CHUNK_SIZE = 1024 * 1024  # 1MB
-JOB_LIST_LIMIT = 20
+JOB_LIST_DEFAULT_LIMIT = 20
+JOB_LIST_MAX_LIMIT = 100
 
 # Non-terminal Source.status values in pipeline order. DONE/PARTIAL/FAILED are
 # terminal and handled separately in _steps below.
@@ -54,6 +58,7 @@ _STAGE_LABELS = {
     SourceStatus.SEGMENTING: "세그먼트 생성",
 }
 _STATUS_TEXT = {
+    SourceStatus.RECORDING: "실시간 녹화 중",
     SourceStatus.QUEUED: "대기 중",
     SourceStatus.DOWNLOADING: "다운로드 중",
     SourceStatus.EXTRACTING_AUDIO: "오디오 추출 중",
@@ -90,7 +95,7 @@ def _steps(status: SourceStatus, platform: Platform | None) -> list[StepOut]:
     """
     if status in (SourceStatus.DONE, SourceStatus.PARTIAL):
         finished = len(_PIPELINE_STAGES)
-    elif status == SourceStatus.FAILED:
+    elif status in (SourceStatus.RECORDING, SourceStatus.FAILED):
         finished = 0
     else:
         finished = _PIPELINE_STAGES.index(status)
@@ -111,7 +116,7 @@ def _safe_upload_name(filename: str | None) -> str:
 def submit_youtube_job(
     body: YoutubeJobIn,
     background_tasks: BackgroundTasks,
-    user: UserRecord = Depends(get_current_user),
+    user: UserRecord = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> JobCreatedOut:
     try:
@@ -152,7 +157,7 @@ def submit_youtube_job(
 async def submit_video_job(
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
-    user: UserRecord = Depends(get_current_user),
+    user: UserRecord = Depends(require_verified_user),
     db: Session = Depends(get_db),
     youtube_url: str | None = Form(None, alias="youtubeUrl"),
 ) -> JobCreatedOut:
@@ -203,6 +208,8 @@ async def submit_video_job(
 def list_jobs(
     user: UserRecord = Depends(get_current_user),
     db: Session = Depends(get_db),
+    limit: int = Query(JOB_LIST_DEFAULT_LIMIT, ge=1, le=JOB_LIST_MAX_LIMIT),
+    offset: int = Query(0, ge=0),
 ) -> JobListOut:
     mine = SourceRecord.user_id == user.id
     total = db.execute(select(func.count()).select_from(SourceRecord).where(mine)).scalar_one()
@@ -210,7 +217,8 @@ def list_jobs(
         select(SourceRecord)
         .where(mine)
         .order_by(SourceRecord.created_at.desc(), SourceRecord.id.desc())
-        .limit(JOB_LIST_LIMIT)
+        .offset(offset)
+        .limit(limit)
     ).all()
 
     # One grouped query for every listed job's chunk counts, not one query per job.
@@ -260,6 +268,45 @@ def list_jobs(
             for source in sources
         ],
     )
+
+
+@router.get("/stats", response_model=JobStatsOut)
+def get_job_stats(
+    user: UserRecord = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> JobStatsOut:
+    mine = SourceRecord.user_id == user.id
+    video_count = db.execute(
+        select(func.count())
+        .select_from(SourceRecord)
+        .where(mine, SourceRecord.status.in_((SourceStatus.DONE, SourceStatus.PARTIAL)))
+    ).scalar_one()
+    song_count = db.execute(
+        select(func.count())
+        .select_from(TrackRecord)
+        .join(SourceRecord, TrackRecord.source_id == SourceRecord.id)
+        .where(mine, TrackRecord.kind == TrackKind.SONG)
+    ).scalar_one()
+    active_count = db.execute(
+        select(func.count()).select_from(SourceRecord).where(mine, SourceRecord.status.in_(_PIPELINE_STAGES))
+    ).scalar_one()
+    return JobStatsOut(videoCount=video_count, songCount=song_count, activeCount=active_count)
+
+
+@router.get("/usage", response_model=UsageOut)
+def get_job_usage(
+    user: UserRecord = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> UsageOut:
+    month_start = datetime.now(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    month_seconds = db.execute(
+        select(func.sum(SourceRecord.duration_seconds)).where(
+            SourceRecord.user_id == user.id,
+            SourceRecord.status.in_((SourceStatus.DONE, SourceStatus.PARTIAL)),
+            SourceRecord.created_at >= month_start,
+        )
+    ).scalar_one()
+    return UsageOut(monthSeconds=month_seconds or 0.0)
 
 
 @router.get("/{job_id}", response_model=JobStatusOut)

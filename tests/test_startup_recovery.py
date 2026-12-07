@@ -18,6 +18,12 @@ pytestmark = pytest.mark.integration
 
 
 @pytest.fixture(autouse=True)
+def mock_monitor_recovery():
+    with patch("setlister.api.main.recover_monitors_on_startup", create=True) as recover:
+        yield recover
+
+
+@pytest.fixture(autouse=True)
 def stub_classifier(monkeypatch):
     """Startup recovery picks its classifier from the environment; there is no checkpoint to load here."""
     monkeypatch.setenv(CLASSIFIER_ENV, "stub")
@@ -31,11 +37,12 @@ def isolated_data_root(tmp_path, monkeypatch):
     return root
 
 
-def test_startup_triggers_incomplete_source_recovery():
+def test_startup_triggers_incomplete_source_recovery(mock_monitor_recovery):
     with patch("setlister.api.main.recover_on_startup") as mock_recover, TestClient(app):
         pass
 
     mock_recover.assert_called_once()
+    mock_monitor_recovery.assert_called_once()
 
 
 def test_startup_creates_schema_on_a_fresh_database_before_recovering(monkeypatch):

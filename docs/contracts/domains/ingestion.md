@@ -64,7 +64,7 @@ stateDiagram-v2
 | 업로드 수신 단위 | 1MB씩 스트리밍, 누적이 한도를 넘는 순간 중단 | `api/routers/jobs.py` |
 | 업로드 제목과 저장 이름 | 제목은 마지막 경로 요소 (005). 원본은 `upload.incoming`에서 수신을 끝낸 뒤 `upload.ready`로 원자적으로 공개 (072) | 같은 파일 |
 | YouTube 정보 조회 | `yt-dlp --dump-json` 한 번으로 용량·제목·길이 (005), 썸네일·채널명 (028). 실패하면 422, 작업을 만들지 않는다 | `ingest/size_check.py` |
-| YouTube 접수 | 지원하는 단일 영상 주소를 정규화한 뒤 최대 30초 동안 정보를 조회한다. 잘못된 주소 및 조회 실패는 422로 거절한다 (075) | `api/routers/jobs.py`, `ingest/size_check.py` |
+| YouTube 접수 | 지원하는 단일 영상 주소를 정규화한 뒤 최대 30초 동안 정보를 조회한다. 잘못된 주소 및 조회 실패는 422로 거절한다 (088) | `api/routers/jobs.py`, `ingest/size_check.py` |
 
 ## 포트
 

@@ -1,16 +1,16 @@
 import { expect, test } from "@playwright/test";
 
-// specs/030: the browser paints the studio palette in both color schemes (values from the contract table).
+// specs/075: the browser paints the service theme in both color schemes (values from the contract table).
 const PALETTE = {
-  light: { background: "rgb(246, 241, 231)", onSurface: "rgb(33, 29, 23)", primary: "rgb(154, 75, 5)" },
-  dark: { background: "rgb(22, 20, 15)", onSurface: "rgb(236, 229, 216)", primary: "rgb(240, 165, 58)" },
+  light: { background: "rgb(255, 255, 255)", onSurface: "rgb(10, 10, 10)" },
+  dark: { background: "rgb(0, 0, 0)", onSurface: "rgb(250, 250, 250)" },
 } as const;
 
 test.describe("signed out", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
   for (const scheme of ["light", "dark"] as const) {
-    test(`paints the studio palette in ${scheme}`, async ({ page }) => {
+    test(`paints the service palette and Pretendard in ${scheme}`, async ({ page }) => {
       // The signed-out check (`GET /auth/me` -> 401) is logged by the browser as a failed resource; that is expected here.
       const errors: string[] = [];
       page.on(
@@ -24,10 +24,18 @@ test.describe("signed out", () => {
 
       await expect(page.locator("body")).toHaveCSS("background-color", PALETTE[scheme].background);
       await expect(google).toHaveCSS("color", PALETTE[scheme].onSurface);
-      const primary = await page.evaluate(() =>
-        getComputedStyle(document.documentElement).getPropertyValue("--color-primary").trim(),
-      );
-      expect(primary).toBe(scheme === "light" ? "#9a4b05" : "#f0a53a");
+      const found = await page.evaluate(async () => {
+        await document.fonts.ready;
+        const style = getComputedStyle(document.documentElement);
+        return {
+          accent: style.getPropertyValue("--color-primary-container").trim(),
+          pretendard: style.getPropertyValue("--font-pretendard").trim(), // next/font's family name for Pretendard
+          bodyFont: getComputedStyle(document.body).fontFamily,
+        };
+      });
+      expect(found.accent).toBe("#b3b9f4");
+      expect(found.pretendard).not.toBe("");
+      expect(found.bodyFont).toContain(found.pretendard.split(",")[0].replaceAll(/["']/g, ""));
       expect(errors).toEqual([]);
     });
   }

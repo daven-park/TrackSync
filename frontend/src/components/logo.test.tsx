@@ -13,7 +13,7 @@ describe("Logo", () => {
     const mark = screen.getByAltText("TrackSync");
     expect(mark).toHaveAttribute("src", "/logo.svg");
     expect(mark).toHaveClass("ring-1", "ring-outline");
-    expect(screen.getByText("TrackSync")).toBeInTheDocument();
+    expect(screen.getByText("TrackSync")).toHaveClass("text-lg", "font-bold", "tracking-tight");
   });
 
   it("keeps the logo outline at 3:1 contrast against its surfaces in light and dark", () => {

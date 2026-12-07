@@ -5,16 +5,18 @@ import os
 
 import jwt
 from authlib.integrations.starlette_client import OAuth
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy.orm import Session
 
+from setlister.api.email_auth import user_out
 from setlister.db.database import get_db
 from setlister.db.models import UserRecord
 
 JWT_ALGORITHM = "HS256"
 SESSION_COOKIE_NAME = "setlister_session"
 SESSION_TTL = datetime.timedelta(days=7)
+REMEMBER_TTL = datetime.timedelta(days=30)
 
 
 JWT_SECRET_ENV = "SETLISTER_JWT_SECRET"
@@ -72,10 +74,10 @@ def parse_google_profile(userinfo: object) -> GoogleProfile:
         raise HTTPException(status_code=502, detail="invalid profile response from Google") from exc
 
 
-def issue_session_token(user_id: int) -> str:
+def issue_session_token(user_id: int, ttl: datetime.timedelta = SESSION_TTL) -> str:
     payload = {
         "sub": str(user_id),
-        "exp": datetime.datetime.now(datetime.UTC) + SESSION_TTL,
+        "exp": datetime.datetime.now(datetime.UTC) + ttl,
     }
     return jwt.encode(payload, jwt_secret(), algorithm=JWT_ALGORITHM)
 
@@ -95,4 +97,31 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> UserRec
     user = db.get(UserRecord, decode_session_token(token))
     if user is None:
         raise HTTPException(status_code=401, detail="user not found")
+    return user
+
+
+def secure_cookies() -> bool:
+    return os.environ.get("SETLISTER_SECURE_COOKIES") == "1"
+
+
+def set_session_cookie(response: Response, user_id: int, remember: bool) -> None:
+    """
+    remember → 30-day cookie and token; else a browser-session cookie with the usual 7-day token (specs/085).
+    """
+    ttl = REMEMBER_TTL if remember else SESSION_TTL
+    response.set_cookie(
+        SESSION_COOKIE_NAME,
+        issue_session_token(user_id, ttl),
+        httponly=True,
+        secure=secure_cookies(),
+        samesite="lax",
+        max_age=int(REMEMBER_TTL.total_seconds()) if remember else None,
+    )
+
+
+def require_verified_user(
+    user: UserRecord = Depends(get_current_user), db: Session = Depends(get_db)
+) -> UserRecord:
+    if not user_out(db, user).email_verified:
+        raise HTTPException(status_code=403, detail="email not verified")
     return user

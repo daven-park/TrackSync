@@ -27,7 +27,7 @@ describe("VideoPlayer", () => {
 
   it("renders the player region and builds the player with the given video id", async () => {
     const { PlayerCtor } = stubYt();
-    render(<VideoPlayer videoId="abc123" seekRequest={null} nowPlayingLabel={null} onTimeUpdate={() => {}} />);
+    render(<VideoPlayer videoId="abc123" seekRequest={null} onTimeUpdate={() => {}} />);
 
     expect(screen.getByRole("region", { name: "영상 플레이어" })).toBeInTheDocument();
     await waitFor(() =>
@@ -35,15 +35,14 @@ describe("VideoPlayer", () => {
     );
   });
 
-  it("shows the now-playing overlay only when given a label", () => {
+  it("has no overlay and no width cap", () => {
     stubYt();
-    const { rerender } = render(
-      <VideoPlayer videoId="abc123" seekRequest={null} nowPlayingLabel={null} onTimeUpdate={() => {}} />,
-    );
-    expect(screen.queryByText(/NOW PLAYING/)).not.toBeInTheDocument();
+    render(<VideoPlayer videoId="abc123" seekRequest={null} onTimeUpdate={() => {}} />);
 
-    rerender(<VideoPlayer videoId="abc123" seekRequest={null} nowPlayingLabel="사건의 지평선" onTimeUpdate={() => {}} />);
-    expect(screen.getByText("NOW PLAYING — 사건의 지평선")).toBeInTheDocument();
+    const region = screen.getByRole("region", { name: "영상 플레이어" });
+    expect(region).not.toHaveTextContent("NOW PLAYING");
+    expect(region).toHaveClass("relative", "aspect-video", "w-full", "overflow-hidden", "rounded-2xl", "bg-surface-container");
+    expect(region).not.toHaveClass("max-w-2xl");
   });
 
   it("polls the current time only while playing, and stops on unmount", async () => {
@@ -52,7 +51,7 @@ describe("VideoPlayer", () => {
     vi.useFakeTimers();
 
     const { unmount } = render(
-      <VideoPlayer videoId="abc123" seekRequest={null} nowPlayingLabel={null} onTimeUpdate={onTimeUpdate} />,
+      <VideoPlayer videoId="abc123" seekRequest={null} onTimeUpdate={onTimeUpdate} />,
     );
     await vi.waitFor(() => expect(PlayerCtor).toHaveBeenCalledTimes(1));
     const onStateChange = getLastOptions()?.events.onStateChange;
@@ -87,33 +86,33 @@ describe("VideoPlayer", () => {
     const { player, PlayerCtor } = stubYt();
     const onTimeUpdate = vi.fn();
     const { rerender } = render(
-      <VideoPlayer videoId="abc123" seekRequest={null} nowPlayingLabel={null} onTimeUpdate={onTimeUpdate} />,
+      <VideoPlayer videoId="abc123" seekRequest={null} onTimeUpdate={onTimeUpdate} />,
     );
     await waitFor(() => expect(PlayerCtor).toHaveBeenCalledTimes(1));
     expect(player.seekTo).not.toHaveBeenCalled();
 
     const first = { time: 90, nonce: 1 };
-    rerender(<VideoPlayer videoId="abc123" seekRequest={first} nowPlayingLabel={null} onTimeUpdate={onTimeUpdate} />);
+    rerender(<VideoPlayer videoId="abc123" seekRequest={first} onTimeUpdate={onTimeUpdate} />);
     expect(player.seekTo).toHaveBeenCalledWith(90, true);
     expect(player.playVideo).toHaveBeenCalledOnce();
 
     // the same seek request object (same nonce) rerendered: no additional seek
-    rerender(<VideoPlayer videoId="abc123" seekRequest={first} nowPlayingLabel="x" onTimeUpdate={onTimeUpdate} />);
+    rerender(<VideoPlayer videoId="abc123" seekRequest={first} onTimeUpdate={onTimeUpdate} />);
     expect(player.seekTo).toHaveBeenCalledOnce();
   });
 
   it("keeps only the latest seek until the player is ready and ignores a repeated nonce", async () => {
     const { player, PlayerCtor, getLastOptions } = stubYt(false);
     const onTimeUpdate = vi.fn();
-    const { rerender } = render(<VideoPlayer videoId="abc123" seekRequest={{ time: 10, nonce: 1 }} nowPlayingLabel={null} onTimeUpdate={onTimeUpdate} />);
+    const { rerender } = render(<VideoPlayer videoId="abc123" seekRequest={{ time: 10, nonce: 1 }} onTimeUpdate={onTimeUpdate} />);
     await waitFor(() => expect(PlayerCtor).toHaveBeenCalledOnce());
     expect(player.seekTo).not.toHaveBeenCalled();
-    rerender(<VideoPlayer videoId="abc123" seekRequest={{ time: 90, nonce: 2 }} nowPlayingLabel={null} onTimeUpdate={onTimeUpdate} />);
+    rerender(<VideoPlayer videoId="abc123" seekRequest={{ time: 90, nonce: 2 }} onTimeUpdate={onTimeUpdate} />);
     expect(player.seekTo).not.toHaveBeenCalled();
     getLastOptions()?.events.onReady?.({ target: player });
     expect(player.seekTo).toHaveBeenCalledExactlyOnceWith(90, true);
     expect(player.playVideo).toHaveBeenCalledOnce();
-    rerender(<VideoPlayer videoId="abc123" seekRequest={{ time: 90, nonce: 2 }} nowPlayingLabel={null} onTimeUpdate={onTimeUpdate} />);
+    rerender(<VideoPlayer videoId="abc123" seekRequest={{ time: 90, nonce: 2 }} onTimeUpdate={onTimeUpdate} />);
     getLastOptions()?.events.onReady?.({ target: player });
     expect(player.seekTo).toHaveBeenCalledOnce();
   });
@@ -121,7 +120,7 @@ describe("VideoPlayer", () => {
   it("destroys an unmounted player and ignores late ready and state events", async () => {
     const { player, PlayerCtor, getLastOptions } = stubYt(false);
     const onTimeUpdate = vi.fn();
-    const { unmount } = render(<VideoPlayer videoId="abc123" seekRequest={{ time: 10, nonce: 1 }} nowPlayingLabel={null} onTimeUpdate={onTimeUpdate} />);
+    const { unmount } = render(<VideoPlayer videoId="abc123" seekRequest={{ time: 10, nonce: 1 }} onTimeUpdate={onTimeUpdate} />);
     await waitFor(() => expect(PlayerCtor).toHaveBeenCalledOnce());
     const events = getLastOptions()?.events;
     vi.useFakeTimers();
@@ -139,7 +138,7 @@ describe("VideoPlayer", () => {
     // Defensive: loadYouTubeIframeApi's own contract guarantees window.YT by the time it resolves, but this
     // guards against that contract ever being violated instead of crashing on `new undefined.Player(...)`.
     const spy = vi.spyOn(youtubeLib, "loadYouTubeIframeApi").mockResolvedValue(undefined);
-    render(<VideoPlayer videoId="abc123" seekRequest={null} nowPlayingLabel={null} onTimeUpdate={() => {}} />);
+    render(<VideoPlayer videoId="abc123" seekRequest={null} onTimeUpdate={() => {}} />);
 
     await waitFor(() => expect(spy).toHaveBeenCalled());
     expect(screen.getByRole("region", { name: "영상 플레이어" })).toBeInTheDocument();

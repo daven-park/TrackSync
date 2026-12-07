@@ -1,3 +1,4 @@
+import datetime
 from collections.abc import Generator
 from unittest.mock import AsyncMock, patch
 from urllib.parse import parse_qs, urlsplit
@@ -12,12 +13,14 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
 
 from setlister.api import main as api_main
-from setlister.api.auth import SESSION_COOKIE_NAME, issue_session_token, oauth
+from setlister.api.auth import SESSION_COOKIE_NAME, decode_session_token, issue_session_token, oauth
+from setlister.api.email_auth import EMAIL_SUB_PREFIX
 from setlister.api.main import app
+from setlister.api.passwords import hash_password
 from setlister.api.routers import auth as auth_routes
 from setlister.api.routers.auth import FRONTEND_URL
 from setlister.db.database import Base, get_db, make_engine
-from setlister.db.models import UserRecord
+from setlister.db.models import PasswordCredentialRecord, UserRecord
 
 pytestmark = pytest.mark.integration
 
@@ -64,7 +67,7 @@ def test_me_with_valid_session_cookie_returns_user(client_and_user_id: tuple[Tes
     response = client.get("/auth/me")
 
     assert response.status_code == 200
-    assert response.json() == {"id": user_id, "email": "test@example.com"}
+    assert response.json() == {"id": user_id, "email": "test@example.com", "emailVerified": True}
 
 
 def test_me_with_malformed_cookie_returns_401(client_and_user_id: tuple[TestClient, int]) -> None:
@@ -250,6 +253,7 @@ def test_app_refuses_to_start_without_a_jwt_secret(monkeypatch: pytest.MonkeyPat
     with (
         patch("setlister.api.main.Base.metadata.create_all") as create_all,
         patch("setlister.api.main.recover_on_startup") as recover,
+        patch("setlister.api.main.recover_monitors_on_startup", create=True) as recover_monitors,
         pytest.raises(RuntimeError, match="SETLISTER_JWT_SECRET"),
         TestClient(app),
     ):
@@ -257,6 +261,7 @@ def test_app_refuses_to_start_without_a_jwt_secret(monkeypatch: pytest.MonkeyPat
 
     create_all.assert_not_called()
     recover.assert_not_called()
+    recover_monitors.assert_not_called()
 
 
 @pytest.mark.usefixtures("google_credentials")
@@ -310,3 +315,52 @@ def test_google_callback_oauth_errors_redirect_to_failed(
     assert response.status_code == 307
     assert response.headers["location"] == f"{FRONTEND_URL}/login?error=failed"
     assert SESSION_COOKIE_NAME not in response.cookies
+
+
+@pytest.mark.parametrize("already_verified", [False, True])
+def test_google_callback_merges_an_email_account(
+    client_with_empty_db: tuple[TestClient, sessionmaker[Session]],
+    already_verified: bool,
+) -> None:
+    client, session_local = client_with_empty_db
+    verified_at = datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC) if already_verified else None
+    stored = hash_password("abc12345")
+    with session_local() as session:
+        user = UserRecord(google_sub=EMAIL_SUB_PREFIX + "b@x.com", email="b@x.com")
+        session.add(user)
+        session.flush()
+        user_id = user.id
+        session.add(
+            PasswordCredentialRecord(
+                user_id=user_id, email="b@x.com", password_hash=stored, verified_at=verified_at
+            )
+        )
+        session.commit()
+
+    before = datetime.datetime.now(datetime.UTC)
+    fake_token = {"userinfo": {"sub": "g-1", "email": " B@X.COM "}}
+    with patch.object(oauth.google, "authorize_access_token", new=AsyncMock(return_value=fake_token)):
+        response = client.get("/auth/google/callback", follow_redirects=False)
+    after = datetime.datetime.now(datetime.UTC)
+
+    assert response.status_code == 307
+    assert response.headers["location"] == FRONTEND_URL
+    assert decode_session_token(response.cookies[SESSION_COOKIE_NAME]) == user_id
+    with session_local() as session:
+        assert session.query(UserRecord).count() == 1
+        user = session.get_one(UserRecord, user_id)
+        assert user.google_sub == "g-1"
+        assert user.email == "b@x.com"
+        credential = session.get_one(PasswordCredentialRecord, user_id)
+        assert credential.password_hash == stored
+        assert credential.verified_at is not None
+        actual_verified_at = credential.verified_at.replace(tzinfo=datetime.UTC)
+        if already_verified:
+            assert actual_verified_at == verified_at
+        else:
+            assert before <= actual_verified_at <= after
+    expected = {"id": user_id, "email": "b@x.com", "emailVerified": True}
+    assert client.get("/auth/me").json() == expected
+    login = client.post("/auth/login", json={"email": "b@x.com", "password": "abc12345"})
+    assert login.status_code == 200
+    assert login.json() == expected

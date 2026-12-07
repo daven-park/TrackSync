@@ -1,8 +1,12 @@
-import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 
-const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-plus-jakarta-sans",
-  subsets: ["latin"],
+// Pretendard Variable (SIL OFL 1.1, license next to the file) draws Korean and Latin together.
+const pretendard = localFont({
+  src: "./fonts/PretendardVariable.woff2",
+  variable: "--font-pretendard",
+  weight: "45 920",
+  display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -10,4 +14,4 @@ const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
 });
 
-export const fontVariables = `${jakarta.variable} ${jetbrainsMono.variable}`;
+export const fontVariables = `${pretendard.variable} ${jetbrainsMono.variable}`;

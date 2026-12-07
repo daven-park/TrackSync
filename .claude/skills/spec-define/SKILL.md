@@ -16,6 +16,7 @@ description: Stage 1 of setlister's SDD flow. Writes or validates specs/<NNN>/sp
 - UI가 있으면 [docs/wireframe-analysis.md](../../../docs/wireframe-analysis.md), [DESIGN.md 11장](../../../DESIGN.md), 해당 와이어프레임 이미지
 - CONTRIBUTING.md 5.2 — 테스트 티어 기준
 - **관련 코드** — 배경과 계약은 실제 코드를 읽고 쓴다. 추측으로 쓰지 않는다.
+- **`tests/test_architecture.py`** — 백엔드 계약을 쓰기 전에 계층·의존성 규칙을 확인한다(예: `api`·`ingest`·`db`는 `numpy` 등 ML 라이브러리 금지, 082에서 이걸 어겨 Codex가 멈췄다).
 
 ## 절차 (새 스펙)
 

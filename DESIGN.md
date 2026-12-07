@@ -435,29 +435,33 @@ VINet은 공식 ISMIR2024의 8000 CQT 프레임, CQTNet은 Sony DVI의 150초, C
 
 ### 디자인 시스템
 
-- **토큰**: [tokens-dark.md](docs/design/tokens-dark.md)(TrackSync Studio Dark) /
-  [tokens-light.md](docs/design/tokens-light.md)(TrackSync Studio Light) — 두 벌의 토큰 이름 구조가
-  같다(`surface`, `surface-container`, `on-surface`, `primary`, `secondary`, `tertiary`, `outline` …).
+- **토큰**: [tokens-dark.md](docs/design/tokens-dark.md)(TrackSync Service Dark) /
+  [tokens-light.md](docs/design/tokens-light.md)(TrackSync Service Light) — 두 벌의 토큰 이름 구조가
+  같다(`surface`, `surface-container`, `on-surface`, `primary`, `secondary`, `tertiary`, `warning`, `outline` …, 25개).
   값의 기준은 `frontend/src/app/globals.css`이고 두 문서는 그 사본이다(테스트가 같은지 확인한다).
-- **색 컨셉 — 스튜디오 팔레트** (2026-11-17, [030](specs/030-studio-palette/spec.md)): 와이어프레임의 보라·시안(다크는 남색 바탕에 네온 보라·시안, 로고는 보라→시안 그라데이션)이
-  "AI 서비스" 같다는 피드백으로 바꿨다. 방송 부스·믹서 콘솔에서 가져온 **따뜻한 먹색(다크) / 종이색(라이트) 바탕 + 앰버 강조**다.
-  역할: `primary` 앰버(주 동작·진행 중) · `tertiary` 초록(완료; 치지직 계열 초록을 눌러 씀) · `secondary` 강청(해야 할 일) · `error` 산호 빨강(실패; 유튜브 빨강 계열).
-  보라·인디고·시안·네온 광채·그라데이션은 쓰지 않는다(테스트가 보라 색상각과 로고의 그라데이션을 막는다). 글자 대비는 WCAG AA 4.5:1 이상.
-  **와이어프레임 PNG의 색은 더 이상 기준이 아니다**(레이아웃·구성만 기준). Twitch의 보라는 일부러 피했다.
-- **테마**: 다크/라이트 둘 다, **OS 설정(`prefers-color-scheme`)을 따른다**. 같은 토큰 이름을
+- **색 컨셉 — 서비스 테마** (2026-12-03, [075](specs/075-service-theme/spec.md), [030](specs/030-studio-palette/spec.md)의 스튜디오 팔레트를 대체):
+  **흰색(라이트)·검정(다크) 바탕 위에 포인트 색 `#B3B9F4`(밝은 페리윙클) 하나**다. 바탕·글자는 무채색(zinc 회색 단계)이고, 깊이는 그림자 대신
+  1px 테두리와 회색 표면 단계로 만든다. 역할: `primary` 흑백 주 버튼(라이트 검정·다크 흰색) · `primary-container` 포인트 채움(현재 메뉴, 선택된 탭; 위 글자는 검정) ·
+  `secondary` 포인트 글자·선(진행 중·링크·포커스 외곽선·진행 바·해야 할 일; 라이트는 같은 색상각의 진한 톤 `#454dba`, 다크는 `#b3b9f4`) ·
+  `tertiary` 초록(완료) · `warning` 앰버(부분 완료) · `error` 빨강(실패). `#B3B9F4`는 흰 바탕에서 대비가 1.88:1이라 라이트에서는 글자·선으로 쓰지 않는다.
+  보라 대역(색상각 250°~320°)·그라데이션·네온 광채는 쓰지 않는다(테스트가 막는다). 글자 대비는 WCAG AA 4.5:1 이상. 상태는 색만이 아니라 글자 라벨(과 점)로 구분한다.
+  **와이어프레임 PNG의 색은 더 이상 기준이 아니다**(레이아웃·구성만 기준).
+- **컴포넌트 클래스**: 주 버튼·테두리 버튼·작은 버튼·링크·입력칸·카드·포커스 외곽선의 클래스는 `frontend/src/components/ui.ts`의 상수 한 벌에서 가져온다
+  (`BUTTON_PRIMARY`, `BUTTON_OUTLINE`, `*_SM`, `LINK`, `INPUT`, `CARD`, `FOCUS`). 모든 버튼·링크·입력칸은 키보드 포커스(`:focus-visible`)에서 `secondary` 색 2px 외곽선을 보인다.
+- **테마**: 다크/라이트 둘 다, **OS 설정(`prefers-color-scheme`)을 따른다**(수동 전환 없음). 같은 토큰 이름을
   `frontend/src/app/globals.css`에 CSS 변수로 한 벌 정의하고 값만 테마별로 바꾼 뒤 Tailwind 테마에
   연결한다. 컴포넌트는 토큰 클래스만 쓰고 hex 색을 직접 쓰지 않는다.
-- **타이포그래피**: Plus Jakarta Sans(본문·제목), JetBrains Mono(타임스탬프·수치) — `next/font/google`.
-  숫자는 항상 `tabular-nums`.
+- **타이포그래피**: Pretendard 가변(본문·제목; 한글·라틴 함께, SIL OFL 1.1, `frontend/src/app/fonts/`에 파일과 라이선스, `next/font/local`),
+  JetBrains Mono(타임스탬프·댓글 미리보기; `next/font/google`). 숫자는 항상 `tabular-nums`.
   - 2026-10-11 [014](specs/014-comment-export/spec.md)에서 갱신: 모노 폰트는 **트랙 행의 시각과 댓글 미리보기**에만 쓴다.
     결과 헤더 메타 줄(길이·총 N곡·총 가창시간·분석 완료)은 한글 라벨 자간이 벌어져 보여서 본문 폰트 + `tabular-nums`다.
-- **아이콘**: Material Symbols Outlined.
+- **아이콘**: `lucide-react`의 선 아이콘만 쓴다(077에서 도입, 사용자 결정 2026-12-04; Material Symbols는 쓰지 않는다). 아이콘은 장식이라 항상 `aria-hidden`이고 글자 이름을 대신하지 않는다. 크기는 `ui.ts`의 `ICON`(16px), 강조 자리만 20px.
 - **로고**: [logo.svg](docs/design/logo.svg). 화면 표기는 "TrackSync".
 - 와이어프레임의 `code.html`(Tailwind CDN)은 시각 참고용이다. 그대로 붙이지 않고 위 토큰으로 다시 만든다.
 
 ### 공통 셸
 
-좌측 사이드바(로고, 메뉴: 업로드 & 분석 / 분석 결과) + 상단바(사용자 이름·아바타).
+좌측 사이드바(로고, 메뉴: 업로드 & 분석 / 분석 결과 / 요금제 & 멤버십 / 실시간 스트림 모니터, 아래 이번 달 사용량 카드 — 한도 없음) + 상단바(분석 서버 상태, PRO 업그레이드, 알림 종(앱 안 목록), 아바타·이메일·Free 플랜, 로그아웃) — [083](specs/083-app-shell-extras/spec.md).
 와이어프레임의 요금제 메뉴, 실시간 스트림 모니터, AI 할당량 게이지, PRO 업그레이드 버튼, 알림, 엔진
 상태 배지는 MVP에서 뺀다.
 
@@ -466,8 +470,13 @@ VINet은 공식 ISMIR2024의 8000 CQT 프레임, CQTNet은 Sony DVI의 150초, C
 | 화면 | 라우트 | 와이어프레임 | MVP에 포함 | 제외 (Post-MVP 또는 삭제) |
 |---|---|---|---|---|
 | 로그인 | `/login` | [다크](docs/design/wireframes/login-dark.png) · [라이트](docs/design/wireframes/login-light.png) | 좌측 소개 패널, "Google로 계속하기" 버튼(기존 OAuth) | 이메일·비밀번호 폼, 회원가입 탭, 통계 카드, 후기 |
-| 업로드 & 분석 | `/` | [다크](docs/design/wireframes/upload-dark.png) · [라이트](docs/design/wireframes/upload-light.png) | YouTube 링크 / 파일 업로드 탭, 분석 시작 버튼, 최근 작업 목록(제목·플랫폼·상태·진행률·길이) | AI 모델 설정 카드, 최근 라이브 가져오기, 오늘 추출 수·정확도 통계, 가창 구간 감지기 토글 |
-| 분석 결과 | `/jobs/[jobId]` | [다크](docs/design/wireframes/result-dark.png) · [라이트](docs/design/wireframes/result-light.png) | 헤더(제목·곡 수·총 가창시간), 처리 중이면 진행 상태(4초 폴링), 트랙 목록(시작 시각·길이·곡명·아티스트·신뢰도), 곡 수정/삭제/직접 추가, 유튜브 댓글 포맷 미리보기 + 원클릭 복사, TXT/CSV 다운로드, 영상 플레이어 재생 동기화(029, 유튜브 작업만 — 업로드 파일은 원본을 지워 플레이어 없음) | 파형 + 감지 구간, 하단 통계 카드(BGM 비율·MR 분리율·저작권 상태), 검색·필터, 공유 링크, 영상 줌, 트랙 행 전용 재생 버튼(행 클릭으로 대체) |
+| 업로드 & 분석 | `/`, `/jobs` | 기준 시안 `tracksync_UI/_4`(2026-12-03, 구조만 — [076](specs/076-home-redesign/spec.md)·[077](specs/077-home-extras/spec.md)) · 옛 [다크](docs/design/wireframes/upload-dark.png) · [라이트](docs/design/wireframes/upload-light.png) | 서버 연결 배지(+분석 중 N개), 두 줄 히어로 + 내 기록 카드(정리한 곡·분석한 영상, 실제 집계), YouTube 링크(붙여넣기 버튼, 최근 내 라이브 칩 — [086](specs/086-recent-lives/spec.md), 치지직·트위치 지원 예정 칩) / 파일 업로드 탭, 가창 구간 자동 감지 안내, 분석 시작 버튼, **분석 모델 카드**(표준 선택됨 · Pro "준비 중" — FR-22), 최근 작업 표 5개(열 머리·썸네일 위 길이·작업 번호·걸린 시간·결과 보기·자동 갱신 표시·전체 기록 링크), 전체 작업 기록 화면(`/jobs`, 20개씩 페이지) | 오늘 추출 수·평균 정확도, "1분 만에"·"보컬 핑거프린팅"·"4K/60FPS" 문구, 엔진 버전·GPU, 가창 구간 감지기 토글, 예상 남은 시간·대기열 순번(대기열 없음)·우선 분석, 크레딧·할당량·멤버십 관리 |
+| 분석 결과 | `/jobs/[jobId]` | 기준 시안 `tracksync_UI/_1`(2026-12-03, 구조만 — [078](specs/078-result-layout/spec.md)) · 옛 [다크](docs/design/wireframes/result-dark.png) · [라이트](docs/design/wireframes/result-light.png) | 헤더 카드(썸네일+길이 배지·플랫폼·채널·분석 완료·제목 두 줄·곡 수·곡명 미정·총 가창시간·영상 길이·타임스탬프 복사), 처리 중이면 진행 상태(4초 폴링), 2단(유튜브 작업: 왼쪽 플레이어 + 지금 재생 중 카드 | 오른쪽 복사 카드·트랙 카드·댓글 미리보기; 업로드는 한 열), 복사 카드(댓글 형식 선택 — 기본·대괄호·곡명 먼저·Markdown, [080](specs/080-export-format-search/spec.md) — ·전체 복사·TXT/CSV·직접 곡 추가), 트랙 검색(곡명·아티스트), 공유 링크 카드([081](specs/081-share-link/spec.md): 만들기·주소 복사·취소), 트랙 카드(재생 타일·시각 칩·길이·후보의 가창 점수·재생 중 강조·아이콘 수정/삭제), **감지 구간 카드**([079](specs/079-segment-timeline/spec.md)·[082](specs/082-segment-waveform/spec.md): 실제 음량 파형에 구간 색, 트랙 마커, 확대/축소·보기 위치, 말풍선, 범례·눈금·현재 위치·클릭 이동·분류된 시간 기준 비율; 음량이 없던 작업은 칸 막대; 유튜브는 왼쪽 칸, 업로드는 맨 위), 곡 직접 추가, 댓글 미리보기 카드, 복사 토스트 | 인식 신뢰도·"매칭" %(confidence는 구간 분류기의 노래 점수라 "가창 N%"로만), VOD REPLAY SYNC·Stems 칩, 장르·조성, 자체 재생 컨트롤, 평균 인식 시간·MR 분리율·저작권 카드, 생성 서명. 이미 끝난 작업의 파형(오디오를 지움), 확장 통계 카드, 장르 검색·필터 버튼, 헤더의 별도 "공유" 버튼(공유 카드 하나로) |
+| 공유 화면 | `/shared/[token]` | 시안 없음(결과 화면 카드 모양을 따름, [081](specs/081-share-link/spec.md)) | 셸 없는 머리 줄(로고·"TrackSync로 정리한 타임라인"), 제목·채널·곡 수, 댓글 형식 선택·전체 복사, 읽기 전용 트랙 목록(곡명 있는 것만), 댓글 미리보기, 없는 링크 안내. 검색엔진 색인 막음 | 플레이어·구간·후보·편집·TXT/CSV·계정 정보·만료·조회수 |
+| 요금제 & 멤버십 | `/pricing` | 기준 시안 `tracksync_UI/_2`(구조만 — [084](specs/084-pricing-page/spec.md)) | 히어로, 월간/연간(20% 할인) 전환, Free(지금 쓰는 플랜)·Creator Pro(추천·출시 예정)·Studio(출시 예정·문의) 카드, 실제 기능 비교표, FAQ 4개, 신뢰 카드 3개(실제 정책), 문의 폼 | 정확도 %·처리 속도·90% 단축·4K/FLAC·MR 분리·후기·가장 인기·무료 체험·환불 보장·256비트 결제·결제 수단·1,200+ 크리에이터·지어낸 한도·없는 기능(API·웹훅·전담 엔지니어), 결제 |
+| 로그인·회원가입 | `/login`, `/password/*`, `/terms`, `/privacy` | 기준 시안 `tracksync_UI/_3`(구조만 — [085](specs/085-email-auth/spec.md)) | 왼쪽 소개 + 실제 기능 카드 3개, 오른쪽 탭(로그인·회원가입)·Google 계속하기·이메일 폼(비밀번호 보기·로그인 상태 유지·비밀번호 찾기·약관 동의), 인증 완료·링크 만료 안내, 비밀번호 찾기·재설정 화면, 미인증 안내 띠, 약관·개인정보 초안 | "10초 만에"·"99.8% 정밀도"·"2,500+ 스트리머"·후기·"무료 3회 분석"·"오디오 핑거프린트 엔진" 문구 |
+| 설정 | `/settings` | 시안 없음([086](specs/086-recent-lives/spec.md)) | YouTube 채널 주소 저장·지우기(홈의 최근 내 라이브용), 상단바 설정 링크 | 채널 소유 확인(OAuth), 다른 플랫폼 채널 |
+| 실시간 스트림 모니터 | `/monitor` | 시안 없음([087](specs/087-stream-monitor/spec.md)) | 시작 폼(라이브 주소·본인/허락 안내·동의 체크), 녹화 카드(녹화 중·경과/8시간·진행 막대·감지 개수·마지막 감지·중지하고 분석), 지난 모니터(끝난 이유·결과 보기) | 치지직·트위치, 실시간 재생, 녹화 중 곡명 |
 | 요금제 | — | [다크](docs/design/wireframes/pricing-dark.png) · [라이트](docs/design/wireframes/pricing-light.png) | 없음 | 전체 Post-MVP (결제와 함께) |
 
 ### 문구 원칙

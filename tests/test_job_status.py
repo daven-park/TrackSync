@@ -2,7 +2,7 @@ from collections.abc import Generator
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
 from setlister.api.auth import SESSION_COOKIE_NAME, issue_session_token
 from setlister.api.main import app
@@ -10,6 +10,33 @@ from setlister.db.database import Base, get_db, make_engine
 from setlister.db.models import ChunkRecord, Platform, SourceRecord, SourceStatus, UserRecord
 
 pytestmark = pytest.mark.integration
+
+
+def test_recording_job_is_listed_and_has_no_completed_steps(
+    authed_client: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    client, factory = authed_client
+    with factory() as session:
+        user = session.query(UserRecord).one()
+        source = SourceRecord(user_id=user.id, status=SourceStatus.RECORDING, platform=Platform.YOUTUBE)
+        session.add(source)
+        session.commit()
+        job_id = source.id
+
+    response = client.get(f"/jobs/{job_id}")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "recording"
+    assert body["progressText"] == "실시간 녹화 중"
+    assert body["steps"] == [
+        {"label": label, "done": False}
+        for label in ["대기열 등록", "다운로드", "오디오 추출", "세그먼트 생성"]
+    ]
+    assert body["progress"] is None
+    response = client.get("/jobs")
+    assert response.status_code == 200
+    assert response.json()["total"] == 1
+    assert [(job["jobId"], job["status"]) for job in response.json()["jobs"]] == [(job_id, "recording")]
 
 
 @pytest.fixture

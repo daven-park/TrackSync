@@ -42,3 +42,6 @@ data/catalog-build/
 # 033 experiment caches/checkpoints (only the final metrics are committed)
 data/spike-033/*
 !data/spike-033/results.json
+
+# Local secrets (copy from .env.example)
+.env

@@ -68,7 +68,7 @@ def test_email_verified_state_controls_submission_and_matches_login(
         patch("setlister.api.routers.jobs.run_upload_job") as upload_mock,
     ):
         responses = [
-            client.post("/jobs/youtube", json={"url": "https://youtube.com/watch?v=abc"}),
+            client.post("/jobs/youtube", json={"url": "https://youtube.com/watch?v=YXcQtsZGdYc"}),
             client.post("/jobs/video", files={"file": ("clip.wav", b"audio", "audio/wav")}),
         ]
         for response in responses:

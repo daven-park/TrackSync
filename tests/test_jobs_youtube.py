@@ -1,3 +1,4 @@
+import subprocess
 from collections.abc import Generator
 from unittest.mock import patch
 
@@ -62,7 +63,9 @@ def test_submit_youtube_job_creates_a_queued_source(authed_client) -> None:
         patch("setlister.api.routers.jobs.probe_youtube", return_value=_probe()),
         patch("setlister.api.routers.jobs.run_youtube_job"),
     ):
-        response = authed_client.post("/jobs/youtube", json={"url": "https://youtube.com/watch?v=abc"})
+        response = authed_client.post(
+            "/jobs/youtube", json={"url": "https://www.youtube.com/watch?v=YXcQtsZGdYc"}
+        )
 
     assert response.status_code == 202
     body = response.json()
@@ -73,7 +76,9 @@ def test_submit_youtube_job_creates_a_queued_source(authed_client) -> None:
 def test_submit_youtube_job_rejects_oversized_video(authed_client) -> None:
     authed_client, session_local = authed_client
     with patch("setlister.api.routers.jobs.probe_youtube", return_value=_probe(within_limit=False)):
-        response = authed_client.post("/jobs/youtube", json={"url": "https://youtube.com/watch?v=huge"})
+        response = authed_client.post(
+            "/jobs/youtube", json={"url": "https://www.youtube.com/watch?v=YXcQtsZGdYc"}
+        )
 
     assert response.status_code == 413
     with session_local() as session:
@@ -95,7 +100,7 @@ def test_submit_youtube_job_without_auth_returns_401() -> None:
     app.dependency_overrides[get_db] = override_get_db
     client = TestClient(app)
 
-    response = client.post("/jobs/youtube", json={"url": "https://youtube.com/watch?v=abc"})
+    response = client.post("/jobs/youtube", json={"url": "https://www.youtube.com/watch?v=YXcQtsZGdYc"})
 
     assert response.status_code == 401
     app.dependency_overrides.clear()
@@ -108,10 +113,12 @@ def test_submit_youtube_job_schedules_background_processing(authed_client, monke
         patch("setlister.api.routers.jobs.probe_youtube", return_value=_probe()),
         patch("setlister.api.routers.jobs.run_youtube_job") as mock_run,
     ):
-        response = authed_client.post("/jobs/youtube", json={"url": "https://youtube.com/watch?v=abc"})
+        response = authed_client.post("/jobs/youtube", json={"url": "https://youtu.be/YXcQtsZGdYc?t=60"})
 
     job_id = response.json()["jobId"]
-    mock_run.assert_called_once_with(job_id, "https://youtube.com/watch?v=abc", processor=stub_processor)
+    mock_run.assert_called_once_with(
+        job_id, "https://www.youtube.com/watch?v=YXcQtsZGdYc", processor=stub_processor
+    )
 
 
 def test_create_job_schedules_the_configured_processor(authed_client, monkeypatch) -> None:
@@ -121,20 +128,20 @@ def test_create_job_schedules_the_configured_processor(authed_client, monkeypatc
         patch("setlister.api.routers.jobs.probe_youtube", return_value=_probe()),
         patch("setlister.api.routers.jobs.run_youtube_job") as mock_run,
     ):
-        client.post("/jobs/youtube", json={"url": "https://youtube.com/watch?v=abc"})
+        client.post("/jobs/youtube", json={"url": "https://www.youtube.com/watch?v=YXcQtsZGdYc"})
 
     assert mock_run.call_args.kwargs == {"processor": stub_processor}
 
 
 def test_submit_youtube_job_stores_video_metadata(authed_client) -> None:
     client, session_local = authed_client
-    url = "https://www.youtube.com/watch?v=abc"
+    url = "https://www.youtube.com/watch?v=YXcQtsZGdYc"
 
     with (
         patch("setlister.api.routers.jobs.probe_youtube", return_value=_probe()) as mock_probe,
         patch("setlister.api.routers.jobs.run_youtube_job"),
     ):
-        response = client.post("/jobs/youtube", json={"url": url})
+        response = client.post("/jobs/youtube", json={"url": "https://youtu.be/YXcQtsZGdYc?t=60"})
 
     assert response.status_code == 202
     mock_probe.assert_called_once_with(url)
@@ -158,10 +165,43 @@ def test_submit_youtube_job_rejects_unreadable_link_with_422(authed_client) -> N
         ),
         patch("setlister.api.routers.jobs.run_youtube_job") as mock_run,
     ):
-        response = client.post("/jobs/youtube", json={"url": "https://youtube.com/watch?v=private"})
+        response = client.post("/jobs/youtube", json={"url": "https://www.youtube.com/watch?v=YXcQtsZGdYc"})
 
     assert response.status_code == 422
     assert response.json() == {"detail": "could not read the YouTube video"}
     mock_run.assert_not_called()
+    with session_local() as session:
+        assert session.query(SourceRecord).count() == 0
+
+
+def test_submit_youtube_job_timeout_does_not_queue_a_job(authed_client) -> None:
+    client, session_local = authed_client
+    with (
+        patch(
+            "setlister.ingest.size_check.subprocess.run", side_effect=subprocess.TimeoutExpired("yt-dlp", 30)
+        ),
+        patch("setlister.api.routers.jobs.run_youtube_job") as run_job,
+    ):
+        response = client.post("/jobs/youtube", json={"url": "https://www.youtube.com/watch?v=YXcQtsZGdYc"})
+
+    assert response.status_code == 422
+    assert response.json() == {"detail": "YouTube video lookup timed out"}
+    run_job.assert_not_called()
+    with session_local() as session:
+        assert session.query(SourceRecord).count() == 0
+
+
+@pytest.mark.parametrize("url", ["  ", "https://example.com/video", "https://www.youtube.com/watch?v=short"])
+def test_submit_youtube_job_rejects_invalid_url_before_probe(authed_client, url: str) -> None:
+    client, session_local = authed_client
+    with (
+        patch("setlister.api.routers.jobs.probe_youtube", return_value=_probe()) as probe,
+        patch("setlister.api.routers.jobs.run_youtube_job") as run_job,
+    ):
+        response = client.post("/jobs/youtube", json={"url": url})
+    assert response.status_code == 422
+    assert response.json() == {"detail": "invalid YouTube video URL"}
+    probe.assert_not_called()
+    run_job.assert_not_called()
     with session_local() as session:
         assert session.query(SourceRecord).count() == 0

@@ -119,9 +119,16 @@ def submit_youtube_job(
     user: UserRecord = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> JobCreatedOut:
+    try:
+        source_url = canonical_playback_url(body.url)
+        if source_url is None:
+            raise ValueError("empty YouTube URL")
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail="invalid YouTube video URL") from error
+
     processor = configured_processor()  # a bad SETLISTER_SEGMENT_CLASSIFIER fails before anything is stored
     try:
-        probe = probe_youtube(body.url)
+        probe = probe_youtube(source_url)
     except YoutubeProbeError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     if not probe.within_limit:
@@ -132,7 +139,7 @@ def submit_youtube_job(
         status=SourceStatus.QUEUED,
         title=probe.title,
         platform=Platform.YOUTUBE,
-        source_url=body.url,
+        source_url=source_url,
         duration_seconds=probe.duration_seconds,
         thumbnail_url=probe.thumbnail_url,
         channel_name=probe.channel_name,
@@ -141,7 +148,7 @@ def submit_youtube_job(
     db.commit()
     db.refresh(source)
 
-    background_tasks.add_task(run_youtube_job, source.id, body.url, processor=processor)
+    background_tasks.add_task(run_youtube_job, source.id, source_url, processor=processor)
 
     return JobCreatedOut(jobId=source.id, status=source.status)
 

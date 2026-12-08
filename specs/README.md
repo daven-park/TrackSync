@@ -121,8 +121,12 @@ specs/NNN-이름/
 | [085](085-email-auth/spec.md) | 이메일 가입·로그인 (인증·재설정 메일·계정 합치기·로그인 유지·약관 초안) | Post-MVP | 084 | Done |
 | [086](086-recent-lives/spec.md) | 설정 + 최근 내 라이브 (채널 저장·최근 다시보기 5개·바로 분석) | Post-MVP | 085 | Done |
 | [087](087-stream-monitor/spec.md) | 실시간 스트림 모니터 (YouTube 라이브 녹화·10분마다 감지 알림·끝나면 일반 작업) | Post-MVP | 086 | Done |
+| [088](088-youtube-intake-hardening/spec.md) | YouTube 링크 접수 검증 | Post-MVP | 005, 073, 074 | Done |
 
-**다음 차례: 시안 UI 2차(082~087) 완료(2026-12-05) — `075-service-theme`을 push하고 `develop`으로 PR(결정 기록 [UI-ROADMAP-2026-12](UI-ROADMAP-2026-12.md)). 그다음은 사용자 결정 대기. 021·운영 곡 인식·Pro 모델은 보류.**
+시안 UI 2차(082~087)는 2026-12-05에 검증을 마쳤으며 서비스 테마 PR이 `develop`에 반영됐다. [UI 결정 기록](UI-ROADMAP-2026-12.md)
+
+**다음 차례는 새 워크트리의 음원·가사 인식 비교와 영상 업로드 E2E다.** [평가 입력 및 인계](../docs/experiments.md#후속-워크트리-인계--음원과-가사로-곡명-비교)
+GCP의 실제 Google 로그인과 YouTube 링크 수집, 021과 운영 곡명 자동 채움 및 Pro 모델 적용은 보류 중이다.
 승인된 시연 환경의 실 Google OAuth 및 자원 실측은 [배포 운영 문서](../deploy/README.md)를 따른다.
 현재 연구 종료 범위·서비스 미승인 근거: [BRANCH-CLOSEOUT.md](../BRANCH-CLOSEOUT.md). 069 새8개는known2/2·전체가창2/6·수락2/2이며95%게이트미통과다.
 057의 새12개는 사용자가 봉인했고 058에서 고정 평가했다. 재검수는 필요없다.

@@ -13,11 +13,28 @@ describe("fetchMe", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(fetchMe()).resolves.toEqual({ id: 1, email: "user@example.com" });
+    await expect(fetchMe()).resolves.toEqual({ id: 1, email: "user@example.com", emailVerified: true });
     expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/auth/me", {
       credentials: "include",
     });
   });
+
+  it.each([true, false])("preserves emailVerified when it is %s", async (emailVerified) => {
+    const body = { id: 1, email: "user@example.com", emailVerified };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => body }));
+
+    await expect(fetchMe()).resolves.toEqual(body);
+  });
+
+  it.each(["no", null, 0, undefined])(
+    "rejects a present non-boolean emailVerified (%s)",
+    async (emailVerified) => {
+      const body = { id: 1, email: "user@example.com", emailVerified };
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => body }));
+
+      await expect(fetchMe()).resolves.toBeNull();
+    },
+  );
 
   it("returns null when /auth/me answers 401", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 401 }));

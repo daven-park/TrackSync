@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from setlister.db.models import SegmentLabel
 
-MERGE_GAP_SECONDS = 2.0
+MERGE_GAP_SECONDS = 10.0  # specs/018 R1: the gap that scored best on the cached PANNs probabilities
 MIN_CANDIDATE_SECONDS = 30.0
 # Slack for float noise: 4.4 - 2.4 is 2.0000000000000004 in floats, and that is still a 2 second gap.
 _EPSILON = 1e-6

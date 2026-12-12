@@ -14,6 +14,7 @@ from setlister.db.database import Base, get_db, make_engine
 from setlister.db.models import (
     SegmentLabel,
     SegmentRecord,
+    SourceLoudnessRecord,
     SourceRecord,
     SourceStatus,
     TrackMethod,
@@ -184,6 +185,7 @@ def test_get_timeline_includes_video_metadata(authed_client):
         "channelName": None,
         "durationSeconds": 15158.0,
         "tracks": [],
+        "loudness": None,
     }
 
 
@@ -274,3 +276,24 @@ def test_get_timeline_includes_tracks_in_order(authed_client):
     assert tracks[1]["title"] == "사건의 지평선"
     assert tracks[1]["note"] == "감동 레전드 구간 😭"
     assert tracks[1]["method"] == "manual"
+
+
+@pytest.mark.parametrize("values", [None, [], [0, 1, 85, 100]])
+def test_timeline_includes_loudness_when_saved(authed_client, values):
+    client, session_local = authed_client
+    with session_local() as session:
+        user = session.query(UserRecord).one()
+        source = SourceRecord(user_id=user.id, status=SourceStatus.DONE)
+        other = SourceRecord(user_id=user.id, status=SourceStatus.DONE)
+        session.add_all([source, other])
+        session.flush()
+        session.add(SourceLoudnessRecord(source_id=other.id, values=[42]))
+        if values is not None:
+            session.add(SourceLoudnessRecord(source_id=source.id, values=values))
+        session.commit()
+        source_id = source.id
+
+    response = client.get(f"/timeline/{source_id}")
+
+    assert response.status_code == 200
+    assert response.json()["loudness"] == values

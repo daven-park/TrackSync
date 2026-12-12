@@ -12,6 +12,7 @@ import re
 from bisect import bisect_right
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -180,3 +181,63 @@ def candidate_metrics(truth: Sequence[LabeledSpan], predicted: Sequence[SegmentS
         talk_hours=talk_hours,
         false_per_talk_hour=false / talk_hours if talk_hours else None,
     )
+
+
+CandidateRule = Literal["singing-only", "music-present"]  # music-present: singing, humming and bgm all count
+
+
+class TuningCell(BaseModel):
+    """One point of the specs/018 grid with what it scored over the labeled videos."""
+
+    model_config = ConfigDict(frozen=True)
+
+    rule: CandidateRule
+    singing: float
+    speech: float
+    smooth_seconds: int
+    merge_gap_seconds: float
+    recall: float | None
+    false_per_talk_hour: float | None
+
+
+class TuningChoice(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    cell: TuningCell
+    target_met: bool
+
+
+def _best_under(cells: Sequence[TuningCell], false_cap: float) -> TuningCell | None:
+    """Highest recall among cells within the cap; ties go to fewer false candidates, then smaller windows."""
+    eligible = [
+        (cell, cell.recall, cell.false_per_talk_hour)
+        for cell in cells
+        if cell.recall is not None
+        and cell.false_per_talk_hour is not None
+        and cell.false_per_talk_hour <= false_cap
+    ]
+    best = min(
+        eligible, key=lambda e: (-e[1], e[2], e[0].smooth_seconds, e[0].merge_gap_seconds), default=None
+    )
+    return best[0] if best else None
+
+
+def choose_setting(
+    cells: Sequence[TuningCell],
+    *,
+    max_false: float = 1.0,
+    fallback_false: float = 2.0,
+    min_recall: float = 0.8,
+) -> TuningChoice:
+    """
+    The specs/018 R1 decision rule. Best recall within `max_false` false candidates per talk hour; the target
+    is met when that recall reaches `min_recall`. Otherwise (no such cell, or its recall is too low) the best
+    within `fallback_false`, never "met". With none of those either, there is nothing to choose.
+    """
+    best = _best_under(cells, max_false)
+    if best is not None and (best.recall or 0.0) >= min_recall:
+        return TuningChoice(cell=best, target_met=True)
+    fallback = _best_under(cells, fallback_false)
+    if fallback is None:
+        raise ValueError(f"no tuning cell has at most {fallback_false} false candidates per talk hour")
+    return TuningChoice(cell=fallback, target_met=False)

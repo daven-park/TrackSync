@@ -30,10 +30,21 @@ dev = [
 ml = [
     "librosa>=1.0.0",
     "numpy>=1.26",
+    "torch>=2.15.0",
+    "panns-inference>=0.1.1",
 ]
 
 [tool.uv]
 default-groups = ["dev", "ml"]
+
+# macOS wheels are the PyPI (CPU) ones; on Linux (CI) the default would be the CUDA build, so use the CPU index.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -77,6 +88,10 @@ strict = true
 # Third-party audio libs ship no type stubs.
 [[tool.mypy.overrides]]
 module = ["librosa.*", "soundfile.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["panns_inference.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

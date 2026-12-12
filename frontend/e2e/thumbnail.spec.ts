@@ -17,11 +17,11 @@ for (const width of [1280, 375]) {
       contentType: "image/svg+xml",
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="purple"/></svg>',
     }));
-    // Keep the real completed upload job; only the metadata and external thumbnail are fixtures.
+    // Keep the real completed upload job; the thumbnail fixture does not start external video playback.
     await page.route(`http://localhost:8000/timeline/${jobId}`, (route) => route.fulfill({
       json: {
         segments: [], tracks: [], sourceTitle: "썸네일 크기 확인", platform: "youtube",
-        sourceUrl: "https://www.youtube.com/watch?v=fixture", thumbnailUrl,
+        sourceUrl: null, thumbnailUrl,
         channelName: "검증 채널", durationSeconds: 3,
       },
     }));
@@ -30,8 +30,8 @@ for (const width of [1280, 375]) {
     await expect(header.getByText("검증 채널")).toBeVisible();
     const thumbnail = header.getByRole("img", { name: "영상 썸네일" });
     await expect(thumbnail).toHaveJSProperty("naturalWidth", 640);
-    await expect(thumbnail).toHaveCSS("width", "120px");
-    await expect(thumbnail).toHaveCSS("height", "68px");
+    await expect(thumbnail).toHaveCSS("width", "160px");
+    await expect(thumbnail).toHaveCSS("height", "90px");
     if (width === 375) {
       const imageBox = await thumbnail.boundingBox();
       const titleBox = await header.getByRole("heading", { level: 1 }).boundingBox();

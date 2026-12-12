@@ -23,6 +23,9 @@ description: Spec-driven development flow for setlister. Takes a spec number or 
 
 ## 1~4. 단계 실행
 
+**3단계(구현)는 기본으로 [codex-relay](../codex-relay/SKILL.md)가 맡는다**: Claude는 설계·검토만 하고, `담당: Codex` 태스크를 Codex에게
+하나씩 넘긴다(역할 경계는 AGENTS.md). spec-implement를 Claude가 직접 돌리는 것은 `담당: Claude` 태스크이거나 사용자가 Codex 없이 하라고 했을 때뿐이다.
+
 현재 `status`(spec.md frontmatter)로 시작 단계를 정하고, 단계마다 **Skill 도구로 해당 스킬을 호출**한다.
 이미 지난 단계도 관문 확인을 위해 "확인 모드"로 한 번 호출한다 (산출물을 검사만 하고, 고칠 게 없으면 바로 통과).
 

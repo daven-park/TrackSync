@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createTrack, deleteTrack, isTrack, isTrackList, singingSeconds, sortTracks, trackAtTime, type Track, updateTrack } from "./tracks";
+import { createTrack, deleteTrack, isTrack, isTrackList, matchesTrackQuery, singingSeconds, sortTracks, trackAtTime, type Track, updateTrack } from "./tracks";
 
 function track(overrides: Partial<Track> = {}): Track {
   return {
@@ -15,6 +15,20 @@ function track(overrides: Partial<Track> = {}): Track {
     ...overrides,
   };
 }
+
+it("matches a track by title or artist", () => {
+  expect(matchesTrackQuery(track(), "윤하")).toBe(true);
+  expect(matchesTrackQuery(track(), " 지평선 ")).toBe(true);
+  expect(matchesTrackQuery(track({ artist: "Yunha" }), "YUNHA")).toBe(true);
+  expect(matchesTrackQuery(track({ title: "Hype Boy", artist: null }), "HYPE")).toBe(true);
+  expect(matchesTrackQuery(track(), "없는곡")).toBe(false);
+  expect(matchesTrackQuery(track({ artist: null }), "윤하")).toBe(false);
+  expect(matchesTrackQuery(track({ title: null }), "윤하")).toBe(false);
+  for (const value of [track(), track({ artist: null }), track({ title: null, artist: null })]) {
+    expect(matchesTrackQuery(value, "")).toBe(true);
+    expect(matchesTrackQuery(value, "   ")).toBe(true);
+  }
+});
 
 describe("track guards", () => {
   it("narrows track bodies", () => {
@@ -223,4 +237,14 @@ describe("chapter statistics", () => {
       track({ endTime: null }),
     ])).toBe(60);
   });
+});
+
+it("validates optional song suggestions in timeline tracks", () => {
+  const good = { id: "choice", title: "추천곡", artist: "가수" };
+  expect(isTrack({ ...track(), suggestions: [good] })).toBe(true);
+  expect(isTrack({ ...track(), suggestions: [] })).toBe(true);
+
+  for (const suggestions of [null, {}, [null], [{ ...good, id: 1 }], [{ ...good, title: 1 }], [{ ...good, artist: 1 }]]) {
+    expect(isTrack({ ...track(), suggestions })).toBe(false);
+  }
 });

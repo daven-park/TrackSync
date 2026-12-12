@@ -14,11 +14,75 @@ erDiagram
     sources ||--o{ chunks : "나뉜다"
     sources ||--o{ tracks : "트랙리스트"
     sources ||--o{ segments : "구간"
+    tracks ||--o{ track_song_suggestions : "추천 후보"
     tracks |o--o{ track_corrections : "고친 기록"
     users ||--o{ track_corrections : "고쳤다"
     sources ||--o{ track_corrections : "작업 기준"
     songs |o--o{ tracks : "인식 결과 (M4)"
+    sources ||--o| share_links : "공유 (081)"
+    sources ||--o| source_loudness : "음량 (082)"
+    users ||--o{ notifications : "알림 (083)"
+    users ||--o| password_credentials : "이메일 로그인 (085)"
+    users ||--o{ auth_tokens : "메일 링크 (085)"
+    users ||--o| user_settings : "설정 (086)"
+    sources ||--o| stream_monitors : "라이브 녹화 (087)"
+    sources ||--o{ notifications : "대상 작업"
 
+    stream_monitors {
+        int source_id PK,FK
+        int user_id FK
+        datetime consented_at
+        bool stop_requested
+        text stop_reason "nullable: ended|stopped|limit|interrupted"
+        int detected_segments
+        real last_detected_seconds "nullable"
+        datetime ended_at "nullable"
+    }
+    user_settings {
+        int user_id PK,FK
+        text youtube_channel_url "nullable"
+    }
+    password_credentials {
+        int user_id PK,FK
+        text email UK "소문자"
+        text password_hash "scrypt"
+        datetime verified_at "nullable"
+        datetime created_at
+    }
+    auth_tokens {
+        int id PK
+        int user_id FK
+        text purpose "verify|reset"
+        text token_hash UK "sha256"
+        datetime expires_at
+        datetime used_at "nullable"
+    }
+    inquiries {
+        int id PK
+        text name
+        text email
+        text kind "studio|enterprise|other"
+        text message
+        datetime created_at
+    }
+    notifications {
+        int id PK
+        int user_id FK
+        int source_id FK
+        text kind "job_done|job_partial|job_failed|stream_song"
+        datetime created_at
+        datetime read_at "nullable"
+    }
+    source_loudness {
+        int source_id PK,FK
+        json values "1초당 0~100 정수"
+    }
+    share_links {
+        int id PK
+        int source_id FK,UK
+        text token UK "secrets.token_urlsafe(24)"
+        datetime created_at
+    }
     users {
         int id PK
         text google_sub UK "Google OIDC sub"
@@ -28,7 +92,7 @@ erDiagram
     sources {
         int id PK "= jobId = videoId"
         int user_id FK
-        text status "queued|downloading|extracting_audio|segmenting|done|partial|failed"
+        text status "recording|queued|downloading|extracting_audio|segmenting|done|partial|failed"
         text title "005, nullable"
         text platform "005, youtube|upload"
         text source_url "005, nullable"
@@ -77,6 +141,15 @@ erDiagram
         real confidence "nullable"
         text model "name@version"
     }
+    track_song_suggestions {
+        TEXT id PK
+        INTEGER track_id FK
+        TEXT song_id
+        TEXT title
+        TEXT artist
+        INTEGER rank
+    }
+
     track_corrections {
         int id PK
         int track_id FK "nullable (삭제된 트랙)"
@@ -115,7 +188,7 @@ erDiagram
 | updated_at | DATETIME(tz) | NOT NULL, default now, onupdate now | 구현됨 | 마지막 상태 변경 |
 | title | TEXT | NULL | 구현됨 | YouTube 제목 또는 업로드 파일명 |
 | platform | TEXT | NULL | 구현됨 | `youtube` \| `upload` |
-| source_url | TEXT | NULL | 구현됨 | YouTube 원본 URL (업로드는 NULL) |
+| source_url | TEXT | NULL | 구현됨 | YouTube 원본 URL. 업로드는 연결된 재생 URL 또는 NULL (073) |
 | duration_seconds | REAL | NULL | 구현됨 | 영상 길이(초). yt-dlp `duration` 또는 ffprobe |
 | thumbnail_url | TEXT | NULL | 028 | yt-dlp `thumbnail`. 028 이전 작업·업로드는 NULL |
 | channel_name | TEXT | NULL | 028 | yt-dlp `uploader`, 없으면 `channel`. 028 이전 작업·업로드는 NULL |
@@ -133,6 +206,9 @@ erDiagram
 | end_time | REAL | NULL | 원본 기준 끝(초), 다음 청크와 15초 겹침 |
 
 ### songs — 구현됨 (레퍼런스 카탈로그)
+
+데이터 출처: `data/catalog.csv`(019, 400곡, 커밋) — `python -m setlister.api.seed`가 `songs`에 merge한다. 시드 곡은 `s001`…, 그 외 `it<iTunes 트랙 id>`.
+`itunes_track_id`·길이·출처(`origin`)는 CSV에만 있고 이 테이블에는 없다(스키마 변경 없음). 임베딩은 DB가 아니라 `data/reference_index.*`에 있다.
 
 | 컬럼 | 타입 | 제약 | 설명 |
 |---|---|---|---|
@@ -175,6 +251,19 @@ erDiagram
 
 새 테이블이라 `create_all`이 만든다 (기존 DB의 기존 테이블은 바뀌지 않는다).
 
+### track_song_suggestions — 071
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | TEXT | PK | 추천 생성마다 새로운 불투명 UUID |
+| track_id | INTEGER | NOT NULL, FK tracks.id, index | 추천을 가진 노래 후보 트랙 |
+| song_id | TEXT | NOT NULL | 동결 카탈로그의 곡 ID |
+| title | TEXT | NOT NULL | 추천 당시 곡명 |
+| artist | TEXT | NOT NULL | 추천 당시 아티스트 |
+| rank | INTEGER | NOT NULL | 곡별 cosine 순위 1~3 |
+
+트랙 삭제·후보 재생성·시각 변경에서 추천도 직접 지운다. 확정은 기존 track_corrections의 update 기록으로 남는다.
+
 ### track_corrections — 016
 
 기계가 만든 트랙(`method != manual`)을 사용자가 고치거나 지운 기록. 모델 개선용 라벨 데이터.
@@ -190,6 +279,108 @@ erDiagram
 | after_json | JSON | NULL | 변경 후 트랙 값 전체. `delete`면 NULL |
 | created_at | DATETIME(tz) | NOT NULL, default now | |
 
+### share_links — 081
+
+작업의 읽기 전용 공유 링크. 작업마다 0개 또는 1개, 취소하면 행을 지운다(만료 없음 — 사용자 결정 2026-12-05).
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | INTEGER | PK | |
+| source_id | INTEGER | NOT NULL, UNIQUE, FK sources.id | 작업 하나에 링크 하나 |
+| token | TEXT | NOT NULL, UNIQUE, INDEX | `secrets.token_urlsafe(24)` (32자, 추측 불가). `GET /shared/{token}`의 키 |
+| created_at | DATETIME(tz) | NOT NULL, default now | |
+
+새 테이블이라 기존 로컬 DB에도 시작 시 `create_all`이 만든다.
+
+### source_loudness — 082
+
+처리 중 오디오를 지우기 전에 계산한 1초 단위 음량(0~100 정수, -60dBFS 이하 0). 결과 화면 파형용. 작업마다 0개 또는 1개.
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| source_id | INTEGER | PK, FK sources.id | |
+| values | JSON | NOT NULL | 정수 배열, 길이 = ceil(영상 길이 초). 다시 처리되면 덮어씀 |
+
+082 이전 작업과 청크 파일이 없던 작업은 행이 없다(파형 대신 구간 칸 막대).
+
+### notifications — 083
+
+앱 안 알림. 작업이 끝 상태가 될 때 `ingest/notifications.py` `notify_job_finished`가 주인에게 하나 만든다.
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | INTEGER | PK | |
+| user_id | INTEGER | NOT NULL, FK users.id, INDEX | 받는 사람(작업 주인) |
+| source_id | INTEGER | NOT NULL, FK sources.id | 알림 대상 작업 |
+| kind | TEXT | NOT NULL | `job_done` \| `job_partial` \| `job_failed` \| `stream_song`(087 — 녹화 중 노래 구간 감지) (`NotificationKind`) |
+| created_at | DATETIME(tz) | NOT NULL, default now | |
+| read_at | DATETIME(tz) | NULL | 읽은 시각, null = 안 읽음 |
+
+### inquiries — 084
+
+요금제 페이지 문의. 로그인 없이 받는다(사용자와 연결하지 않음). 운영자 메일 알림은 085.
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | INTEGER | PK | |
+| name | TEXT | NOT NULL | 1~50자 |
+| email | TEXT | NOT NULL | 답장 주소(형식만 검사) |
+| kind | TEXT | NOT NULL | `studio` \| `enterprise` \| `other` (`InquiryKind`) |
+| message | TEXT | NOT NULL | 1~2000자 |
+| created_at | DATETIME(tz) | NOT NULL, default now | |
+
+### password_credentials — 085
+
+이메일·비밀번호 로그인. 사용자당 0개 또는 1개.
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| user_id | INTEGER | PK, FK users.id | |
+| email | TEXT | NOT NULL, UNIQUE, INDEX | 소문자로 저장 |
+| password_hash | TEXT | NOT NULL | `scrypt$N$r$p$<salt b64>$<hash b64>` (원문 저장 안 함) |
+| verified_at | DATETIME(tz) | NULL | 인증 메일 링크를 연 시각(또는 같은 이메일 Google 로그인으로 합쳐진 시각) |
+| created_at | DATETIME(tz) | NOT NULL, default now | |
+
+**`users.google_sub` 자리표시(085)**: `users`는 바꾸지 않는다(기존 DB에 제약 변경이 반영되지 않는다). 이메일로만 가입한 사용자의 `google_sub`는 `"email:" + 소문자 이메일`이고,
+같은 이메일로 Google 로그인하면 진짜 `sub`로 바뀐다.
+
+### auth_tokens — 085
+
+한 번 쓰는 메일 링크 토큰. 원문은 메일에만 있고 DB에는 SHA-256만 둔다.
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | INTEGER | PK | |
+| user_id | INTEGER | NOT NULL, FK users.id, INDEX | |
+| purpose | TEXT | NOT NULL | `verify`(24시간) \| `reset`(1시간) (`AuthTokenPurpose`) |
+| token_hash | TEXT | NOT NULL, UNIQUE, INDEX | sha256 hex |
+| expires_at | DATETIME(tz) | NOT NULL | |
+| used_at | DATETIME(tz) | NULL | 쓴 시각, null = 아직 |
+
+### stream_monitors — 087
+
+실시간 스트림 모니터. 작업(`sources`, 녹화 중엔 상태 `recording`)과 1:1이고, 녹화가 멈추면 같은 작업이 일반 분석으로 넘어간다.
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| source_id | INTEGER | PK, FK sources.id | 이 모니터의 작업 |
+| user_id | INTEGER | FK users.id, INDEX | |
+| consented_at | DATETIME | NOT NULL | "본인·허락받은 방송" 동의 시각 |
+| stop_requested | BOOLEAN | NOT NULL, 기본 false | 사용자가 중지를 눌렀다 |
+| stop_reason | TEXT | NULL | `ended`(방송 종료)·`stopped`(직접 중지)·`limit`(8시간)·`interrupted`(서버 재시작) |
+| detected_segments | INTEGER | NOT NULL, 기본 0 | 녹화 중 감지한 노래 구간 수 |
+| last_detected_seconds | REAL | NULL | 마지막으로 감지한 노래 구간의 시작(녹화 시작 기준 초) |
+| ended_at | DATETIME | NULL | 녹화가 멈춘 시각 |
+
+### user_settings — 086
+
+사용자별 설정. `users`를 바꾸지 않으려고 따로 둔다(085와 같은 이유).
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| user_id | INTEGER | PK, FK users.id | |
+| youtube_channel_url | TEXT | NULL | 정규형 `https://www.youtube.com/<@핸들·channel/…·c/…·user/…>` |
+
 ### reference_embeddings — ML
 
 지금은 DB가 아니라 파일 기반 인덱스(`index/vector_store.py`: `.npy` + id 목록 JSON)다. DB 테이블로 둘지는
@@ -203,7 +394,7 @@ DESIGN.md 7장 결제 설계 참고. MVP에서 만들지 않는다.
 
 | 대상 | 값 | 비고 |
 |---|---|---|
-| `sources.status` | `queued` → `downloading` → `extracting_audio` → `segmenting` → `done` \| `partial` \| `failed` | 업로드 작업은 `downloading`을 건너뜀. 끝 상태 3개 이후 변경 없음 |
+| `sources.status` | (`recording` →) `queued` → `downloading` → `extracting_audio` → `segmenting` → `done` \| `partial` \| `failed` | 업로드 작업은 `downloading`을 건너뜀. `recording`은 실시간 모니터(087)의 녹화 중 — 멈추면 `queued`(업로드처럼 `downloading` 없음) 또는 녹화된 게 없으면 `failed`. 끝 상태 3개 이후 변경 없음 |
 | `chunks.status` | `pending` → `processing` → `done` \| `failed` | 재시작 복구 시 `processing` → `pending` |
 | `sources.platform` | `youtube`, `upload` | |
 | `tracks.kind` | `song`(기본, 기존 행의 의미), `chapter`(수동 비노래 표식) | 027. 기존 DB는 create_all로 컬럼 추가 안 됨 |
@@ -215,7 +406,8 @@ DESIGN.md 7장 결제 설계 참고. MVP에서 만들지 않는다.
 
 ## 삭제 정책
 
-- 작업(sources) 삭제 기능은 MVP에 없다. 생기면 그때 tracks·segments·chunks·corrections의 삭제 규칙을 정한다.
+- 작업(sources) 삭제 기능은 MVP에 없다. 생기면 그때 tracks·segments·chunks·corrections·share_links(081)·source_loudness(082)·notifications(083)·password_credentials·auth_tokens(085)·user_settings(086)의 삭제 규칙을 정한다.
+- 공유 취소는 `share_links` 행을 지운다(081). 다시 공유하면 새 토큰이다.
 - 트랙 삭제 시 track_corrections는 남기고 `track_id`만 NULL로 둔다 (016). SQLite 외래 키 강제(`PRAGMA foreign_keys`)는
   켜져 있지 않고 `tracks`에 AUTOINCREMENT가 없어 지운 id가 재사용되므로, 트랙을 지우는 코드(`tracklist.service`의
   `delete_track`·`replace_candidate_tracks`)가 같은 트랜잭션에서 직접 NULL로 만든다. 기존 `tracks` 스키마는 바꾸지 않는다.

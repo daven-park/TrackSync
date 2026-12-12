@@ -38,6 +38,8 @@
 같은 시각 중복
 - 막지 않는다. 같은 구간에 후보와 수동 트랙이 함께 있을 수 있고, 사용자가 하나를 지운다.
 
+미확정 노래 후보에 추천을 붙일 수 있다. 로컬 071에서 추천 UUID를 확정하면 트랙과 기존 update 정정 기록을 같은 트랜잭션에 저장한다. 트랙 삭제·재생성과 시작·끝 시각 변경은 그 추천을 함께 지운다.
+
 ### TrackCorrection
 필드는 [erd.md](../../erd.md#track_corrections--016).
 - 기록 대상: 변경 전 `method != manual`인 트랙에 대한 **수정**(`update`)과 **삭제**(`delete`). 수동 트랙의 변경은 기록하지
@@ -79,7 +81,7 @@ def replace_candidate_tracks(session, source_id: int, spans: list[SegmentSpan]) 
 - IDN: 트랙 API는 작업 소유자만, 아니면 404.
 - ING: 트랙은 `sources`에 매달린다. 작업 상태와 무관하게 편집할 수 있다(API 기준).
 - SEG: 끝 상태가 되면 `singing` 구간마다 후보 트랙을 만든다(015). 트랙을 만드는 곳은 이 도메인의 service 하나다 — 파이프라인은 `replace_candidate_tracks`를 부를 뿐 `TrackRecord`를 직접 만들지 않는다.
-- REC: 후보 트랙의 `title`·`artist`·`confidence`·`song_id`를 채운다(ML 보류). 채운 뒤 `method = embedding`.
+- REC (020 로컬 실험 범위): 수락한 새 후보의 title과 artist를 채우고 confidence는 null, method는 embedding으로 저장한다. 운영 REC 초안은 후보 트랙의 `title`·`artist`·`confidence`·`song_id`를 채운다(ML 보류). 채운 뒤 `method = embedding`.
 - EXP: 트랙 목록을 읽기만 한다.
 
 ## 범위 밖

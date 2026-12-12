@@ -23,6 +23,8 @@ class SyntheticCoverFeatureExtractor(FeatureExtractor):
     about actual audio content.
     """
 
+    model = "synthetic@0"
+
     def __init__(self, dim: int = 64, noise_std: float = 0.15, seed: int = 0):
         self.dim = dim
         self.noise_std = noise_std

@@ -35,7 +35,7 @@ def running_server() -> Generator[str]:
             try:
                 httpx.get(f"{BASE_URL}/health", timeout=0.5)
                 break
-            except httpx.ConnectError:
+            except (httpx.ConnectError, httpx.TimeoutException):
                 time.sleep(0.2)
         else:
             proc.kill()

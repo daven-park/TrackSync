@@ -27,5 +27,21 @@ data/e2e-sources/
 # oh-my-claudecode HUD state (local tool cache)
 .omc/
 
-# 017 spike: downloaded VOD audio (labels/manifest/results are committed)
-data/spike-017/audio/
+# 017 spike: downloaded VOD audio and per-chunk caches (a directory or a symlink to one; labels/manifest/results are committed)
+data/spike-017/audio
+
+# reports external coding agents (Codex) write when a spec run ends; see AGENTS.md
+.agent-reports/
+
+# 019: external API response cache of the catalog build (specs/019 R5)
+data/catalog-build/
+
+# GPU-only venv for spike scripts (specs/033 HANDOFF.md)
+.venv-gpu/
+
+# 033 experiment caches/checkpoints (only the final metrics are committed)
+data/spike-033/*
+!data/spike-033/results.json
+
+# Local secrets (copy from .env.example)
+.env

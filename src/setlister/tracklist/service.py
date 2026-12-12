@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from uuid import uuid4
+
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
+from setlister.catalog.models import Song
 from setlister.db.models import (
     CorrectionAction,
     SourceRecord,
@@ -12,6 +15,7 @@ from setlister.db.models import (
     TrackKind,
     TrackMethod,
     TrackRecord,
+    TrackSuggestionRecord,
     UserRecord,
 )
 from setlister.segmentation.spans import SegmentSpan
@@ -43,6 +47,38 @@ def list_tracks(session: Session, source_id: int) -> list[TrackRecord]:
             .order_by(TrackRecord.start_time, TrackRecord.id)
         )
     )
+
+
+def save_track_suggestions(session: Session, track: TrackRecord, songs: list[Song]) -> None:
+    session.add_all(
+        TrackSuggestionRecord(
+            id=str(uuid4()),
+            track_id=track.id,
+            song_id=song.song_id,
+            title=song.title,
+            artist=song.artist,
+            rank=rank,
+        )
+        for rank, song in enumerate(songs, start=1)
+    )
+
+
+def list_track_suggestions(session: Session, source_id: int) -> dict[int, list[TrackSuggestionRecord]]:
+    rows = session.scalars(
+        select(TrackSuggestionRecord)
+        .join(TrackRecord)
+        .where(
+            TrackRecord.source_id == source_id,
+            TrackRecord.kind == TrackKind.SONG,
+            TrackRecord.method == TrackMethod.SEGMENT,
+            TrackRecord.title.is_(None),
+        )
+        .order_by(TrackSuggestionRecord.track_id, TrackSuggestionRecord.rank)
+    )
+    results: dict[int, list[TrackSuggestionRecord]] = {}
+    for row in rows:
+        results.setdefault(row.track_id, []).append(row)
+    return results
 
 
 def add_track(session: Session, source: SourceRecord, data: TrackCreate) -> TrackRecord:
@@ -98,6 +134,19 @@ def update_track(
     if track.kind is TrackKind.CHAPTER:
         track.method = TrackMethod.MANUAL
         track.confidence = None
+    if track.start_time != before.start_time or track.end_time != before.end_time:
+        session.execute(delete(TrackSuggestionRecord).where(TrackSuggestionRecord.track_id == track.id))
+    _record_update(session, track, user, before)
+    session.commit()
+    session.refresh(track)
+    return track
+
+
+class TrackSuggestionUnavailable(ValueError):
+    """The suggestion is stale, belongs to a different track, or was already resolved."""
+
+
+def _record_update(session: Session, track: TrackRecord, user: UserRecord, before: TrackSnapshot) -> None:
     after = _snapshot(track)
     if before.method is not TrackMethod.MANUAL and after != before:
         session.add(
@@ -110,9 +159,42 @@ def update_track(
                 after_json=after.model_dump(mode="json"),
             )
         )
+
+
+def confirm_track_suggestion(
+    session: Session, track: TrackRecord, user: UserRecord, suggestion_id: str
+) -> TrackRecord:
+    suggestion = session.get(TrackSuggestionRecord, suggestion_id)
+    if suggestion is None or suggestion.track_id != track.id:
+        raise TrackSuggestionUnavailable
+
+    before = _snapshot(track)
+    still_available = (
+        select(TrackSuggestionRecord.id)
+        .where(TrackSuggestionRecord.id == suggestion_id, TrackSuggestionRecord.track_id == track.id)
+        .exists()
+    )
+    changed = session.scalar(
+        update(TrackRecord)
+        .where(
+            TrackRecord.id == track.id,
+            TrackRecord.source_id == track.source_id,
+            TrackRecord.title.is_(None),
+            TrackRecord.kind == TrackKind.SONG,
+            TrackRecord.method == TrackMethod.SEGMENT,
+            still_available,
+        )
+        .values(title=suggestion.title, artist=suggestion.artist, confidence=None)
+        .returning(TrackRecord),
+        execution_options={"populate_existing": True},
+    )
+    if changed is None:
+        raise TrackSuggestionUnavailable
+
+    _record_update(session, changed, user, before)
     session.commit()
-    session.refresh(track)
-    return track
+    session.refresh(changed)
+    return changed
 
 
 def delete_track(session: Session, track: TrackRecord, user: UserRecord) -> None:
@@ -134,6 +216,7 @@ def delete_track(session: Session, track: TrackRecord, user: UserRecord) -> None
                 before_json=_snapshot(track).model_dump(mode="json"),
             )
         )
+    session.execute(delete(TrackSuggestionRecord).where(TrackSuggestionRecord.track_id == track.id))
     session.delete(track)
     session.commit()
 
@@ -145,10 +228,10 @@ def _overlaps(track: TrackRecord, span: SegmentSpan) -> bool:
     return track.start_time < span.end and track.end_time > span.start
 
 
-def replace_candidate_tracks(session: Session, source_id: int, spans: list[SegmentSpan]) -> None:
+def replace_candidate_tracks(session: Session, source_id: int, spans: list[SegmentSpan]) -> list[TrackRecord]:
     """
     Remakes a job's track candidates (specs/015): the untitled `segment` tracks are dropped and one is made
-    per span. A track that has a song name -- whoever made it -- stays, and its time is not offered again
+    per span and returned. A named track stays, and its time is not offered again
     as a candidate. Corrections that pointed at a dropped candidate keep their row but lose `track_id`
     (specs/016). Does not commit: finalizing commits this together with the job's end state.
     """
@@ -158,10 +241,12 @@ def replace_candidate_tracks(session: Session, source_id: int, spans: list[Segme
         TrackRecord.method == TrackMethod.SEGMENT,
         TrackRecord.title.is_(None),
     )
+    candidate_ids = select(TrackRecord.id).where(*candidates)
+    session.execute(delete(TrackSuggestionRecord).where(TrackSuggestionRecord.track_id.in_(candidate_ids)))
     # Not a user correction, so no `delete` row -- but the ids are about to be reused (see delete_track).
     session.execute(
         update(TrackCorrectionRecord)
-        .where(TrackCorrectionRecord.track_id.in_(select(TrackRecord.id).where(*candidates)))
+        .where(TrackCorrectionRecord.track_id.in_(candidate_ids))
         .values(track_id=None)
     )
     session.execute(
@@ -176,7 +261,7 @@ def replace_candidate_tracks(session: Session, source_id: int, spans: list[Segme
             )
         )
     )
-    session.add_all(
+    created = [
         TrackRecord(
             source_id=source_id,
             start_time=span.start,
@@ -186,5 +271,7 @@ def replace_candidate_tracks(session: Session, source_id: int, spans: list[Segme
         )
         for span in spans
         if not any(_overlaps(track, span) for track in named)
-    )
+    ]
+    session.add_all(created)
     session.flush()
+    return created

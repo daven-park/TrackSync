@@ -8,10 +8,23 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
-from setlister.api.auth import jwt_secret
-from setlister.api.routers import auth, jobs, songs, timeline, tracks
+from setlister.api.auth import MIN_JWT_SECRET_BYTES, jwt_secret
+from setlister.api.routers import (
+    auth,
+    email_auth,
+    inquiries,
+    jobs,
+    monitors,
+    notifications,
+    settings,
+    shares,
+    songs,
+    timeline,
+    tracks,
+)
 from setlister.api.schemas import StatusOut
 from setlister.db.database import Base, engine
+from setlister.ingest.monitor import recover_monitors_on_startup
 from setlister.ingest.resume import recover_on_startup
 
 
@@ -29,21 +42,27 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     jwt_secret()
     Base.metadata.create_all(engine)
     recover_on_startup()
+    recover_monitors_on_startup()
     yield
 
 
-app = FastAPI(title="setlister API", lifespan=lifespan)
+def install_oauth_session(app: FastAPI) -> None:
+    # Transient OAuth state/nonce storage, separate from the login JWT.
+    https_only = auth.secure_cookies()
+    secret = os.environ.get("SETLISTER_SESSION_SECRET", "dev-insecure-secret-change-me")
+    if https_only and len(secret.encode()) < MIN_JWT_SECRET_BYTES:
+        raise RuntimeError(
+            f"SETLISTER_SESSION_SECRET must be at least {MIN_JWT_SECRET_BYTES} bytes for HTTPS"
+        )
+    app.add_middleware(SessionMiddleware, secret_key=secret, https_only=https_only)
 
-# Transient OAuth state/nonce storage during the Google login handshake --
-# separate from the long-lived session cookie issued in routers/auth.py.
-app.add_middleware(
-    SessionMiddleware,
-    secret_key=os.environ.get("SETLISTER_SESSION_SECRET", "dev-insecure-secret-change-me"),
-)
+
+app = FastAPI(title="setlister API", lifespan=lifespan)
+install_oauth_session(app)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=[auth.FRONTEND_URL],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -51,9 +70,15 @@ app.add_middleware(
 
 app.include_router(songs.router)
 app.include_router(auth.router)
+app.include_router(email_auth.router)
 app.include_router(jobs.router)
 app.include_router(timeline.router)
 app.include_router(tracks.router)
+app.include_router(shares.router)
+app.include_router(notifications.router)
+app.include_router(inquiries.router)
+app.include_router(settings.router)
+app.include_router(monitors.router)
 
 
 @app.get("/health", response_model=StatusOut)

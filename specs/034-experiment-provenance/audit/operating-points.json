@@ -1,0 +1,26 @@
+{
+  "chroma@0": {
+    "threshold": 0.9994703531265259,
+    "acceptedCorrect": 2,
+    "acceptedIncorrect": 0,
+    "noneRejected": 6
+  },
+  "discogs-vinet": {
+    "threshold": 0.681155800819397,
+    "acceptedCorrect": 1,
+    "acceptedIncorrect": 0,
+    "noneRejected": 6
+  },
+  "cqtnet": {
+    "threshold": 0.40718525648117065,
+    "acceptedCorrect": 24,
+    "acceptedIncorrect": 0,
+    "noneRejected": 6
+  },
+  "clews": {
+    "threshold": 0.6362808346748352,
+    "acceptedCorrect": 45,
+    "acceptedIncorrect": 1,
+    "noneRejected": 6
+  }
+}

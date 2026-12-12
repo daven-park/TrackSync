@@ -7,7 +7,7 @@ export function isPlatform(value: unknown): value is Platform {
 
 export function PlatformBadge({ platform }: { platform: Platform }) {
   return (
-    <span className="rounded-md border border-outline-variant bg-surface-container px-2 py-0.5 text-sm text-on-surface-variant">
+    <span className="rounded-full border border-outline-variant px-2 py-0.5 text-xs text-on-surface-variant">
       {PLATFORM_LABELS[platform]}
     </span>
   );

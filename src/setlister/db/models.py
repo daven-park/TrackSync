@@ -13,6 +13,7 @@ from setlister.db.database import Base
 class SourceStatus(StrEnum):
     """Source.status -- see docs/erd.md for the transition order."""
 
+    RECORDING = "recording"  # 087: a live monitor is still recording -- never in _PIPELINE_STAGES
     QUEUED = "queued"
     DOWNLOADING = "downloading"
     EXTRACTING_AUDIO = "extracting_audio"
@@ -20,6 +21,31 @@ class SourceStatus(StrEnum):
     DONE = "done"
     PARTIAL = "partial"
     FAILED = "failed"
+
+
+class NotificationKind(StrEnum):
+    STREAM_SONG = "stream_song"  # 087
+    JOB_DONE = "job_done"
+    JOB_PARTIAL = "job_partial"
+    JOB_FAILED = "job_failed"
+
+
+class MonitorStopReason(StrEnum):
+    ENDED = "ended"
+    STOPPED = "stopped"
+    LIMIT = "limit"
+    INTERRUPTED = "interrupted"
+
+
+class InquiryKind(StrEnum):
+    STUDIO = "studio"
+    ENTERPRISE = "enterprise"
+    OTHER = "other"
+
+
+class AuthTokenPurpose(StrEnum):
+    VERIFY = "verify"
+    RESET = "reset"
 
 
 class ChunkStatus(StrEnum):
@@ -149,6 +175,52 @@ class TrackRecord(Base):
     )
 
 
+class ShareLinkRecord(Base):
+    """A job's public read-only link (specs/081). At most one per job; revoking deletes the row."""
+
+    __tablename__ = "share_links"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"), unique=True)
+    token: Mapped[str] = mapped_column(unique=True, index=True)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class NotificationRecord(Base):
+    """One in-app notice for a user (specs/083)."""
+
+    __tablename__ = "notifications"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"))
+    kind: Mapped[NotificationKind] = mapped_column(_str_enum(NotificationKind))
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    read_at: Mapped[datetime.datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+
+
+class SourceLoudnessRecord(Base):
+    """1-second loudness (0..100) of a job's audio, saved before the audio is deleted (specs/082)."""
+
+    __tablename__ = "source_loudness"
+
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"), primary_key=True)
+    values: Mapped[list[int]] = mapped_column(JSON)
+
+
+class TrackSuggestionRecord(Base):
+    """One locally ranked song for an untitled segment track (specs/071)."""
+
+    __tablename__ = "track_song_suggestions"
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    track_id: Mapped[int] = mapped_column(ForeignKey("tracks.id"), index=True)
+    song_id: Mapped[str]
+    title: Mapped[str]
+    artist: Mapped[str]
+    rank: Mapped[int]
+
+
 class SegmentRecord(Base):
     """One classified stretch of a Source's audio, in video seconds (specs/015)."""
 
@@ -185,3 +257,67 @@ class TrackCorrectionRecord(Base):
     before_json: Mapped[dict[str, JsonValue]] = mapped_column(JSON)
     after_json: Mapped[dict[str, JsonValue] | None] = mapped_column(JSON, default=None)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class InquiryRecord(Base):
+    """A pricing-page inquiry (specs/084). Stored only; mail notice comes with specs/085."""
+
+    __tablename__ = "inquiries"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    email: Mapped[str]
+    kind: Mapped[InquiryKind] = mapped_column(_str_enum(InquiryKind))
+    message: Mapped[str]
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PasswordCredentialRecord(Base):
+    """Email + password sign-in for a user (specs/085). One per user; the email is stored lower-cased."""
+
+    __tablename__ = "password_credentials"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    email: Mapped[str] = mapped_column(unique=True, index=True)
+    password_hash: Mapped[str]
+    verified_at: Mapped[datetime.datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AuthTokenRecord(Base):
+    """A one-time email link (specs/085). Only the SHA-256 of the token is kept."""
+
+    __tablename__ = "auth_tokens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    purpose: Mapped[AuthTokenPurpose] = mapped_column(_str_enum(AuthTokenPurpose))
+    token_hash: Mapped[str] = mapped_column(unique=True, index=True)
+    expires_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime.datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+
+
+class UserSettingsRecord(Base):
+    """Per-user settings (specs/086). Kept apart from `users` so old databases need no column change."""
+
+    __tablename__ = "user_settings"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    youtube_channel_url: Mapped[str | None] = mapped_column(default=None)
+
+
+class StreamMonitorRecord(Base):
+    """A live-stream recording that becomes an ordinary job when it stops (specs/087)."""
+
+    __tablename__ = "stream_monitors"
+
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    consented_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    stop_requested: Mapped[bool] = mapped_column(default=False)
+    stop_reason: Mapped[MonitorStopReason | None] = mapped_column(_str_enum(MonitorStopReason), default=None)
+    detected_segments: Mapped[int] = mapped_column(default=0)
+    last_detected_seconds: Mapped[float | None] = mapped_column(default=None)
+    ended_at: Mapped[datetime.datetime | None] = mapped_column(DateTime(timezone=True), default=None)

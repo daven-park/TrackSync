@@ -37,10 +37,25 @@
 | 010 작업 목록 | [contract.md](../../specs/010-job-history/contract.md) | ING, UI |
 | 011 진행 상태 화면 | [contract.md](../../specs/011-job-progress/contract.md) | ING, UI |
 | 012 트랙 API | [contract.md](../../specs/012-track-api/contract.md) | TRK |
+| 071 로컬 곡 추천 및 직접 확정 | [contract.md](../../specs/071-local-song-review/contract.md) | REC, TRK, UI |
+| 072 단일 Linux 호스트 비공개 시연 | [contract.md](../../specs/072-private-linux-demo/contract.md) | IDN, ING, SEG, TRK |
+| 073 YouTube 다시보기와 분석 파일 연결 | [contract.md](../../specs/073-linked-youtube-upload/contract.md) | ING, UI |
+| 074 링크 제출과 파일 업로드 선택 | [contract.md](../../specs/074-exclusive-submission-ui/contract.md) | ING, UI |
+| 088 YouTube 링크 접수 검증 | [contract.md](../../specs/088-youtube-intake-hardening/contract.md) | ING |
 | 013 트랙 편집 화면 | [contract.md](../../specs/013-track-editor/contract.md) | TRK, UI |
 | 014 댓글 내보내기 | [contract.md](../../specs/014-comment-export/contract.md) | EXP, UI |
 | 015 구간 파이프라인 | [contract.md](../../specs/015-segment-pipeline/contract.md) | SEG, TRK |
 | 016 정정 기록 | [contract.md](../../specs/016-correction-log/contract.md) | TRK |
+| 087 실시간 스트림 모니터 | [contract.md](../../specs/087-stream-monitor/contract.md) | ING, SEG, IDN, UI |
+| 086 설정 + 최근 내 라이브 | [contract.md](../../specs/086-recent-lives/contract.md) | ING, IDN, UI |
+| 085 이메일 가입·로그인 | [contract.md](../../specs/085-email-auth/contract.md) | IDN, UI |
+| 084 요금제 & 멤버십 | [contract.md](../../specs/084-pricing-page/contract.md) | IDN, UI |
+| 083 공통 셸 보강 | [contract.md](../../specs/083-app-shell-extras/contract.md) | ING, IDN, UI |
+| 082 감지 구간 고도화 | [contract.md](../../specs/082-segment-waveform/contract.md) | ING, SEG, UI |
+| 081 공유 링크 | [contract.md](../../specs/081-share-link/contract.md) | TRK, IDN, UI |
+| 077 홈 보강 | [contract.md](../../specs/077-home-extras/contract.md) | ING, UI |
+| 031 로컬 Google 로그인 | [contract.md](../../specs/031-local-google-login/contract.md) | IDN, UI |
+| 030 스튜디오 팔레트 | [contract.md](../../specs/030-studio-palette/contract.md) | UI |
 | 029 영상 플레이어 재생 동기화 | [contract.md](../../specs/029-video-player-sync/contract.md) | UI |
 | 028 썸네일·채널명 | [contract.md](../../specs/028-video-thumbnail-channel/contract.md) | ING, UI |
 | 027 챕터 줄 | [contract.md](../../specs/027-chapter-track/contract.md) | TRK, EXP |
@@ -51,19 +66,37 @@
 | Method | Path | 상태 | 스펙 |
 |---|---|---|---|
 | GET | `/health` | 구현됨 | 000 |
-| GET | `/auth/google/login` | 구현됨 | 000 |
-| GET | `/auth/google/callback` | 구현됨 | 000 |
-| GET | `/auth/me` | 구현됨 | 000 |
+| GET | `/auth/google/login` | 구현됨, 031에서 설정 누락·실패를 `/login?error=`로 안내 | 000, 031 |
+| GET | `/auth/google/callback` | 구현됨, 031에서 OAuth 실패를 `/login?error=`로 안내 | 000, 031 |
+| GET | `/auth/me` | 구현됨, 085에서 `emailVerified` 추가 | 000, 085 |
 | POST | `/auth/logout` | 구현됨 | 000 |
 | GET | `/songs`, `/songs/{songId}` | 구현됨 | 000 |
 | POST | `/jobs/youtube` | 구현됨, 005에서 응답 확장 | 001, 005 |
 | POST | `/jobs/video` | 구현됨, 005에서 메타데이터 저장 | 001, 005 |
-| GET | `/jobs` | 구현됨, 012에서 `trackCount` 추가, 027에서 song만 집계, 028에서 `thumbnailUrl` 추가 | 010, 012, 027, 028 |
+| GET | `/jobs` | 구현됨, 012에서 `trackCount` 추가, 027에서 song만 집계, 028에서 `thumbnailUrl` 추가, 077에서 `limit`·`offset` 추가 | 010, 012, 027, 028, 077 |
+| GET | `/jobs/stats` | 구현됨 | 077 |
 | GET | `/jobs/{jobId}` | 구현됨, 024에서 `steps` 의미 변경 + `progress` 필드 추가 | 001, 024 |
-| GET | `/timeline/{videoId}` | 구현됨, 005·012에서 필드 추가, 015에서 `segments` 의미 변경, 026에서 `note`, 027에서 `kind` 추가, 028에서 `thumbnailUrl` 채움 + `channelName` 추가 | 001, 005, 012, 015, 026, 027, 028 |
+| GET | `/timeline/{videoId}` | 구현됨, 005·012에서 필드 추가, 015에서 `segments` 의미 변경, 026에서 `note`, 027에서 `kind` 추가, 028에서 `thumbnailUrl` 채움 + `channelName` 추가, 082에서 `loudness` 추가 | 001, 005, 012, 015, 026, 027, 028, 082 |
 | POST | `/jobs/{jobId}/tracks` | 구현됨, 026에서 `note`, 027에서 `kind` 추가 | 012, 026, 027 |
 | PATCH | `/jobs/{jobId}/tracks/{trackId}` | 구현됨, 026에서 `note`, 027에서 `kind` 추가 | 012, 026, 027 |
 | DELETE | `/jobs/{jobId}/tracks/{trackId}` | 구현됨 | 012 |
+| GET·POST·DELETE | `/jobs/{jobId}/share` | 구현됨 | 081 |
+| GET | `/shared/{token}` | 구현됨 (인증 없음) | 081 |
+| GET | `/jobs/usage` | 구현됨 | 083 |
+| GET | `/notifications` | 구현됨 | 083 |
+| POST | `/notifications/read-all` | 구현됨 | 083 |
+| POST | `/inquiries` | 구현됨 (인증 없음) | 084 |
+| POST | `/auth/signup` | 구현됨 | 085 |
+| GET | `/auth/verify` | 구현됨 | 085 |
+| POST | `/auth/verify/resend` | 구현됨 | 085 |
+| POST | `/auth/login` | 구현됨 | 085 |
+| POST | `/auth/password/forgot` | 구현됨 | 085 |
+| POST | `/auth/password/reset` | 구현됨 | 085 |
+| GET·PUT | `/settings` | 구현됨 | 086 |
+| GET | `/settings/recent-lives` | 구현됨 | 086 |
+| POST | `/monitors` | 구현됨 | 087 |
+| GET | `/monitors` | 구현됨 | 087 |
+| POST | `/monitors/{jobId}/stop` | 구현됨 | 087 |
 
 ## 공통 규칙
 
@@ -107,3 +140,15 @@ FastAPI 기본 형식을 쓴다.
 - 색·폰트는 [DESIGN.md 11장](../../DESIGN.md#11-ui-설계)의 토큰만 쓴다.
 - 모든 데이터 영역은 **로딩 / 비어 있음 / 에러 / 정상** 4가지 상태를 계약에 적는다.
 - 사용자에게 보이는 문구는 한국어.
+
+## 로컬 실험 검수 도구
+
+앱 API와 별도로 loopback8765에서 제공하는 metadata 검수 도구다.
+[037](../../specs/037-assisted-exception-review/contract.md)·[038](../../specs/038-review-inline-player/contract.md)·
+[039 온라인 곡 검색/추가](../../specs/039-review-song-search/contract.md)의 API·파일 저장 계약을 따른다.
+[040 국가 대체·YouTube 음원](../../specs/040-review-youtube-source/contract.md)은 추가 source의 API/metadata 계약이다.
+[041 Music 음원 전용](../../specs/041-music-only-review/contract.md)은040 경로의허용범위를Music오디오로좁힌다.
+[042 검수 진단/개발 비교](../../specs/042-review-catalog-diagnostics/contract.md)는실험입력/출력계약이며앱API/DB를바꾸지않는다.
+앱 DB/ERD를 변경하지 않는다.
+[048 블라인드 메타데이터 검색](../../specs/048-review-metadata-search/contract.md)은 loopback 검수의 읽기 전용
+`GET /api/catalog-search`와 명시적 곡 ID 선택 계약이다. 검색 제안은 모델 정답/기존 봉인 정정이 아니다.

@@ -17,20 +17,32 @@ export type ExportInput = {
   sourceTitle: string | null;
 };
 
+export type CommentFormat = "standard" | "bracket" | "title-first" | "markdown";
+export const COMMENT_FORMATS: { value: CommentFormat; label: string }[] = [
+  { value: "standard", label: "00:00 가수 - 제목" },
+  { value: "bracket", label: "[00:00] 가수 - 제목" },
+  { value: "title-first", label: "00:00 제목 / 가수" },
+  { value: "markdown", label: "Markdown 목록" },
+];
+
 const byStart = (a: { startTime: number }, b: { startTime: number }) => a.startTime - b.startTime;
 
-// One line per track that has a song name, "00:14:32 아티스트 - 곡명" ("00:14:32 곡명" without an artist), by start time
+// One line per titled track in the chosen style, by start time
 // (the sort is stable, so equal starts keep their order).
-export function formatComment({ tracks, durationSeconds }: ExportInput): string {
+export function formatComment({ tracks, durationSeconds }: ExportInput, format: CommentFormat = "standard"): string {
   const songs = tracks
     .flatMap(({ startTime, title, artist, note, kind }) => {
       if (title === null) return [];
-      const text = kind === "chapter" ? `🎙️ ${title}` : artist ? `${artist} - ${title}` : title;
+      const text = kind === "chapter" ? `🎙️ ${title}` : artist ? format === "title-first" ? `${title} / ${artist}` : `${artist} - ${title}` : title;
       return [{ startTime, text: note ? `${text} (${note})` : text }];
     })
     .sort(byStart);
   const useHours = hoursFor(durationSeconds, songs.map((song) => song.startTime));
-  return songs.map((song) => `${formatTimestamp(song.startTime, useHours)} ${song.text}`).join("\n");
+  return songs.map((song) => {
+    const time = formatTimestamp(song.startTime, useHours);
+    const prefix = format === "bracket" ? `[${time}]` : format === "markdown" ? `- **${time}**` : time;
+    return `${prefix} ${song.text}`;
+  }).join("\n");
 }
 
 // RFC 4180: a value with a comma, a quote or a line break is quoted, and its quotes are doubled.

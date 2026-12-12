@@ -15,7 +15,7 @@ test("points the pipeline at the e2e data root", () => {
     { cwd: REPO_ROOT, env: { ...process.env, ...E2E_ENV }, encoding: "utf-8" },
   ).trim();
 
-  expect(root).toBe("data/e2e-sources");
+  expect(path.normalize(root)).toBe(path.normalize("data/e2e-sources"));
 });
 
 test("git-ignores the e2e data root", () => {

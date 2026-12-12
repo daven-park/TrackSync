@@ -20,7 +20,7 @@ specs/NNN-이름/
 
 | 단계 | 스킬 | 산출물 | 끝나면 status |
 |---|---|---|---|
-| 1. 스펙 정의 | [spec-define](../.claude/skills/spec-define/SKILL.md) | spec.md, contract.md (+ PRD·ERD·계약 갱신) | Ready |
+| 1. 스펙 정의 | [spec-define](../.claude/skills/spec-define/SKILL.md) | spec.md, contract.md (+ PRD·ERD·계약 갱신) | Planned |
 | 2. 태스크 정의 | [spec-tasks](../.claude/skills/spec-tasks/SKILL.md) | tasks.md | Planned |
 | 3. 기능 구현 | [spec-implement](../.claude/skills/spec-implement/SKILL.md) | 태스크마다 RED→GREEN→커밋 | In Progress |
 | 4. 테스트·검증 | [spec-verify](../.claude/skills/spec-verify/SKILL.md) | 전체 검증 + 수용 기준 대조 + 검증 기록 | Done |
@@ -50,6 +50,9 @@ specs/NNN-이름/
 | [015](015-segment-pipeline/spec.md) | 구간 분류 파이프라인 (분류기 자리 + 저장·병합·후보) | M3 | 003, 004, 012, 013 | Done |
 | [016](016-correction-log/spec.md) | 정정 기록 | M4 | 012, 015 | Done |
 | [017](017-segment-classifier-spike/spec.md) | 노래/토크 구간 분류기 선택 스파이크 (PANNs vs 휴리스틱) | M3 | 015 | Done |
+| [018](018-panns-classifier/spec.md) | PANNs 구간 분류기 (스텁 교체 + 임계값·후보 규칙 확정) | M3 | 015, 017 | Done |
+| [019](019-reference-catalog/spec.md) | 레퍼런스 카탈로그 (K-pop 400곡 + iTunes 프리뷰 임베딩 인덱스) | M4 | 017 | Done |
+| [020](020-local-recognition/spec.md) | 로컬 실험의 곡명 자동 채움 | M4 | 018, 070 | Done |
 | [022](022-design-alignment/spec.md) | 설계 원칙 정렬 리팩터링 (상태 enum · 계층 · ML 의존성 분리 · 엄격한 타입) | 횡단 | 005 | Done |
 | [023](023-jwt-secret-required/spec.md) | JWT 비밀키 필수화 | 횡단 | — | Done |
 | [024](024-progress-accuracy/spec.md) | 진행 표시 정확도 (단계 체크는 끝난 단계만, 진행 바는 청크 진행) | M2 | 001, 010, 011 | Done |
@@ -58,9 +61,119 @@ specs/NNN-이름/
 | [027](027-chapter-track/spec.md) | 챕터 줄 (W-75) | Post-MVP | 012, 013, 014, 016, 026 | Done |
 | [028](028-video-thumbnail-channel/spec.md) | 썸네일·채널명 (W-33·W-51) | Post-MVP | 005, 010, 011 | Done |
 | [029](029-video-player-sync/spec.md) | 영상 플레이어 재생 동기화 (W-56·W-59·W-73 일부) | Post-MVP | 005, 011, 013 | Done |
+| [030](030-studio-palette/spec.md) | 색 체계 재설계 (스튜디오 팔레트) | M2 | 006, 008 | Done |
+| [031](031-local-google-login/spec.md) | 로컬 Google 로그인 완성 | M2 | 008 | Done |
+| [032](032-catalog-corrections/spec.md) | 카탈로그 매칭 교정과 020 정답표 | M4 | 019 | Done |
+| [033](033-embedding-bakeoff/spec.md) | 곡 인식 임베딩 모델 비교 스파이크 (Discogs-VINet · CQTNet · CLEWS vs chroma@0) + 아티스트 확장 커버 제외 | M4 | 019, 032 | Done |
+| [034](034-experiment-provenance/spec.md) | 실험 입력 스냅샷과 서비스 검증 프로토콜 | M4 | 018, 019, 032, 033 | Done |
+| [035](035-mlflow-observability/spec.md) | MLflow Dataset·Trace·코드 평가 연결 | M4 | 033, 034 | Done |
+| [036](036-blind-label-review/spec.md) | 독립 청취 라벨 검수와 평가 입력 봉인 | M4 | 034, 035 | Done |
+| [037](037-assisted-exception-review/spec.md) | 자동 초안과 예외 중심 간편 검수 | M4 | 033, 035, 036 | Done |
+| [038](038-review-inline-player/spec.md) | 간편 검수 화면의 인라인 영상 재생 | M4 | 037 | Done |
+| [039](039-review-song-search/spec.md) | 검수 중 온라인 곡 검색과 추가 | M4 | 037, 038 | Done |
+| [040](040-review-youtube-source/spec.md) | 검수 검색 국가 대체와 YouTube 음원 출처 | M4 | 039 | Done |
+| [041](041-music-only-review/spec.md) | YouTube Music 음원만 검수 검색 | M4 | 040 | Done |
+| [042](042-review-catalog-diagnostics/spec.md) | 판정 기반 카탈로그 진단과 확장 인덱스 개발 비교 | M4 | 037, 041 | Done |
+| [043](043-local-window-acceptance/spec.md) | 창별 수락과 연속 지지 구간 개발 검증 | M4 | 042 | Done |
+| [044](044-blind-pilot-review/spec.md) | 새 방송의 짧은 블라인드 청취 준비 | M4 | 036, 043 | Done |
+| [045](045-raw-blind-pilot/spec.md) | 봉인 판정 대조와 공식 raw 거리 블라인드 파일럿 | M4 | 043, 044 | Done |
+| [046](046-catalog-positive-review/spec.md) | 고정 카탈로그 양성 후보의 점수 없는 청취 준비 | M4 | 044, 045 | Done |
+| [047](047-sealed-positive-pilot/spec.md) | 봉인된 새 양성 후보의 고정 조건 독립 평가 | M4 | 045, 046 | Done |
+| [048](048-review-metadata-search/spec.md) | 블라인드 검수의 표기 차이 검색과 명시적 곡 선택 | M4 | 044, 047 | Done |
+| [049](049-confirmed-identity-diagnostic/spec.md) | 사용자 확인 곡 정체의 별도 사후 진단 | M4 | 047, 048 | Done |
+| [050](050-retrieval-failure-audit/spec.md) | 저장 벡터 기반 검색 실패 원인과 검증 준비 진단 | M4 | 047, 049 | Done |
+| [051](051-precision-validation-gate/spec.md) | 정밀도95%의 불확실성과 독립성 검증 게이트 | M4 | 049, 050 | Done |
+| [052](052-fresh-calibration-review/spec.md) | 새 방송의 점수 없는 보정자료 검수 준비 | M4 | 048, 051 | Done |
+| [053](053-frozen-catalog-aliases/spec.md) | 동결 제공자 표기로 검수 검색 누락 방지 | M4 | 048, 052 | Done |
+| [054](054-sealed-calibration-comparison/spec.md) | 봉인된 새 보정자료의 고정 참조 비교 | M4 | 051, 052, 053 | Done |
+| [055](055-calibration-stability-audit/spec.md) | 저장 보정점수의 방송 분리 안정성과 신뢰도 한계 진단 | M4 | 051, 054 | Done |
+| [056](056-music-reference-window-pilot/spec.md) | 공식 Music 6곡의 고정 참조 구간 탐색 비교 | M4 | 054, 055 | Done |
+| [057](057-fresh-locked-pilot-review/spec.md) | 고정 참조 조건의 새 performer 방송 검수 준비 | M4 | 051, 053, 056 | Done |
+| [058](058-sealed-locked-pilot/spec.md) | 봉인된 새 방송의 잠금 정책 파일럿 평가 | M4 | 051, 057 | Done |
+| [059](059-fresh-reference-audit/spec.md) | 새 방송 실패곡의 참조 감사와 고정 구간 보강 비교 | M4 | 058 | Done |
+| [060](060-reference-policy-calibration/spec.md) | 새 참조의 개발 보정후보와 방송인별 안정성 분석 | M4 | 059 | Done |
+| [061](061-provider-id-derived-calibration/spec.md) | 승인된 제공자 ID 규칙의 파생 보정과 검증 조건 고정 | M4 | 060 | Done |
+| [062](062-fresh-accepted-sample-review/spec.md) | 고정 후보의 새 방송 수락 표본 검수 준비 | M4 | 061 | Done |
+| [063](063-rejected-frame-diagnostic-review/spec.md) | 전체 거절 프레임의 최소 진단 검수 준비 | M4 | 062 | Done |
+| [064](064-sealed-rejection-diagnostics/spec.md) | 봉인된 거절 사례의 카탈로그·음성 유형 진단 | M4 | 063 | Done |
+| [065](065-official-coverage-source-plan/spec.md) | 목록 밖 3곡의 공식 Music·제공자 ID 참조 계획 | M4 | 064 | Done |
+| [066](066-coverage-reference-comparison/spec.md) | 고정 Music 3곡 참조 추론과 카탈로그 범위 개발 비교 | M4 | 065 | Done |
+| [067](067-official-source-recovery/spec.md) | 동일 제공자 ID 공식 Music 접근 복구와 개발 비교 | M4 | 066 | Done |
+| [068](068-prescore-fresh-blind-review/spec.md) | 새 방송 2개의 점수 산출 전 8구간 블라인드 검수 준비 | M4 | 067 | Done |
+| [069](069-sealed-fresh-pilot-evaluation/spec.md) | 봉인된 새 8구간의 고정 조건 평가와 브랜치 결론 | M4 | 068 | Done |
+| [070](070-recognition-runtime-bundle/spec.md) | 로컬 곡 인식 실험 입력 번들 | M4 | 069 | Done |
 
-**다음 차례: 018 분류기 구현 (PANNs CNN14 조건부 선택, 임계값·후보 규칙은 018에서 확정)** — 모델과 무관하게 만들 수 있던 MVP~M4 스펙과 Post-MVP
-026(트랙 메모)·027(챕터 줄)·028(썸네일·채널명)·029(영상 플레이어 재생 동기화)는 완료했다. 017(분류기 선택 스파이크)은 완료했다. 남은 아래 ML 보류(018~021)는 018부터 진행할 수 있다. 006(앱 셸)·007(e2e 로그인 세션)·008(로그인 화면)·009(업로드
+| [071](071-local-song-review/spec.md) | 로컬 곡 추천 및 직접 확정 | M4 | 013, 016, 020, 070 | Done |
+
+| [072](072-private-linux-demo/spec.md) | 단일 Linux 호스트 비공개 시연 배포 | Post-MVP | 003, 004, 018, 023, 031, 071 | Done |
+| [073](073-linked-youtube-upload/spec.md) | YouTube 다시보기와 분석 파일 연결 | Post-MVP | 005, 009, 029, 072 | Done |
+| [074](074-exclusive-submission-ui/spec.md) | 링크 제출과 파일 업로드 선택 | Post-MVP | 009, 073 | Done |
+| [075](075-service-theme/spec.md) | 서비스 테마 (흰·검정 바탕 + 포인트 #B3B9F4, Pretendard, 컴포넌트 정돈) | Post-MVP | 030, 074 | Done |
+| [076](076-home-redesign/spec.md) | 홈 화면 개편 (시안 _4 구조 + 분석 모델 카드) | Post-MVP | 075 | Done |
+| [077](077-home-extras/spec.md) | 홈 보강 (실데이터 표시·내 기록 카드·서버 배지·전체 작업 기록·아이콘) | Post-MVP | 076 | Done |
+| [078](078-result-layout/spec.md) | 결과 화면 2단 레이아웃 (시안 _1: 헤더·플레이어+재생 중·복사 카드·트랙 카드·미리보기·토스트) | Post-MVP | 077 | Done |
+| [079](079-segment-timeline/spec.md) | 감지 구간 타임라인 (라벨별 구간 막대·범례·현재 위치·클릭 이동·비율) | Post-MVP | 078 | Done |
+| [080](080-export-format-search/spec.md) | 댓글 형식 선택 + 트랙 검색 (기본·대괄호·곡명 먼저·Markdown, 곡명·아티스트 검색) | Post-MVP | 079 | Done |
+| [081](081-share-link/spec.md) | 공유 링크 (링크 가진 누구나·취소할 때까지·트랙 목록과 복사만) | Post-MVP | 080 | Done |
+| [082](082-segment-waveform/spec.md) | 감지 구간 고도화 (실제 음량 파형·트랙 마커·확대/축소·막대 디자인) | Post-MVP | 081 | Done |
+| [083](083-app-shell-extras/spec.md) | 공통 셸 보강 (서버 상태·PRO·알림·프로필·메뉴 4개·이번 달 사용량) | Post-MVP | 082 | Done |
+| [084](084-pricing-page/spec.md) | 요금제 & 멤버십 (가격·출시 예정·비교표·FAQ·문의 폼) | Post-MVP | 083 | Done |
+| [085](085-email-auth/spec.md) | 이메일 가입·로그인 (인증·재설정 메일·계정 합치기·로그인 유지·약관 초안) | Post-MVP | 084 | Done |
+| [086](086-recent-lives/spec.md) | 설정 + 최근 내 라이브 (채널 저장·최근 다시보기 5개·바로 분석) | Post-MVP | 085 | Done |
+| [087](087-stream-monitor/spec.md) | 실시간 스트림 모니터 (YouTube 라이브 녹화·10분마다 감지 알림·끝나면 일반 작업) | Post-MVP | 086 | Done |
+| [088](088-youtube-intake-hardening/spec.md) | YouTube 링크 접수 검증 | Post-MVP | 005, 073, 074 | Done |
+
+시안 UI 2차(082~087)는 2026-12-05에 검증을 마쳤으며 서비스 테마 PR이 `develop`에 반영됐다. [UI 결정 기록](UI-ROADMAP-2026-12.md)
+
+**다음 차례는 새 워크트리의 음원·가사 인식 비교와 영상 업로드 E2E다.** [평가 입력 및 인계](../docs/experiments.md#후속-워크트리-인계--음원과-가사로-곡명-비교)
+GCP의 실제 Google 로그인과 YouTube 링크 수집, 021과 운영 곡명 자동 채움 및 Pro 모델 적용은 보류 중이다.
+승인된 시연 환경의 실 Google OAuth 및 자원 실측은 [배포 운영 문서](../deploy/README.md)를 따른다.
+현재 연구 종료 범위·서비스 미승인 근거: [BRANCH-CLOSEOUT.md](../BRANCH-CLOSEOUT.md). 069 새8개는known2/2·전체가창2/6·수락2/2이며95%게이트미통과다.
+057의 새12개는 사용자가 봉인했고 058에서 고정 평가했다. 재검수는 필요없다.
+058 결과는 목록 내 정답 채움1/5(20%)·수락 정밀도1/1이다. 단1건의 수락으로 95% 목표를 입증할 수 없다.
+이번12개는 소비된 테스트이며 후속 비교에서 개발/진단 자료로만 사용한다. [058 REPORT](058-sealed-locked-pilot/REPORT.md).
+059의 완료조건은3곡6벡터 보강·재생불가대조1보류다. 같은12개에서cosine top1 3/5→5/5이나고정정책채움1/5로동일하다.
+사후개발비교이며독립100%성능이아니다. [059 결과](059-fresh-reference-audit/REPORT.md) · [059 HANDOFF](059-fresh-reference-audit/HANDOFF.md).
+060에서기존24개/3host의보정민감도를분석했다. 원문주후보채움1/12,metadata보조9/13·host분리정밀도9/11(81.8%)이다.
+踊り子/odoriko 동일providerID의목록밖해석1건에대해,원본을보존하는정확ID자동연결정책을사용자에게질문했다.
+사용자가동일ID규칙을승인했다. 061의새파생해석으로반영하며원본/060결과는보존한다. [060 결과](060-reference-policy-calibration/REPORT.md) · [060 HANDOFF](060-reference-policy-calibration/HANDOFF.md).
+020/021은보류하며기존수치/정답·서비스정책은그대로다.
+056에서공식Music6곡의고정참조조건을비교했다. 기존cosine정책채움4/8→5/8,재보정6/8·방송분리5/8이나독립95%증거는아니다.
+056의 후속으로 준비한057 새 방송의 검수와058 고정 평가도 완료했다. 020/021은 계속 보류한다.
+[056 결과](056-music-reference-window-pilot/REPORT.md) · [056 HANDOFF](056-music-reference-window-pilot/HANDOFF.md).
+사용자가052의12개를봉인했고원본/검수기록일치를확인했다. 054에서보정결과를별도로기록하며독립성능으로표시하지않는다.
+051에서정확이항/독립성·누수게이트를구현했고사후1/1도자동차단했다. 목표95%는아직달성한실측값이아니다.
+[051 검증게이트](051-precision-validation-gate/REPORT.md) · [051 HANDOFF](051-precision-validation-gate/HANDOFF.md).
+050에서5창전체순위/참조결합을재현했고계산오류는발견되지않았다. 사용자가후속자동채움정밀도95%목표를선택했다.
+[050 실패진단](050-retrieval-failure-audit/REPORT.md) · [050 HANDOFF](050-retrieval-failure-audit/HANDOFF.md) ·
+[서비스평가설계](050-retrieval-failure-audit/SERVICE_EVALUATION.md).
+049 당시 사용자 두곡 의미확인과별도 사후진단/기록/백업을 완료했다. 이후052 새보정12개도봉인했고054에서검증·추론했다. 현재추가청취/재봉인은없다.
+원래known1+사후확인2에서 top1 raw/cosine2/3, cosine올바른채움1/3이며 서비스승인은 보류다.
+[049 사후 진단](049-confirmed-identity-diagnostic/REPORT.md) · [최신 HANDOFF](049-confirmed-identity-diagnostic/HANDOFF.md) ·
+[048 검색 개선 결과](048-review-metadata-search/REPORT.md) ·
+[047 최초 결과](047-sealed-positive-pilot/REPORT.md).
+046새5창은봉인·최초평가를완료했다. 오타/악센트차이두건은049에서의미확인을별도기록했으며새독립정답으로소급수정하지않았다.
+[새검수화면](http://localhost:8768/)은5개/100초다. [사용자작업](046-catalog-positive-review/USER_ACTIONS.md) ·
+[046 수집당시 HANDOFF](046-catalog-positive-review/HANDOFF.md). 기존보정용은이미점수를본개발자료로재사용했다.
+045는12창봉인·새raw추출·lock뒤test1회·기록/백업까지완료했다. [045 결과](045-raw-blind-pilot/REPORT.md) ·
+[후속 HANDOFF](045-raw-blind-pilot/HANDOFF.md). 보정거리겹침으로모두거절했고test known0이므로정확도를확정하지않는다.
+[기존 봉인 화면](http://localhost:8766/)은완료이력이다. 기존12창/62개재검수는요구하지않으며소비한test를독립test로재사용하지않는다.
+예외8개 판정과400/405곡 개발 비교는 [042 보고](042-review-catalog-diagnostics/REPORT.md), 사용자의 필수/선택 작업은
+[USER_ACTIONS.md](042-review-catalog-diagnostics/USER_ACTIONS.md)에 정리한다. 이번6개는독립평가자료가아니다.
+사용자의 2026-11-21 요청으로62챕터 전수 입력 게이트를 간편 검수에서 없앴다.
+[간편 검수 화면](http://localhost:8765/)은 실제 PANNs 후보83개를 분석해 확인 필요8개·자동 초안2개·곡명 보류73개로 나눈다.
+038에서 공식 인라인 영상 재생을 연결했다. 기존127.0.0.1:8765 주소도 localhost로 자동 연결하며 판정 자료는 같은 서버 파일을 쓴다.
+039에서 검수 중 온라인 검색과 곡 metadata 추가를 연결했다. 추가 곡은 별도 보존하고 자동 인식 반영 대기로 관리한다.
+040은 빈 국가 검색의 미국 대체와 YouTube 음원 metadata 검색·출처 재확인을 연결한다.
+041부터YouTube경로는Music에등록된오디오만결과/추가로허용하며일반영상은제외한다.
+판정은 버튼으로 자동 저장하고30초 표본9개는 선택 사항이다. 숫자는 초기 분석 분류이며 이후 사람 판정은 화면에 별도 반영한다.
+기존036 [상세 화면](http://127.0.0.1:8765/legacy/)·packet·브라우저 저장 키는 보존한다.
+공개영상3개는037에서 예측을 사용한 `assisted_review` 자료가 되어 독립 test 정답으로 재사용하지 않는다.
+036의62챕터 [기존 양식](../docs/experiments/candidates/review-template.csv)은 당시의 미검수 원본으로 남는다.
+034·035의 기록·MLflow Dataset/Trace/Judge/Issue 연결은 완료했고037 자동 분석도 기록했다. 자동값은 사람의 정답이나 전체 정확도가 아니다.
+CLEWS는 개발 우선 후보이며 공식 거리·독립 라벨·실제 SEG 성능 검증 뒤020 연결을 결정한다. 033은 완료했고020을 자동으로 시작하지 않는다
+([HANDOFF](033-embedding-bakeoff/HANDOFF.md)). 임계값 시작값은 0.6362808346748352이며 독립 평가 전이다. 모델과 무관하게 만들 수 있던 MVP~M4 스펙과 Post-MVP
+026(트랙 메모)·027(챕터 줄)·028(썸네일·채널명)·029(영상 플레이어 재생 동기화)는 완료했다. 017(분류기 선택 스파이크)과 018(PANNs 구간 분류기, 목표 미달 — DESIGN.md 3장)은 완료했다. 019(레퍼런스 카탈로그 400곡)도 완료했고, 033은 임베딩 모델을 선택했다. 020 로컬 자동 채움은 완료했고 021은 보류한다. 006(앱 셸)·007(e2e 로그인 세션)·008(로그인 화면)·009(업로드
 화면)·010(최근 작업 목록)·011(결과 화면 — 진행 상태와 헤더)·012(트랙 API)·013(트랙 편집 화면)·014(유튜브 댓글
 내보내기)·015(구간 분류 파이프라인)·016(정정 기록)·022(설계 원칙 정렬)·023(JWT 비밀키 필수화)·024(진행 표시
 정확도)·025(정리 묶음)는 완료. M1(001~005) 완료.
@@ -73,16 +186,53 @@ specs/NNN-이름/
 | 번호 | 내용 | 막힌 이유 | 붙는 자리 |
 |---|---|---|---|
 | 017 | 노래/토크 분류기 선택 스파이크 — **완료(2026-11-15)**: PANNs CNN14 조건부 선택. 스펙은 [017](017-segment-classifier-spike/spec.md) | (해소) | DESIGN.md 3장 결정 기록 |
-| 018 | 선택한 분류기(PANNs CNN14)를 `SegmentClassifier`로 구현, 스텁 교체. 후보 규칙·임계값·병합 간격 확정 | (해소: 017 완료, PANNs CNN14) | 015의 처리기 자리 |
-| 019 | 레퍼런스 카탈로그 범위 (장르·곡 수·원곡 오디오 출처·라이선스) | 데이터·라이선스 결정 | REC 도메인 |
-| 020 | 곡 인식 `Recognizer` + 후보 트랙 곡명·신뢰도 자동 채움 + 신뢰도 표시 | 019, 임베딩 모델 | 015 끝 상태 처리, 013 화면 |
+| 018 | 선택한 분류기(PANNs CNN14)를 `SegmentClassifier`로 구현, 스텁 교체. 후보 규칙·임계값·병합 간격 확정 — **완료(2026-11-16)**: singing만·0.05·병합 10초, 목표 미달(재현율 0.94, 거짓 후보 1.89/h). 스펙은 [018](018-panns-classifier/spec.md) | (해소: 017 완료, PANNs CNN14) | 015의 처리기 자리 |
+| 019 | 레퍼런스 카탈로그 범위 — **완료(2026-11-16)**: K-pop 차트 중심 400곡, iTunes Search API 30초 프리뷰, 임베딩·메타데이터만 보관(오디오 미보관). 스펙은 [019](019-reference-catalog/spec.md) | (해소) | REC 도메인 |
+| 033 | 020용 임베딩 모델 비교 스파이크 — **완료(2026-11-17)**: CLEWS DVI best 선택, top-1 45/46·top-5 46/46. 스펙은 [033](033-embedding-bakeoff/spec.md), [보고서](033-embedding-bakeoff/REPORT.md) | (모델 결정 해소: CLEWS, 20초/10초. CoverHunter·MOVE는 실행하지 않음) | 020의 모델 선택 |
 | 021 | 실데이터 평가셋, 임베딩 모델 개선 | 020 | `pipeline/evaluate.py` |
+| Pro 모델 | 유료 Pro 요금제의 곡 인식 모델: 기본(표준)보다 성능이 좋은 모델을 우리가 튜닝해 제공(사용자 결정 2026-12-03). 모델·학습 데이터·서빙 방식 미정 | 모델·데이터 결정 + 결제 | 076 분석 모델 카드의 Pro 선택지(지금은 "준비 중") |
 
 ## Post-MVP
 
 [wireframe-analysis.md](../docs/wireframe-analysis.md)의 Post-MVP 항목. 우선순위 높은 후보는 모두 스펙이 됐다: 트랙
 메모(W-76)는 [026](026-track-note/spec.md), 챕터 줄(W-75)은 [027](027-chapter-track/spec.md), 썸네일·채널명(W-33·W-51)은
 [028](028-video-thumbnail-channel/spec.md), 영상 플레이어 동기화(W-56)는 [029](029-video-player-sync/spec.md).
+
+## 남은 구현 목표 (백로그)
+
+지금까지 끝낸 것(000~019, 026~029, 032)은 뺀 목록이다. 번호는 스펙 정의(sdd 1단계) 때 배정한다. **확인 필요**는 목표를 스펙으로 만들기 전에 사용자 결정이 필요한 것.
+
+| 묶음 | 목표 | 상태 |
+|---|---|---|
+| 곡 인식 (M4) | **운영 곡 인식** `Recognizer`, 후보 트랙 곡명·아티스트·신뢰도 자동 채움, 결과 화면 신뢰도 표시 | CLEWS 개발 우선 후보(033), 실험기록·검증준비 완료(034). 독립 서비스 평가 필요 |
+| 곡 인식 (M4) | **021** 실데이터 평가셋(스파이크 영상 라벨 재사용), 임베딩 모델 개선, 자동 채움 임계값 확정 | ML 보류 (020 다음) |
+| 카탈로그 후속 | 다른 언어판(Korean/Japanese/Extended ver.)·커버(`[Cover]`) 트랙 거르기(032 재빌드에서 HoneyWorks 커버 8곡이 아티스트 확장에 섞임), 장르 확장(J-pop·발라드), 차트 주기 갱신 | 후보 |
+| 구간 분류 후속 | 토크 위 BGM 거짓 후보(C 영상), 홀드아웃 재현율 0.77 개선, 체크포인트 자동 내려받기, 서버+작업 풀로 실제 YouTube 작업 PANNs 종단 확인 | 후보 |
+| UI·UX | 색 체계 재설계: AI 느낌의 보라·시안을 버리고 스튜디오 팔레트(따뜻한 먹색·앰버)로, 라이트·다크 공통 — [030](030-studio-palette/spec.md) | 완료(2026-11-17) |
+| UI·UX | 라이트·다크 수동 전환 버튼과 선택 저장(지금은 OS 설정을 따른다, FR-17). 폰트·레이아웃의 "AI 티" 점검 | 후보 |
+| 인증 | 로컬 Google 로그인 완성: 설정 누락·실패 안내와 로컬 설정 가이드 — [031](031-local-google-login/spec.md). 다른 로그인 제공자(카카오·네이버·GitHub)는 요청이 있으면 | 031 완료(2026-11-17), 실제 Google 흐름은 자격 증명 설정 후 수동 확인 |
+| 시안 UI (2026-12-03) | 사용자 시안 `tracksync_UI/_4`(홈)·`_1`(결과)의 구조를 075 테마로 구현. 실측값 없는 통계·"보컬 핑거프린팅"·파형·장르/조성·저작권·MR 분리율·대기열·예상 시간·알림·스트림 모니터는 제외(NFR-10) | 아래 076~082로 나눔 |
+| 시안 UI | **076** 홈 화면 개편(_4): 히어로, 제출 카드 + 분석 모델 카드 2단, 붙여넣기 버튼, 작업 목록 표(열 머리·썸네일 길이·결과 보기·총 N건). 081(분석 모델 카드)을 흡수 | 스펙 [076](076-home-redesign/spec.md) 완료(2026-12-04) |
+| 시안 UI | **077** 홈 보강(_4 나머지): 서버 배지·내 기록 카드·작업 번호·걸린 시간·안내 줄·전체 작업 기록 화면·아이콘 | 스펙 [077](077-home-extras/spec.md) 완료(2026-12-04) |
+| 시안 UI | **078** 결과 화면 2단(_1): 헤더 카드, 왼쪽 플레이어 + 지금 재생 중 카드, 오른쪽 복사 카드·트랙 카드(재생 버튼·길이·신뢰도는 값 있을 때만)·댓글 미리보기, 복사 토스트 | 스펙 [078](078-result-layout/spec.md) 완료(2026-12-04) |
+| 시안 UI | **079** 감지 구간 타임라인: 저장된 `segments`(가창·허밍·토크·BGM)로 구간 막대, 클릭 이동, 현재 위치, 실측 음악/토크 비율. 실제 오디오 파형은 오디오를 지우므로(004) 하지 않음 | 스펙 [079](079-segment-timeline/spec.md) 완료(2026-12-04) |
+| 시안 UI | **080** 내보내기 형식 선택(`[00:00] 가수 - 제목`·`00:00 제목 / 가수`·Markdown·CSV) + 트랙 검색(제목·아티스트) | 스펙 [080](080-export-format-search/spec.md) 완료(2026-12-04) |
+| 시안 UI | **081** 공유 링크: 공유 토큰 발급·취소 API, 로그인 없이 보는 읽기 전용 결과 화면. 공개 범위·만료는 스펙 정의 때 결정 | 스펙 [081](081-share-link/spec.md) 완료(2026-12-05) |
+| 시안 UI | ~~(옛 081)~~ 분석 모델 선택 카드 → 076에 합침(2026-12-04 사용자 결정) | 076 |
+| 시안 UI 2차 (2026-12-05) | 시안 _1~_4의 나머지 페이지·기능 전부 — 결정은 [UI-ROADMAP-2026-12.md](UI-ROADMAP-2026-12.md) | 아래 082~087 |
+| 시안 UI 2차 | **082** 감지 구간 고도화: 실제 음량 파형(처리 중 1초 단위 저장), 트랙 마커, 확대/축소, 막대 디자인 | 스펙 [082](082-segment-waveform/spec.md) 완료(2026-12-05) |
+| 시안 UI 2차 | **083** 공통 셸: 상단바 엔진 상태·PRO 업그레이드·알림(앱 안 목록)·프로필 메뉴, 사이드바 메뉴 4개·이번 달 사용량 | 082 다음 |
+| 시안 UI 2차 | **084** 요금제 & 멤버십(_2): 가격 + '출시 예정', 실제 기능 비교표, FAQ, 문의 폼(DB 저장) | 083 다음 |
+| 시안 UI 2차 | **085** 이메일 가입·로그인(_3): 인증·재설정 메일(SMTP), 같은 이메일 계정 합치기, 로그인 유지, 약관·개인정보 초안 페이지 | 스펙 [085](085-email-auth/spec.md) 완료(2026-12-05) |
+| 시안 UI 2차 | **086** 설정(내 YouTube 채널 URL) + 홈 '최근 내 라이브 가져오기'(yt-dlp, 키 불필요) | 스펙 [086](086-recent-lives/spec.md) 완료(2026-12-05) |
+| 시안 UI 2차 | **087** 실시간 스트림 모니터: YouTube 라이브, 공개 라이브 + 본인 책임 동의, 최대 8시간·사용자당 1개, 끝나면 일반 작업으로 전환, 알림 연동 | 스펙 [087](087-stream-monitor/spec.md) 완료(2026-12-05) |
+| 시안 UI 이후 | 결제(Stripe)·Pro 모델 실제 동작 — Pro 모델(ML 보류) 뒤 | 보류 |
+| Post-MVP | 메타데이터 보강(Spotify·MusicBrainz) | 후보 |
+| Post-MVP | 멀티유저 서비스: 영상 캐싱, Postgres·Celery | 후보 |
+| Post-MVP | 결제(용량 초과 건별 Stripe) + 요금제 화면 | 후보 |
+| Post-MVP | Twitch·치지직 확장(채팅 로그 2차 소스) | 후보 |
+| 운영·법무 | Apple 프리뷰 이용 조건 확인, 서비스화 전 YouTube ToS·저작권 법률 검토, Docker 배포 | 후보 |
+| 성능 | 구간 분류·인식이 붙은 뒤 처리 시간 목표 실측(NFR-07), 성공 지표 측정(후보 적중률·곡명 정확도) | 후보 |
 
 ## 옛 번호 매핑
 
@@ -105,3 +255,8 @@ specs/NNN-이름/
 | SEG-0, SEG-4 | ML 보류 017, 018 |
 | REC-0~3 | ML 보류 019~021, 정정 기록은 016 |
 | F-1~F-5 | [000 tasks.md](000-foundation/tasks.md) (ID 유지) |
+
+
+
+
+

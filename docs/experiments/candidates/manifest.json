@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "status": "draft_unreviewed",
+  "selection_policy": "Public uploader chapter metadata; videos absent from 033; two music-title videos after 2026-09-25 under 8h plus latest talk video; selected before any recognition scores",
+  "selection_tool": "yt-dlp 2026.8.19 --skip-download --print selected public fields",
+  "score_accessed": false,
+  "source_audio_downloaded": false,
+  "frozen_catalog_sha256": "7bdb0f60c9f9dc56dff934b52c3edb9f9ed913bedcb174b9869f038279e58224",
+  "videos": [
+    {
+      "video_id": "MNGY0OSDY0I",
+      "url": "https://www.youtube.com/watch?v=MNGY0OSDY0I",
+      "title": "[26.10.09] 좀보이드 1인칭 모드 + 후열 노래방 | 유람 다시보기",
+      "duration_seconds": 19545,
+      "chapter_count": 23,
+      "snapshot": "MNGY0OSDY0I.json",
+      "sha256": "4cff5908905b349ab263b02cf770c2c1c1361b2e709ac2ec06bdc9c4d309661f",
+      "acquired_at": "2026-11-17T20:42:36+09:00",
+      "review_status": "unreviewed",
+      "eligible_for_final_test": false,
+      "proposed_role": "calibration_proposal",
+      "source_snapshot_sha256": "3be0b4a677d24253c0c5065d69e85bd0db047ec8f9effc6ac139a0fef161e2b6"
+    },
+    {
+      "video_id": "iStEwGIhjDo",
+      "url": "https://www.youtube.com/watch?v=iStEwGIhjDo",
+      "title": "[26.10.03] 봉누도2 마지막 날 엄슈타인 콘서트 | 유람 다시보기",
+      "duration_seconds": 23697,
+      "chapter_count": 32,
+      "snapshot": "iStEwGIhjDo.json",
+      "sha256": "eb30d7998e216401d5ea5806018d1584161c9a87fcc7da03ac30c409607c69ab",
+      "acquired_at": "2026-11-17T20:42:39+09:00",
+      "review_status": "unreviewed",
+      "eligible_for_final_test": false,
+      "proposed_role": "test_proposal",
+      "source_snapshot_sha256": "e8ce309caae5c6d4bb1bd00d712131300c77af943bcf07988a8bbf21d11f9e06"
+    },
+    {
+      "video_id": "cEcuK4Wb7FI",
+      "url": "https://www.youtube.com/watch?v=cEcuK4Wb7FI",
+      "title": "[26.11.15] 소통 방송 합니다 ㅎㅎ | 유람 다시보기",
+      "duration_seconds": 7769,
+      "chapter_count": 7,
+      "snapshot": "cEcuK4Wb7FI.json",
+      "sha256": "cc21e5176ab9d9dfd8f01d4b558146bd93c25a90a2c607458bbd2487c95ea09f",
+      "acquired_at": "2026-11-17T20:42:43+09:00",
+      "review_status": "unreviewed",
+      "eligible_for_final_test": false,
+      "proposed_role": "test_negative_proposal",
+      "source_snapshot_sha256": "ec80dfc08d9ba22f64efb1f8d51498ab40f348c72ac30f07f85b3711f7fe58a6"
+    }
+  ],
+  "canonicalization": "UTF-8 JSON sorted keys, compact separators, no trailing newline",
+  "selection_approved_by_user": true,
+  "selection_approval_date": "2026-11-17",
+  "selection_approval_is_label_review": false
+}

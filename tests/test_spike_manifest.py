@@ -80,6 +80,23 @@ EXPECTED: dict[str, dict[str, SegmentLabel | str | None]] = {
         "두 번째 숨래방 준비와 노래": None,
         "노래 마무리와 저챗": T,
     },
+    # The held-out video (specs/018 R8): a 3-person duet room, only the two closing chapters are talk.
+    "D": {
+        "방송 시작": None,
+        "마이크 ON": None,
+        "PJX 3인 등장": None,
+        "PJX 3인 싱크룸": None,
+        "PJX 3인 싱크룸 | 💛💙(🩷) 可愛くてごめん(귀여워서 미안해) - HoneyWorks": SONG,
+        "PJX 3인 싱크룸 | 🩷(💛) 바라봐줘요 - 죠지": SONG,
+        "PJX 3인 싱크룸 | 💛💙🩷 몸매 (트로트 ver.) - 박재범": SONG,
+        "PJX 3인 싱크룸 | 💛🩷 걘?아니야 Pt.2 - 페노메코": SONG,
+        "PJX 3인 싱크룸 | 💙(🎸/🎹) 벚꽃엔딩 - 버스커 버스커": SONG,
+        "PJX 3인 싱크룸 | 💛💙🩷(🎸/🎹) 꿈속에 너 (Feat. 전상근) - 에이치코드": SONG,
+        "PJX 3인 싱크룸 | 👽👽👽 Rain Drop - 아이유": SONG,
+        "PJX 3인 싱크룸 | 💛💙🩷(🎸/🎹) 아기 상어 (발라드 ver.)": None,  # no artist: the length is unknown
+        "앵콜 | 👽👽👽(🎸/🎹) 아기 상어": None,
+        "마무리": T,
+    },
 }
 
 

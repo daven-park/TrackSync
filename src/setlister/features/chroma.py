@@ -22,6 +22,8 @@ class ChromaFeatureExtractor(FeatureExtractor):
     check, not a production-grade recognizer.
     """
 
+    model = "chroma@0"
+
     def __init__(self, sr: int = 22050):
         self.sr = sr
 

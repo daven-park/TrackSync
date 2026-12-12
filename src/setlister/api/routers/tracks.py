@@ -5,11 +5,18 @@ from sqlalchemy.orm import Session
 
 from setlister.api.auth import get_current_user
 from setlister.api.ownership import owned_job
-from setlister.api.schemas import TrackOut
+from setlister.api.schemas import ConfirmSongSuggestionIn, TrackOut
 from setlister.db.database import get_db
 from setlister.db.models import SourceRecord, TrackRecord, UserRecord
 from setlister.tracklist.schemas import TrackCreate, TrackUpdate
-from setlister.tracklist.service import TrackValidationError, add_track, delete_track, update_track
+from setlister.tracklist.service import (
+    TrackSuggestionUnavailable,
+    TrackValidationError,
+    add_track,
+    confirm_track_suggestion,
+    delete_track,
+    update_track,
+)
 
 router = APIRouter(prefix="/jobs/{job_id}/tracks", tags=["tracks"])
 
@@ -48,6 +55,22 @@ def patch_track(
     except TrackValidationError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     return TrackOut.model_validate(track)
+
+
+@router.post("/{track_id}/confirm-suggestion", response_model=TrackOut)
+def confirm_suggestion(
+    track_id: int,
+    body: ConfirmSongSuggestionIn,
+    source: SourceRecord = Depends(owned_job),
+    user: UserRecord = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> TrackOut:
+    track = _job_track(db, source, track_id)
+    try:
+        saved = confirm_track_suggestion(db, track, user, str(body.suggestion_id))
+    except TrackSuggestionUnavailable as error:
+        raise HTTPException(status_code=409, detail="song suggestion no longer available") from error
+    return TrackOut.model_validate(saved)
 
 
 @router.delete("/{track_id}", status_code=204)

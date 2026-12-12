@@ -110,3 +110,30 @@ def test_labels_from_audioset_names_the_missing_classes() -> None:
         labels_from_audioset(probs, names)
 
     assert "Humming" in str(error.value)
+
+
+def _singing_run_with_a_dip() -> np.ndarray:
+    """Five frames of strong singing with one low-probability frame in the middle."""
+    return np.array(
+        [_frame(sing=0.6), _frame(sing=0.6), _frame(sing=0.0), _frame(sing=0.6), _frame(sing=0.6)],
+        dtype=np.float32,
+    )
+
+
+def test_labels_from_audioset_smooths_group_scores_with_a_median_window() -> None:
+    probs = _singing_run_with_a_dip()
+
+    raw, _ = labels_from_audioset(probs, CLASS_NAMES, smooth_seconds=1)
+    smoothed, confidences = labels_from_audioset(probs, CLASS_NAMES, smooth_seconds=3)
+
+    assert raw[2] == SegmentLabel.TALK
+    assert smoothed == [SegmentLabel.SINGING] * 5
+    assert confidences == pytest.approx([0.6] * 5)  # edge padding keeps the first and last frames
+
+
+@pytest.mark.parametrize("smooth_seconds", [0, -1, 2, 4])
+def test_labels_from_audioset_rejects_even_or_non_positive_smoothing(smooth_seconds: int) -> None:
+    probs = np.zeros((3, len(CLASS_NAMES)), dtype=np.float32)
+
+    with pytest.raises(ValueError, match="smooth_seconds"):
+        labels_from_audioset(probs, CLASS_NAMES, smooth_seconds=smooth_seconds)

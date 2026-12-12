@@ -1,9 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("./share-card", () => ({ ShareCard: () => null }));
+
 import type { YtPlayerOptions } from "@/lib/youtube";
 
 import { JobView } from "./job-view";
+import { CARD, LINK } from "./ui";
 
 type Step = { label: string; done: boolean };
 
@@ -55,21 +58,46 @@ describe("JobView", () => {
     vi.unstubAllGlobals();
   });
 
-  it("shows the video player for a youtube job with a parseable source url", async () => {
+  it("passes the timeline loudness through", async () => {
+    for (const fields of [{ loudness: [10, 20] }, { loudness: null }, {}]) {
+      stubApi(jobBody("done"), timelineBody(fields));
+      const { unmount } = render(<JobView jobId={7} />);
+      expect(await screen.findByRole("region", { name: "분석 결과" })).toBeInTheDocument();
+      unmount();
+    }
+    stubApi(jobBody("done"), timelineBody({ loudness: [500] }));
+    render(<JobView jobId={7} />);
+    expect(await screen.findByText("작업 상태를 불러오지 못했어요")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "분석 결과" })).not.toBeInTheDocument();
+  });
+
+  it("uses the wide page width", async () => {
+    stubApi(jobBody("done"));
+    render(<JobView jobId={7} />);
+
+    await screen.findByRole("region", { name: "작업 요약" });
+    expect(screen.getByRole("main")).toHaveClass("max-w-6xl");
+    expect(screen.getByRole("main")).not.toHaveClass("max-w-3xl");
+  });
+
+  it.each([
+    { platform: "youtube", description: "a youtube job with a parseable source url" },
+    { platform: "upload", description: "a linked upload" },
+  ])("shows the video player for $description", async ({ platform }) => {
     const Player = vi.fn(function (_elementId: string, options: YtPlayerOptions) {
       const player = { seekTo: vi.fn(), playVideo: vi.fn(), getCurrentTime: vi.fn(() => 0), destroy: vi.fn() };
       void Promise.resolve().then(() => options.events.onReady?.({ target: player }));
       return player;
     });
     vi.stubGlobal("YT", { Player, PlayerState: { PLAYING: 1 } });
-    stubApi(jobBody("done"), timelineBody({ sourceUrl: "https://www.youtube.com/watch?v=abc123" }));
+    stubApi(jobBody("done"), timelineBody({ platform, sourceUrl: "https://www.youtube.com/watch?v=YXcQtsZGdYc" }));
     render(<JobView jobId={7} />);
     expect(await screen.findByRole("region", { name: "영상 플레이어" })).toBeInTheDocument();
-    await waitFor(() => expect(Player).toHaveBeenCalledWith("youtube-player", expect.objectContaining({ videoId: "abc123" })));
+    await waitFor(() => expect(Player).toHaveBeenCalledWith("youtube-player", expect.objectContaining({ videoId: "YXcQtsZGdYc" })));
   });
 
-  it("shows no player for an upload job", async () => {
-    stubApi(jobBody("done"), timelineBody({ platform: "upload", sourceUrl: "https://youtu.be/abc123" }));
+  it("shows no player for an upload job without a playback link", async () => {
+    stubApi(jobBody("done"), timelineBody({ platform: "upload", sourceUrl: null }));
     render(<JobView jobId={7} />);
     await screen.findByRole("region", { name: "분석 결과" });
     expect(screen.queryByRole("region", { name: "영상 플레이어" })).not.toBeInTheDocument();
@@ -172,7 +200,7 @@ describe("JobView", () => {
     answerTimeline(reply(timelineBody()));
     expect(await screen.findByRole("heading", { level: 1, name: "240518 노래방송 다시보기" })).toBeInTheDocument();
     expect(screen.getByText("YouTube")).toBeInTheDocument();
-    expect(screen.getByText("4시간 12분")).toBeInTheDocument();
+    expect(screen.getByText("영상 길이 4시간 12분")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/timeline/7", { credentials: "include" });
   });
 
@@ -462,6 +490,21 @@ describe("JobView", () => {
     expect(callsTo("/timeline/7")).toBe(1);
   });
 
+  it("styles the problem and failure links with the shared link classes", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => reply({ detail: "x" }, 404)));
+    const missing = render(<JobView jobId={7} />);
+    const homeLink = await screen.findByRole("link", { name: "홈으로" });
+    expect(homeLink).toHaveClass(...LINK.split(" "));
+    expect(homeLink.parentElement).toHaveClass(...CARD.split(" "), "p-4");
+    missing.unmount();
+
+    stubApi(jobBody("failed", { progressText: "실패", steps: steps(0) }));
+    render(<JobView jobId={7} />);
+    const failedLink = await screen.findByRole("link", { name: "홈으로" });
+    expect(failedLink).toHaveClass(...LINK.split(" "));
+    expect(failedLink.parentElement).toHaveClass(...CARD.split(" "), "p-4");
+  });
+
   it("shows a load failure when the response is unusable", async () => {
     const failure = "작업 상태를 불러오지 못했어요";
 
@@ -513,6 +556,7 @@ describe("JobView", () => {
     stubApi(jobBody("done"), timelineBody({ segments: [good, { startTime: 1094.5, endTime: 1680, label: "talk", confidence: null }] }));
     const ok = render(<JobView jobId={7} />);
     expect(await screen.findByRole("region", { name: "분석 결과" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "감지 구간" })).toBeInTheDocument();
     expect(screen.queryByText(failure)).not.toBeInTheDocument();
     ok.unmount();
 

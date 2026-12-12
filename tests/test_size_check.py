@@ -1,4 +1,5 @@
 import json
+import subprocess
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -13,8 +14,8 @@ from setlister.ingest.size_check import (
 pytestmark = pytest.mark.unit
 
 
-def _fake_ytdlp_result(payload: dict) -> MagicMock:
-    return MagicMock(returncode=0, stdout=json.dumps(payload), stderr="")
+def _fake_ytdlp_result(payload: dict[str, str | int | None]) -> MagicMock:
+    return MagicMock(returncode=0, stdout=json.dumps(payload, ensure_ascii=False).encode("utf-8"), stderr=b"")
 
 
 def test_probe_youtube_returns_title_duration_and_size_verdict():
@@ -38,8 +39,10 @@ def test_probe_youtube_returns_title_duration_and_size_verdict():
         "-f",
         "bestaudio",
         "--dump-json",
+        "--",
         "https://youtube.com/watch?v=abc",
     ]
+    assert mock_run.call_args.kwargs["timeout"] == 30
 
 
 def test_probe_youtube_leaves_title_and_duration_none_when_missing():
@@ -115,6 +118,31 @@ def test_probe_youtube_raises_when_ytdlp_fails():
         pytest.raises(YoutubeProbeError, match="^could not read the YouTube video$"),
     ):
         probe_youtube("https://youtube.com/watch?v=bad")
+
+
+def test_probe_youtube_reports_timeout():
+    with (
+        patch("subprocess.run", side_effect=subprocess.TimeoutExpired("yt-dlp", 30)),
+        pytest.raises(YoutubeProbeError, match="^YouTube video lookup timed out$"),
+    ):
+        probe_youtube("https://youtube.com/watch?v=YXcQtsZGdYc")
+
+
+def test_probe_youtube_handles_failure_to_start():
+    with (
+        patch("subprocess.run", side_effect=FileNotFoundError("yt-dlp")),
+        pytest.raises(YoutubeProbeError, match="^could not read the YouTube video$"),
+    ):
+        probe_youtube("https://youtube.com/watch?v=YXcQtsZGdYc")
+
+
+@pytest.mark.parametrize("stdout", [b"incomplete JSON", b"[]", b"\xff"])
+def test_probe_youtube_rejects_unreadable_metadata(stdout: bytes):
+    with (
+        patch("subprocess.run", return_value=MagicMock(returncode=0, stdout=stdout)),
+        pytest.raises(YoutubeProbeError, match="^could not read the YouTube video$"),
+    ):
+        probe_youtube("https://youtube.com/watch?v=YXcQtsZGdYc")
 
 
 def test_probe_youtube_raises_when_no_size_or_duration_available():

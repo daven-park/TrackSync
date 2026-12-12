@@ -12,8 +12,10 @@
 ## 태스크
 
 ### T1 동작을 한 문장으로
+- 담당: Codex
 - AC: AC-1
 - 테스트: unit — tests/test_xxx.py::test_yyy
 - 수정 파일: src/setlister/...
+- 메모: 따라 할 기존 코드, mock 경로, 기대값의 contract.md 절
 - 커밋: feat(scope): ...
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

@@ -59,7 +59,8 @@ test("copies and edits a chapter alongside songs", async ({ page }) => {
   await expect(page.getByRole("region", { name: "작업 요약" })).toContainText("총 1곡");
   await page.getByRole("button", { name: "전체 복사", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("클립보드에 복사했어요");
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`00:00 🎙️ 라이브 시작 (환영합니다)\n00:01 ${title}`);
+  const clipboard = await page.evaluate(() => navigator.clipboard.readText());
+  expect(clipboard.replaceAll("\r\n", "\n")).toBe(`00:00 🎙️ 라이브 시작 (환영합니다)\n00:01 ${title}`);
 
   await page.getByRole("button", { name: "라이브 시작 삭제", exact: true }).click();
   await page.getByRole("group", { name: "라이브 시작 삭제 확인" }).getByRole("button", { name: "삭제", exact: true }).click();

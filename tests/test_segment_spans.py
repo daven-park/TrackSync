@@ -4,7 +4,13 @@ import pytest
 from pydantic import ValidationError
 
 from setlister.db.models import SegmentLabel
-from setlister.segmentation.spans import SegmentSpan, candidate_spans, merge_segments, to_source_spans
+from setlister.segmentation.spans import (
+    MERGE_GAP_SECONDS,
+    SegmentSpan,
+    candidate_spans,
+    merge_segments,
+    to_source_spans,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -79,22 +85,29 @@ def test_merge_segments_joins_touching_nested_and_close_spans_of_one_label() -> 
 
 
 def test_merge_segments_gap_boundary_is_two_seconds_inclusive() -> None:
-    assert bounds(merge_segments([span(0, 10), span(12.0, 20)])) == [(0, 20, SegmentLabel.SINGING)]
-    assert bounds(merge_segments([span(0, 10), span(12.01, 20)])) == [
+    assert bounds(merge_segments([span(0, 10), span(12.0, 20)], gap=2.0)) == [(0, 20, SegmentLabel.SINGING)]
+    assert bounds(merge_segments([span(0, 10), span(12.01, 20)], gap=2.0)) == [
         (0, 10, SegmentLabel.SINGING),
         (12.01, 20, SegmentLabel.SINGING),
     ]
     # 4.4 - 2.4 is 2.0000000000000004 in floating point, but the gap is 2 seconds.
-    assert bounds(merge_segments([span(0, 2.4), span(4.4, 10)])) == [(0, 10, SegmentLabel.SINGING)]
+    assert bounds(merge_segments([span(0, 2.4), span(4.4, 10)], gap=2.0)) == [(0, 10, SegmentLabel.SINGING)]
     assert len(merge_segments([span(0, 10), span(15, 20)], gap=4.0)) == 2
     assert len(merge_segments([span(0, 10), span(13, 20)], gap=4.0)) == 1
+
+
+def test_merge_segments_default_gap_is_the_tuned_ten_seconds() -> None:
+    """specs/018 R1 chose 10 s; PANNs' singing frames flicker more than the stub's hand-made spans."""
+    assert MERGE_GAP_SECONDS == 10.0
+    assert len(merge_segments([span(0, 10), span(20, 30)])) == 1
+    assert len(merge_segments([span(0, 10), span(20.5, 30)])) == 2
 
 
 def test_merge_segments_keeps_other_labels_apart_and_ignores_input_order() -> None:
     singing = [span(40, 50), span(0, 10), span(9, 30)]
     talk = [span(5, 15, SegmentLabel.TALK, None), span(100, 110, SegmentLabel.TALK, None)]
 
-    result = merge_segments([singing[0], talk[1], singing[1], talk[0], singing[2]])
+    result = merge_segments([singing[0], talk[1], singing[1], talk[0], singing[2]], gap=2.0)
 
     assert bounds(result) == [
         (0, 30, SegmentLabel.SINGING),
@@ -102,7 +115,7 @@ def test_merge_segments_keeps_other_labels_apart_and_ignores_input_order() -> No
         (40, 50, SegmentLabel.SINGING),
         (100, 110, SegmentLabel.TALK),
     ]
-    assert merge_segments(list(reversed(singing + talk))) == result
+    assert merge_segments(list(reversed(singing + talk)), gap=2.0) == result
 
 
 def test_merge_segments_averages_confidence_by_length_and_is_null_if_any_is_null() -> None:

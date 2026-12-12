@@ -3,14 +3,17 @@
 import { useRef, useState, type FormEvent } from "react";
 import { parseTimestamp, TIMESTAMP_FORMAT_ERROR } from "@/lib/timecode";
 import { createTrack, failureMessage, type Track, type TrackCreateBody, type TrackKind } from "@/lib/tracks";
+import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY, CARD, INPUT } from "./ui";
+
+export const ADD_TRACK_START_ID = "add-track-start";
 
 type Props = {
   jobId: number;
   onAdded: (track: Track) => void;
 };
 
-const INPUT =
-  "w-full rounded-lg border border-outline bg-surface-container-lowest px-3 py-2 text-on-surface placeholder:text-on-surface-variant";
+// The kind toggle: the pressed button takes the accent fill, like a selected tab.
+const KIND_BUTTON = `${BUTTON_OUTLINE_SM} aria-pressed:bg-primary-container aria-pressed:text-on-primary-container`;
 
 export function TrackForm({ jobId, onAdded }: Props) {
   const [kind, setKind] = useState<TrackKind>("song");
@@ -69,7 +72,7 @@ export function TrackForm({ jobId, onAdded }: Props) {
           aria-pressed={kind === "song"}
           disabled={saving}
           onClick={() => changeKind("song")}
-          className="rounded-lg border border-outline px-3 py-2 text-on-surface aria-pressed:bg-surface-container disabled:opacity-50"
+          className={KIND_BUTTON}
         >
           트랙 추가
         </button>
@@ -78,7 +81,7 @@ export function TrackForm({ jobId, onAdded }: Props) {
           aria-pressed={kind === "chapter"}
           disabled={saving}
           onClick={() => changeKind("chapter")}
-          className="rounded-lg border border-outline px-3 py-2 text-on-surface aria-pressed:bg-surface-container disabled:opacity-50"
+          className={KIND_BUTTON}
         >
           챕터 추가
         </button>
@@ -86,11 +89,12 @@ export function TrackForm({ jobId, onAdded }: Props) {
       <form
         aria-label={kind === "song" ? "트랙 추가" : "챕터 추가"}
         onSubmit={submit}
-        className="grid gap-3 rounded-2xl border border-outline-variant bg-surface-container-lowest p-3 break-keep sm:grid-cols-2"
+        className={`grid gap-3 ${CARD} p-4 break-keep sm:grid-cols-2`}
       >
-        <label className="flex flex-col gap-1 text-on-surface-variant">
+        <label className="flex flex-col gap-1 text-sm font-medium text-on-surface">
           시작 시각
           <input
+            id={ADD_TRACK_START_ID}
             ref={startInput}
             required
             placeholder="00:14:32"
@@ -99,7 +103,7 @@ export function TrackForm({ jobId, onAdded }: Props) {
             className={`${INPUT} font-mono tabular-nums`}
           />
         </label>
-        <label className="flex flex-col gap-1 text-on-surface-variant">
+        <label className="flex flex-col gap-1 text-sm font-medium text-on-surface">
           끝 시각
           <input
             placeholder="선택"
@@ -108,23 +112,23 @@ export function TrackForm({ jobId, onAdded }: Props) {
             className={`${INPUT} font-mono tabular-nums`}
           />
         </label>
-        <label className="flex flex-col gap-1 text-on-surface-variant">
+        <label className="flex flex-col gap-1 text-sm font-medium text-on-surface">
           {kind === "song" ? "곡명" : "챕터 제목"}
           <input required value={title} onChange={(event) => setTitle(event.target.value)} className={INPUT} />
         </label>
-        {kind === "song" && <label className="flex flex-col gap-1 text-on-surface-variant">
+        {kind === "song" && <label className="flex flex-col gap-1 text-sm font-medium text-on-surface">
           아티스트
           <input placeholder="선택" value={artist} onChange={(event) => setArtist(event.target.value)} className={INPUT} />
         </label>}
         <button
           type="submit"
           disabled={saving}
-          className="rounded-lg bg-primary px-4 py-2 font-semibold text-on-primary disabled:opacity-50 sm:col-span-2"
+          className={`${BUTTON_PRIMARY} sm:col-span-2`}
         >
           추가
         </button>
         {error && (
-          <p role="alert" className="text-error sm:col-span-2">
+          <p role="alert" className="text-sm text-error sm:col-span-2">
             {error}
           </p>
         )}

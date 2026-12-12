@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TrackSync · 독립 청취 검수</title>
+  <style>
+    :root{color-scheme:light;--bg:#f5f2ec;--surface:#fffefa;--ink:#292822;--muted:#706b61;--line:#d8d1c4;--accent:#8b570a;--soft:#f6ead3;--bad:#b13232}
+    :root[data-theme=dark]{color-scheme:dark;--bg:#1d1d1a;--surface:#282823;--ink:#eee9de;--muted:#b4ad9f;--line:#49483e;--accent:#e6b25f;--soft:#3b3020;--bad:#ff9b91}
+    @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1d1d1a;--surface:#282823;--ink:#eee9de;--muted:#b4ad9f;--line:#49483e;--accent:#e6b25f;--soft:#3b3020;--bad:#ff9b91}}
+    [hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",sans-serif}header,main{max-width:1500px;margin:auto;padding:22px}h1{font-size:25px;margin:0 0 5px}h2{font-size:19px;margin:0 0 10px}p{margin:6px 0}.muted,small{color:var(--muted)}.toolbar,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.toolbar{justify-content:space-between}.actions{display:flex;gap:8px;flex-wrap:wrap}.layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px}section,aside{background:var(--surface);padding:20px;border:1px solid var(--line);border-radius:10px;min-width:0}.panel{margin-top:16px}.notice{padding:11px 14px;background:var(--soft);border-left:3px solid var(--accent);border-radius:5px}.error{color:var(--bad)}#message{min-height:25px;overflow-wrap:anywhere}input,select,textarea,button,.button{font:inherit;border:1px solid var(--line);border-radius:5px;background:var(--surface);color:var(--ink);padding:8px 10px;max-width:100%}input:not([type=checkbox]),select,textarea{width:100%}input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px}button,.button{cursor:pointer;text-decoration:none;display:inline-block}button:hover,.button:hover{border-color:var(--accent);background:var(--soft)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}button.primary{background:var(--accent);color:var(--surface);font-weight:600}button:disabled{opacity:.55;cursor:wait}label{display:block}.check{display:flex;align-items:flex-start;gap:8px;margin:10px 0}.check input{flex-shrink:0;margin-top:4px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.wide{grid-column:1/-1}.chapters{display:flex;flex-direction:column;gap:6px;max-height:56vh;overflow:auto;margin-top:12px}.chapter{text-align:left;padding:9px 11px}.chapter.active{border-color:var(--accent);background:var(--soft)}.chapter.done::before{content:'✓ ';color:var(--accent)}fieldset{border:1px solid var(--line);border-radius:7px;padding:16px;margin:16px 0}legend{padding:0 6px;color:var(--accent)}textarea{min-height:70px;resize:vertical}footer{max-width:1500px;margin:auto;padding:5px 22px 28px;overflow-wrap:anywhere}.badge{font-size:13px;border:1px solid var(--line);padding:3px 8px;border-radius:20px}#videoSelect{max-width:100%}.chapter-controls{display:flex;justify-content:space-between;gap:12px;margin-top:20px}.source{overflow-wrap:anywhere}.small-select{width:auto;min-width:85px}#progress{font-weight:650;color:var(--accent)}
+    @media(max-width:760px){header,main{padding:14px}.layout{grid-template-columns:1fr}.chapters{max-height:210px}section,aside{padding:15px}.fields{grid-template-columns:1fr}.wide{grid-column:auto}.toolbar{align-items:flex-start}h1{font-size:22px}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="toolbar"><div><h1>독립 청취 검수</h1><p class="muted">원본을 듣고 가창 구간과 곡을 기록해 주세요.</p></div>
+    <div class="actions"><select id="theme" class="small-select" aria-label="화면 테마"><option value="auto">시스템 테마</option><option value="light">라이트</option><option value="dark">다크</option></select><button id="importButton" disabled>초안 불러오기</button><button id="exportButton" class="primary" disabled>초안 JSON 저장</button><input id="importFile" type="file" accept=".json,application/json" hidden aria-label="초안 JSON 파일"></div></div>
+  <p class="notice">챕터 제목은 참고 자료입니다. 곡을 모르면 ‘미확정’을 선택해 주세요. 카탈로그 밖 곡은 제목과 아티스트를 확인한 경우에 기록합니다.</p>
+  <div id="message" role="status" aria-live="polite">검수 자료를 불러오는 중…</div>
+</header>
+<main class="layout" id="workspace" hidden>
+  <aside><h2>검수 자료</h2><p id="progress"></p><p id="uncertainCount" class="muted"></p><label>영상<select id="videoSelect"></select></label><label class="check"><input id="onlyTodo" type="checkbox">미검수 챕터만 보기</label><div id="chapterList" class="chapters" aria-label="챕터 목록"></div>
+    <div class="panel"><label>검수자 이름<input id="reviewer" autocomplete="name" placeholder="직접 검수한 사람"></label><label class="check"><input id="listened" type="checkbox">검수한 구간을 직접 재생해 확인했어요.</label><label class="check"><input id="blind" type="checkbox">이 자료의 모델 예측·유사도·SEG 후보를 보지 않았어요.</label><p class="muted">자동 저장은 이 브라우저에만 남습니다. 다른 컴퓨터로 옮기거나 봉인하려면 JSON도 저장해 주세요.</p></div>
+  </aside>
+  <div><section><div class="row"><span class="badge" id="split"></span><span class="muted" id="chapterTime"></span></div><h2 id="chapterTitle" style="margin-top:10px"></h2><p class="source muted" id="videoTitle"></p>
+    <div class="row" style="margin-top:14px"><a id="openOriginal" class="button" target="_blank" rel="noopener noreferrer">챕터 시작부터 원본 열기 ↗</a><label style="max-width:170px">재생 위치(초)<input id="seek" type="number" min="0" step="0.1"></label><button id="openSeek">이 시각 원본 열기 ↗</button></div>
+    <p class="muted">원본은 새 탭에서 열립니다. 구간 시각은 영상 시작을 0초로 한 절대 시각입니다. 한 챕터 안의 토크와 노래를 나눠 주세요.</p></section>
+    <section class="panel"><h2>구간 기록</h2><p class="muted">구간 사이에 빈틈이나 겹침이 없어야 합니다. 초안은 미완성이어도 저장할 수 있습니다.</p><div id="spans"></div><button id="addSpan">구간 추가</button>
+      <label class="check" style="margin-top:20px"><input id="chapterReviewed" type="checkbox">이 챕터의 모든 구간을 확인했어요.</label><p id="chapterProblems" class="error" aria-live="polite"></p>
+      <div class="chapter-controls"><button id="previous">← 이전 챕터</button><button id="next">다음 챕터 →</button></div></section></div>
+</main>
+<footer><p id="packetId" class="muted"></p><p class="muted">JSON 저장은 초안 보관입니다. 전체 검수와 입력 검증을 통과한 뒤 평가용 라벨로 봉인합니다.</p></footer>
+<datalist id="catalogOptions"></datalist>
+<script>
+'use strict';
+let packet, payload, state, selected = 0, storageKey;
+const $ = id => document.getElementById(id);
+const kinds = {'':'선택해 주세요',singing:'가창',talk:'토크',bgm:'배경음악',uncertain:'구간 종류 불확실'};
+const targets = {'':'선택해 주세요',catalog_song:'카탈로그 곡',out_of_catalog:'확인한 곡 · 카탈로그 밖',unresolved:'곡 미확정',not_applicable:'곡 정답 해당 없음'};
+let catalogLabels = new Map(), catalogIds = new Set();
+function notice(text, error = false){ $('message').textContent = text; $('message').className = error ? 'error' : ''; }
+function defaultSpan(chapter){ return {start:chapter.start,end:chapter.end,kind:'',target:'',expected_song_id:null,title:'',artist:'',evidence:''}; }
+function makeState(){ return {schema_version:1,packet_sha256:packet.packet_sha256,reviewer:'',reviewed_at:new Date().toISOString(),listened_independently:false,predictions_seen:true,chapters:payload.chapters.map(c => ({video_id:c.video_id,chapter_index:c.chapter_index,reviewed:false,spans:[defaultSpan(c)]}))}; }
+function stamp(seconds){ const value = Math.max(0,Math.floor(seconds)); return `${Math.floor(value/3600)}:${String(Math.floor(value/60)%60).padStart(2,'0')}:${String(value%60).padStart(2,'0')}`; }
+function persist(){ try{localStorage.setItem(storageKey,JSON.stringify(state));notice('이 브라우저에 초안을 자동 저장했어요.');}catch{notice('브라우저 저장에 실패했어요. JSON으로 저장해 주세요.',true);} updateSummary(); }
+function updateSummary(){ const count = state.chapters.filter(c=>c.reviewed).length; $('progress').textContent=`검수 완료 ${count} / ${state.chapters.length}`; const unresolved=state.chapters.flatMap(c=>c.spans).filter(s=>s.kind==='uncertain'||s.target==='unresolved').length; $('uncertainCount').textContent=`명시적 불확실·미확정 구간 ${unresolved}개`; renderList(); }
+function problems(index){ const c=payload.chapters[index], r=state.chapters[index], errors=[]; let cursor=c.start;
+  if(!r.spans.length) errors.push('구간을 하나 이상 기록해 주세요.');
+  for(const s of r.spans){
+    if(!Number.isFinite(s.start)||!Number.isFinite(s.end)||Math.abs(s.start-cursor)>.001||s.end<=s.start||s.end>c.end) errors.push('시각의 순서·빈틈·겹침과 챕터 범위를 확인해 주세요.');
+    if(!s.evidence.trim()) errors.push('각 구간에 청취 근거를 적어 주세요.');
+    if(s.kind==='singing'){
+      if(s.target==='catalog_song'&&!catalogIds.has(s.expected_song_id)) errors.push('카탈로그 목록에서 곡을 직접 선택해 주세요.');
+      else if(s.target==='out_of_catalog'&&(!s.title.trim()||!s.artist.trim()||s.expected_song_id!==null)) errors.push('카탈로그 밖 곡의 제목·아티스트를 적어 주세요.');
+      else if(s.target==='unresolved'&&s.expected_song_id!==null) errors.push('미확정 구간의 곡 ID를 비워 주세요.');
+      else if(!['catalog_song','out_of_catalog','unresolved'].includes(s.target)) errors.push('가창 구간의 곡 정답 유형을 선택해 주세요.');
+    }else if(s.kind==='uncertain'){if(s.target!=='unresolved'||s.expected_song_id!==null) errors.push('불확실 구간은 미확정으로 남겨 주세요.');}
+    else if(['talk','bgm'].includes(s.kind)){if(s.target!=='not_applicable'||s.expected_song_id!==null) errors.push('토크·배경음악에는 가창 곡 정답을 지정하지 않습니다.');}
+    else errors.push('구간 종류를 선택해 주세요.');
+    cursor=s.end;
+  }
+  if(Math.abs(cursor-c.end)>.001) errors.push('챕터 끝까지 구간을 기록해 주세요.');
+  return [...new Set(errors)];
+}
+function renderList(){ const box=$('chapterList');box.replaceChildren();payload.chapters.forEach((c,index)=>{
+  if(c.video_id!==$('videoSelect').value||($('onlyTodo').checked&&state.chapters[index].reviewed))return;
+  const b=document.createElement('button');b.className=`chapter${index===selected?' active':''}${state.chapters[index].reviewed?' done':''}`;b.textContent=`${c.chapter_index+1}. ${c.title}`;b.onclick=()=>{selected=index;renderCurrent();};box.append(b);
+}); if(!box.children.length){const p=document.createElement('p');p.textContent='표시할 미검수 챕터가 없어요.';box.append(p);}}
+function field(title, control, wide=false){const label=document.createElement('label');label.textContent=title;if(wide)label.className='wide';label.append(control);return label;}
+function input(value, label, onChange, type='text'){const node=document.createElement('input');node.type=type;node.value=value??'';node.setAttribute('aria-label',label);if(type==='number'){node.step='0.1';node.min='0';}node.oninput=()=>onChange(type==='number'?node.valueAsNumber:node.value);return node;}
+function select(value, options, label, onChange){const node=document.createElement('select');node.setAttribute('aria-label',label);Object.entries(options).forEach(([key,text])=>node.add(new Option(text,key)));node.value=value;node.onchange=()=>onChange(node.value);return node;}
+function changed(){state.chapters[selected].reviewed=false;$('chapterReviewed').checked=false;$('chapterProblems').textContent='';persist();}
+function renderCurrent(){const c=payload.chapters[selected], r=state.chapters[selected], video=payload.videos.find(v=>v.video_id===c.video_id);$('videoSelect').value=c.video_id;$('chapterTitle').textContent=`${c.chapter_index+1}. ${c.title}`;$('videoTitle').textContent=video.title;$('split').textContent=video.assigned_split==='calibration'?'임계값 보정용':'독립 테스트용';$('split').textContent=video.assigned_split==='calibration'?'임계값 보정용':'독립 테스트용';$('chapterTime').textContent=`${stamp(c.start)}–${stamp(c.end)}`;$('seek').value=c.start;$('openOriginal').href=`https://www.youtube.com/watch?v=${encodeURIComponent(c.video_id)}&t=${Math.floor(c.start)}s`;$('chapterReviewed').checked=r.reviewed;$('chapterProblems').textContent='';const box=$('spans');box.replaceChildren();
+  r.spans.forEach((s,index)=>{const fs=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent=`구간 ${index+1}`;fs.append(legend);const grid=document.createElement('div');grid.className='fields';
+    grid.append(field('시작(초)',input(s.start,`구간 ${index+1} 시작`,value=>{s.start=value;changed();},'number')),field('끝(초)',input(s.end,`구간 ${index+1} 끝`,value=>{s.end=value;changed();},'number')));
+    grid.append(field('구간 종류',select(s.kind,kinds,`구간 ${index+1} 종류`,value=>{s.kind=value;s.expected_song_id=null;s.target=['talk','bgm'].includes(value)?'not_applicable':value==='uncertain'?'unresolved':'';changed();renderCurrent();})));
+    grid.append(field('곡 정답 유형',select(s.target,targets,`구간 ${index+1} 정답 유형`,value=>{s.target=value;s.expected_song_id=null;changed();renderCurrent();})));
+    if(s.kind==='singing'&&s.target==='catalog_song'){const song=payload.catalog.find(x=>x.song_id===s.expected_song_id);const search=input(song?`${song.title} / ${song.artist} (${song.song_id})`:'',`구간 ${index+1} 카탈로그 곡`,value=>{const entry=catalogLabels.get(value);s.expected_song_id=entry?entry.song_id:null;if(entry){s.title=entry.title;s.artist=entry.artist;}changed();});search.setAttribute('list','catalogOptions');search.placeholder='곡명 또는 아티스트 검색 후 목록에서 선택';grid.append(field('카탈로그 수동 검색',search,true));}
+    if(s.kind==='singing'&&s.target==='out_of_catalog'){grid.append(field('확인한 곡 제목',input(s.title,`구간 ${index+1} 곡 제목`,value=>{s.title=value;changed();})),field('확인한 아티스트',input(s.artist,`구간 ${index+1} 아티스트`,value=>{s.artist=value;changed();})));}
+    const evidence=document.createElement('textarea');evidence.value=s.evidence;evidence.setAttribute('aria-label',`구간 ${index+1} 청취 근거`);evidence.placeholder='직접 들은 내용과 곡 확인 근거. 불확실하면 이유를 적어 주세요.';evidence.oninput=()=>{s.evidence=evidence.value;changed();};grid.append(field('청취 근거',evidence,true));fs.append(grid);
+    const buttons=document.createElement('div');buttons.className='row';buttons.style.marginTop='12px';const splitAt=input(Number.isFinite(s.start)&&Number.isFinite(s.end)?(s.start+s.end)/2:'',`구간 ${index+1} 나눌 시각`,()=>{},'number');splitAt.style.maxWidth='150px';const split=document.createElement('button');split.textContent='이 시각에서 나누기';split.onclick=()=>{const cut=splitAt.valueAsNumber;if(!(cut>s.start&&cut<s.end)){notice('시작과 끝 사이의 시각을 입력해 주세요.',true);return;}const second={...s,start:cut};s.end=cut;r.spans.splice(index+1,0,second);changed();renderCurrent();};const remove=document.createElement('button');remove.textContent='구간 삭제';remove.onclick=()=>{r.spans.splice(index,1);changed();renderCurrent();};buttons.append(splitAt,split,remove);fs.append(buttons);box.append(fs);
+  });updateSummary();$('previous').disabled=selected===0;$('next').disabled=selected===payload.chapters.length-1;
+}
+function importState(value){if(!value||value.schema_version!==1||value.packet_sha256!==packet.packet_sha256||!Array.isArray(value.chapters)||value.chapters.length!==payload.chapters.length)throw new Error('현재 검수 자료와 맞는 초안이 아닙니다.');if(typeof value.reviewer!=='string'||typeof value.listened_independently!=='boolean'||typeof value.predictions_seen!=='boolean')throw new Error('검수자 또는 선언 형식이 올바르지 않습니다.');const map=new Map();for(const c of value.chapters){const key=`${c.video_id}:${c.chapter_index}`;if(map.has(key)||typeof c.reviewed!=='boolean'||!Array.isArray(c.spans))throw new Error('중복되거나 잘못된 챕터가 있습니다.');for(const s of c.spans){if(!s||!Object.hasOwn(kinds,s.kind)||!Object.hasOwn(targets,s.target)||typeof s.evidence!=='string'||typeof s.title!=='string'||typeof s.artist!=='string'||!(s.expected_song_id===null||typeof s.expected_song_id==='string'))throw new Error('잘못된 구간 형식입니다.');}map.set(key,c);}const ordered=payload.chapters.map(c=>map.get(`${c.video_id}:${c.chapter_index}`));if(ordered.some(c=>!c))throw new Error('빠진 챕터가 있습니다.');const prior=state;state={...value,chapters:ordered};if(state.chapters.some((c,i)=>c.reviewed&&problems(i).length)){state=prior;throw new Error('검수 완료 표시와 구간 내용이 일치하지 않습니다.');}syncDeclarations();}
+function syncDeclarations(){$('reviewer').value=state.reviewer;$('listened').checked=state.listened_independently;$('blind').checked=!state.predictions_seen;}
+$('theme').onchange=()=>{document.documentElement.dataset.theme=$('theme').value;};
+$('importButton').onclick=()=>$('importFile').click();
+$('importFile').onchange=async()=>{try{const file=$('importFile').files[0];if(!file)return;importState(JSON.parse(await file.text()));persist();renderCurrent();notice('초안을 불러왔어요.');}catch(error){notice(`불러오기 실패: ${error.message}`,true);}finally{$('importFile').value='';}};
+$('exportButton').onclick=()=>{state.reviewed_at=new Date().toISOString();const blob=new Blob([JSON.stringify(state,null,2)+'\n'],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`tracksync-review-${packet.packet_sha256.slice(0,10)}-${Date.now()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);persist();notice('초안 JSON을 저장했어요. 전체 검수 후 봉인할 파일로 전달해 주세요.');};
+$('reviewer').oninput=()=>{state.reviewer=$('reviewer').value;persist();};$('listened').onchange=()=>{state.listened_independently=$('listened').checked;persist();};$('blind').onchange=()=>{state.predictions_seen=!$('blind').checked;persist();};$('onlyTodo').onchange=renderList;
+$('videoSelect').onchange=()=>{selected=payload.chapters.findIndex(c=>c.video_id===$('videoSelect').value);renderCurrent();};
+$('openSeek').onclick=()=>{const value=$('seek').valueAsNumber;if(!Number.isFinite(value)||value<0){notice('유효한 재생 시각을 입력해 주세요.',true);return;}window.open(`https://www.youtube.com/watch?v=${encodeURIComponent(payload.chapters[selected].video_id)}&t=${Math.floor(value)}s`,'_blank','noopener,noreferrer');};
+$('addSpan').onclick=()=>{const c=payload.chapters[selected],spans=state.chapters[selected].spans,start=spans.length?spans[spans.length-1].end:c.start;spans.push({...defaultSpan(c),start});changed();renderCurrent();};
+$('chapterReviewed').onchange=()=>{const errors=problems(selected);if($('chapterReviewed').checked&&errors.length){$('chapterReviewed').checked=false;$('chapterProblems').textContent=errors.join(' ');return;}state.chapters[selected].reviewed=$('chapterReviewed').checked;$('chapterProblems').textContent='';persist();};
+$('previous').onclick=()=>{if(selected>0){selected--;renderCurrent();}};$('next').onclick=()=>{if(selected<payload.chapters.length-1){selected++;renderCurrent();}};
+fetch('review-data.json').then(response=>{if(!response.ok)throw new Error('검수 자료를 읽을 수 없습니다.');return response.json();}).then(value=>{packet=value;payload=packet.payload;storageKey=`tracksync-blind-review:${packet.packet_sha256}`;state=makeState();catalogIds=new Set(payload.catalog.map(c=>c.song_id));for(const entry of payload.catalog){const label=`${entry.title} / ${entry.artist} (${entry.song_id})`;catalogLabels.set(label,entry);$('catalogOptions').append(new Option(label,label));}for(const video of payload.videos)$('videoSelect').add(new Option(video.title,video.video_id));try{const saved=localStorage.getItem(storageKey);if(saved)importState(JSON.parse(saved));}catch(error){notice(`저장된 초안을 읽지 못했어요: ${error.message}`,true);}syncDeclarations();$('workspace').hidden=false;$('importButton').disabled=false;$('exportButton').disabled=false;$('packetId').textContent=`자료 ID ${packet.packet_sha256}${payload.synthetic?' · 합성 테스트 자료':''}`;renderCurrent();if(payload.synthetic)notice('합성 테스트 자료입니다. 실제 방송 정답으로 사용하지 않습니다.');else notice('자료를 불러왔어요. 미검수 챕터부터 원본을 직접 확인해 주세요.');}).catch(error=>notice(`자료 불러오기 실패: ${error.message}`,true));
+</script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+{
+  "diagnosticPlan": [
+    "all_windows_max",
+    "first_20s_only",
+    "middle_20s_only",
+    "last_20s_only",
+    "mean_query_vector"
+  ],
+  "model": "clews",
+  "trainingOrRerun": false,
+  "scope": "Cached-vector sensitivity; not new independent evaluation; model was selected using all videos",
+  "ablation": {
+    "all_windows_max": {
+      "top1": 45,
+      "top5": 46,
+      "n": 46,
+      "mrr": 0.9891304347826086
+    },
+    "first_20s_only": {
+      "top1": 24,
+      "top5": 32,
+      "n": 46,
+      "mrr": 0.6118556358518508
+    },
+    "middle_20s_only": {
+      "top1": 25,
+      "top5": 28,
+      "n": 46,
+      "mrr": 0.585980574797854
+    },
+    "last_20s_only": {
+      "top1": 5,
+      "top5": 8,
+      "n": 46,
+      "mrr": 0.14976640727116133
+    },
+    "mean_query_vector": {
+      "top1": 42,
+      "top5": 45,
+      "n": 46,
+      "mrr": 0.941123188405797
+    }
+  },
+  "leaveVideoOutThresholdOnly": [
+    {
+      "heldVideo": "A",
+      "thresholdFromOtherVideos": 0.6300729513168335,
+      "heldQueries": 22,
+      "heldSongCount": 19,
+      "correctAccepted": 18,
+      "incorrectAccepted": 1,
+      "acceptedPrecision": 0.9473684210526315,
+      "correctSongRecall": 0.9473684210526315,
+      "noneRejected": 3
+    },
+    {
+      "heldVideo": "B",
+      "thresholdFromOtherVideos": 0.6495489478111267,
+      "heldQueries": 8,
+      "heldSongCount": 6,
+      "correctAccepted": 6,
+      "incorrectAccepted": 0,
+      "acceptedPrecision": 1.0,
+      "correctSongRecall": 1.0,
+      "noneRejected": 2
+    },
+    {
+      "heldVideo": "D",
+      "thresholdFromOtherVideos": 0.6572502851486206,
+      "heldQueries": 22,
+      "heldSongCount": 21,
+      "correctAccepted": 21,
+      "incorrectAccepted": 0,
+      "acceptedPrecision": 1.0,
+      "correctSongRecall": 1.0,
+      "noneRejected": 1
+    }
+  ],
+  "macroSongTop1": 0.975,
+  "uniqueSongCount": 40,
+  "nominalWilson95Top1": [
+    0.8866470547848865,
+    0.9961521457419497
+  ],
+  "nominalWilson95NoneRejection": [
+    0.6096657120978346,
+    1.0
+  ],
+  "ciCaveat": "Repeated songs/shared broadcasts violate independent-trial assumptions; intervals may be optimistic",
+  "chapterDurationSeconds": {
+    "min": 137.0,
+    "median": 281.5,
+    "max": 520.0
+  },
+  "queryWindowsPerChapter": {
+    "min": 13,
+    "median": 27.5,
+    "max": 51
+  }
+}

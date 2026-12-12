@@ -1,10 +1,77 @@
 import { describe, expect, it } from "vitest";
 
-import { isSegmentList, type Segment } from "./segments";
+import {
+  downsampleMax, isLoudness, isSegmentList, labelAt, SEGMENT_FILL, SEGMENT_LEGEND,
+  segmentShares, timelineEnd, UNCLASSIFIED_FILL, type Segment,
+} from "./segments";
 
 function segment(overrides: Partial<Segment> = {}): Segment {
   return { startTime: 872, endTime: 1094.5, label: "singing", confidence: 0.91, ...overrides };
 }
+
+const SEGMENTS: Segment[] = [
+  segment({ startTime: 0, endTime: 600, label: "singing" }),
+  segment({ startTime: 600, endTime: 900, label: "talk" }),
+  segment({ startTime: 900, endTime: 1000, label: "humming" }),
+  segment({ startTime: 1000, endTime: 1200, label: "bgm" }),
+];
+
+it("checks, downsamples and labels", () => {
+  expect(isLoudness([0, 100])).toBe(true);
+  expect(isLoudness([])).toBe(true);
+  for (const value of [null, {}, "audio", [101], [-1], [1.5], ["a"], [NaN], [Infinity]]) {
+    expect(isLoudness(value)).toBe(false);
+  }
+  expect(downsampleMax([1, 5, 2, 8, 3, 3], 3)).toEqual([5, 8, 3]);
+  expect(downsampleMax([1, 9, 2, 8, 3], 2)).toEqual([9, 8]);
+  const short = [1, 5];
+  expect(downsampleMax(short, 3)).toBe(short);
+  expect(downsampleMax(short, 2)).toBe(short);
+  expect(downsampleMax([], 3)).toEqual([]);
+  expect(labelAt(SEGMENTS, 0)).toBe("singing");
+  expect(labelAt(SEGMENTS, 599.9)).toBe("singing");
+  expect(labelAt(SEGMENTS, 600)).toBe("talk");
+  expect(labelAt(SEGMENTS, 900)).toBe("humming");
+  expect(labelAt(SEGMENTS, 1000)).toBe("bgm");
+  expect(labelAt(SEGMENTS, 1200)).toBeNull();
+  expect(labelAt(SEGMENTS, -1)).toBeNull();
+  expect(labelAt([], 0)).toBeNull();
+  expect(labelAt([segment({ startTime: 10, endTime: 20 })], 5)).toBeNull();
+  expect(labelAt([segment({ startTime: 0, endTime: 10 }), segment({ startTime: 0, endTime: 10, label: "talk" })], 5)).toBe("singing");
+  expect(SEGMENT_FILL).toEqual({
+    singing: "fill-secondary", humming: "fill-secondary/45", talk: "fill-outline", bgm: "fill-surface-container-highest",
+  });
+  expect(UNCLASSIFIED_FILL).toBe("fill-outline-variant");
+});
+
+it("computes label shares of the classified time", () => {
+  expect(SEGMENT_LEGEND).toEqual({
+    singing: { name: "완곡 가창", color: "bg-secondary" },
+    humming: { name: "짧은 허밍/후렴", color: "bg-secondary/45" },
+    talk: { name: "대화/소통", color: "bg-outline" },
+    bgm: { name: "BGM", color: "bg-surface-container-highest" },
+  });
+  expect(Object.keys(SEGMENT_LEGEND)).toEqual(["singing", "humming", "talk", "bgm"]);
+  expect(SEGMENT_LEGEND.humming.color).toBe("bg-secondary/45");
+  const colors = Object.values(SEGMENT_LEGEND).map(({ color }) => color);
+  expect(new Set(colors).size).toBe(4);
+  for (const color of colors) expect(color).not.toContain("primary-container");
+  expect(segmentShares(SEGMENTS)).toEqual({ singing: 50, humming: 8, talk: 25, bgm: 17 });
+  expect(segmentShares([])).toEqual({ singing: 0, humming: 0, talk: 0, bgm: 0 });
+  expect(segmentShares([segment({ startTime: 10, endTime: 10 })])).toEqual({ singing: 0, humming: 0, talk: 0, bgm: 0 });
+  expect(segmentShares([
+    segment({ startTime: 10, endTime: 20, label: "singing" }),
+    segment({ startTime: 100, endTime: 110, label: "talk" }),
+    segment({ startTime: 200, endTime: 220, label: "singing" }),
+  ])).toEqual({ singing: 75, humming: 0, talk: 25, bgm: 0 });
+});
+
+it("finds the timeline end", () => {
+  expect(timelineEnd(SEGMENTS, 3600)).toBe(3600);
+  expect(timelineEnd([...SEGMENTS].reverse(), null)).toBe(1200);
+  expect(timelineEnd([], null)).toBe(0);
+  expect(timelineEnd(SEGMENTS, 0)).toBe(0);
+});
 
 describe("isSegmentList", () => {
   it("accepts well-formed segments", () => {

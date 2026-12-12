@@ -1,11 +1,19 @@
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 import pytest
 from sqlalchemy.orm import sessionmaker
 
 from setlister.db.database import Base, make_engine
-from setlister.db.models import ChunkRecord, SegmentLabel, SourceRecord, TrackMethod, UserRecord
+from setlister.db.models import (
+    ChunkRecord,
+    SegmentLabel,
+    SourceLoudnessRecord,
+    SourceRecord,
+    TrackMethod,
+    UserRecord,
+)
 from setlister.ingest import pipeline as pipeline_module
 from setlister.ingest.ffmpeg import Chunk
 from setlister.ingest.pipeline import finalize_source, process_upload_job, run_upload_job
@@ -14,6 +22,9 @@ from setlister.segmentation.store import list_segments
 from setlister.tracklist.service import list_tracks
 
 pytestmark = pytest.mark.unit
+
+# Read at import, before the autouse fixture below swaps in a thread pool.
+PRODUCTION_EXECUTOR_FACTORY = pipeline_module.CHUNK_EXECUTOR_FACTORY
 
 
 @pytest.fixture(autouse=True)
@@ -101,12 +112,14 @@ def test_run_upload_job_wires_its_own_session(tmp_path, monkeypatch):
         source_id = source.id
 
     chunk_paths = [Chunk(path=tmp_path / "chunk_0000.wav", start_seconds=0.0, end_seconds=615.0)]
+    processor = Mock(return_value=[])
     with patch.object(pipeline_module, "extract_and_chunk", return_value=chunk_paths):
-        run_upload_job(source_id, tmp_path / "upload.mp4")
+        run_upload_job(source_id, tmp_path / "upload.mp4", processor=processor)
 
     with session_local() as check_session:
         source = check_session.get(SourceRecord, source_id)
         assert source.status == "done"
+    processor.assert_called_once_with(str(chunk_paths[0].path))
 
 
 def test_process_upload_job_processes_recorded_chunks(session, tmp_path):
@@ -191,7 +204,10 @@ def test_process_upload_job_removes_source_dir_when_finished(
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b"audio")
 
-    with patch.object(pipeline_module, "extract_and_chunk", return_value=chunk_paths):
+    with (
+        patch.object(pipeline_module, "extract_and_chunk", return_value=chunk_paths),
+        patch.object(pipeline_module, "stitch_loudness", return_value=[0]),
+    ):
         process_upload_job(db_session, source_id, uploaded_path, processor=processor)
 
     assert db_session.get(SourceRecord, source_id).status == expected
@@ -354,3 +370,111 @@ def test_default_processor_yields_no_segments(session, tmp_path):
     assert list_segments(db_session, source_id) == []
     assert list_tracks(db_session, source_id) == []
     assert db_session.get_one(SourceRecord, source_id).status == "done"
+
+
+def test_production_executor_uses_two_workers():
+    """Each worker loads torch and a 330 MB checkpoint (specs/018 R6), so the pool stays small."""
+    with PRODUCTION_EXECUTOR_FACTORY() as executor:
+        assert isinstance(executor, ProcessPoolExecutor)
+        assert executor._max_workers == 2
+    assert pipeline_module.MAX_CHUNK_WORKERS == 2
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("fails", [False, True])
+def test_finalize_saves_loudness_before_removing_audio(
+    session, isolated_data_root, monkeypatch, caplog, fails
+):
+    db_session, source_id = session
+    source = db_session.get_one(SourceRecord, source_id)
+    source_dir = isolated_data_root / str(source_id)
+    source_dir.mkdir(parents=True)
+    windows = [(source_dir / "0.wav", 0.0, 2.0), (source_dir / "1.wav", 1.0, 3.0)]
+    # Insert in reverse order so the arguments must follow chunk_index.
+    for index in (1, 0):
+        path, start, end = windows[index]
+        path.touch()
+        db_session.add(
+            ChunkRecord(
+                source_id=source_id,
+                chunk_index=index,
+                status="done",
+                audio_path=str(path),
+                start_time=start,
+                end_time=end,
+            )
+        )
+    db_session.commit()
+    calls = []
+    values = [1, 2, 3]
+
+    def stitch(chunks: list[tuple[Path, float, float]]) -> list[int]:
+        assert all(path.is_file() for path, _, _ in chunks)
+        calls.append(chunks)
+        if fails:
+            raise RuntimeError("cannot read audio")
+        return values.copy()
+
+    monkeypatch.setattr(pipeline_module, "stitch_loudness", stitch)
+    finalize_source(db_session, source)
+    db_session.rollback()
+    saved = db_session.get(SourceLoudnessRecord, source_id)
+    assert calls == [windows]
+    assert source.status == "done"
+    assert not source_dir.exists()
+    if fails:
+        assert saved is None
+        assert f"Loudness failed for source {source_id}" in caplog.text
+        assert "cannot read audio" in caplog.text
+    else:
+        assert saved.values == [1, 2, 3]
+        source_dir.mkdir()
+        for path, _, _ in windows:
+            path.touch()
+        values[:] = [4, 5, 6]
+        finalize_source(db_session, source)
+        db_session.rollback()
+        assert db_session.query(SourceLoudnessRecord).count() == 1
+        assert db_session.get_one(SourceLoudnessRecord, source_id).values == [4, 5, 6]
+        assert not source_dir.exists()
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("case", ["missing", "start", "end", "empty"])
+def test_finalize_skips_loudness_when_chunk_audio_is_missing(session, isolated_data_root, monkeypatch, case):
+    db_session, source_id = session
+    source_dir = isolated_data_root / str(source_id)
+    source_dir.mkdir(parents=True)
+    path = source_dir / "0.wav"
+    path.touch()
+    if case != "empty":
+        db_session.add_all(
+            [
+                ChunkRecord(
+                    source_id=source_id,
+                    chunk_index=0,
+                    status="done",
+                    audio_path=str(path),
+                    start_time=0,
+                    end_time=2,
+                ),
+                ChunkRecord(
+                    source_id=source_id,
+                    chunk_index=1,
+                    status="done",
+                    audio_path=str(source_dir / "missing.wav") if case == "missing" else str(path),
+                    start_time=None if case == "start" else 1,
+                    end_time=None if case == "end" else 3,
+                ),
+            ]
+        )
+    db_session.commit()
+    stitch = Mock(side_effect=AssertionError("must not compute incomplete audio"))
+    monkeypatch.setattr(pipeline_module, "stitch_loudness", stitch)
+
+    finalize_source(db_session, db_session.get_one(SourceRecord, source_id))
+
+    stitch.assert_not_called()
+    assert db_session.get(SourceLoudnessRecord, source_id) is None
+    assert db_session.get_one(SourceRecord, source_id).status == "done"
+    assert not source_dir.exists()

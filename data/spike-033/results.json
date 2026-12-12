@@ -1,0 +1,2604 @@
+{
+  "catalog": {
+    "count": 400,
+    "builtAt": "2026-11-17T07:42:51+00:00",
+    "sha256": "7bdb0f60c9f9dc56dff934b52c3edb9f9ed913bedcb174b9869f038279e58224"
+  },
+  "answers": {
+    "song": 46,
+    "none": 6,
+    "skip": 1,
+    "sha256": "42f2dbf9e3f99e7c9218b04d961af1ca3d41150e7a9e71d2f8a4c823948c3456"
+  },
+  "measuredAt": "2026-11-17T10:52:38.629441+00:00",
+  "decisionReady": true,
+  "rules": {
+    "accompaniment": "D and 🎸/🎹 in chapter => live; otherwise mr",
+    "variant": "-\\d\\s*key|ver\\.|english|remix|리믹스|휘파람|st\\b|효과|A/S|세팅 테스트 (IGNORECASE) => modified; otherwise plain",
+    "timing": "index: preview download/decode/embed; query: chapter decode/embed, including per-item vector cache save; excluding VOD download and model preparation",
+    "selection": "R9: >= 0.15 top1 gain; candidate gap < 0.05 chooses the faster model; one optional chunk retune"
+  },
+  "runs": [
+    {
+      "label": "w20h10",
+      "window": 20.0,
+      "hop": 10.0,
+      "models": {
+        "chroma@0": {
+          "device": "cpu",
+          "gpu": null,
+          "chunk": {
+            "window": 20.0,
+            "hop": 10.0,
+            "note": null
+          },
+          "rank": {
+            "n": 46,
+            "top1": 0.15217391304347827,
+            "top5": 0.2608695652173913,
+            "mrr": 0.20802208263016828
+          },
+          "rejection": {
+            "positives": 7,
+            "negatives": 52,
+            "auc": 0.978021978021978,
+            "threshold": 0.9994703531265259,
+            "fill": 0.2857142857142857
+          },
+          "top1By": {
+            "video": {
+              "A": 0.15789473684210525,
+              "B": 0.5,
+              "D": 0.047619047619047616
+            },
+            "accompaniment": {
+              "mr": 0.1794871794871795,
+              "live": 0.0
+            },
+            "variant": {
+              "plain": 0.15,
+              "modified": 0.16666666666666666
+            }
+          },
+          "indexSeconds": 312.6148520000006,
+          "secondsPerQueryMinute": 1.366127534766787,
+          "missing": [],
+          "missingReasons": {},
+          "extraPackages": [
+            "Authlib==1.8.0",
+            "Jinja2==3.1.6",
+            "MarkupSafe==3.0.3",
+            "PyJWT==2.13.0",
+            "PyYAML==6.0.3",
+            "SQLAlchemy==2.0.52",
+            "annotated-doc==0.0.5",
+            "annotated-types==0.8.0",
+            "antlr4-python3-runtime==4.9.3",
+            "anyio==4.14.2",
+            "certifi==2026.7.22",
+            "cffi==2.1.1",
+            "charset-normalizer==3.5.2",
+            "click==8.4.2",
+            "cloudpickle==3.1.2",
+            "colorama==0.4.6",
+            "cryptography==50.0.1",
+            "decorator==5.3.1",
+            "einops==0.8.0",
+            "fastapi==0.141.1",
+            "filelock==4.2.4",
+            "fsspec==2026.9.0",
+            "greenlet==3.5.5",
+            "h11==0.16.0",
+            "httpcore==1.0.9",
+            "httptools==0.8.0",
+            "httpx==0.28.1",
+            "idna==3.18",
+            "itsdangerous==2.2.0",
+            "joblib==1.6.0",
+            "joserfc==1.7.5",
+            "lazy-loader==0.6",
+            "librosa==1.0.0",
+            "llvmlite==0.50.0",
+            "mpmath==1.3.0",
+            "msgpack==1.2.4",
+            "narwhals==2.28.0",
+            "networkx==3.7",
+            "nnAudio==0.3.3",
+            "numba==0.68.1",
+            "numpy==2.5.2",
+            "omegaconf==2.3.0",
+            "packaging==26.3",
+            "platformdirs==4.14.5",
+            "pooch==1.9.0",
+            "pycparser==3.0",
+            "pydantic==2.13.4",
+            "pydantic_core==2.46.4",
+            "python-dotenv==1.2.3",
+            "python-multipart==0.0.32",
+            "requests==2.34.2",
+            "scikit-learn==1.9.1",
+            "scipy==1.18.1",
+            "setlister==0.1.0",
+            "setuptools==78.1.0",
+            "soundfile==0.14.0",
+            "soxr==1.1.0",
+            "starlette==1.6.0",
+            "sympy==1.14.0",
+            "threadpoolctl==3.8.0",
+            "torch==2.7.1+cu126",
+            "torchaudio==2.7.1+cu126",
+            "typing-inspection==0.4.4",
+            "typing_extensions==4.16.0",
+            "urllib3==2.8.0",
+            "uvicorn==0.52.3",
+            "watchfiles==1.2.0",
+            "websockets==17.0.1",
+            "yt-dlp==2026.8.19"
+          ],
+          "provenance": {},
+          "peakCudaBytes": null,
+          "peakCudaReservedBytes": null
+        },
+        "discogs-vinet": {
+          "device": "cuda",
+          "gpu": "NVIDIA GeForce GTX 1080",
+          "chunk": {
+            "window": 185.75963718820861,
+            "hop": 10.0,
+            "note": "Official ISMIR2024 context; short CQT padded to 8000 frames; ffmpeg/soundfile audio I/O."
+          },
+          "rank": {
+            "n": 46,
+            "top1": 0.391304347826087,
+            "top5": 0.5434782608695652,
+            "mrr": 0.4948363482308574
+          },
+          "rejection": {
+            "positives": 18,
+            "negatives": 52,
+            "auc": 0.7435897435897436,
+            "threshold": 0.681155800819397,
+            "fill": 0.05555555555555555
+          },
+          "top1By": {
+            "video": {
+              "A": 0.47368421052631576,
+              "B": 0.3333333333333333,
+              "D": 0.3333333333333333
+            },
+            "accompaniment": {
+              "mr": 0.4358974358974359,
+              "live": 0.14285714285714285
+            },
+            "variant": {
+              "plain": 0.35,
+              "modified": 0.6666666666666666
+            }
+          },
+          "indexSeconds": 110.21759220001513,
+          "secondsPerQueryMinute": 0.84650684419445,
+          "missing": [],
+          "missingReasons": {},
+          "extraPackages": [
+            "Authlib==1.8.0",
+            "Jinja2==3.1.6",
+            "MarkupSafe==3.0.3",
+            "PyJWT==2.13.0",
+            "PyYAML==6.0.3",
+            "SQLAlchemy==2.0.52",
+            "annotated-doc==0.0.5",
+            "annotated-types==0.8.0",
+            "antlr4-python3-runtime==4.9.3",
+            "anyio==4.14.2",
+            "certifi==2026.7.22",
+            "cffi==2.1.1",
+            "charset-normalizer==3.5.2",
+            "click==8.4.2",
+            "cloudpickle==3.1.2",
+            "colorama==0.4.6",
+            "cryptography==50.0.1",
+            "decorator==5.3.1",
+            "einops==0.8.0",
+            "fastapi==0.141.1",
+            "filelock==4.2.4",
+            "fsspec==2026.9.0",
+            "greenlet==3.5.5",
+            "h11==0.16.0",
+            "httpcore==1.0.9",
+            "httptools==0.8.0",
+            "httpx==0.28.1",
+            "idna==3.18",
+            "itsdangerous==2.2.0",
+            "joblib==1.6.0",
+            "joserfc==1.7.5",
+            "lazy-loader==0.6",
+            "librosa==1.0.0",
+            "llvmlite==0.50.0",
+            "mpmath==1.3.0",
+            "msgpack==1.2.4",
+            "narwhals==2.28.0",
+            "networkx==3.7",
+            "nnAudio==0.3.3",
+            "numba==0.68.1",
+            "numpy==2.5.2",
+            "omegaconf==2.3.0",
+            "packaging==26.3",
+            "platformdirs==4.14.5",
+            "pooch==1.9.0",
+            "pycparser==3.0",
+            "pydantic==2.13.4",
+            "pydantic_core==2.46.4",
+            "python-dotenv==1.2.3",
+            "python-multipart==0.0.32",
+            "requests==2.34.2",
+            "scikit-learn==1.9.1",
+            "scipy==1.18.1",
+            "setlister==0.1.0",
+            "setuptools==78.1.0",
+            "soundfile==0.14.0",
+            "soxr==1.1.0",
+            "starlette==1.6.0",
+            "sympy==1.14.0",
+            "threadpoolctl==3.8.0",
+            "torch==2.7.1+cu126",
+            "torchaudio==2.7.1+cu126",
+            "typing-inspection==0.4.4",
+            "typing_extensions==4.16.0",
+            "urllib3==2.8.0",
+            "uvicorn==0.52.3",
+            "watchfiles==1.2.0",
+            "websockets==17.0.1",
+            "yt-dlp==2026.8.19"
+          ],
+          "provenance": {
+            "checkpoint": "discogs-vinet/logs/checkpoints/Discogs-VINet/model_checkpoint.pth",
+            "checkpointSha256": "9d0b1d5cdd459a22b1062f69f0ef12ff59d0681a5d90d338827598dc55e8bf13",
+            "configurationSha256": "0c79cf920d19e6430e852aac775946f3abf7942a2aadeba674740f8466e00385",
+            "codeCommit": "3029d61c6f8e6ef9991acd2f0e4743e748134d9a",
+            "precision": "float32; one window at a time; seed 33"
+          },
+          "peakCudaBytes": 47900672,
+          "peakCudaReservedBytes": 69206016
+        },
+        "cqtnet": {
+          "device": "cuda",
+          "gpu": "NVIDIA GeForce GTX 1080",
+          "chunk": {
+            "window": 150.0,
+            "hop": 10.0,
+            "note": "Official DVI best checkpoint; default window 150s; upstream short-input padding."
+          },
+          "rank": {
+            "n": 46,
+            "top1": 0.6956521739130435,
+            "top5": 0.8913043478260869,
+            "mrr": 0.7732296636360908
+          },
+          "rejection": {
+            "positives": 32,
+            "negatives": 52,
+            "auc": 0.8912259615384616,
+            "threshold": 0.40718525648117065,
+            "fill": 0.75
+          },
+          "top1By": {
+            "video": {
+              "A": 0.7894736842105263,
+              "B": 1.0,
+              "D": 0.5238095238095238
+            },
+            "accompaniment": {
+              "mr": 0.7948717948717948,
+              "live": 0.14285714285714285
+            },
+            "variant": {
+              "plain": 0.65,
+              "modified": 1.0
+            }
+          },
+          "indexSeconds": 123.5436335000013,
+          "secondsPerQueryMinute": 0.4015949521666896,
+          "missing": [],
+          "missingReasons": {},
+          "extraPackages": [
+            "Authlib==1.8.0",
+            "Jinja2==3.1.6",
+            "MarkupSafe==3.0.3",
+            "PyJWT==2.13.0",
+            "PyYAML==6.0.3",
+            "SQLAlchemy==2.0.52",
+            "annotated-doc==0.0.5",
+            "annotated-types==0.8.0",
+            "antlr4-python3-runtime==4.9.3",
+            "anyio==4.14.2",
+            "certifi==2026.7.22",
+            "cffi==2.1.1",
+            "charset-normalizer==3.5.2",
+            "click==8.4.2",
+            "cloudpickle==3.1.2",
+            "colorama==0.4.6",
+            "cryptography==50.0.1",
+            "decorator==5.3.1",
+            "einops==0.8.0",
+            "fastapi==0.141.1",
+            "filelock==4.2.4",
+            "fsspec==2026.9.0",
+            "greenlet==3.5.5",
+            "h11==0.16.0",
+            "httpcore==1.0.9",
+            "httptools==0.8.0",
+            "httpx==0.28.1",
+            "idna==3.18",
+            "itsdangerous==2.2.0",
+            "joblib==1.6.0",
+            "joserfc==1.7.5",
+            "lazy-loader==0.6",
+            "librosa==1.0.0",
+            "llvmlite==0.50.0",
+            "mpmath==1.3.0",
+            "msgpack==1.2.4",
+            "narwhals==2.28.0",
+            "networkx==3.7",
+            "nnAudio==0.3.3",
+            "numba==0.68.1",
+            "numpy==2.5.2",
+            "omegaconf==2.3.0",
+            "packaging==26.3",
+            "platformdirs==4.14.5",
+            "pooch==1.9.0",
+            "pycparser==3.0",
+            "pydantic==2.13.4",
+            "pydantic_core==2.46.4",
+            "python-dotenv==1.2.3",
+            "python-multipart==0.0.32",
+            "requests==2.34.2",
+            "scikit-learn==1.9.1",
+            "scipy==1.18.1",
+            "setlister==0.1.0",
+            "setuptools==78.1.0",
+            "soundfile==0.14.0",
+            "soxr==1.1.0",
+            "starlette==1.6.0",
+            "sympy==1.14.0",
+            "threadpoolctl==3.8.0",
+            "torch==2.7.1+cu126",
+            "torchaudio==2.7.1+cu126",
+            "typing-inspection==0.4.4",
+            "typing_extensions==4.16.0",
+            "urllib3==2.8.0",
+            "uvicorn==0.52.3",
+            "watchfiles==1.2.0",
+            "websockets==17.0.1",
+            "yt-dlp==2026.8.19"
+          ],
+          "provenance": {
+            "checkpoint": "cqtnet/dvi-cqtnet/checkpoint_best.ckpt",
+            "checkpointSha256": "68005a9f54fce92deb5db1050aa7477fa09cd284f0d583e98c1b5ed7f8c414c8",
+            "configurationSha256": "afb30da78a90a9d683b0df6ce6d0a112ff927419543e3de128a5aa8e471d7583",
+            "codeCommit": "517de18676e08799b51c6597a0f2af61f7a70799",
+            "precision": "float32; one window at a time; seed 33"
+          },
+          "peakCudaBytes": 227203584,
+          "peakCudaReservedBytes": 251658240
+        },
+        "clews": {
+          "device": "cuda",
+          "gpu": "NVIDIA GeForce GTX 1080",
+          "chunk": {
+            "window": 20.0,
+            "hop": 10.0,
+            "note": "Official DVI best checkpoint; default window 20s; upstream short-input padding."
+          },
+          "rank": {
+            "n": 46,
+            "top1": 0.9782608695652174,
+            "top5": 1.0,
+            "mrr": 0.9891304347826086
+          },
+          "rejection": {
+            "positives": 45,
+            "negatives": 52,
+            "auc": 0.9974358974358974,
+            "threshold": 0.6362808346748352,
+            "fill": 1.0
+          },
+          "top1By": {
+            "video": {
+              "A": 0.9473684210526315,
+              "B": 1.0,
+              "D": 1.0
+            },
+            "accompaniment": {
+              "mr": 0.9743589743589743,
+              "live": 1.0
+            },
+            "variant": {
+              "plain": 1.0,
+              "modified": 0.8333333333333334
+            }
+          },
+          "indexSeconds": 111.16492099996685,
+          "secondsPerQueryMinute": 0.46935929712208674,
+          "missing": [],
+          "missingReasons": {},
+          "extraPackages": [
+            "Authlib==1.8.0",
+            "Jinja2==3.1.6",
+            "MarkupSafe==3.0.3",
+            "PyJWT==2.13.0",
+            "PyYAML==6.0.3",
+            "SQLAlchemy==2.0.52",
+            "annotated-doc==0.0.5",
+            "annotated-types==0.8.0",
+            "antlr4-python3-runtime==4.9.3",
+            "anyio==4.14.2",
+            "certifi==2026.7.22",
+            "cffi==2.1.1",
+            "charset-normalizer==3.5.2",
+            "click==8.4.2",
+            "cloudpickle==3.1.2",
+            "colorama==0.4.6",
+            "cryptography==50.0.1",
+            "decorator==5.3.1",
+            "einops==0.8.0",
+            "fastapi==0.141.1",
+            "filelock==4.2.4",
+            "fsspec==2026.9.0",
+            "greenlet==3.5.5",
+            "h11==0.16.0",
+            "httpcore==1.0.9",
+            "httptools==0.8.0",
+            "httpx==0.28.1",
+            "idna==3.18",
+            "itsdangerous==2.2.0",
+            "joblib==1.6.0",
+            "joserfc==1.7.5",
+            "lazy-loader==0.6",
+            "librosa==1.0.0",
+            "llvmlite==0.50.0",
+            "mpmath==1.3.0",
+            "msgpack==1.2.4",
+            "narwhals==2.28.0",
+            "networkx==3.7",
+            "nnAudio==0.3.3",
+            "numba==0.68.1",
+            "numpy==2.5.2",
+            "omegaconf==2.3.0",
+            "packaging==26.3",
+            "platformdirs==4.14.5",
+            "pooch==1.9.0",
+            "pycparser==3.0",
+            "pydantic==2.13.4",
+            "pydantic_core==2.46.4",
+            "python-dotenv==1.2.3",
+            "python-multipart==0.0.32",
+            "requests==2.34.2",
+            "scikit-learn==1.9.1",
+            "scipy==1.18.1",
+            "setlister==0.1.0",
+            "setuptools==78.1.0",
+            "soundfile==0.14.0",
+            "soxr==1.1.0",
+            "starlette==1.6.0",
+            "sympy==1.14.0",
+            "threadpoolctl==3.8.0",
+            "torch==2.7.1+cu126",
+            "torchaudio==2.7.1+cu126",
+            "typing-inspection==0.4.4",
+            "typing_extensions==4.16.0",
+            "urllib3==2.8.0",
+            "uvicorn==0.52.3",
+            "watchfiles==1.2.0",
+            "websockets==17.0.1",
+            "yt-dlp==2026.8.19"
+          ],
+          "provenance": {
+            "checkpoint": "clews/dvi-clews/checkpoint_best.ckpt",
+            "checkpointSha256": "227eb14cb04272d14477c436912b9dde3ccab66d4ba7cdffb1f68e31a26d34ea",
+            "configurationSha256": "f47dfefdb9542ecbdb992d555d531bc1d923d4d7b1a634ee7111e87c058cb13c",
+            "codeCommit": "517de18676e08799b51c6597a0f2af61f7a70799",
+            "precision": "float32; one window at a time; seed 33"
+          },
+          "peakCudaBytes": 1023947264,
+          "peakCudaReservedBytes": 1216348160
+        }
+      }
+    }
+  ],
+  "perQuery": {
+    "w20h10/chroma@0": [
+      {
+        "chapter": "도경수(D.O.) - Popcorn",
+        "answer": "it1743749267",
+        "rank": 382,
+        "top1": "s024",
+        "score": 0.9974795579910278,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "도경수(D.O.) - Popcorn / -1key",
+        "answer": "it1743749267",
+        "rank": 385,
+        "top1": "it6813395915",
+        "score": 0.9979544281959534,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "YENA (최예나) - 캐치 캐치",
+        "answer": "it1882581639",
+        "rank": 2,
+        "top1": "it1868617347",
+        "score": 0.9993823766708374,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "YENA (최예나) - 캐치 캐치 | A/S",
+        "answer": "it1882581639",
+        "rank": 1,
+        "top1": "it1882581639",
+        "score": 0.9988337755203247,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "이무진 - 에피소드",
+        "answer": "it1786321555",
+        "rank": 316,
+        "top1": "it1887194028",
+        "score": 0.9980360269546509,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "이무진 - 청혼하지 않을 이유를 못 찾았어",
+        "answer": "it1786322516",
+        "rank": 356,
+        "top1": "it6779521286",
+        "score": 0.9971888065338135,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "DAY6 (데이식스) - 예뻤어 You Were Beautiful (English ver.) | 세팅 테스트",
+        "answer": "it1689198306",
+        "rank": 77,
+        "top1": "it6779521286",
+        "score": 0.9973288774490356,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "DAY6 (데이식스) - 예뻤어 You Were Beautiful (English ver.)",
+        "answer": "it1689198306",
+        "rank": 183,
+        "top1": "it1868617347",
+        "score": 0.9978115558624268,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "NAO(나오) - Bad blood",
+        "answer": "it1114767848",
+        "rank": 340,
+        "top1": "it1651182268",
+        "score": 0.99812251329422,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "5SOS - Youngblood",
+        "answer": "it1369109322",
+        "rank": 59,
+        "top1": "it6779521286",
+        "score": 0.9989516139030457,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "Shawn Mendes - There's Nothing Holdin' Me Back",
+        "answer": "it1440892573",
+        "rank": 1,
+        "top1": "it1440892573",
+        "score": 0.9994703531265259,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "Ed Sheeran - Photograph",
+        "answer": "it1050204626",
+        "rank": 2,
+        "top1": "it1761081002",
+        "score": 0.9965095520019531,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "Ed Sheeran - Thinking Out Loud",
+        "answer": "it1050204631",
+        "rank": 1,
+        "top1": "it1050204631",
+        "score": 0.9987223148345947,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "Daniel Caesar - Best Part | 휘파람 + 지흔브 리믹스",
+        "answer": "it1294891012",
+        "rank": 11,
+        "top1": "it1841828520",
+        "score": 0.99765944480896,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "장범준 - 노래방에서",
+        "answer": "it1457171018",
+        "rank": 2,
+        "top1": "it349429747",
+        "score": 0.9959452152252197,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "솔리드 - 이밤의 끝을 잡고 | 김조한st",
+        "answer": "none",
+        "rank": null,
+        "top1": "it1838368863",
+        "score": 0.9970512390136719,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "박화요비 - 이런밤 | 못생긴 효과",
+        "answer": "none",
+        "rank": null,
+        "top1": "it1199263803",
+        "score": 0.9982115626335144,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "박화요비 - 이런밤",
+        "answer": "none",
+        "rank": null,
+        "top1": "it1199263803",
+        "score": 0.9976346492767334,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "Adele - Someone Like You",
+        "answer": "it1544491998",
+        "rank": 152,
+        "top1": "it378048661",
+        "score": 0.9932312369346619,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "도경수(D.O.) - Popcorn | 목 풀린 ver.",
+        "answer": "it1743749267",
+        "rank": 367,
+        "top1": "it1887803310",
+        "score": 0.9960617423057556,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "조유리 - 이제 안녕!",
+        "answer": "it1825834582",
+        "rank": 98,
+        "top1": "it1242155576",
+        "score": 0.9961044192314148,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "015B - 이젠 안녕",
+        "answer": "it1562091101",
+        "rank": 4,
+        "top1": "it1525540116",
+        "score": 0.9971643090248108,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | 👷‍♂️ 적외선 카메라 - 원슈타인",
+        "answer": "it1604558002",
+        "rank": 1,
+        "top1": "it1604558002",
+        "score": 0.9993460178375244,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | 몸매 (Feat. Crush) - 박재범",
+        "answer": "none",
+        "rank": null,
+        "top1": "s029",
+        "score": 0.9891948699951172,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | 걘 아니야 Pt.2 - 페노메코",
+        "answer": "it1563195471",
+        "rank": 1,
+        "top1": "it1563195471",
+        "score": 0.9993788003921509,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | Boat - 죠지",
+        "answer": "it1560972196",
+        "rank": 117,
+        "top1": "it1577892512",
+        "score": 0.9975879788398743,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | 흠칫 (Hmm-cheat) - Crush",
+        "answer": "it1715640928",
+        "rank": 1,
+        "top1": "it1715640928",
+        "score": 0.9995375275611877,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | 👷‍♂️ Aqua Man - 빈지노",
+        "answer": "none",
+        "rank": null,
+        "top1": "s001",
+        "score": 0.9973229169845581,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | 아마도 그건 - Crush, 로꼬",
+        "answer": "it1267148979",
+        "rank": 11,
+        "top1": "it1828371022",
+        "score": 0.9980307817459106,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "앵콜 | 잊어버리지마 (Feat. 태연) - Crush",
+        "answer": "it1615548707",
+        "rank": 5,
+        "top1": "it1620294138",
+        "score": 0.9928315281867981,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛💙(🩷) 可愛くてごめん(귀여워서 미안해) - HoneyWorks",
+        "answer": "it1653728090",
+        "rank": 120,
+        "top1": "it6779521286",
+        "score": 0.9987186193466187,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 🩷(💛) 바라봐줘요 - 죠지",
+        "answer": "it1560974121",
+        "rank": 400,
+        "top1": "it1680865738",
+        "score": 0.9975353479385376,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💙 Marigold - Aimyon",
+        "answer": "it1446781787",
+        "rank": 193,
+        "top1": "it1798285771",
+        "score": 0.9979655146598816,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛(💙🩷) New Face - PSY",
+        "answer": "it1234834111",
+        "rank": 25,
+        "top1": "it1680865738",
+        "score": 0.9973431825637817,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛💙🩷 몸매 (트로트 ver.) - 박재범",
+        "answer": "none",
+        "rank": null,
+        "top1": "it1680865738",
+        "score": 0.9973230957984924,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛🩷 걘?아니야 Pt.2 - 페노메코",
+        "answer": "it1563195471",
+        "rank": 252,
+        "top1": "it1792406925",
+        "score": 0.9979608654975891,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛🩷 걘 아니야 Pt.2 - 페노메코",
+        "answer": "it1563195471",
+        "rank": 1,
+        "top1": "it1563195471",
+        "score": 0.9988603591918945,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💙💛 踊り子 (무희) - Vaundy",
+        "answer": "it1714599984",
+        "rank": 263,
+        "top1": "it6786111946",
+        "score": 0.9985244870185852,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛💙🩷 Heartbreaker - G-DRAGON",
+        "answer": "it1337476500",
+        "rank": 6,
+        "top1": "it1854677094",
+        "score": 0.9976294040679932,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💙🩷 야화 - 안예은",
+        "answer": "it1583507498",
+        "rank": 265,
+        "top1": "it1882581639",
+        "score": 0.9979194402694702,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛 0+0 - 한로로",
+        "answer": "it1828393595",
+        "rank": 110,
+        "top1": "it1748091672",
+        "score": 0.9972090125083923,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💙 うたたね(선잠) - Leina",
+        "answer": "it1709280376",
+        "rank": 188,
+        "top1": "it1680865738",
+        "score": 0.9979142546653748,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 🩷(🎹) 내일 할 일 - 윤종신, 성시경",
+        "answer": "it1754929406",
+        "rank": 361,
+        "top1": "it1875146815",
+        "score": 0.9980778694152832,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛(🎹) Nothing Better - 브라운 아이드 소울",
+        "answer": "it1609939739",
+        "rank": 111,
+        "top1": "it1680865738",
+        "score": 0.9968090057373047,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💙(🎸/🎹) 벚꽃엔딩 - 버스커 버스커",
+        "answer": "it1570572282",
+        "rank": 67,
+        "top1": "it6779521286",
+        "score": 0.9977158308029175,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛🩷 Make Up (Feat. Crush) - 샘김",
+        "answer": "it1439893879",
+        "rank": 22,
+        "top1": "it1456103133",
+        "score": 0.9977059960365295,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛💙🩷(🎸/🎹) 꿈속에 너 (Feat. 전상근) - 에이치코드",
+        "answer": "it1540520786",
+        "rank": 335,
+        "top1": "it1748091672",
+        "score": 0.9972231984138489,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛💙🩷(🎸/🎹) 여수 밤바다 - 버스커 버스커",
+        "answer": "it1570572212",
+        "rank": 91,
+        "top1": "it1644021167",
+        "score": 0.9973362684249878,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛💙(🎸/🎹) 무조건 - 박상철",
+        "answer": "it1618898625",
+        "rank": 62,
+        "top1": "it1680865738",
+        "score": 0.9965339303016663,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛(🎹) 여전히 아름다운지 - 김연우",
+        "answer": "it1870086916",
+        "rank": 398,
+        "top1": "it1882581639",
+        "score": 0.9965615272521973,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💙 새봄의 노래(Beginning) - 도영",
+        "answer": "it1740224931",
+        "rank": 336,
+        "top1": "it6779521286",
+        "score": 0.9984090924263,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 👽👽👽 Rain Drop - 아이유",
+        "answer": "it378048661",
+        "rank": 310,
+        "top1": "it6762603766",
+        "score": 0.9966254234313965,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      }
+    ],
+    "w20h10/discogs-vinet": [
+      {
+        "chapter": "도경수(D.O.) - Popcorn",
+        "answer": "it1743749267",
+        "rank": 1,
+        "top1": "it1743749267",
+        "score": 0.5992134809494019,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "도경수(D.O.) - Popcorn / -1key",
+        "answer": "it1743749267",
+        "rank": 1,
+        "top1": "it1743749267",
+        "score": 0.6597541570663452,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "YENA (최예나) - 캐치 캐치",
+        "answer": "it1882581639",
+        "rank": 1,
+        "top1": "it1882581639",
+        "score": 0.5951560735702515,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "YENA (최예나) - 캐치 캐치 | A/S",
+        "answer": "it1882581639",
+        "rank": 61,
+        "top1": "it1583507498",
+        "score": 0.527757465839386,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "이무진 - 에피소드",
+        "answer": "it1786321555",
+        "rank": 10,
+        "top1": "it1653728090",
+        "score": 0.5542706251144409,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "이무진 - 청혼하지 않을 이유를 못 찾았어",
+        "answer": "it1786322516",
+        "rank": 3,
+        "top1": "it1457171018",
+        "score": 0.5676687955856323,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "DAY6 (데이식스) - 예뻤어 You Were Beautiful (English ver.) | 세팅 테스트",
+        "answer": "it1689198306",
+        "rank": 1,
+        "top1": "it1689198306",
+        "score": 0.5519468784332275,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "DAY6 (데이식스) - 예뻤어 You Were Beautiful (English ver.)",
+        "answer": "it1689198306",
+        "rank": 1,
+        "top1": "it1689198306",
+        "score": 0.6250385046005249,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "NAO(나오) - Bad blood",
+        "answer": "it1114767848",
+        "rank": 2,
+        "top1": "s021",
+        "score": 0.6141349077224731,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "5SOS - Youngblood",
+        "answer": "it1369109322",
+        "rank": 2,
+        "top1": "it6795782861",
+        "score": 0.6085306406021118,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "Shawn Mendes - There's Nothing Holdin' Me Back",
+        "answer": "it1440892573",
+        "rank": 1,
+        "top1": "it1440892573",
+        "score": 0.628909707069397,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "Ed Sheeran - Photograph",
+        "answer": "it1050204626",
+        "rank": 11,
+        "top1": "it1565510610",
+        "score": 0.5471062660217285,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "Ed Sheeran - Thinking Out Loud",
+        "answer": "it1050204631",
+        "rank": 1,
+        "top1": "it1050204631",
+        "score": 0.5211293697357178,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "Daniel Caesar - Best Part | 휘파람 + 지흔브 리믹스",
+        "answer": "it1294891012",
+        "rank": 2,
+        "top1": "it898127951",
+        "score": 0.5611096620559692,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "장범준 - 노래방에서",
+        "answer": "it1457171018",
+        "rank": 1,
+        "top1": "it1457171018",
+        "score": 0.530983030796051,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "솔리드 - 이밤의 끝을 잡고 | 김조한st",
+        "answer": "none",
+        "rank": null,
+        "top1": "it1777375885",
+        "score": 0.5507665872573853,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "박화요비 - 이런밤 | 못생긴 효과",
+        "answer": "none",
+        "rank": null,
+        "top1": "it295832771",
+        "score": 0.5155990123748779,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "박화요비 - 이런밤",
+        "answer": "none",
+        "rank": null,
+        "top1": "it1260296042",
+        "score": 0.62020343542099,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "Adele - Someone Like You",
+        "answer": "it1544491998",
+        "rank": 18,
+        "top1": "it1445358763",
+        "score": 0.5559980869293213,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "도경수(D.O.) - Popcorn | 목 풀린 ver.",
+        "answer": "it1743749267",
+        "rank": 1,
+        "top1": "it1743749267",
+        "score": 0.6562548279762268,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "조유리 - 이제 안녕!",
+        "answer": "it1825834582",
+        "rank": 26,
+        "top1": "it1622167332",
+        "score": 0.5221897959709167,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "015B - 이젠 안녕",
+        "answer": "it1562091101",
+        "rank": 12,
+        "top1": "it1242155576",
+        "score": 0.5585509538650513,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | 👷‍♂️ 적외선 카메라 - 원슈타인",
+        "answer": "it1604558002",
+        "rank": 6,
+        "top1": "it1445358763",
+        "score": 0.5634630918502808,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | 몸매 (Feat. Crush) - 박재범",
+        "answer": "none",
+        "rank": null,
+        "top1": "it6820428730",
+        "score": 0.5025120377540588,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | 걘 아니야 Pt.2 - 페노메코",
+        "answer": "it1563195471",
+        "rank": 1,
+        "top1": "it1563195471",
+        "score": 0.602016806602478,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | Boat - 죠지",
+        "answer": "it1560972196",
+        "rank": 1,
+        "top1": "it1560972196",
+        "score": 0.5289958119392395,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | 흠칫 (Hmm-cheat) - Crush",
+        "answer": "it1715640928",
+        "rank": 103,
+        "top1": "it6801189583",
+        "score": 0.5374006628990173,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | 👷‍♂️ Aqua Man - 빈지노",
+        "answer": "none",
+        "rank": null,
+        "top1": "it1560973742",
+        "score": 0.5624494552612305,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | 아마도 그건 - Crush, 로꼬",
+        "answer": "it1267148979",
+        "rank": 15,
+        "top1": "it1751254745",
+        "score": 0.4855690896511078,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "앵콜 | 잊어버리지마 (Feat. 태연) - Crush",
+        "answer": "it1615548707",
+        "rank": 20,
+        "top1": "it1744448416",
+        "score": 0.5579561591148376,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛💙(🩷) 可愛くてごめん(귀여워서 미안해) - HoneyWorks",
+        "answer": "it1653728090",
+        "rank": 1,
+        "top1": "it1653728090",
+        "score": 0.5774445533752441,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 🩷(💛) 바라봐줘요 - 죠지",
+        "answer": "it1560974121",
+        "rank": 6,
+        "top1": "it1754931558",
+        "score": 0.5771875381469727,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💙 Marigold - Aimyon",
+        "answer": "it1446781787",
+        "rank": 1,
+        "top1": "it1446781787",
+        "score": 0.662680983543396,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛(💙🩷) New Face - PSY",
+        "answer": "it1234834111",
+        "rank": 116,
+        "top1": "it378048661",
+        "score": 0.5819790363311768,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛💙🩷 몸매 (트로트 ver.) - 박재범",
+        "answer": "none",
+        "rank": null,
+        "top1": "s023",
+        "score": 0.5326293706893921,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛🩷 걘?아니야 Pt.2 - 페노메코",
+        "answer": "it1563195471",
+        "rank": 1,
+        "top1": "it1563195471",
+        "score": 0.6594973802566528,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛🩷 걘 아니야 Pt.2 - 페노메코",
+        "answer": "it1563195471",
+        "rank": 1,
+        "top1": "it1563195471",
+        "score": 0.681155800819397,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💙💛 踊り子 (무희) - Vaundy",
+        "answer": "it1714599984",
+        "rank": 2,
+        "top1": "it1490692966",
+        "score": 0.6094108819961548,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛💙🩷 Heartbreaker - G-DRAGON",
+        "answer": "it1337476500",
+        "rank": 22,
+        "top1": "it1576354518",
+        "score": 0.5692000389099121,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💙🩷 야화 - 안예은",
+        "answer": "it1583507498",
+        "rank": 23,
+        "top1": "it1618898637",
+        "score": 0.5278353095054626,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛 0+0 - 한로로",
+        "answer": "it1828393595",
+        "rank": 1,
+        "top1": "it1828393595",
+        "score": 0.6317760944366455,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💙 うたたね(선잠) - Leina",
+        "answer": "it1709280376",
+        "rank": 2,
+        "top1": "s018",
+        "score": 0.6204570531845093,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 🩷(🎹) 내일 할 일 - 윤종신, 성시경",
+        "answer": "it1754929406",
+        "rank": 327,
+        "top1": "it6766658559",
+        "score": 0.5099461674690247,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛(🎹) Nothing Better - 브라운 아이드 소울",
+        "answer": "it1609939739",
+        "rank": 93,
+        "top1": "it1738210014",
+        "score": 0.6068317890167236,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💙(🎸/🎹) 벚꽃엔딩 - 버스커 버스커",
+        "answer": "it1570572282",
+        "rank": 2,
+        "top1": "it1715640937",
+        "score": 0.6669362187385559,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛🩷 Make Up (Feat. Crush) - 샘김",
+        "answer": "it1439893879",
+        "rank": 9,
+        "top1": "it6801189575",
+        "score": 0.5467341542243958,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛💙🩷(🎸/🎹) 꿈속에 너 (Feat. 전상근) - 에이치코드",
+        "answer": "it1540520786",
+        "rank": 24,
+        "top1": "it1780254692",
+        "score": 0.5219001173973083,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛💙🩷(🎸/🎹) 여수 밤바다 - 버스커 버스커",
+        "answer": "it1570572212",
+        "rank": 9,
+        "top1": "it1260296042",
+        "score": 0.5305204391479492,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛💙(🎸/🎹) 무조건 - 박상철",
+        "answer": "it1618898625",
+        "rank": 1,
+        "top1": "it1618898625",
+        "score": 0.5276980400085449,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛(🎹) 여전히 아름다운지 - 김연우",
+        "answer": "it1870086916",
+        "rank": 15,
+        "top1": "it1786322516",
+        "score": 0.46006539463996887,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💙 새봄의 노래(Beginning) - 도영",
+        "answer": "it1740224931",
+        "rank": 7,
+        "top1": "it378048661",
+        "score": 0.5156980156898499,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 👽👽👽 Rain Drop - 아이유",
+        "answer": "it378048661",
+        "rank": 1,
+        "top1": "it378048661",
+        "score": 0.5685218572616577,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      }
+    ],
+    "w20h10/cqtnet": [
+      {
+        "chapter": "도경수(D.O.) - Popcorn",
+        "answer": "it1743749267",
+        "rank": 1,
+        "top1": "it1743749267",
+        "score": 0.5229272842407227,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "도경수(D.O.) - Popcorn / -1key",
+        "answer": "it1743749267",
+        "rank": 1,
+        "top1": "it1743749267",
+        "score": 0.5050864219665527,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "YENA (최예나) - 캐치 캐치",
+        "answer": "it1882581639",
+        "rank": 1,
+        "top1": "it1882581639",
+        "score": 0.4075978696346283,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "YENA (최예나) - 캐치 캐치 | A/S",
+        "answer": "it1882581639",
+        "rank": 1,
+        "top1": "it1882581639",
+        "score": 0.33205896615982056,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "이무진 - 에피소드",
+        "answer": "it1786321555",
+        "rank": 9,
+        "top1": "it1598537212",
+        "score": 0.29678741097450256,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "이무진 - 청혼하지 않을 이유를 못 찾았어",
+        "answer": "it1786322516",
+        "rank": 3,
+        "top1": "it1050204631",
+        "score": 0.3562990427017212,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "DAY6 (데이식스) - 예뻤어 You Were Beautiful (English ver.) | 세팅 테스트",
+        "answer": "it1689198306",
+        "rank": 1,
+        "top1": "it1689198306",
+        "score": 0.5662787556648254,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "DAY6 (데이식스) - 예뻤어 You Were Beautiful (English ver.)",
+        "answer": "it1689198306",
+        "rank": 1,
+        "top1": "it1689198306",
+        "score": 0.5872818827629089,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "NAO(나오) - Bad blood",
+        "answer": "it1114767848",
+        "rank": 1,
+        "top1": "it1114767848",
+        "score": 0.5988957285881042,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "5SOS - Youngblood",
+        "answer": "it1369109322",
+        "rank": 1,
+        "top1": "it1369109322",
+        "score": 0.6814659237861633,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "Shawn Mendes - There's Nothing Holdin' Me Back",
+        "answer": "it1440892573",
+        "rank": 3,
+        "top1": "it1446781787",
+        "score": 0.31631726026535034,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "Ed Sheeran - Photograph",
+        "answer": "it1050204626",
+        "rank": 1,
+        "top1": "it1050204626",
+        "score": 0.33583998680114746,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "Ed Sheeran - Thinking Out Loud",
+        "answer": "it1050204631",
+        "rank": 1,
+        "top1": "it1050204631",
+        "score": 0.4782862067222595,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "Daniel Caesar - Best Part | 휘파람 + 지흔브 리믹스",
+        "answer": "it1294891012",
+        "rank": 1,
+        "top1": "it1294891012",
+        "score": 0.5098872184753418,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "장범준 - 노래방에서",
+        "answer": "it1457171018",
+        "rank": 1,
+        "top1": "it1457171018",
+        "score": 0.4807806611061096,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "솔리드 - 이밤의 끝을 잡고 | 김조한st",
+        "answer": "none",
+        "rank": null,
+        "top1": "it1743749450",
+        "score": 0.2782585620880127,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "박화요비 - 이런밤 | 못생긴 효과",
+        "answer": "none",
+        "rank": null,
+        "top1": "s024",
+        "score": 0.2490382045507431,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "박화요비 - 이런밤",
+        "answer": "none",
+        "rank": null,
+        "top1": "it1695833442",
+        "score": 0.2710631489753723,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "Adele - Someone Like You",
+        "answer": "it1544491998",
+        "rank": 1,
+        "top1": "it1544491998",
+        "score": 0.2872771620750427,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "도경수(D.O.) - Popcorn | 목 풀린 ver.",
+        "answer": "it1743749267",
+        "rank": 1,
+        "top1": "it1743749267",
+        "score": 0.5175538063049316,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "조유리 - 이제 안녕!",
+        "answer": "it1825834582",
+        "rank": 1,
+        "top1": "it1825834582",
+        "score": 0.40718525648117065,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "015B - 이젠 안녕",
+        "answer": "it1562091101",
+        "rank": 5,
+        "top1": "it6766741789",
+        "score": 0.3543122708797455,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | 👷‍♂️ 적외선 카메라 - 원슈타인",
+        "answer": "it1604558002",
+        "rank": 1,
+        "top1": "it1604558002",
+        "score": 0.401482492685318,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | 몸매 (Feat. Crush) - 박재범",
+        "answer": "none",
+        "rank": null,
+        "top1": "it1826668847",
+        "score": 0.3153119683265686,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | 걘 아니야 Pt.2 - 페노메코",
+        "answer": "it1563195471",
+        "rank": 1,
+        "top1": "it1563195471",
+        "score": 0.580414891242981,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | Boat - 죠지",
+        "answer": "it1560972196",
+        "rank": 1,
+        "top1": "it1560972196",
+        "score": 0.6353291273117065,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | 흠칫 (Hmm-cheat) - Crush",
+        "answer": "it1715640928",
+        "rank": 1,
+        "top1": "it1715640928",
+        "score": 0.3181932270526886,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | 👷‍♂️ Aqua Man - 빈지노",
+        "answer": "none",
+        "rank": null,
+        "top1": "it1729359784",
+        "score": 0.30200374126434326,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | 아마도 그건 - Crush, 로꼬",
+        "answer": "it1267148979",
+        "rank": 1,
+        "top1": "it1267148979",
+        "score": 0.4552667737007141,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "앵콜 | 잊어버리지마 (Feat. 태연) - Crush",
+        "answer": "it1615548707",
+        "rank": 1,
+        "top1": "it1615548707",
+        "score": 0.4297237694263458,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛💙(🩷) 可愛くてごめん(귀여워서 미안해) - HoneyWorks",
+        "answer": "it1653728090",
+        "rank": 1,
+        "top1": "it1653728090",
+        "score": 0.44753193855285645,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 🩷(💛) 바라봐줘요 - 죠지",
+        "answer": "it1560974121",
+        "rank": 2,
+        "top1": "it1592638381",
+        "score": 0.2881389260292053,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💙 Marigold - Aimyon",
+        "answer": "it1446781787",
+        "rank": 1,
+        "top1": "it1446781787",
+        "score": 0.49467238783836365,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛(💙🩷) New Face - PSY",
+        "answer": "it1234834111",
+        "rank": 1,
+        "top1": "it1234834111",
+        "score": 0.37497302889823914,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛💙🩷 몸매 (트로트 ver.) - 박재범",
+        "answer": "none",
+        "rank": null,
+        "top1": "it6795811157",
+        "score": 0.22317099571228027,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛🩷 걘?아니야 Pt.2 - 페노메코",
+        "answer": "it1563195471",
+        "rank": 1,
+        "top1": "it1563195471",
+        "score": 0.5622644424438477,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛🩷 걘 아니야 Pt.2 - 페노메코",
+        "answer": "it1563195471",
+        "rank": 1,
+        "top1": "it1563195471",
+        "score": 0.5992966890335083,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💙💛 踊り子 (무희) - Vaundy",
+        "answer": "it1714599984",
+        "rank": 1,
+        "top1": "it1714599984",
+        "score": 0.6244266629219055,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛💙🩷 Heartbreaker - G-DRAGON",
+        "answer": "it1337476500",
+        "rank": 1,
+        "top1": "it1337476500",
+        "score": 0.45549824833869934,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💙🩷 야화 - 안예은",
+        "answer": "it1583507498",
+        "rank": 3,
+        "top1": "it1411230550",
+        "score": 0.35285618901252747,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛 0+0 - 한로로",
+        "answer": "it1828393595",
+        "rank": 1,
+        "top1": "it1828393595",
+        "score": 0.5731667876243591,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💙 うたたね(선잠) - Leina",
+        "answer": "it1709280376",
+        "rank": 1,
+        "top1": "it1709280376",
+        "score": 0.6267030239105225,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 🩷(🎹) 내일 할 일 - 윤종신, 성시경",
+        "answer": "it1754929406",
+        "rank": 7,
+        "top1": "it1461449324",
+        "score": 0.3065609931945801,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛(🎹) Nothing Better - 브라운 아이드 소울",
+        "answer": "it1609939739",
+        "rank": 5,
+        "top1": "it1483586644",
+        "score": 0.3004150390625,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💙(🎸/🎹) 벚꽃엔딩 - 버스커 버스커",
+        "answer": "it1570572282",
+        "rank": 2,
+        "top1": "it1715640937",
+        "score": 0.39643120765686035,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛🩷 Make Up (Feat. Crush) - 샘김",
+        "answer": "it1439893879",
+        "rank": 5,
+        "top1": "it1125891115",
+        "score": 0.38216304779052734,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛💙🩷(🎸/🎹) 꿈속에 너 (Feat. 전상근) - 에이치코드",
+        "answer": "it1540520786",
+        "rank": 7,
+        "top1": "it833027252",
+        "score": 0.3792204260826111,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛💙🩷(🎸/🎹) 여수 밤바다 - 버스커 버스커",
+        "answer": "it1570572212",
+        "rank": 46,
+        "top1": "it1535889326",
+        "score": 0.27979379892349243,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛💙(🎸/🎹) 무조건 - 박상철",
+        "answer": "it1618898625",
+        "rank": 1,
+        "top1": "it1618898625",
+        "score": 0.307962030172348,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛(🎹) 여전히 아름다운지 - 김연우",
+        "answer": "it1870086916",
+        "rank": 20,
+        "top1": "it1539262027",
+        "score": 0.33612075448036194,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💙 새봄의 노래(Beginning) - 도영",
+        "answer": "it1740224931",
+        "rank": 2,
+        "top1": "it1453379466",
+        "score": 0.36184316873550415,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 👽👽👽 Rain Drop - 아이유",
+        "answer": "it378048661",
+        "rank": 1,
+        "top1": "it378048661",
+        "score": 0.3410533368587494,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      }
+    ],
+    "w20h10/clews": [
+      {
+        "chapter": "도경수(D.O.) - Popcorn",
+        "answer": "it1743749267",
+        "rank": 1,
+        "top1": "it1743749267",
+        "score": 0.9640847444534302,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "도경수(D.O.) - Popcorn / -1key",
+        "answer": "it1743749267",
+        "rank": 1,
+        "top1": "it1743749267",
+        "score": 0.9625729322433472,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "YENA (최예나) - 캐치 캐치",
+        "answer": "it1882581639",
+        "rank": 1,
+        "top1": "it1882581639",
+        "score": 0.8766132593154907,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "YENA (최예나) - 캐치 캐치 | A/S",
+        "answer": "it1882581639",
+        "rank": 1,
+        "top1": "it1882581639",
+        "score": 0.9025133848190308,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "이무진 - 에피소드",
+        "answer": "it1786321555",
+        "rank": 1,
+        "top1": "it1786321555",
+        "score": 0.9448755383491516,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "이무진 - 청혼하지 않을 이유를 못 찾았어",
+        "answer": "it1786322516",
+        "rank": 1,
+        "top1": "it1786322516",
+        "score": 0.9217588901519775,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "DAY6 (데이식스) - 예뻤어 You Were Beautiful (English ver.) | 세팅 테스트",
+        "answer": "it1689198306",
+        "rank": 1,
+        "top1": "it1689198306",
+        "score": 0.896859884262085,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "DAY6 (데이식스) - 예뻤어 You Were Beautiful (English ver.)",
+        "answer": "it1689198306",
+        "rank": 1,
+        "top1": "it1689198306",
+        "score": 0.9370922446250916,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "NAO(나오) - Bad blood",
+        "answer": "it1114767848",
+        "rank": 1,
+        "top1": "it1114767848",
+        "score": 0.6362808346748352,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "5SOS - Youngblood",
+        "answer": "it1369109322",
+        "rank": 1,
+        "top1": "it1369109322",
+        "score": 0.8500299453735352,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "Shawn Mendes - There's Nothing Holdin' Me Back",
+        "answer": "it1440892573",
+        "rank": 1,
+        "top1": "it1440892573",
+        "score": 0.9507992267608643,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "Ed Sheeran - Photograph",
+        "answer": "it1050204626",
+        "rank": 1,
+        "top1": "it1050204626",
+        "score": 0.9329555034637451,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "Ed Sheeran - Thinking Out Loud",
+        "answer": "it1050204631",
+        "rank": 1,
+        "top1": "it1050204631",
+        "score": 0.9602454900741577,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "Daniel Caesar - Best Part | 휘파람 + 지흔브 리믹스",
+        "answer": "it1294891012",
+        "rank": 2,
+        "top1": "it1615548707",
+        "score": 0.6572502851486206,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "장범준 - 노래방에서",
+        "answer": "it1457171018",
+        "rank": 1,
+        "top1": "it1457171018",
+        "score": 0.934945285320282,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "솔리드 - 이밤의 끝을 잡고 | 김조한st",
+        "answer": "none",
+        "rank": null,
+        "top1": "it1503651386",
+        "score": 0.5776588320732117,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "박화요비 - 이런밤 | 못생긴 효과",
+        "answer": "none",
+        "rank": null,
+        "top1": "it1267148979",
+        "score": 0.5238709449768066,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "박화요비 - 이런밤",
+        "answer": "none",
+        "rank": null,
+        "top1": "it1544491998",
+        "score": 0.611831784248352,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "Adele - Someone Like You",
+        "answer": "it1544491998",
+        "rank": 1,
+        "top1": "it1544491998",
+        "score": 0.7559295892715454,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "도경수(D.O.) - Popcorn | 목 풀린 ver.",
+        "answer": "it1743749267",
+        "rank": 1,
+        "top1": "it1743749267",
+        "score": 0.9638094305992126,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "조유리 - 이제 안녕!",
+        "answer": "it1825834582",
+        "rank": 1,
+        "top1": "it1825834582",
+        "score": 0.8661321401596069,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "015B - 이젠 안녕",
+        "answer": "it1562091101",
+        "rank": 1,
+        "top1": "it1562091101",
+        "score": 0.9616410136222839,
+        "video": "A",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | 👷‍♂️ 적외선 카메라 - 원슈타인",
+        "answer": "it1604558002",
+        "rank": 1,
+        "top1": "it1604558002",
+        "score": 0.9238910675048828,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | 몸매 (Feat. Crush) - 박재범",
+        "answer": "none",
+        "rank": null,
+        "top1": "s017",
+        "score": 0.5839351415634155,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | 걘 아니야 Pt.2 - 페노메코",
+        "answer": "it1563195471",
+        "rank": 1,
+        "top1": "it1563195471",
+        "score": 0.9036691784858704,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | Boat - 죠지",
+        "answer": "it1560972196",
+        "rank": 1,
+        "top1": "it1560972196",
+        "score": 0.9322218894958496,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | 흠칫 (Hmm-cheat) - Crush",
+        "answer": "it1715640928",
+        "rank": 1,
+        "top1": "it1715640928",
+        "score": 0.8005916476249695,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | 👷‍♂️ Aqua Man - 빈지노",
+        "answer": "none",
+        "rank": null,
+        "top1": "it1608880079",
+        "score": 0.5069390535354614,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "유람콘 노래방 | 아마도 그건 - Crush, 로꼬",
+        "answer": "it1267148979",
+        "rank": 1,
+        "top1": "it1267148979",
+        "score": 0.9789934158325195,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "앵콜 | 잊어버리지마 (Feat. 태연) - Crush",
+        "answer": "it1615548707",
+        "rank": 1,
+        "top1": "it1615548707",
+        "score": 0.9085519313812256,
+        "video": "B",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛💙(🩷) 可愛くてごめん(귀여워서 미안해) - HoneyWorks",
+        "answer": "it1653728090",
+        "rank": 1,
+        "top1": "it1653728090",
+        "score": 0.8916029334068298,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 🩷(💛) 바라봐줘요 - 죠지",
+        "answer": "it1560974121",
+        "rank": 1,
+        "top1": "it1560974121",
+        "score": 0.9256143569946289,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💙 Marigold - Aimyon",
+        "answer": "it1446781787",
+        "rank": 1,
+        "top1": "it1446781787",
+        "score": 0.9477056264877319,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛(💙🩷) New Face - PSY",
+        "answer": "it1234834111",
+        "rank": 1,
+        "top1": "it1234834111",
+        "score": 0.8511132597923279,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛💙🩷 몸매 (트로트 ver.) - 박재범",
+        "answer": "none",
+        "rank": null,
+        "top1": "it1692717943",
+        "score": 0.38200879096984863,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "modified"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛🩷 걘?아니야 Pt.2 - 페노메코",
+        "answer": "it1563195471",
+        "rank": 1,
+        "top1": "it1563195471",
+        "score": 0.771527886390686,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛🩷 걘 아니야 Pt.2 - 페노메코",
+        "answer": "it1563195471",
+        "rank": 1,
+        "top1": "it1563195471",
+        "score": 0.9108334183692932,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💙💛 踊り子 (무희) - Vaundy",
+        "answer": "it1714599984",
+        "rank": 1,
+        "top1": "it1714599984",
+        "score": 0.9405567049980164,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛💙🩷 Heartbreaker - G-DRAGON",
+        "answer": "it1337476500",
+        "rank": 1,
+        "top1": "it1337476500",
+        "score": 0.8467907309532166,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💙🩷 야화 - 안예은",
+        "answer": "it1583507498",
+        "rank": 1,
+        "top1": "it1583507498",
+        "score": 0.9232802391052246,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛 0+0 - 한로로",
+        "answer": "it1828393595",
+        "rank": 1,
+        "top1": "it1828393595",
+        "score": 0.9616643786430359,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💙 うたたね(선잠) - Leina",
+        "answer": "it1709280376",
+        "rank": 1,
+        "top1": "it1709280376",
+        "score": 0.9103352427482605,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 🩷(🎹) 내일 할 일 - 윤종신, 성시경",
+        "answer": "it1754929406",
+        "rank": 1,
+        "top1": "it1754929406",
+        "score": 0.8698357343673706,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛(🎹) Nothing Better - 브라운 아이드 소울",
+        "answer": "it1609939739",
+        "rank": 1,
+        "top1": "it1609939739",
+        "score": 0.8933675289154053,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💙(🎸/🎹) 벚꽃엔딩 - 버스커 버스커",
+        "answer": "it1570572282",
+        "rank": 1,
+        "top1": "it1570572282",
+        "score": 0.8514696359634399,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛🩷 Make Up (Feat. Crush) - 샘김",
+        "answer": "it1439893879",
+        "rank": 1,
+        "top1": "it1439893879",
+        "score": 0.8676208853721619,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛💙🩷(🎸/🎹) 꿈속에 너 (Feat. 전상근) - 에이치코드",
+        "answer": "it1540520786",
+        "rank": 1,
+        "top1": "it1540520786",
+        "score": 0.8645662665367126,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛💙🩷(🎸/🎹) 여수 밤바다 - 버스커 버스커",
+        "answer": "it1570572212",
+        "rank": 1,
+        "top1": "it1570572212",
+        "score": 0.6831351518630981,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛💙(🎸/🎹) 무조건 - 박상철",
+        "answer": "it1618898625",
+        "rank": 1,
+        "top1": "it1618898625",
+        "score": 0.8768819570541382,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💛(🎹) 여전히 아름다운지 - 김연우",
+        "answer": "it1870086916",
+        "rank": 1,
+        "top1": "it1870086916",
+        "score": 0.8438860177993774,
+        "video": "D",
+        "accompaniment": "live",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 💙 새봄의 노래(Beginning) - 도영",
+        "answer": "it1740224931",
+        "rank": 1,
+        "top1": "it1740224931",
+        "score": 0.8800532817840576,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      },
+      {
+        "chapter": "PJX 3인 싱크룸 | 👽👽👽 Rain Drop - 아이유",
+        "answer": "it378048661",
+        "rank": 1,
+        "top1": "it378048661",
+        "score": 0.8772153854370117,
+        "video": "D",
+        "accompaniment": "mr",
+        "variant": "plain"
+      }
+    ]
+  },
+  "chosen": {
+    "model": "clews",
+    "run": "w20h10",
+    "reason": "R9: chroma@0 대비 top-1 +0.15 이상인 후보 중 최고 top-1; 0.05 미만 차이는 분당 처리 시간이 짧은 후보 선택",
+    "threshold": 0.6362808346748352
+  }
+}

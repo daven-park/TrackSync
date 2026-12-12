@@ -1,0 +1,101 @@
+{
+  "threshold": 0.6362808346748352,
+  "rankTop1": "45/46",
+  "rankTop5": "46/46",
+  "r7PositiveRetention": "45/45",
+  "r7AcceptedArtificialNegatives": "5/52",
+  "r7ConstructedPrecision": 0.9,
+  "actual52Accepted": 46,
+  "actual52CorrectAccepted": 45,
+  "actual52IncorrectAccepted": 1,
+  "actual52AcceptedPrecision": 0.9782608695652174,
+  "noneCorrectlyRejected": 6,
+  "noneCount": 6,
+  "exactDuplicateQueryReferenceVectors": 0,
+  "shapes": {
+    "refs": [
+      800,
+      1024
+    ],
+    "queries": [
+      1483,
+      1024
+    ]
+  },
+  "referenceNormRange": [
+    0.9999998807907104,
+    1.0000001192092896
+  ],
+  "queryNormRange": [
+    0.9999998807907104,
+    1.0000001192092896
+  ],
+  "all52RecordedScoresAndRanksReproduced": true,
+  "acceptedMistakes": [
+    {
+      "chapter": "Daniel Caesar - Best Part | 휘파람 + 지흔브 리믹스",
+      "answer": "it1294891012",
+      "top1": "it1615548707",
+      "rank": 2,
+      "score": 0.6572502851486206,
+      "correct": false,
+      "accepted": true
+    }
+  ],
+  "noneQueries": [
+    {
+      "chapter": "솔리드 - 이밤의 끝을 잡고 | 김조한st",
+      "answer": "none",
+      "top1": "it1503651386",
+      "rank": null,
+      "score": 0.5776588320732117,
+      "correct": false,
+      "accepted": false
+    },
+    {
+      "chapter": "박화요비 - 이런밤 | 못생긴 효과",
+      "answer": "none",
+      "top1": "it1267148979",
+      "rank": null,
+      "score": 0.5238709449768066,
+      "correct": false,
+      "accepted": false
+    },
+    {
+      "chapter": "박화요비 - 이런밤",
+      "answer": "none",
+      "top1": "it1544491998",
+      "rank": null,
+      "score": 0.611831784248352,
+      "correct": false,
+      "accepted": false
+    },
+    {
+      "chapter": "유람콘 노래방 | 몸매 (Feat. Crush) - 박재범",
+      "answer": "none",
+      "top1": "s017",
+      "rank": null,
+      "score": 0.5839351415634155,
+      "correct": false,
+      "accepted": false
+    },
+    {
+      "chapter": "유람콘 노래방 | 👷‍♂️ Aqua Man - 빈지노",
+      "answer": "none",
+      "top1": "it1608880079",
+      "rank": null,
+      "score": 0.5069390535354614,
+      "correct": false,
+      "accepted": false
+    },
+    {
+      "chapter": "PJX 3인 싱크룸 | 💛💙🩷 몸매 (트로트 ver.) - 박재범",
+      "answer": "none",
+      "top1": "it1692717943",
+      "rank": null,
+      "score": 0.38200879096984863,
+      "correct": false,
+      "accepted": false
+    }
+  ]
+}

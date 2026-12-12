@@ -6,26 +6,44 @@ Background orchestration for a submitted Source: get its audio onto disk
 
 from __future__ import annotations
 
+import logging
 import os
 import shutil
 from collections.abc import Callable
 from concurrent.futures import Executor, ProcessPoolExecutor
 from contextlib import suppress
+from functools import partial
 from pathlib import Path
 
 from sqlalchemy.orm import Session
 
+from setlister.catalog.models import Song
 from setlister.db.database import SessionLocal
-from setlister.db.models import ChunkRecord, ChunkStatus, SourceRecord, SourceStatus
+from setlister.db.models import (
+    ChunkRecord,
+    ChunkStatus,
+    SourceLoudnessRecord,
+    SourceRecord,
+    SourceStatus,
+    TrackMethod,
+    TrackRecord,
+)
 from setlister.ingest.ffmpeg import extract_and_chunk
+from setlister.ingest.loudness import stitch_loudness
+from setlister.ingest.notifications import notify_job_finished
 from setlister.ingest.orchestrator import ChunkProcessor, process_chunks, stub_processor
 from setlister.ingest.retry import TransientError, retry_with_backoff
 from setlister.ingest.youtube import download_youtube_audio
 from setlister.segmentation.spans import candidate_spans
 from setlister.segmentation.store import merge_stored_segments
-from setlister.tracklist.service import replace_candidate_tracks
+from setlister.tracklist.service import replace_candidate_tracks, save_track_suggestions
 
 DOWNLOAD_MAX_ATTEMPTS = 3
+RECOGNITION_WINDOW_SECONDS = 20.0
+type Recognizer = Callable[[Path, float], tuple[str, str] | list[Song] | None]
+# The separate loopback launcher installs the recognizer before the application starts.
+LOCAL_RECOGNIZER: Recognizer | None = None
+logger = logging.getLogger(__name__)
 
 
 def data_root() -> Path:
@@ -35,10 +53,17 @@ def data_root() -> Path:
 
 DATA_ROOT = data_root()
 
+
+def published_upload_path(source_id: int) -> Path:
+    return DATA_ROOT / str(source_id) / "upload.ready"
+
+
 # A module setting rather than an argument: the BackgroundTasks entry points
 # take no arguments, so tests swap this for a thread pool instead of
 # spawning real processes (specs/002 contract).
-CHUNK_EXECUTOR_FACTORY: Callable[[], Executor] = ProcessPoolExecutor
+# Two workers: each one loads torch and the 330 MB PANNs checkpoint (specs/018 R6).
+MAX_CHUNK_WORKERS = 2
+CHUNK_EXECUTOR_FACTORY: Callable[[], Executor] = partial(ProcessPoolExecutor, max_workers=MAX_CHUNK_WORKERS)
 
 
 def _get_source_or_raise(session: Session, source_id: int) -> SourceRecord:
@@ -87,6 +112,42 @@ def _extract_chunks_and_finish(
     finalize_source(session, source)
 
 
+def _recognize_local_candidates(
+    session: Session, recognizer: Recognizer, chunks: list[ChunkRecord], candidates: list[TrackRecord]
+) -> None:
+    windows = [
+        (Path(chunk.audio_path), start, end)
+        for chunk in chunks
+        if chunk.status is ChunkStatus.DONE
+        and (start := chunk.start_time) is not None
+        and (end := chunk.end_time) is not None
+    ]
+    for track in candidates:
+        selected = next(
+            (
+                (audio, track.start_time - start)
+                for audio, start, end in windows
+                if start <= track.start_time
+                and track.start_time + RECOGNITION_WINDOW_SECONDS <= end
+                and audio.is_file()
+            ),
+            None,
+        )
+        if selected is None:
+            continue
+        try:
+            match = recognizer(*selected)
+        except Exception:
+            logger.warning("Local recognition failed for track %d", track.id, exc_info=True)
+            continue
+        if isinstance(match, list):
+            save_track_suggestions(session, track, match)
+        elif match is not None:
+            track.title, track.artist = match
+            track.confidence = None
+            track.method = TrackMethod.EMBEDDING
+
+
 def finalize_source(session: Session, source: SourceRecord) -> None:
     """
     Merge the job's segments and remake its track candidates (specs/015), decide its terminal status from
@@ -94,14 +155,30 @@ def finalize_source(session: Session, source: SourceRecord) -> None:
     before the commit fails nothing changes, so the restart reprocessing (specs/003) redoes it whole.
     """
     spans = merge_stored_segments(session, source.id)
-    replace_candidate_tracks(session, source.id, candidate_spans(spans))
-    statuses = [chunk.status for chunk in session.query(ChunkRecord).filter_by(source_id=source.id)]
+    candidates = replace_candidate_tracks(session, source.id, candidate_spans(spans))
+    chunks = session.query(ChunkRecord).filter_by(source_id=source.id).order_by(ChunkRecord.chunk_index).all()
+    if LOCAL_RECOGNIZER is not None:
+        _recognize_local_candidates(session, LOCAL_RECOGNIZER, chunks, candidates)
+    statuses = [chunk.status for chunk in chunks]
     if ChunkStatus.FAILED not in statuses:
         source.status = SourceStatus.DONE
     elif ChunkStatus.DONE in statuses:
         source.status = SourceStatus.PARTIAL
     else:
         source.status = SourceStatus.FAILED
+    notify_job_finished(session, source)
+    windows = [
+        (Path(chunk.audio_path), start, end)
+        for chunk in chunks
+        if (start := chunk.start_time) is not None and (end := chunk.end_time) is not None
+    ]
+    if windows and len(windows) == len(chunks) and all(path.is_file() for path, _, _ in windows):
+        try:
+            values = stitch_loudness(windows)
+        except Exception:
+            logger.warning("Loudness failed for source %d", source.id, exc_info=True)
+        else:
+            session.merge(SourceLoudnessRecord(source_id=source.id, values=values))
     session.commit()
     remove_source_dir(source.id)
 
@@ -135,15 +212,16 @@ def process_youtube_job(
         _extract_chunks_and_finish(session, source, audio_path, processor)
     except Exception:
         source.status = SourceStatus.FAILED
+        notify_job_finished(session, source)
         session.commit()
         remove_source_dir(source_id)
         raise
 
 
-def run_youtube_job(source_id: int, url: str) -> None:
+def run_youtube_job(source_id: int, url: str, *, processor: ChunkProcessor = stub_processor) -> None:
     """Entry point for `BackgroundTasks` -- wires its own DB session."""
     with SessionLocal() as session:
-        process_youtube_job(session, source_id, url)
+        process_youtube_job(session, source_id, url, processor=processor)
 
 
 def process_upload_job(
@@ -161,12 +239,15 @@ def process_upload_job(
         _extract_chunks_and_finish(session, source, Path(uploaded_path), processor)
     except Exception:
         source.status = SourceStatus.FAILED
+        notify_job_finished(session, source)
         session.commit()
         remove_source_dir(source_id)
         raise
 
 
-def run_upload_job(source_id: int, uploaded_path: str | Path) -> None:
+def run_upload_job(
+    source_id: int, uploaded_path: str | Path, *, processor: ChunkProcessor = stub_processor
+) -> None:
     """Entry point for `BackgroundTasks` -- wires its own DB session."""
     with SessionLocal() as session:
-        process_upload_job(session, source_id, uploaded_path)
+        process_upload_job(session, source_id, uploaded_path, processor=processor)

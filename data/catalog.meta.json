@@ -1,0 +1,33 @@
+{
+  "builtAt": "2026-11-17T07:42:51+00:00",
+  "chartUpdated": "Mon, 16 Nov 2026 03:58:08 +0000",
+  "counts": {
+    "stream": 41,
+    "seed": 30,
+    "chart": 97,
+    "artist": 232
+  },
+  "total": 400,
+  "notFound": [
+    {
+      "origin": "stream",
+      "artist": "박화요비",
+      "title": "이런밤"
+    },
+    {
+      "origin": "stream",
+      "artist": "솔리드",
+      "title": "이밤의 끝을 잡고"
+    },
+    {
+      "origin": "stream",
+      "artist": "박재범",
+      "title": "몸매 (Feat. Crush)"
+    },
+    {
+      "origin": "stream",
+      "artist": "빈지노",
+      "title": "Aqua Man"
+    }
+  ]
+}

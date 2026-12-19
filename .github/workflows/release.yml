@@ -1,0 +1,66 @@
+name: Release TrackSync
+on: workflow_dispatch
+concurrency:
+  group: tracksync-production
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Require green CI for this revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh run list --workflow ci.yml --branch main --event push --commit "$GITHUB_SHA" --limit 1 --json conclusion --jq '.[0].conclusion')" = success
+          bash tests/check_smtp_compose.sh
+          bash tests/check_seoul_budget.sh
+  deploy:
+    needs: verify
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
+        with:
+          project_id: tracksync-516502
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_RELEASE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db
+      - name: Deploy through IAP
+        env:
+          TRACKSYNC_HOST: ${{ vars.TRACKSYNC_HOST }}
+          SETLISTER_MAIL_FROM: ${{ vars.SETLISTER_MAIL_FROM }}
+          SETLISTER_SMTP_HOST: ${{ vars.SETLISTER_SMTP_HOST }}
+          SETLISTER_SMTP_PORT: ${{ vars.SETLISTER_SMTP_PORT }}
+          SETLISTER_SMTP_USER: ${{ secrets.SETLISTER_SMTP_USER }}
+          SETLISTER_SMTP_PASSWORD: ${{ secrets.SETLISTER_SMTP_PASSWORD }}
+          SETLISTER_JWT_SECRET: ${{ secrets.SETLISTER_JWT_SECRET }}
+          SETLISTER_SESSION_SECRET: ${{ secrets.SETLISTER_SESSION_SECRET }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        shell: bash
+        run: |
+          remote=(gcloud compute ssh tracksync-prod --project=tracksync-516502 --zone=asia-northeast3-a --tunnel-through-iap --quiet)
+          dest="/opt/tracksync/releases/$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git archive "$GITHUB_SHA" -- .dockerignore pyproject.toml uv.lock README.md src frontend deploy |
+            "${remote[@]}" --command="sudo mkdir -m 700 $dest && sudo tar -xf - -C $dest" -- -T
+          {
+            printf 'export TRACKSYNC_RELEASE_TAG=%q\n' "$GITHUB_SHA"
+            for key in TRACKSYNC_HOST SETLISTER_MAIL_FROM SETLISTER_SMTP_{HOST,PORT,USER,PASSWORD} SETLISTER_{JWT,SESSION}_SECRET GOOGLE_CLIENT_{ID,SECRET}; do
+              printf 'export %s=%q\n' "$key" "${!key}"
+            done
+            printf 'cd %q && exec bash deploy/gcp/release.sh\n' "$dest"
+          } | "${remote[@]}" --command='sudo -n bash -se' -- -T

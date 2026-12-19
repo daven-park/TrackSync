@@ -35,6 +35,7 @@ from setlister.ingest import pipeline
 from setlister.ingest.orchestrator import configured_processor
 from setlister.ingest.pipeline import run_upload_job, run_youtube_job
 from setlister.ingest.size_check import FREE_TIER_MAX_BYTES, YoutubeProbeError, probe_youtube
+from setlister.ingest.youtube_metadata import lookup_title
 from setlister.ingest.youtube_url import canonical_playback_url
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
@@ -130,6 +131,11 @@ def submit_youtube_job(
     try:
         probe = probe_youtube(source_url)
     except YoutubeProbeError as error:
+        title = lookup_title(source_url)
+        if title is not None:
+            raise HTTPException(
+                status_code=422, detail={"code": "audio_unavailable", "title": title}
+            ) from error
         raise HTTPException(status_code=422, detail=str(error)) from error
     if not probe.within_limit:
         raise HTTPException(status_code=413, detail="video exceeds the free tier size limit")

@@ -50,6 +50,7 @@ jobs:
           SETLISTER_JWT_SECRET: ${{ secrets.SETLISTER_JWT_SECRET }}
           SETLISTER_SESSION_SECRET: ${{ secrets.SETLISTER_SESSION_SECRET }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          SETLISTER_YOUTUBE_API_KEY: ${{ secrets.SETLISTER_YOUTUBE_API_KEY }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         shell: bash
         run: |
@@ -59,7 +60,7 @@ jobs:
             "${remote[@]}" --command="sudo mkdir -m 700 $dest && sudo tar -xf - -C $dest" -- -T
           {
             printf 'export TRACKSYNC_RELEASE_TAG=%q\n' "$GITHUB_SHA"
-            for key in TRACKSYNC_HOST SETLISTER_MAIL_FROM SETLISTER_SMTP_{HOST,PORT,USER,PASSWORD} SETLISTER_{JWT,SESSION}_SECRET GOOGLE_CLIENT_{ID,SECRET}; do
+            for key in SETLISTER_YOUTUBE_API_KEY TRACKSYNC_HOST SETLISTER_MAIL_FROM SETLISTER_SMTP_{HOST,PORT,USER,PASSWORD} SETLISTER_{JWT,SESSION}_SECRET GOOGLE_CLIENT_{ID,SECRET}; do
               printf 'export %s=%q\n' "$key" "${!key}"
             done
             printf 'cd %q && exec bash deploy/gcp/release.sh\n' "$dest"

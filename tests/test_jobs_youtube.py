@@ -205,3 +205,44 @@ def test_submit_youtube_job_rejects_invalid_url_before_probe(authed_client, url:
     run_job.assert_not_called()
     with session_local() as session:
         assert session.query(SourceRecord).count() == 0
+
+
+@pytest.mark.parametrize("scenario", ["found", "missing", "mismatch", "quota", "timeout", "invalid"])
+def test_metadata_after_audio_failure(authed_client, monkeypatch: pytest.MonkeyPatch, scenario: str) -> None:
+    import httpx
+
+    client, factory = authed_client
+    monkeypatch.setenv("SETLISTER_YOUTUBE_API_KEY", "fixture")
+    video_id = "YXcQtsZGdYc"
+    response = httpx.Response(
+        403 if scenario == "quota" else 200,
+        request=httpx.Request("GET", "https://www.googleapis.com/youtube/v3/videos"),
+        json={
+            "items": []
+            if scenario == "missing"
+            else [{"id": "other" if scenario == "mismatch" else video_id, "snippet": {"title": "테스트"}}]
+        }
+        if scenario != "invalid"
+        else {},
+    )
+    with (
+        patch("setlister.api.routers.jobs.probe_youtube", side_effect=YoutubeProbeError("failed")),
+        patch(
+            "httpx.get",
+            return_value=response,
+            side_effect=httpx.TimeoutException("timeout") if scenario == "timeout" else None,
+        ) as get,
+    ):
+        result = client.post("/jobs/youtube", json={"url": "https://youtu.be/" + video_id})
+    assert result.status_code == 422
+    assert result.json()["detail"] == (
+        {"code": "audio_unavailable", "title": "테스트"} if scenario == "found" else "failed"
+    )
+    get.assert_called_once_with(
+        "https://www.googleapis.com/youtube/v3/videos",
+        params={"part": "snippet", "id": video_id, "fields": "items(id,snippet/title)"},
+        headers={"X-Goog-Api-Key": "fixture"},
+        timeout=3.0,
+    )
+    with factory() as db:
+        assert db.query(SourceRecord).count() == 0

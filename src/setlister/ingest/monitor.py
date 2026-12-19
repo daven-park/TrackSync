@@ -108,7 +108,18 @@ def run_monitor(
         source = session.get_one(SourceRecord, source_id)
         monitor = session.get_one(StreamMonitorRecord, source_id)
         recording = live_path(source_id)
-        recording.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            recording.parent.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            logger.exception("Could not prepare recording storage for source %s", source_id)
+            monitor.stop_reason = MonitorStopReason.INTERRUPTED
+            monitor.ended_at = datetime.datetime.now(datetime.UTC)
+            source.status = SourceStatus.FAILED
+            notify_job_finished(session, source)
+            session.commit()
+            return
+        # The loop explicitly refreshes stop_requested on each iteration.
+        session.expire_on_commit = False
         process: subprocess.Popen[bytes] | None = None
         try:
             process = popen(recorder_command(url, recording))
@@ -137,6 +148,8 @@ def run_monitor(
                             check_window(session, source, monitor, recording, checked, recorded, processor)
                             checked = recorded
                     last_check = clock()
+                # Do not reserve a pool connection for the lifetime of the recording.
+                session.commit()
                 sleep(POLL_SECONDS)
             if reason != MonitorStopReason.ENDED:
                 try:
@@ -151,6 +164,7 @@ def run_monitor(
                 process.wait()
             session.rollback()
             reason = MonitorStopReason.INTERRUPTED
+        session.expire_on_commit = True
         finish_monitor(session, source, monitor, reason, processor)
 
 

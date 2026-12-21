@@ -18,8 +18,8 @@ locals {
   # Keep the existing production state and names. Unknown workspaces fail closed.
   environment = { default = "production", test = "test" }[terraform.workspace]
   testing     = local.environment == "test"
-  # Shared-core size only. Seoul is outside the Compute Engine free tier.
-  machine_type     = "e2-micro"
+  # Match the measured PANNs test VM. Keep the scheduled production VM small.
+  machine_type     = local.testing ? "e2-custom-4-8192" : "e2-micro"
   schedule_enabled = !local.testing
   hours = {
     zone  = "Asia/Seoul"

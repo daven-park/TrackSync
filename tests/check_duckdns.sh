@@ -21,7 +21,7 @@ curl() {
 export -f gcloud curl
 for env in test production; do
     if [[ "$env" == test ]]; then
-        export expected_vm=tracksync-test expected_label=tracksync-test
+        export expected_vm=tracksync-test expected_label=tracksync-dev
     else
         export expected_vm=tracksync-prod expected_label=tracksync
     fi
@@ -50,7 +50,7 @@ for env in production test; do
     if [[ "$env" == production ]]; then
         expected=tracksync.duckdns.org
     else
-        expected=tracksync-test.duckdns.org
+        expected=tracksync-dev.duckdns.org
     fi
     docker compose -f deploy/compose.yaml -f deploy/gcp/compose.yaml config --format json |
         python3 -c '

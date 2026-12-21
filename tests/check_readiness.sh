@@ -36,7 +36,7 @@ for target in production test; do
     if [[ "$target" == production ]]; then
         export vm=tracksync-prod expected_host=tracksync.duckdns.org
     else
-        export vm=tracksync-test expected_host=tracksync-test.duckdns.org
+        export vm=tracksync-test expected_host=tracksync-dev.duckdns.org
     fi
     bash deploy/gcp/readiness.sh "$target"
     if APPROVERS=0 bash deploy/gcp/readiness.sh "$target"; then exit 1; fi

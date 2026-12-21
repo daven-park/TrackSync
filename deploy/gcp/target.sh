@@ -3,7 +3,7 @@ select_target() {
     project=tracksync-516502
     zone=asia-northeast3-a
     case "$1" in
-        test) instance=tracksync-test; label=tracksync-test ;;
+        test) instance=tracksync-test; label=tracksync-dev ;;
         production) instance=tracksync-prod; label=tracksync ;;
         *) echo 'Choose test or production' >&2; return 2 ;;
     esac

@@ -4,7 +4,7 @@ select_target() {
     zone=asia-northeast3-a
     case "$1" in
         test) instance=tracksync-test; label=tracksync-dev ;;
-        production) instance=tracksync-prod; label=tracksync ;;
+        production) instance=tracksync-prod; label=tracksync-prod ;;
         *) echo 'Choose test or production' >&2; return 2 ;;
     esac
     export TRACKSYNC_HOST="$label.duckdns.org"

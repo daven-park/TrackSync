@@ -23,7 +23,7 @@ for env in test production; do
     if [[ "$env" == test ]]; then
         export expected_vm=tracksync-test expected_label=tracksync-dev
     else
-        export expected_vm=tracksync-prod expected_label=tracksync
+        export expected_vm=tracksync-prod expected_label=tracksync-prod
     fi
     : > "$log"
     bash deploy/gcp/duckdns.sh "$env" | grep -F "$expected_label.duckdns.org -> 8.8.8.8"
@@ -48,7 +48,7 @@ export SETLISTER_SESSION_SECRET=fixture SETLISTER_JWT_SECRET=fixture
 for env in production test; do
     select_target "$env"
     if [[ "$env" == production ]]; then
-        expected=tracksync.duckdns.org
+        expected=tracksync-prod.duckdns.org
     else
         expected=tracksync-dev.duckdns.org
     fi

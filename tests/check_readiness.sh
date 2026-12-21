@@ -34,7 +34,7 @@ export -f gcloud gh curl dig
 for target in production test; do
     export target
     if [[ "$target" == production ]]; then
-        export vm=tracksync-prod expected_host=tracksync.duckdns.org
+        export vm=tracksync-prod expected_host=tracksync-prod.duckdns.org
     else
         export vm=tracksync-test expected_host=tracksync-dev.duckdns.org
     fi

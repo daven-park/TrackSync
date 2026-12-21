@@ -21,6 +21,7 @@ from setlister.db.models import (
     StreamMonitorRecord,
 )
 from setlister.ingest import pipeline
+from setlister.ingest.analysis_queue import analyses
 from setlister.ingest.ffmpeg import probe_duration
 from setlister.ingest.live import (
     CHECK_SECONDS,
@@ -85,10 +86,13 @@ def finish_monitor(
         pipeline.remove_source_dir(source.id)
         return
 
+    source_id = source.id
     source.status = SourceStatus.QUEUED
     session.commit()
     try:
-        pipeline.process_upload_job(session, source.id, recording, processor=processor)
+        analyses.submit(
+            pipeline.process_upload_job, session, source_id, recording, processor=processor
+        ).result()
     except Exception:
         logger.exception("Could not analyse the recording for source %s", source.id)
 

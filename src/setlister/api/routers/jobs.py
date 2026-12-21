@@ -32,6 +32,7 @@ from setlister.db.models import (
     UserRecord,
 )
 from setlister.ingest import pipeline
+from setlister.ingest.analysis_queue import enqueue
 from setlister.ingest.orchestrator import configured_processor
 from setlister.ingest.pipeline import run_upload_job, run_youtube_job
 from setlister.ingest.size_check import FREE_TIER_MAX_BYTES, YoutubeProbeError, probe_youtube
@@ -154,9 +155,11 @@ def submit_youtube_job(
     db.commit()
     db.refresh(source)
 
-    background_tasks.add_task(run_youtube_job, source.id, source_url, processor=processor)
+    background_tasks.add_task(enqueue, run_youtube_job, source.id, source_url, processor=processor)
 
-    return JobCreatedOut(jobId=source.id, status=source.status)
+    result = JobCreatedOut(jobId=source.id, status=source.status)
+    db.close()
+    return result
 
 
 @router.post("/video", response_model=JobCreatedOut, status_code=202)
@@ -205,9 +208,11 @@ async def submit_video_job(
         raise HTTPException(status_code=413, detail="upload exceeds the free tier size limit")
 
     incoming_path.replace(upload_path)
-    background_tasks.add_task(run_upload_job, source.id, upload_path, processor=processor)
+    background_tasks.add_task(enqueue, run_upload_job, source.id, upload_path, processor=processor)
 
-    return JobCreatedOut(jobId=source.id, status=source.status)
+    result = JobCreatedOut(jobId=source.id, status=source.status)
+    db.close()
+    return result
 
 
 @router.get("", response_model=JobListOut)

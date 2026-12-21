@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from setlister.db.database import SessionLocal
 from setlister.db.models import ChunkRecord, ChunkStatus, Platform, SourceRecord, SourceStatus
 from setlister.ingest import pipeline
+from setlister.ingest.analysis_queue import analyses
 from setlister.ingest.orchestrator import ChunkProcessor, configured_processor, process_chunks, stub_processor
 
 # Source.status values that mean "still in progress" -- see CONTRIBUTING.md 4.1
@@ -102,7 +103,7 @@ def reprocess_sources(
 
 def _reprocess_in_background(source_ids: list[int]) -> None:
     with SessionLocal() as session:
-        reprocess_sources(session, source_ids, processor=configured_processor())
+        analyses.submit(reprocess_sources, session, source_ids, processor=configured_processor()).result()
 
 
 def recover_on_startup() -> threading.Thread:

@@ -20,11 +20,11 @@ abort unless script.index("check_target_dns") < script.index("gcloud compute ssh
 '
 for workspace in default test; do
     if [[ "$workspace" == default ]]; then
-        expected='tracksync-prod,production,tracksync-release,tracksyncReleaseLookup'
+        expected='tracksync-prod,production,tracksync-release,tracksyncReleaseLookup,e2-micro,Asia/Seoul,0 9 * * *,0 18 * * *'
     else
-        expected='tracksync-test,test,tracksync-test-release,tracksyncTestReleaseLookup'
+        expected='tracksync-test,test,tracksync-test-release,tracksyncTestReleaseLookup,e2-micro,manual'
     fi
-    TF_WORKSPACE="$workspace" terraform -chdir="$tmp" console -no-color <<<'join(",", [local.name,local.environment,local.release_id,local.role_id])' | grep -Fx "\"$expected\""
+    TF_WORKSPACE="$workspace" terraform -chdir="$tmp" console -no-color <<<'join(",", [local.name,local.environment,local.release_id,local.role_id,local.machine_type,!local.schedule_enabled ? "manual" : join(",", [local.hours.zone,local.hours.start,local.hours.stop])])' | grep -Fx "\"$expected\""
 done
 export COMPOSE_DISABLE_ENV_FILE=1 TRACKSYNC_HOST=tracksync.example.test
 export TRACKSYNC_MODEL_DIR=/tmp/model TRACKSYNC_STATE_DIR=/tmp/state

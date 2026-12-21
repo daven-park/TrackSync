@@ -18,9 +18,17 @@ locals {
   # Keep the existing production state and names. Unknown workspaces fail closed.
   environment = { default = "production", test = "test" }[terraform.workspace]
   testing     = local.environment == "test"
-  name        = local.testing ? "tracksync-test" : "tracksync-prod"
-  release_id  = local.testing ? "tracksync-test-release" : "tracksync-release"
-  role_id     = local.testing ? "tracksyncTestReleaseLookup" : "tracksyncReleaseLookup"
+  # Shared-core size only. Seoul is outside the Compute Engine free tier.
+  machine_type     = "e2-micro"
+  schedule_enabled = !local.testing
+  hours = {
+    zone  = "Asia/Seoul"
+    start = "0 9 * * *"
+    stop  = "0 18 * * *"
+  }
+  name       = local.testing ? "tracksync-test" : "tracksync-prod"
+  release_id = local.testing ? "tracksync-test-release" : "tracksync-release"
+  role_id    = local.testing ? "tracksyncTestReleaseLookup" : "tracksyncReleaseLookup"
 }
 
 resource "google_compute_network" "prod" {
@@ -76,9 +84,24 @@ resource "google_compute_disk_resource_policy_attachment" "backup" {
   name = google_compute_resource_policy.daily.name
   disk = google_compute_disk.state.name
 }
+resource "google_compute_resource_policy" "hours" {
+  count = local.schedule_enabled ? 1 : 0
+  name  = "${local.name}-hours"
+  instance_schedule_policy {
+    time_zone = local.hours.zone
+    vm_start_schedule {
+      schedule = local.hours.start
+    }
+    vm_stop_schedule {
+      schedule = local.hours.stop
+    }
+  }
+}
+
 resource "google_compute_instance" "prod" {
   name                = local.name
-  machine_type        = "e2-standard-4"
+  machine_type        = local.machine_type
+  resource_policies   = google_compute_resource_policy.hours[*].self_link
   tags                = [local.name]
   deletion_protection = true
   boot_disk {

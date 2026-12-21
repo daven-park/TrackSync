@@ -15,7 +15,12 @@ provider "google" {
 }
 
 locals {
-  name = "tracksync-prod"
+  # Keep the existing production state and names. Unknown workspaces fail closed.
+  environment = { default = "production", test = "test" }[terraform.workspace]
+  testing     = local.environment == "test"
+  name        = local.testing ? "tracksync-test" : "tracksync-prod"
+  release_id  = local.testing ? "tracksync-test-release" : "tracksync-release"
+  role_id     = local.testing ? "tracksyncTestReleaseLookup" : "tracksyncReleaseLookup"
 }
 
 resource "google_compute_network" "prod" {
@@ -25,7 +30,7 @@ resource "google_compute_network" "prod" {
 resource "google_compute_subnetwork" "prod" {
   name          = local.name
   network       = google_compute_network.prod.id
-  ip_cidr_range = "10.82.0.0/24"
+  ip_cidr_range = local.testing ? "10.83.0.0/24" : "10.82.0.0/24"
 }
 resource "google_compute_firewall" "ingress" {
   for_each = {
@@ -107,10 +112,10 @@ output "ipv4" {
 }
 
 resource "google_service_account" "release" {
-  account_id = "tracksync-release"
+  account_id = local.release_id
 }
 resource "google_iam_workload_identity_pool" "github" {
-  workload_identity_pool_id = "tracksync-release"
+  workload_identity_pool_id = local.release_id
 }
 resource "google_iam_workload_identity_pool_provider" "github" {
   workload_identity_pool_id          = google_iam_workload_identity_pool.github.workload_identity_pool_id
@@ -122,7 +127,7 @@ resource "google_iam_workload_identity_pool_provider" "github" {
   attribute_condition = join(" && ", [
     "assertion.repository_id == '1401006530'",
     "assertion.ref == 'refs/heads/main'",
-    "assertion.sub == 'repo:daven-park/TrackSync:environment:production'",
+    "assertion.sub == 'repo:daven-park/TrackSync:environment:${local.environment}'",
     "assertion.workflow_ref == 'daven-park/TrackSync/.github/workflows/release.yml@refs/heads/main'"
   ])
   oidc {
@@ -146,7 +151,7 @@ resource "google_iap_tunnel_instance_iam_member" "release" {
   member   = "serviceAccount:${google_service_account.release.email}"
 }
 resource "google_project_iam_custom_role" "lookup" {
-  role_id     = "tracksyncReleaseLookup"
+  role_id     = local.role_id
   title       = "TrackSync release VM discovery"
   permissions = ["compute.projects.get", "compute.instances.list", "resourcemanager.projects.get"]
 }

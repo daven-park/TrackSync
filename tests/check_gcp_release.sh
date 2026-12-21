@@ -1,14 +1,31 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-for f in deploy/gcp/{bootstrap,release}.sh; do bash -n "$f"; done
+for f in deploy/gcp/{bootstrap,release,target,duckdns,readiness}.sh; do bash -n "$f"; done
 terraform -chdir=deploy/gcp fmt -check
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cp deploy/gcp/{main.tf,bootstrap.sh} "$tmp/"
 terraform -chdir="$tmp" init -backend=false -input=false -no-color >/dev/null
 terraform -chdir="$tmp" validate -no-color
-ruby -ryaml -e 'doc=YAML.load_file(".github/workflows/release.yml"); abort unless doc.fetch("jobs").fetch("deploy").fetch("environment")=="production"'
+ruby -ryaml -e '
+doc = YAML.load_file(".github/workflows/release.yml")
+trigger = doc["on"] || doc.fetch(true)
+input = trigger.fetch("workflow_dispatch").fetch("inputs").fetch("target")
+abort unless input.fetch("default") == "test" && input.fetch("options") == %w[test production]
+deploy = doc.fetch("jobs").fetch("deploy")
+abort unless deploy.fetch("environment") == %q(${{ inputs.target }})
+script = deploy.fetch("steps").last.fetch("run")
+abort unless script.index("check_target_dns") < script.index("gcloud compute ssh")
+'
+for workspace in default test; do
+    if [[ "$workspace" == default ]]; then
+        expected='tracksync-prod,production,tracksync-release,tracksyncReleaseLookup'
+    else
+        expected='tracksync-test,test,tracksync-test-release,tracksyncTestReleaseLookup'
+    fi
+    TF_WORKSPACE="$workspace" terraform -chdir="$tmp" console -no-color <<<'join(",", [local.name,local.environment,local.release_id,local.role_id])' | grep -Fx "\"$expected\""
+done
 export COMPOSE_DISABLE_ENV_FILE=1 TRACKSYNC_HOST=tracksync.example.test
 export TRACKSYNC_MODEL_DIR=/tmp/model TRACKSYNC_STATE_DIR=/tmp/state
 export SETLISTER_JWT_SECRET=fixture SETLISTER_SESSION_SECRET=fixture

@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
+source "$(dirname "$0")/target.sh"
+select_target "${1-}"
+[[ "$(hostname -s)" == "$instance" ]] || { echo 'Wrong deployment VM' >&2; exit 1; }
 export TRACKSYNC_STATE_DIR=/srv/tracksync-state TRACKSYNC_MODEL_DIR=/opt/tracksync/models
 export COMPOSE_DISABLE_ENV_FILE=1
 [[ "$TRACKSYNC_RELEASE_TAG" =~ ^[a-f0-9]{40}$ ]] || exit 1

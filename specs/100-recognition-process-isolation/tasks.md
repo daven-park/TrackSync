@@ -1,6 +1,6 @@
 # 100 태스크
 
-상태: 구현 중 — T1 완료(c7193f7), T2 완료(e1cff4a), T3 인계 준비됨. 전체 검증(spec-verify)은 T3 뒤에 한다. 기준 095 검증 HEAD `4d6d220`. 계약은 [contract.md](contract.md).
+상태: 구현 완료 — T1(c7193f7), T2(e1cff4a), T3(4cba5dc) 모두 Claude 독립 검토 통과. 다음은 별도 독점 슬롯의 spec-verify(실제 spawn e2e 재실행 포함)다. 기준 095 검증 HEAD `4d6d220`. 계약은 [contract.md](contract.md).
 
 ## 공통
 
@@ -98,7 +98,7 @@
 ### T3 실제 spawn 자식으로 막힌 추론·로드·사망을 회수한다
 
 - 담당: Codex
-- 상태: 인계 준비됨(T2 검토 통과, 2026-12-23)
+- 상태: 완료(4cba5dc, Claude 독립 검토 통과, 2026-12-23)
 - AC: AC-7
 - 의존: T1, T2
 - 유형: 확인 테스트 — T1(c7193f7)·T2(e1cff4a) 이후 처음부터 통과한다. 다섯 테스트 모두 이미 구현된 동작을 실제 spawn 자식으로 확인할 뿐이고 수정 파일이 없으므로, 처음부터 통과하면 보고서 RED 칸에 `N/A — 확인 테스트(T1·T2에서 구현)`라고 적는다.
@@ -118,3 +118,13 @@
   - 각 테스트는 `finally`에서 `close()`한다. 여유 2초는 Windows spawn 시작 비용 때문이며 성능 판단 근거가 아니다(실측은 관문 2번).
   - spawn 자식이 테스트 모듈을 import하지 못하면(예: 실행 방식의 `__main__` 문제) 우회하지 말고 Claude에게 보고한다.
   - 커버리지 게이트 밖(e2e)이다. 이 테스트로 커버리지를 채우지 않는다.
+- [x] RED — N/A — 확인 테스트(T1·T2에서 구현). Codex 기록(`.agent-reports/100-T3.md`, gitignore로 추적 안 됨) 가드 확인 두 번: ① `test_blocked_inference_is_killed_within_bound` 로더를 `load_echo`로 → `DID NOT RAISE RecognitionTimeout` 1 failed, ② `test_spawned_child_round_trips` 기대 모델 `fixture@999` → 불일치 1 failed. 둘 다 되돌렸고 원본 SHA256 일치(커밋 diff도 테스트 파일 하나뿐). 가드 원문 출력은 이 검토에서 보지 못했다.
+- [x] GREEN — Codex 기록 `uv run pytest -m e2e --no-cov -v tests/test_e2e_recognition_isolation.py` 5 passed(11.34초, VERIFY 뒤 재실행 11.08초). Claude는 A 독점 중이라 spawn e2e를 다시 돌리지 않았다 — spec-verify에서 재실행한다.
+- [x] VERIFY — Claude 독립 검토(2026-12-23, 기준 9004674, HEAD 4cba5dc, 코드 읽기만). 전체 스위트는 다시 돌리지 않았고 Codex 기록을 근거로 한다: ruff check·format(705개)·mypy(95개) 통과, 1283 passed·13 deselected(e2e 8→13, 새 5건), 백엔드 라인·브랜치 100%(4845/4845, 962/962) — T2와 같은 수치로 제품 코드 무변경과 맞다.
+  - 범위: `git diff --name-only 9004674 4cba5dc`는 `tests/test_e2e_recognition_isolation.py`(+146) 하나다. `src/` 변경 없음. `pytestmark = pytest.mark.e2e`라 기본 실행(`-m 'not e2e'`)과 커버리지 게이트 밖이다. `Any`·`# type: ignore`·`pragma` 없음.
+  - 합성 로더(계약 3절): `load_echo`·`load_blocked_rank`·`load_blocked_load`·`load_crash_on_rank`와 가짜 순위기 클래스(`Echo`·`BlockedRank`·`CrashOnRank`)가 모두 모듈 최상위라 spawn 자식이 이름으로 import한다. 람다·지역 함수 없음. 곡은 `Song("s1","t","a")` 하나, 번들은 빈 `tmp_path`. 상한은 추론 0.5·유예 0.5·로드 30(막힌 로드만 5)으로 계약 그대로다.
+  - AC-7 대응: 왕복(모델 `fixture@100`, `rank` 결과가 시작값을 점수로 돌려줌) / 막힌 추론 `RecognitionTimeout`, 경과 ≤ 0.5+3×0.5+2 / 막힌 로드 `start()` `RecognitionTimeout`, 경과 ≤ 5+1.5+2 / `os._exit(3)` 자식 `child_lost` 뒤 `closed` / 런타임(SUGGEST, 사용권 True, `window_timeout_seconds=5`, `load=isolated.start`, `release=isolated.close`)에서 안쪽 추론 상한 0.5초가 먼저 걸려 계약 2절 ①경로로 `RecognitionTimeout`·`TIMED_OUT`·자식 회수·다음 `prepare()` OFF.
+  - 정리 확인: `assert_reaped`가 `alive` False와 `multiprocessing.active_children() == []`를 오류 직후와 `finally`의 `close()` 뒤 두 번 본다. 런타임 테스트는 `runtime.close()`와 `isolated.close()`를 모두 부른다(두 번째는 한 번짜리 종료라 무해).
+  - 낮음 — 관찰: 여유 2초는 Windows spawn 비용용이며 성능 근거가 아니다(태스크 메모 그대로). 런타임 테스트는 호출자 대기(②경로)가 아니라 안쪽 상한(①경로)을 실제 spawn으로 확인한다. ②경로는 T2 unit이 스레드 가짜로 덮는다. AC-7 문구("런타임·`TimedRanker`와 함께 쓰면 `timed_out`")는 충족한다.
+  - 낮음 — 잔여: T1 검토가 T3에 맡긴 `send_bytes` 무마감 위험은 실제 spawn 왕복·막힌 추론에서 막힘 없이 끝난 기록으로 확인됐다고 본다. 실제 재실행 확인은 spec-verify 몫이다.
+- [x] COMMIT — 4cba5dc (`agent_scope.py --range 9004674..4cba5dc` rc=0, Task: 100-T3·Codex 트레일러 있음, 수정 파일 1개가 T3 `테스트:` 목록 안)

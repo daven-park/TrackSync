@@ -92,6 +92,7 @@ MLflow 서버와 주고받는 코드는 아직 없다. 089 계약 2절 끝(익�
   검색 응답의 실험 소속은 요청의 `experiment_ids` 필터에 맡기며 응답에서 다시 비교하지 않는다(`MlflowRun` 계약에 실험 id 없음).
 - 2026-12-22 T5 검토: `split_batch`의 크기 식은 계약대로 `json.dumps(separators=(",", ":"))`(기본 `ensure_ascii=True`) UTF-8 길이이며, T6 전송(httpx `json=`, `ensure_ascii=False`)의 실제 본문은 이 값 이하라 한도가 보수적으로 지켜진다.
   봉투와 한 항목만으로 한도를 넘으면 계약 문구 밖의 `BatchLimitError("batch entry exceeds maximum request body size")`를 낸다. 실제 한도에서는 비정상적으로 긴 `run_id`에서만 닿고 값 원문이 없어 수용한다.
+- 2026-12-23 T6 검토: `log_batch`는 `BatchRequest`를 다시 검증하지 않는다. 한도·비유한 값 검증은 `split_batch`(T5)가 맡고, 직접 만든 NaN 묶음은 요청 전 `ValueError`로 끝난다. 호출자(Y5)는 `split_batch` 결과만 보낸다.
 
 ## 미결 사항
 

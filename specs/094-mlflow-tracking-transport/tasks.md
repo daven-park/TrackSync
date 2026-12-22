@@ -142,4 +142,9 @@ Artifact·재시도 대기·상태 저장·수명주기·배포·데이터 연�
   - 한 테스트에서 세 호출의 경로·메서드·JSON 본문을 비교한다. 예: `update_run("r1", RunStatus.FINISHED, 1766361600000)` → `{"run_id": "r1", "status": "FINISHED", "end_time": 1766361600000}`.
     `set_tag`에 251자 값 → 요청 0개로 `BatchLimitError`. 세 작업이 503에서 `TRANSIENT`(멱등)인지 parametrize 한 줄로 확인한다.
 - 커밋: feat(tracking): send batch, status and tag requests
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`1f43c53`; Codex 전체 1335 passed·100%, Claude 독립 검토 통과: 범위 테스트 4 passed, `tests/test_tracking_rest.py`·`tests/test_tracking_batch.py` 89 passed·rest.py 라인·브랜치 100%(175문·38분기)·batch.py 100%, 수집 1335(e2e 8 제외)로 보고 수와 일치, ruff·format·mypy(`setlister` 96파일) 통과, 변경 파일 rest.py·test_tracking_rest.py 2개, 트레일러 `Task: 094-T6`·`Co-Authored-By: Codex`, agent_scope `7d65731..1f43c53` rc=0. 전체 파이프라인·E2E는 이 검토에서 다시 돌리지 않았다)
+  - 검토 확인: `RunStatus` 4값(`SCHEDULED` 없음), 세 메서드의 경로·메서드·JSON 본문이 계약 5절 표와 같고 응답은 무시한다(`None` 반환). `set_tag`는 T5 `_validate_key_value("tag", …)`를 재사용해 빈 키·251자 키·251자 값을 요청 0개로 거절한다.
+    모의 전송 추가 확인: 세 작업 모두 408·429·5xx·ReadTimeout·RemoteProtocolError·ConnectError → TRANSIENT, 3xx·400·404·2xx 비JSON → PERMANENT로 계약 3절 멱등 열과 같다. 오류 문구에 본문·URI가 없다.
+    한글·이모지·U+2028 묶음의 httpx 본문(155 B)이 계약 크기 식(175 B) 이하이고 내용은 계약 봉투와 같다. 빈 `BatchRequest`는 빈 배열 3개로 보낸다.
+  - 남는 위험(결정 기록): `log_batch`는 받은 `BatchRequest`를 다시 검증하지 않는다. `split_batch`를 거치지 않고 직접 만든 묶음은 개수·크기 한도를 넘을 수 있고, NaN 지표는 httpx `allow_nan=False`에서 `TrackingTransportError`가 아닌 `ValueError`로 요청 전에 실패한다(값 원문 없음). 계약은 검증을 `split_batch`에 두므로 수용하고, Y5 호출 규칙에 "묶음은 항상 `split_batch` 결과만 보낸다"를 넣는다.
+    `batch._validate_key_value`를 모듈 밖에서 import하는 것은 계약 5절 "검증 함수 재사용"의 직접 구현이라 수용한다(공개 이름으로 바꿀지는 후속 정리).

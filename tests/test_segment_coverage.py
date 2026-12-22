@@ -1,0 +1,155 @@
+import pytest
+
+from setlister.db.models import SegmentLabel
+from setlister.segmentation.coverage import LabelSeconds, SegmentCoverage, segment_coverage
+from setlister.segmentation.spans import SegmentSpan
+
+pytestmark = pytest.mark.unit
+
+SINGING = SegmentLabel.SINGING
+HUMMING = SegmentLabel.HUMMING
+BGM = SegmentLabel.BGM
+TALK = SegmentLabel.TALK
+
+
+def _span(label: SegmentLabel, start: float, end: float) -> SegmentSpan:
+    return SegmentSpan(start=start, end=end, label=label, confidence=None, model="test@0")
+
+
+_F1 = (
+    [
+        _span(SINGING, 0, 5),
+        _span(SINGING, 8, 30),
+        _span(TALK, 10, 15),
+        _span(BGM, 12, 14),
+        _span(TALK, 14, 16),
+        _span(HUMMING, 26, 27),
+        _span(BGM, 6, 7),
+        _span(TALK, 6.5, 7.5),
+    ],
+    25.4,
+)
+_E1 = ([_span(SINGING, 0, 5), _span(TALK, 5, 10)], 10.0)
+_E2 = ([_span(SINGING, 0, 4), _span(SINGING, 1, 5), _span(SINGING, 2, 6)], 10.0)
+_E3 = ([_span(SINGING, 0, 1), _span(TALK, 0, 1), _span(BGM, 0, 1)], 1.0)
+_E4 = ([_span(TALK, 12, 15)], 10.0)
+_E5: tuple[list[SegmentSpan], float] = ([], 10.0)
+
+
+def _totals(coverage: SegmentCoverage) -> tuple[float | None, ...]:
+    return (
+        coverage.raw_seconds,
+        coverage.clipped_seconds,
+        coverage.out_of_range_seconds,
+        coverage.covered_seconds,
+        coverage.unclassified_seconds,
+        coverage.multi_label_seconds,
+        coverage.same_label_duplicate_seconds,
+        coverage.cross_label_duplicate_seconds,
+        coverage.duplicate_excess_seconds,
+    )
+
+
+def _label_totals(seconds: LabelSeconds) -> tuple[float | None, ...]:
+    return seconds.raw, seconds.clipped, seconds.union, seconds.exclusive
+
+
+def test_segment_coverage_matches_fixture_f1() -> None:
+    coverage = segment_coverage(*_F1)
+
+    assert coverage.duration_seconds == pytest.approx(25.4, abs=1e-9)
+    assert _totals(coverage) == pytest.approx((39, 33.4, 5.6, 23.9, 1.5, 6.5, 1, 8.5, 9.5), abs=1e-9)
+    assert _label_totals(coverage.labels[SINGING]) == pytest.approx((27, 22.4, 22.4, 22.4), abs=1e-9)
+    assert _label_totals(coverage.labels[HUMMING]) == pytest.approx((1, 0, 0, 0), abs=1e-9)
+    assert _label_totals(coverage.labels[BGM]) == pytest.approx((3, 3, 3, 1), abs=1e-9)
+    assert _label_totals(coverage.labels[TALK]) == pytest.approx((8, 8, 7, 0.5), abs=1e-9)
+
+
+@pytest.mark.parametrize(
+    ("case", "expected_totals", "expected_labels"),
+    [
+        pytest.param(
+            _E1, (10, 10, 0, 10, 0, 0, 0, 0, 0), {SINGING: (5, 5, 5, 5), TALK: (5, 5, 5, 5)}, id="E1-touching"
+        ),
+        pytest.param(_E2, (12, 12, 0, 6, 4, 0, 6, 0, 6), {SINGING: (12, 12, 6, 6)}, id="E2-same-label"),
+        pytest.param(
+            _E3,
+            (3, 3, 0, 1, 0, 1, 0, 2, 2),
+            {SINGING: (1, 1, 1, 1), BGM: (1, 1, 1, 0), TALK: (1, 1, 1, 0)},
+            id="E3-three-labels",
+        ),
+        pytest.param(_E4, (3, 0, 3, 0, 10, 0, 0, 0, 0), {TALK: (3, 0, 0, 0)}, id="E4-outside"),
+        pytest.param(_E5, (0, 0, 0, 0, 10, 0, 0, 0, 0), {}, id="E5-empty"),
+    ],
+)
+def test_segment_coverage_edge_inputs(
+    case: tuple[list[SegmentSpan], float],
+    expected_totals: tuple[float, ...],
+    expected_labels: dict[SegmentLabel, tuple[float, ...]],
+) -> None:
+    coverage = segment_coverage(*case)
+
+    assert _totals(coverage) == pytest.approx(expected_totals, abs=1e-9)
+    for label, seconds in coverage.labels.items():
+        assert _label_totals(seconds) == pytest.approx(expected_labels.get(label, (0, 0, 0, 0)), abs=1e-9)
+
+
+@pytest.mark.parametrize(
+    ("spans", "duration_seconds"), [_F1, _E1, _E2, _E3, _E4, _E5], ids=["F1", "E1", "E2", "E3", "E4", "E5"]
+)
+def test_segment_coverage_identities_hold(spans: list[SegmentSpan], duration_seconds: float) -> None:
+    coverage = segment_coverage(spans, duration_seconds)
+    clipped = coverage.clipped_seconds
+    outside = coverage.out_of_range_seconds
+    covered = coverage.covered_seconds
+    unclassified = coverage.unclassified_seconds
+    shared = coverage.multi_label_seconds
+    same = coverage.same_label_duplicate_seconds
+    cross = coverage.cross_label_duplicate_seconds
+    excess = coverage.duplicate_excess_seconds
+    assert clipped is not None and outside is not None
+    assert covered is not None and unclassified is not None and shared is not None
+    assert same is not None and cross is not None and excess is not None
+    unions = [seconds.union for seconds in coverage.labels.values()]
+    exclusives = [seconds.exclusive for seconds in coverage.labels.values()]
+    assert all(value is not None for value in unions + exclusives)
+
+    assert coverage.raw_seconds == pytest.approx(clipped + outside, abs=1e-9)
+    assert clipped == pytest.approx(covered + excess, abs=1e-9)
+    assert sum(value for value in unions if value is not None) == pytest.approx(covered + cross, abs=1e-9)
+    assert duration_seconds == pytest.approx(covered + unclassified, abs=1e-9)
+    assert duration_seconds == pytest.approx(
+        sum(value for value in exclusives if value is not None) + unclassified, abs=1e-9
+    )
+    assert excess == pytest.approx(same + cross, abs=1e-9)
+    assert shared <= cross + 1e-9
+
+
+def test_segment_coverage_ignores_input_order() -> None:
+    spans, duration_seconds = _F1
+    expected = segment_coverage(spans, duration_seconds)
+    shuffled = [spans[index] for index in (4, 0, 6, 2, 7, 5, 3, 1)]
+
+    assert segment_coverage(list(reversed(spans)), duration_seconds) == expected
+    assert segment_coverage(shuffled, duration_seconds) == expected
+
+
+@pytest.mark.parametrize("duration_seconds", [None, 0, -1, float("inf"), float("nan")])
+def test_segment_coverage_missing_duration_keeps_raw_only(duration_seconds: float | None) -> None:
+    coverage = segment_coverage(_F1[0], duration_seconds)
+
+    assert coverage.duration_seconds is None
+    assert coverage.raw_seconds == pytest.approx(39, abs=1e-9)
+    assert _totals(coverage)[1:] == (None,) * 8
+    for label, expected_raw in {SINGING: 27, HUMMING: 1, BGM: 3, TALK: 8}.items():
+        raw, clipped, union, exclusive = _label_totals(coverage.labels[label])
+        assert raw == pytest.approx(expected_raw, abs=1e-9)
+        assert (clipped, union, exclusive) == (None, None, None)
+
+
+def test_segment_coverage_lists_every_label() -> None:
+    coverage = segment_coverage(*_E5)
+
+    assert set(coverage.labels) == {SINGING, HUMMING, BGM, TALK}
+    for seconds in coverage.labels.values():
+        assert seconds.raw == pytest.approx(0.0, abs=1e-9)

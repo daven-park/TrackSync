@@ -221,7 +221,16 @@
 - 테스트: unit — `frontend/src/components/waveform-detail.test.tsx` `it("moves the preview with keys and seeks on enter")`, `it("is read only without a player")`
 - 수정 파일: `frontend/src/components/waveform-detail.tsx`
 - 커밋: `feat(frontend): keyboard seeking on the detail waveform`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `e202b11`
+- 검토(Claude, 2026-12-23): 범위 `583218c..e202b11` 커밋 하나·두 파일(`waveform-detail.tsx` +22/−2·`waveform-detail.test.tsx` +56), 트레일러 `Task: 097-T11`·`Co-Authored-By: Codex`, `agent_scope.py --range 583218c..e202b11` 통과(exit 0).
+  contract 5절 키보드와 같다 — slider일 때만 `onKeyDown`(onSeek 있을 때 펼치는 속성 묶음 안), `next = keyPreview(key, shiftKey, preview ?? currentTime ?? view.start, end)`가 null이 아니면 `preventDefault`·`preview = next`, `next`가 `[start, start + span]` 밖이면 `onViewChange(min(end − span, max(0, next − span/2)), false)`(경계 포함은 안). Enter·Space는 `preview ≠ null`일 때만 `preventDefault`·`onSeek(preview)` 한 번·`preview = null`, Escape → `preview = null`. 키 미리보기 중에는 보기 범위가 안 바뀌어도 `onSeek` 0번.
+  읽기 전용: onSeek 없으면 `onKeyDown`이 붙지 않고 role·tabindex·aria-value* 없음, 포인터 down이 캡처·미리보기를 만들지 않음. 추가로 렌더 중 `!onSeek && preview !== null`이면 `setPreview(null)` — onSeek가 사라질 때 남은 미리보기를 지운다(계약 "무동작"을 지키는 보강, 렌더 중 상태 조정 패턴이라 무한 렌더 없음).
+  테스트 이름 그대로(두 개), AC-11 값 전부: view `{600,600}`·`currentTime` 1000에서 → 2번·Shift+→ 1번 → valuetext "17:50"·valuenow 1070·`onViewChange`/`onSeek` 0번, 첫 Enter는 기본 동작 취소(`fireEvent` false)·`onSeek(1070)` 한 번·미리보기 사라짐, 두 번째 Enter(미리보기 없음)는 취소 안 함; ←·Escape·Enter → valuenow 1000·`onSeek` 0번; `currentTime` 1190에서 Shift+→(1250) → `onViewChange(950, false)` 한 번, Home → `(0, false)`, End → `(1200, false)`(1800 − 300을 1200으로 clamp), Space → `onSeek(1800)`. 읽기 전용 쪽: slider·tabindex·aria-value* 없음, down/move/up 캡처·미리보기 없음, Home 기본 동작 그대로(true), `onViewChange`·`onSeek` 0번.
+  비차단 메모: ① 드래그 중 방향키가 미리보기를 바꿔도 up은 놓은 좌표로 이동한다(계약에 규칙 없음, 포인터가 우선이라 자연스러움). ② Escape는 `preventDefault`를 하지 않는다(계약대로; 모달 안에 놓이면 바깥 닫기와 겹칠 수 있어 T15 화면 점검 때 본다). ③ `PointerEvent`는 named import인데 키 이벤트는 `React.KeyboardEvent` 전역 네임스페이스를 쓴다 — 타입 검사 통과, 스타일 차이뿐.
+  재실행(검토): `corepack pnpm@10.30.1 --dir frontend exec vitest run src/components/waveform-detail.test.tsx --pool forks --maxWorkers 1` Node 22.24.0 — 4 passed.
+  Codex 증거(`.agent-reports/097-T11.md`, gitignore 대상 확인, 검토자 재실행 아님): RED 2 failed(방향키 기본 동작 미취소·키 미리보기 없음), GREEN 4 passed(파일 구문 46/46·분기 48/48·함수 9/9·라인 38/38).
+  VERIFY Node v22.24.0·lint·typecheck 통과, `test --pool forks --maxWorkers 1` 84파일 419 passed, 커버리지 구문 1499/1499·분기 1317/1317·함수 430/430·라인 1301/1301 100%(보고 확인).
+  T12 진행 가능(같은 파일에 contract 5절 호버 상태·말풍선, `labelAt`·`SEGMENT_LEGEND`·원본 `loudness[floor(t)]`, 드래그 중 말풍선 없음; 관문 없음).
 
 ### T12 상세 호버 말풍선이 시각·라벨·원본 음량을 보인다
 - 담당: Codex · AC: AC-12

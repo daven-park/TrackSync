@@ -37,17 +37,29 @@
 - [ ] VERIFY
 - [ ] COMMIT
 
-### T2 창별 시간 상한을 넘기면 이후 추천을 끈다
+### T2 호출자 대기 상한과 직렬 실행으로 막힌 추론을 격리한다
 
 - 담당: Codex
 - AC: AC-4
 - 테스트: unit — tests/test_recognition_runtime.py
-  - `test_timed_ranker_passes_results_and_errors_through` — 상한 안에 끝나면 결과 리스트가 그대로다. 감싼 순위기의 `RuntimeError`도 그대로 전달된다. `model`은 감싼 값이다.
-  - `test_timeout_trips_and_disables_runtime` — `threading.Event`로 막힌 가짜 순위기, `window_timeout_seconds=0.05`. 첫 `rank()`는 `RecognitionTimeout`, `on_timeout` 1회, 런타임 상태 `timed_out`, 경고 `Song recognition disabled: timed_out` 1회. 두 번째 `rank()`는 감싼 순위기를 부르지 않고 바로 `RecognitionTimeout`이다. 그 뒤 `prepare()`는 `(None, OFF 정책)`, 보고서 `model`은 그대로 남는다. 테스트 끝에 Event를 set해 스레드를 풀어 준다.
+  - `test_timed_ranker_passes_results_and_errors_through` — 상한 안에 끝나면 결과 리스트가 그대로다. 감싼 순위기의 `RuntimeError`도 그대로 다시 던져진다. `model`은 감싼 값이고 `tripped`는 False, 끝난 뒤 `inference_running`은 False다.
+  - `test_calls_run_one_at_a_time` — 가짜 순위기가 진입할 때 현재 동시 실행 수를 기록하고 짧게(0.02초) 멈춘다. 스레드 4개가 동시에 `rank()`를 불러도(`wait_seconds=5`) 최대 동시 실행 수는 1이고 네 결과가 모두 돌아온다.
+  - `test_timeout_trips_once_across_concurrent_callers` — `threading.Event`로 막힌 가짜 순위기, `wait_seconds=0.05`. `threading.Barrier`로 스레드 4개가 동시에 `rank()`를 부른다.
+    - 감싼 순위기 호출은 1회다.
+    - 네 호출 모두 `RecognitionTimeout`을 받는다.
+    - `on_timeout`은 1회, `tripped`는 True다.
+    - 런타임과 함께 쓰면 상태가 `timed_out`이고, 경고 `Song recognition disabled: timed_out`이 1회 남는다. 경로·예외 메시지는 남지 않는다.
+  - `test_tripped_ranker_starts_no_new_inference` — 트립 뒤 `rank()`는 감싼 순위기를 부르지 않고 바로 `RecognitionTimeout`이다. 막힌 추론이 남은 동안 `inference_running`은 True다. Event를 set하고 추론 스레드가 끝나면 False가 되지만 `tripped`는 True로 남고 호출 수는 계속 1이다. 그 뒤 `prepare()`는 `(None, OFF 정책)`이고 보고서 `model`은 그대로다.
+  - `test_inference_thread_is_daemon_without_executor` — 막힌 추론 중에 이름이 `song-recognition`인 스레드를 `threading.enumerate()`에서 찾으면 `daemon`이 True다. `runtime.py` 소스에 `ThreadPoolExecutor`가 없다(`inspect.getsource`).
   - `test_timeout_counts_as_failed_in_recognize_candidates` — 093 `recognize_candidates`에 트립된 `TimedRanker`를 넘기면 해당 후보가 `SkipReason.FAILED`로 세어진다(메모리 SQLite, tests/test_recognition_candidates.py의 픽스처 방식을 복사).
 - 수정 파일: src/setlister/recognition/runtime.py
-- 커밋: `feat(recognition): bound each recognition window with a timeout`
-- 메모: contract.md 2절. 실행자는 `concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="song-recognition")`를 `TimedRanker`가 가진다. 타임아웃 뒤 실행 중인 계산은 멈추지 않는다(취소하지 않는다). `ready` 상태에서 `prepare()`는 `TimedRanker(ranker, config.window_timeout_seconds, on_timeout)`를 돌려준다. 같은 런타임에서는 같은 `TimedRanker` 인스턴스를 재사용한다.
+- 커밋: `feat(recognition): bound caller waits and serialize recognition`
+- 메모:
+  - contract.md 2절 순서(1~4)를 그대로 구현한다. `concurrent.futures`는 쓰지 않는다. 실행 슬롯 `threading.Lock`, 트립 `threading.Lock`, 호출마다 `threading.Event`와 결과 칸 하나, `threading.Thread(daemon=True, name="song-recognition")`를 쓴다.
+  - 마감은 `time.monotonic()` 하나로 잰다. 슬롯 대기와 결과 대기가 같은 마감을 나눠 쓴다.
+  - 실행 중인 추론을 멈추거나 취소하려 하지 않는다. 슬롯은 추론 스레드의 `finally`에서만 놓는다.
+  - `ready` 상태에서 `prepare()`는 `TimedRanker(ranker, config.window_timeout_seconds, on_timeout)`를 돌려준다. 같은 런타임에서는 같은 인스턴스를 재사용한다. T1의 `RuntimeConfig`·`RuntimeReport` 필드와 기본 OFF, 로그 비노출 규칙은 바꾸지 않는다.
+  - 모든 테스트는 끝에서 Event를 set하고 추론 스레드를 `join(timeout=1)`해 남은 스레드가 없게 한다. 실제 시간은 0.05초 단위로 짧게 둔다.
 - [ ] RED
 - [ ] GREEN
 - [ ] VERIFY

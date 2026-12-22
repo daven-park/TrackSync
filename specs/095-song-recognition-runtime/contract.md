@@ -85,7 +85,18 @@ class RecognitionRuntime:
 - 2~5와 `timed_out`이 처음 정해질 때 `logger.warning("Song recognition disabled: %s", status.value)`를 한 번 남긴다. `exc_info`·경로·예외 메시지는 남기지 않는다. `off`는 로그를 남기지 않는다.
 - 런타임은 어떤 경우에도 호출자에게 예외를 던지지 않는다(생성자 검증 실패인 pydantic `ValidationError`는 설정 오류이므로 예외).
 
-## 2. 창별 시간 상한 — `TimedRanker` (T2, 같은 파일)
+## 2. 호출자 대기 상한과 직렬 실행 — `TimedRanker` (T2, 같은 파일)
+
+### 근거와 한계
+
+- Python 3.12 `concurrent.futures` 문서: `Future.cancel()`은 이미 실행 중인 호출을 취소하지 못한다. `ThreadPoolExecutor`의 작업 스레드는 인터프리터가 종료될 때 합류(join)된다.
+  그래서 `ThreadPoolExecutor`를 쓰면 막힌 추론이 프로세스 종료까지 막는다. 이 계약은 `ThreadPoolExecutor`를 쓰지 않는다.
+- Python 3.12 `threading` 문서: daemon 스레드는 종료 시 합류하지 않고 갑자기 멈춘다. 그 스레드가 가진 자원은 제대로 정리되지 않을 수 있다.
+- 같은 프로세스 안의 스레드에서는 **실행 중인 추론의 연산 시간을 강제로 끊을 수 없다.** T2가 보장하는 것은 아래 세 가지다.
+  - 호출자 대기 상한
+  - 동시에 실행되는 추론은 최대 1개
+  - 트립 뒤에는 새 추론을 시작하지 않음
+- 실제 연산 상한과 종료 상한(강제 종료)은 이 스펙이 보장하지 않는다. spec.md "실제 활성화 관문" 4번의 후속 조건이다.
 
 ```python
 class RecognitionTimeout(Exception):
@@ -93,21 +104,36 @@ class RecognitionTimeout(Exception):
 
 
 class TimedRanker:
-    def __init__(
-        self, ranker: SongRanker, timeout_seconds: float, on_timeout: Callable[[], None]
-    ) -> None: ...
+    def __init__(self, ranker: SongRanker, wait_seconds: float, on_timeout: Callable[[], None]) -> None: ...
 
     @property
     def model(self) -> str: ...
+
+    @property
+    def tripped(self) -> bool: ...
+
+    @property
+    def inference_running(self) -> bool: ...
 
     def rank(self, audio: Path, start: float) -> list[RankedSong]: ...
 ```
 
 - `TimedRanker`는 `SongRanker`를 만족한다. `model`은 감싼 순위기의 값이다.
-- `rank()`는 감싼 순위기를 전용 단일 작업자 스레드(`ThreadPoolExecutor(max_workers=1, thread_name_prefix="song-recognition")`, daemon)에서 실행하고 `future.result(timeout=timeout_seconds)`를 기다린다.
-- 상한 안에 끝나면 결과나 예외를 그대로 전달한다. 상한을 넘기면 `on_timeout()`을 한 번 부르고 `RecognitionTimeout`을 던진다. 그 뒤의 `rank()`는 감싼 순위기를 부르지 않고 바로 `RecognitionTimeout`을 던진다(트립 상태, 프로세스 재시작 전까지 유지).
-- 런타임은 `on_timeout`으로 상태를 `timed_out`으로 바꾸고 1절 경고를 남긴다. 실행 중이던 계산은 멈추지 못한다. 그 스레드가 끝날 때까지 CPU를 쓰는 것은 알려진 한계로 기록한다.
+- `wait_seconds`는 **호출자 대기 상한**이다. 런타임은 `config.window_timeout_seconds`(T1 필드, 이름 유지)를 넘긴다. 실행 슬롯을 기다린 시간과 결과를 기다린 시간을 합쳐 `time.monotonic()` 마감 시각 하나로 잰다.
+
+`rank()` 순서:
+
+1. `tripped`이면 감싼 순위기를 부르지 않고 바로 `RecognitionTimeout`을 던진다.
+2. **실행 슬롯**(`threading.Lock` 하나)을 마감까지 기다린다(`acquire(timeout=남은 시간)`). 얻지 못하면 4번(트립)으로 간다. 슬롯은 한 번에 하나라서 대기열에 추론이 쌓이지 않는다. 기다리는 호출자는 많아도 마감 뒤에는 모두 빠져나간다.
+3. 슬롯을 얻은 뒤 다시 `tripped`를 확인한다. 트립됐으면 슬롯을 놓고 `RecognitionTimeout`을 던진다. 아니면 `threading.Thread(daemon=True, name="song-recognition")`를 하나 시작해 감싼 순위기를 실행한다.
+   그 스레드는 끝날 때 결과나 예외를 결과 칸에 넣고 `threading.Event`를 set한 뒤 `finally`에서 슬롯을 놓는다. 호출자가 먼저 포기해도 슬롯은 추론이 실제로 끝날 때 풀린다.
+   호출자는 남은 시간만큼 Event를 기다린다. 끝나면 결과를 돌려주거나 감싼 순위기의 예외를 그대로 다시 던진다.
+4. **트립**: 슬롯 대기나 결과 대기가 마감을 넘기면 트립한다. 트립은 `threading.Lock`으로 보호된 한 번짜리 전이다. 여러 호출자가 동시에 시간을 넘겨도 `tripped`가 True가 되는 것과 `on_timeout()` 호출은 정확히 한 번이다. 모든 호출자는 `RecognitionTimeout`을 받는다.
+- `inference_running`은 시작한 추론 스레드가 아직 끝나지 않았으면 True다. 트립 뒤에도 막힌 추론이 끝날 때까지 True일 수 있다. 진단용이고 보고서 필드는 늘리지 않는다(T1 `RuntimeReport` 그대로).
+- 트립은 프로세스 재시작 전까지 유지된다. 트립 뒤에는 새 추론 스레드를 만들지 않는다.
+- 런타임의 `on_timeout`은 상태를 `timed_out`으로 바꾸고 1절 경고 `Song recognition disabled: timed_out`을 한 번 남긴다. 이후 `prepare()`는 `(None, OFF 정책)`이다.
 - 093 `recognize_candidates`는 `RecognitionTimeout`을 일반 예외로 받아 `SkipReason.FAILED`로 센다. 093 계약은 바꾸지 않는다.
+- 종료: 남은 추론 스레드는 daemon이라 인터프리터 종료를 막지 않는다. 종료 순간의 자원 정리는 보장하지 않는다. 이 위험 때문에 Dev 활성화 전 관문(spec.md 4번)을 둔다.
 
 ## 3. 연구 스크립트 어댑터 (T3)
 
@@ -127,7 +153,7 @@ class TimedRanker:
 | `src/setlister/ingest/pipeline.py` `finalize_source` | A | 후보 재생성 뒤, 커밋(182행)과 오디오 삭제(183행) 전에 `runtime.prepare()`로 받은 순위기와 정책으로 `recognize_candidates`를 부른다. `LOCAL_RECOGNIZER`를 대체하고, 창 상수 중복(pipeline.py:42)을 candidates.py 상수로 정리한다. 인식이나 기록이 실패해도 작업 끝 상태와 오디오 삭제는 기존대로 진행한다. |
 | 분석 시점 기록 | A | 분석마다 `recognition.mode`(실제 정책), `recognition.runtime_status`, `RuntimeReport`, 093 `RecognitionStats`를 남긴다. 090은 이 기록만 읽는다. 연결 전 분석은 "기록 없음"으로 두고 소급 추정하지 않는다. |
 | 재처리 일관성 | A | 재시작 재처리(resume.py:100)도 같은 경로를 탄다. `replace_candidate_tracks`(service.py:245)가 이전 추천을 지우고 같은 커밋에서 다시 저장한다. 확정된 트랙과 정정 기록은 보존하고 중복 행이 생기지 않는지 연결 테스트로 확인한다. |
-| 동시 작업 | A, 총괄 | 런타임과 순위기는 프로세스에 하나다. 여러 작업의 finalize가 동시에 와도 로드는 한 번이고, 추론은 기존 `_make_ranker`의 `Lock`과 2절 단일 작업자로 직렬화된다. uvicorn `workers=1`을 유지한다. PANNs 청크 워커(ProcessPoolExecutor)는 CLEWS를 로드하지 않는다. |
+| 동시 작업 | A, 총괄 | 런타임과 순위기는 프로세스에 하나다. 여러 작업의 finalize가 동시에 와도 로드는 한 번이고, 추론은 기존 `_make_ranker`의 `Lock`과 2절 실행 슬롯으로 한 번에 하나씩 실행된다. 대기 상한을 넘기면 트립되어 새 추론이 쌓이지 않는다. uvicorn `workers=1`을 유지한다. PANNs 청크 워커(ProcessPoolExecutor)는 CLEWS를 로드하지 않는다. |
 | 앱 수명주기 | 총괄 | 런타임을 앱 시작 때 만들지, 첫 finalize에서 준비할지 정한다. 첫 준비는 이 PC에서 5.7~22.6초가 걸렸다. 앱 시작 때 미리 준비하는 쪽을 권장한다. 설정은 환경 변수(`SETLISTER_RECOGNITION_MODE`, `_BUNDLE`, `_CHECKPOINT_RIGHTS`, `_CATALOG_RIGHTS`)로 받고 기본값은 OFF다. |
 | 제품 의존성 | 총괄 | CPU 실행에 nnAudio·einops·omegaconf가 필요하다. 제품 `ml` 그룹과 락파일 반영은 활성화 관문 통과 뒤에 한다. 그 전에는 연구 venv에서만 로드한다. |
 | 메모리 측정기 | E | 실측 단계에서 `scripts/`에 OS별 측정기(Linux `resource.getrusage`, Windows `GetProcessMemoryInfo`)를 두고 `memory_bytes`로 주입한다. src에는 두지 않는다. |

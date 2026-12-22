@@ -44,6 +44,14 @@ export function recenterView(view: View, span: number, end: number): View {
   return { start: Math.min(end - span, Math.max(0, center - span / 2)), span };
 }
 
+export function followViewStart(view: View, time: number | null, end: number): number {
+  const { start, span } = view;
+  if (time === null || (start <= time && time <= start + FOLLOW_EDGE * span)) {
+    return start;
+  }
+  return Math.min(end - span, Math.max(0, time - FOLLOW_LEAD * span));
+}
+
 export function percentile(values: readonly number[], p: number): number | null {
   if (values.length === 0) return null;
 

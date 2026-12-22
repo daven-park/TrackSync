@@ -6,6 +6,7 @@ import {
   defaultSpan,
   detailBarCount,
   detailSpans,
+  followViewStart,
   normalizeRelative,
   overviewBarCount,
   percentile,
@@ -138,4 +139,18 @@ it("lists the detail spans and keeps the centre when zooming", () => {
     start: 3000,
     span: 600,
   });
+});
+
+it("pages the detail view to follow the playhead", () => {
+  const view = { start: 940, span: 600 };
+  expect(followViewStart({ start: 0, span: 600 }, 1000, 3600)).toBe(940);
+  expect(followViewStart(view, 1700, 3600)).toBe(1640);
+  expect(followViewStart(view, 1200, 3600)).toBe(940);
+  expect(followViewStart(view, null, 3600)).toBe(940);
+  expect(followViewStart(view, 940, 3600)).toBe(940);
+  expect(followViewStart(view, 1480, 3600)).toBe(940);
+  expect(followViewStart(view, 1480.1, 3600)).toBeCloseTo(1420.1, 3);
+  expect(followViewStart(view, 100, 3600)).toBe(40);
+  expect(followViewStart(view, 10, 3600)).toBe(0);
+  expect(followViewStart({ start: 3000, span: 600 }, 3590, 3600)).toBe(3000);
 });

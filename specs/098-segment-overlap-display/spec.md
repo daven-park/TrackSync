@@ -1,0 +1,95 @@
+---
+id: "098"
+title: 겹친 구간 표시 — 배타 색·분류 띠·겹친 라벨 말풍선·미분류·영상 길이 기준 비율 (C/D 화면 연동)
+status: Planned
+milestone: Post-MVP
+domains: [UI, SEG]
+prd: [FR-14, FR-20, FR-26, NFR-08, NFR-10]
+depends_on: ["082", "090", "097", "103"]
+---
+
+# 098 겹친 구간 표시
+
+> C(파형) 담당 화면 전환. 기준 `integration/frontend-waveform` `e3e7528`(103 Done). 근거: 원 위임서 B·C·D절, 097 contract 7절·검증 기록 비차단 관찰,
+> 103 contract 6절·HANDOFF, 090 contract 1·7절(재생 제어·공용 정의), D 092 contract 1·5·6절(`../segmentation-evaluation` `6dd9b61`, 읽기 전용).
+> 계산은 103이 검토를 마친 `EXCLUSIVE_PRIORITY`·`labelsAt`·`exclusiveLabelAt`·`segmentCoverage`·`percentOf`를 **import만** 한다.
+> `frontend/src/lib/segments.ts`·`segments.test.ts`(D 소유)와 백엔드는 이 스펙에서 한 줄도 바꾸지 않는다.
+
+## 배경
+
+- 백엔드 구간은 겹친다(같은 라벨끼리, 다른 라벨끼리, 영상 끝 넘김). Dev 분석 1은 라벨별 합 27,968초가 영상 21,845초보다 6,123초 길었다(위임서 D).
+- 지금 화면은 이를 모른다.
+  - 막대 색은 `labelAt`(배열에서 처음 찾은 구간) — 겹친 시각의 색이 API 응답 순서에 따라 달라진다(`waveform-overview.tsx:25`, `waveform-detail.tsx:29`).
+  - 말풍선은 한 라벨만 보인다(`waveform-detail.tsx:23`, `segment-timeline.tsx:88`). 겹쳐서 "가창 + 대화"인 시각을 알 길이 없다.
+  - 비율 칸은 `segmentShares`(분모 = 구간 길이 합)라 겹친 시간을 두 번 세고 영상 길이·미분류를 모른다(`segment-timeline.tsx:177`). 길이를 몰라도 숫자가 나온다.
+  - 음량 없는 082 칸 막대는 겹친 구간을 배열 순서로 덧칠한다(`segment-timeline.tsx:120-131`).
+- 097 화면 대조(T15)의 비차단 관찰: 마우스 오른쪽 버튼으로도 이동한다, 터치에서는 말풍선이 없다, 길게 누르기, 320·375px 높이·범례 줄바꿈, 막대별 라벨 계산 비용.
+- 말풍선은 `whitespace-nowrap`에 5~95% 고정이라, 라벨이 여럿 붙으면 좁은 화면에서 카드 밖으로 나갈 수 있다.
+
+## 사용자 스토리
+
+- 결과 화면을 보는 사람으로서, 한 시각에 가창과 대화가 함께 감지됐으면 둘 다 보고 싶다. 막대 색은 하나라도 어느 라벨이 겹쳤는지 띠로 보고 싶다.
+- 비율은 **영상 길이 기준**이고, 겹친 시간을 두 번 세지 않으며, 아무 분류도 없는 시간은 "미분류"로 따로 보고 싶다. 길이를 모르면 지어낸 숫자 대신 "—"를 보고 싶다.
+- 키보드·터치 사용자로서, 미리보기 위치의 라벨을 호버 없이 알고 싶다. 마우스 오른쪽 버튼(메뉴 열기)으로 영상이 움직이지 않으면 좋겠다.
+
+## 요구사항
+
+- R1. **배타 색.** 개요·상세 막대 색 = 막대 가운데 시각의 `exclusiveLabelAt`(우선순위 singing → humming → bgm → talk), 없으면 `UNCLASSIFIED_FILL`. 입력 순서와 무관하다.
+  음량 없는 082 칸 막대는 구간을 그대로 그리되 쌓임 순서(`z-index`)를 우선순위로 정해 겹친 곳 맨 위가 배타 라벨이 되게 한다. (FR-26)
+- R2. **분류 띠.** 음량 경로에서 개요와 상세 사이에 라벨마다 한 줄(우선순위 순, 구간이 하나라도 있는 라벨만)을 그린다. 각 줄은 그 라벨 구간을 상세 보기 범위로 잘라
+  같은 라벨끼리 합쳐 그린다. 다른 라벨 겹침은 두 줄에 함께 보인다. 장식이며(`aria-hidden`) 정보는 말풍선·값 글자로도 준다. (FR-14, FR-26)
+- R3. **겹친 라벨 전부.** 상세 호버 말풍선, 상세 미리보기(끌기·키보드) 말풍선, 상세 슬라이더 `aria-valuetext`, 082 칸 막대 말풍선은 `labelsAt` 전부를 우선순위 순
+  `" + "`로 잇는다. 없으면 "미분류"(082 경로의 "분류 안 됨"도 "미분류"로 통일). 겹친 시간 자체를 따로 표시하지 않는다. (FR-26, 접근성)
+- R4. **말풍선이 카드 밖으로 나가지 않음.** 말풍선은 포인터 위치 비율에 따라 왼쪽 맞춤(< 1/3)·가운데(1/3~2/3)·오른쪽 맞춤(> 2/3)으로 붙고 최대 폭은 파형 폭의 66%,
+  넘치면 줄바꿈(한글 단어 단위)한다. (NFR-08)
+- R5. **영상 길이 기준 비율.** 비율 칸 = `percentOf(exclusiveSeconds[label], D)`(`segmentCoverage`), 범례 순서(가창·허밍·대화·BGM) 그대로. 미분류가 0초보다 크면(1e-9 초과)
+  "미분류 N%" 칸을 덧붙인다(0%여도 보임). 합 보정·최소 1% 올림 없음. 하단 문구 "영상 길이 기준". (FR-14, NFR-10)
+- R6. **길이 결측.** `durationSeconds`가 `null`·0 이하·유한하지 않으면(`segmentCoverage` = `null`) 네 칸 모두 "—", 미분류 칸 없음, 문구 "영상 길이를 몰라 비율을 계산하지 않았어요".
+  구간 길이 합 같은 다른 분모로 대신하지 않는다. 띠·막대 색은 그대로 그린다. (NFR-10)
+- R7. **범례 미분류.** 음량 경로 범례 맨 뒤에 "미분류"(점 `bg-outline-variant`)를 둔다. 082 칸 막대 경로는 미분류가 빈 바탕이라 범례를 바꾸지 않는다. (FR-14)
+- R8. **주 버튼만 이동.** 개요·상세에서 `pointerType === "mouse"`이고 `button !== 0`인 `pointerdown`은 무시한다(이동·창 끌기·미리보기 0번). 브라우저 메뉴(`contextmenu`)는 막지 않는다.
+  터치·펜은 그대로다(097 R9 `touch-pan-y`, 터치 끌기 = 놓을 때 한 번 이동). 상세에 `[-webkit-touch-callout:none]`을 더해 길게 누르기 말풍선 메뉴를 줄인다. (FR-20, NFR-08)
+- R9. **렌더 비용.** 막대 라벨은 `useMemo`로 (구간, 막대 수, 범위)가 바뀔 때만 다시 계산한다 — 재생 폴링(500ms)으로 `currentTime`만 바뀌면 `exclusiveLabelAt`를 다시 부르지 않는다.
+  띠 구간과 `segmentCoverage`도 같은 방식으로 메모한다. 칸 목록 캐시 export는 만들지 않는다(필요하면 화면 점검 뒤 D에 요청). (NFR-10)
+- R10. **보존.** 막대 높이 = 원본 음량(`aggregateBars`, 절대 척도), 말풍선 음량 = 원본 1초 값. 플레이어는 B의 하나뿐이며 한 동작에 `onSeek` 최대 한 번(097 R4).
+  `SegmentTimeline` props·`result-area.tsx`(B)·`segments.ts`(D)·백엔드·API·의존성은 바꾸지 않는다. 기존 게이트(lint·typecheck·커버리지 100%·build·기존 e2e)를 유지한다. (FR-20, NFR-08)
+
+## 수용 기준
+
+| ID | 수용 기준 (Given / When / Then) | 요구사항 | 티어 |
+|---|---|---|---|
+| AC-1 | `laneIntervals`: contract 1.1절 표(F1 0~25.4·10~13 창, 맞닿음 합치기, 길이 0·`NaN` 제외, 입력 순서 무관) 값 그대로 | R2 | unit |
+| AC-2 | `tooltipAnchor`: −0.1 → `{0, start}`, 0.25 → `{25, start}`, 1/3 → `{33.33…, center}`, 0.5 → `{50, center}`, 0.75 → `{75, end}`, 1.2 → `{100, end}`; `TOOLTIP_ALIGN`·`TOOLTIP` 문자열이 contract 1.2절과 같다 | R4 | unit |
+| AC-3 | `describeLabels`: `[]` → "미분류", `["singing"]` → "완곡 가창", `["singing","bgm","talk"]` → "완곡 가창 + BGM + 대화/소통"(받은 순서 그대로) | R3 | unit |
+| AC-4 | `SegmentLanes` F1·`from` 0·`to` 25.4: `aria-hidden` 컨테이너, 줄 `data-lane` 순서 singing·humming·bgm·talk(humming 줄은 비어 있음), 각 줄 span left/width가 contract 2절 표와 같다(소수 3자리); 같은 라벨 겹침 talk 10–15·14–16이 span 하나 | R2 | unit |
+| AC-5 | 개요·상세에서 `[talk 0–100, singing 50–100]`(배열 순서 talk 먼저)·끝 100: 뒤쪽 절반 막대가 `fill-secondary`(배타), 앞쪽 `fill-outline`; `currentTime`만 바꿔 다시 그리면 `exclusiveLabelAt` 추가 호출 0번, 구간 배열을 바꾸면 막대 수만큼 다시 호출 | R1, R9 | unit |
+| AC-6 | 개요·상세에서 `pointerType: "mouse"`·`button` 2 또는 1로 누르고 떼면 `onSeek`·`onViewChange` 0번·미리보기 없음·캡처 없음; 같은 좌표 `button` 0(마우스)·`pointerType: "touch"`는 지금처럼 한 번 이동; `contextmenu`는 `defaultPrevented` 아님; 상세 루트에 `[-webkit-touch-callout:none]` | R8, R10 | unit |
+| AC-7 | 상세 호버: 겹친 시각에서 "{시각} · 완곡 가창 + 대화/소통 · 음량 n", 라벨 없음 "· 미분류", 말풍선 `style.left` = `tooltipAnchor` 값·정렬 클래스·`TOOLTIP` 클래스; 기존 호버 문구 그대로 | R3, R4, R10 | unit |
+| AC-8 | 상세 미리보기(끌기·키보드): 말풍선 "{시각} · {describeLabels}", `aria-valuetext`도 같은 글자, 앵커 규칙 적용, 음량 글자 없음 | R3, R4 | unit |
+| AC-9 | `SegmentTimeline` 음량 경로: 개요와 상세 사이 `segment-lanes`가 상세 보기 범위를 따라 바뀐다(contract 4.1절 값), 범례 5개 맨 뒤 "미분류"·`bg-outline-variant`; 음량 없는 경로 범례는 4개 그대로 | R2, R7 | unit |
+| AC-10 | 비율 칸: SEGMENTS·D 1200 → 50·8·25·17%, 미분류 칸 없음, `sm:grid-cols-4`, "영상 길이 기준"; D 2400 → 25·4·13·8%·미분류 50%, `sm:grid-cols-5`; F1·D 25.4 → 88·0·2·4%·미분류 6%; 가창 0–3599.9·D 3600 → 100%·미분류 0%(칸 보임); D `null` → "—" 네 칸, 미분류 없음, "영상 길이를 몰라 비율을 계산하지 않았어요" | R5, R6 | unit |
+| AC-11 | 082 칸 막대(음량 없음): `[talk 0–600, singing 300–900]`에서 칸 span `zIndex` talk 1·singing 4, 커서 `z-[5]`; 말풍선 450초 "07:30 · 완곡 가창 + 대화/소통", 빈 곳 "미분류", 앵커 규칙(0.25 → left 25%·왼쪽 맞춤, 0.75 → 75%·오른쪽 맞춤) | R1, R3, R4 | unit |
+| AC-12 | E2E(합성 겹침 고정 입력, 실 YouTube·네트워크 없음): 비율 칸 50·4·4·13·미분류 29%와 "영상 길이 기준", 띠 4줄, 상세 겹친 시각 호버 "완곡 가창 + 대화/소통", 오른쪽 클릭 `seekTo` 0번 뒤 왼쪽 클릭 정확히 1번; 길이 `null` 응답이면 "—" 네 칸과 결측 문구; 320px에서 문서 가로 넘침 0px | R1~R8, R10 | e2e |
+| AC-13 | 화면 대조(Claude): 320·375·390·768·1024·1280·1440·1920 × 라이트·다크, 기준 `e3e7528`과 이후의 스크린샷 쌍; 가로 넘침 0px, 양 끝·가운데 말풍선이 카드 안, 범례·비율 칸 줄 수와 카드 높이 변화 기록, BGM 띠 식별 가능, 키보드(Tab·←/→·Enter 한 번)·터치 흉내(끌기 말풍선 라벨, 길게 누르기 이동 0번) | R2~R8 | 화면 |
+| AC-14 | 비용·회귀(Claude): 합성 863구간·21,846초 음량으로 재생 흉내 30초 동안 긴 작업(>50ms) 수와 `currentTime` 리렌더 시간 기록; 전체 게이트(lint·typecheck·vitest 커버리지 100%·build·Playwright 전체) 통과; 범위 diff가 contract 7절 파일뿐이고 `segments.ts`·`segments.test.ts`·백엔드 0줄; 컴포넌트에서 `labelAt`·`segmentShares` import 0건 | R9, R10 | 전체 + 검토 |
+
+## 계약
+
+[contract.md](contract.md). 계산 정의 원본: 103 contract 1~2절(=D 092 1~2·6절). 공용 재생 계약: 090 contract 1절(`seek` 하나, `currentTime` 500ms 폴링).
+
+## 범위 밖
+
+- `segments.ts`·`segments.test.ts` 편집 — D 소유. `labelAt`·`segmentShares` 삭제는 이 스펙이 마지막 호출부를 옮긴 뒤 **D가 별도 태스크로**(HANDOFF "D로 넘기는 것").
+- 칸 목록 캐시 export(`exclusiveLabelAt` 일괄 계산) — R9 메모로 충분하지 않다고 AC-14가 보이면 그때 D에 요청.
+- 겹친 시간(`multiLabelSeconds`)·합집합 시간 숫자 표시 — 097 7절 결정(따로 표시하지 않음).
+- 0.1초 음량 해상도(091 후속), 백엔드·API·DB, 트랙 점수 문구(B), 375px 위쪽 탭 줄 잘림(B 셸, 097 관찰 ③).
+- 픽셀 비교 시각 회귀 테스트(`toHaveScreenshot`) — 저장소에 기준 이미지 체계가 없고 OS·폰트마다 달라 게이트로 쓰지 않는다. 대신 AC-13 스크린샷 쌍과 AC-12 구조·넘침 검사.
+- `specs/README.md` 현황 행·도메인 계약 `segmentation.md` — 공용 문서, 통합 때 총괄.
+
+## 미결 사항
+
+없음. 설계 결정(이 스펙에서 확정, 바꾸려면 contract를 먼저 고친다):
+1. 띠 위치 = 개요와 상세 사이, 상세 보기 범위로 자름(097 7절). 개요에는 띠를 두지 않는다(높이·비용).
+2. 미분류 칸 표시 기준 = `unclassifiedSeconds > 1e-9`(103 6절 부동소수 잔여 제외), 반올림 0%여도 보임 — 숨기면 "다 분류됐다"로 읽혀 정직하지 않다.
+3. 082 경로는 범례를 바꾸지 않고 쌓임 순서만 우선순위로 — 097 R8 "082 경로 그대로"를 최소한으로 깨는 방법. 신뢰도 투명도가 있으면 아래 색이 비칠 수 있고, 정확한 라벨은 말풍선이 준다.
+4. 말풍선 문구 "분류 안 됨" → "미분류" 통일(범례·비율 칸과 같은 말).

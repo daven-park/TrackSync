@@ -1,0 +1,172 @@
+# 098 태스크 — 겹친 구간 표시
+
+규칙: 태스크 하나 = 한 문장 동작 하나 = 테스트 함수 1~2개 = 소스 파일 1~2개 = 커밋 하나 (CONTRIBUTING.md 5.1).
+
+공통
+- **구현은 Codex**(codex-relay), T15만 Claude. 커밋 트레일러 `Task: 098-T<n>` + `Co-Authored-By: Codex <noreply@openai.com>`.
+- 값·이름·클래스·문구는 [contract.md](contract.md)에서 **그대로 복사**한다. 백분율·라벨·글자는 `toBe`/`toEqual`, left·width·초는 `parseFloat` 뒤 `toBeCloseTo(x, 3)`.
+- VERIFY: `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --dir frontend test --pool forks --maxWorkers 2` (Node 22, 커버리지 구문·분기·함수·라인 100%).
+  T14만 추가로 Playwright(고정 포트 — 관문 G1).
+- **바꾸지 않는 파일**(contract 0·7절): `frontend/src/lib/segments.ts`·`segments.test.ts`(D), `result-area.tsx`·`video-player.tsx`·`lib/player.ts`·`ui.ts`(B),
+  `loudness-bars.tsx`, 기존 e2e, 백엔드, `package.json`·락파일. 새 계산이 필요해 보이면 멈추고 보고한다(D에 요청).
+- 기존 테스트는 contract 6절 표의 행만, 그 태스크에서만 고친다. 표 밖 기존 테스트가 깨지면 구현을 고치거나 멈춘다 — 기대를 고치지 않는다.
+- 포인터 테스트는 097 방식(`getBoundingClientRect` 덮어쓰기, `setPointerCapture`·`hasPointerCapture`·`releasePointerCapture` 흉내, `vi.stubGlobal("ResizeObserver", undefined)`).
+  jsdom 30의 `PointerEvent`는 `pointerType`·`button`을 받는다. 못 받으면 RED 보고에 적고 `createEvent.pointerDown` 뒤 `Object.defineProperty`로 넣는다.
+
+## 기존 테스트 변경
+
+contract 6절 표 그대로 — T9(`waveform-detail.test.tsx` `aria-valuetext` 두 줄), T12(`shows the measured shares`), T13(`shows a time and label tooltip on hover`). 그 밖 0.
+
+## 수용 기준 → 태스크
+
+| AC | 태스크 | AC | 태스크 |
+|---|---|---|---|
+| AC-1 | T1 | AC-8 | T9 |
+| AC-2 | T2 | AC-9 | T11 |
+| AC-3 | T3 | AC-10 | T12 |
+| AC-4 | T4 | AC-11 | T13 |
+| AC-5 | T5, T7 | AC-12 | T14 |
+| AC-6 | T6, T10 | AC-13 | T15 |
+| AC-7 | T8 | AC-14 | T15 |
+
+## 순서·관문
+
+- T1 → T2 → T3(같은 파일) → T4(T1) · T5 → T6(같은 파일, T1 뒤 아무 때) · T7 → T8(T2·T3) → T9 → T10(같은 파일) · T11(T4) → T12 → T13(T2·T3, 같은 파일).
+  모두 한 워크트리에서 번호 순서대로 넘긴다(병렬 없음).
+- **G1**(총괄): T14 앞에 고정 포트 E2E 슬롯 배정. 없으면 T14·T15 브라우저 부분만 멈추고 T1~T13은 진행.
+- 098 완료 뒤 **D로 넘김**(이 스펙 태스크 아님): `labelAt`·`segmentShares` 삭제 — 컴포넌트 import 0건을 T15가 확인한 뒤 D 승인으로 D 스펙에서.
+
+### T1 한 라벨의 구간을 보기 범위로 잘라 합친다
+- 담당: Codex · AC: AC-1
+- 테스트: unit — `frontend/src/lib/waveform.test.ts` `it("clips and merges one label's segments into lane intervals")`
+- 수정 파일: `frontend/src/lib/waveform.ts`
+- 메모: contract 1.1절 `Interval`·`laneIntervals`. 기대값은 1.1절 표 8행 전부. `F1_SEGMENTS`는 103 contract 4절 코드 블록을 이 테스트 파일 위쪽 상수로 복사한다
+  (`segments.test.ts`에서 import하지 않음). 입력 배열이 바뀌지 않았는지 `toEqual(복사본)`으로 한 번 확인.
+- 커밋: `feat(frontend): clip and merge segment lanes`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T2 말풍선을 포인터 위치에 따라 왼쪽·가운데·오른쪽에 붙인다
+- 담당: Codex · AC: AC-2
+- 테스트: unit — `frontend/src/lib/waveform.test.ts` `it("anchors a tooltip inside the waveform")`
+- 수정 파일: `frontend/src/lib/waveform.ts`
+- 메모: contract 1.2절 `TooltipAlign`·`tooltipAnchor`·`TOOLTIP_ALIGN`·`TOOLTIP`. 값 6개(1/3은 `toBeCloseTo(100 / 3, 9)`) + 두 상수 문자열 `toBe`/`toEqual`.
+- 커밋: `feat(frontend): anchor waveform tooltips inside the bar`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T3 겹친 라벨 이름을 받은 순서대로 잇는다
+- 담당: Codex · AC: AC-3
+- 테스트: unit — `frontend/src/lib/waveform.test.ts` `it("describes the labels at a moment")`
+- 수정 파일: `frontend/src/lib/waveform.ts`
+- 메모: contract 1.3절. `SEGMENT_LEGEND`는 `@/lib/segments`에서 import만. 값 3개 + 순서 유지 확인(`["talk", "singing"]` → "대화/소통 + 완곡 가창").
+- 커밋: `feat(frontend): describe overlapping segment labels`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T4 라벨마다 한 줄씩 보기 범위의 구간 띠를 그린다
+- 담당: Codex · AC: AC-4
+- 테스트: unit — `frontend/src/components/segment-lanes.test.tsx` `it("draws one lane per present label in priority order")`
+- 수정 파일: `frontend/src/components/segment-lanes.tsx`
+- 메모: contract 2절 구조·클래스 그대로, `useMemo([segments, from, to])`. 기대: 컨테이너 `aria-hidden="true"`·`flex flex-col gap-px`, `data-lane` 순서, 줄 클래스,
+  span 클래스(`absolute inset-y-0` + 범례 색), 2절 표 left·width 전부, talk 10–16이 span 하나. 같은 테스트에서 `from` 10·`to` 13 재렌더 → singing (0, 100)·talk (0, 100)·bgm (66.667, 33.333).
+- 커밋: `feat(frontend): draw segment lanes for the visible range`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T5 개요 막대를 배타 라벨로 칠하고 재생 시각만 바뀌면 다시 계산하지 않는다
+- 담당: Codex · AC: AC-5
+- 테스트: unit — `frontend/src/components/waveform-overview.test.tsx` `it("colours bars by the exclusive label and memoises them")`
+- 수정 파일: `frontend/src/components/waveform-overview.tsx`
+- 메모: contract 3.1절. 테스트 파일 위에 `vi.mock("@/lib/segments", async (importOriginal) => { const actual = await importOriginal<typeof import("@/lib/segments")>();
+  return { ...actual, exclusiveLabelAt: vi.fn(actual.exclusiveLabelAt) }; })` — 실제 함수를 감싸므로 기존 테스트 동작은 같다. 입력: 음량 100개 50, 구간 `[talk 0–100, singing 50–100]`,
+  끝 100, 보기 `{0, 100}`, 폭 `null`(막대 240). 기대: rect[0]·[119] `fill-outline`, [120]·[239] `fill-secondary`; 호출 240번 → `currentTime` 30 재렌더 뒤 240번 → 같은 내용 새 배열로 재렌더 뒤 480번
+  (`beforeEach`/`mockClear`로 다른 테스트와 분리).
+- 커밋: `feat(frontend): colour the overview by the exclusive label`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T6 개요는 마우스 주 버튼이 아니면 누르기·창 끌기를 시작하지 않는다
+- 담당: Codex · AC: AC-6
+- 테스트: unit — `frontend/src/components/waveform-overview.test.tsx` `it("ignores secondary mouse buttons")`
+- 수정 파일: `frontend/src/components/waveform-overview.tsx`
+- 메모: contract 3.1절 한 줄. 기대: 바깥·창 위에서 `{pointerType: "mouse", button: 2}`·`button: 1`로 down/move/up → `onSeek`·`onViewChange` 0번, `hasPointerCapture` false;
+  같은 좌표 `{pointerType: "mouse", button: 0}`·`{pointerType: "touch", button: 0}` 누르기 → 각각 `onSeek` 정확히 1번(097 동작 유지); `fireEvent.contextMenu(root)` → `true`(막지 않음).
+- 커밋: `fix(frontend): seek the overview with the primary button only`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T7 상세 막대를 배타 라벨로 칠하고 재생 시각만 바뀌면 다시 계산하지 않는다
+- 담당: Codex · AC: AC-5
+- 테스트: unit — `frontend/src/components/waveform-detail.test.tsx` `it("colours bars by the exclusive label and memoises them")`
+- 수정 파일: `frontend/src/components/waveform-detail.tsx`
+- 메모: contract 3.2절 첫 줄. T5와 같은 `vi.mock`. 입력: 음량 100개, 구간 `[talk 0–100, singing 50–100]`, 끝 100, 보기 `{0, 100}`, 폭 `null`(막대 100). 기대: rect[49] `fill-outline`, [50] `fill-secondary`;
+  호출 100 → `currentTime` 바꿔도 100 → 보기 `{0, 50}`으로 재렌더 뒤 150(막대 50).
+- 커밋: `feat(frontend): colour the detail by the exclusive label`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T8 상세 호버 말풍선에 겹친 라벨 전부를 보이고 파형 안에 붙인다
+- 담당: Codex · AC: AC-7
+- 테스트: unit — `frontend/src/components/waveform-detail.test.tsx` `it("lists overlapping labels in the hover tooltip")`
+- 수정 파일: `frontend/src/components/waveform-detail.tsx`
+- 메모: contract 3.2절 호버. 입력: `setup()` 뒤 구간 `[singing 1200–1500, talk 1300–1400]`, 음량 1800개 60, 보기 `{1200, 600}`, `currentTime` `null`. 기대: x 150(1350초) → "22:30 · 완곡 가창 + 대화/소통 · 음량 60",
+  left 25·`translate-x-0`·`TOOLTIP` 클래스 전부·`bg-surface-container-highest`·`text-on-surface`; x 300 → "25:00 · 미분류 · 음량 60"·left 50·`-translate-x-1/2`; x 590 → left 98.333·`-translate-x-full`.
+  기존 `shows the time, label and raw loudness on hover`는 그대로 통과해야 한다(6절).
+- 커밋: `feat(frontend): list overlapping labels in the detail tooltip`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T9 상세 미리보기 말풍선과 값 글자에 미리보기 위치의 라벨을 붙인다
+- 담당: Codex · AC: AC-8
+- 테스트: unit — `frontend/src/components/waveform-detail.test.tsx` `it("names the labels at the preview for touch and keyboard")`
+- 수정 파일: `frontend/src/components/waveform-detail.tsx`
+- 메모: contract 3.2절 미리보기·`aria-valuetext`. T8 입력으로: 끌기 x 150 → 말풍선 "22:30 · 완곡 가창 + 대화/소통"(음량 글자 없음)·`bg-secondary`·`tabular-nums`·`text-on-secondary`·`translate-x-0`·left 25,
+  `aria-valuetext` 같은 글자; 취소 뒤 `currentTime` 1350으로 재렌더하고 → 한 번(1355초) → 말풍선·`aria-valuetext` "22:35 · 완곡 가창 + 대화/소통"; Escape 뒤
+  `aria-valuetext` "22:30 · 완곡 가창 + 대화/소통"(현재 위치). contract 6절 두 줄(`:46` "25:00 · 미분류", `:98` "17:50 · 미분류")을 이 태스크에서 고친다.
+- 커밋: `feat(frontend): name the labels at the detail preview`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T10 상세는 마우스 주 버튼이 아니면 미리보기를 시작하지 않고 길게 누르기 메뉴를 줄인다
+- 담당: Codex · AC: AC-6
+- 테스트: unit — `frontend/src/components/waveform-detail.test.tsx` `it("ignores secondary mouse buttons and keeps touch drags")`
+- 수정 파일: `frontend/src/components/waveform-detail.tsx`
+- 메모: contract 3.2절 마지막 두 줄. 기대: `{pointerType: "mouse", button: 2}`·`button: 1` down/move/up → `onSeek` 0번·`preview-cursor` 없음·캡처 없음; `{pointerType: "touch", button: 0}` down→move→up → `onSeek` 정확히 1번;
+  `fireEvent.contextMenu(root)` → `true`; 루트 클래스에 `[-webkit-touch-callout:none]`(onSeek 없는 재렌더에서도).
+- 커밋: `fix(frontend): scrub the detail with the primary button only`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T11 음량 경로에 분류 띠와 미분류 범례를 더한다
+- 담당: Codex · AC: AC-9
+- 테스트: unit — `frontend/src/components/segment-timeline.test.tsx` `it("shows segment lanes and the unclassified legend with loudness")`
+- 수정 파일: `frontend/src/components/segment-timeline.tsx`
+- 메모: contract 4절 첫 줄(`durationSeconds` 전달)·4.1절. 기대: `segment-lanes`가 `waveform-overview` 다음·`waveform-detail` 앞 형제 순서, 4.1절 표 두 상태, 범례 5개 마지막 "미분류"·점 클래스;
+  같은 테스트에서 `loudness={null}` 재렌더 → 범례 4개·`segment-lanes` 없음. 비율 칸은 이 태스크에서 바꾸지 않는다(T12).
+- 커밋: `feat(frontend): show segment lanes under the overview`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T12 비율 칸을 영상 길이 기준 배타 시간과 미분류로 보이고 길이가 없으면 대시를 보인다
+- 담당: Codex · AC: AC-10
+- 테스트: unit — `frontend/src/components/segment-timeline.test.tsx` `it("shows shares of the video length with unclassified time")`, `it("shows the measured shares")`(기존, 6절대로 고침)
+- 수정 파일: `frontend/src/components/segment-timeline.tsx`
+- 메모: contract 4.2절. 새 테스트는 4.2절 표 5행 전부(칸 글자·열 클래스·문구·미분류 칸 점 클래스). `segmentShares` import 제거.
+- 커밋: `feat(frontend): measure segment shares against the video length`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T13 칸 막대 경로에서 겹친 곳 위를 배타 라벨로 두고 말풍선에 겹친 라벨 전부를 보인다
+- 담당: Codex · AC: AC-11
+- 테스트: unit — `frontend/src/components/segment-timeline.test.tsx` `it("stacks overlapping blocks by priority and lists their labels")`, `it("shows a time and label tooltip on hover")`(기존, 6절대로 고침)
+- 수정 파일: `frontend/src/components/segment-timeline.tsx`
+- 메모: contract 4.3절. 새 테스트: `[talk 0–600, singing 300–900]`·길이 1200·`loudness={null}` — 칸 span 두 개의 `style.zIndex` "1"·"4"(DOM 순서 그대로), 커서 `z-[5]`, x 150/400(450초) →
+  "07:30 · 완곡 가창 + 대화/소통". `labelAt` import 제거 — 이 태스크 뒤 `grep -rn "labelAt\|segmentShares" frontend/src/components` 0건을 보고에 적는다.
+- 커밋: `feat(frontend): stack overlapping segment blocks by priority`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T14 겹친 구간 결과 화면을 브라우저에서 끝까지 확인한다
+- 담당: Codex · AC: AC-12 · 선행: G1
+- 테스트: e2e — `frontend/e2e/segment-overlap.spec.ts` `test("shows overlapping segments, unclassified time and seeks with the primary button")`, `test("shows dashes without a video length")`
+- 수정 파일: `frontend/e2e/segment-overlap.spec.ts`
+- 메모: contract 8절 입력·기대. `segment-waveform.spec.ts`의 준비 코드(완료 작업·가로채기·YouTube 흉내)를 이 파일 안에 복사한다(공용 헬퍼 새로 만들지 않음, 기존 e2e 0줄).
+  오른쪽 클릭 `click({ button: "right" })` 뒤 `__ytCalls`의 `seekTo` 0개, 왼쪽 클릭 뒤 정확히 1개. 320×800에서 `document.documentElement.scrollWidth − clientWidth ≤ 0`.
+  VERIFY에 대상 `pnpm --dir frontend exec playwright test e2e/segment-overlap.spec.ts`(실제로 돈 테스트 수 2를 보고) 뒤 전체 `pnpm --dir frontend test:e2e`(배정된 포트, 기존 e2e 전부)를 더한다.
+- 커밋: `test(frontend): cover overlapping segments end to end`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T15 화면 대조·비용 측정·spec-verify
+- 담당: Claude · AC: AC-13, AC-14 · 선행: T14
+- 메모: contract 9절 행렬·측정. 기준 빌드 `e3e7528`과 T14 뒤 빌드를 같은 입력으로 찍어 `.agent-reports/098-T15/`에 쌍으로 둔다(gitignore). 합성 Dev 규모 입력은 고정 시드 스크립트로
+  `.agent-reports/098-T15-prep/`에 만든다(실데이터·Dev 접속 없음). 전체 test-pipeline(프런트) 실행, AC-14 diff 검토(`segments.ts`·백엔드 0줄, `agent_scope.py --range`),
+  `labelAt`·`segmentShares` 컴포넌트 import 0건 확인 뒤 HANDOFF에 D 삭제 요청을 적는다. 결과는 spec.md "검증 기록".
+- [ ] 화면 대조  - [ ] 비용 측정  - [ ] spec-verify

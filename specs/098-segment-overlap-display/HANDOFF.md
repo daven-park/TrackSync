@@ -1,0 +1,29 @@
+# 098 인계 — C (2026-12-23, 설계 확정·Planned)
+
+- 워크트리 `C:/Users/user/orca/workspaces/TrackSync/frontend-integration`, 브랜치 `integration/frontend-waveform`, 기준 HEAD `e3e7528`(103 Done).
+- 근거: 원 위임서(`../qa/.orca/drops/TrackSync-Orca-Handoff.md`) B·C·D절, 103 contract 6절·HANDOFF, 097 contract 7절·검증 기록 비차단 관찰, 090 contract 1·7절,
+  D 092 contract 1·5·6절(`../segmentation-evaluation` `6dd9b61`, 읽기 전용).
+- 문서: [spec.md](spec.md) (R1~R10, AC-1~14) · [contract.md](contract.md) · [tasks.md](tasks.md) (T1~T14 Codex, T15 Claude, 관문 G1).
+- 소유: C가 `waveform.ts`·`segment-lanes.tsx`(새)·`waveform-overview.tsx`·`waveform-detail.tsx`·`segment-timeline.tsx`와 그 테스트, 새 e2e `segment-overlap.spec.ts`만 편집한다.
+  D `segments.ts`·`segments.test.ts`, B 파일, 백엔드, 의존성은 0줄. `specs/README.md` 현황 행은 통합 때 총괄.
+
+## 첫 태스크 — T1 (Codex)
+
+- AC-1. 테스트 `frontend/src/lib/waveform.test.ts` `it("clips and merges one label's segments into lane intervals")`.
+- 수정 파일 `frontend/src/lib/waveform.ts` — contract 1.1절 `Interval`·`laneIntervals`, 기대값 1.1절 표 8행, `F1_SEGMENTS`는 103 contract 4절에서 복사.
+- VERIFY `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --dir frontend test --pool forks --maxWorkers 2` (Node 22, 커버리지 100%).
+- 커밋 `feat(frontend): clip and merge segment lanes` + `Task: 098-T1` + `Co-Authored-By: Codex <noreply@openai.com>`.
+
+## 순서·관문
+
+T1→T2→T3→T4 · T5→T6 · T7→T8→T9→T10 · T11→T12→T13 (번호 순서로 하나씩) → **G1**(총괄: 고정 포트 E2E 슬롯) → T14 → T15(Claude 화면 대조·비용·spec-verify).
+G1이 없으면 T1~T13까지 진행하고 멈춘다.
+
+## 기존 기대 변경 (계획된 것만)
+
+contract 6절 — `segment-timeline.test.tsx` 2개(T12 비율·문구, T13 말풍선 문구·위치), `waveform-detail.test.tsx` `aria-valuetext` 2줄(T9). 기존 e2e 0줄(겹침 없는 D 1200 입력이라 값 같음).
+
+## D로 넘기는 것 (098 밖)
+
+- T13 뒤 컴포넌트의 `labelAt`·`segmentShares` import가 0건이 된다. 삭제(와 `segments.test.ts`의 해당 기존 블록 정리)는 D 승인 뒤 D 스펙에서.
+- T15 비용 측정에서 막대 라벨 계산이 긴 작업(>50ms)의 원인이면 칸 목록 export(`exclusiveLabelAt` 일괄)를 D에 요청한다. 지금은 `useMemo`로 충분하다고 본다.

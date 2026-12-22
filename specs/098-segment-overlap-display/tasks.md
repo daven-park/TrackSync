@@ -86,7 +86,15 @@ contract 6절 표 그대로 — T9(`waveform-detail.test.tsx` `aria-valuetext` �
 - 메모: contract 2절 구조·클래스 그대로, `useMemo([segments, from, to])`. 기대: 컨테이너 `aria-hidden="true"`·`flex flex-col gap-px`, `data-lane` 순서, 줄 클래스,
   span 클래스(`absolute inset-y-0` + 범례 색), 2절 표 left·width 전부, talk 10–16이 span 하나. 같은 테스트에서 `from` 10·`to` 13 재렌더 → singing (0, 100)·talk (0, 100)·bgm (66.667, 33.333).
 - 커밋: `feat(frontend): draw segment lanes for the visible range`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `0ff7dab`
+- 검토(Claude, 2026-12-23): 범위 `8e34a08..0ff7dab` 커밋 하나·새 파일 두 개(`segment-lanes.tsx` +37·`segment-lanes.test.tsx` +56, 삭제 0줄), 트레일러 `Task: 098-T4`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과(exit 0).
+  D·B 파일·호출부 0줄(연결은 T11). 구조가 contract 2절 그대로: 컨테이너 `data-testid="segment-lanes"`·`aria-hidden="true"`·`flex flex-col gap-px`, 줄은 `EXCLUSIVE_PRIORITY` 중 `segments.some`으로 있는 라벨만 `data-lane`·`relative h-1 overflow-hidden rounded-full sm:h-1.5`(줄 바탕 색 없음),
+  span `absolute inset-y-0 ${SEGMENT_LEGEND[label].color}`·left `(start − from)/(to − from)×100%`·width `(end − start)/(to − from)×100%`. 자르기·합치기는 `laneIntervals`(T1) 호출만, 계산은 `useMemo(…, [segments, from, to])` 하나.
+  테스트 이름 그대로, F1은 103 contract 4절과 같은 8행. 0–25.4: 줄 순서 singing·humming(빈 줄)·bgm·talk, 클래스 `exact`, 2절 표 left·width 8개 `toBeCloseTo(x, 3)`, talk 10–15·14–16이 span 하나(줄 span 2개).
+  `from` 10·`to` 13 재렌더 → singing (0, 100)·talk (0, 100)·bgm (66.667, 33.333)·humming 빈 줄 유지. 추가로 talk만 넘긴 재렌더에서 줄이 talk 하나로 준다 — 세 의존성이 모두 재렌더로 검증된다(`from`·`to` 빠지면 2번째, `segments` 빠지면 3번째 단언이 깨짐).
+  React key는 합친 구간의 `start`(합친 뒤라 줄 안에서 유일). 검토자 재실행: `segment-lanes.test.tsx` 1 passed(Node 22.24.0, 커버리지 끔).
+  Codex 증거(`.agent-reports/098-T4.md`, gitignore 확인, 전체는 재실행 아님): RED `Failed to resolve import "./segment-lanes"`, GREEN 1 passed; VERIFY lint·typecheck 통과, vitest 88파일 471건, 커버리지 4종 100%.
+  비차단 관찰: `to === from`이면 left·width가 `NaN`/`Infinity`% — 계약 밖(`to`는 `view.start + view.span`)이라 그대로 두고, `view.span > 0`인지는 T11 연결 검토에서 확인한다.
 
 ### T5 개요 막대를 배타 라벨로 칠하고 재생 시각만 바뀌면 다시 계산하지 않는다
 - 담당: Codex · AC: AC-5

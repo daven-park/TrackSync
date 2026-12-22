@@ -1,0 +1,196 @@
+# 099 태스크
+
+이 스펙의 태스크는 T1~T8이다. `src/setlister/tracking/`의 새 모듈 3개(`outbox.py`, `sender.py`, `recorder.py`)와 새 테스트 파일 3개만 바꾸며,
+`tmp_path`의 실제 SQLite 파일과 `httpx.MockTransport` 가짜 MLflow만으로 검증한다. 파이프라인·앱 DB·수명주기·artifact·기록 내용은 spec.md "후속 연동" Z1~Z6이다.
+구현 위임은 총괄이 따로 배정한다.
+
+## 공통
+
+- **구현은 Codex**(codex-relay). 값·이름·문구·시그니처는 [contract.md](contract.md) 1~7절에서 **그대로 복사**한다. 8·9절은 범위가 아니다.
+- 기준: `8b15dbd`(094 T1~T6). 094 공개 이름(`analysis_key`, `MlflowRestClient`, `MlflowRun`, `TrackingTransportError`, `FailureKind`, `RunStatus`,
+  `build_http_client`, `Metric`, `split_batch`, `BatchLimitError`)을 import만 한다. `keys.py`·`rest.py`·`batch.py`·`config.py`와 그 테스트는 **수정 파일이 아니다**.
+  094 최종 spec-verify에서 이 이름이 바뀌면 진행 중인 태스크를 멈추고 보고한다.
+- 백엔드 VERIFY: `uv run --no-sync ruff check . && uv run --no-sync ruff format --check . && uv run --no-sync mypy && uv run --no-sync pytest -q`(라인·브랜치 커버리지 100%).
+  `PYTHONUTF8=1`. 설치·`uv sync`·락파일 변경 금지.
+- 세 테스트 파일 맨 위 `pytestmark = pytest.mark.integration`(파일 기반 SQLite — CONTRIBUTING 5.2). 실제 네트워크·MLflow·`data/`·`.env`·환경변수·고정 포트를 쓰지 않는다.
+  outbox 파일은 언제나 `tmp_path / "outbox.db"`. 앱 DB(`setlister.db`)를 import하지 않는다.
+- 시계는 테스트가 정수 ms를 직접 넘기거나, 전송자에는 `clock = FakeClock(start_ms)`처럼 리스트·속성으로 값을 바꾸는 작은 테스트용 객체의 메서드를 넘긴다(`time.sleep` 금지).
+- 스레드 테스트는 `threading.Barrier`로 출발을 맞추고 `join(timeout=10)` 뒤 살아 있는 스레드가 없음을 단언한다. 각 스레드는 **자기 엔진**을 쓴다(프로세스 2개를 흉내).
+- 가짜 MLflow(T5에서 `tests/test_tracking_sender.py` 안에 정의, T6·T8이 재사용): `FakeMlflow` 클래스가 `runs: dict[str, dict]`, `requests: list[httpx.Request]`,
+  실패 주입 큐(`fail_next: dict[str, list[Callable[[httpx.Request], httpx.Response]]]`, 키는 엔드포인트 이름)를 갖고 `handler(request) -> httpx.Response`가
+  `experiments/get-by-name`(항상 `{"experiment": {"experiment_id": "1", "name": ..., "lifecycle_stage": "active"}}`), `runs/search`(태그 필터의 키로 `runs`에서 찾아 `start_time`·`run_id`순),
+  `runs/create`(새 `run_id = f"r{n}"`, `artifact_uri = f"mlflow-artifacts:/1/{run_id}/artifacts"`, 저장), `runs/log-batch`·`runs/update`·`runs/set-tag`(Run에 반영)를 흉내 낸다.
+  "서버에는 생성됐지만 응답은 503"은 실패 주입 함수가 Run을 저장한 뒤 503을 돌려주게 한다. 클라이언트는
+  `MlflowRestClient("http://mlflow:5000", build_http_client(5.0, transport=httpx.MockTransport(fake.handler)))`.
+- `Any`·맨 컬렉션·`# type: ignore`·`cast` 남용 금지. 가짜의 JSON 값 타입은 pydantic `JsonValue` 또는 구체 `TypedDict`/모델로 좁힌다.
+- C 드라이브 여유 공간이 500 MB 미만이면 AGENTS.md 5절대로 멈추고 보고한다.
+
+| 수용 기준 | 태스크 |
+| --- | --- |
+| AC-1 | T1 |
+| AC-2, AC-3 | T2 |
+| AC-4, AC-5 | T3 |
+| AC-6 | T4 |
+| AC-7, AC-8 | T5 |
+| AC-9, AC-10 | T6 |
+| AC-11, AC-12 | T7 |
+| AC-13 | T8 |
+
+## 태스크
+
+### T1 추적 전용 SQLite outbox 파일과 스키마를 준비한다
+- 담당: Codex
+- AC: AC-1
+- 테스트: integration — tests/test_tracking_outbox.py::test_outbox_engine_uses_durable_serialized_sqlite, tests/test_tracking_outbox.py::test_outbox_engine_rejects_unsafe_locations_and_versions
+- 수정 파일: src/setlister/tracking/outbox.py
+- 메모:
+  - contract.md 2절 그대로: `OUTBOX_SCHEMA_VERSION`, `OUTBOX_BUSY_TIMEOUT_SECONDS`, `OUTBOX_METADATA`, 테이블 2개, `OutboxError`·`OutboxPayloadError`·`LeaseLostError`,
+    `make_outbox_engine`, `ensure_outbox_schema`. 3절 이후 메서드는 만들지 않는다(StrEnum 중 2절 열 기본값에 필요한 것은 만들어도 된다).
+  - `test_outbox_engine_uses_durable_serialized_sqlite`: `make_outbox_engine(tmp_path / "outbox.db")` 직후 파일이 없음. `ensure_outbox_schema`를 두 번 부른 뒤
+    연결에서 `PRAGMA journal_mode`=`wal`, `PRAGMA synchronous`=`2`, `PRAGMA foreign_keys`=`1`, `PRAGMA user_version`=`1`, `PRAGMA busy_timeout`=`2000`,
+    `sqlite_master`의 테이블이 `tracking_outbox_runs`·`tracking_outbox_events` 두 개. 트랜잭션 시작이 `BEGIN IMMEDIATE`인지는
+    엔진 A가 `engine.begin()` 안에서 아무 쓰기도 안 한 채 열려 있을 때, `busy_timeout_seconds=0.1`인 엔진 B의 `begin()`이 `OperationalError`(database is locked)로 끝나는 것으로 확인한다.
+  - `test_outbox_engine_rejects_unsafe_locations_and_versions`(parametrize): 상대 경로 `Path("outbox.db")`, `Path(":memory:")`, 없는 디렉터리 `tmp_path / "missing" / "outbox.db"`,
+    timeout `0`, `31`, `nan`, `inf` → `OutboxError`이고 문구가 계약 표와 정확히 같으며 `str(tmp_path)`가 메시지에 없다. 없는 디렉터리를 만들지 않았음을 확인.
+    `user_version`을 `sqlite3`로 7로 바꾼 파일 → `ensure_outbox_schema`가 `OutboxError("unsupported tracking outbox schema version")`.
+- 커밋: feat(tracking): prepare the durable tracking outbox database
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T2 분석 사건을 멱등·순서대로 넣고 개인정보를 미리 거절한다
+- 담당: Codex
+- AC: AC-2, AC-3
+- 테스트: integration — tests/test_tracking_outbox.py::test_events_are_idempotent_ordered_and_terminal_wins, tests/test_tracking_outbox.py::test_private_or_reserved_payload_is_rejected_before_writing
+- 수정 파일: src/setlister/tracking/outbox.py
+- 메모:
+  - contract.md 3절 그대로: StrEnum 6개, `EnqueueResult`, `RecordMetric`·`RunOpening`·`RunRecord`·`TerminalEvent`·`OutboxEvent`·`OutboxRow`,
+    `TrackingOutbox.__init__/register/add_progress/add_terminal/snapshot/events`, `FORBIDDEN_KEY_TOKENS`, 검증 문구.
+  - 테스트 키 `"0" * 32`, `run_name="analysis-00000000"`. 등록 기본값(`pending`, `unresolved`, `next_attempt_ms=now`)을 `snapshot`으로 확인.
+  - `test_events_are_idempotent_ordered_and_terminal_wins`(한 함수 안 시나리오): 같은 등록 2번 → `ADDED`·`DUPLICATE`(다른 `start_time_ms`로 다시 등록해도 첫 값 유지).
+    미등록 키 진행 → `NOT_REGISTERED`. 진행 3 → `ADDED`, 3 다시 → `DUPLICATE`, 5 → `ADDED`(3은 `superseded`), 4 → `STALE`. 순번은 1, 2(빈칸 없이 증가).
+    종료 `done` → `ADDED`(5가 `superseded`, 종료 순번 3), 같은 종료 → `DUPLICATE`, `failed` 종료 → `CONFLICT`(첫 종료 본문 유지), 진행 6 → `AFTER_TERMINAL`.
+    미등록 키에 바로 종료 → 행과 종료 사건이 함께 생김. `next_attempt_ms`가 이미 미래 값(백오프 흉내로 테이블에 직접 UPDATE)이면 진행을 넣어도 그대로이고, `stopped` 행이면 `NULL` 그대로.
+  - `test_private_or_reserved_payload_is_rejected_before_writing`(parametrize): 키 `"ABC"`, run_name 불일치, `start_time_ms=-1`, `chunks_done=True`·`-1`,
+    태그 키 `source_url`·`user.email`·`note`·`Bad Key`, 파라미터 키 `channel_name`, 지표 키 `track.title`, 키에 `source_id` 포함, 예약 태그 `tracksync.outcome`(생성·종료 태그 각각),
+    태그 값 `https://example.invalid/x`, 파라미터 값 `a@b.co`, 지표 값 `nan`·`inf`, `step=-1`. 각 경우 `OutboxPayloadError`, 문구가 계약 표와 정확히 같고 값 원문(`example.invalid`, `a@b.co`)이 없으며,
+    전후 두 테이블 행 수가 같다. 통과 확인: 키 `tracks.auto_titled`·`tracksync.terminal_at_source`·`classifier.checkpoint_sha256`은 `ADDED`.
+- 커밋: feat(tracking): queue analysis events idempotently in the outbox
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T3 리스로 행 하나를 한 전송자만 잡고 리스를 잃으면 쓰지 않는다
+- 담당: Codex
+- AC: AC-4, AC-5
+- 테스트: integration — tests/test_tracking_outbox.py::test_only_one_owner_claims_a_due_row, tests/test_tracking_outbox.py::test_writes_without_the_lease_are_fenced
+- 수정 파일: src/setlister/tracking/outbox.py
+- 메모:
+  - contract.md 4절 그대로: `LEASE_SECONDS`, `Claim`, `new_owner_token`, `claim_next`, `renew`, `pending_events`, `set_run_id`, `mark_create_intent`, `clear_create_intent`,
+    `mark_event_sent`, `finalize`, `release`. `MlflowRun`은 `setlister.tracking.rest`에서 import.
+  - `test_only_one_owner_claims_a_due_row`: 등록 1건. 엔진 2개·스레드 2개가 `Barrier` 뒤 같은 `now_ms`로 `claim_next` → 정확히 하나만 `Claim`, 다른 하나는 `None`.
+    다른 소유자가 `now+120000`에는 `None`, `now+120001`에는 얻는다(만료 이어받기). `next_attempt_ms`가 미래·`NULL`이거나 `finalized`·`stopped`면 `None`.
+    여러 행이면 `(next_attempt_ms, created_ms, analysis_key)` 순. 잘못된 소유자 토큰(`"X"`)은 `OutboxError`. `new_owner_token()`은 32자 소문자 hex이고 두 번 부르면 다르다.
+  - `test_writes_without_the_lease_are_fenced`(parametrize로 7개 쓰기 메서드): A가 잡고 리스 만료 뒤 B가 잡은 상태에서 A의 `renew`·`set_run_id`·`mark_create_intent`·`clear_create_intent`·
+    `mark_event_sent`·`finalize`·`release` → `LeaseLostError`, 행·사건이 호출 전과 같다(`snapshot`·`events` 비교). 같은 소유자 정상 경로도 같은 테스트에서 확인:
+    `mark_create_intent` 두 번 → `create_attempts=2`, `create_since_ms`=마지막 now. `set_run_id("r1")` 뒤 `set_run_id("r1")`은 통과, `"r2"`는 `OutboxError("run id is already fixed")`.
+    `mark_event_sent`를 이미 `sent`인 순번에 → `OutboxError("event is not pending")`. `release`는 남은 `pending` 사건이 있으면 `next_attempt_ms=now`, 없으면 `NULL`, `attempts=0`.
+    `finalize` 뒤 행은 `finalized`, 리스·`next_attempt_ms`가 `NULL`, 종료 사건 `sent`.
+- 커밋: feat(tracking): lease outbox rows to a single sender
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T4 실패를 제한된 백오프로 다시 예약하고 고칠 수 없으면 멈춘다
+- 담당: Codex
+- AC: AC-6
+- 테스트: integration — tests/test_tracking_outbox.py::test_failures_back_off_until_bounded_stop, tests/test_tracking_outbox.py::test_stopped_rows_can_be_requeued_and_errors_are_sanitized
+- 수정 파일: src/setlister/tracking/outbox.py
+- 메모:
+  - contract.md 5절 그대로: 상수 3개, `StopReason`, `backoff_seconds`, `record_failure`, `stop`, `requeue`, `last_error` 정리.
+  - `test_failures_back_off_until_bounded_stop`: `backoff_seconds` 1→30, 2→60, 7→1920, 8→3600, 48→3600, 0·`True` → `ValueError`(문구).
+    반복(claim → `record_failure(TRANSIENT, …)` → 시계를 `next_attempt_ms`로)으로 `next_attempt_ms − now`가 30000, 60000, …(상한 3600000)이고 47번째까지 `pending`, 48번째에
+    `RowState.STOPPED`·`stop_reason="attempts_exhausted"`·`next_attempt_ms is None`. `UNKNOWN_OUTCOME`도 같은 백오프. `PERMANENT` 첫 번에 `stopped/permanent`.
+    중간에 성공 패스(`release`)가 있으면 `attempts`가 0으로 돌아가 다음 실패 대기가 다시 30초. `stop(PAYLOAD_INVALID, …)`는 `attempts`를 바꾸지 않는다. 리스 없는 `record_failure`·`stop` → `LeaseLostError`.
+  - `test_stopped_rows_can_be_requeued_and_errors_are_sanitized`: `requeue`는 `stopped` 행만 `True`(`attempts=0`, `create_attempts=0`, `next_attempt_ms=now`, `stop_reason`·`last_error` `None`, `run_id` 유지),
+    `pending`·`finalized`·없는 키는 `False`. `last_error`: 300자 오류 → 200자, `"MLflow create_run failed: unknown_outcome (HTTP 503) TEMPORARILY_UNAVAILABLE"` 그대로,
+    `"http://mlflow:5000 down"`·`"x@y.z"`·`"a\nb"`·`""` → `"error_redacted"`.
+- 커밋: feat(tracking): back off failed outbox deliveries with a bounded stop
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T5 생성 의도를 먼저 남기고 결과를 모르는 생성은 검색으로 해소한다
+- 담당: Codex
+- AC: AC-7, AC-8
+- 테스트: integration — tests/test_tracking_sender.py::test_run_identity_is_found_or_created_once, tests/test_tracking_sender.py::test_unconfirmed_creation_is_settled_by_search_before_recreating
+- 수정 파일: src/setlister/tracking/sender.py
+- 메모:
+  - contract.md 6절의 상수·`ArtifactUpload`·`PassResult`·`OutboxSender.__init__`·`run_once`, "공통", "예외 처리" 표, "식별"과 "생성 절차". 전달은 이 태스크에서
+    "pending 사건이 없으면 `release` → `DELIVERED`"까지만 한다(진행·종료 전송은 T6). `drain`은 T8.
+  - 이 파일 안에 공통 메모의 `FakeMlflow`와 `FakeClock`을 정의한다(T6·T8 재사용).
+  - `test_run_identity_is_found_or_created_once`(parametrize): 같은 키 Run 0개 → 생성 요청 1개, 생성 요청 **직전에** outbox가 `create_unconfirmed`·`create_attempts=1`이었음
+    (가짜의 create 처리기 안에서 별도 엔진으로 `snapshot`을 읽어 기록), 결과 `DELIVERED`·`identity=resolved`·`run_id="r1"`·`artifact_uri` 저장. 1개 → 생성 0개. 2개(start_time 200·100) → 100인 Run, `duplicate_count=1`.
+    다음 `run_once`는 `IDLE`(할 일 없음, `next_attempt_ms` `NULL`). 실험 조회는 인스턴스당 1번. 생성 태그 첫 항목이 분석 키 태그(094).
+    `get-by-name` 429 → `RETRY_SCHEDULED`, `attempts=1`, `last_error`가 094 문구.
+  - `test_unconfirmed_creation_is_settled_by_search_before_recreating`(시나리오 parametrize):
+    (a) 생성 처리기가 Run을 저장하고 503 → `RETRY_SCHEDULED`·`create_unconfirmed`. 시계를 백오프 뒤로 → 검색이 찾아 `resolved`, 생성 요청 총 1개.
+    (b) 생성이 `ReadTimeout`이고 서버에 없음 → 정착 600초 안의 시도는 검색만 하고 `RETRY_SCHEDULED`(`last_error="run creation unconfirmed"`), 생성 요청 1개 그대로.
+        시계를 `create_since_ms + 600000` 이후로 → 생성 1번 더(`create_attempts=2`). 이를 반복해 3번째 생성까지 결과 모름이면, 정착 뒤 4번째 대신 `STOPPED`·`create_unconfirmed_limit`, 생성 요청 총 3개.
+    (c) "생성 의도 커밋 뒤 프로세스 종료": outbox에 직접 `mark_create_intent`만 해 둔 행(가짜에는 그 키 Run이 이미 있음)을 새 전송자가 처리 → 생성 0개, `resolved`.
+    (d) 생성 `ConnectError`(미도달) → `clear_create_intent`로 `unresolved`, `RETRY_SCHEDULED`. 생성 400 → `STOPPED`·`permanent`.
+    (e) 예외 처리 표(`monkeypatch.setattr`로 해당 `TrackingOutbox` 인스턴스 메서드 하나만 바꾼다): `set_run_id`가 `RuntimeError` → `RETRY_SCHEDULED`·`last_error="unexpected RuntimeError"`;
+        `set_run_id`가 `LeaseLostError` → `LEASE_LOST`이고 그 뒤 쓰기 없음; `claim_next`가 `sqlalchemy.exc.OperationalError` → `STORE_ERROR`; `set_run_id`가 `OperationalError`이고 이어지는 `record_failure`도
+        `OperationalError` → `STORE_ERROR`. 모든 경우 `run_once`가 예외를 던지지 않고, 경고 로그에 예외 클래스 이름만 있다.
+- 커밋: feat(tracking): settle run identity without unsafe recreation
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T6 진행과 종료 기록을 순서대로 보내고 실패하면 종료를 처음부터 다시 보낸다
+- 담당: Codex
+- AC: AC-9, AC-10
+- 테스트: integration — tests/test_tracking_sender.py::test_events_are_delivered_in_order_and_finalized, tests/test_tracking_sender.py::test_interrupted_terminal_delivery_is_replayed_idempotently
+- 수정 파일: src/setlister/tracking/sender.py
+- 메모:
+  - contract.md 6절 "전달" 그대로. `split_batch`는 `log_batch` 바로 앞에서만 부른다(다른 곳에서 부르거나 결과를 저장하지 않는다).
+  - `test_events_are_delivered_in_order_and_finalized`(parametrize outcome `done`/`partial`/`failed`): 등록, 진행 1·2, 종료(파라미터 150개·태그 2개·지표 3개, end_time 1766361600000).
+    `upload_artifacts`로 호출을 기록하는 함수를 넘긴다. `run_once` 한 번 → `FINALIZED`. 가짜가 받은 요청 경로 순서가
+    `search, create, log-batch(진행1), log-batch(진행2), log-batch(종료 1/2), log-batch(종료 2/2), [artifact 훅], update, set-tag`이고(파라미터 150 → `split_batch`가 두 묶음),
+    진행 지표 `{"key": "progress.chunks_done", "value": 1.0, "step": 1, "timestamp": 진행 created_ms}`, 종료 지표 timestamp가 모두 end_time, 태그에 `tracksync.outcome=<outcome>`,
+    상태 `FINISHED`/`FINISHED`/`FAILED`, 마지막 `set-tag {"key": "tracksync.finalized", "value": "true"}`. 훅 인자는 `(key, MlflowRun(run_id="r1", start_time=start_time_ms, artifact_uri=…))`.
+    행 `finalized`, 사건 모두 `sent`. `superseded` 진행은 보내지 않음(진행 1·3을 넣고 3이 1을 대체한 경우 진행 log-batch 1개). 훅이 `None`이면 훅 단계 없이 같은 순서.
+    파라미터 값 251자 기록 → `STOPPED`·`payload_invalid`, `log-batch` 요청 0개.
+  - `test_interrupted_terminal_delivery_is_replayed_idempotently`(parametrize 중단 지점 `log-batch` 두 번째 묶음·`update`·`set-tag`는 가짜가 첫 요청에 `ConnectError`,
+    artifact 훅은 첫 호출에 `RuntimeError`(`unexpected RuntimeError`로 기록)):
+    첫 `run_once` → `RETRY_SCHEDULED`, 종료 사건 `pending`, 진행 사건은 `sent`. 시계를 30초 뒤로 → `FINALIZED`. 가짜의 Run 수 1, 생성 1번,
+    진행 log-batch는 처음 한 번씩만, 종료 묶음은 두 번째 패스에서 처음부터 다시, 성공한 `update`·`set-tag` 각 1번(실패한 시도는 응답 전 예외라 반영 안 됨), 최종 상태·태그 하나.
+    패스 사이 `attempts`가 1이었다가 `finalize`로 0.
+- 커밋: feat(tracking): deliver outbox events in order and replay interrupted terminals
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T7 앱 입구 기록기는 꺼짐·고장에서 예외 없이 물러나고 원문을 남기지 않는다
+- 담당: Codex
+- AC: AC-11, AC-12
+- 테스트: integration — tests/test_tracking_recorder.py::test_recorder_is_absent_when_disabled_and_never_raises, tests/test_tracking_recorder.py::test_recorder_keeps_only_anonymous_values
+- 수정 파일: src/setlister/tracking/recorder.py
+- 메모:
+  - contract.md 7절 그대로: `OutboxRecorder` 세 메서드, `open_recorder`, 시각 → ms 변환, 로그 문구. `recorder.py`는 `httpx`·`rest`·`sender`를 import하지 않는다.
+  - `TrackingConfig`는 089 `TrackingConfig(uri="http://mlflow:5000", experiment="TrackSync/service-analysis-dev", salt=b"s" * 32, timeout_seconds=5.0, git_sha=None)`로 직접 만든다(환경변수 읽기 없음).
+  - `test_recorder_is_absent_when_disabled_and_never_raises`: `open_recorder(None, path)` → `None`이고 `path`·`-wal`·`-shm`이 없다. 없는 디렉터리 경로 → `None`과 경고 로그 1줄(`OutboxError`).
+    정상 → 시작 `True`, 진행 2 `True`, 진행 2 다시 `True`(DUPLICATE), 진행 1 `False`(STALE), 종료 `True`, 다른 결과 종료 `False`(CONFLICT), 미등록 분석 종료 `True`(재조정 경로).
+    잠금: 다른 `sqlite3` 연결이 `BEGIN IMMEDIATE`로 쓰기 잠금을 쥔 동안 `busy_timeout_seconds=0.2` 엔진의 기록기 세 메서드가 모두 `False`, 각각 `time.monotonic()` 1.5초 안,
+    예외 없음, 로그 `"tracking recorder analysis_started skipped: OperationalError"` 형식. salt 31바이트 기록기 → `False`(`AnalysisKeyError`). 금지 태그 → `False`(`OutboxPayloadError`).
+    `recorder.py`의 `ast` import 목록에 `httpx`·`setlister.tracking.rest`·`setlister.tracking.sender`가 없다.
+  - `test_recorder_keeps_only_anonymous_values`: id `987654321`, `created_at=datetime(2031, 7, 9, 8, 7, 6, 543210)`, salt `b"q" * 32`로 시작·진행·종료를 기록하고,
+    outbox로 행을 잡아 `record_failure(TRANSIENT, str(TrackingTransportError(Operation.CREATE_RUN, FailureKind.UNKNOWN_OUTCOME, 503)))`까지 남긴다.
+    `sqlite3`로 두 테이블의 모든 행을 문자열로 이어 붙인 값과 `caplog.text`에 `"987654321"`, `"2031-07-09"`, `"qqqq"`, `"mlflow:5000"`이 없고, 분석 키(`analysis_key(...)` 계산값)와 `"analysis-"`는 있다.
+    naive와 같은 순간의 `+09:00` aware `created_at`은 같은 키, `started_at` 변환은 `(dt - epoch) // 1ms` 값과 같다.
+- 커밋: feat(tracking): record analysis events without blocking the analysis
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T8 재시작·장애·동시 전송 뒤에도 Run 하나로 끝난다
+- 담당: Codex
+- AC: AC-13
+- 테스트: integration — tests/test_tracking_sender.py::test_drain_recovers_after_restart_with_a_single_run, tests/test_tracking_sender.py::test_concurrent_senders_create_one_run
+- 수정 파일: src/setlister/tracking/sender.py
+- 메모:
+  - contract.md 6절 `drain` 그대로. 재시작은 **같은 파일에 새 엔진·새 `TrackingOutbox`·새 `OutboxSender`(새 소유자 토큰)** 를 만드는 것으로 흉내 낸다. 이전 엔진은 `dispose()`.
+  - `test_drain_recovers_after_restart_with_a_single_run`: 기록기(T7)로 시작·진행·종료를 넣는다. 가짜가 모든 요청에 `ConnectError` → `drain(limit=5)`이 `[RETRY_SCHEDULED, IDLE]`.
+    재시작 + 가짜 정상 + 시계를 백오프 뒤로 → `drain` 결과에 `FINALIZED`, 가짜 Run 1개·`FINISHED`·`finalized` 태그 1개.
+    죽은 소유자: 이전 전송자가 `claim_next`만 하고 사라진 행을 새 전송자가 `drain` → 리스 만료 전 `[IDLE]`·요청 0개, 만료 뒤(`+120001ms`) 처리.
+    `drain(limit=0)`·`drain(limit=True)` → `ValueError`(문구). 행 3개면 `drain(limit=2)`는 결과 2개로 멈춘다.
+  - `test_concurrent_senders_create_one_run`: 등록 1건, 엔진·전송자 2개(같은 가짜, 같은 시계 값)를 스레드 2개로 `Barrier` 뒤 동시에 `run_once` → 결과 집합 `{DELIVERED, IDLE}`, 가짜의 생성 요청 1개.
+    종료까지 넣은 뒤 두 전송자가 번갈아 `drain` → Run 1개, `update` 성공 1번.
+- 커밋: feat(tracking): drain the outbox across restarts with a single run
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

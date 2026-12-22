@@ -3,10 +3,14 @@ import { expect, it } from "vitest";
 import {
   aggregateBars,
   compareAggregations,
+  defaultSpan,
   detailBarCount,
+  detailSpans,
   normalizeRelative,
   overviewBarCount,
   percentile,
+  recenterView,
+  spanLabel,
 } from "./waveform";
 
 const V = Object.freeze([0, 100, 50, 50, 10, 20, 30, 40]);
@@ -114,4 +118,24 @@ it("sizes overview and detail bars from the rendered width", () => {
   expect(detailBarCount(120, null)).toBe(120);
   expect(detailBarCount(900.5, null)).toBe(600);
   expect(detailBarCount(45.2, null)).toBe(46);
+});
+
+it("lists the detail spans and keeps the centre when zooming", () => {
+  expect(detailSpans(900)).toEqual([60, 120, 300, 600, 900]);
+  expect(detailSpans(3600)).toEqual([60, 120, 300, 600, 1800, 3600]);
+  expect(detailSpans(600)).toEqual([60, 120, 300, 600]);
+  expect(detailSpans(45)).toEqual([45]);
+  expect(defaultSpan(3600)).toBe(600);
+  expect(defaultSpan(45)).toBe(45);
+  expect(spanLabel(60, 3600)).toBe("1분");
+  expect(spanLabel(1800, 3600)).toBe("30분");
+  expect(spanLabel(900, 900)).toBe("전체");
+
+  const view = { start: 1200, span: 600 };
+  expect(recenterView(view, 60, 3600)).toEqual({ start: 1470, span: 60 });
+  expect(recenterView(view, 3600, 3600)).toEqual({ start: 0, span: 3600 });
+  expect(recenterView({ start: 3540, span: 60 }, 600, 3600)).toEqual({
+    start: 3000,
+    span: 600,
+  });
 });

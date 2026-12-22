@@ -27,6 +27,23 @@ export function detailBarCount(span: number, width: number | null): number {
   return Math.min(DETAIL_MAX_BARS, Math.ceil(span), widthLimit);
 }
 
+export function detailSpans(end: number): number[] {
+  return [...DETAIL_SPANS.filter((s) => s < end), end];
+}
+
+export function defaultSpan(end: number): number {
+  return detailSpans(end).includes(DEFAULT_DETAIL_SPAN) ? DEFAULT_DETAIL_SPAN : end;
+}
+
+export function spanLabel(span: number, end: number): string {
+  return span === end ? "전체" : `${span / 60}분`;
+}
+
+export function recenterView(view: View, span: number, end: number): View {
+  const center = view.start + view.span / 2;
+  return { start: Math.min(end - span, Math.max(0, center - span / 2)), span };
+}
+
 export function percentile(values: readonly number[], p: number): number | null {
   if (values.length === 0) return null;
 

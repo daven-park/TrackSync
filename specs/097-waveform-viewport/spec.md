@@ -1,7 +1,7 @@
 ---
 id: "097"
 title: 음량 파형 2단계 — 개요·상세 보기 창과 탐색 (실제 폭·1초 원본·한 번 이동)
-status: Planned
+status: Done
 milestone: Post-MVP
 domains: [UI, SEG]
 prd: [FR-14, FR-20, FR-26, NFR-08, NFR-10]
@@ -85,7 +85,54 @@ depends_on: ["082", "091"]
 상세 막대 수에 폭/2px 상한을 처음부터 넣었다(초안 AC-19 메모). 개요 `onViewChange`가 `follow` 값을 함께 넘긴다(누르기 = 다시 따라감, 끌기 = 끔).
 
 ## 검증 기록
-(spec-verify에서 채운다 — 아직 안 함.)
+
+**spec-verify 2026-12-23 (Claude, T15 포함) — 통과.** 커밋 범위 `c92550a..20a67fe`(첫 구현 T1 `a5efa46`의 부모 ~ T14 검토 기록). 원문 로그·스크린샷은 `.agent-reports/097-T15/`(gitignore).
+
+격리 환경: Windows 워크트리 `20a67fe` 깨끗한 상태, Node 22.24.0, `corepack pnpm@10.30.1` 오프라인. 백엔드는 WSL Ubuntu 새 디렉터리에 `git archive 20a67fe`(`get-tar-commit-id` 일치, `tar -d` 차이 없음),
+091 의존성 `.venv`만 복사(`uv.lock`·`pyproject.toml` `cmp` 일치, editable 경로를 새 `src`로, `setlister.__file__` 확인). 실행마다 새 `e2e.db`, 합성 데이터만, 실 YouTube·외부 네트워크 없음(T15 외부 요청 0건 기록).
+실행 전후 Windows·WSL 모두 3000/8000/8099 리스너 없음, 남은 프로세스 없음, `frontend/e2e/.auth`·`data/e2e-mail` 원상태.
+
+**테스트 파이프라인 — 프런트엔드(이 스펙이 바꾼 쪽, 고정 순서)**
+- `pnpm lint` exit 0 · `pnpm typecheck` exit 0
+- `pnpm test --pool forks --maxWorkers 1` — Test Files 87 passed (87), Tests 461 passed (461). 커버리지 Statements 100% (1577/1577), Branches 100% (1410/1410), Functions 100% (448/448), Lines 100% (1369/1369).
+  (v8 리포터가 전부 100%인 파일 줄을 생략해 파일별 표는 요약 줄만 출력됨.)
+- `pnpm build` exit 0
+- Playwright 전체 — `Running 47 tests using 1 worker`, 47 passed (3.1m). `segment-timeline.spec.ts` #29, `segment-waveform.spec.ts` #30·#31 포함.
+- 백엔드: 미실행. 이 범위에서 `src/`·`tests/`·`pyproject.toml`·`uv.lock` 변경 0파일(API·DB 변경 없음, test-pipeline "바꾼 스택만"). 격리 `.venv`(091 런타임 캐시)에 ruff·mypy·pytest가 없고 설치는 금지라 돌릴 수 없었다 — 백엔드 런타임은 위 Playwright 47건에서 실제 서버로만 확인.
+
+**수용 기준 대조** (단위 테스트 이름은 097 파일 6개 verbose 재실행 `33 passed`에서 확인, 전체 실행 461건에 포함)
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | `waveform.test.ts` sizes overview and detail bars from the rendered width | 통과 |
+| AC-2 | `waveform.test.ts` lists the detail spans and keeps the centre when zooming | 통과 |
+| AC-3 | `waveform.test.ts` pages the detail view to follow the playhead | 통과 |
+| AC-4 | `waveform.test.ts` maps pointer x to time and pans the window | 통과 |
+| AC-5 | `waveform.test.ts` steps the preview with arrow, home and end keys | 통과 |
+| AC-6 | `loudness-bars.test.tsx` draws bars, skips missing ones and dims the unplayed part | 통과 |
+| AC-7 | `use-element-width.test.tsx` reports the observed width or null | 통과 |
+| AC-8 | `waveform-overview.test.tsx` draws the whole broadcast with the detail window, cursor and markers | 통과 |
+| AC-9 | `waveform-overview.test.tsx` seeks once on a press and only pans on a window drag · ignores a cancelled pointer | 통과 |
+| AC-10 | `waveform-detail.test.tsx` previews while dragging and seeks once on release · drops the preview on pointer cancel | 통과 |
+| AC-11 | `waveform-detail.test.tsx` moves the preview with keys and seeks on enter · is read only without a player | 통과 |
+| AC-12 | `waveform-detail.test.tsx` shows the time, label and raw loudness on hover | 통과 |
+| AC-13 | `segment-timeline.test.tsx` assembles overview and detail waveforms with spans and following (+ draws a loudness waveform coloured by segment) | 통과 |
+| AC-14 | `segment-timeline.test.tsx` 082 테스트 13건(zooms and pans the visible window 포함) · e2e `segment-timeline.spec.ts` seeks the player from the segment timeline and shows the measured shares | 통과 |
+| AC-15 | e2e `segment-waveform.spec.ts` scrubs, seeks from the overview and markers without extra player calls · 기존 Playwright 47건 | 통과 |
+| AC-16 | T15 화면 대조(아래) | 통과 |
+
+**계약 대조** — contract 1절 상수·함수가 `waveform.ts`와 값·식 그대로, 2절 `LoudnessBars`(viewBox·`preserveAspectRatio="none"`·x+0.15·폭 0.7·`max(2,v)`·dim 식), 3절 `useElementWidth`(`Math.round`·`disconnect`·없으면 `null`),
+4절 개요(클래스·`overview-window`·`overview-cursor`·4px 문턱·창 끌기 `onSeek` 0번), 5절 상세(slider 속성·드래그·호버 말풍선·키보드), 6절 조립(렌더 중 따라가기·폭 버튼·`aria-pressed`·안내 문구), 8절 문구 일치.
+097 파일에 `any`·`@ts-ignore`·`transition`·`animate` 없음, `segments.ts`·`package.json`·락파일 변경 없음. 일치.
+
+**화면 확인(T15, AC-16)** — 실제 프런트 production 빌드 + 격리 백엔드, 업로드 작업에 `/timeline` 가로채기(YouTube 흉내·길이 3600·음량 3600개 `i % 100` 또는 `null`).
+- 행렬 20조합: 음량 있음·없음 × 라이트·다크 × 320·375·768·1440·1920, `prefers-reduced-motion: reduce`는 있음·라이트·375에서 한 번. 모든 조합 html 가로 넘침 0px, 카드 안 요소 화면 밖 0개, 콘솔·페이지 오류 0.
+  음량 있음: 상세 막대 최소 렌더 폭 1.40px(≥ 1px), 막대 수가 렌더 폭 계산과 일치(개요 63/77/93/147/147, 상세 127/154/187/294/294 — 1440과 1920은 본문 최대 폭이 같음), 개요·상세 `touch-action: pan-y`, 마커가 화면 안. 음량 없음: `segment-bar` 표시, 음량 파형 img 0개.
+- 상호작용(1440·375): 상세 끌기 중 `preview-cursor`·시각 말풍선 표시·`seekTo` 0번 → 놓을 때 1번, 개요 누르기 +1, 마커 +1(300초), 슬라이더 →·Shift+→로 `aria-valuetext` 변화·Escape 0번·→+Enter 1번(305초), 확대 "5분", `audio`·`video` 0개.
+- 터치 375(CDP 터치, `hasTouch`): 가로 끌기 중 `seekTo` 0번·끝에서 1번(450초), 가로 스크롤 0.
+- 스크린샷 45장(행렬 40 = 전체 화면 + 카드, 끌기·키보드·터치 5): 라이트·다크 모두 개요 보기 창 테두리·마커·막대 색이 구간 색과 맞고, 재생 중 커서 뒤(아직 안 지난) 막대 흐림(`opacity-50`, 계약 2절 dim 식)과 커서·포커스 링 보임, 320px에서도 머리 줄 버튼·비율 칸이 넘치지 않음. 음량 없음은 082 칸 막대·1×·안내 문구 그대로.
+- 비차단 관찰(098 디자인 점검으로 넘김): ① 마우스 오른쪽 버튼 누르고 떼기도 상세에서 한 번 이동한다(T10 메모 ①, 계약에 버튼 규칙 없음) ② 개요 커서가 보기 창 위에 있어 그 2px은 누르기로 처리(T9 메모 ①, 스크린샷상 문제 없음) ③ 375px에서 위쪽 탭 줄이 가로로 잘려 보임 — 셸(B) 쪽 스크롤 탭이며 문서 넘침 0px. ④ 합성 음량이 톱니라 10분 보기에서 삼각형으로 보임 — 데이터 모양.
+- 확인 못 함: 실제 모바일 기기·실 YouTube 플레이어 재생 중 따라가기(흉내 플레이어는 재생 시각을 진행시키지 않음 — 따라가기는 AC-3·AC-13 단위 테스트로만 확인), Escape가 모달 안에서 겹치는지(T11 메모 ②, 결과 화면에 모달 없음).
 
 태스크 검토
 - T1 (`a5efa46`, AC-1): 계약 1절과 일치, 범위·트레일러 정상, 091 동작 불변. 전체 VERIFY는 Codex 보고(406건·커버리지 100%), 검토 때는 `waveform.test.ts`만 재실행(5 passed). 자세한 내용은 tasks.md T1.

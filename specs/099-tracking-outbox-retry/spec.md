@@ -1,7 +1,7 @@
 ---
 id: "099"
 title: MLflow 추적 로컬 지속 outbox (재시도·재시작 복구·단일 Run 보장)
-status: Planned
+status: Done
 milestone: Post-MVP
 domains: [ING]
 prd: [FR-15, NFR-01, NFR-04, NFR-10]   # 운영 관측 FR 추가는 089 X8-Doc
@@ -117,6 +117,7 @@ Dev 배포는 "후속 연동"이다.
 - 2026-12-23 T6 검토: 전달·종료 재전송(`7f6d40d`)이 `88e9e7a`로 고친 AC-9·AC-10과 계약 6절 "전달"·"보낼 사건의 모양"·"재전송 횟수" 표와 같다(사건마다 넣고 → 한 패스, 대체된 진행 미전송, 종료 묶음 → 훅 → `update` → `set-tag` → `finalize`, HTTP·훅 직전마다 `renew`, `split_batch`는 `log_batch` 바로 앞에서만). `finalize`에 종료 전 `claim` 객체를 넘기지만 펜스가 DB의 소유자·리스 만료로 판정하므로 수용한다. 문서 정정 없음. T7을 시작해도 된다. 최종 spec-verify는 T8 뒤로 대기한다.
 - 2026-12-23 T7 검토: 기록기(`ce1044d`)가 AC-11·AC-12와 계약 7절과 같다(추적 꺼짐 = 기록기 없음·파일 없음, 세 메서드 예외 없이 `False`·클래스 이름만 경고, 잠금 대기는 엔진 busy timeout 안, 정수 ms 변환, `httpx`·`rest`·`sender` import 없음, DB·로그에 id·시각·salt·URI 없음). 손상 파일을 따로 만들지 않은 점과 `open_recorder` 실패 때 엔진 미정리는 수용한다. 문서 정정 없음. T8을 시작해도 된다. 최종 spec-verify는 T8 뒤로 대기한다.
 - 2026-12-23 T8 검토: 재시작·동시 전송(`202f755`)이 AC-13과 계약 6절 `drain`과 같다(재시작 = 같은 파일의 새 엔진·outbox·새 소유자 전송자, 백오프 뒤 Run 1개·`FINISHED`·완료 태그 1번, 죽은 소유자 리스는 만료 전 건너뛰고 `+120001ms` 뒤 이어받음, `limit` 검증·상한, 엔진 2개 동시 `run_once`에서 생성 1번). 음수 `limit` 미단언은 수용한다. 문서 정정 없음. T1~T8이 모두 끝나 최종 spec-verify를 시작해도 된다.
+- 2026-12-23 최종 spec-verify: 고정 게이트(백엔드 1~7) 통과, AC-1~13 모두 실행된 테스트로 통과, 계약 1~7절 이름 대조 일치. 이 범위(로컬 독립 outbox)로 `Done`. 앱 연결·실제 서비스 검증은 Z1~Z6 후속이다.
 
 ## 미결 사항
 
@@ -135,4 +136,52 @@ Dev 배포는 "후속 연동"이다.
 
 ## 검증 기록
 
-spec-verify가 채운다.
+- 날짜: 2026-12-23. 범위: `353fd7c..9a27c49`(T1 `9f23b0c` ~ T8 `202f755`, 각 검토 기록 포함). 검증은 이 범위의 제품 코드를 바꾸지 않았다.
+- 실행 환경: `PYTHONUTF8=1 uv run --no-sync`, 설치·`uv sync`·`.env`·외부 접속·실제 MLflow·모델·Dev 없음. 백엔드만 바뀌어 프론트엔드 파이프라인은 돌리지 않았다(이 스펙에 프론트 변경 없음).
+- 백엔드 고정 순서(test-pipeline):
+  1. `ruff check .` — All checks passed!
+  2. `ruff format --check .` — 712 files already formatted
+  3. `mypy` — Success: no issues found in 99 source files
+  4. `pytest -m unit --no-cov` — 1019 passed, 400 deselected
+  5. `pytest -m integration --no-cov -v` — 399 passed, 1020 deselected
+  6. `pytest -q`(기본, 커버리지 게이트) — 1411 passed, 8 deselected, TOTAL 5213문·1062분기 Miss 0·BrPart 0, `Required test coverage of 100% reached. Total coverage: 100.00%`
+  7. `pytest -m e2e --no-cov -v`(격리: `SETLISTER_DATABASE_URL=sqlite:///data/e2e.db`, `SETLISTER_DATA_ROOT=data/e2e-sources`, 임시 JWT 비밀값) — 7 passed, 1 skipped.
+     건너뜀 1개는 `test_e2e_panns.py::test_panns_classifier_runs_on_the_real_checkpoint`(로컬에 PANNs 체크포인트 없음, 모델을 받지 않았다). 099와 무관한 테스트지만 실행되지 않았음을 그대로 남긴다.
+     사전 점검: 3000·8000·8099에 LISTEN 없음, 저장된 `data/e2e.db`를 읽기 전용(`mode=ro`)으로 열어 `sources`·`chunks`에 행이 없음(미완료 행 없음)을 확인했다. 정리 확인: 뒤에도 세 포트 LISTEN 없음, `data/e2e.db` 크기·수정 시각 그대로, `data/e2e-sources` 생성 안 됨, `git status` 깨끗함.
+- 추적 모듈 파일별 커버리지(`coverage report -m --include=src/setlister/tracking/*`):
+
+  | 파일 | Stmts | Miss | Branch | BrPart | Cover |
+  |---|---|---|---|---|---|
+  | tracking/__init__.py | 0 | 0 | 0 | 0 | 100% |
+  | tracking/batch.py | 72 | 0 | 22 | 0 | 100% |
+  | tracking/config.py | 65 | 0 | 24 | 0 | 100% |
+  | tracking/keys.py | 16 | 0 | 6 | 0 | 100% |
+  | tracking/outbox.py | 338 | 0 | 74 | 0 | 100% |
+  | tracking/recorder.py | 55 | 0 | 2 | 0 | 100% |
+  | tracking/rest.py | 175 | 0 | 38 | 0 | 100% |
+  | tracking/sender.py | 135 | 0 | 34 | 0 | 100% |
+
+- 수용 기준(5단계 `-v` 출력에서 이름으로 확인, 모두 PASSED):
+
+  | AC | 테스트 | 결과 |
+  |---|---|---|
+  | AC-1 | `test_tracking_outbox.py::test_outbox_engine_uses_durable_serialized_sqlite`, `::test_outbox_engine_rejects_unsafe_locations_and_versions`(5) | 통과 |
+  | AC-2 | `test_tracking_outbox.py::test_events_are_idempotent_ordered_and_terminal_wins` | 통과 |
+  | AC-3 | `test_tracking_outbox.py::test_private_or_reserved_payload_is_rejected_before_writing`(23) | 통과 |
+  | AC-4 | `test_tracking_outbox.py::test_only_one_owner_claims_a_due_row` | 통과 |
+  | AC-5 | `test_tracking_outbox.py::test_writes_without_the_lease_are_fenced`(7) | 통과 |
+  | AC-6 | `test_tracking_outbox.py::test_failures_back_off_until_bounded_stop`, `::test_stopped_rows_can_be_requeued_and_errors_are_sanitized` | 통과 |
+  | AC-7 | `test_tracking_sender.py::test_run_identity_is_found_or_created_once`(4) | 통과 |
+  | AC-8 | `test_tracking_sender.py::test_unconfirmed_creation_is_settled_by_search_before_recreating`(14) | 통과 |
+  | AC-9 | `test_tracking_sender.py::test_events_are_delivered_in_order_and_finalized`(6) | 통과 |
+  | AC-10 | `test_tracking_sender.py::test_interrupted_terminal_delivery_is_replayed_idempotently`(4) | 통과 |
+  | AC-11 | `test_tracking_recorder.py::test_recorder_is_absent_when_disabled_and_never_raises` | 통과 |
+  | AC-12 | `test_tracking_recorder.py::test_recorder_keeps_only_anonymous_values` | 통과 |
+  | AC-13 | `test_tracking_sender.py::test_drain_recovers_after_restart_with_a_single_run`, `::test_concurrent_senders_create_one_run` | 통과 |
+
+- 계약 대조: contract.md 1~7절 코드 블록의 공개 이름 67개(클래스·함수·상수·메서드)가 `outbox`·`sender`·`recorder`에 모두 있다. 시그니처·문구·순서는 T1~T8 검토 기록(결정 기록)에서 절별로 대조했고 이번에 바뀐 코드는 없다.
+  범위 diff는 스펙 문서 3개·새 모듈 3개·새 테스트 3개뿐이며 `keys`·`rest`·`batch`·`config`, 앱 DB·`db/models.py`·`pipeline.py`·`api/` 변경이 없다. 앱 어디에서도 `tracking.outbox`·`sender`·`recorder`를 import하지 않는다(완료 조건 "앱에서 부르지 않음" 그대로).
+  CONTRIBUTING 3.1: 6개 파일에 `Any`·`# type: ignore`·맨 컬렉션 주석·`cast(`·`setlister.api` import 없음. API·화면·ERD 변경 없음(outbox는 앱 DB 밖).
+- 화면 확인: UI 도메인 없음(해당 없음).
+- 남는 한계(이 스펙 밖, 그대로 유지): 실제 프로세스 2개·실제 MLflow·Dev 서버로는 확인하지 않았다(스레드·엔진 2개와 `httpx.MockTransport` 흉내). 앱 연결·전송 스레드 수명·outbox 경로·앱 DB와의 원자성·artifact·기록 내용·운영 CLI는 "후속 연동" Z1~Z6로 남는다.
+  각 태스크 검토의 "남는 위험(수용)" 항목은 그대로 유효하다. `specs/README.md` 현황 갱신은 이번 배정 범위(099 spec·tasks만 커밋) 밖이라 총괄에 남긴다.

@@ -260,3 +260,8 @@
     죽은 소유자(`claim_next`만 하고 엔진 폐기)는 만료 전 `[IDLE]`·요청 0개, `+120001ms` 뒤 `DELIVERED`. 행 3개에 `drain(limit=2)` → 결과 2개, 다음 `[DELIVERED, IDLE]`.
     동시성은 엔진 2개·같은 가짜·같은 시계로 `Barrier` 뒤 `run_once` → `{DELIVERED, IDLE}`·생성 요청 1번, `join(timeout=10)` 뒤 살아 있는 스레드 없음. 종료 뒤 번갈아 `drain(limit=1)` → `FINALIZED`·`IDLE`, Run 1개·`update` 성공 1번.
   - 남는 위험(수용): 음수 `limit`은 따로 단언하지 않는다(`< 1` 같은 분기). 동시성 결과는 리스트 길이 대신 집합으로 비교하지만 결과가 둘 다 `DELIVERED`면 집합이 달라 실패하므로 이중 생성을 놓치지 않는다. 실제 프로세스 2개는 흉내만 낸다(스레드·엔진 2개, 계약 공통 규칙대로).
+
+## 최종 검증
+
+- 2026-12-23 spec-verify(`353fd7c..9a27c49`): T1~T8 모두 체크됨. 백엔드 고정 게이트 통과 — ruff·format·mypy, unit 1019 passed, integration 399 passed, 기본 1411 passed·100%,
+  격리 E2E 7 passed·1 skipped(PANNs 체크포인트 없음). AC-1~13의 16개 테스트 함수(파라미터 포함 72건)가 모두 PASSED. 결과 표는 spec.md "검증 기록".

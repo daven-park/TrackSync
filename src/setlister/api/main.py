@@ -24,8 +24,10 @@ from setlister.api.routers import (
 )
 from setlister.api.schemas import StatusOut
 from setlister.db.database import Base, engine
+from setlister.ingest import pipeline
 from setlister.ingest.monitor import recover_monitors_on_startup
 from setlister.ingest.resume import recover_on_startup
+from setlister.tracking.lifecycle import open_tracking_runtime
 
 
 @asynccontextmanager
@@ -38,12 +40,21 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     The JWT secret is checked first so a misconfigured server refuses to boot
     before touching the database (specs/023).
+    추적 수명주기는 복구 앞에서 열고, 전송은 복구 뒤 시작한다(specs/101).
     """
     jwt_secret()
     Base.metadata.create_all(engine)
-    recover_on_startup()
-    recover_monitors_on_startup()
-    yield
+    tracking = open_tracking_runtime(os.environ, data_root=pipeline.DATA_ROOT)
+    app.state.tracking = tracking
+    try:
+        recover_on_startup()
+        recover_monitors_on_startup()
+        if tracking is not None:
+            tracking.start()
+        yield
+    finally:
+        if tracking is not None:
+            tracking.close()
 
 
 def install_oauth_session(app: FastAPI) -> None:

@@ -62,3 +62,30 @@ export function aggregateBars(
     return summarizeBar(values, method);
   });
 }
+
+export type Distribution = { p5: number | null; p50: number | null; p95: number | null };
+
+function summarizeDistribution(values: Loudness): Distribution {
+  const samples = values.filter((value) => value !== null);
+  return {
+    p5: percentile(samples, 5),
+    p50: percentile(samples, 50),
+    p95: percentile(samples, 95),
+  };
+}
+
+export function compareAggregations(
+  loudness: Loudness,
+  bars: number,
+): Record<"raw" | BarMethod, Distribution> {
+  const forMethod = (method: BarMethod) =>
+    summarizeDistribution(aggregateBars(loudness, 0, loudness.length, bars, method));
+
+  return {
+    raw: summarizeDistribution(loudness),
+    max: forMethod("max"),
+    median: forMethod("median"),
+    rms: forMethod("rms"),
+    p95: forMethod("p95"),
+  };
+}

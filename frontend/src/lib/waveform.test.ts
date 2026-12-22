@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { aggregateBars, percentile } from "./waveform";
+import { aggregateBars, compareAggregations, percentile } from "./waveform";
 
 const V = Object.freeze([0, 100, 50, 50, 10, 20, 30, 40]);
 
@@ -36,4 +36,37 @@ it("keeps missing seconds as null and never makes more bars than seconds", () =>
   expect(percentile(V, 50)).toEqual(35);
   expect(percentile(V, 95)).toBeCloseTo(82.5, 4);
   expect(percentile([], 50)).toEqual(null);
+});
+
+it("compares the raw and bar distributions for each method", () => {
+  const comparison = compareAggregations(V, 4);
+  expect(Object.keys(comparison).sort()).toEqual(["max", "median", "p95", "raw", "rms"]);
+
+  const expected = [
+    ["raw", 3.5, 35, 82.5],
+    ["max", 23, 45, 92.5],
+    ["median", 18, 42.5, 50],
+    ["p95", 22.5, 44.75, 88.25],
+    ["rms", 19.60488, 43.30244, 88.23541],
+  ] as const;
+  for (const [method, p5, p50, p95] of expected) {
+    expect(comparison[method].p5).toBeCloseTo(p5, 4);
+    expect(comparison[method].p50).toBeCloseTo(p50, 4);
+    expect(comparison[method].p95).toBeCloseTo(p95, 4);
+  }
+
+  const missing = compareAggregations([null, 0, 100], 3);
+  for (const distribution of [missing.raw, missing.max]) {
+    expect(distribution.p5).toBeCloseTo(5, 4);
+    expect(distribution.p50).toBeCloseTo(50, 4);
+    expect(distribution.p95).toBeCloseTo(95, 4);
+  }
+
+  const grouped = compareAggregations([0, 100, null, 50], 2);
+  expect(grouped.max.p50).toBeCloseTo(75, 4);
+
+  const empty = compareAggregations([], 4);
+  for (const [method] of expected) {
+    expect(empty[method]).toEqual({ p5: null, p50: null, p95: null });
+  }
 });

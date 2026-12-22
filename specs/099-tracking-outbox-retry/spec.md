@@ -45,7 +45,8 @@ Dev 배포는 "후속 연동"이다.
 - R1. outbox는 추적 모듈 전용 SQLite **파일** 하나다(앱 DB와 분리, `:memory:` 거절). 모든 쓰기 트랜잭션은 `BEGIN IMMEDIATE`로 시작해 프로세스·스레드 사이에
   직렬화되고, WAL·`synchronous=FULL`로 커밋 뒤 전원·프로세스 종료에도 남는다. 기존 의존성(SQLAlchemy Core)만 쓴다. (NFR-01)
 - R2. 분석 하나는 outbox 행 하나(익명 분석 키가 기본 키)이며 Run ID는 한 번 정해지면 바뀌지 않는다. 사건(진행·종료)은 분석별 증가 순번으로 쌓이고,
-  같은 사건을 다시 넣어도 하나만 남는다. 종료 사건은 분석당 하나이며 첫 종료가 이긴다. 종료 뒤의 진행 사건은 받지 않고, 아직 안 보낸 진행 사건은 종료가 대체한다. (FR-15)
+  같은 사건을 다시 넣어도 하나만 남는다. 종료 사건은 분석당 하나이며 첫 종료가 이긴다. 종료 뒤의 진행 사건은 받지 않고, 아직 안 보낸 진행 사건은 **다음에 들어오는 진행이나 종료가 대체**한다
+  (그래서 어느 순간이든 보낼 사건은 진행 최대 1건 또는 종료 1건이다). (FR-15)
 - R3. 전송자는 행 하나를 **리스**(소유자 토큰 + 만료 시각)로 잡은 뒤에만 다루며, 모든 상태 쓰기는 "내가 아직 리스를 가졌을 때만" 반영된다(펜싱).
   리스를 잃으면 더 쓰지 않고 물러난다. 죽은 전송자의 리스는 만료 뒤 다른 전송자가 이어받는다. (NFR-01)
 - R4. 실패는 094 분류로 처리한다. `TRANSIENT`·`UNKNOWN_OUTCOME`은 `min(30초 × 2^(n−1), 3600초)` 뒤 다시 하며 연속 48번 실패하면 멈춘다.
@@ -71,8 +72,8 @@ Dev 배포는 "후속 연동"이다.
 | AC-6 | Given 연속 실패, When `TRANSIENT`를 기록하면, Then 다음 시도가 30·60·120…3600초(상한)로 늘고 48번째에 `stopped(attempts_exhausted)`다. `PERMANENT`는 첫 번에 `stopped(permanent)`, `requeue`는 멈춘 행만 되살리고 실패 수를 0으로 한다. 성공 패스는 실패 수를 0으로 한다 | R4 | integration |
 | AC-7 | Given 가짜 MLflow에 같은 키 Run이 0·1·2개, When 전송자가 Run을 정하면, Then 0개면 생성 의도를 먼저 커밋한 뒤 생성 1번, 1개면 생성 0번, 2개면 이른 Run과 `duplicate_count=1`을 저장한다 | R2, R5 | integration |
 | AC-8 | Given 생성이 응답 시간 초과·503(서버에는 생성됨)이거나 생성 의도를 남긴 채 프로세스가 끝남, When 다음 시도를 하면, Then 생성을 다시 보내지 않고 검색으로 그 Run을 쓴다. 검색에 없으면 600초 안에서는 검색만 하고, 그 뒤에만 다시 만들며 4번째 생성은 하지 않고 `stopped(create_unconfirmed_limit)`다 | R5 | integration |
-| AC-9 | Given 진행 2건과 종료 1건, When 전송하면, Then 요청이 `log-batch`(진행, 순번 순) → `log-batch`(종료 묶음, `split_batch` 결과 순) → artifact 훅 → `runs/update` → `runs/set-tag finalized` 순서이고, 상태는 `done`/`partial`→`FINISHED`·`failed`→`FAILED`, 지표 timestamp는 종료 시각, 행은 `finalized`다. 묶음 한도 위반은 `stopped(payload_invalid)` | R6 | integration |
-| AC-10 | Given `update_run`에서 연결 실패, When 시계를 백오프 뒤로 옮겨 다시 보내면, Then 종료 사건을 처음부터 다시 보내 Run은 하나이고 상태 갱신·완료 태그는 성공한 시도에서 한 번씩이며 이미 보낸 진행은 다시 보내지 않는다 | R4, R6 | integration |
+| AC-9 | Given 등록된 분석, When 진행 1을 넣고 한 패스(`DELIVERED`) → 진행 2를 넣고 한 패스(`DELIVERED`) → 종료를 넣고 한 패스(`FINALIZED`)를 차례로 하면(각 사건을 다음 사건을 넣기 **전에** 보낸다), Then 전체 요청이 `get-by-name` → `search` → `create` → `log-batch`(진행 1) → `log-batch`(진행 2) → `log-batch`(종료 묶음, `split_batch` 결과 순) → artifact 훅 → `runs/update` → `runs/set-tag finalized` 순서이고, 상태는 `done`/`partial`→`FINISHED`·`failed`→`FAILED`, 지표 timestamp는 종료 시각, 행은 `finalized`다. 보내기 전에 쌓인 진행은 마지막 것만, 종료가 들어오면 안 보낸 진행은 보내지 않는다(`superseded`). 묶음 한도 위반은 `stopped(payload_invalid)` | R2, R6 | integration |
+| AC-10 | Given 진행 1을 보낸 뒤 넣은 종료가 두 번째 종료 묶음·artifact 훅·`update_run`·`set_tag` 중 한 곳에서 처음 한 번 실패, When 시계를 백오프(30초) 뒤로 옮겨 다시 보내면, Then 종료 사건을 처음부터 다시 보내 `FINALIZED`이고 Run은 하나·생성 1번·진행 `log-batch` 1번이다. 실패 지점보다 **앞 단계는 두 번 성공**(같은 값의 멱등 재전송)하고 실패 지점은 실패 1번 + 성공 1번, 뒤 단계는 성공 1번이다(그래서 `set_tag` 실패면 `update` 성공 2번, 완료 태그 성공 1번). 논리 최종 상태(Run 상태·end_time·파라미터·태그, 지표의 서로 다른 (키·값·timestamp·step) 집합)는 실패 없는 전송과 같다 | R4, R6 | integration |
 | AC-11 | Given 추적 설정 `None`, When 기록기를 열면, Then `None`이고 outbox 파일이 생기지 않는다. Given 다른 연결이 쓰기 잠금을 쥐고 있거나 outbox가 망가짐, When 기록기의 세 메서드를 부르면, Then 예외 없이 `False`를 돌려주고 잠금 대기 상한 안에 끝나며 네트워크 요청은 0이다 | R7 | integration |
 | AC-12 | Given 분석 id `987654321`·생성 시각·salt로 시작·진행·종료를 기록하고 전송 실패까지 남김, When outbox 파일의 모든 행과 로그를 읽으면, Then id·시각 원문·salt·URI가 없고 분석 키와 `last_error` 고정 문구만 있다 | R8 | integration |
 | AC-13 | Given MLflow가 내려간 동안 종료가 기록됨, When 새 outbox·전송자 인스턴스(재시작)로 시계를 백오프 뒤로 옮겨 `drain`하면, Then Run 하나·`FINISHED` 하나로 끝난다. 죽은 소유자의 리스는 만료 전에는 건너뛰고 만료 뒤 이어받는다. 전송자 2개가 동시에 `drain`해도 생성은 1번이다 | R1, R3, R5 | integration |
@@ -109,6 +110,10 @@ Dev 배포는 "후속 연동"이다.
 - 2026-12-23 T3 검토: 리스·펜싱(`7117860`)이 계약 4절과 같다(`BEGIN IMMEDIATE` 단일 소유, 만료 경계 `>= now`/`< now`, 결정적 순서, 7개 쓰기 펜스·롤백, `finalize`·`release` 의미). 계약 1절 import 문장을 `FailureKind`·`MlflowRun`으로 정정했다. `finalize`가 종료 순번인지 따로 확인하지 않는 점은 수용한다. 최종 spec-verify는 T8 뒤로 대기한다.
 - 2026-12-23 T4 검토: 실패·백오프·멈춤(`1556de0`)이 계약 5절과 같다(30초부터 두 배·3600초 상한, 48번째 `attempts_exhausted`, `PERMANENT` 즉시 멈춤, `UNKNOWN_OUTCOME` 같은 백오프, `stop`의 `attempts` 유지, `stopped` 전용 `requeue`, 자르기 전 검사하는 `last_error` 정리, 펜스·리스 해제). 문서 정정 없음. T5를 시작해도 된다. 최종 spec-verify는 T8 뒤로 대기한다.
 - 2026-12-23 T5 검토: 식별·생성 정착(`d661ea6`)이 계약 6절 식별·생성 절차·예외 처리 표와 같다(생성 전 의도 커밋, 검색 우선 `runs[0]`·`duplicate_count`, 600초 안 검색만, 3회 뒤 `create_unconfirmed_limit`, `TRANSIENT`만 의도 해제, 만료 리스 펜스). `run_once` 바깥의 넓은 `except`는 수용한다. 문서 정정 없음. T6을 시작해도 된다. 최종 spec-verify는 T8 뒤로 대기한다.
+- 2026-12-23 T6 설계 정정(`3b157a0` 기준, 제품 코드 변경 없음): ① T2 `_append`(`outbox.py` 330~335)는 새 진행·종료가 들어올 때마다 `pending` 진행을 모두 `superseded`로 바꾸므로,
+  "진행 2건 + 종료를 미리 넣고 한 패스"는 진행을 하나도 보내지 못한다. AC-9를 공개 API로 닿는 순서(사건마다 넣고 → 한 패스)로 고치고, 대체(coalescing)는 따로 단언한다.
+  ② 종료 재전송은 실패 지점 앞 단계를 다시 성공시키므로 `set_tag` 실패 때 `update_run`은 두 번 성공한다. AC-10의 "상태 갱신·완료 태그 한 번씩"을 실패 지점별 횟수와
+  논리 최종 상태로 나눴다(계약 6절 "재전송 횟수" 표). 테스트 이름·커버리지·수정 파일 범위는 그대로다.
 
 ## 미결 사항
 

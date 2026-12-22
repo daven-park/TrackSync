@@ -364,8 +364,22 @@ class OutboxSender:
   `upload_artifacts`가 있으면 `renew`, `upload_artifacts(key, MlflowRun(run_id=run_id, start_time=opening.start_time_ms, artifact_uri=artifact_uri))` →
   `renew`, `update_run(run_id, FINISHED if outcome in (DONE, PARTIAL) else FAILED, end_time_ms)` → `renew`, `set_tag(run_id, FINALIZED_TAG, "true")` → `finalize(seq)`.
 - **`split_batch`는 `log_batch` 바로 앞에서만 부른다.** outbox에는 `RunRecord`(나누기 전)만 있고 `BatchRequest`는 저장하지 않는다. 나누기 결과를 캐시하지 않는다.
+- **보낼 사건의 모양**: 3절 넣기 규칙(새 진행·종료가 `pending` 진행을 모두 `superseded`로 바꿈, 종료 뒤 진행 거절) 때문에 `pending_events`는 언제나
+  `[]`, `[진행 1건]`, `[종료 1건]` 중 하나다. 진행과 종료를 한 패스에 함께 보내는 경우는 없다. 여러 진행을 모두 보내려면 각 진행을 넣은 뒤 다음 사건을 넣기 전에 패스를 돌려야 한다
+  (`release`가 `next_attempt_ms=NULL`로 둔 행도 다음 넣기가 `COALESCE(…, now)`로 같은 시각에 다시 잡을 수 있게 만든다).
 - 종료 사건 중간에 실패하면 그 사건은 `pending`으로 남고, 다음 패스는 **종료 사건 처음부터** 다시 보낸다(파라미터 같은 값 멱등, 지표는 같은 (키·값·timestamp·step)이 이력에 한 번 더 쌓일 수 있음 — 094 6절).
   이미 `sent`인 진행 사건은 다시 보내지 않는다. `superseded` 사건은 보내지 않는다.
+- **재전송 횟수**(실패는 그 단계 첫 시도 한 번, 응답 전 예외라 서버에 반영되지 않음. 묶음 2개·훅 있음 기준. "성공"은 서버에 반영된 요청 수):
+
+  | 실패 지점 | 종료 `log-batch` 묶음 1 / 묶음 2 성공 | 훅 호출(성공) | `update` 요청(성공) | `set-tag finalized` 요청(성공) |
+  |---|---|---|---|---|
+  | 묶음 2 | 2 / 1 (묶음 2 요청 2) | 1 (1) | 1 (1) | 1 (1) |
+  | artifact 훅 | 2 / 2 | 2 (1) | 1 (1) | 1 (1) |
+  | `update_run` | 2 / 2 | 2 (2) | 2 (1) | 1 (1) |
+  | `set_tag` | 2 / 2 | 2 (2) | 2 (2) | 2 (1) |
+
+  같은 값의 반복 성공은 멱등이라 **논리 최종 상태**(Run 상태·`end_time`·파라미터·태그, 지표의 서로 다른 (키·값·timestamp·step) 집합)는 실패 없는 전송과 같다.
+  지표 **이력**에는 종료 지표가 묶음 2 성공 수만큼(1 또는 2번) 쌓인다.
 - 종료가 없으면 마지막에 `release` → `DELIVERED`(행만 등록돼 있으면 Run 생성까지가 한 패스다).
 
 **`drain` (T8)** — `limit`이 `bool`이거나 1 미만이면 `ValueError("limit must be a positive integer")`. `run_once`를 최대 `limit`번 부르고 `IDLE`이 나오면 멈춘다. 결과 목록을 돌려준다.

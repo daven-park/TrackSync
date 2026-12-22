@@ -180,18 +180,30 @@
 - 수정 파일: src/setlister/tracking/sender.py
 - 메모:
   - contract.md 6절 "전달" 그대로. `split_batch`는 `log_batch` 바로 앞에서만 부른다(다른 곳에서 부르거나 결과를 저장하지 않는다).
-  - `test_events_are_delivered_in_order_and_finalized`(parametrize outcome `done`/`partial`/`failed`): 등록, 진행 1·2, 종료(파라미터 150개·태그 2개·지표 3개, end_time 1766361600000).
-    `upload_artifacts`로 호출을 기록하는 함수를 넘긴다. `run_once` 한 번 → `FINALIZED`. 가짜가 받은 요청 경로 순서가
-    `search, create, log-batch(진행1), log-batch(진행2), log-batch(종료 1/2), log-batch(종료 2/2), [artifact 훅], update, set-tag`이고(파라미터 150 → `split_batch`가 두 묶음),
-    진행 지표 `{"key": "progress.chunks_done", "value": 1.0, "step": 1, "timestamp": 진행 created_ms}`, 종료 지표 timestamp가 모두 end_time, 태그에 `tracksync.outcome=<outcome>`,
-    상태 `FINISHED`/`FINISHED`/`FAILED`, 마지막 `set-tag {"key": "tracksync.finalized", "value": "true"}`. 훅 인자는 `(key, MlflowRun(run_id="r1", start_time=start_time_ms, artifact_uri=…))`.
-    행 `finalized`, 사건 모두 `sent`. `superseded` 진행은 보내지 않음(진행 1·3을 넣고 3이 1을 대체한 경우 진행 log-batch 1개). 훅이 `None`이면 훅 단계 없이 같은 순서.
-    파라미터 값 251자 기록 → `STOPPED`·`payload_invalid`, `log-batch` 요청 0개.
-  - `test_interrupted_terminal_delivery_is_replayed_idempotently`(parametrize 중단 지점 `log-batch` 두 번째 묶음·`update`·`set-tag`는 가짜가 첫 요청에 `ConnectError`,
-    artifact 훅은 첫 호출에 `RuntimeError`(`unexpected RuntimeError`로 기록)):
-    첫 `run_once` → `RETRY_SCHEDULED`, 종료 사건 `pending`, 진행 사건은 `sent`. 시계를 30초 뒤로 → `FINALIZED`. 가짜의 Run 수 1, 생성 1번,
-    진행 log-batch는 처음 한 번씩만, 종료 묶음은 두 번째 패스에서 처음부터 다시, 성공한 `update`·`set-tag` 각 1번(실패한 시도는 응답 전 예외라 반영 안 됨), 최종 상태·태그 하나.
-    패스 사이 `attempts`가 1이었다가 `finalize`로 0.
+  - **사건 넣기 순서(설계 정정)**: T2 `_append`는 새 진행·종료가 들어올 때마다 `pending` 진행을 모두 `superseded`로 바꾼다(계약 6절 "보낼 사건의 모양").
+    그래서 진행을 보내는 것을 보려면 **사건 하나를 넣고 → `run_once` → 다음 사건을 넣는** 순서로만 쓴다. 테스트는 공개 API(`add_progress`·`add_terminal`·`run_once`·`snapshot`·`events`)만 쓰고
+    테이블을 SQL로 직접 고치지 않는다. 넣기 전에 `clock.now += 1000`처럼 시각을 올려 사건마다 `created_ms`가 다르게 해도 된다(넣은 시각 = `next_attempt_ms`라 같은 시각에 바로 잡힌다).
+  - T5의 `FakeMlflow.handler`를 "요청 기록 + 실패 주입"과 정상 처리 `apply(request)`로 나눠, 주입 큐에 `fake.apply`(통과)를 앞에 넣어 **두 번째** 요청만 실패시킬 수 있게 한다
+    (예: `fake.fail_next["runs/log-batch"] = [fake.apply, connect_error]`, `connect_error`는 `httpx.ConnectError("down", request=request)`를 던진다 → 094가 `TRANSIENT`로 분류). 기존 T5 테스트 동작은 그대로.
+  - `test_events_are_delivered_in_order_and_finalized`(parametrize `case`, 이름·ID 고정):
+    - `done`·`partial`·`failed`(훅 있음): 픽스처 등록 뒤 ① `add_progress(1)` → `run_once` `DELIVERED`(행 `pending`·`run_id="r1"`·`next_attempt_ms is None`·`attempts=0`, 진행 1 `sent`)
+      ② `add_progress(2)` → `run_once` `DELIVERED`(진행 2 `sent`) ③ 종료(파라미터 150개·태그 2개·지표 3개, end_time 1766361600000) → `run_once` `FINALIZED`.
+      `fake.endpoints` 전체가 `[experiments/get-by-name, runs/search, runs/create, runs/log-batch(진행1), runs/log-batch(진행2), runs/log-batch(종료 1/2), runs/log-batch(종료 2/2), runs/update, runs/set-tag]`이고
+      (파라미터 150 → `split_batch`가 묶음 1 = 파라미터 100, 묶음 2 = 파라미터 50·태그 3·지표 3), 훅은 종료 묶음 2 뒤·`update` 앞에 1번 불린다(요청 인덱스로 위치 확인).
+      진행 지표 `{"key": "progress.chunks_done", "value": n.0, "step": n, "timestamp": 진행 n의 created_ms}`, 종료 지표 timestamp가 모두 end_time, 태그에 `tracksync.outcome=<outcome>`,
+      상태 `FINISHED`/`FINISHED`/`FAILED`, 마지막 `set-tag {"key": "tracksync.finalized", "value": "true"}`. 훅 인자는 `(key, MlflowRun(run_id="r1", start_time=123, artifact_uri="mlflow-artifacts:/1/r1/artifacts"))`.
+      행 `finalized`·`attempts=0`·`next_attempt_ms`·리스 `None`, 사건 3개 모두 `sent`. 이어 `run_once` → `IDLE`.
+    - `no-hook`: `done`과 같은 순서이되 `upload_artifacts=None`, 훅 단계 없이 같은 요청 순서.
+    - `coalesced`(대체 단언): 패스 전에 `add_progress(1)`·`add_progress(3)` → `run_once` `DELIVERED`, 진행 `log-batch` 1개(value 3.0, step 3), 진행 1 `superseded`·3 `sent`.
+      이어 `add_progress(5)`·종료를 패스 없이 넣고 → `run_once` `FINALIZED`, 이 패스의 `log-batch`는 종료 묶음 2개뿐(진행 5는 `superseded`로 남고 보내지 않음).
+    - `payload-invalid`: 파라미터 값 251자 종료만 넣고 → `run_once` `STOPPED`, `stop_reason="payload_invalid"`·`last_error="BatchLimitError"`, 요청은 `get-by-name, search, create`뿐(`log-batch`·`update`·`set-tag` 0개), 종료 `pending`.
+  - `test_interrupted_terminal_delivery_is_replayed_idempotently`(parametrize 실패 지점 `log-batch-2`·`artifact`·`update`·`set-tag`, 모두 기록 훅 있음, outcome `done`):
+    준비 `add_progress(1)` → `run_once` `DELIVERED`. 실패 주입(`log-batch-2`는 `[fake.apply, connect_error]`, `update`·`set-tag`는 `[connect_error]`, `artifact`는 훅이 첫 호출에 `RuntimeError`).
+    종료 넣기 → 첫 `run_once` `RETRY_SCHEDULED`: 종료 `pending`, 진행 `sent`, `attempts=1`, `next_attempt_ms − now == 30000`, `last_error`는 HTTP 실패면 `str(TrackingTransportError(<해당 Operation>, TRANSIENT))`, 훅이면 `"unexpected RuntimeError"`.
+    `setup.advance()`(시계 = `next_attempt_ms`) → `run_once` `FINALIZED`, `attempts=0`, 사건 모두 `sent`.
+    횟수는 계약 6절 "재전송 횟수" 표 그대로 단언한다(요청 수와 성공 수를 나눠: 실패 주입 요청 1개는 서버에 반영되지 않음). 공통: 가짜 Run 1개, `create` 1번, `search` 1번, 진행 `log-batch` 1번.
+    논리 최종 상태: Run `FINISHED`·`end_time=1766361600000`·파라미터 150개·태그 `tracksync.outcome=done`·`tracksync.finalized=true`, 지표의 서로 다른 (key·value·timestamp·step) 집합이
+    실패 없는 전송과 같다. 지표 이력의 종료 지표 개수는 `log-batch-2`면 1번, 나머지는 2번이다(094 6절 이력 중복 허용).
 - 커밋: feat(tracking): deliver outbox events in order and replay interrupted terminals
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 

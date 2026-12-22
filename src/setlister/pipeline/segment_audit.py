@@ -5,13 +5,27 @@ from __future__ import annotations
 import os
 import sqlite3
 from collections import Counter, defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
+from itertools import combinations, product
+from math import floor, fsum
 from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from setlister.db.models import SegmentLabel
+from setlister.db.models import ChunkStatus, SegmentLabel
+from setlister.segmentation.coverage import (
+    LabelSpanStats,
+    LoudnessAlignment,
+    ScoreHistogram,
+    SegmentCoverage,
+    ShareComparison,
+    compare_shares,
+    loudness_alignment,
+    score_histogram,
+    segment_coverage,
+    span_statistics,
+)
 from setlister.segmentation.spans import SegmentSpan
 
 
@@ -230,3 +244,194 @@ def load_sources(connection: sqlite3.Connection, source_ids: Sequence[int] | Non
             )
         )
     return sources
+
+
+class DurationEvidence(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    seconds: float | None
+    status: Literal["valid", "missing", "invalid"]
+    fraction: float | None
+    matches_last_chunk_end: bool | None
+
+
+class ChunkEvidence(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    count: int
+    by_status: dict[str, int]
+    overlap_windows: tuple[tuple[float, float], ...] | None
+    overlap_seconds: float | None
+    failed_only_seconds: float | None
+
+
+class Attribution(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    cross_label_inside_overlap_seconds: float | None
+    cross_label_outside_overlap_seconds: float | None
+    same_label_inside_overlap_seconds: float | None
+    same_label_outside_overlap_seconds: float | None
+
+
+class SourceAudit(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    source_id: int
+    status: str
+    platform: str | None
+    created_at: str | None
+    updated_at: str | None
+    stage: Stage
+    models: dict[str, int]
+    segment_rows: int
+    rejected: dict[str, int]
+    duration: DurationEvidence
+    coverage: SegmentCoverage
+    shares: ShareComparison
+    span_statistics: dict[SegmentLabel, LabelSpanStats]
+    singing_score_histogram: ScoreHistogram
+    chunks: ChunkEvidence
+    attribution: Attribution
+    loudness: LoudnessAlignment
+    missing: tuple[str, ...]
+
+
+type _Interval = tuple[float, float]
+type _TimedChunk = tuple[str, float, float]
+
+
+def _merged_intervals(intervals: Iterable[_Interval]) -> tuple[_Interval, ...]:
+    merged: list[_Interval] = []
+    for start, end in sorted(interval for interval in intervals if interval[0] < interval[1]):
+        if merged and start <= merged[-1][1]:
+            previous_start, previous_end = merged[-1]
+            merged[-1] = (previous_start, max(previous_end, end))
+        else:
+            merged.append((start, end))
+    return tuple(merged)
+
+
+def _failed_only_seconds(chunks: Sequence[tuple[str, _Interval]]) -> float:
+    failed = _merged_intervals(bounds for status, bounds in chunks if status == ChunkStatus.FAILED)
+    done = _merged_intervals(bounds for status, bounds in chunks if status == ChunkStatus.DONE)
+    # Each union is disjoint, so each shared second is subtracted once.
+    covered_by_done = fsum(
+        max(0.0, min(failed_end, done_end) - max(failed_start, done_start))
+        for (failed_start, failed_end), (done_start, done_end) in product(failed, done)
+    )
+    return fsum(end - start for start, end in failed) - covered_by_done
+
+
+def _chunk_evidence(
+    chunks: Sequence[ChunkRow], timed_chunks: Sequence[_TimedChunk], duration: float | None
+) -> ChunkEvidence:
+    by_status = dict(sorted(Counter(chunk.status for chunk in chunks).items()))
+    windows = None
+    overlap = failed_only = None
+    if duration is not None and chunks and len(timed_chunks) == len(chunks):
+        clipped = [(status, (max(start, 0.0), min(end, duration))) for status, start, end in timed_chunks]
+        windows = _merged_intervals(
+            (max(start, other_start), min(end, other_end))
+            for (_, (start, end)), (_, (other_start, other_end)) in combinations(clipped, 2)
+        )
+        overlap = fsum(end - start for start, end in windows)
+        failed_only = _failed_only_seconds(clipped)
+    return ChunkEvidence(
+        count=len(chunks),
+        by_status=by_status,
+        overlap_windows=windows,
+        overlap_seconds=overlap,
+        failed_only_seconds=failed_only,
+    )
+
+
+def _overlap_attribution(
+    spans: Sequence[SegmentSpan], coverage: SegmentCoverage, windows: tuple[_Interval, ...] | None
+) -> Attribution:
+    if windows is None:
+        return Attribution(
+            cross_label_inside_overlap_seconds=None,
+            cross_label_outside_overlap_seconds=None,
+            same_label_inside_overlap_seconds=None,
+            same_label_outside_overlap_seconds=None,
+        )
+
+    window_coverages: list[SegmentCoverage] = []
+    for start, end in windows:
+        window_spans = [
+            span.model_copy(update={"start": clipped_start - start, "end": clipped_end - start})
+            for span in spans
+            if (clipped_start := max(span.start, start)) < (clipped_end := min(span.end, end))
+        ]
+        window_coverages.append(segment_coverage(window_spans, end - start))
+
+    cross_inside = fsum(window.cross_label_duplicate_seconds or 0.0 for window in window_coverages)
+    same_inside = fsum(window.same_label_duplicate_seconds or 0.0 for window in window_coverages)
+    return Attribution(
+        cross_label_inside_overlap_seconds=cross_inside,
+        cross_label_outside_overlap_seconds=(coverage.cross_label_duplicate_seconds or 0.0) - cross_inside,
+        same_label_inside_overlap_seconds=same_inside,
+        same_label_outside_overlap_seconds=(coverage.same_label_duplicate_seconds or 0.0) - same_inside,
+    )
+
+
+def audit_source(rows: SourceRows) -> SourceAudit:
+    """Summarize stored segmentation and chunk evidence for one source."""
+    spans = [segment.span for segment in rows.segments]
+    seconds = rows.duration_seconds
+    coverage = segment_coverage(spans, seconds)
+    duration = coverage.duration_seconds
+    timed_chunks = [
+        (chunk.status, start, end)
+        for chunk in rows.chunks
+        if (start := chunk.start_time) is not None and (end := chunk.end_time) is not None
+    ]
+    chunks = _chunk_evidence(rows.chunks, timed_chunks, duration)
+
+    missing: list[str] = []
+    if not rows.chunks:
+        missing.append("chunks_missing")
+    elif len(timed_chunks) != len(rows.chunks):
+        missing.append("chunk_times_missing")
+
+    duration_status: Literal["valid", "missing", "invalid"] = "valid"
+    fraction = None
+    matches = None
+    if duration is None:
+        duration_status = "missing" if seconds is None else "invalid"
+        missing.append(f"duration_{duration_status}")
+    else:
+        fraction = duration - floor(duration)
+        if chunks.overlap_windows is not None:
+            matches = abs(max(end for _, _, end in timed_chunks) - duration) <= 1e-9
+
+    if rows.loudness_unreadable:
+        missing.append("loudness_unreadable")
+    elif rows.loudness_length is None:
+        missing.append("loudness_missing")
+
+    return SourceAudit(
+        source_id=rows.source_id,
+        status=rows.status,
+        platform=rows.platform,
+        created_at=rows.created_at,
+        updated_at=rows.updated_at,
+        stage=rows.stage,
+        models=rows.models,
+        segment_rows=len(spans),
+        rejected=rows.rejected,
+        duration=DurationEvidence(
+            seconds=seconds, status=duration_status, fraction=fraction, matches_last_chunk_end=matches
+        ),
+        coverage=coverage,
+        shares=compare_shares(coverage),
+        span_statistics=span_statistics(spans),
+        singing_score_histogram=score_histogram(
+            [span.confidence for span in spans if span.label is SegmentLabel.SINGING]
+        ),
+        chunks=chunks,
+        attribution=_overlap_attribution(spans, coverage, chunks.overlap_windows),
+        loudness=loudness_alignment(rows.loudness_length, seconds),
+        missing=tuple(sorted(missing)),
+    )

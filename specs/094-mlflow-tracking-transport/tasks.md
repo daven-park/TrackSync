@@ -101,7 +101,12 @@ Artifact·재시도 대기·상태 저장·수명주기·배포·데이터 연�
   - 응답 예: `{"runs": [{"info": {"run_id": "r1", "start_time": 100, "artifact_uri": "mlflow-artifacts:/3/r1/artifacts", "status": "RUNNING"}, "data": {}}]}`,
     생성 `{"run": {"info": {...}, "data": {}}}`. 테스트 키는 `"0" * 32`.
 - 커밋: feat(tracking): resolve the run of an analysis key
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`d174975`; Codex 범위 13 passed·전체 1319 passed·100%, Claude 독립 검토 통과: 범위 테스트 13 passed, `tests/test_tracking_rest.py`·keys·config 121 passed·rest.py 라인·브랜치 100%(162문·38분기), ruff·format·mypy(`setlister` 패키지) 통과, 변경 파일 rest.py·test_tracking_rest.py 2개, 트레일러 `Task: 094-T4`·`Co-Authored-By: Codex`, agent_scope `ea7e4b7..d174975` rc=0)
+  - 검토 확인: 검색 본문은 계약 JSON과 같은 dict, 생성 태그는 키 태그가 첫째이고 호출자 태그 순서를 유지한다. 키 검증은 `re.fullmatch`라 대문자·따옴표·끝 줄바꿈을 요청 0개로 거절하고, `resolve_run`은 태그 덮어쓰기를 검색 전에 거절한다(요청 0개).
+    결과는 `(start_time, run_id)`로 다시 정렬해 같은 시각이면 run_id가 작은 Run을 고른다. 생성은 호출마다 최대 1회이고 `UNKNOWN_OUTCOME`(ReadTimeout·WriteTimeout·5xx·2xx 모델 불일치) 뒤 검색은 정확히 1회다. 0개면 원래 생성 오류(503·코드 보존), 재검색 실패는 그 `SEARCH_RUNS` 오류(T3 결정과 같음).
+    생성 `TRANSIENT`(429·연결 실패)·`PERMANENT`(400·409)와 첫 검색 실패(429·연결 실패·모델 불일치)는 그대로 던지고 생성하지 않는다. 오류 문구에 URI·본문·`message`가 없다. 검색 결과의 실험 소속은 요청 필터(`experiment_ids`)에 맡기고 응답에서 다시 비교하지 않는다(계약 범위 밖, `MlflowRun`에 실험 id 필드 없음).
+    참고(T4 무관·기존): `mypy tests/test_tracking_rest.py`를 직접 돌리면 T2 테스트 90·92행 `method: str` 인자 오류 2건이 나온다. 프로젝트 mypy 설정(`packages = ["setlister"]`)은 테스트를 검사하지 않아 게이트에는 영향 없다.
+  - T5 인계: 수정 파일은 새 `src/setlister/tracking/batch.py`(+ 새 `tests/test_tracking_batch.py`)뿐이며 rest.py는 건드리지 않는다. 계약 5절 `batch.py` 상수·`Metric`·`BatchRequest`·`BatchLimitError`·`split_batch`와 검증 문구를 그대로 복사하고 순수 함수로 둔다(네트워크·`MlflowRestClient` 없음). `log_batch` 연결은 T6.
 
 ### T5 기록 묶음을 MLflow 한도 안으로 나누고 넘는 항목은 미리 거절한다
 - 담당: Codex

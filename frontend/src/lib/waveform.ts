@@ -1,0 +1,64 @@
+export type BarMethod = "max" | "median" | "rms" | "p95";
+export type Loudness = readonly (number | null)[];
+
+export function percentile(values: readonly number[], p: number): number | null {
+  if (values.length === 0) return null;
+
+  const sorted = [...values].sort((left, right) => left - right);
+  const position = (p / 100) * (sorted.length - 1);
+  const lowerIndex = Math.floor(position);
+  const lower = sorted[lowerIndex];
+  const upper = sorted[Math.ceil(position)];
+  return lower + (upper - lower) * (position - lowerIndex);
+}
+
+function summarizeBar(values: number[], method: BarMethod): number | null {
+  if (values.length === 0) return null;
+
+  switch (method) {
+    case "max": {
+      let max = values[0];
+      for (const value of values) max = Math.max(max, value);
+      return max;
+    }
+    case "median":
+      return percentile(values, 50);
+    case "p95":
+      return percentile(values, 95);
+    case "rms": {
+      // 저장값 기준 에너지 평균
+      let energy = 0;
+      for (const value of values) {
+        const db = value > 0 ? 0.6 * value - 60 : -60;
+        energy += 10 ** (db / 10);
+      }
+      const mean = energy / values.length;
+      return Math.min(100, Math.max(0, (10 * Math.log10(mean) + 60) / 0.6));
+    }
+  }
+}
+
+export function aggregateBars(
+  loudness: Loudness,
+  from: number,
+  to: number,
+  bars: number,
+  method: BarMethod,
+): (number | null)[] {
+  const first = Math.floor(from);
+  const last = Math.ceil(to);
+  const count = last - first;
+  if (count <= 0) return [];
+
+  const n = Math.min(bars, count);
+  return Array.from({ length: n }, (_, i) => {
+    const start = first + Math.floor(i * count / n);
+    const end = first + Math.floor((i + 1) * count / n);
+    const values: number[] = [];
+    for (let k = Math.max(0, start); k < Math.min(end, loudness.length); k++) {
+      const value = loudness[k];
+      if (typeof value === "number") values.push(value);
+    }
+    return summarizeBar(values, method);
+  });
+}

@@ -1,7 +1,7 @@
 # 090 태스크 — 결과 UX와 반응형 개선
 
 > **status: Planned** — spec.md 미결 사항 없음(결정 D1~D8). **첫 인계 범위는 T1~T3 → T18 → T4 → T19**(작업 목록 배치·썸네일·헤더 제목 → 상단바 md~lg → 폭 e2e → 상단바 끝 정렬).
-> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608` 완료(검토 근거는 spec.md "태스크별 중간 기록"). 다음은 **T19**다. 090 전체는 아직 닫지 않는다.
+> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca` 완료(검토 근거는 spec.md "태스크별 중간 기록"). 첫 인계 범위가 끝났고 **T5는 인계 준비가 됐다**(총괄 지시 때 인계). 090 전체는 아직 닫지 않는다.
 > T18·T19는 숫자 번호여야 `scripts/agent_scope.py`의 `Task: 090-T<n>` 트레일러가 통과한다(T4a 같은 번호는 거부된다). 기존 번호는 그대로다.
 > T5~T17은 같은 계약으로 확정했지만 총괄이 구현 위임을 따로 지시할 때 인계한다. `recognitionEnabled` 실제 값 연결은 조율 항목(spec.md)이라 이 목록에 없다.
 
@@ -131,7 +131,7 @@
   - VERIFY: 공통 절의 프론트 VERIFY(lint, typecheck, test, 커버리지 100%). 고정 포트 e2e는 돌리지 않는다. 총괄이 창을 열면 아래 브라우저 확인에서 본다.
   - jsdom은 배치를 계산하지 않으므로 클래스만 검증한다.
 - 커밋: `fix(frontend): keep the top bar actions at the end when the server status is hidden` (트레일러 `Task: 090-T19`)
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `b3236ca`. 브라우저 확인 통과.
 
 ### T5 트랙 카드가 곡명 없는 후보를 "곡명 미확인", 분류기 후보를 "가창 감지"로 보인다
 - 담당: Codex
@@ -277,6 +277,7 @@ T19 커밋 뒤 한 번. 코드·테스트 파일을 바꾸지 않는다. `.agent
 - 로그아웃 상태(쿠키 없이 `/login`이 아닌 화면이 상단바를 그리면 그 화면)에서도 `로그인` 링크 right가 header 내용 끝과 ±1px. 상단바를 그리는 로그아웃 화면이 없으면 단위 테스트로 갈음하고 그렇게 기록한다.
 - 기존 `frontend/e2e/shell.spec.ts` 2개와 T4 `frontend/e2e/job-list-layout.spec.ts`를 내용 그대로 다시 통과한다.
 - 결과와 변경 전·후 스크린샷은 `.agent-reports/090-T19-browser/{before,after}/`(before는 `090-T18-browser/after` 복사). 실패하면 원인을 보고하고 다음 태스크로 넘어가지 않는다.
+- **결과(2026-12-23, `b3236ca`):** 모두 통과. 14개 폭에서 묶음·로그아웃 right 차이 0px, 넘침 0, 1023 숨김 / 1024 보임(배지 26px, left 차이 0). T18 기준 7개 폭 값 그대로, 768~1023은 704 고정 → 내용 끝(744~999). 로그아웃 상태 `/`의 `로그인` 링크도 차이 0. 홈·`/jobs` 10개 조합 넘침 0. shell 2개·T4 1개 `3 passed`. 근거 `.agent-reports/090-T19-browser/README.md`.
 
 ## Claude 검증 (spec-verify, Codex 태스크 아님)
 

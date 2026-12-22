@@ -198,3 +198,10 @@ spec-verify가 채운다. 전후 스크린샷은 `.agent-reports/090-screens/{be
   - `green.json`에 10단계(홈 320·375·390·768·1024·1280·1440·1920, `/jobs` 1024·1440)가 있다. 별도 스크린샷 실행도 `1 passed`(`.agent-reports/090-T4-replay/screenshots/` 10장).
   - 임시 가드: 제목 최소 너비 2000 → 홈 320px `job #1 title width` Expected ≥ 2000, Received 254로 실패(종료 1). 보존본 SHA-256 `47CFE6B4…BBE70`로 원복.
   - VERIFY: lint 0, typecheck 0, Vitest 406/406, 커버리지 100%(1294/1184/383/1132). 포트 3000·8000·8099는 단계마다 전후로 비어 있었다(`ports.log`). `data/setlister.db` 없음, `data/e2e.db`만 사용(`preflight.log`).
+- **T19 `b3236ca`** (Claude 독립 검토 + 브라우저 확인, 2026-12-23, 고정 포트 단독 창, `.agent-reports/090-T19-browser/README.md`):
+  - 코드: `topbar.tsx` 동작 묶음에 `ms-auto` 하나만 더했다(contract 2.4). 새 it이 AC-23을 로그인·401 양쪽에서 단언한다. 커밋 파일 두 개, `agent_scope.py --range 48e88f4..b3236ca` 종료 0, 트레일러 `Task: 090-T19`·`Co-Authored-By: Codex`.
+  - Codex VERIFY 보고: lint·typecheck 0, Vitest 79 files / 407 tests, 커버리지 100%(1294/1184/383/1132). 이번 검토는 전체 게이트를 다시 돌리지 않았다.
+  - `src/eslint-config.test.ts` 단독 forks 재확인(표준 30s, 수정 없음): 1 passed, 테스트 9,471ms(Duration 12.46s·13.29s 두 번). 단언은 맞고, 중단된 중복 실행의 56,749ms 실패는 경합 중 타임아웃이다(T18 VERIFY의 41,869ms와 같은 유형). 그 실행의 로그는 남아 있지 않다.
+  - 브라우저(Chromium, 일반 빌드): 상단바 14개 폭 모두 묶음·로그아웃 right − header 내용 right = 0px, 넘침 0, 1023 숨김 / 1024 보임(배지 26px, left 차이 0), T18 기준 7개 폭 값 그대로. 768~1023은 704 고정에서 744~999(내용 끝)로 바뀌었다. 로그아웃 상태 `/`의 `로그인` 링크도 차이 0. 홈·`/jobs` × 768·800·900·1000·1023 넘침 0.
+  - e2e: `shell.spec.ts` 2개와 T4 `job-list-layout.spec.ts`(blob `a80abdc…` 그대로) `3 passed (57.9s)`.
+  - 포트 3000·8000·8099는 전후로 비어 있었고 `data/setlister.db` 없음, `data/e2e.db`만 사용.

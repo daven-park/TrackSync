@@ -1,7 +1,13 @@
 import pytest
 
 from setlister.db.models import SegmentLabel
-from setlister.segmentation.coverage import LabelSeconds, SegmentCoverage, segment_coverage
+from setlister.segmentation.coverage import (
+    LabelSeconds,
+    SegmentCoverage,
+    loudness_alignment,
+    second_labels,
+    segment_coverage,
+)
 from setlister.segmentation.spans import SegmentSpan
 
 pytestmark = pytest.mark.unit
@@ -153,3 +159,39 @@ def test_segment_coverage_lists_every_label() -> None:
     assert set(coverage.labels) == {SINGING, HUMMING, BGM, TALK}
     for seconds in coverage.labels.values():
         assert seconds.raw == pytest.approx(0.0, abs=1e-9)
+
+
+def test_second_labels_aligns_with_loudness_cells() -> None:
+    labels = second_labels(*_F1)
+
+    assert labels is not None
+    assert len(labels) == 26
+    assert labels[4:9] == [SINGING, None, BGM, None, SINGING]
+    assert labels[25] == SINGING
+
+    # The last cell is [2, 2.25), so its midpoint is still within the talk span.
+    assert second_labels([_span(TALK, 2, 2.2)], 2.25) == [None, None, TALK]
+
+
+@pytest.mark.parametrize("duration_seconds", [None, 0, -1, float("inf"), float("nan")])
+def test_second_labels_none_without_duration(duration_seconds: float | None) -> None:
+    assert second_labels(_F1[0], duration_seconds) is None
+
+
+@pytest.mark.parametrize(
+    ("loudness_length", "duration_seconds", "expected"),
+    [
+        (26, 25.4, (26, 26, 0)),
+        (27, 25.4, (26, 27, 1)),
+        (None, 25.4, (26, None, None)),
+        (26, None, (None, 26, None)),
+    ],
+)
+def test_loudness_alignment_reports_length_delta(
+    loudness_length: int | None,
+    duration_seconds: float | None,
+    expected: tuple[int | None, int | None, int | None],
+) -> None:
+    alignment = loudness_alignment(loudness_length, duration_seconds)
+
+    assert (alignment.expected, alignment.actual, alignment.delta) == expected

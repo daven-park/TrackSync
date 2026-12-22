@@ -1,8 +1,9 @@
 """Measure the time covered by classified audio spans within a video."""
 
+from bisect import bisect_right
 from collections.abc import Sequence
 from itertools import groupby
-from math import fsum, isfinite
+from math import ceil, fsum, isfinite
 
 from pydantic import BaseModel, ConfigDict
 
@@ -42,6 +43,26 @@ class SegmentCoverage(BaseModel):
     labels: dict[SegmentLabel, LabelSeconds]
 
 
+class LoudnessAlignment(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    expected: int | None
+    actual: int | None
+    delta: int | None
+
+
+def _valid_duration(duration_seconds: float | None) -> float | None:
+    if duration_seconds is not None and (duration_seconds <= 0 or not isfinite(duration_seconds)):
+        return None
+    return duration_seconds
+
+
+def _clipped_bounds(span: SegmentSpan, duration_seconds: float) -> tuple[float, float] | None:
+    start = max(span.start, 0.0)
+    end = min(span.end, duration_seconds)
+    return (start, end) if end > start else None
+
+
 def _coverage_cells(
     events: list[tuple[float, int, SegmentLabel]], duration_seconds: float
 ) -> list[tuple[float, float, tuple[SegmentLabel, ...]]]:
@@ -63,8 +84,7 @@ def _coverage_cells(
 
 
 def segment_coverage(spans: Sequence[SegmentSpan], duration_seconds: float | None) -> SegmentCoverage:
-    if duration_seconds is not None and (duration_seconds <= 0 or not isfinite(duration_seconds)):
-        duration_seconds = None
+    duration_seconds = _valid_duration(duration_seconds)
 
     raw_lengths: dict[SegmentLabel, list[float]] = {label: [] for label in EXCLUSIVE_PRIORITY}
     clipped_lengths: dict[SegmentLabel, list[float]] = {label: [] for label in EXCLUSIVE_PRIORITY}
@@ -73,9 +93,9 @@ def segment_coverage(spans: Sequence[SegmentSpan], duration_seconds: float | Non
         raw_lengths[span.label].append(span.end - span.start)
         if duration_seconds is None:
             continue
-        start = max(span.start, 0.0)
-        end = min(span.end, duration_seconds)
-        if end > start:
+        bounds = _clipped_bounds(span, duration_seconds)
+        if bounds is not None:
+            start, end = bounds
             clipped_lengths[span.label].append(end - start)
             events.extend(((start, 1, span.label), (end, -1, span.label)))
 
@@ -140,3 +160,34 @@ def segment_coverage(spans: Sequence[SegmentSpan], duration_seconds: float | Non
             for label in EXCLUSIVE_PRIORITY
         },
     )
+
+
+def second_labels(
+    spans: Sequence[SegmentSpan], duration_seconds: float | None
+) -> list[SegmentLabel | None] | None:
+    duration_seconds = _valid_duration(duration_seconds)
+    if duration_seconds is None:
+        return None
+
+    events: list[tuple[float, int, SegmentLabel]] = []
+    for span in spans:
+        bounds = _clipped_bounds(span, duration_seconds)
+        if bounds is not None:
+            start, end = bounds
+            events.extend(((start, 1, span.label), (end, -1, span.label)))
+
+    cells = _coverage_cells(events, duration_seconds)
+    starts = [start for start, _, _ in cells]
+    labels: list[SegmentLabel | None] = []
+    for second in range(ceil(duration_seconds)):
+        midpoint = (second + min(second + 1, duration_seconds)) / 2
+        _, _, active = cells[bisect_right(starts, midpoint) - 1]
+        labels.append(active[0] if active else None)
+    return labels
+
+
+def loudness_alignment(loudness_length: int | None, duration_seconds: float | None) -> LoudnessAlignment:
+    duration_seconds = _valid_duration(duration_seconds)
+    expected = ceil(duration_seconds) if duration_seconds is not None else None
+    delta = loudness_length - expected if loudness_length is not None and expected is not None else None
+    return LoudnessAlignment(expected=expected, actual=loudness_length, delta=delta)

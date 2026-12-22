@@ -54,3 +54,5 @@ UI·D 연동·Dev 비교 태스크(초안 T4~T16)는 [FOLLOWUP.md](FOLLOWUP.md)�
 - [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 커밋: T1 `45ca189` · T2 `632c339` · T3 `d032a9a` (각각 `Task: 091-T<n>` + Codex 트레일러, 바뀐 파일은 `frontend/src/lib/waveform.ts`·`waveform.test.ts`뿐).
+
+검증: 2026-12-23 HEAD `c39a09d` 고정 순서 전체 통과(vitest 405 passed·커버리지 100%, build, Playwright 42 passed) — spec.md "검증 완료" 참고. 091 Done.

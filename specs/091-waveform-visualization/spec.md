@@ -1,7 +1,7 @@
 ---
 id: "091"
 title: 음량 파형 1단계 — 1초 음량 집계 계산 (최댓값·중앙값·RMS·P95·상대 정규화 비교)
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [UI, SEG]
 prd: [FR-14, FR-26, NFR-10]
@@ -98,3 +98,18 @@ depends_on: ["082"]
 - 고정 순서(test-pipeline) 판단: 아직 충족하지 않는다. (1) 3단계 `pnpm test`가 원문 커버리지 표와 함께 통과한 적이 없다. (2) 실패 뒤 "같은 단계부터 다시"이므로 build·e2e는 통과한 3단계 다음에 다시 돌아야 한다. (3) e2e 증거가 Windows 백엔드 41개와 리눅스 백엔드 1개로 나뉘어 있고, 한 환경에서 `pnpm test:e2e` 42개가 한 번에 통과한 기록이 없다. 내용상으로는 091이 어디서도 import하지 않는 `waveform.ts`만 바꿨으므로 e2e 회귀 위험은 없다.
 - 남은 것: 부하 없는 상태에서 `pnpm test` 통과(파일별 커버리지 100% 원문 표) → `pnpm build` → 한 환경에서 `pnpm test:e2e` 42개 전부(예: 같은 WSL 백엔드 구성으로 전체 실행, 또는 monitor 수정 뒤 Windows). 그 뒤 status `Done`, README 갱신, verify 커밋.
 - 원문 로그: `.agent-reports/091-stream-monitor-wsl-20261222-231312.log`, `.agent-reports/091-full-vitest-coverage-20261222-232641.log` (gitignore).
+
+**검증 완료 — 2026-12-23, HEAD `c39a09d`(e20aff1 대비 `specs/` 문서만 다름), Done.** 고정 순서(test-pipeline 프론트)를 같은 HEAD에서 끝까지 통과했다. e2e는 1·2차 실패 뒤 "같은 단계부터 다시" 규칙으로 e2e만 재실행했다(앞 단계 이후 코드 변경 0).
+
+| 단계 | 결과 |
+|---|---|
+| lint · typecheck (00:01) | 둘 다 exit 0 |
+| `pnpm test` (vitest `--coverage --pool forks --maxWorkers 1`) | `Test Files 80 passed (80)`, `Tests 405 passed (405)`, 525.53s. Statements 100% (1344/1344), Branches 100% (1193/1193), Functions 100% (394/394), Lines 100% (1173/1173) — 파일별 표는 모든 파일이 100%라 행 없이 출력. `waveform.ts` 구문 51/51·분기 18/18·함수 11/11 |
+| `pnpm build` | exit 0 (e2e webServer도 `pnpm build && pnpm start`로 다시 빌드) |
+| Playwright 42개 한 번에, 필터 없음 (01:07) | **`42 passed (2.6m)`, exit 0**, 로그의 `database is locked` 0회 |
+
+- e2e 구성(저장소 밖 임시 설정, 제품·테스트 파일 수정 없음): 프론트 Next·Chromium은 Windows, 백엔드는 WSL Ubuntu 24.04의 `git archive e20aff1` 스냅샷(추적 파일 951개 바이트 일치 재확인)을 `multiprocessing` **spawn** 시작 방식으로 띄운 uvicorn(같은 앱·호스트·포트). 메일 outbox는 스펙이 읽는 Windows `data/e2e-mail`, `data-root`·`song-suggestions`가 부르는 `uv`는 WSL 스냅샷 venv·같은 e2e DB로 넘기는 shim. E2E 값은 `e2e-env.ts`와 같고 DB는 매 실행 새로 seed한 격리 파일, 실제 SMTP·실데이터 없음.
+- 2차(00:44) 실패 `email-auth.spec.ts:18`("Missing expected mail link", 41/42) 진단: 같은 구성으로 그 스펙만 수정 없이 돌리면 통과했고, forgot 요청은 `204`, 메일 파일은 인증→재설정 순서로 2개 생겼다(관찰기는 개수·파일명 시각·링크 경로 종류만 기록). 원인 후보는 **WSL 벽시계의 비단조성**이다. 관찰 중 WSL `CLOCK_REALTIME`이 `CLOCK_MONOTONIC` 대비 약 30초마다 −2.4초씩 계단 보정됐고(Windows 대비 톱니 −1.6~+0.6초, timesyncd 활성), outbox 파일명은 WSL `datetime.now(UTC)` 마이크로초라서 두 메일 사이(약 0.6초)에 보정이 끼면 재설정 메일 이름이 인증 메일보다 앞으로 정렬되어 스펙이 인증 메일을 "최신"으로 읽는다. 재현으로 확정하지는 않았다(시계 변경 금지). 하이브리드 환경 특유 조건이고 091 변경(`waveform.ts`, import 없음)과 무관하다.
+- 한계: (1) 백엔드 WSL·프론트 Windows 혼합이라 `pnpm test:e2e` 그대로의 단일 플랫폼 실행이 아니다. (2) spawn은 리눅스 기본(fork)과 다른 시작 방식이다. 1차(00:01, fork) 실행의 SQLite `database is locked` 50회에 대한 **"멀티스레드 uvicorn 부모를 fork한 자식 프로세스가 DB 디스크립터·잠금을 상속한다"는 가설은 미해결**이다(포트 18767 스모크에서는 fork도 재현 안 됨). 리눅스 운영에서 같은 결함이 나는지는 091 범위 밖 후속 확인 대상이다. (3) outbox 메일 정렬이 벽시계에 의존하는 점은 e2e 테스트 쪽 취약점으로만 기록한다.
+- specs/README.md 현황 갱신은 이 검증 세션 범위 밖이라 하지 않았다.
+- 원문 로그(gitignore): `.agent-reports/091-final-20261223-000141-*.log`(lint·typecheck·test·build), `.agent-reports/091-retry3-20261223-010725-e2e.log`(42 passed), `.agent-reports/091-retry-20261223-004422-*`(2차 실패).

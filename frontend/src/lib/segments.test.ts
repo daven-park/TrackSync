@@ -1,13 +1,24 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  downsampleMax, isLoudness, isSegmentList, labelAt, SEGMENT_FILL, SEGMENT_LEGEND,
+  downsampleMax, EXCLUSIVE_PRIORITY, isLoudness, isSegmentList, labelAt, labelsAt, SEGMENT_FILL, SEGMENT_LEGEND,
   segmentShares, timelineEnd, UNCLASSIFIED_FILL, type Segment,
 } from "./segments";
 
 function segment(overrides: Partial<Segment> = {}): Segment {
   return { startTime: 872, endTime: 1094.5, label: "singing", confidence: 0.91, ...overrides };
 }
+
+const F1_SEGMENTS: Segment[] = [
+  { label: "singing", startTime: 0, endTime: 5, confidence: null },
+  { label: "singing", startTime: 8, endTime: 30, confidence: null },
+  { label: "talk", startTime: 10, endTime: 15, confidence: null },
+  { label: "bgm", startTime: 12, endTime: 14, confidence: null },
+  { label: "talk", startTime: 14, endTime: 16, confidence: null },
+  { label: "humming", startTime: 26, endTime: 27, confidence: null },
+  { label: "bgm", startTime: 6, endTime: 7, confidence: null },
+  { label: "talk", startTime: 6.5, endTime: 7.5, confidence: null },
+]; // D = 25.4
 
 const SEGMENTS: Segment[] = [
   segment({ startTime: 0, endTime: 600, label: "singing" }),
@@ -99,4 +110,22 @@ describe("isSegmentList", () => {
     for (const value of bad) expect(isSegmentList(value), JSON.stringify(value)).toBe(false);
     expect(isSegmentList(segment())).toBe(false);
   });
+});
+
+it("lists every label covering a moment in exclusive priority order", () => {
+  expect(labelsAt(F1_SEGMENTS, 0)).toEqual(["singing"]);
+  expect(labelsAt(F1_SEGMENTS, 4.5)).toEqual(["singing"]);
+  expect(labelsAt(F1_SEGMENTS, 5)).toEqual([]);
+  expect(labelsAt(F1_SEGMENTS, 5.5)).toEqual([]);
+  expect(labelsAt(F1_SEGMENTS, 6.5)).toEqual(["bgm", "talk"]);
+  expect(labelsAt(F1_SEGMENTS, 7)).toEqual(["talk"]);
+  expect(labelsAt(F1_SEGMENTS, 7.5)).toEqual([]);
+  expect(labelsAt(F1_SEGMENTS, 8.5)).toEqual(["singing"]);
+  expect(labelsAt(F1_SEGMENTS, 12.5)).toEqual(["singing", "bgm", "talk"]);
+  expect(labelsAt(F1_SEGMENTS, 14)).toEqual(["singing", "talk"]);
+  expect(labelsAt(F1_SEGMENTS, 25.2)).toEqual(["singing"]);
+  expect(labelsAt(F1_SEGMENTS, 26.5)).toEqual(["singing", "humming"]);
+  expect(labelsAt(F1_SEGMENTS, -1)).toEqual([]);
+  expect(labelsAt([], 0)).toEqual([]);
+  expect(EXCLUSIVE_PRIORITY).toEqual(["singing", "humming", "bgm", "talk"]);
 });

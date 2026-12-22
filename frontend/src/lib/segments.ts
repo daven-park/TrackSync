@@ -74,3 +74,11 @@ function isSegment(value: unknown): value is Segment {
 export function isSegmentList(value: unknown): value is Segment[] {
   return Array.isArray(value) && value.every(isSegment);
 }
+
+export const EXCLUSIVE_PRIORITY = ["singing", "humming", "bgm", "talk"] as const satisfies readonly Segment["label"][];
+
+export function labelsAt(segments: Segment[], time: number): Segment["label"][] {
+  return EXCLUSIVE_PRIORITY.filter((label) =>
+    segments.some((segment) => segment.label === label && segment.startTime <= time && time < segment.endTime),
+  );
+}

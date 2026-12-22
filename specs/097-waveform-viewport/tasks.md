@@ -120,7 +120,17 @@
 - 수정 파일: `frontend/src/components/loudness-bars.tsx` (새 파일)
 - 메모: contract 2절. `SEGMENT_FILL`·`UNCLASSIFIED_FILL`·`Segment`는 `@/lib/segments`에서 import만.
 - 커밋: `feat(frontend): render loudness bars`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `1027dff`
+- 검토(Claude, 2026-12-23): 범위 `dbd7653..1027dff` 커밋 하나·새 파일 두 개(`loudness-bars.tsx` +40·`loudness-bars.test.tsx` +35), 트레일러 `Task: 097-T6`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과(exit 0).
+  contract 2절과 같다 — Props 6개 그대로, `svg role="img"`·`aria-label={name}`·`viewBox="0 0 {N} 100"`·`preserveAspectRatio="none"`·`absolute inset-0 h-full w-full`.
+  `values[i] === null`이면 rect 없음(빈칸), rect `x = i + 0.15`·`width 0.7`·`h = max(2, v)`·`y = (100 − h) / 2`로 세로 가운데 정렬 — 082 `segment-timeline.tsx:81-86` 규칙과 같다.
+  색은 `labels[i] === null ? UNCLASSIFIED_FILL : SEGMENT_FILL[label]`(`@/lib/segments` import만, 새 상수 없음), dim = `playedUntil !== null && from + ((i+1)/N)(to − from) > playedUntil` → `" opacity-50"` 덧붙임. `transition`·`animate` 클래스 없음.
+  테스트 이름 그대로, AC-6 값 전부(rect 2개·가운데 없음·singing/talk 클래스·1.5에서 셋째만 dim·`null`이면 dim 없음·높이 60/30) + 최소 높이 2(y 49)·미분류 색·경계가 끝점과 같으면 dim 안 함(from 10·to 14·played 12).
+  재실행(검토): `corepack pnpm@10.30.1 --dir frontend exec vitest run src/components/loudness-bars.test.tsx --pool forks --maxWorkers 1` Node 22.24.0 — 1 passed.
+  Codex 증거(`.agent-reports/097-T6.md`, gitignore 대상 확인, 검토자 재실행 아님): RED `Failed to resolve import "./loudness-bars"`, GREEN 1 passed.
+  VERIFY Node v22.24.0·`corepack pnpm@10.30.1 --dir frontend` lint·typecheck 통과, `test --pool forks --maxWorkers 1` 81파일 411 passed,
+  커버리지 Statements 1395/1395·Branches 1234/1234·Functions 407/407·Lines 1216/1216 모두 100%(보고).
+  T7 진행 가능(새 파일 `use-element-width.ts`, T6에 의존 없음, 관문 없음).
 
 ### T7 요소의 실제 폭을 알린다
 - 담당: Codex · AC: AC-7

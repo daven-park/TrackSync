@@ -131,7 +131,14 @@
     `pending`·`finalized`·없는 키는 `False`. `last_error`: 300자 오류 → 200자, `"MLflow create_run failed: unknown_outcome (HTTP 503) TEMPORARILY_UNAVAILABLE"` 그대로,
     `"http://mlflow:5000 down"`·`"x@y.z"`·`"a\nb"`·`""` → `"error_redacted"`.
 - 커밋: feat(tracking): back off failed outbox deliveries with a bounded stop
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`1556de0`; Codex 보고: RED는 `backoff_seconds`·`requeue` 부재로 2 failed, 전체 1379 passed·100%(5023문·1026분기). Claude 독립 검토 통과: `tests/test_tracking_outbox.py` 44 passed(3회 반복)·outbox.py 라인·브랜치 100%(338문·74분기), 변경 파일 outbox.py·test_tracking_outbox.py 2개, 트레일러 `Task: 099-T4`·`Co-Authored-By: Codex`, agent_scope `caa87ce..1556de0` rc=0. `.agent-reports/099-T4.md`는 `.gitignore`로 무시된다. 전체 파이프라인·E2E는 이 검토에서 다시 돌리지 않았다)
+  - 검토 확인: 상수 3개(30·3600·48)·`StopReason` 4값·`backoff_seconds`·`record_failure`·`stop`·`requeue` 이름과 시그니처가 계약 5절과 같다. `backoff_seconds`는 `bool`·1 미만을 같은 문구로 거절하고, 시프트를 `MAX_ATTEMPTS`로 묶어 큰 입력도 3600이다.
+    `record_failure`는 한 `BEGIN IMMEDIATE` 트랜잭션에서 펜스 조건으로 DB `attempts`를 읽고 `+1`, `PERMANENT`가 소진보다 먼저 `stopped/permanent`, `>= 48`이면 `attempts_exhausted`, 그 밖은 `pending`·`now + backoff*1000`. `TRANSIENT`·`UNKNOWN_OUTCOME`은 같은 백오프. 모든 경우 `last_error` 정리·리스 해제.
+    `stop`은 `attempts`를 건드리지 않고 펜스 쓰기. `requeue`는 `state='stopped'` 조건 `UPDATE`라 `pending`(리스 중 포함)·`finalized`·없는 키는 `False`, `run_id`·`identity`·사건 유지. 오류 정리는 자르기 전 전체 문자열에서 `://`·`@`·제어 문자·빈 값을 가린 뒤 200자로 자른다.
+    tmp 탐침 추가 확인: 만료 리스(`lease_until+1`)의 `record_failure`·`stop`은 `LeaseLostError`이고 행 그대로, `lease_until == now`는 쓴다. `attempts=47`에서 `PERMANENT`는 `permanent`(소진보다 우선), 46→47은 `pending`·3600초. `stopped` 행은 먼 미래에도 `claim_next`가 고르지 않고 이전 `Claim`으로 쓰지 못한다.
+    `requeue` 두 번째는 `False`, `stop(CREATE_UNCONFIRMED_LIMIT)`는 `attempts` 유지, 200자 뒤의 `@`도 `error_redacted`, 탭도 가린다, 비ASCII 문자는 그대로 둔다.
+  - 남는 위험(수용): `requeue`는 `create_attempts`를 0으로 돌리지만 `identity`(`create_unconfirmed`)·`create_since_ms`는 계약대로 남기므로, 재개 뒤 정착·검색 판단은 T5 전송자가 그 값으로 한다. 지터 없음은 계약이 정한 대로(프로세스당 전송자 하나).
+  - T5 준비: `record_failure(err.kind, str(err))`·`stop(PAYLOAD_INVALID / CREATE_UNCONFIRMED_LIMIT / PERMANENT, …)`가 계약 6절 예외 처리 표가 부르는 모양 그대로 있고, `mark_create_intent`·`set_run_id`·`release`(T3)와 함께 식별·생성 절차에 필요한 outbox 쓰기가 모두 있다. 막는 것은 없다.
 
 ### T5 생성 의도를 먼저 남기고 결과를 모르는 생성은 검색으로 해소한다
 - 담당: Codex

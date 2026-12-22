@@ -1,7 +1,7 @@
 # 090 태스크 — 결과 UX와 반응형 개선
 
-> **status: Planned** — spec.md 미결 사항 없음(결정 D1~D8). **첫 인계 범위는 T1~T3 → T18 → T4 → T19**(작업 목록 배치·썸네일·헤더 제목 → 상단바 md~lg → 폭 e2e → 상단바 끝 정렬).
-> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca`, T5 `604c8bd`, T6 `41ceaf2`, T7 `cf758db`, T8 `21da402`, T9 `a8c7392`, T10 `000f29b`, T11 `7b408f7`, T12 `5bab443`, T13 `bb65e87`, T14 `4fee434`, T15 `e9a0deb`, T16 `0a55bde`, T17 `b4acf53`, T20 `5a04c06` 완료(검토 근거는 spec.md "태스크별 중간 기록"). **Codex 태스크는 모두 끝났고 남은 것은 아래 "Claude 검증(spec-verify)"이다**(총괄의 고정 포트 직렬 창에서). 090 전체는 아직 닫지 않는다.
+> **status: Done** (2026-12-23 spec-verify 통과, 검증 HEAD `0bf8b8f`, 근거 spec.md "검증 기록") — spec.md 미결 사항 없음(결정 D1~D8). **첫 인계 범위는 T1~T3 → T18 → T4 → T19**(작업 목록 배치·썸네일·헤더 제목 → 상단바 md~lg → 폭 e2e → 상단바 끝 정렬).
+> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca`, T5 `604c8bd`, T6 `41ceaf2`, T7 `cf758db`, T8 `21da402`, T9 `a8c7392`, T10 `000f29b`, T11 `7b408f7`, T12 `5bab443`, T13 `bb65e87`, T14 `4fee434`, T15 `e9a0deb`, T16 `0a55bde`, T17 `b4acf53`, T20 `5a04c06` 완료(검토 근거는 spec.md "태스크별 중간 기록"). Codex 태스크와 아래 "Claude 검증(spec-verify)"까지 모두 끝났다.
 > T18·T19는 숫자 번호여야 `scripts/agent_scope.py`의 `Task: 090-T<n>` 트레일러가 통과한다(T4a 같은 번호는 거부된다). 기존 번호는 그대로다.
 > T5~T17은 같은 계약으로 확정했지만 총괄이 구현 위임을 따로 지시할 때 인계한다. `recognitionEnabled` 실제 값 연결은 조율 항목(spec.md)이라 이 목록에 없다.
 
@@ -376,3 +376,11 @@ T19 커밋 뒤 한 번. 코드·테스트 파일을 바꾸지 않는다. `.agent
 - 실제 YouTube 임베드(네트워크 허용 창이 있을 때만): 플레이어 안 직접 재생·일시정지·탐색·끝까지 재생 → 트랙 표시·커서 동기화. 못 하면 사유를 기록.
 - 121개에서 재생 중 500ms 갱신이 편집 폼 포커스·스크롤을 잃게 하지 않는지(편집 폼 열어 둔 채 10초 재생).
 - 계약 대조 표(codex-relay 4절 3번).
+- **결과(2026-12-23, `9d066fb..0bf8b8f`): 통과.** 상세 표는 spec.md "검증 기록 — spec-verify", 원본은 `.agent-reports/090-screens/VERIFY.md`(gitignore).
+  - [x] test-pipeline: lint·typecheck 0, Vitest 82 files / 441 tests, 100%(1344/1251/393/1173), build 0, Playwright 전체 `46 passed`(home·stream-monitor 포함, WSL 백엔드). 백엔드 diff 0.
+  - [x] 전후 스크린샷 96장씩(`before/screens/`·`after/screens/<화면>-<폭>-<테마>.png`): 후 넘침 0·테마 실제 전환·mono 96px; 전은 768px에서 32px 넘침.
+  - [x] 키보드만: Tab 작업 행 → Enter → Tab 재생 블록 → Space 재생 → Space 일시정지 → Enter 이어 재생, 포커스 링·일시정지 아이콘 보임.
+  - [x] 121개 재생 중 편집 10초: 포커스·값·캐럿·스크롤 불변, 폴링 21회.
+  - [x] 계약 대조 표: 16항목 일치, 추가·다름·없음 0.
+  - 실제 YouTube 임베드: **확인 못 함**(네트워크 허용 창 없음, 이 항목은 조건부라 Done을 막지 않는다). 로컬 대역·단위 테스트로만 확인.
+  - 한계: JetBrains Mono는 오프라인 목 빌드 + 실제 woff2 교체로 확인, e2e는 Windows 프론트 + WSL 백엔드 혼합(spec.md 검증 기록 5).

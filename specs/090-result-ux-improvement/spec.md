@@ -1,7 +1,7 @@
 ---
 id: "090"
 title: 분석 결과 UX와 반응형 개선 (작업 목록 컨테이너 배치 · 트랙 재생/일시정지 토글 · 곡명 미확인 안내 · 가창 감지)
-status: Planned
+status: Done
 milestone: Post-MVP
 domains: [UI]
 prd: [FR-10, FR-11, FR-12, FR-13, FR-14, FR-20, FR-24, NFR-08, NFR-09, NFR-10]
@@ -183,9 +183,97 @@ T18(`c479b32`) 브라우저 확인(`.agent-reports/090-T18-browser/README.md`, `
 
 ## 검증 기록
 
-spec-verify가 채운다. 전후 스크린샷은 `.agent-reports/090-screens/{before,after}/<폭>-<테마>-<화면>.png`(gitignore)에 남기고 경로만 기록한다.
+### spec-verify — 2026-12-23, 커밋 범위 `9d066fb..0bf8b8f` (T1~T20 전부), 판정 **통과 → Done**
 
-### 태스크별 중간 기록 (090 전체 검증 아님, status는 Planned 그대로)
+근거 원본(gitignore): `.agent-reports/090-screens/VERIFY.md`, 로그 `logs/`, 전후 스크린샷 `before/`·`after/`. 이 기록 커밋은 검증된 HEAD `0bf8b8f` 위의 문서 변경뿐이다.
+
+**1. test-pipeline (프론트, 고정 순서, 같은 HEAD `0bf8b8f`)**
+
+| 단계 | 결과 |
+|---|---|
+| `pnpm lint` · `pnpm typecheck` | 둘 다 exit 0 |
+| `pnpm test` (`--pool forks --maxWorkers 1`) | `Test Files 82 passed (82)`, `Tests 441 passed (441)`, 318.03s. Statements 100% (1344/1344), Branches 100% (1251/1251), Functions 100% (393/393), Lines 100% (1173/1173) — v8 파일별 표는 모든 파일 100%라 행 없이 출력 |
+| `pnpm build` | exit 0 (라우트 13개, 오프라인 글꼴 목 — 아래 5) |
+| Playwright 전체, 필터 없음 (46개 / 28파일) | **`46 passed (3.1m)`**, exit 0, `database is locked` 0회. `home.spec.ts:5`(T20)·`stream-monitor.spec.ts:18` 포함 |
+
+- 백엔드: `git diff 9d066fb 0bf8b8f -- src tests pyproject.toml uv.lock` 빈 출력 → 090은 백엔드 변경 0이라 백엔드 파이프라인은 돌리지 않았다(spec-verify "건드린 쪽").
+- 첫 Playwright 시도는 Git Bash `MSYS_NO_PATHCONV=1`이 corepack 경로를 깨서 시작 전에 끝났다(테스트 실행 0). 설정을 wsl 호출에만 두고 같은 단계부터 다시 돌렸다.
+
+**2. 수용 기준 대조** (단위 테스트 이름은 090 파일 13개 verbose 재실행 `13 passed / 197 passed`에서, e2e는 위 46개 실행 로그에서 확인)
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1·2·3 | job-list.test.tsx "lays the list out by its own container width" 외 | 통과 |
+| AC-4 | thumbnail.test.tsx "fills its box at 16:9 when fluid, for an image and a placeholder" | 통과 |
+| AC-5 | e2e job-list-layout.spec.ts "keeps job titles readable at every width" | 통과 |
+| AC-6 | player.test.ts "names every YouTube player state and ignores unknown codes" | 통과 |
+| AC-7 | player.test.ts "decides what pressing a track does" ×7 | 통과 |
+| AC-8 | video-player.test.tsx "reports each state change with the current time and polls only while playing or buffering" | 통과 |
+| AC-9 | video-player.test.tsx "runs each command once by nonce" ×3, "keeps only the latest command until the player is ready" | 통과 |
+| AC-10 | result-area.test.tsx "toggles the same track between pause and resume and starts another from its start" | 통과 |
+| AC-11 | result-area.test.tsx "follows a seek and pause made inside the youtube player", "passes the playback status to the track list" | 통과 |
+| AC-12 | result-area.test.tsx "keeps seeking and playing from the timeline" | 통과 |
+| AC-13 | track-play-indicator.test.tsx "draws the %s tile" ×4, globals.test.ts "defines the equalizer animation in the theme" | 통과 |
+| AC-14 | track-list.test.tsx "names and badges the row for %s", "toggles with Enter and Space like a click" | 통과 |
+| AC-15 | result-header.test.tsx "counts untitled tracks as 곡명 미확인" + track-list·now-playing-card·job-view 기대 | 통과 |
+| AC-16·17 | candidate-summary.test.tsx "summarises candidates, untitled tracks and how export treats them", "says whether recognition ran, or that it was not recorded"; result-area.test.tsx "places the candidate summary between the track heading and the search box" | 통과 |
+| AC-18 | track-list.test.tsx "labels a detected singing candidate without a percentage" | 통과 |
+| AC-19 | e2e result-playback-toggle.spec.ts "toggles a candidate between play, pause and resume" | 통과 |
+| AC-20 | e2e result-playback-toggle.spec.ts "stills the equalizer for reduced motion and shows pause on touch" | 통과 |
+| AC-21 | e2e result-layout-widths.spec.ts "fits 121 candidates at every width in both themes" | 통과 |
+| AC-22·23 | topbar.test.tsx "keeps the server status and the email for lg and up so the top bar fits from 768px", "keeps the action group at the end of the top bar when the server status is hidden" | 통과 |
+| T20 (R1·AC-1 `@5xl` 경계) | e2e home.spec.ts "shows the new home and opens a job from its row" | 통과 |
+
+**3. 계약 대조** (contract.md ↔ 코드, `frontend/src` 기준)
+
+| 계약 | 구현 | 판정 |
+|---|---|---|
+| 1.2 타입·`playerStatusFromYt`·`trackPressAction` | `lib/player.ts:2,5,7,10,18,37` | 일치 |
+| 1.3 명령: seek = `seekTo(s,true)`+`playVideo()`, resume = `playVideo()`만, pause = `pauseVideo()`만 | `components/video-player.tsx:20-24` | 일치 |
+| 1.4 상태 이벤트마다 `onPlaybackChange`, playing·buffering 동안 500ms 폴링, 언마운트 뒤 무시 | `video-player.tsx:10,16,34-50` | 일치 |
+| 2 작업 목록 `@container`, `@5xl:` 표 배치, 제목 `line-clamp-2 [overflow-wrap:anywhere]`, "결과 보기 →" `hidden @5xl:inline` | `job-list.tsx:180,183,202,215,237` | 일치 |
+| 2.1 썸네일 fluid `aspect-video h-auto w-full … object-cover` / 자리 상자 `aspect-video w-full` | `thumbnail.tsx:44,24` | 일치 |
+| 2.2 결과 헤더 h1 자르지 않음 + `[overflow-wrap:anywhere]` | `result-header.tsx:62` | 일치 |
+| 2.3 배지 `hidden lg:inline-flex`, 이메일 `hidden lg:flex` | `topbar.tsx:23,63` | 일치 |
+| 2.4 동작 묶음 `ms-auto flex items-center gap-2 md:gap-3` | `topbar.tsx:50` | 일치 |
+| 3 문구 "곡명 미확인", "곡명 입력 필요"·"곡명 미정" 없음(비테스트 `src` 검색 0) | `now-playing-card.tsx:16`, `result-header.tsx:65` | 일치 |
+| 4 후보 안내 세 문구·"자동 식별 여부 미기록" | `candidate-summary.tsx:15,26,32` | 일치 |
+| 5 "가창 감지", % 문구 없음 | `track-list.tsx:267` | 일치 |
+| 6.1 `send`·`trackPressAction`·타임라인 `onSeek`·`playbackStatus` 전달 | `result-area.tsx:62,88,120` | 일치 |
+| 6.2 이퀄라이저 `--animate-equalizer: equalizer 0.9s ease-in-out infinite`, 지연 0/150/300ms | `globals.css:75-76`, `track-play-indicator.tsx` (브라우저 실측 아래 4) | 일치 |
+| 6.3 행 이름 "재생/일시정지/이어서 재생", 배지 "재생 중"·"일시정지됨", 재생 블록 `group` | `track-list.tsx:231,254,270,271` | 일치 |
+| 7 API·DB 편집 없음 | 백엔드 diff 0 | 일치 |
+| 3.1 설계 원칙 | `frontend` diff 추가 줄에 `any`·`as any`·`@ts-ignore`·`@ts-expect-error`·`eslint-disable` 0 | 일치 |
+
+추가됨·다름·없음: 없음.
+
+**4. 화면 확인** (Chromium, 고정 포트 직렬 창, 하네스 `.agent-reports/090-screens/harness.cjs`)
+
+- 조건: 같은 WSL 격리 백엔드(매번 새 seed), 3초 합성 무음 wav 업로드 1건을 전·후가 공유, `/timeline` → 후보 121개(곡명 없음·긴 공백 없는 제목), `GET /jobs` → 결과 작업 + 090-T4 제목 픽스처, YouTube는 로컬 대역, localhost 밖 요청 abort(차단 기록 0). 전 = `9d066fb` frontend git archive 빌드, 후 = `0bf8b8f` 빌드.
+- **스크린샷 96장씩**: `before/screens/`·`after/screens/<home|jobs|result>-<폭>-<light|dark>.png` — 3화면 × 320·375·390·768·1024·1280·1440·1920 × 2테마, 전체 페이지.
+
+| 측정 | 전 `9d066fb` | 후 `0bf8b8f` |
+|---|---|---|
+| 문서 가로 넘침 | 768px 6장 모두 32px(배경 5의 상단바 결함), 나머지 0 | 48장 모두 0 |
+| 테마 | `prefers-color-scheme` 일치, body light `rgb(255, 255, 255)` / dark `rgb(0, 0, 0)`, h1 `rgb(10, 10, 10)` / `rgb(250, 250, 250)`, PNG sha256 48개 모두 다름 | 같음 |
+| 글꼴 | mono 10자 96.00px(JetBrains Mono), Pretendard loaded | 같음 |
+| 콘솔·페이지 에러 | 0 | 0 |
+| 키보드 | Space·Space·Enter가 매번 처음부터 재생(`seekTo(0,true)+playVideo` ×3), 이름 "제목 없음 재생" 유지 | 아래 통과 |
+| 이퀄라이저 | 없음 | 아래 통과 |
+| 편집 10초 | 통과 | 통과 |
+
+- **키보드만(후, 1280 light)**: `/jobs` Tab 9번 → 첫 작업 행 `:focus-visible` 링 → Enter → 결과 → Tab 7번 → 첫 재생 블록(링) → Space "제목 없음 일시정지"·일시정지 아이콘 보임 → Space "제목 없음 이어서 재생" → Enter "제목 없음 일시정지". 대역 호출 `seekTo(0,true), playVideo, pauseVideo, playVideo`. 단계마다 포커스 링 보임.
+- **이퀄라이저(후)**: 재생 중 막대 3개 `running`, 900ms, 지연 0/150/300ms, 반복 Infinity, `ease-in-out`, 1초 표본 scaleY 0.35~1. 버퍼링(상태 3) → `paused`·값 고정. 일시정지 → 막대 0·재생 아이콘. 모션 감소 → `animation-name: none` ×3.
+- **편집 10초 + 재생(후, 390×844, 대역 4배속, 후보 121개)**: 6번 트랙 곡명 입력 포커스·값·캐럿(3)·`scrollY`·입력 top이 500ms 간격 20번 표본 내내 불변, 폴링 21회, 재생 1.4s → 42.7s로 1번 → 2번 트랙 전환, 10초 뒤 입력이 캐럿 자리에 들어감.
+- **실제 YouTube 임베드: 확인 못 함** — 네트워크 허용 창이 없었다. 플레이어 안 직접 재생·일시정지·탐색·끝까지 재생 동기화는 로컬 대역(상태 이벤트 흉내)과 단위 테스트(AC-8·AC-11)로만 확인했다.
+
+**5. 한계**
+
+- 글꼴: JetBrains Mono(`next/font/google`)는 외부 요청 없이 090-T4 목(`local('Consolas')`)으로 빌드했다. 화면 확인은 CSS 청크의 그 `@font-face`를 091 일반 빌드가 만든 실제 woff2(latin·latin-ext, SHA-256 `1e06740a…`·`7db7affb…`)로 바꿔 내려 96.00px를 확인했다(Consolas면 87.97px). 실제 Google 빌드와 달리 키릴·그리스·베트남 부분집합·preload 링크가 없다. Playwright 46개는 목 그대로(Consolas)였고 mono 폭에 의존하는 단언은 없다.
+- e2e 환경: 프론트·Chromium은 Windows, 백엔드는 WSL Ubuntu(`git archive 0bf8b8f`, `uv sync --frozen --offline` — 091의 sha256 검증된 uv·ffmpeg·캐시를 읽기 전용 복사, 외부 다운로드 0), `spawn` 시작 uvicorn. 단일 플랫폼 `pnpm test:e2e` 그대로가 아니고 리눅스 기본 fork도 아니다. Windows 백엔드의 `monitor.py:123` SIGINT 문제는 090 범위 밖 기존 결함으로 남는다.
+- 정리: 소유 프로세스·리스너 0(Windows·WSL 3000/8000/8099), WSL 090 스크래치·스냅숏·세션 파일·빈 `data/e2e-mail` 삭제, Windows `data/e2e.db` SHA-256 전후 같음, 로그·JSON에 토큰 0, `git status` 깨끗.
+
+### 태스크별 중간 기록 (090 전체 검증 아님 — 위 spec-verify가 최종)
 
 - **T18 `c479b32`** (Claude 검토 + 브라우저 확인, 2026-12-22):
   - 코드: `topbar.tsx` 두 접두사만 바뀌었다(`hidden lg:inline-flex`, `hidden lg:flex`). 커밋 파일은 두 개, `agent_scope.py --range 0fffb7c..c479b32` 종료 0, 트레일러 `Task: 090-T18`·`Co-Authored-By: Codex`.

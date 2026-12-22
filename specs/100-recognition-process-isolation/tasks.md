@@ -1,6 +1,6 @@
 # 100 태스크
 
-상태: 계획 — 구현 전. 기준 095 검증 HEAD `4d6d220`. 계약은 [contract.md](contract.md).
+상태: 구현 중 — T1 완료(c7193f7), T2 인계 준비됨. 기준 095 검증 HEAD `4d6d220`. 계약은 [contract.md](contract.md).
 
 ## 공통
 
@@ -23,6 +23,7 @@
 ### T1 순위기를 spawn 자식 하나에서 상한 있게 실행하고 끝낸다
 
 - 담당: Codex
+- 상태: 완료(c7193f7, Claude 독립 검토 통과, 2026-12-23)
 - AC: AC-1(상한 모델), AC-2, AC-3, AC-4, AC-5
 - 의존: 없음(095 Done 위에서 시작)
 - 테스트: unit — tests/test_recognition_isolation.py
@@ -44,10 +45,26 @@
   - 파이프는 호출 잠금을 가진 쪽만 닫는다. `close()`는 호출 잠금을 `acquire(timeout=0)`으로만 시도한다.
   - 가짜 프로세스(테스트 안 클래스)는 `ChildProcess`를 만족해야 한다(mypy). `terminate`·`kill`은 막힌 가짜 순위기의 `Event`를 set하고 자식 끝을 닫아 스레드 자식을 끝낸다.
   - 커버리지는 이 unit 테스트만으로 isolation.py 100%여야 한다. 자식 프로세스 안에서만 도는 줄에 기대지 않는다.
+- [x] RED — Codex 기록(`.agent-reports/100-T1.md`): isolation 모듈이 없어 수집 단계 `ImportError`. RED 원문 출력은 이 검토에서 보지 못했다.
+- [x] GREEN — Codex 기록 29 passed(분기 보강 뒤 34). Claude 재실행: `PYTHONUTF8=1 UV_OFFLINE=1 UV_NO_SYNC=1 uv run pytest tests/test_recognition_isolation.py -q --no-cov` 34 passed(1.6초). 실제 자식 없이 스레드 가짜와 실제 `Pipe`만 쓴다.
+- [x] VERIFY — Claude 독립 검토(2026-12-23, HEAD c7193f7, 구현 무변경). 전체 스위트는 다시 돌리지 않았고 Codex 기록을 근거로 한다: ruff check·format(704개)·mypy(95개) 통과, 1274 passed·8 deselected, 백엔드 라인·브랜치 100.00%(4828/4828, 960/960), isolation.py 213줄·50분기 100%.
+  - 계약 1.1 메시지: 모든 메시지가 frozen·`extra="forbid"` pydantic 모델이고 `kind` 판별 `TypeAdapter`로 검증한다. `send_bytes`/`recv_bytes(max_message_bytes)`만 쓰고 pickle `send`/`recv`는 없다. 자식은 상한을 넘는 응답을 `failed(reply_too_large)`로 바꾸고 산다. 부모는 `poll`·`recv_bytes`의 `EOFError`·`OSError`를 `child_lost`, `ValidationError`와 단계에 맞지 않는 `kind`(start의 `ranked`, rank의 `ready`)를 `invalid_message`로 본다.
+  - 계약 1.2 자식: `spawn_child`는 플랫폼과 무관하게 `get_context("spawn")`, `target=child_main`, 이름·daemon이 계약대로다. `child_main`은 감시 스레드 → 로드(`failed`는 클래스 이름만) → `ready` → 요청 루프 순서이고, `stop`·EOF·`OSError`·크기 초과·검증 실패에서 조용히 돌아가며 `with conn`으로 자식 끝을 닫는다. `watch_parent`는 `wait([sentinel])` 뒤 `exit_process(70)`, daemon, 이름 `song-recognition-parent-watch`.
+  - 계약 1.3 시간 상한: start·rank 모두 `time.monotonic()` 마감을 먼저 잡고, 받기 전에 `poll(남은 시간)`이 참일 때만 `recv_bytes`를 부른다. 호출 잠금 대기도 같은 마감을 쓰고 못 얻으면 종료 절차 후 `RecognitionTimeout`. 종료 절차의 `join`은 모두 `timeout=g`이고 None이 없다.
+  - 계약 1.3·1.4 소유와 정리: 파이프는 호출 잠금 보유자만 읽고 쓰고 닫는다(`_release`). `start`는 상태 잠금 안에서 호출 잠금을 쥐고 시작하므로 그동안 `close()`는 `stop`을 보내지 않고 terminate로 간다. 부모의 자식 끝은 `with remote:`로 `start_child` 성공·실패 모두 바로 닫힌다. `start_child` 예외는 `from None`. 종료 절차는 `_stop`의 상태 잠금 안 닫힘 표시로 한 번만 하며, `start_child` 도중 `close()`가 끼면(프로세스 미등록) start 쪽이 `cancelled`로 받아 직접 끝내므로 둘이 같은 프로세스를 이중으로 끝내지 않는다. 끝난 자식만 `process.close()`(ValueError 무시), 안 끝나면 경고 1회·핸들 유지. `close()`는 예외를 던지지 않는다.
+  - 경쟁 확인: 추론 중 `close()` → idle 실패 → terminate → 그 `rank`가 `child_lost`로 깨어나 파이프를 닫는다(경고 없음, 정상 닫힘). 잠금 대기 중인 두 번째 `rank`는 잠금을 얻은 뒤 닫힘을 다시 보고 `closed`. 잠금 순서는 상태 잠금 안에서 호출 잠금을 `timeout=0`으로만 잡아 교착이 없다.
+  - 마스킹: 경고는 `stopped: <토큰|클래스 이름>`과 `did not exit`뿐이고 `exc_info`·경로·pid가 없다. `failed.error`는 `max_length=100`에 더해 식별자 패턴(`^[A-Za-z_][A-Za-z_0-9]*$`)으로 검증해 자식이 경로·메시지를 실어 보낼 수 없다(계약보다 엄격, 허용). 테스트가 `C:/secret`이 caplog에 없음을 확인한다.
+  - 연결 없음: `src/`·`scripts/`에서 isolation.py를 import하는 곳이 없고 runtime.py는 바뀌지 않았다. 서비스 OFF 기본값 그대로.
+  - 낮음 — 계약 밖 보강: 직렬화한 `rank` 요청이 `max_message_bytes`를 넘으면 보내기 전에 `invalid_message`로 자식을 끝낸다. 보냈더라도 자식이 크기 초과로 끝나 `child_lost`가 됐을 경로라 결과(자식 종료·닫힘)는 같다. 64KB 넘는 경로는 현실적이지 않다. T2 계약은 영향 없음.
+  - 낮음 — 잔여 위험(결함 아님): `send_bytes`에는 마감이 없다(계약 1.3도 받기·join만 정함). 요청은 한 번에 하나이고 자식은 응답 뒤 항상 `recv_bytes`에 있으므로 보내기가 막힐 조건이 없지만, 실제 spawn에서의 확인은 T3 e2e에 맡긴다. `poll` 참 뒤 `recv_bytes`도 같은 이유로 막히지 않는다고 본다.
+  - 낮음 — 관찰: 자식의 `rank`가 `RankedSong`이 아닌 값을 돌려 `_Ranked` 검증이 실패하면 자식은 `failed` 대신 조용히 끝나 부모가 `child_lost`로 본다. 결과는 자식 종료·닫힘으로 계약 표의 "자식 사망·규약 위반" 줄과 같다.
+  - 테스트 파일에는 계획 10개 외에 `test_close_before_or_during_start`·`test_closed_while_acquiring`·`test_request_failure`가 더 있다(경쟁·보내기 실패 분기 보강, 같은 파일 안).
+- [x] COMMIT — c7193f7 (`agent_scope.py --range 204668c..c7193f7` rc=0, Task: 100-T1·Codex 트레일러 있음, 수정 파일 2개 모두 T1 `테스트:`/`수정 파일:` 목록 안)
 
 ### T2 런타임이 자식 시간 초과로 트립하고 자식을 한 번 놓아 준다
 
 - 담당: Codex
+- 상태: 인계 준비됨(T1 검토 통과, 2026-12-23)
 - AC: AC-1(관문 뒤에서만 시작), AC-6
 - 의존: T1(테스트에서 `IsolatedSongRanker`와 가짜 `start_child`를 쓴다)
 - 테스트: unit — tests/test_recognition_runtime.py

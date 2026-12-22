@@ -1,4 +1,5 @@
 import ast
+import re
 from pathlib import Path
 
 import pytest
@@ -6,6 +7,7 @@ from pydantic import BaseModel, ValidationError
 from tracking_payload_fixtures import backfill_facts, live_full_facts, upload_failed_facts
 
 from setlister.tracking import payload
+from setlister.tracking.outbox import FORBIDDEN_KEY_TOKENS
 
 pytestmark = pytest.mark.unit
 
@@ -50,6 +52,10 @@ def test_facts_reject_private_fields(target: str, field: str) -> None:
         ("recognition.runtime.failure", "https://x"),
         ("chunks.total", True),
         ("duration_seconds", True),
+        *(
+            ("segments.post_merge.coverage.duration_seconds", value)
+            for value in (float("nan"), float("inf"), -1.0)
+        ),
         *(("classifier.smooth_seconds", value) for value in (True, float("nan"), float("inf"), -1.0)),
         ("classifier.threshold_singing", 1.01),
         ("classifier.chunk_seconds", 0.0),
@@ -152,3 +158,174 @@ def test_payload_module_imports_only_allowed_modules() -> None:
             for name in node.names:
                 if name.name.split(".")[0] == "setlister":
                     assert name.name == allowed
+
+
+_LIVE_PARAMS = {
+    "classifier.model": "panns@1",
+    "classifier.checkpoint_sha256": "ab" * 32,
+    "threshold.singing": "0.05",
+    "threshold.speech": "0.1",
+    "smooth_seconds": "1.0",
+    "merge_gap_seconds": "10.0",
+    "min_candidate_seconds": "30.0",
+    "chunk_seconds": "600.0",
+    "chunk_overlap_seconds": "15.0",
+    "chunk_workers": "2",
+    "device": "cpu",
+    "recognition.mode": "suggest",
+    "recognition.model": "clews_raw@045",
+    "recognition.top_k": "3",
+    "catalog": "cd" * 32,
+}
+
+
+def test_record_units_match_the_contract() -> None:
+    names = [
+        *_LIVE_PARAMS,
+        "recognition.runtime",
+        "media.duration_seconds",
+        "time.queue_seconds",
+        "time.download_seconds",
+        "time.extract_seconds",
+        "time.segmenting_seconds",
+        "time.finalize_seconds",
+        "time.wall_seconds",
+        "time.speed_x",
+        "chunks.counts",
+        "chunks.wall",
+        "recovery.restarts",
+        "chunks.retries",
+        "tracks",
+        "score.singing.counts",
+        "score.singing.stats",
+        "loudness.values",
+        "resource",
+        "seg.raw",
+        "seg.range",
+        "seg.count",
+        "seg.len.singing",
+        "seg.len.humming",
+        "seg.len.bgm",
+        "seg.len.talk",
+        "seg.loudness_delta",
+        "seg.failed_chunk",
+        "seg.processed_unclassified",
+        "seg.pre_merge",
+        "recognition.candidates",
+        "recognition.counts",
+        "recognition.window",
+        "recognition.load_seconds",
+        "recognition.memory_mib_after_load",
+    ]
+    units = payload.RECORD_UNITS
+    assert len(units) == 49
+    assert [unit.name for unit in units] == names
+    assert [unit.kind.value for unit in units] == ["param"] * 15 + ["tag"] + ["metric"] * 33
+    keys = [key for unit in units for key in unit.keys]
+    assert len(keys) == len(set(keys))
+    assert set(_LIVE_PARAMS) == payload.PARAM_KEYS
+    assert {key for unit in units[16:] for key in unit.keys} == payload.METRIC_KEYS
+    assert units[15].keys == ("recognition.runtime_status", "recognition.failure")
+    assert {*units[15].keys, *(f"missing.{name}" for name in names)} <= payload.TERMINAL_TAG_KEYS
+    groups = (payload.PARAM_KEYS, payload.OPENING_TAG_KEYS, payload.TERMINAL_TAG_KEYS, payload.METRIC_KEYS)
+    assert tuple(map(len, groups)) == (15, 7, 58, 127)
+    for group in groups:
+        for key in group:
+            assert re.fullmatch(r"[a-z0-9][a-z0-9_.\-/]{0,249}", key)
+            assert FORBIDDEN_KEY_TOKENS.isdisjoint(re.split(r"[._\-/]", key))
+            assert "user_id" not in key and "source_id" not in key
+
+
+def test_opening_tags_match_the_contract() -> None:
+    context = live_full_facts().context
+    tags = payload.build_opening_tags(context)
+    assert tags == {
+        "tracksync.schema_version": "1",
+        "tracksync.run_kind": "live",
+        "tracksync.env": "dev",
+        "tracksync.analysis_created_at": "2026-01-01T00:00:00.000+00:00",
+        "tracksync.registered_at": "2026-01-01T00:01:00.000+00:00",
+        "tracksync.git_sha": "0123abc",
+        "tracksync.platform": "youtube",
+    }
+    assert tags.keys() == payload.OPENING_TAG_KEYS
+    assert tags.keys().isdisjoint({"tracksync.analysis_key", "tracksync.outcome", "tracksync.finalized"})
+    upload = payload.build_opening_tags(upload_failed_facts().context)
+    assert upload["tracksync.git_sha"] == "unknown"
+    assert upload["tracksync.platform"] == "upload"
+    unknown = context.model_copy(update={"platform": None})
+    assert payload.build_opening_tags(unknown)["tracksync.platform"] == "unknown"
+
+
+def test_params_follow_run_kind_and_recognition_mode() -> None:
+    live = live_full_facts()
+    rec = live.recognition
+    assert rec is not None
+    multiple = live.classifier.model_copy(update={"models": ("panns@1", "heuristic@0")})
+    assert payload.build_run_payload(live.model_copy(update={"classifier": multiple})).record.params == {
+        **_LIVE_PARAMS,
+        "classifier.model": "heuristic@0+panns@1",
+    }
+    off = payload.RecognitionFacts(mode="off", candidates=2)
+    suggest_keys = ("recognition.model", "recognition.top_k", "catalog")
+    cases = [
+        (live, {}, _LIVE_PARAMS),
+        (
+            upload_failed_facts(),
+            {
+                "classifier.model": "no_values",
+                **dict.fromkeys(("recognition.mode", *suggest_keys), "not_measured"),
+            },
+            _LIVE_PARAMS,
+        ),
+        (
+            backfill_facts(),
+            dict.fromkeys(set(_LIVE_PARAMS) - {"classifier.model"}, "not_recorded_at_analysis_time"),
+            _LIVE_PARAMS,
+        ),
+        (
+            live.model_copy(update={"recognition": off}),
+            dict.fromkeys(suggest_keys, "not_applicable"),
+            {**_LIVE_PARAMS, "recognition.mode": "off"},
+        ),
+        (
+            live.model_copy(update={"recognition": rec.model_copy(update={"catalog_sha256": None})}),
+            {"catalog": "not_measured"},
+            _LIVE_PARAMS,
+        ),
+    ]
+    for facts, missing, expected in cases:
+        result = payload.build_run_payload(facts)
+        assert result.record.params == {k: v for k, v in expected.items() if k not in missing}
+        for key in _LIVE_PARAMS:
+            if key in missing:
+                assert result.record.tags[f"missing.{key}"] == result.missing[key] == missing[key]
+            else:
+                assert f"missing.{key}" not in result.record.tags
+                assert key not in result.missing
+
+
+def test_fixed_terminal_tags() -> None:
+    done = "2026-01-01T00:04:30.000+00:00"
+    failed = "2026-01-01T00:01:30.000+00:00"
+    for facts, source, terminal, as_of in (
+        (live_full_facts(), "commit", done, done),
+        (upload_failed_facts(), "commit", failed, failed),
+        (backfill_facts(), "sources.updated_at", done, "2026-01-31T00:00:00.000+00:00"),
+    ):
+        result = payload.build_run_payload(facts)
+        assert result.outcome == facts.outcome
+        assert result.end_time_ms == facts.terminal_ms
+        assert result.opening_tags == payload.build_opening_tags(facts.context)
+        tags = result.record.tags
+        fixed = {
+            "tracksync.analysis_terminal_at": terminal,
+            "tracksync.terminal_at_source": source,
+            "tracks.as_of": as_of,
+            "segment_coverage.schema": "1",
+            "eval.status": "not_evaluable",
+            "eval.reason": "no_verified_labels",
+            "tracksync.missing_count": str(sum(k.startswith("missing.") for k in tags)),
+        }
+        assert fixed.items() <= tags.items()
+        assert fixed.keys() <= payload.TERMINAL_TAG_KEYS

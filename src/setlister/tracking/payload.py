@@ -1,10 +1,12 @@
 """Validated analysis facts for tracking runs."""
 
+from datetime import UTC, datetime, timedelta
+from enum import StrEnum
 from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, model_validator
 
-from setlister.tracking.outbox import Outcome, RunKind
+from setlister.tracking.outbox import Outcome, RunKind, RunRecord
 
 SEGMENT_LABELS: tuple[str, ...] = ("singing", "humming", "bgm", "talk")
 _LABEL_ERROR = "segment labels must be exactly singing, humming, bgm, talk"
@@ -97,7 +99,7 @@ class LabelSecondsFacts(_Facts):  # 092 LabelSeconds
 
 
 class CoverageFacts(_Facts):  # 092 SegmentCoverage, 필드 이름·의미 동일
-    duration_seconds: StrictFloat | None
+    duration_seconds: NonNegativeFloat | None
     raw_seconds: NonNegativeFloat
     clipped_seconds: NonNegativeFloat | None
     out_of_range_seconds: NonNegativeFloat | None
@@ -241,3 +243,258 @@ class AnalysisFacts(_Facts):
         if self.context.platform == "upload" and self.stages.download_started_ms is not None:
             raise ValueError("upload analyses have no download stage")
         return self
+
+
+SCHEMA_VERSION = "1"
+SEGMENT_COVERAGE_SCHEMA = "1"
+TRACKING_ENV = "dev"
+MISSING_TAG_PREFIX = "missing."
+
+
+class MissingReason(StrEnum):
+    NOT_RECORDED_AT_ANALYSIS_TIME = "not_recorded_at_analysis_time"  # 소급: 그때 측정·저장하지 않음
+    NOT_MEASURED = "not_measured"  # 실시간: 계측하지 않음(사실이 None)
+    NOT_APPLICABLE = "not_applicable"  # 이 분석에 해당 없음(업로드의 다운로드, 인식 OFF의 집계)
+    NOT_REACHED = "not_reached"  # 실패로 그 단계에 이르지 못함
+    UNAVAILABLE_ON_PLATFORM = "unavailable_on_platform"  # Linux 밖 자원 사용량
+    DURATION_MISSING = "duration_missing"  # 영상 길이 D가 None·0 이하·비유한(092 1절)
+    EMPTY_DENOMINATOR = "empty_denominator"  # 분모 0(배속의 wall 0)
+    NO_VALUES = "no_values"  # 통계를 낼 값이 0개
+    CLASSIFIER_STUB = "classifier_stub"  # 분류기가 stub(089 9절)
+    INCONSISTENT = "inconsistent"  # 교차 검사 위반(092 항등식, 093 불변식, 시각 순서)
+
+
+class UnitKind(StrEnum):
+    PARAM = "param"
+    TAG = "tag"
+    METRIC = "metric"
+
+
+class RecordUnit(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    name: str
+    kind: UnitKind
+    keys: tuple[str, ...]
+
+
+_PARAM_NAMES = (
+    "classifier.model",
+    "classifier.checkpoint_sha256",
+    "threshold.singing",
+    "threshold.speech",
+    "smooth_seconds",
+    "merge_gap_seconds",
+    "min_candidate_seconds",
+    "chunk_seconds",
+    "chunk_overlap_seconds",
+    "chunk_workers",
+    "device",
+    "recognition.mode",
+    "recognition.model",
+    "recognition.top_k",
+    "catalog",
+)
+_SEG_RAW = ("seg_raw_s", *(f"seg_{label}_raw_s" for label in SEGMENT_LABELS))
+_SEG_RANGE = (
+    "seg_duration_s",
+    "seg_clipped_s",
+    "seg_out_of_range_s",
+    "seg_covered_s",
+    "seg_unclassified_s",
+    "seg_multi_label_s",
+    "seg_dup_same_s",
+    "seg_dup_cross_s",
+    "seg_dup_excess_s",
+    *(
+        f"seg_{label}_{suffix}"
+        for label in SEGMENT_LABELS
+        for suffix in ("clipped_s", "union_s", "exclusive_s", "exclusive_ratio")
+    ),
+)
+_SEG_COUNT = (*(f"seg_{label}_count" for label in SEGMENT_LABELS), "seg_singing_short_count")
+
+
+def _metric(name: str, *keys: str) -> RecordUnit:
+    return RecordUnit(name=name, kind=UnitKind.METRIC, keys=keys or (name,))
+
+
+RECORD_UNITS: tuple[RecordUnit, ...] = (
+    *(RecordUnit(name=name, kind=UnitKind.PARAM, keys=(name,)) for name in _PARAM_NAMES),
+    RecordUnit(
+        name="recognition.runtime",
+        kind=UnitKind.TAG,
+        keys=("recognition.runtime_status", "recognition.failure"),
+    ),
+    _metric("media.duration_seconds"),
+    _metric("time.queue_seconds"),
+    _metric("time.download_seconds"),
+    _metric("time.extract_seconds"),
+    _metric("time.segmenting_seconds"),
+    _metric("time.finalize_seconds"),
+    _metric("time.wall_seconds"),
+    _metric("time.speed_x"),
+    _metric("chunks.counts", "chunks.total", "chunks.done", "chunks.failed", "chunks.other"),
+    _metric("chunks.wall", "chunks.wall_seconds_p50", "chunks.wall_seconds_p95", "chunks.wall_seconds_max"),
+    _metric("recovery.restarts"),
+    _metric("chunks.retries"),
+    _metric(
+        "tracks", "tracks.candidates", "tracks.auto_titled", "tracks.with_suggestions", "suggestions.total"
+    ),
+    _metric("score.singing.counts", "score.singing.count", "score.singing.null_count"),
+    _metric(
+        "score.singing.stats",
+        "score.singing.min",
+        "score.singing.p50",
+        "score.singing.mean",
+        "score.singing.max",
+    ),
+    _metric("loudness.values"),
+    _metric("resource", "resource.children_cpu_seconds", "resource.children_max_rss_mib"),
+    _metric("seg.raw", *_SEG_RAW),
+    _metric("seg.range", *_SEG_RANGE),
+    _metric("seg.count", *_SEG_COUNT),
+    *(
+        _metric(f"seg.len.{label}", *(f"seg_{label}_{p}_len_s" for p in ("p5", "p50", "p95")))
+        for label in SEGMENT_LABELS
+    ),
+    _metric("seg.loudness_delta", "seg_loudness_delta"),
+    _metric("seg.failed_chunk", "seg_failed_chunk_s"),
+    _metric("seg.processed_unclassified", "seg_processed_unclassified_s"),
+    _metric("seg.pre_merge", *("pre_" + key for key in _SEG_RAW + _SEG_RANGE + _SEG_COUNT)),
+    _metric("recognition.candidates"),
+    _metric(
+        "recognition.counts",
+        "recognition.ranked",
+        "recognition.skipped.no_window",
+        "recognition.skipped.empty",
+        "recognition.skipped.failed",
+        "recognition.suggestions_saved",
+    ),
+    _metric(
+        "recognition.window", *(f"recognition.window_seconds.{stat}" for stat in ("p50", "p95", "max", "sum"))
+    ),
+    _metric("recognition.load_seconds"),
+    _metric("recognition.memory_mib_after_load"),
+)
+
+
+def _unit_keys(kind: UnitKind) -> frozenset[str]:
+    return frozenset(key for unit in RECORD_UNITS if unit.kind == kind for key in unit.keys)
+
+
+PARAM_KEYS = _unit_keys(UnitKind.PARAM)
+METRIC_KEYS = _unit_keys(UnitKind.METRIC)
+OPENING_TAG_KEYS = frozenset(
+    {
+        "tracksync.schema_version",
+        "tracksync.run_kind",
+        "tracksync.env",
+        "tracksync.analysis_created_at",
+        "tracksync.registered_at",
+        "tracksync.git_sha",
+        "tracksync.platform",
+    }
+)
+TERMINAL_TAG_KEYS = frozenset(
+    {
+        "tracksync.analysis_terminal_at",
+        "tracksync.terminal_at_source",
+        "tracks.as_of",
+        "segment_coverage.schema",
+        "eval.status",
+        "eval.reason",
+        "tracksync.missing_count",
+        *_unit_keys(UnitKind.TAG),
+        *(MISSING_TAG_PREFIX + unit.name for unit in RECORD_UNITS),
+    }
+)
+
+
+class RunPayload(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    opening_tags: dict[str, str]
+    outcome: Outcome
+    end_time_ms: int
+    record: RunRecord
+    missing: dict[str, MissingReason]
+
+
+def iso_ms(ms: int) -> str:
+    return (datetime(1970, 1, 1, tzinfo=UTC) + timedelta(milliseconds=ms)).isoformat(timespec="milliseconds")
+
+
+def build_opening_tags(context: RunContext) -> dict[str, str]:
+    return {
+        "tracksync.analysis_created_at": iso_ms(context.created_ms),
+        "tracksync.env": TRACKING_ENV,
+        "tracksync.git_sha": context.git_sha or "unknown",
+        "tracksync.platform": context.platform or "unknown",
+        "tracksync.registered_at": iso_ms(context.registered_ms),
+        "tracksync.run_kind": context.run_kind.value,
+        "tracksync.schema_version": SCHEMA_VERSION,
+    }
+
+
+def _missing_reason(facts: AnalysisFacts, name: str, value: str | int | float | None) -> MissingReason | None:
+    if (
+        name in {"recognition.model", "recognition.top_k", "catalog"}
+        and facts.recognition is not None
+        and facts.recognition.mode == "off"
+    ):
+        return MissingReason.NOT_APPLICABLE
+    if facts.context.run_kind == RunKind.BACKFILL and name != "classifier.model":
+        return MissingReason.NOT_RECORDED_AT_ANALYSIS_TIME
+    if value is None:
+        return MissingReason.NOT_MEASURED
+    if name == "classifier.model" and not facts.classifier.models:
+        return MissingReason.NO_VALUES
+    return None
+
+
+def build_run_payload(facts: AnalysisFacts) -> RunPayload:
+    classifier = facts.classifier
+    rec = facts.recognition
+    values: dict[str, str | int | float | None] = {
+        "classifier.model": "+".join(sorted(classifier.models)),
+        "classifier.checkpoint_sha256": classifier.checkpoint_sha256,
+        "threshold.singing": classifier.threshold_singing,
+        "threshold.speech": classifier.threshold_speech,
+        "smooth_seconds": classifier.smooth_seconds,
+        "merge_gap_seconds": classifier.merge_gap_seconds,
+        "min_candidate_seconds": classifier.min_candidate_seconds,
+        "chunk_seconds": classifier.chunk_seconds,
+        "chunk_overlap_seconds": classifier.chunk_overlap_seconds,
+        "chunk_workers": classifier.chunk_workers,
+        "device": classifier.device,
+        "recognition.mode": rec.mode if rec else None,
+        "recognition.model": rec.model if rec else None,
+        "recognition.top_k": rec.top_k if rec else None,
+        "catalog": rec.catalog_sha256 if rec else None,
+    }
+    params: dict[str, str] = {}
+    missing: dict[str, MissingReason] = {}
+    for name, value in sorted(values.items()):
+        reason = _missing_reason(facts, name, value)
+        if reason is not None:
+            missing[name] = reason
+        else:
+            params[name] = repr(float(value)) if isinstance(value, float) else str(value)
+    tags = {
+        "tracksync.analysis_terminal_at": iso_ms(facts.terminal_ms),
+        "tracksync.terminal_at_source": "commit"
+        if facts.context.run_kind == RunKind.LIVE
+        else "sources.updated_at",
+        "tracks.as_of": iso_ms(facts.as_of_ms),
+        "segment_coverage.schema": SEGMENT_COVERAGE_SCHEMA,
+        "eval.status": "not_evaluable",
+        "eval.reason": "no_verified_labels",
+        "tracksync.missing_count": str(len(missing)),
+        **{MISSING_TAG_PREFIX + name: reason.value for name, reason in missing.items()},
+    }
+    return RunPayload(
+        opening_tags=build_opening_tags(facts.context),
+        outcome=facts.outcome,
+        end_time_ms=facts.terminal_ms,
+        record=RunRecord(params=params, tags=dict(sorted(tags.items())), metrics=[]),
+        missing=missing,
+    )

@@ -31,14 +31,17 @@ depends_on: [092]
 | `src/setlister/db/models.py:202-208` `SourceLoudnessRecord` | 음량은 JSON 배열 한 행 | 길이만 필요하다. SQLite `json_array_length`로 길이만 읽는다 |
 | `src/setlister/db/models.py:114-134` `SourceRecord` | `title`·`source_url`·`thumbnail_url`·`channel_name`·`user_id`가 같은 표에 있다 | 리포트는 이 열을 읽지 못하게 막는다(허용 열 목록) |
 | `tests/test_architecture.py:171` | api·ingest·db는 `setlister.pipeline`을 import하지 못한다 | 새 모듈을 `setlister.pipeline` 아래에 두면 서버·수집 경로와 분리된다 |
-| SQLite 3.49.1(로컬 확인) | `mode=ro` + `PRAGMA query_only=ON` + 허용 목록 authorizer에서 INSERT·CREATE TEMP·ATTACH·`VACUUM INTO`·`PRAGMA query_only=OFF`·`load_extension`이 모두 거부되고 파일이 생기지 않았다. 금지 열을 읽는 `SELECT *`도 거부됐다 | 이 세 겹을 계약으로 고정한다 |
+| SQLite 3.49.1(096-T1 시제품) | 옆 파일 없이 WAL 형식으로 저장된 사본을 `mode=ro`로 열고 SELECT하자 `-shm`·`-wal`이 생겼다(SHA-256은 불변). WAL 원본을 백업 API로 복사하면 사본 헤더도 2·2이고, 사본에서 `PRAGMA journal_mode=DELETE` 뒤 1·1이 되며 그 사본은 열린 동안에도 옆 파일이 생기지 않았다 | 연결 전에 헤더 18·19바이트로 WAL 형식을 거부하고, 운영자 사본 절차를 계약에 둔다 |
+| SQLite 3.49.1(로컬 확인, 롤백 저널 형식) | `mode=ro` + `PRAGMA query_only=ON` + 허용 목록 authorizer에서 INSERT·CREATE TEMP·ATTACH·`VACUUM INTO`·`PRAGMA query_only=OFF`·`load_extension`이 모두 거부되고 파일이 생기지 않았다. 금지 열을 읽는 `SELECT *`도 거부됐다 | 이 세 겹을 계약으로 고정한다 |
 
 ## 요구사항
 
 - R1. **읽기 전용 열기.** 리포트 경로의 DB 연결은 `file:<절대경로>?mode=ro` URI, `PRAGMA query_only=ON`, 허용 목록 authorizer 세 겹으로 연다.
   스키마·데이터 쓰기, 다른 파일 붙이기(ATTACH), 파일로 내보내기(`VACUUM INTO`), 확장 로드가 불가능하다. 입력 파일의 바이트가 바뀌지 않는다.
-- R2. **입력은 명시적 사본뿐.** 경로 인자가 필수이고 환경 변수·기본 경로로 대체하지 않는다. 없는 파일, `-wal`·`-journal` 동반 파일,
-  `SETLISTER_DATABASE_URL`이나 기본 `data/setlister.db`와 같은 파일은 열지 않고 거부한다.
+- R2. **입력은 롤백 저널 형식의 명시적 로컬 사본뿐.** 경로 인자가 필수이고 환경 변수·기본 경로로 대체하지 않는다. 없는 파일, 디렉터리,
+  `-wal`·`-shm`·`-journal` 동반 파일, `SETLISTER_DATABASE_URL`이나 기본 `data/setlister.db`와 같은 파일은 열지 않고 거부한다. 활성 DB 검사를 통과한
+  파일만 고정 100바이트 헤더를 `rb`로 읽어, 서명이 SQLite가 아니거나 짧은 파일, **WAL 형식(헤더 18·19바이트 중 2) 파일 — 옆 파일이 없어도**, 그 밖의
+  형식 버전을 SQLite 연결 전에 거부한다. 운영자는 원본을 바꾸지 않고 SQLite 백업을 만든 뒤 그 사본에서만 `journal_mode=DELETE`로 바꿔 넘긴다(contract.md 1절).
 - R3. **원본 매체·개인 정보 차단.** `chunks.audio_path`, `sources.title`·`source_url`·`thumbnail_url`·`channel_name`·`user_id`와 허용 목록 밖의
   모든 표·열은 읽을 수 없다. 모듈은 파일 시스템의 매체를 열지 않고 `setlister.ingest`·`setlister.api`·네트워크·서브프로세스 모듈을 import하지 않는다.
 - R4. **092 재사용.** 집계는 `coverage.py`의 `segment_coverage`·`compare_shares`·`span_statistics`·`score_histogram`·`loudness_alignment`만으로
@@ -55,7 +58,7 @@ depends_on: [092]
 | AC | Given / When / Then | 티어 |
 | --- | --- | --- |
 | AC-1 | 임시 SQLite 파일 / 읽기 전용 연결로 쓰기·ATTACH·`VACUUM INTO`·`query_only` 해제·`load_extension`·임시 표 생성 시도 / 모두 `sqlite3.DatabaseError`류로 거부되고, 새 파일이 생기지 않으며 입력 파일 SHA-256이 그대로다 | integration |
-| AC-2 | 없는 경로, `-wal`·`-journal`이 옆에 있는 파일, `SETLISTER_DATABASE_URL`이 가리키는 파일 / 열기 / `AuditInputError`로 거부하고 파일을 만들지 않는다 | integration |
+| AC-2 | 없는 경로, 디렉터리, `-wal`·`-shm`·`-journal`이 옆에 있는 파일, `SETLISTER_DATABASE_URL`·기본 `data/setlister.db`가 가리키는 파일, 짧거나 서명이 틀린 헤더, 옆 파일 없는 WAL 형식 파일, 그 밖의 형식 버전 / 열기 / `AuditInputError`(메시지는 파일 이름과 고정 사유뿐)로 거부하고 디렉터리 목록과 입력 SHA-256이 그대로다. WAL 원본을 백업해 사본에서만 DELETE 모드로 바꾼 롤백 형식 사본은 열리고, 연결이 열린 동안과 닫은 뒤 디렉터리 목록·SHA-256이 그대로다 | integration |
 | AC-3 | 금지 열(`chunks.audio_path`, `sources.title` 등)과 허용 목록 밖 표(`users`) / 읽기 / 거부된다. 모듈 import에 `setlister.ingest`·`setlister.api`·`subprocess`·`socket`·`urllib`·`httpx`·`shutil`이 없다 | integration |
 | AC-4 | 고정 입력 F096(contract.md 4절) 파일 / 소스 행 읽기 / 소스 6개의 상태·플랫폼·D·측정 시점·모델 행 수·거부 행·청크·음량 길이가 계약 값과 같고, 금지 열의 값이 결과 어디에도 없다 | integration |
 | AC-5 | F096 소스 행 / 소스 집계 / coverage·shares·통계·히스토그램이 092 함수의 결과와 같고 S1은 092 F1 값이다. D가 없는 S2는 범위 의존 값이 `null`이고 사유 코드가 계약과 같다 | unit |
@@ -90,6 +93,11 @@ depends_on: [092]
 - 2026-12-22 설계: 읽기 전용은 표준 `sqlite3`의 `mode=ro` URI, `PRAGMA query_only`, `Connection.set_authorizer` 허용 목록으로 강제한다.
   SQLAlchemy 엔진은 쓰지 않는다(쓰기 가능한 기본 연결과 환경 변수 대체를 피하려고).
 - 2026-12-22 설계: 새 의존성·DB 모델·마이그레이션·API·파이프라인 변경이 없다.
+- 2026-12-22 총괄 정정(096-T1 STOPPED): 옆 파일 없는 WAL 형식 사본을 `mode=ro`로 열면 `-shm`·`-wal`이 생겨 AC-1 디렉터리 보존이 깨진다.
+  입력은 **롤백 저널 형식(헤더 18·19 = 1·1) 단일 파일 사본만** 받고, WAL 형식은 옆 파일이 없어도 연결 전에 거부한다. 순서는 일반 파일 → 옆 파일
+  (`-wal`·`-shm`·`-journal`, 입력·해석 경로) → 활성 DB → 고정 헤더 `rb` 읽기 → 헤더 검사 → 연결. `immutable=1`은 쓰지 않는다. 운영자는 SQLite 백업 뒤
+  사본에서만 DELETE 모드로 바꾼다. 근거: https://sqlite.org/wal.html#read_only_databases, https://sqlite.org/fileformat.html#file_format_version_numbers.
+  AC-1과 T1 수정 파일 목록은 그대로다.
 
 ## 미결 사항
 

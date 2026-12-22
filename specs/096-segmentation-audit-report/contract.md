@@ -10,7 +10,7 @@
 ## 1. 읽기 전용 열기 (R1~R3)
 
 ```python
-class AuditInputError(Exception): ...           # 입력 거부. 메시지에 절대 경로를 넣지 않는다(파일 이름만)
+class AuditInputError(Exception): ...           # 입력 거부. 메시지는 f"{path.name}: {사유}"뿐(절대 경로 없음)
 
 READABLE_COLUMNS: Mapping[str, frozenset[str]] = {
     "sources": frozenset({"id", "status", "platform", "duration_seconds", "created_at", "updated_at"}),
@@ -25,16 +25,51 @@ READABLE_FUNCTIONS = frozenset({"json_valid", "json_type", "json_array_length"})
 def open_readonly(path: Path) -> sqlite3.Connection
 ```
 
-`open_readonly` 순서(바꾸지 않는다):
+`open_readonly` 순서(바꾸지 않는다). `name = path.name`, `resolved = path.resolve()`. 거부는 모두 `AuditInputError(f"{name}: {사유}")`이고
+`raise ... from None`으로 원인 예외(절대 경로가 들어 있을 수 있음)를 잇지 않는다. 1~5단계는 파일을 만들거나 쓰지 않고, SQLite 연결을 열지 않는다.
 
-1. **거부 검사**(하나라도 맞으면 `AuditInputError`, 파일을 만들거나 열지 않는다)
-   - `path`가 일반 파일이 아니다(없음·디렉터리).
-   - `Path(f"{path}-wal")` 또는 `Path(f"{path}-journal")`이 있다(체크포인트되지 않은 사본. 운영자가 `sqlite3 원본 ".backup 사본"`으로 다시 만든다).
-   - 환경 변수 `SETLISTER_DATABASE_URL`이 `sqlite:///`로 시작하고 그 경로(`?` 앞)가 있는 파일이며 `os.path.samefile(path, 그 경로)`.
-   - 현재 작업 디렉터리 기준 `data/setlister.db`가 있고 `os.path.samefile(path, 그 경로)`.
-2. `sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)`.
-3. `PRAGMA query_only = ON` 실행.
-4. `connection.set_authorizer(_authorize)`. 이 뒤로는 PRAGMA를 실행하지 않는다.
+1. **일반 파일**: `path.is_file()`이 거짓(없음·디렉터리) → 사유 `"not a regular file"`.
+2. **옆 파일**: `path`와 `resolved` 각각에 `-wal`·`-shm`·`-journal`을 붙인 경로(`Path(f"{p}{suffix}")`, 최대 6개) 중 하나라도 있다
+   (`os.path.lexists`) → 사유 `"sidecar file present"`. 체크포인트되지 않은 내용이 있을 수 있는 사본이다.
+3. **활성 DB**(헤더를 읽기 전에 검사한다. 활성 DB는 바이트 하나도 열지 않는다):
+   - 환경 변수 `SETLISTER_DATABASE_URL`이 `sqlite:///`로 시작하고 그 경로(`?` 앞)가 있는 파일이며 `os.path.samefile(path, 그 경로)` → 사유 `"configured database"`.
+   - 현재 작업 디렉터리 기준 `data/setlister.db`가 있고 `os.path.samefile(path, 그 경로)` → 사유 `"default database"`.
+4. **고정 헤더만 읽기**: `with resolved.open("rb") as file: header = file.read(100)`. 이 `open`·`read`가 `OSError` → 사유 `"unreadable"`.
+   `rb` 외의 모드, 100바이트를 넘는 읽기, `mmap`·잠금·`seek` 뒤 다른 위치 읽기를 하지 않는다.
+5. **헤더 검사**([SQLite 파일 형식](https://sqlite.org/fileformat.html#file_format_version_numbers): 0~15바이트 서명, 18바이트 쓰기 버전, 19바이트 읽기 버전.
+   1 = 롤백 저널(legacy), 2 = WAL):
+   - `len(header) < 100`(빈 파일 포함) 또는 `header[:16] != b"SQLite format 3\x00"` → 사유 `"not a SQLite database header"`.
+   - `header[18] == 2` 또는 `header[19] == 2` → 사유 `"WAL-mode database; make a rollback-journal backup"`(옆 파일이 없어도 거부).
+   - 그 밖에 `(header[18], header[19]) != (1, 1)` → 사유 `"unsupported file format version"`.
+6. `sqlite3.connect(resolved.as_uri() + "?mode=ro", uri=True)`.
+7. `PRAGMA query_only = ON` 실행.
+8. `connection.set_authorizer(_authorize)`. 이 뒤로는 PRAGMA를 실행하지 않는다.
+
+6~8단계에서 예외가 나면 연결을 닫고 다시 올린다.
+
+**왜 WAL 헤더를 거부하는가.** [SQLite WAL 문서](https://sqlite.org/wal.html#read_only_databases)대로 WAL 형식 DB는 `mode=ro`여도 `-shm`·`-wal`을 만들 수 있으면 만든다.
+096-T1 시제품(SQLite 3.49.1)에서 옆 파일 없이 WAL 형식으로 저장된 사본을 이 순서로 열자 SELECT 한 번에 `audit.db-shm`·`audit.db-wal`이 생겼다(입력 SHA-256은 불변).
+디렉터리 보존(AC-1)을 지키는 유일한 방법은 SQLite 연결 전에 헤더로 거부하는 것이다. 또 옆 파일 없는 WAL 파일은 체크포인트되지 않은 내용을 빠뜨린
+**맨 파일 복사본**일 수 있어 받지 않는다. `immutable=1` URI는 쓰지 않는다(바뀔 수 있는 파일을 바뀌지 않는다고 속이는 것이라 결과가 틀릴 수 있다).
+
+**입력 전제.** 입력은 운영자가 만든 **로컬의 고정된 단일 파일 사본**이다. 다른 프로세스가 쓰는 파일, 공유·네트워크 경로, 활성 DB는 대상이 아니다.
+2~5단계와 6단계 사이의 경쟁(검사 뒤 파일이 바뀜)은 이 전제로 배제하며 코드는 막지 않는다.
+
+**운영자 사본 절차(롤백 저널 형식 백업).** 원본은 바꾸지 않고, 원본과 **다른 디렉터리**에 SQLite 백업을 만든 뒤 **사본에서만** 저널 모드를 DELETE로 바꾼다.
+파일 복사(`cp`·탐색기)는 쓰지 않는다. 아래는 합성 DB로 재현한 예시이며 테스트 도우미와 같은 절차다(실 DB·Dev에 쓰지 않는다).
+
+```python
+source = sqlite3.connect(src)              # src: 임시 디렉터리 A의 합성 WAL DB(헤더 18·19 = 2, 옆 파일 없음)
+copy = sqlite3.connect(dst)                # dst: 임시 디렉터리 B. 아직 없음
+source.backup(copy)                        # 백업 직후 dst 헤더는 여전히 2·2
+copy.execute("PRAGMA journal_mode=DELETE") # 사본에서만 실행 → ('delete',), 헤더 1·1
+copy.close(); source.close()
+```
+
+로컬 SQLite 3.49.1 결과: 백업 뒤 `src` SHA-256 불변·A 디렉터리 `['audit.db']`, B 디렉터리 `['audit.db']`·헤더 `(1, 1)`.
+그 사본을 `mode=ro` + `query_only`로 열어 SELECT한 동안과 닫은 뒤 모두 B 디렉터리 `['audit.db']`, SHA-256 불변.
+실제 운영 사본은 같은 절차를 `sqlite3` 명령줄 `.backup`으로 하고(`sqlite3 원본 ".backup 사본"` → `sqlite3 사본 "PRAGMA journal_mode=DELETE;"`),
+이 작업은 Y1-Run의 총괄 승인 범위다.
 
 `_authorize(action, arg1, arg2, db_name, trigger)`:
 
@@ -46,7 +81,7 @@ def open_readonly(path: Path) -> sqlite3.Connection
 | 그 밖의 모든 action(INSERT·UPDATE·DELETE·CREATE*·DROP*·ALTER·ATTACH·DETACH·PRAGMA·TRANSACTION·`VACUUM INTO` 등) | `SQLITE_DENY` |
 
 거부는 `sqlite3.DatabaseError`(또는 그 하위 `OperationalError`)로 나온다. 금지 열이 섞인 `SELECT * FROM sources`·`SELECT * FROM chunks`도 거부된다
-(로컬 SQLite 3.49.1 시제품에서 확인: 고정 SQL 4개와 `sqlite_master` 조회는 통과, `chunks.audio_path`·`users.email`·`sources.title`은 거부, 입력 SHA-256 불변, 옆 파일 생성 없음). 모듈은 이 연결에 아래 2절의
+(로컬 SQLite 3.49.1 시제품, 롤백 저널 형식 입력에서 확인: 고정 SQL 4개와 `sqlite_master` 조회는 통과, `chunks.audio_path`·`users.email`·`sources.title`은 거부, 입력 SHA-256 불변, 옆 파일 생성 없음). 모듈은 이 연결에 아래 2절의
 고정 SQL만 실행하며 바깥에서 받은 SQL 문자열을 실행하는 공개 함수를 두지 않는다.
 
 ## 2. 소스 행 읽기 (R3~R5)

@@ -31,14 +31,25 @@ T1~T4는 모두 새 모듈 `src/setlister/pipeline/segment_audit.py` 하나와 �
     `PRAGMA query_only = OFF`·`SELECT load_extension('x')`가 모두 `sqlite3.DatabaseError`이고, 실행 뒤 입력 SHA-256이 같고 `tmp_path`에 새 파일이 없다
     (`pytest.mark.parametrize`)
   - `test_open_readonly_refuses_private_columns` — `SELECT audio_path FROM chunks`, `SELECT title FROM sources`, `SELECT * FROM sources`, `users` 표 읽기가 거부된다
-  - `test_open_readonly_rejects_unsafe_inputs` — 없는 경로, 디렉터리, `-wal`·`-journal` 옆 파일, `SETLISTER_DATABASE_URL`이 가리키는 파일(`monkeypatch.setenv`),
-    `monkeypatch.chdir`한 디렉터리의 `data/setlister.db`가 `AuditInputError`이고 새 파일이 생기지 않으며 메시지에 `tmp_path` 절대 경로가 없다
+  - `test_open_readonly_rejects_unsafe_inputs` — 아래 경우마다(`parametrize`) `AuditInputError`이고 메시지가 정확히 `f"{이름}: {사유}"`(contract.md 1절 사유 문자열)이며
+    `tmp_path` 절대 경로가 없고, 호출 전후 `tmp_path` 재귀 파일 목록과 (입력이 파일이면) 입력 SHA-256이 같다:
+    없는 경로, 디렉터리(`not a regular file`); 롤백 형식 DB 옆의 `-wal`·`-shm`·`-journal` 각각(빈 파일로 만듦, `sidecar file present`);
+    `SETLISTER_DATABASE_URL`이 가리키는 파일(`monkeypatch.setenv`, `configured database`); `monkeypatch.chdir`한 디렉터리의 `data/setlister.db`(`default database`);
+    0바이트 파일·99바이트 파일·서명 첫 바이트만 바꾼 100바이트 이상 파일(`not a SQLite database header`);
+    **옆 파일 없는 WAL 형식 DB**(합성: 연결 → `PRAGMA journal_mode=WAL` → 표·행 → 커밋 → 닫기 뒤 디렉터리에 `audit.db`만 있고 헤더 18·19 = 2·2임을 먼저 단언,
+    `WAL-mode database; make a rollback-journal backup`); 롤백 형식 DB 사본의 18·19바이트를 `(1, 2)`·`(2, 1)`로 바꾼 파일(WAL 사유)과 `(3, 3)`(`unsupported file format version`); 롤백 형식 DB에서 `monkeypatch`로 `pathlib.Path.open`이 절대 경로를 담은 `OSError`를 내게 한 경우(`unreadable`, `__cause__`·`__suppress_context__`로 연결 끊김 확인).
+    활성 DB 경우는 그 파일이 WAL 형식이어도 사유가 `configured database`·`default database`다(헤더보다 먼저 검사)
+  - `test_open_readonly_accepts_rollback_backup_of_wal_source` — 합성 WAL DB(디렉터리 A)를 `source.backup(copy)`로 디렉터리 B에 백업하고 사본에서만
+    `PRAGMA journal_mode=DELETE`(→ `('delete',)`)한 뒤 닫는다. A의 원본 SHA-256 불변·A 목록 `['audit.db']`, B 헤더 18·19 = 1·1. `open_readonly(B/audit.db)`의
+    연결이 **열린 채로** 허용 열 SELECT가 값을 내고 그 시점 B 목록 `['audit.db']`·SHA-256 불변, `close()` 뒤에도 같다(테스트 쓰기는 백업 단계뿐)
   - `test_segment_audit_imports_no_media_or_network_modules` — `ast`로 모듈 import를 읽어 `setlister.ingest`·`setlister.api`·`setlister.db.database`·
     `subprocess`·`socket`·`urllib`·`httpx`·`shutil`·`numpy`가 없다
 - 수정 파일: `src/setlister/pipeline/segment_audit.py`
 - 커밋: `feat(pipeline): open segment audit databases read-only` (트레일러 `Task: 096-T1`)
 - 메모: contract.md 1절만 만든다(`AuditInputError`, `READABLE_COLUMNS`, `READABLE_FUNCTIONS`, `open_readonly`, 비공개 `_authorize`). 순서
-  거부 검사 → `mode=ro` URI → `PRAGMA query_only = ON` → `set_authorizer`를 바꾸지 않는다. 2~4절은 만들지 않는다.
+  일반 파일 → 옆 파일(`-wal`·`-shm`·`-journal`, 입력·해석 경로) → 활성 DB → 고정 헤더 100바이트 `rb` 읽기 → 헤더 검사 → `mode=ro` URI(해석 경로) →
+  `PRAGMA query_only = ON` → `set_authorizer`를 바꾸지 않는다. `immutable=1`을 쓰지 않는다. 거부는 `from None`. 2~4절은 만들지 않는다.
+  `test_open_readonly_refuses_every_write`·`reads_allowed_columns`·`refuses_private_columns`의 입력은 기본(롤백) 저널 모드로 만든 합성 DB다.
 - [ ] RED
 - [ ] GREEN
 - [ ] VERIFY

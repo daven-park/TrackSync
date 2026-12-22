@@ -29,6 +29,24 @@ export function laneIntervals(
   return merged;
 }
 
+export type TooltipAlign = "start" | "center" | "end";
+
+export function tooltipAnchor(ratio: number): { left: number; align: TooltipAlign } {
+  const r = Math.min(1, Math.max(0, ratio));
+  return {
+    left: r * 100,
+    align: r < 1 / 3 ? "start" : r > 2 / 3 ? "end" : "center",
+  };
+}
+
+export const TOOLTIP_ALIGN: Record<TooltipAlign, string> = {
+  start: "translate-x-0",
+  center: "-translate-x-1/2",
+  end: "-translate-x-full",
+};
+export const TOOLTIP =
+  "pointer-events-none absolute -top-1 z-20 -translate-y-full w-max max-w-[66%] whitespace-normal break-keep rounded-md px-2 py-1 text-xs font-medium";
+
 export type BarMethod = "max" | "median" | "rms" | "p95";
 export type Loudness = readonly (number | null)[];
 

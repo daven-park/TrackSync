@@ -18,7 +18,29 @@ import {
   recenterView,
   spanLabel,
   timeAtX,
+  TOOLTIP,
+  TOOLTIP_ALIGN,
+  tooltipAnchor,
 } from "./waveform";
+
+it("anchors a tooltip inside the waveform", () => {
+  expect(tooltipAnchor(-0.1)).toEqual({ left: 0, align: "start" });
+  expect(tooltipAnchor(0.25)).toEqual({ left: 25, align: "start" });
+  const third = tooltipAnchor(1 / 3);
+  expect(third.left).toBeCloseTo(100 / 3, 9);
+  expect(third.align).toBe("center");
+  expect(tooltipAnchor(0.5)).toEqual({ left: 50, align: "center" });
+  expect(tooltipAnchor(0.75)).toEqual({ left: 75, align: "end" });
+  expect(tooltipAnchor(1.2)).toEqual({ left: 100, align: "end" });
+  expect(TOOLTIP_ALIGN).toEqual({
+    start: "translate-x-0",
+    center: "-translate-x-1/2",
+    end: "-translate-x-full",
+  });
+  expect(TOOLTIP).toBe(
+    "pointer-events-none absolute -top-1 z-20 -translate-y-full w-max max-w-[66%] whitespace-normal break-keep rounded-md px-2 py-1 text-xs font-medium",
+  );
+});
 
 const F1_SEGMENTS: Segment[] = [
   { label: "singing", startTime: 0, endTime: 5, confidence: null },

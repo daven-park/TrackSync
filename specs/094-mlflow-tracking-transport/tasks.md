@@ -42,7 +42,7 @@ Artifact·재시도 대기·상태 저장·수명주기·배포·데이터 연�
     각 경우 `AnalysisKeyError`이고 메시지가 contract 1절 표의 문구와 **정확히** 같으며 `"x" * 31`이 메시지에 없다.
     잘못된 **타입**(str salt, float id, str 시각)은 mypy가 막으므로 테스트하지 않는다(`cast`·`# type: ignore` 금지).
 - 커밋: feat(tracking): derive an anonymous analysis key
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`1abb79e`; Codex 전체 1246 passed·100%, Claude 독립 검토 통과: 범위 테스트 5 passed·keys.py 라인·브랜치 100%, agent_scope rc=0)
 
 ### T2 REST 요청 결과를 재시도 가능·영구·결과 모름으로 분류한다
 - 담당: Codex

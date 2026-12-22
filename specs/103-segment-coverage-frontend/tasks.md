@@ -54,7 +54,16 @@
   배열 순서 검사 `[talk 0–10, singing 0–10]`에서 `exclusiveLabelAt(…, 5)` → `"singing"`과 `labelAt(…, 5)` → `"talk"`(기존 함수가 바뀌지 않았음을 같은 테스트에서 확인).
   `labelAt` 본문은 고치지 않는다.
 - 커밋: `feat(frontend): pick the exclusive segment label at a moment`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `b19b81c`
+- 검토(Claude, 2026-12-23): 범위 `48f1aab..b19b81c` 커밋 하나·두 파일(`segments.ts` +4·`segments.test.ts` +25/−1), 트레일러 `Task: 103-T2`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과(exit 0).
+  `exclusiveLabelAt`가 contract 2절 시그니처·2.2절 식 `labelsAt(segments, time)[0] ?? null`과 글자 그대로 — `EXCLUSIVE_PRIORITY`를 거르는 `labelsAt` 위에 서므로 입력 순서와 무관하게 최고 우선순위를 고른다.
+  테스트 이름 그대로, contract 4.1절 `exclusiveLabelAt` 열 13개 시각 전부(0·4.5·5·5.5·6.5·7·7.5·8.5·12.5·14·25.2·26.5·−1, 값 일치) + `exclusiveLabelAt([], 0)` → `null` + 배열 순서 검사
+  `[talk 0–10, singing 0–10]`에서 `exclusiveLabelAt` 5 → `"singing"`·`labelAt` 5 → `"talk"`(AC-2 전부). `null` 경우 4개(5·5.5·7.5·−1)와 빈 목록이 `toBe(null)`로 고정된다.
+  `talkFirst`는 기존 `segment()` 헬퍼로 만들었다(새 픽스처 상수 아님 — T1 공통 규칙 위반 아님). 기존 export 본문(`labelAt` 포함)·기존 `it`/`describe` 블록 삭제·변경 줄 없음 — 유일한 −1줄은 import 목록이며
+  기존 이름 유지, `exclusiveLabelAt` 추가만(허용 범위). 호출부·e2e·`package.json` 변경 없음.
+  Codex 증거(`.agent-reports/103-T2.md`·`103-T2-verify.log`, gitignore 대상 확인, 검토자 재실행 아님): RED 1 failed·6 skipped — `TypeError: exclusiveLabelAt is not a function`, GREEN 1 passed·6 skipped;
+  VERIFY Node 22.24.0 lint·typecheck 통과, 커버리지 구문·분기·함수·라인 100%(1582·1415·452·1373).
+  재실행(검토): `corepack pnpm@10.30.1 --dir frontend exec vitest run src/lib/segments.test.ts --pool forks --maxWorkers 1` Node 22.24.0 — 7 passed. 발견 없음, T3 진행 가능.
 
 ### T3 겹침 없는 구간을 영상 길이로 잘라 덮인 시간과 미분류를 잰다
 - 담당: Codex · AC: AC-3

@@ -19,7 +19,17 @@ SRC_ROOT = REPO_ROOT / "src"
 
 
 # Every package under src/setlister except `api`: none may import the API layer or the e2e-session CLI.
-DOMAIN_PACKAGES = ("catalog", "db", "features", "index", "ingest", "pipeline", "segmentation", "tracklist")
+DOMAIN_PACKAGES = (
+    "catalog",
+    "db",
+    "features",
+    "index",
+    "ingest",
+    "pipeline",
+    "segmentation",
+    "tracking",
+    "tracklist",
+)
 ALL_PACKAGES = ("api", *DOMAIN_PACKAGES)
 
 

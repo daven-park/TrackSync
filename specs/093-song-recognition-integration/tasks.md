@@ -34,7 +34,7 @@
   - 테스트용 레코드는 `UserRecord(google_sub="local", email="local@example.test")`, `SourceRecord(user_id=..., status=SourceStatus.SEGMENTING)`, `TrackRecord(source_id=..., start_time=..., method=TrackMethod.SEGMENT)`, `ChunkRecord(..., status=ChunkStatus.DONE, audio_path=str(path), start_time=..., end_time=...)`(tests/test_local_recognition_pipeline.py 참고).
   - 통합 시 주의: A 가지도 같은 `DOMAIN_PACKAGES`에 `"tracking"`을 등록한다. 병합 때 두 항목(`recognition`, `tracking`)을 모두 남긴다. 이 태스크에서는 `tracking`을 넣지 않는다.
   - 가짜 순위기는 테스트 파일 안의 작은 클래스(`model` 프로퍼티와 `rank` 메서드)로 만든다. `Mock`을 쓸 때도 반환 타입은 `list[RankedSong]`이다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — Codex: ModuleNotFoundError, architecture :60 1 failed
+- [x] GREEN — Codex: 21 passed, recognition 100%
+- [x] VERIFY — Codex(구현자): 1207 passed·8 deselected·100.00%. Claude 직접 전체 VERIFY는 미실행(C: 공간 부족)
+- [x] COMMIT — 179b1bd (Claude 범위·계약 검토 통과, agent_scope rc=0)

@@ -1,5 +1,5 @@
 ---
-status: Planned
+status: Done
 milestone: Post-MVP
 domains: [SEG]
 prd: [FR-14]
@@ -140,3 +140,45 @@ T1~T4 네 파일 `pytest -m "integration or not integration" --no-cov` → `71 p
 전체 `pytest`는 다시 돌리지 않았고 Codex 보고(`1302 passed`, 커버리지 100%)를 근거로 둔다. 최종 spec-verify(전체 파이프라인·AC 매핑)는 아직이다.
 참고(차단 아님): `--out` 없이 표준 출력으로 내면 Windows 텍스트 모드가 `\n`을 `\r\n`으로 바꿔 `--out` 파일과 바이트가 다르다(CR 제거 뒤 동일). 계약은 `--out`만 LF를 정하므로 위반은 아니나,
 결정적 바이트가 필요하면 `--out`을 쓴다. 쓰기 도중 `OSError`면 부분 파일이 남을 수 있다(만든 뒤 실패, 실사용 가능성 낮음).
+
+### 최종 spec-verify (2026-12-23)
+
+커밋 범위 `f230754..1e8a9e4`(구현 `adc1f07`·`3bd29f0`·`c0e464f`·`4944f8a`, 독립 검토 기록 포함). `PYTHONUTF8=1 UV_OFFLINE=1`, `uv run --no-sync`,
+설치·체크포인트 내려받기·새 코드 없음. 입력은 `tmp_path` 합성 DB와 F096 도우미뿐이고 실제 감사 데이터·Dev 사본은 열지 않았다.
+원문 출력은 무시 경로 `.agent-reports/096-verify/`(`4-unit.txt`·`5-integration.txt`·`6-coverage.txt`·`7-e2e.txt`)에 남겼다.
+
+| 단계 | 명령 | 결과 |
+| --- | --- | --- |
+| 1 | `ruff check .` | `All checks passed!` |
+| 2 | `ruff format --check .` | `700 files already formatted` |
+| 3 | `mypy` | `Success: no issues found in 93 source files` |
+| 4 | `pytest -m unit --no-cov -v` | `938 passed, 372 deselected` |
+| 5 | `pytest -m integration --no-cov -v` | `371 passed, 939 deselected` |
+| 6 | `pytest -q` | `1302 passed, 8 deselected`, `TOTAL 4835 / 0 / 976 / 0 100%`, `segment_audit.py 304 / 0 / 64 / 0 100%`, `coverage.py 174 / 0 / 50 / 0 100%` |
+| 7 | `pytest -m e2e --no-cov -v -rs` | `7 passed, 1 skipped` — `test_panns_classifier_runs_on_the_real_checkpoint` SKIPPED(`no PANNs checkpoint`, 096과 무관, 내려받지 않음) |
+
+4·5단계 합(1309)이 6단계(1302)보다 7 많은 것은 `test_email_login.py` 1개와 `test_upload_pipeline.py` 6개가 두 마커 실행에 모두 잡히기 때문이다(096 이전부터, 096 테스트는 한 티어에만 있음).
+
+E2E 사전·사후 점검: 실행 전 3000·8000·8099 LISTENING 없음. 기존 로컬 `data/setlister.db`를 `mode=ro`·`query_only`로 읽어 `sources`·`chunks` 상태별 행이
+모두 0(대기 행 없음), 점검 전후 SHA-256 `75b9193b…9387` 동일·옆 파일 없음. E2E 프로세스에만 `SETLISTER_DATABASE_URL=sqlite:///data/e2e.db`,
+`SETLISTER_DATA_ROOT=data/e2e-sources`를 줬다. 끝난 뒤 세 포트 LISTENING 없음, 이 작업 트리의 `uvicorn` 프로세스 없음, `data/setlister.db` SHA-256 그대로.
+
+| AC | 테스트(실행 목록에서 확인) | 티어 | 결과 |
+| --- | --- | --- | --- |
+| AC-1 | `test_open_readonly_refuses_every_write`(10), `test_open_readonly_reads_allowed_columns`, `test_open_readonly_closes_connection_on_setup_error`(2) | integration | 통과 |
+| AC-2 | `test_open_readonly_rejects_unsafe_inputs`(15), `test_open_readonly_accepts_rollback_backup_of_wal_source` | integration | 통과 |
+| AC-3 | `test_open_readonly_refuses_private_columns`(5), `test_segment_audit_imports_no_media_or_network_modules` | integration | 통과 |
+| AC-4 | `test_load_sources_reads_fixture_f096`, `test_load_sources_filters_by_source_id`(3), `test_load_sources_never_returns_private_values`, `test_load_sources_rejects_unsupported_schema` | integration | 통과 |
+| AC-5 | `test_audit_source_reuses_coverage_functions`, `test_audit_source_reports_missing_reasons`(11) | unit | 통과 |
+| AC-6 | `test_audit_source_chunk_evidence_and_attribution`(8), `test_overlap_windows_merge_touching_and_clip_to_duration`(3) | unit | 통과 |
+| AC-7 | `test_main_writes_identical_bytes_twice`, `test_report_carries_provenance_and_determinability`, `test_main_filters_sources_and_reports_unknown_ids`, `test_main_prints_to_stdout_without_out` | integration | 통과 |
+| AC-8 | `test_main_refuses_existing_or_input_output`, `test_configured_database_is_rejected_before_hashing`, `test_hash_error_hides_path` | integration | 통과 |
+
+096 테스트 71개(unit 23, integration 48) 모두 PASSED, 실패·스킵 없음.
+
+계약 대조: `aed5371..HEAD`의 코드 변경은 `src/setlister/pipeline/segment_audit.py`와 테스트 5파일뿐(모델·마이그레이션·API·파이프라인·프런트엔드·의존성 변경 없음).
+`Any`·`# type: ignore`·`setlister.api` import 없음, `dict[...]` 필드(`models`·`rejected`·`by_status`·`span_statistics`)는 contract.md 2·3절 그대로다. 이름·시그니처·SQL·
+사유 문자열은 태스크별 독립 검토(위 표)에서 계약과 대조했다. 화면 영역 없음(SEG 백엔드 전용).
+
+남은 것과 한계(완료 조건 아님): Y1-Run(총괄 승인 Dev 사본 실행과 H1~H3 판정)은 하지 않았고 별도 대기다. Y2-A·Y3-BC·Y4-Doc(공용 `specs/README.md` 096 등록 포함)은
+담당자 몫이라 이 커밋에서 건드리지 않았다. 표준 출력 모드의 Windows CRLF와 쓰기 도중 `OSError` 시 부분 파일 가능성(T4 참고)은 그대로다.

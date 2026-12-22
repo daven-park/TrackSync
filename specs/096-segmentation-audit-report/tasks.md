@@ -114,3 +114,8 @@ T1~T4는 모두 새 모듈 `src/setlister/pipeline/segment_audit.py` 하나와 �
 - [x] GREEN
 - [x] VERIFY
 - [x] COMMIT (`4944f8a`, 독립 검토 통과 — spec.md 검증 기록)
+
+### 검증
+
+- [x] spec-verify (2026-12-23, `f230754..1e8a9e4`): 백엔드 고정 7단계 통과(`1302 passed`, 라인·브랜치 100%, e2e `7 passed, 1 skipped` — PANNs 체크포인트 없음),
+  AC-1~AC-8 실행 테스트 71개 통과. 기록은 spec.md "최종 spec-verify". Y1-Run(Dev 사본 실행)은 별도 대기.

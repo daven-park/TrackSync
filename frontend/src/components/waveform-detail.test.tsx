@@ -1,0 +1,88 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { WaveformDetail } from "./waveform-detail";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+const point = (clientX: number, pointerId = 1) => ({ clientX, pointerId });
+
+function setup() {
+  vi.stubGlobal("ResizeObserver", undefined);
+  const props = {
+    loudness: Array.from({ length: 1800 }, () => 60),
+    segments: [{ startTime: 1200, endTime: 1201, label: "singing" as const, confidence: null }],
+    end: 1800, view: { start: 1200, span: 600 }, onViewChange: vi.fn(),
+  };
+  const onSeek = vi.fn();
+  const { rerender } = render(<WaveformDetail {...props} currentTime={1350} onSeek={onSeek} />);
+  const root = screen.getByTestId("waveform-detail");
+  root.getBoundingClientRect = () => new DOMRect(0, 0, 600, 96);
+  const captured = new Set<number>();
+  root.setPointerCapture = (id) => captured.add(id);
+  root.hasPointerCapture = (id) => captured.has(id);
+  root.releasePointerCapture = (id) => captured.delete(id);
+  return { root, props, rerender, onSeek };
+}
+
+it("previews while dragging and seeks once on release", () => {
+  const { root, props, rerender, onSeek } = setup();
+  expect(screen.getByRole("slider", { name: "재생 위치" })).toBe(root);
+  expect(root.tabIndex).toBe(0);
+  expect(root).toHaveAttribute("aria-valuemin", "0");
+  expect(root).toHaveAttribute("aria-valuemax", "1800");
+  expect(root).toHaveAttribute("aria-valuenow", "1350");
+  const bars = screen.getByRole("img", { name: "상세 음량 파형" }).querySelectorAll("rect");
+  expect(bars).toHaveLength(600);
+  expect(bars[0]).toHaveClass("fill-secondary");
+  expect(parseFloat(screen.getByTestId("segment-cursor").style.left)).toBeCloseTo(25, 3);
+
+  fireEvent.pointerDown(root, point(100));
+  expect(root.hasPointerCapture(1)).toBe(true);
+  expect(root).toHaveAttribute("aria-valuenow", "1300");
+  fireEvent.pointerMove(root, point(300));
+  expect(parseFloat(screen.getByTestId("preview-cursor").style.left)).toBeCloseTo(50, 3);
+  expect(root).toHaveAttribute("aria-valuetext", "25:00");
+  expect(root).toHaveTextContent("25:00");
+  expect(onSeek).not.toHaveBeenCalled();
+  fireEvent.pointerUp(root, point(400));
+  expect(onSeek).toHaveBeenCalledExactlyOnceWith(1600);
+  expect(root.hasPointerCapture(1)).toBe(false);
+  expect(screen.queryByTestId("preview-cursor")).toBeNull();
+  expect(root).not.toHaveTextContent("25:00");
+  expect(props.onViewChange).not.toHaveBeenCalled();
+
+  rerender(<WaveformDetail {...props} currentTime={1199} onSeek={onSeek} />);
+  expect(screen.queryByTestId("segment-cursor")).toBeNull();
+  onSeek.mockClear();
+  fireEvent.pointerDown(root, point(100));
+  fireEvent.pointerUp(root, point(100));
+  expect(onSeek).toHaveBeenCalledExactlyOnceWith(1300);
+});
+
+it("drops the preview on pointer cancel", () => {
+  const { root, props, rerender, onSeek } = setup();
+  fireEvent.pointerDown(root, point(100));
+  fireEvent.pointerDown(root, point(200, 2));
+  fireEvent.pointerMove(root, point(300, 2));
+  fireEvent.pointerUp(root, point(300, 2));
+  expect(root).toHaveAttribute("aria-valuenow", "1300");
+  fireEvent.pointerCancel(root, point(100));
+  expect(screen.queryByTestId("preview-cursor")).toBeNull();
+  fireEvent.pointerDown(root, point(200));
+  root.releasePointerCapture(1);
+  fireEvent.lostPointerCapture(root, point(200));
+  fireEvent.pointerUp(root, point(200));
+  expect(screen.queryByTestId("preview-cursor")).toBeNull();
+  expect(onSeek).not.toHaveBeenCalled();
+
+  rerender(<WaveformDetail {...props} currentTime={null} onSeek={onSeek} />);
+  expect(root).toHaveAttribute("aria-valuenow", "1200");
+  rerender(<WaveformDetail {...props} currentTime={null} />);
+  expect(root).not.toHaveAttribute("role");
+  expect(root).not.toHaveAttribute("tabindex");
+  expect(root).not.toHaveAttribute("aria-valuenow");
+  fireEvent.pointerDown(root, point(100));
+  expect(screen.queryByTestId("preview-cursor")).toBeNull();
+});

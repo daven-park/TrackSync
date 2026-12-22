@@ -1,0 +1,118 @@
+import { useRef, useState, type PointerEvent } from "react";
+import { labelAt, type Segment } from "@/lib/segments";
+import { formatTimestamp } from "@/lib/timecode";
+import { useElementWidth } from "@/lib/use-element-width";
+import { aggregateBars, detailBarCount, DISPLAY_METHOD, timeAtX, type View } from "@/lib/waveform";
+import { LoudnessBars } from "./loudness-bars";
+import { FOCUS } from "./ui";
+
+type Props = {
+  loudness: number[];
+  segments: Segment[];
+  end: number;
+  currentTime: number | null;
+  view: View;
+  onViewChange: (start: number, follow: boolean) => void;
+  onSeek?: (seconds: number) => void;
+};
+
+export function WaveformDetail({ loudness, segments, end, currentTime, view, onSeek }: Props) {
+  const [ref, width] = useElementWidth<HTMLDivElement>();
+  const [preview, setPreview] = useState<number | null>(null);
+  const pointer = useRef<number | null>(null);
+  const { start, span } = view;
+  const bars = detailBarCount(span, width);
+  const values = aggregateBars(loudness, start, start + span, bars, DISPLAY_METHOD);
+  const labels = values.map((_, i) => labelAt(segments, start + ((i + 0.5) / bars) * span));
+  const pct = (time: number) => `${((time - start) / span) * 100}%`;
+  const useHours = end >= 3600;
+  const value = preview ?? currentTime ?? start;
+
+  function pointerTime(event: PointerEvent<HTMLDivElement>) {
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+    return timeAtX(event.clientX - left, width, view, end);
+  }
+
+  function finish(event: PointerEvent<HTMLDivElement>) {
+    if (pointer.current !== event.pointerId) return;
+    pointer.current = null;
+    setPreview(null);
+    const root = event.currentTarget;
+    if (root.hasPointerCapture(event.pointerId)) root.releasePointerCapture(event.pointerId);
+    if (event.type === "pointerup") onSeek?.(pointerTime(event));
+  }
+
+  return (
+    <div className="flex flex-col gap-1">
+      <div
+        ref={ref}
+        data-testid="waveform-detail"
+        className={`relative h-24 w-full touch-pan-y select-none${onSeek ? ` ${FOCUS} cursor-ew-resize` : ""}`}
+        {...(onSeek && {
+          role: "slider",
+          tabIndex: 0,
+          "aria-label": "재생 위치",
+          "aria-valuemin": 0,
+          "aria-valuemax": Math.round(end),
+          "aria-valuenow": Math.round(value),
+          "aria-valuetext": formatTimestamp(value, useHours),
+        })}
+        onPointerDown={(event) => {
+          if (!onSeek || pointer.current !== null) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          pointer.current = event.pointerId;
+          setPreview(pointerTime(event));
+        }}
+        onPointerMove={(event) => {
+          if (pointer.current === event.pointerId) setPreview(pointerTime(event));
+        }}
+        onPointerUp={finish}
+        onPointerCancel={finish}
+        onLostPointerCapture={finish}
+      >
+        <div className="absolute inset-0 overflow-hidden rounded-lg bg-surface-container">
+          <LoudnessBars
+            name="상세 음량 파형"
+            from={start}
+            to={start + span}
+            values={values}
+            labels={labels}
+            playedUntil={currentTime}
+          />
+          {currentTime !== null && currentTime >= start && currentTime <= start + span && (
+            <span
+              data-testid="segment-cursor"
+              aria-hidden="true"
+              className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-on-surface"
+              style={{ left: pct(currentTime) }}
+            />
+          )}
+          {preview !== null && (
+            <span
+              data-testid="preview-cursor"
+              aria-hidden="true"
+              className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-secondary"
+              style={{ left: pct(preview) }}
+            />
+          )}
+        </div>
+        {preview !== null && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-1 z-20 -translate-x-1/2 -translate-y-full rounded-md bg-secondary px-2 py-1 text-xs font-medium tabular-nums text-on-secondary"
+            style={{ left: pct(preview) }}
+          >
+            {formatTimestamp(preview, useHours)}
+          </div>
+        )}
+      </div>
+      <div aria-hidden="true" className="flex justify-between font-mono text-xs tabular-nums text-on-surface-variant">
+        {[0, 1, 2, 3, 4].map((step) => (
+          <span key={step} className={step === 1 || step === 3 ? "hidden sm:inline" : undefined}>
+            {formatTimestamp(start + (span * step) / 4, useHours)}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}

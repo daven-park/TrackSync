@@ -144,3 +144,187 @@ def test_transport_errors_never_echo_uri_body_or_salt(response_code: str, expect
     assert "mlflow:5000" not in str(error)
     assert "x" * 32 not in str(error)
     assert error.__cause__ is None
+
+
+_SERVICE_EXPERIMENT = "TrackSync/service-analysis-dev"
+_EXPERIMENT_FOUND: tuple[int, JsonValue] = (
+    200,
+    {
+        "experiment": {
+            "experiment_id": "3",
+            "name": _SERVICE_EXPERIMENT,
+            "lifecycle_stage": "active",
+            "artifact_location": "mlflow-artifacts:/3",
+        }
+    },
+)
+_EXPERIMENT_MISSING: tuple[int, JsonValue] = (404, {"error_code": "RESOURCE_DOES_NOT_EXIST"})
+_EXPERIMENT_RACE: tuple[int, JsonValue] = (400, {"error_code": "RESOURCE_ALREADY_EXISTS"})
+_EXPERIMENT_UNCERTAIN: tuple[int, JsonValue] = (503, {"error_code": "TEMPORARILY_UNAVAILABLE"})
+
+
+def _experiment_transport(
+    responses: list[tuple[int, JsonValue]], requests: list[httpx.Request]
+) -> httpx.MockTransport:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert len(requests) < len(responses), f"unexpected {request.method} {request.url.path}"
+        status, body = responses[len(requests)]
+        requests.append(request)
+        return httpx.Response(status, json=body)
+
+    return httpx.MockTransport(handler)
+
+
+@pytest.mark.parametrize(
+    ("responses", "expected_id", "methods"),
+    [
+        ([_EXPERIMENT_FOUND], "3", ["GET"]),
+        ([_EXPERIMENT_MISSING, (200, {"experiment_id": "7"})], "7", ["GET", "POST"]),
+        ([_EXPERIMENT_MISSING, _EXPERIMENT_RACE, _EXPERIMENT_FOUND], "3", ["GET", "POST", "GET"]),
+        ([_EXPERIMENT_MISSING, _EXPERIMENT_UNCERTAIN, _EXPERIMENT_FOUND], "3", ["GET", "POST", "GET"]),
+        ([_EXPERIMENT_MISSING, (200, {}), _EXPERIMENT_FOUND], "3", ["GET", "POST", "GET"]),
+    ],
+    ids=["found", "created", "create-race", "unknown-create", "invalid-create-response"],
+)
+def test_experiment_is_found_or_created_once(
+    responses: list[tuple[int, JsonValue]], expected_id: str, methods: list[str]
+) -> None:
+    requests: list[httpx.Request] = []
+    with build_http_client(5.0, _experiment_transport(responses, requests)) as http:
+        client = MlflowRestClient("http://mlflow:5000", http)
+        assert client.get_or_create_experiment(_SERVICE_EXPERIMENT) == expected_id
+
+    assert [request.method for request in requests] == methods
+    for request in requests:
+        if request.method == "GET":
+            assert request.url.path == "/api/2.0/mlflow/experiments/get-by-name"
+            assert dict(request.url.params) == {"experiment_name": _SERVICE_EXPERIMENT}
+            assert request.content == b""
+        else:
+            assert request.url.path == "/api/2.0/mlflow/experiments/create"
+            assert json.loads(request.content) == {"name": "TrackSync/service-analysis-dev"}
+
+
+@pytest.mark.parametrize(
+    ("name", "responses", "operation", "kind", "status", "error_code"),
+    [
+        pytest.param(
+            "TrackSync/recognition-validation",
+            [],
+            Operation.GET_EXPERIMENT,
+            FailureKind.PERMANENT,
+            None,
+            None,
+            id="foreign-name",
+        ),
+        pytest.param(
+            "TrackSync/service-",
+            [],
+            Operation.GET_EXPERIMENT,
+            FailureKind.PERMANENT,
+            None,
+            None,
+            id="prefix-only",
+        ),
+        pytest.param(
+            _SERVICE_EXPERIMENT,
+            [(200, {"experiment": {"experiment_id": "3", "lifecycle_stage": "deleted"}})],
+            Operation.GET_EXPERIMENT,
+            FailureKind.PERMANENT,
+            None,
+            None,
+            id="deleted",
+        ),
+        pytest.param(
+            _SERVICE_EXPERIMENT,
+            [(200, {"experiment": {"experiment_id": "3"}})],
+            Operation.GET_EXPERIMENT,
+            FailureKind.PERMANENT,
+            200,
+            None,
+            id="invalid-lookup-response",
+        ),
+        pytest.param(
+            _SERVICE_EXPERIMENT,
+            [(404, {"error_code": "INVALID_PARAMETER_VALUE"})],
+            Operation.GET_EXPERIMENT,
+            FailureKind.PERMANENT,
+            404,
+            "INVALID_PARAMETER_VALUE",
+            id="lookup-wrong-code",
+        ),
+        pytest.param(
+            _SERVICE_EXPERIMENT,
+            [(400, {"error_code": "RESOURCE_DOES_NOT_EXIST"})],
+            Operation.GET_EXPERIMENT,
+            FailureKind.PERMANENT,
+            400,
+            "RESOURCE_DOES_NOT_EXIST",
+            id="lookup-wrong-status",
+        ),
+        pytest.param(
+            _SERVICE_EXPERIMENT,
+            [_EXPERIMENT_MISSING, (400, {"error_code": "INVALID_PARAMETER_VALUE"})],
+            Operation.CREATE_EXPERIMENT,
+            FailureKind.PERMANENT,
+            400,
+            "INVALID_PARAMETER_VALUE",
+            id="create-wrong-code",
+        ),
+        pytest.param(
+            _SERVICE_EXPERIMENT,
+            [_EXPERIMENT_MISSING, (409, {"error_code": "RESOURCE_ALREADY_EXISTS"})],
+            Operation.CREATE_EXPERIMENT,
+            FailureKind.PERMANENT,
+            409,
+            "RESOURCE_ALREADY_EXISTS",
+            id="create-wrong-status",
+        ),
+        pytest.param(
+            _SERVICE_EXPERIMENT,
+            [_EXPERIMENT_MISSING, _EXPERIMENT_RACE, _EXPERIMENT_MISSING],
+            Operation.GET_EXPERIMENT,
+            FailureKind.PERMANENT,
+            404,
+            "RESOURCE_DOES_NOT_EXIST",
+            id="race-still-missing",
+        ),
+        pytest.param(
+            _SERVICE_EXPERIMENT,
+            [_EXPERIMENT_MISSING, _EXPERIMENT_UNCERTAIN, _EXPERIMENT_MISSING],
+            Operation.CREATE_EXPERIMENT,
+            FailureKind.UNKNOWN_OUTCOME,
+            503,
+            "TEMPORARILY_UNAVAILABLE",
+            id="unknown-still-missing",
+        ),
+        pytest.param(
+            _SERVICE_EXPERIMENT,
+            [_EXPERIMENT_MISSING, _EXPERIMENT_UNCERTAIN, (429, {})],
+            Operation.GET_EXPERIMENT,
+            FailureKind.TRANSIENT,
+            429,
+            None,
+            id="unknown-lookup-failed",
+        ),
+    ],
+)
+def test_deleted_or_foreign_experiment_is_rejected(
+    name: str,
+    responses: list[tuple[int, JsonValue]],
+    operation: Operation,
+    kind: FailureKind,
+    status: int | None,
+    error_code: str | None,
+) -> None:
+    requests: list[httpx.Request] = []
+    with build_http_client(5.0, _experiment_transport(responses, requests)) as http:
+        client = MlflowRestClient("http://mlflow:5000", http)
+        with pytest.raises(TrackingTransportError) as caught:
+            client.get_or_create_experiment(name)
+
+    assert caught.value.operation is operation
+    assert caught.value.kind is kind
+    assert caught.value.status == status
+    assert caught.value.error_code == error_code
+    assert [request.method for request in requests] == ["GET", "POST", "GET"][: len(responses)]

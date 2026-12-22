@@ -1,4 +1,4 @@
-"""Classify MLflow REST request outcomes."""
+"""Send MLflow REST requests and resolve the service experiment."""
 
 from __future__ import annotations
 
@@ -49,7 +49,22 @@ class TrackingTransportError(Exception):
 
 
 CREATE_OPERATIONS = frozenset({Operation.CREATE_EXPERIMENT, Operation.CREATE_RUN})
+SERVICE_EXPERIMENT_PREFIX = "TrackSync/service-"
+_EXPERIMENT_NOT_FOUND = (404, "RESOURCE_DOES_NOT_EXIST")
 _JSON = TypeAdapter[JsonValue](JsonValue)
+
+
+class _ExperimentInfo(BaseModel):
+    experiment_id: str
+    lifecycle_stage: str
+
+
+class _ExperimentLookup(BaseModel):
+    experiment: _ExperimentInfo
+
+
+class _ExperimentCreated(BaseModel):
+    experiment_id: str
 
 
 def _response_error_code(response: httpx.Response) -> str | None:
@@ -68,6 +83,51 @@ class MlflowRestClient:
     def __init__(self, base_uri: str, http: httpx.Client) -> None:
         self._base_uri = base_uri
         self._http = http
+
+    def get_or_create_experiment(self, name: str) -> str:
+        if not name.startswith(SERVICE_EXPERIMENT_PREFIX) or name == SERVICE_EXPERIMENT_PREFIX:
+            raise TrackingTransportError(Operation.GET_EXPERIMENT, FailureKind.PERMANENT)
+
+        try:
+            return self._get_experiment(name)
+        except TrackingTransportError as error:
+            if (error.status, error.error_code) != _EXPERIMENT_NOT_FOUND:
+                raise
+
+        try:
+            result = self.request(
+                Operation.CREATE_EXPERIMENT,
+                "POST",
+                "experiments/create",
+                body={"name": name},
+                model=_ExperimentCreated,
+            )
+        except TrackingTransportError as error:
+            if (error.status, error.error_code) == (400, "RESOURCE_ALREADY_EXISTS"):
+                return self._get_experiment(name)
+            if error.kind is FailureKind.UNKNOWN_OUTCOME:
+                try:
+                    return self._get_experiment(name)
+                except TrackingTransportError as lookup_error:
+                    if (lookup_error.status, lookup_error.error_code) != _EXPERIMENT_NOT_FOUND:
+                        raise
+            raise
+
+        assert isinstance(result, _ExperimentCreated)
+        return result.experiment_id
+
+    def _get_experiment(self, name: str) -> str:
+        result = self.request(
+            Operation.GET_EXPERIMENT,
+            "GET",
+            "experiments/get-by-name",
+            params={"experiment_name": name},
+            model=_ExperimentLookup,
+        )
+        assert isinstance(result, _ExperimentLookup)
+        if result.experiment.lifecycle_stage != "active":
+            raise TrackingTransportError(Operation.GET_EXPERIMENT, FailureKind.PERMANENT)
+        return result.experiment.experiment_id
 
     def request(
         self,

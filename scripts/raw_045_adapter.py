@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib
 import sys
 from pathlib import Path
+from typing import Literal
 
 import numpy as np
 import numpy.typing as npt
@@ -13,7 +14,15 @@ from pydantic import ConfigDict, TypeAdapter
 from spike_033 import Adapter, SonyConfig, inference_device
 
 
-def raw_adapter(root: Path) -> Adapter:
+def resolve_device(requested: Literal["cuda", "cpu"]) -> tuple[str, str | None]:
+    if requested == "cpu":
+        return "cpu", None
+    device, gpu = inference_device("cuda")
+    assert device.startswith("cuda"), "GTX1080 CUDA environment is required"
+    return device, gpu
+
+
+def raw_adapter(root: Path, device: Literal["cuda", "cpu"] = "cuda") -> Adapter:
     import librosa
     import torch
     from omegaconf import OmegaConf
@@ -30,10 +39,9 @@ def raw_adapter(root: Path) -> Adapter:
         dict[str, torch.Tensor], config=ConfigDict(arbitrary_types_allowed=True)
     ).validate_python(state["model"])
     model.load_state_dict(weights)
-    device, gpu = inference_device("cuda")
-    assert device.startswith("cuda"), "GTX1080 CUDA environment is required"
+    model_device, gpu = resolve_device(device)
     torch.set_num_threads(2)
-    model.float().eval().to(device)
+    model.float().eval().to(model_device)
 
     def embed(wav: Path, windows: list[tuple[float, float]]) -> npt.NDArray[np.float32]:
         audio, sr = librosa.load(wav, sr=configuration.data.samplerate, mono=True)
@@ -43,7 +51,7 @@ def raw_adapter(root: Path) -> Adapter:
                 torch.manual_seed(33)
                 clip = np.asarray(audio[round(start * sr) : round(end * sr)], dtype=np.float32)
                 assert len(clip)
-                tensor = torch.from_numpy(clip).unsqueeze(0).to(device)
+                tensor = torch.from_numpy(clip).unsqueeze(0).to(model_device)
                 length = (len(clip) + 0.5) / sr
                 output = model(tensor, shingle_len=length, shingle_hop=length)
                 if not isinstance(output, torch.Tensor):
@@ -55,7 +63,7 @@ def raw_adapter(root: Path) -> Adapter:
 
     return Adapter(
         "clews_raw@045",
-        device,
+        model_device,
         gpu,
         embed,
         window=20,

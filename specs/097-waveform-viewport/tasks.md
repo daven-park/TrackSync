@@ -1,0 +1,157 @@
+# 097 태스크 — 보기 창과 탐색
+
+규칙: 태스크 하나 = 한 문장 동작 하나 = 테스트 함수 1~2개 = 소스 파일 1~2개 = 커밋 하나 (CONTRIBUTING.md 5.1).
+
+공통
+- **구현은 Codex**(codex-relay). 커밋 트레일러 `Task: 097-T<n>` + `Co-Authored-By: Codex <noreply@openai.com>`.
+- VERIFY: `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --dir frontend test` (Node 22, 커버리지 구문·분기·함수·라인 100%).
+  Windows에서는 `--pool forks --maxWorkers 2`(threads는 기존 TZ 테스트가 깨진다).
+- 값·이름·문구는 [contract.md](contract.md)에서 **그대로 복사**. 부동소수 `toBeCloseTo(x, 3)`(백분율 문자열은 `parseFloat` 뒤). `any`·`@ts-ignore` 금지. 새 의존성 없음.
+- 포인터 테스트는 `getBoundingClientRect`를 `{ left: 0, width: W }`로, `setPointerCapture`·`releasePointerCapture`·`hasPointerCapture`를 흉내 낸다. `ResizeObserver`는 테스트마다 흉내/삭제.
+- `segments.ts`(D)·`result-area.tsx`·`video-player.tsx`(B)는 고치지 않는다. 백엔드 없음.
+
+## 기존 테스트 변경
+
+| 태스크 | 파일 · 테스트 | 변경 |
+|---|---|---|
+| T13 | `segment-timeline.test.tsx` `zooms and pans the visible window`(`:112`) | 음량을 넘기던 것을 `loudness={null}`로 바꿔 082 배율 경로 회귀로 남긴다(기대값 그대로) |
+| T13 | `segment-timeline.test.tsx` `draws a loudness waveform coloured by segment`(`:286`) | 새 경로 기대로 다시 쓴다: 개요·상세 svg 이름, 막대 색 `labelAt`, 커서 둘. 082 "음량 파형" 단일 svg 기대 삭제 |
+| T13 | `e2e/segment-waveform.spec.ts` `explores the loudness waveform, zoom and track markers`(`:85-90`) | "음량 파형" → "전체 음량 파형"·"상세 음량 파형", rect 240개 → `overviewBarCount(실제 폭)`, `2×`/`1×` → "5분"/"10분". 마커 `seekTo(300)` 기대 그대로 |
+
+## 수용 기준 → 태스크
+
+| AC | 태스크 | AC | 태스크 |
+|---|---|---|---|
+| AC-1 | T1 | AC-9 | T9 |
+| AC-2 | T2 | AC-10 | T10 |
+| AC-3 | T3 | AC-11 | T11 |
+| AC-4 | T4 | AC-12 | T12 |
+| AC-5 | T5 | AC-13 | T13 |
+| AC-6 | T6 | AC-14 | T13 |
+| AC-7 | T7 | AC-15 | T14 |
+| AC-8 | T8 | AC-16 | T15 |
+
+## 묶음 A — 보기 창 계산 (순수 함수, 플레이어 무관, 관문 없음)
+
+### T1 실제 폭에서 개요·상세 막대 수를 정한다
+- 담당: Codex · AC: AC-1
+- 테스트: unit — `frontend/src/lib/waveform.test.ts` `it("sizes overview and detail bars from the rendered width")`
+- 수정 파일: `frontend/src/lib/waveform.ts`
+- 메모: contract 1절 상수 전부(`DISPLAY_METHOD`·`BAR_PITCH_PX`·`OVERVIEW_BARS`·`DETAIL_MAX_BARS`·`DETAIL_MIN_BAR_PX`·`DETAIL_SPANS`·`DEFAULT_DETAIL_SPAN`·`FOLLOW_LEAD`·`FOLLOW_EDGE`·`KEY_STEP`·`KEY_STEP_LARGE`)와 `View` 타입, `overviewBarCount`·`detailBarCount`. 쓰지 않는 상수도 이 태스크에서 넣는다(커버리지 대상 아님). 091 함수는 건드리지 않는다.
+- 커밋: `feat(frontend): size waveform bars from the rendered width`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T2 보기 폭 목록·이름과 폭 바꿀 때 중심 유지
+- 담당: Codex · AC: AC-2
+- 테스트: unit — `frontend/src/lib/waveform.test.ts` `it("lists the detail spans and keeps the centre when zooming")`
+- 수정 파일: `frontend/src/lib/waveform.ts`
+- 메모: `detailSpans`·`defaultSpan`·`spanLabel`·`recenterView`. 영상보다 긴 폭을 만들지 않는다(`detailSpans(45)` = `[45]`).
+- 커밋: `feat(frontend): detail spans for the waveform view`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T3 재생 위치를 따라 상세 범위를 넘긴다
+- 담당: Codex · AC: AC-3
+- 테스트: unit — `frontend/src/lib/waveform.test.ts` `it("pages the detail view to follow the playhead")`
+- 수정 파일: `frontend/src/lib/waveform.ts`
+- 메모: `followViewStart`. 경계 포함(`start ≤ t ≤ start + 0.9 × span`이면 그대로).
+- 커밋: `feat(frontend): follow the playhead in the detail view`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T4 포인터 위치를 시각으로 바꾸고 보기 창을 끈 만큼 옮긴다
+- 담당: Codex · AC: AC-4
+- 테스트: unit — `frontend/src/lib/waveform.test.ts` `it("maps pointer x to time and pans the window")`
+- 수정 파일: `frontend/src/lib/waveform.ts`
+- 메모: `timeAtX`(x를 0~폭으로 먼저 자름, 폭 ≤ 0이면 `view.start`)·`panViewStart`(폭 ≤ 0이면 `start`).
+- 커밋: `feat(frontend): map waveform pointer positions to time`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T5 키로 미리보기 시각을 옮긴다
+- 담당: Codex · AC: AC-5
+- 테스트: unit — `frontend/src/lib/waveform.test.ts` `it("steps the preview with arrow, home and end keys")`
+- 수정 파일: `frontend/src/lib/waveform.ts`
+- 메모: `keyPreview`. 다른 키는 `null`(호출 쪽이 `preventDefault` 하지 않게).
+- 커밋: `feat(frontend): keyboard steps for waveform seeking`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+## 묶음 B — 표현 (플레이어 무관, 관문 없음)
+
+### T6 막대 값·라벨·재생 위치로 SVG 막대를 그린다
+- 담당: Codex · AC: AC-6
+- 테스트: unit — `frontend/src/components/loudness-bars.test.tsx` `it("draws bars, skips missing ones and dims the unplayed part")`
+- 수정 파일: `frontend/src/components/loudness-bars.tsx` (새 파일)
+- 메모: contract 2절. `SEGMENT_FILL`·`UNCLASSIFIED_FILL`·`Segment`는 `@/lib/segments`에서 import만.
+- 커밋: `feat(frontend): render loudness bars`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T7 요소의 실제 폭을 알린다
+- 담당: Codex · AC: AC-7
+- 테스트: unit — `frontend/src/lib/use-element-width.test.tsx` `it("reports the observed width or null")`
+- 수정 파일: `frontend/src/lib/use-element-width.ts` (새 파일)
+- 커밋: `feat(frontend): observe element width`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+## 관문 G1 — 플레이어 공유 확인 (T8 전에, 총괄)
+- [ ] B 090이 `segment-timeline.tsx`·`SegmentTimeline` props를 바꾸지 않았다 (`git diff main...feature/result-ux-improvement -- frontend/src/components/segment-timeline.tsx` 비어 있음)
+- [ ] `currentTime`(초·`null`)·`onSeek(seconds)` 의미가 090 contract 1.4와 같다. 확인한 커밋: ______
+
+## 묶음 C — 개요·상세 상호작용 (G1 뒤)
+
+### T8 개요가 전체 방송·보기 창·커서·트랙 마커를 그린다
+- 담당: Codex · AC: AC-8
+- 테스트: unit — `frontend/src/components/waveform-overview.test.tsx` `it("draws the whole broadcast with the detail window, cursor and markers")`
+- 수정 파일: `frontend/src/components/waveform-overview.tsx` (새 파일)
+- 메모: contract 4절 트리. 포인터 동작은 T9(이 태스크는 핸들러 없음). 마커는 082 `segment-timeline.tsx:109-119` 그대로.
+- 커밋: `feat(frontend): add the overview waveform`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T9 개요를 누르면 한 번 이동하고 보기 창을 끌면 범위만 옮긴다
+- 담당: Codex · AC: AC-9
+- 테스트: unit — `frontend/src/components/waveform-overview.test.tsx` `it("seeks once on a press and only pans on a window drag")`, `it("ignores a cancelled pointer")`
+- 수정 파일: `frontend/src/components/waveform-overview.tsx`
+- 메모: contract 4절 포인터 규칙(4px 문턱).
+- 커밋: `feat(frontend): seek and pan from the overview waveform`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T10 상세를 끄는 동안 미리보기만 움직이고 놓을 때 한 번 이동한다
+- 담당: Codex · AC: AC-10
+- 테스트: unit — `frontend/src/components/waveform-detail.test.tsx` `it("previews while dragging and seeks once on release")`, `it("drops the preview on pointer cancel")`
+- 수정 파일: `frontend/src/components/waveform-detail.tsx` (새 파일)
+- 메모: contract 5절 트리·드래그. 키보드는 T11, 말풍선은 T12. slider 속성은 이 태스크에서 넣는다(T11은 키 처리).
+- 커밋: `feat(frontend): scrub the detail waveform before seeking`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T11 상세 슬라이더를 키보드로 옮기고 Enter로 이동한다
+- 담당: Codex · AC: AC-11
+- 테스트: unit — `frontend/src/components/waveform-detail.test.tsx` `it("moves the preview with keys and seeks on enter")`, `it("is read only without a player")`
+- 수정 파일: `frontend/src/components/waveform-detail.tsx`
+- 커밋: `feat(frontend): keyboard seeking on the detail waveform`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T12 상세 호버 말풍선이 시각·라벨·원본 음량을 보인다
+- 담당: Codex · AC: AC-12
+- 테스트: unit — `frontend/src/components/waveform-detail.test.tsx` `it("shows the time, label and raw loudness on hover")`
+- 수정 파일: `frontend/src/components/waveform-detail.tsx`
+- 메모: 라벨은 `labelAt`(098에서 `labelsAt`으로). 음량은 `loudness[Math.floor(t)]` 원본.
+- 커밋: `feat(frontend): detail tooltip with raw loudness`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+## 묶음 D — 조립·e2e (G1 뒤)
+
+### T13 감지 구간 카드가 음량이 있으면 개요·상세 파형과 보기 폭·따라가기를 조립한다
+- 담당: Codex · AC: AC-13, AC-14
+- 테스트: unit — `frontend/src/components/segment-timeline.test.tsx` `it("assembles overview and detail waveforms with spans and following")` + 위 "기존 테스트 변경" T13 세 항목
+- 수정 파일: `frontend/src/components/segment-timeline.tsx` (+ 테스트 파일 `e2e/segment-waveform.spec.ts`의 기존 기대 갱신)
+- 메모: contract 6절. 음량 없는 경로는 082 코드를 그대로 둔다(`loudness === null` 분기). `result-area.tsx`는 고치지 않는다. e2e 기대 갱신은 실행하지 않고 커밋(T14에서 실행).
+- 커밋: `feat(frontend): overview and detail waveforms in the segment card`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T14 e2e: 끌어 놓기·개요·마커가 각각 한 번씩만 이동한다
+- 담당: Codex · AC: AC-15
+- 테스트: e2e — `frontend/e2e/segment-waveform.spec.ts` `test("scrubs, seeks from the overview and markers without extra player calls")`
+- 수정 파일: 없음(테스트만). 유형: 확인 테스트 — T13 뒤 통과. 가드: `seekTo` 기대 횟수를 4로 바꾸면 실패해야 한다.
+- 메모: 082 e2e의 `window.YT` 흉내·`/timeline` 가로채기를 그대로 쓰고 음량 3600개(`Array.from({length:3600},(_,i)=>i%100)`). `page.locator("audio, video")` 0개. **고정 포트(3000·8000) E2E 슬롯은 총괄 배정 뒤에만 실행.**
+- 커밋: `test(e2e): one seek per waveform gesture`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T15 화면 대조 (Claude)
+- 담당: Claude · AC: AC-16 · spec-verify 5절과 함께. 라이트·다크 × 320·375·768·1440·1920, reduced-motion 한 번. 스크린샷 설명을 spec.md 검증 기록에.

@@ -3,18 +3,39 @@
 from bisect import bisect_right
 from collections.abc import Sequence
 from itertools import groupby
-from math import ceil, fsum, isfinite
+from math import ceil, floor, fsum, isfinite
 
 from pydantic import BaseModel, ConfigDict
 
 from setlister.db.models import SegmentLabel
-from setlister.segmentation.spans import SegmentSpan
+from setlister.segmentation.spans import MIN_CANDIDATE_SECONDS, SegmentSpan
 
 EXCLUSIVE_PRIORITY: tuple[SegmentLabel, ...] = (
     SegmentLabel.SINGING,
     SegmentLabel.HUMMING,
     SegmentLabel.BGM,
     SegmentLabel.TALK,
+)
+SCORE_BIN_EDGES: tuple[float, ...] = (
+    0.05,
+    0.10,
+    0.15,
+    0.20,
+    0.25,
+    0.30,
+    0.35,
+    0.40,
+    0.45,
+    0.50,
+    0.55,
+    0.60,
+    0.65,
+    0.70,
+    0.75,
+    0.80,
+    0.85,
+    0.90,
+    0.95,
 )
 
 
@@ -49,6 +70,23 @@ class LoudnessAlignment(BaseModel):
     expected: int | None
     actual: int | None
     delta: int | None
+
+
+class LabelSpanStats(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    count: int
+    p5_seconds: float | None
+    p50_seconds: float | None
+    p95_seconds: float | None
+    short_count: int
+
+
+class ScoreHistogram(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    counts: list[int]
+    missing: int
 
 
 def _valid_duration(duration_seconds: float | None) -> float | None:
@@ -191,3 +229,43 @@ def loudness_alignment(loudness_length: int | None, duration_seconds: float | No
     expected = ceil(duration_seconds) if duration_seconds is not None else None
     delta = loudness_length - expected if loudness_length is not None and expected is not None else None
     return LoudnessAlignment(expected=expected, actual=loudness_length, delta=delta)
+
+
+def _percentile(sorted_lengths: Sequence[float], percentile: int) -> float | None:
+    if not sorted_lengths:
+        return None
+    position = percentile / 100 * (len(sorted_lengths) - 1)
+    lower_index = floor(position)
+    lower = sorted_lengths[lower_index]
+    upper = sorted_lengths[ceil(position)]
+    return lower + (upper - lower) * (position - lower_index)
+
+
+def span_statistics(spans: Sequence[SegmentSpan]) -> dict[SegmentLabel, LabelSpanStats]:
+    lengths_by_label: dict[SegmentLabel, list[float]] = {label: [] for label in SegmentLabel}
+    for span in spans:
+        lengths_by_label[span.label].append(span.end - span.start)
+
+    short_threshold = MIN_CANDIDATE_SECONDS - 1e-6
+    stats: dict[SegmentLabel, LabelSpanStats] = {}
+    for label, lengths in lengths_by_label.items():
+        lengths.sort()
+        stats[label] = LabelSpanStats(
+            count=len(lengths),
+            p5_seconds=_percentile(lengths, 5),
+            p50_seconds=_percentile(lengths, 50),
+            p95_seconds=_percentile(lengths, 95),
+            short_count=sum(length < short_threshold for length in lengths),
+        )
+    return stats
+
+
+def score_histogram(scores: Sequence[float | None]) -> ScoreHistogram:
+    counts = [0] * (len(SCORE_BIN_EDGES) + 1)
+    missing = 0
+    for score in scores:
+        if score is None:
+            missing += 1
+        else:
+            counts[bisect_right(SCORE_BIN_EDGES, score)] += 1
+    return ScoreHistogram(counts=counts, missing=missing)

@@ -5,8 +5,10 @@ from setlister.segmentation.coverage import (
     LabelSeconds,
     SegmentCoverage,
     loudness_alignment,
+    score_histogram,
     second_labels,
     segment_coverage,
+    span_statistics,
 )
 from setlister.segmentation.spans import SegmentSpan
 
@@ -195,3 +197,38 @@ def test_loudness_alignment_reports_length_delta(
     alignment = loudness_alignment(loudness_length, duration_seconds)
 
     assert (alignment.expected, alignment.actual, alignment.delta) == expected
+
+
+def test_span_statistics_percentiles_and_short_spans() -> None:
+    spans = [_span(SINGING, 5, 5 + length) for length in (100, 10, 40, 20, 30)]
+    spans.append(_span(TALK, 0, 29.9999995))
+
+    stats = span_statistics(spans)
+
+    assert set(stats) == {SINGING, HUMMING, BGM, TALK}
+    singing = stats[SINGING]
+    assert singing.count == 5
+    assert singing.short_count == 2
+    assert (singing.p5_seconds, singing.p50_seconds, singing.p95_seconds) == pytest.approx(
+        (12.0, 30.0, 88.0), abs=1e-9
+    )
+
+    talk = stats[TALK]
+    assert talk.count == 1
+    assert talk.short_count == 0
+    assert (talk.p5_seconds, talk.p50_seconds, talk.p95_seconds) == pytest.approx((29.9999995,) * 3, abs=1e-9)
+
+    for label in (HUMMING, BGM):
+        empty = stats[label]
+        assert empty.count == empty.short_count == 0
+        assert (empty.p5_seconds, empty.p50_seconds, empty.p95_seconds) == (None, None, None)
+
+
+def test_score_histogram_bins_by_decimal_edges() -> None:
+    histogram = score_histogram([0.0, 0.0499, 0.05, 0.15, 0.1335, 0.95, 1.0, None])
+
+    assert len(histogram.counts) == 20
+    assert histogram.counts[:4] == [2, 1, 1, 1]
+    assert histogram.counts[4:19] == [0] * 15
+    assert histogram.counts[19] == 2
+    assert histogram.missing == 1

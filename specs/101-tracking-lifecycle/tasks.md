@@ -103,7 +103,10 @@
   - `test_two_runtimes_on_one_outbox_create_one_run`: 같은 환경·같은 가짜(락)로 `open_tracking_runtime`을 두 번(엔진·클라이언트·소유자 각자), `interval_seconds=0.05`. 한쪽 기록기로 종료 1건.
     둘 다 `start()` → 완료 태그 `Event` 대기 → 둘 다 `close()` `True`. `runs/create` 1번, 완료 태그 1번, 행 `finalized`.
 - 커밋: feat(tracking): drain the outbox on a bounded background cycle
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`4f57405`. Claude 독립 검토 통과: `tests/test_tracking_lifecycle.py` 28 passed(4회 반복 모두 통과)·lifecycle.py 라인·브랜치 100%(140문·36분기), 두 파일 ruff·format 통과, 변경 파일 lifecycle.py·test_tracking_lifecycle.py 2개, 트레일러 `Task: 101-T3`·`Co-Authored-By: Codex`, agent_scope `3409ecc..4f57405` rc=0. 전체 파이프라인·E2E는 이 검토에서 다시 돌리지 않았다)
+  - 검토 확인: `__init__`이 `threading.Event`와 데몬 스레드(`SENDER_THREAD_NAME`, `target=_run`)를 만들기만 하고, `running`은 `is_alive()`다. `start()`는 `ident is None`일 때만 시작해 두 번 불러도 스레드 1개다. `_run`은 주기 → `stop.wait(interval_seconds)`가 참이면 끝(첫 주기 대기 없음, 60초 대기 중 `close()`가 즉시 깨움). `_cycle`은 `drain_limit`번 상한, 패스마다 앞에서 멈춤 확인, `run_once` 예외는 `tracking sender pass failed: <클래스>` 뒤 다음 패스, `IDLE`이면 주기 끝. `close()`는 멈춤 신호 → 시작했을 때만 `join(인자 또는 기본)` → `http.close`·`engine.dispose` 1번씩.
+    테스트: 25건·주기 60초에서 20번째 완료 태그와 **스레드가 60초 대기에 들어감**을 함께 기다려 주기 상한을 증명(태그만으로 닫으면 무한 주기를 가릴 수 있음), `finalized` 20·`pending` 5, `close()` 1초 안 `True`. 0건이면 `run_once` 결과 `[IDLE]` 하나·요청 0. 실패 패스는 `limit` 1·20 모두 다음 패스(1이면 다음 주기)가 완료 태그 1번을 내고 경고 원문(`short-secret`) 없음, 성공 패스를 `join` 시작까지 붙잡아 멈춤 뒤 추가 패스가 없음(`calls == 2`). 두 수명주기는 `runs/create` 1번·완료 태그 1번·`finalized`. 모든 테스트가 `_check_logs`에서 `SENDER_THREAD_NAME` 스레드가 남지 않음을 단언한다.
+  - 남는 위험(T4 인계): ① 합류가 시간 안에 끝나지 않아도 지금은 자원을 닫고 `True`를 돌려준다 — 계약 5절 `still running at shutdown`·`False`·자원 유지는 T4 범위다. ② 닫힌 뒤 `start()`는 아직 거절하지 않는다(멈춤 신호가 이미 서 있어 새 스레드는 패스 없이 바로 끝나므로 해는 없음) — T4가 `RuntimeError`로 바꾼다. ③ 테스트 파일을 `mypy --strict`로 따로 돌리면 `lifecycle.OutboxSender`(암시적 재수출) 6건이 나온다. 프로젝트 mypy 관문(`packages = ["setlister"]`)은 `src`만 보므로 VERIFY 실패는 아니지만, T2 검토가 확인한 두 파일 mypy 통과가 깨졌다. T4에서 테스트가 `setlister.tracking.sender`의 `OutboxSender`를 직접 import해 `monkeypatch.setattr(OutboxSender, "run_once", …)`로 바꾼다(같은 클래스 객체라 동작 동일).
 
 ### T4 진행 중 전송과 경합하지 않고 종료한다
 - 담당: Codex

@@ -328,7 +328,7 @@ describe("ResultArea", () => {
     player.getCurrentTime.mockReturnValue(150);
     getLastOptions()?.events.onStateChange?.({ data: 1 });
     act(() => vi.advanceTimersByTime(500));
-    expect(within(screen.getByRole("region", { name: "지금 재생 중" })).getByText("곡명 미정")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "지금 재생 중" })).getByText("곡명 미확인")).toBeInTheDocument();
     player.getCurrentTime.mockReturnValue(250);
     act(() => vi.advanceTimersByTime(500));
     expect(screen.queryByText("재생 중")).not.toBeInTheDocument();

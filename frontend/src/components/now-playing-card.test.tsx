@@ -34,7 +34,7 @@ describe("NowPlayingCard", () => {
     expect(within(card).queryByText(/NOW PLAYING/)).not.toBeInTheDocument();
 
     rerender(<NowPlayingCard track={{ ...TRACK, title: null, artist: null }} index={1} />);
-    expect(within(card).getByText("곡명 미정")).toBeVisible();
+    expect(within(card).getByText("곡명 미확인")).toBeVisible();
     expect(within(card).getByText("#1 NOW PLAYING")).toBeVisible();
     expect(within(card).queryByText("윤하")).not.toBeInTheDocument();
     expect(within(card).queryByText("재생 중", { exact: true })).not.toBeInTheDocument();

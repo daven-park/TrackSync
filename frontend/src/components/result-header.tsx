@@ -62,7 +62,7 @@ export function ResultHeader({
         <h1 className="text-xl font-bold tracking-tight break-words [overflow-wrap:anywhere] text-on-surface md:text-2xl">{title ?? "제목 없음"}</h1>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm tabular-nums text-on-surface-variant">
           <span className="inline-flex items-center gap-1.5"><ListMusic aria-hidden="true" className={ICON} />총 {trackCount}곡</span>
-          {untitledCount > 0 && <span className="text-on-surface-variant">곡명 미정 {untitledCount}개</span>}
+          {untitledCount > 0 && <span className="text-on-surface-variant">곡명 미확인 {untitledCount}개</span>}
           {singingSeconds > 0 && (
             <span className="inline-flex items-center gap-1.5"><Mic aria-hidden="true" className={ICON} />총 가창시간 {formatDuration(singingSeconds)}</span>
           )}

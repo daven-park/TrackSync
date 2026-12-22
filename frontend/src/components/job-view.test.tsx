@@ -416,7 +416,7 @@ describe("JobView", () => {
 
     const header = await screen.findByRole("region", { name: "작업 요약" });
     expect(within(header).getByText("총 3곡")).toBeInTheDocument();
-    expect(within(header).getByText("곡명 미정 2개")).toBeInTheDocument();
+    expect(within(header).getByText("곡명 미확인 2개")).toBeInTheDocument();
 
     // Naming a candidate in the list updates the header, which shares the list's state.
     const area = screen.getByRole("region", { name: "분석 결과" });
@@ -424,7 +424,7 @@ describe("JobView", () => {
     const form = within(within(area).getByRole("form", { name: "제목 없음 편집" }));
     fireEvent.change(form.getByLabelText("곡명"), { target: { value: "Hype Boy" } });
     fireEvent.click(form.getByRole("button", { name: "저장" }));
-    expect(await within(header).findByText("곡명 미정 1개")).toBeInTheDocument();
+    expect(await within(header).findByText("곡명 미확인 1개")).toBeInTheDocument();
   });
 
   it("shows a load failure when the timeline tracks are malformed", async () => {

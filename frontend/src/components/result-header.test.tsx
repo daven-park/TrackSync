@@ -40,7 +40,7 @@ describe("ResultHeader", () => {
       expect(label).toHaveClass("inline-flex", "items-center", "gap-1.5");
       expect(label.querySelector('svg[aria-hidden="true"]')).toHaveClass("size-4", "shrink-0");
     }
-    expect(stats).toContainElement(screen.getByText("곡명 미정 1개"));
+    expect(stats).toContainElement(screen.getByText("곡명 미확인 1개"));
     const copy = screen.getByRole("button", { name: "타임스탬프 복사" });
     expect(copy.querySelector('svg[aria-hidden="true"]')).toHaveClass("size-4", "shrink-0");
     expect(copy.parentElement?.parentElement?.parentElement).toBe(card);
@@ -122,7 +122,7 @@ describe("ResultHeader", () => {
     expect(meta).not.toHaveClass("font-mono");
   });
 
-  it("counts untitled tracks", () => {
+  it("counts untitled tracks as 곡명 미확인", () => {
     const props = {
       title: "x",
       platform: null,
@@ -136,10 +136,10 @@ describe("ResultHeader", () => {
       commentText: "",
     } as const;
     const { rerender } = render(<ResultHeader {...props} untitledCount={0} />);
-    expect(screen.queryByText(/곡명 미정/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/곡명 미확인/)).not.toBeInTheDocument();
 
     rerender(<ResultHeader {...props} untitledCount={2} />);
-    const count = screen.getByText("곡명 미정 2개");
+    const count = screen.getByText("곡명 미확인 2개");
     // Part of the meta line, after the track total, in its muted body-font style.
     expect(count.parentElement).toHaveClass("tabular-nums");
     expect(count).toHaveClass("text-on-surface-variant");
@@ -147,7 +147,7 @@ describe("ResultHeader", () => {
     expect(screen.getByText("총 4곡").compareDocumentPosition(count) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     rerender(<ResultHeader {...props} untitledCount={1} />);
-    expect(screen.getByText("곡명 미정 1개")).toBeInTheDocument();
+    expect(screen.getByText("곡명 미확인 1개")).toBeInTheDocument();
   });
 
   it("shows the shared status word, colored by its role, for every status", () => {

@@ -292,7 +292,13 @@
   VERIFY — 공통 VERIFY(`lint && typecheck && test --pool forks --maxWorkers 2`, 커버리지 100%) + 위 대상 e2e 통과. 전체 Playwright는 이 태스크의 통과 조건이 아니다(`home.spec.ts:24` "결과 보기" hidden 실패는 B 쪽 별도 수정 몫 — T16 범위 밖, 결과에 그 한 건만 남았는지 참고로 적을 수 있다).
 - 수용: 커밋 하나, 변경 파일 정확히 `frontend/e2e/segment-timeline.spec.ts`(+3줄 안팎, 삭제 0줄), 트레일러 `Task: 097-T16`·`Co-Authored-By: Codex`, `scripts/agent_scope.py --range <base>..<head>` 통과. 격리 대상 e2e 1 passed, 가드 실패 확인·원복, 공통 VERIFY 통과·커버리지 100%.
 - 커밋: `test(e2e): pin the segment timeline e2e to the block path`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED(N/A, 확인 테스트)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `6cda1d5`
+- 검토(Claude, 2026-12-23): 범위 `410e76b..6cda1d5` 한 파일 `frontend/e2e/segment-timeline.spec.ts` +3/−0(numstat `3 0`), `frontend/src` 변경 0줄(제품 변경 없음). 트레일러 `Task: 097-T16`·`Co-Authored-By: Codex`, `agent_scope.py --range 410e76b..6cda1d5` exit 0.
+  추가 셋이 지시와 글자 그대로: `...body,` 뒤 `loudness: null,`(`:63`), 비율 기대 뒤·클릭 앞 `segment-bar` visible(`:83`)·`/음량 파형/` img `toHaveCount(0)`(`:84`). 흉내·`durationSeconds` 1200·범례 네 줄·`segment-bar` 클릭·`seekTo` 570~630 기대 그대로.
+  Codex 증거(`.agent-reports/097-T16.md` gitignore 확인 + 원본 로그 `%TEMP%/t16ef2ea/*.log`, 검토자 재실행 없음): 격리 대상 `green.log`·`restored.log` 모두 `Running 1 test using 1 worker`·1 passed(24.2s·23.2s).
+  가드 `guard.log`(`loudness: null` 제거) 1 failed — 실패 지점은 지시한 `:84` `toHaveCount(0)`가 아니라 그 앞 `:83` `toBeVisible`(element(s) not found)에서 먼저 멈춤. 보충 진단 `count.log`(첫 기대 soft)에서 `:84` Expected 0·Received 2 확인 → 가드 의도 충족. 원복 뒤 diff +3/−0·1 passed.
+  VERIFY: lint·typecheck 출력 오류 없음, `test --pool forks --maxWorkers 1`(총괄 배정 조건, 지시의 2와 다름 — 결과 영향 없음) 87파일 461 passed, 커버리지 구문 1577/1577·분기 1410/1410·함수 448/448·라인 1369/1369 100%. 전체 Playwright·T14 미실행(지시대로). 실행 전후 3000/8000/8099 리스너 없음(보고).
+  T16 완료. B 통합·T14 재시도 진행 가능(T14 재시도는 `097-T14-repro/T14.patch`를 HEAD에 `git apply --check` 후 적용, `home.spec.ts:24`는 B 별도 수정 몫).
 
 ### T14 e2e: 끌어 놓기·개요·마커가 각각 한 번씩만 이동한다
 - 담당: Codex · AC: AC-15

@@ -205,3 +205,11 @@ spec-verify가 채운다. 전후 스크린샷은 `.agent-reports/090-screens/{be
   - 브라우저(Chromium, 일반 빌드): 상단바 14개 폭 모두 묶음·로그아웃 right − header 내용 right = 0px, 넘침 0, 1023 숨김 / 1024 보임(배지 26px, left 차이 0), T18 기준 7개 폭 값 그대로. 768~1023은 704 고정에서 744~999(내용 끝)로 바뀌었다. 로그아웃 상태 `/`의 `로그인` 링크도 차이 0. 홈·`/jobs` × 768·800·900·1000·1023 넘침 0.
   - e2e: `shell.spec.ts` 2개와 T4 `job-list-layout.spec.ts`(blob `a80abdc…` 그대로) `3 passed (57.9s)`.
   - 포트 3000·8000·8099는 전후로 비어 있었고 `data/setlister.db` 없음, `data/e2e.db`만 사용.
+- **T5 `604c8bd`** (Claude 독립 검토, 2026-12-23, 브라우저·고정 포트·전체 게이트 없이 범위 테스트만):
+  - 코드: `track-list.tsx` 두 곳만 바뀌었다. 가창 배지 조건이 `confidence` 0~1에서 `method === "segment" && kind === "song"`으로, 문구가 "가창 감지"(`tabular-nums` 뺌, 나머지 클래스 그대로)로, 행 배지가 "곡명 미확인"(클래스 그대로)으로. contract 3절 첫 줄·5절과 글자 단위로 같다. 퍼센트 계산 코드는 남지 않았다.
+  - 범위: 커밋 파일 두 개(`track-list.tsx`, `track-list.test.tsx`). `agent_scope.py --range 14dda90..604c8bd` 종료 0, 트레일러 `Task: 090-T5`·`Co-Authored-By: Codex`.
+  - 테스트: 새 it 두 개가 AC-18(segment 0.134 → "가창 감지", confidence null인 segment도 표시, manual·chapter 없음, `/가창 \d+%/` 0개)과 AC-15 행 배지를 단언한다. 옛 "valid confidences" it은 계약에서 사라진 동작이라 대체됐다. 나머지 기존 변경은 tasks.md "기존 테스트 변경" 표의 문구 치환뿐이고, 편집·삭제·추천 확정 테스트와 "제목 없음 재생/수정/삭제" 접근성 이름 단언은 그대로다.
+  - RED는 Codex 보고(`.agent-reports/090-T5.md`, 2 failed / 38 skipped)로 확인했다. 새 문구가 이전 코드에 없었으므로 RED는 성립한다. 이번 검토는 제품 파일을 되돌려 재현하지 않았다.
+  - 재실행(Node v22.24.0, `corepack pnpm@10.30.1`, forks·단일 워커): `track-list.test.tsx` 40 passed. 같은 파일만으로 `track-list.tsx` 커버리지 100%(구문 107·분기 111·함수 27·라인 94).
+  - Codex 전체 VERIFY 보고(`.agent-reports/090-T5-coverage.log`): Vitest 79 files / 408 tests, 100%(1294/1183/383/1132). 분기가 1184→1183으로 준 것은 confidence 범위 조건 제거 때문이다.
+  - 남은 "곡명 미정"(`result-header.tsx:65`, `now-playing-card.tsx:16`)은 T6 범위다. 제품 코드 어디에도 가창 퍼센트 문구는 없다.

@@ -45,6 +45,12 @@
   - `test_fixture_facts_are_valid`: 세 도우미가 예외 없이 만들어지고 `live_full_facts() == live_full_facts()`, 서로 다른 객체.
   - `test_payload_module_imports_only_allowed_modules`: `ast`로 `payload.py`의 import를 읽어 `setlister.`로 시작하는 이름이 `setlister.tracking.outbox`(와 그 공개 이름)뿐임을 확인한다.
 - 커밋: feat(tracking): define privacy-safe analysis facts for the run payload
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`56f73f0`. Claude 독립 검토 통과(조건 1개): `tests/test_tracking_payload.py` 78 passed, `payload.py` 라인·브랜치 100%(162문·20분기), 세 파일 ruff·format·mypy 통과, 변경 파일 3개(태스크 표와 같음), 트레일러 `Task: 102-T1`·`Co-Authored-By: Codex`, agent_scope `dd9440a..56f73f0` rc=0. RED는 모듈 없음으로 수집 실패, 전체 VERIFY 1523 passed·100%는 Codex 보고(`.agent-reports/102-T1-verify.txt`)로 확인했고 이 검토에서 전체를 다시 돌리지 않았다)
+  - 검토 확인: 3절 형식 4개 정규식·`bool` 거절(StrictInt·StrictFloat)·`UnitFloat`·`TopK` 1~5·`chunk_workers >= 1`·`chunk_seconds > 0`·`*_ms >= 0`, 모든 모델 frozen·extra 금지, `RUNTIME_STATUSES`와 `RuntimeFacts.status` Literal 8개가 같음, 구조 검사 8문구 그대로·값 원문 없음, `SEGMENT_LABELS`만 2절에서 만듦.
+    테스트: 개인정보 키 9개 × 모델 4개 `extra_forbidden`, 자유 문자열·수 위반(메모 목록 + 체크포인트 251자·`chunk_seconds 0`·`workers 0`·`top_k 6` 추가), 구조 8행(backfill은 7 하위 경우, `extract_started_ms` 하나만으로 거절), 모델 4개 통과·5개·중복 거절, `duration_seconds`는 `None`·`-1.0`·`nan` 수용.
+    고정 입력 3개가 9절 표와 같고 매번 새 객체(LIVE_FULL post·pre도 별개). `ast` 검사로 `setlister.*` import는 `setlister.tracking.outbox`의 `Outcome`·`RunKind`뿐.
+  - **고칠 점(T2에서 함께)**: `CoverageFacts.duration_seconds`가 `StrictFloat | None`이라 `nan`·`inf`·`-1.0`을 받는다. 3절 "별도 표시가 없으면 float는 유한하고 `>= 0`"과 결정 기록(유한·음수 위반은 `ValidationError`)에 따라 예외는 `AnalysisFacts.duration_seconds`와 `LoudnessFacts.delta`뿐이므로 `NonNegativeFloat | None`으로 바꾸고 `test_facts_reject_free_text_outside_formats`에 `segments.post_merge.coverage.duration_seconds`의 `nan`·`-1.0` 경우를 더한다.
+  - 사소한 점(수용): 고정 입력의 humming `p5/p50/p95=1`, talk `p50_seconds=2`가 int 리터럴이다(9절은 1.0·2.0, 값·동등성 같음). 테스트가 `duration_seconds=True`도 넣는데 메모 범위 밖이지만 거절이 맞다. 앞선 중단 시도(`102-T1-prior-STOPPED.md`)가 1절에서 열지 않기로 한 `db/models.py`를 조회했다 — 변경 없음, 기록만 남긴다.
 
 ### T2 기록 단위·허용 목록과 파라미터·태그를 만든다
 - 담당: Codex

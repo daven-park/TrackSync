@@ -737,6 +737,71 @@ def _segment_metrics(
     return metrics
 
 
+def _recognition_absence(facts: AnalysisFacts) -> MissingReason:
+    if facts.context.run_kind == RunKind.BACKFILL:
+        return MissingReason.NOT_RECORDED_AT_ANALYSIS_TIME
+    return MissingReason.NOT_MEASURED
+
+
+def _recognition_metrics(facts: AnalysisFacts, missing: dict[str, MissingReason]) -> dict[str, float]:
+    rec = facts.recognition
+    if rec is None:
+        reason = _recognition_absence(facts)
+        for name in ("recognition.candidates", "recognition.counts", "recognition.window"):
+            missing[name] = reason
+        return {}
+
+    metrics = {"recognition.candidates": float(rec.candidates)}
+    if rec.mode == "off":
+        missing["recognition.counts"] = missing["recognition.window"] = MissingReason.NOT_APPLICABLE
+        return metrics
+
+    ranked, skipped, saved = rec.ranked, rec.skipped, rec.suggestions_saved
+    assert ranked is not None and skipped is not None and saved is not None
+    assert rec.top_k is not None and rec.window_seconds is not None
+    if ranked + sum(skipped.values()) != rec.candidates or saved > ranked * rec.top_k:
+        missing["recognition.counts"] = MissingReason.INCONSISTENT
+    else:
+        metrics["recognition.ranked"] = float(ranked)
+        metrics.update({f"recognition.skipped.{key}": float(value) for key, value in skipped.items()})
+        metrics["recognition.suggestions_saved"] = float(saved)
+
+    windows = sorted(rec.window_seconds)
+    if len(windows) != ranked + skipped["empty"] + skipped["failed"]:
+        missing["recognition.window"] = MissingReason.INCONSISTENT
+    elif not windows:
+        missing["recognition.window"] = MissingReason.NO_VALUES
+    else:
+        metrics["recognition.window_seconds.p50"] = _percentile(windows, 50)
+        metrics["recognition.window_seconds.p95"] = _percentile(windows, 95)
+        metrics["recognition.window_seconds.max"] = windows[-1]
+        metrics["recognition.window_seconds.sum"] = math.fsum(windows)
+    return metrics
+
+
+def _runtime_tags(
+    facts: AnalysisFacts, metrics: dict[str, float], missing: dict[str, MissingReason]
+) -> dict[str, str]:
+    runtime = facts.recognition.runtime if facts.recognition else None
+    load, memory = "recognition.load_seconds", "recognition.memory_mib_after_load"
+    if runtime is None:
+        missing["recognition.runtime"] = missing[load] = missing[memory] = _recognition_absence(facts)
+        return {}
+
+    if runtime.status in {"off", "rights_unconfirmed", "bundle_missing", "pending", "bundle_invalid"}:
+        missing[load] = missing[memory] = MissingReason.NOT_APPLICABLE
+    else:
+        if runtime.load_seconds is None:
+            missing[load] = MissingReason.NOT_MEASURED
+        else:
+            metrics[load] = runtime.load_seconds
+        if runtime.memory_bytes_after_load is None:
+            missing[memory] = MissingReason.NOT_MEASURED
+        else:
+            metrics[memory] = runtime.memory_bytes_after_load / 1048576
+    return {"recognition.runtime_status": runtime.status, "recognition.failure": runtime.failure or "none"}
+
+
 def build_run_payload(facts: AnalysisFacts) -> RunPayload:
     classifier = facts.classifier
     rec = facts.recognition
@@ -767,7 +832,10 @@ def build_run_payload(facts: AnalysisFacts) -> RunPayload:
             params[name] = repr(float(value)) if isinstance(value, float) else str(value)
     metrics = _analysis_metrics(facts, missing)
     metrics.update(_segment_metrics(facts, metrics.get("media.duration_seconds"), missing))
+    metrics.update(_recognition_metrics(facts, missing))
+    runtime_tags = _runtime_tags(facts, metrics, missing)
     tags = {
+        **runtime_tags,
         "tracksync.analysis_terminal_at": iso_ms(facts.terminal_ms),
         "tracksync.terminal_at_source": "commit"
         if facts.context.run_kind == RunKind.LIVE

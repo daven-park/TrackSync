@@ -762,3 +762,133 @@ def test_segment_labels_match_the_db_enum() -> None:
     assert set(payload.SEGMENT_LABELS) == {label.value for label in SegmentLabel}
     assert payload.SEGMENT_LABELS == ("singing", "humming", "bgm", "talk")
     assert {f"seg_{label.value}_count" for label in SegmentLabel} <= _seg_values(live_full_facts()).keys()
+
+
+_COUNTS = {
+    "recognition.ranked": 1.0,
+    "recognition.skipped.no_window": 0.0,
+    "recognition.skipped.empty": 1.0,
+    "recognition.skipped.failed": 0.0,
+    "recognition.suggestions_saved": 3.0,
+}
+_WINDOW = {
+    "recognition.window_seconds.p50": 2.0,
+    "recognition.window_seconds.p95": 2.9,
+    "recognition.window_seconds.max": 3.0,
+    "recognition.window_seconds.sum": 4.0,
+}
+_LOAD = {"recognition.load_seconds": 4.0, "recognition.memory_mib_after_load": 1024.0}
+
+
+def test_recognition_suggest_metrics() -> None:
+    live = live_full_facts()
+    rec = live.recognition
+    assert rec is not None and rec.runtime is not None
+    expected = {"recognition.candidates": 2.0, **_COUNTS, **_WINDOW, **_LOAD}
+    _assert_metrics(live, ("recognition.",), expected, {})
+    tags = payload.build_run_payload(live).record.tags
+    assert tags["recognition.runtime_status"] == "ready"
+    assert tags["recognition.failure"] == "none"
+    runtime = rec.runtime.model_copy(update={"failure": "IsolatedRankerError"})
+    failed = live.model_copy(update={"recognition": rec.model_copy(update={"runtime": runtime})})
+    assert payload.build_run_payload(failed).record.tags["recognition.failure"] == "IsolatedRankerError"
+
+
+def test_recognition_off_and_absent() -> None:
+    live = live_full_facts()
+    rec = live.recognition
+    assert rec is not None
+    off = payload.RecognitionFacts(mode="off", candidates=2, runtime=payload.RuntimeFacts(status="off"))
+    disabled = live.model_copy(update={"recognition": off})
+    inactive = ("recognition.counts", "recognition.window", *_LOAD)
+    units = ("recognition.candidates", "recognition.runtime", *inactive)
+    _assert_metrics(
+        disabled, units, {"recognition.candidates": 2.0}, dict.fromkeys(inactive, "not_applicable")
+    )
+    assert payload.build_run_payload(disabled).record.tags["recognition.runtime_status"] == "off"
+    for facts, reason in (
+        (upload_failed_facts(), "not_measured"),
+        (backfill_facts(), "not_recorded_at_analysis_time"),
+    ):
+        _assert_metrics(facts, (*units, *_COUNTS), {}, dict.fromkeys(units, reason))
+        assert not any(k.startswith("recognition.") for k in payload.build_run_payload(facts).record.tags)
+    empty = rec.model_copy(
+        update={
+            "ranked": 0,
+            "skipped": {"no_window": 2, "empty": 0, "failed": 0},
+            "suggestions_saved": 0,
+            "window_seconds": (),
+        }
+    )
+    _assert_metrics(
+        live.model_copy(update={"recognition": empty}),
+        ("recognition.",),
+        {
+            **dict.fromkeys(_COUNTS, 0.0),
+            "recognition.skipped.no_window": 2.0,
+            "recognition.candidates": 2.0,
+            **_LOAD,
+        },
+        {"recognition.window": "no_values"},
+    )
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "unit"),
+    [("candidates", 3, "counts"), ("suggestions_saved", 4, "counts"), ("window_seconds", (), "window")],
+)
+def test_recognition_inconsistent_counts(field: str, value: int | tuple[float, ...], unit: str) -> None:
+    live = live_full_facts()
+    assert live.recognition is not None
+    rec = live.recognition.model_copy(update={field: value})
+    valid = _WINDOW if unit == "counts" else _COUNTS
+    _assert_metrics(
+        live.model_copy(update={"recognition": rec}),
+        ("recognition.",),
+        {"recognition.candidates": float(rec.candidates), **valid, **_LOAD},
+        {f"recognition.{unit}": "inconsistent"},
+    )
+
+
+@pytest.mark.parametrize("status", payload.RUNTIME_STATUSES)
+def test_runtime_status_controls_load_metrics(status: str) -> None:
+    live = live_full_facts()
+    rec = live.recognition
+    assert rec is not None and rec.runtime is not None
+    units = ("recognition.runtime", *_LOAD)
+    absent = live.model_copy(update={"recognition": rec.model_copy(update={"runtime": None})})
+    _assert_metrics(absent, units, {}, dict.fromkeys(units, "not_measured"))
+    for seconds, memory in ((4.0, 1073741824), (None, None), (4.0, None), (None, 1073741824)):
+        runtime = rec.runtime.model_copy(
+            update={"status": status, "load_seconds": seconds, "memory_bytes_after_load": memory}
+        )
+        facts = live.model_copy(update={"recognition": rec.model_copy(update={"runtime": runtime})})
+        assert payload.build_run_payload(facts).record.tags["recognition.runtime_status"] == status
+        if status in {"load_failed", "ready", "timed_out"}:
+            expected = {k: _LOAD[k] for k, v in zip(_LOAD, (seconds, memory), strict=True) if v is not None}
+            _assert_metrics(
+                facts, units, expected, dict.fromkeys(_LOAD.keys() - expected.keys(), "not_measured")
+            )
+        else:
+            _assert_metrics(facts, units, {}, dict.fromkeys(_LOAD, "not_applicable"))
+
+
+def test_no_accuracy_metrics_without_verified_labels() -> None:
+    forbidden = (
+        "accuracy",
+        "precision",
+        "recall",
+        "top1",
+        "topk",
+        "user_confirmed",
+        "revision",
+        "agreement",
+        "none_rejection",
+    )
+    for facts in (live_full_facts(), upload_failed_facts(), backfill_facts()):
+        record = payload.build_run_payload(facts).record
+        assert record.tags["eval.status"] == "not_evaluable"
+        assert record.tags["eval.reason"] == "no_verified_labels"
+        keys = set(record.params) | {m.key for m in record.metrics}
+        assert not any(token in key for key in keys for token in forbidden)
+        assert ("recognition.ranked" in keys) == (facts.recognition is not None)

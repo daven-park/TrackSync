@@ -254,4 +254,9 @@
   - `test_concurrent_senders_create_one_run`: 등록 1건, 엔진·전송자 2개(같은 가짜, 같은 시계 값)를 스레드 2개로 `Barrier` 뒤 동시에 `run_once` → 결과 집합 `{DELIVERED, IDLE}`, 가짜의 생성 요청 1개.
     종료까지 넣은 뒤 두 전송자가 번갈아 `drain` → Run 1개, `update` 성공 1번.
 - 커밋: feat(tracking): drain the outbox across restarts with a single run
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`202f755`; Codex 보고: RED 2 failed(`drain` 없음 AttributeError), GREEN 2 passed, 전체 1411 passed·100%. Claude 독립 검토 통과: `tests/test_tracking_sender.py` 30 passed·sender.py 라인·브랜치 100%(135문·34분기), T8 테스트 2개 15회 반복 모두 통과, 변경 파일 sender.py·test_tracking_sender.py 2개, 트레일러 `Task: 099-T8`·`Co-Authored-By: Codex`, agent_scope `fb155e6..202f755` rc=0. 전체 파이프라인·E2E는 이 검토에서 다시 돌리지 않았다)
+  - 검토 확인: `drain(*, limit)`이 계약 6절과 같다(`bool`·1 미만 → `ValueError("limit must be a positive integer")`, `run_once` 최대 `limit`번, `IDLE`에서만 멈춤, 결과 목록 반환). 재시작은 같은 파일에 새 엔진·새 `TrackingOutbox`·`owner=None`(새 토큰) 새 전송자이고 이전 엔진은 `_open_box` 종료 때 `dispose()`.
+    오프라인(모든 요청 `ConnectError`)에서 기록기로 넣은 시작·진행·종료가 `[RETRY_SCHEDULED, IDLE]`, `backoff_seconds(1)` 뒤 재시작 → `[FINALIZED, IDLE]`·Run 1개 `FINISHED`·`update`·`set-tag` 성공 각 1번.
+    죽은 소유자(`claim_next`만 하고 엔진 폐기)는 만료 전 `[IDLE]`·요청 0개, `+120001ms` 뒤 `DELIVERED`. 행 3개에 `drain(limit=2)` → 결과 2개, 다음 `[DELIVERED, IDLE]`.
+    동시성은 엔진 2개·같은 가짜·같은 시계로 `Barrier` 뒤 `run_once` → `{DELIVERED, IDLE}`·생성 요청 1번, `join(timeout=10)` 뒤 살아 있는 스레드 없음. 종료 뒤 번갈아 `drain(limit=1)` → `FINALIZED`·`IDLE`, Run 1개·`update` 성공 1번.
+  - 남는 위험(수용): 음수 `limit`은 따로 단언하지 않는다(`< 1` 같은 분기). 동시성 결과는 리스트 길이 대신 집합으로 비교하지만 결과가 둘 다 `DELIVERED`면 집합이 달라 실패하므로 이중 생성을 놓치지 않는다. 실제 프로세스 2개는 흉내만 낸다(스레드·엔진 2개, 계약 공통 규칙대로).

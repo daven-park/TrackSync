@@ -213,3 +213,12 @@ spec-verify가 채운다. 전후 스크린샷은 `.agent-reports/090-screens/{be
   - 재실행(Node v22.24.0, `corepack pnpm@10.30.1`, forks·단일 워커): `track-list.test.tsx` 40 passed. 같은 파일만으로 `track-list.tsx` 커버리지 100%(구문 107·분기 111·함수 27·라인 94).
   - Codex 전체 VERIFY 보고(`.agent-reports/090-T5-coverage.log`): Vitest 79 files / 408 tests, 100%(1294/1183/383/1132). 분기가 1184→1183으로 준 것은 confidence 범위 조건 제거 때문이다.
   - 남은 "곡명 미정"(`result-header.tsx:65`, `now-playing-card.tsx:16`)은 T6 범위다. 제품 코드 어디에도 가창 퍼센트 문구는 없다.
+- **T6 `41ceaf2`** (Claude 독립 검토, 2026-12-23, 브라우저·고정 포트·전체 게이트 없이 범위 테스트만):
+  - 코드: `result-header.tsx`의 "곡명 미정 {n}개" → "곡명 미확인 {n}개", `now-playing-card.tsx`의 `track.title ?? "곡명 미정"` → `"곡명 미확인"` 두 줄만 바뀌었다. contract 3절 표 둘째·셋째 줄과 글자 단위로 같고, 클래스·`untitledCount > 0` 조건·헤더 제목 대체 "제목 없음"·트랙 행 aria "제목 없음 재생/수정/삭제"·region 이름("작업 요약", "지금 재생 중", "분석 결과")은 그대로다.
+  - 범위: 커밋 파일 여섯 개 — 제품 두 개(`result-header.tsx`, `now-playing-card.tsx`)와 테스트 네 개(`result-header.test.tsx`, `now-playing-card.test.tsx`, `job-view.test.tsx`, `result-area.test.tsx`). tasks.md "기존 테스트 변경" 표의 T6 두 줄과 일치한다(`result-header.test.tsx`의 실제 줄은 표의 42·114·117·125가 아니라 43·139·142·150(it 이름은 125)으로 밀려 있었을 뿐 대상 단언은 같다). `agent_scope.py --range 318e66d..41ceaf2` 종료 0(Windows에서는 `PYTHONUTF8=1` 필요), 트레일러 `Task: 090-T6`·`Co-Authored-By: Codex`.
+  - 테스트: `it("counts untitled tracks as 곡명 미확인", …)`이 0개(문구 없음)·2개·1개를 단언하고, `job-view`는 후보 이름 저장 뒤 2개 → 1개로 줄어드는 셈을, `now-playing-card`·`result-area`는 곡명 없는 트랙 재생 시 카드 문구를 단언한다. 새 동작 없이 문구 치환뿐이다.
+  - RED는 Codex 보고(`.agent-reports/090-T6.md`, 5 failed / 61 passed)로 확인했다. 이번 검토는 제품 파일을 되돌려 재현하지 않았다.
+  - 재실행(Node v22.24.0, `corepack pnpm@10.30.1`, forks·단일 워커): 네 파일 66 passed.
+  - Codex 전체 VERIFY 보고(`.agent-reports/090-T6-coverage.log`): lint·typecheck 통과, Vitest 79 files / 408 tests, 100%(1294/1183/383/1132) — T5와 같은 수치(문구만 바뀜).
+  - `frontend/src`·`frontend/e2e`에 "곡명 미정"이 더 없고, "곡명 입력 필요"는 `track-list.test.tsx:162`의 부재 단언에만 남는다. AC-15 세 위치(행 배지 T5, 헤더·지금 재생 카드 T6)가 모두 충족됐다. `docs/erd.md`의 "곡명 미정 후보"는 데이터 설명이라 화면 문구 범위 밖이다.
+  - T7 준비: 선행 조건 없음. `candidate-summary.tsx`는 아직 없고(새 파일), contract 4절 문구·`@/lib/tracks`의 `Track` 타입으로 바로 인계할 수 있다.

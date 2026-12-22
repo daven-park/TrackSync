@@ -36,5 +36,5 @@
   - 가짜 순위기는 테스트 파일 안의 작은 클래스(`model` 프로퍼티와 `rank` 메서드)로 만든다. `Mock`을 쓸 때도 반환 타입은 `list[RankedSong]`이다.
 - [x] RED — Codex: ModuleNotFoundError, architecture :60 1 failed
 - [x] GREEN — Codex: 21 passed, recognition 100%
-- [x] VERIFY — Codex(구현자): 1207 passed·8 deselected·100.00%. Claude 직접 전체 VERIFY는 미실행(C: 공간 부족)
+- [x] VERIFY — Codex(구현자): 1207 passed·8 deselected·100.00%. Claude 독립 재실행(2026-12-22, HEAD 2fdb3c1, 구현 무변경): ruff·format·mypy 통과, AC 21 passed, 전체 1207 passed·8 deselected·100.00%. e2e 단계는 남음(spec.md 검증 기록)
 - [x] COMMIT — 179b1bd (Claude 범위·계약 검토 통과, agent_scope rc=0)

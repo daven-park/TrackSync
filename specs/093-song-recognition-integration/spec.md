@@ -75,6 +75,25 @@ CLAUDE.md의 ML 보류(017~021) 규칙에 따라 자동 확정(AUTOFILL) 분기�
 | GREEN | Codex | `tests/test_recognition_candidates.py` + `tests/test_architecture.py` 21 passed, recognition 라인·브랜치 100% |
 | 전체 VERIFY | Codex(구현자) | ruff check 통과, format 693 files, mypy 93 files 무오류. `pytest -q` 1207 passed, 8 deselected, 커버리지 100.00%. 커밋 훅(ruff·mypy·pytest·agent-scope)도 통과(.agent-reports/093-T1.md) |
 | 범위·계약 검토 | Claude(읽기·git만) | `agent_scope.py --range 7c6b550..179b1bd` rc=0, 허용 4파일, 트레일러 2개 확인. contract.md 1·2절의 시그니처·OFF 반환·중복 제거·창 선택·사유 집계·경고 문구·시간 측정이 모두 일치 |
-| Claude 직접 전체 VERIFY | **미실행** | C: 여유 500MB 미만이라 설치·테스트 금지. 공간을 확보한 뒤 spec-verify 전에 test-pipeline으로 실행한다 |
+| Claude 직접 전체 VERIFY | Claude | 2026-12-22 독립 재실행. 아래 "검증 기록" |
 
-AC 대조: AC-1은 `test_default_policy_is_off_and_never_calls_ranker`와 `test_policy_rejects_out_of_range_k_and_unknown_fields`, AC-2는 `test_suggest_saves_distinct_top_k_without_naming`와 `test_saved_suggestion_confirms_through_existing_path`, AC-3은 `test_skips_are_counted_by_reason_and_sum_to_candidates`와 `test_window_seconds_records_each_ranker_call`가 맡는다. 실행 증거는 Codex 실행분뿐이다.
+AC 대조: AC-1은 `test_default_policy_is_off_and_never_calls_ranker`와 `test_policy_rejects_out_of_range_k_and_unknown_fields`, AC-2는 `test_suggest_saves_distinct_top_k_without_naming`와 `test_saved_suggestion_confirms_through_existing_path`, AC-3은 `test_skips_are_counted_by_reason_and_sum_to_candidates`와 `test_window_seconds_records_each_ranker_call`가 맡는다. 여섯 테스트 모두 아래 Claude 실행에서 통과했다.
+
+## 검증 기록 (진행 중 — e2e 남음)
+
+2026-12-22, Claude 독립 로컬 실행. HEAD `2fdb3c1`이고, `179b1bd` 이후 바뀐 것은 specs/뿐이다(src/·tests/·scripts/·pyproject.toml·uv.lock 차이 없음).
+기존 uv 잠금 환경, `PYTHONUTF8=1`, `uv run --no-sync`. Windows 10, Python 3.12.10, pytest 9.1.1, ruff 0.16.3.
+원본 출력은 `.agent-reports/093-T1-claude-verify/`(git 제외)에 있다.
+
+| 단계 | 결과 |
+|---|---|
+| `ruff check .` | All checks passed |
+| `ruff format --check .` | 696 files already formatted |
+| `mypy` | 93 source files, 오류 없음 |
+| AC 테스트(`tests/test_recognition_candidates.py`, `tests/test_architecture.py`) | 21 passed. `recognition/candidates.py` 89문·20분기 누락 0, 100% |
+| `pytest -q`(기본: e2e 제외, 100% 게이트) | 1207 passed, 8 deselected. 4446문·882분기 누락 0, 100.00% |
+| 범위 | `git diff --name-status 7c6b550 179b1bd` 4파일(허용 목록과 같음), 트레일러 `Task: 093-T1`·`Co-Authored-By: Codex`, `agent_scope.py --range 7c6b550..179b1bd` rc=0 |
+
+남은 단계: test-pipeline 7단계 `uv run pytest -m e2e --no-cov -v`(8개). 고정 포트 8099 uvicorn(tests/test_e2e_server.py), 실제 ffmpeg, PANNs 체크포인트가 있을 때 실제 모델(tests/test_e2e_panns.py)을 쓴다.
+이번 실행에서는 고정 포트 서버와 모델을 금지해 돌리지 않았다. 093-T1은 프론트엔드를 바꾸지 않았다.
+e2e 실행과 spec-verify 기록 전까지 상태는 In Progress로 둔다. 095는 093을 선행으로 쓴다.

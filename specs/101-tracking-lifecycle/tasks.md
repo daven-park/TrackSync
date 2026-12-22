@@ -120,7 +120,10 @@
     다시 `close()` → `True`, 해제 1번씩. 세 번째 `close()` → `True`, 추가 해제 없음. `close(join_seconds=0)` → `ValueError`(첫 `close` 전에 확인).
   - `test_closed_runtime_refuses_to_restart`: 시작하지 않고 `close()` → `start()`는 `RuntimeError("tracking runtime is closed")`. 닫힌 뒤 `recorder.analysis_started(...)`·`analysis_finished(...)`는 예외 없이 `bool`.
 - 커밋: feat(tracking): stop the sender without racing an unfinished pass
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`8449f4b`. Claude 독립 검토 통과: `tests/test_tracking_lifecycle.py` 30 passed(3회 반복 모두 통과)·lifecycle.py 라인·브랜치 100%(145문·40분기), 두 파일 ruff·format·`mypy --strict` 통과, 변경 파일 lifecycle.py·test_tracking_lifecycle.py 2개, 트레일러 `Task: 101-T4`·`Co-Authored-By: Codex`, agent_scope `1811936..8449f4b` rc=0. 전체 파이프라인·E2E는 이 검토에서 다시 돌리지 않았다)
+  - 검토 확인: `start()`가 `_closed`면 고정 문구 `RuntimeError`, 아니면 `ident is None`일 때만 시작. `close()`는 `join_seconds`가 주어지면 3절 검사(`ValueError`), 닫혔으면 `True`, 아니면 멈춤 신호 → 시작한 스레드만 `join` → `running`(`is_alive`)이면 경고 한 줄 뒤 `False`(클라이언트 `close`·엔진 `dispose` 없음, `closed` 그대로) → 아니면 해제 1번씩·`closed = True`.
+    테스트: `runs/search`에서 막힌 가짜로 `close(join_seconds=0.2)` → `False`·`closed is False`·`running is True`·자원 이벤트가 `["engine", "http"]` 그대로, 막힘을 풀면 같은 패스가 그 클라이언트로 완료 태그 1번, 다시 `close()` → `True`·`close`·`dispose` 1번씩, 세 번째 `close()` → 추가 해제 없음, 경고는 `still running at shutdown` 1줄뿐. `close(join_seconds=0)`은 `ValueError`. 닫힌 뒤 `start()` `RuntimeError`, 기록기 `analysis_started`·`analysis_finished`는 예외 없이 `bool`. T3 인계 위험 ①②가 닫혔고 ③은 테스트가 `setlister.tracking.sender.OutboxSender`를 직접 import해 `mypy --strict` 두 파일 통과로 해소됐다.
+  - 남는 위험(T5 인계): 합류 실패 뒤 `close()`를 다시 부르지 않으면 클라이언트·엔진은 데몬 스레드와 함께 프로세스 종료까지 남는다(계약 5절 의도). T5 lifespan은 `finally`에서 `close()`를 한 번 부르고 `False`여도 앱 종료를 막지 않아야 한다(AC-8 "종료는 합류 상한 안에 끝난다").
 
 ### T5 앱 lifespan에서 추적 수명주기를 열고 닫는다
 - 담당: Codex

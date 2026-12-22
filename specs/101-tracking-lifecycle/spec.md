@@ -112,6 +112,7 @@ Dev(`deploy/compose.yaml`의 `SETLISTER_DATA_ROOT=/srv/tracksync/sources`)에서
 - 2026-12-23 T1 검토: outbox 경로(`9fe3ab0`)가 AC-1과 `4125ee9` 계약 2절과 같다(`root = data_root.resolve()`, 변수 경로는 절대 경로 검사 뒤 `resolve()` 포함 판정·디렉터리 생성 없음, 기본 경로는 어휘 검사 → `mkdir(exist_ok=True)`(부모 없음) → `resolve()` 포함 판정, 고정 문구·`from None`, 링크를 푼 경로 반환). 두 갈래가 마지막 `resolve()` 판정을 공유하는 구조는 계약 순서와 같아 수용한다. 문서 정정 없음. T2를 시작해도 된다.
 - 2026-12-23 T2 검토: 수명주기 열기(`ebb9981`)가 AC-2·AC-3과 `73f083b` 계약 3절과 같다(자원 전 인자 검사, 단계 1~5 예외 집합·경고 한 줄·클래스 이름, 만든 것만 역순 정리·정리 예외 삼킴, 엔진 1개를 기록기·전송자가 공유, 열기만으로 네트워크 없음, 시작 전 `close()` 1회 해제·재호출 무해). `__init__` 스레드 생성·`running`은 T3가 `start()`와 함께 채운다. 문서 정정 없음. T3를 시작해도 된다.
 - 2026-12-23 T3 검토: 백그라운드 전송(`4f57405`)이 AC-4·AC-5와 계약 4절·5절 정상 합류 경로와 같다(`__init__`에서 데몬 스레드 `SENDER_THREAD_NAME`을 만들기만 함, `start()`는 `ident`로 한 번만 시작, 본문은 주기 → `stop.wait(interval)`로 즉시 깨어 끝남, 주기 안 `drain_limit`번 상한·패스 앞 멈춤 확인·넓은 catch는 클래스 이름 경고 뒤 다음 패스·`IDLE`이면 끝, `close()`는 멈춤 신호 → 시작했을 때만 합류 → 해제). 합류 실패 분기와 닫힌 뒤 `start()` 거절은 계약대로 T4다. 문서 정정 없음. T4를 시작해도 된다.
+- 2026-12-23 T4 검토: 종료 경합 방지(`8449f4b`)가 AC-6과 `1811936` 계약 4절·5절과 같다(`start()`는 닫혔으면 `RuntimeError("tracking runtime is closed")`, `close()`는 `join_seconds` 인자 검사 → 멈춤 신호 → 시작했을 때만 합류 → 살아 있으면 `tracking sender still running at shutdown` 경고 뒤 자원을 닫지 않고 `False` → 다음 `close()`가 다시 합류해 해제 1번 → 이후 `True`·반복 해제 없음). 인자 검사가 `closed` 확인보다 앞이라 닫힌 수명주기에 잘못된 `join_seconds`를 넘겨도 `ValueError`인 것은 5절 "인자는 유한하고 `> 0`이어야 한다"와 맞아 수용한다. 문서 정정 없음. T5를 시작해도 된다.
 
 ## 미결 사항
 

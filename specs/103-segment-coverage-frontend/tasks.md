@@ -121,7 +121,14 @@
 - 메모: contract 2.4절 식 `Math.round(seconds / durationSeconds * 100)` 그대로(연산 순서 바꾸지 않음), 분기 없음. 기대값은 contract 4.2절 표 전부, `toBe`.
   세 등분은 `[1, 1, 1].map((s) => percentOf(s, 3))` 합 99, `(1, 8)`·`(1, 8)`·`(6, 8)` 합 101을 함께 단언해 보정이 없음을 고정한다.
 - 커밋: `feat(frontend): round segment shares of the video length`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `e3ad8ab`
+- 검토(Claude, 2026-12-23): 범위 `0634db8..e3ad8ab` 커밋 하나·두 파일(`segments.ts` +4·`segments.test.ts` +20/−1), 트레일러 `Task: 103-T5`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과(exit 0).
+  `percentOf` 본문이 contract 2.4절 식 `Math.round(seconds / durationSeconds * 100)`와 글자 그대로 — 나누기 먼저·곱하기 뒤 순서 유지, 분기·보정 없음.
+  테스트 이름 그대로, contract 4.2절 표 전부 `toBe`: F1 다섯 값(88·0·4·2·6), `(0.1, 3600)` → 0, 세 등분 각 33·합 99, `[1, 1, 6]`/8 → 13·13·75·합 101 — 99·101을 보정 없이 단언한다.
+  기존 export 본문·기존 `it`/`describe` 블록 삭제·변경 줄 없음 — 유일한 −1줄은 import 목록(기존 이름 유지, `percentOf` 추가).
+  Codex 증거(`.agent-reports/103-T5.md`, gitignore 대상 확인, 검토자 재실행 아님): RED 1 failed·10 skipped — `TypeError: percentOf is not a function`, GREEN 1 passed·10 skipped;
+  VERIFY Node 22.24.0 lint·typecheck 통과, vitest 87파일 467건, 커버리지 구문·분기·함수·라인 100%(1614·1428·456·1401) — 분기 변화 없음(분기 없는 함수).
+  재실행(검토): `corepack pnpm@10.30.1 --dir frontend exec vitest run src/lib/segments.test.ts --pool forks --maxWorkers 1` Node 22.24.0 — 11 passed. 발견 없음, T6 진행 가능.
 
 ### T6 검증 — 추가만 했고 기존 동작이 그대로인지 확인한다
 - 담당: Claude · AC: AC-7

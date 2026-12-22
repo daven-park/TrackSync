@@ -22,6 +22,7 @@ export function videoIdFromUrl(url: string | null): string | null {
 export interface YtPlayer {
   seekTo(seconds: number, allowSeekAhead: boolean): void;
   playVideo(): void;
+  pauseVideo(): void;
   getCurrentTime(): number;
   destroy(): void;
 }

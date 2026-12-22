@@ -33,7 +33,7 @@ function track(overrides: Partial<Track> = {}): Track {
 }
 
 function stubYt() {
-  const player = { seekTo: vi.fn(), playVideo: vi.fn(), getCurrentTime: vi.fn(() => 0), destroy: vi.fn() };
+  const player = { seekTo: vi.fn(), playVideo: vi.fn(), pauseVideo: vi.fn(), getCurrentTime: vi.fn(() => 0), destroy: vi.fn() };
   let lastOptions: YtPlayerOptions | undefined;
   const PlayerCtor = vi.fn(function Player(elementId: string, options: YtPlayerOptions) {
     lastOptions = options;
@@ -181,7 +181,7 @@ describe("ResultArea", () => {
 
     vi.useFakeTimers();
     player.getCurrentTime.mockReturnValue(300);
-    getLastOptions()?.events.onStateChange?.({ data: 1 });
+    act(() => getLastOptions()?.events.onStateChange?.({ data: 1 }));
     act(() => vi.advanceTimersByTime(500));
     expect(within(timeline).getByTestId("segment-cursor").style.left).toBe("25%");
   });
@@ -230,7 +230,7 @@ describe("ResultArea", () => {
     await waitFor(() => expect(PlayerCtor).toHaveBeenCalledOnce());
     vi.useFakeTimers();
     player.getCurrentTime.mockReturnValue(150);
-    getLastOptions()?.events.onStateChange?.({ data: 1 });
+    act(() => getLastOptions()?.events.onStateChange?.({ data: 1 }));
     act(() => vi.advanceTimersByTime(500));
     expect(within(nowPlaying).getByText("#3 NOW PLAYING")).toBeInTheDocument();
     expect(within(nowPlaying).getByText("사건의 지평선")).toBeInTheDocument();
@@ -321,12 +321,12 @@ describe("ResultArea", () => {
 
     vi.useFakeTimers();
     const onStateChange = getLastOptions()?.events.onStateChange;
-    onStateChange?.({ data: 1 }); // PLAYING: ResultArea's onTimeUpdate receives 150 via the first poll tick
+    act(() => onStateChange?.({ data: 1 })); // PLAYING: ResultArea's onTimeUpdate receives 150 via the first poll tick
     act(() => vi.advanceTimersByTime(500));
 
-    onStateChange?.({ data: 2 }); // stops polling; the highlight is the last known value, kept as-is
+    act(() => onStateChange?.({ data: 2 })); // stops polling; the highlight is the last known value, kept as-is
     act(() => vi.advanceTimersByTime(1500));
-    expect(player.getCurrentTime).toHaveBeenCalledOnce();
+    expect(player.getCurrentTime).toHaveBeenCalledTimes(3);
     expect(screen.getByText("재생 중")).toBeInTheDocument();
   });
 
@@ -338,7 +338,7 @@ describe("ResultArea", () => {
     await waitFor(() => expect(PlayerCtor).toHaveBeenCalledOnce());
     vi.useFakeTimers();
     player.getCurrentTime.mockReturnValue(150);
-    getLastOptions()?.events.onStateChange?.({ data: 1 });
+    act(() => getLastOptions()?.events.onStateChange?.({ data: 1 }));
     act(() => vi.advanceTimersByTime(500));
     expect(within(screen.getByRole("region", { name: "지금 재생 중" })).getByText("곡명 미확인")).toBeInTheDocument();
     player.getCurrentTime.mockReturnValue(250);

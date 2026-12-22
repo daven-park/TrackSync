@@ -85,7 +85,7 @@ describe("JobView", () => {
     { platform: "upload", description: "a linked upload" },
   ])("shows the video player for $description", async ({ platform }) => {
     const Player = vi.fn(function (_elementId: string, options: YtPlayerOptions) {
-      const player = { seekTo: vi.fn(), playVideo: vi.fn(), getCurrentTime: vi.fn(() => 0), destroy: vi.fn() };
+      const player = { seekTo: vi.fn(), playVideo: vi.fn(), pauseVideo: vi.fn(), getCurrentTime: vi.fn(() => 0), destroy: vi.fn() };
       void Promise.resolve().then(() => options.events.onReady?.({ target: player }));
       return player;
     });

@@ -63,6 +63,7 @@ test("linked upload API results still play the submitted YouTube video", async (
           this.iframe.dataset.seekSeconds = String(seconds);
         }
 
+        pauseVideo() { this.iframe.dataset.playing = "false"; }
         playVideo() {
           this.iframe.dataset.playing = "true";
         }

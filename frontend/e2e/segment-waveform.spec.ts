@@ -38,6 +38,7 @@ test("explores the loudness waveform, zoom and track markers", async ({ page }) 
           this.currentTime = seconds;
           window.__ytCalls.push({ method: "seekTo", seconds, allowSeekAhead });
         }
+        pauseVideo() { this.options.events.onStateChange?.({ data: 2 }); }
         playVideo() {
           window.__ytCalls.push({ method: "playVideo" });
           this.options.events.onStateChange?.({ data: 1 });

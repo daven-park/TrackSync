@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ListMusic, Search } from "lucide-react";
 import { formatComment, type CommentFormat } from "@/lib/export";
 import type { Segment } from "@/lib/segments";
+import { INITIAL_PLAYBACK, type PlayerCommand } from "@/lib/player";
 import { sortTracks, trackAtTime, type Track } from "@/lib/tracks";
 import { CandidateSummary } from "./candidate-summary";
 import { CommentPreview } from "./comment-preview";
@@ -28,8 +29,6 @@ type Props = {
   onChange: (tracks: Track[]) => void; // the new list, in the API's order
 };
 
-type SeekRequest = { time: number; nonce: number };
-
 // The tracklist (013) and what to do with it: the comment preview and the downloads (014), plus (029) the
 // YouTube player and its seek/now-playing wiring with the track list.
 export function ResultArea({
@@ -48,12 +47,12 @@ export function ResultArea({
   const [query, setQuery] = useState("");
   const comment = formatComment(input, format);
   // null = playback has not started yet, so no track is "now playing" (specs/029 R6) instead of track 1 at t=0.
-  const [currentTime, setCurrentTime] = useState<number | null>(null);
-  const [seekRequest, setSeekRequest] = useState<SeekRequest | null>(null);
-  const nowPlaying = currentTime === null ? null : trackAtTime(tracks, currentTime, durationSeconds);
+  const [playback, setPlayback] = useState(INITIAL_PLAYBACK);
+  const [command, setCommand] = useState<PlayerCommand | null>(null);
+  const nowPlaying = playback.time === null ? null : trackAtTime(tracks, playback.time, durationSeconds);
 
   function seek(time: number) {
-    setSeekRequest((prev) => ({ time, nonce: (prev?.nonce ?? 0) + 1 }));
+    setCommand((prev) => ({ kind: "seek", seconds: time, nonce: (prev?.nonce ?? 0) + 1 }));
   }
 
   function focusAddTrack() {
@@ -74,11 +73,11 @@ export function ResultArea({
         <div className="flex flex-col gap-4 lg:sticky lg:top-6">
           <VideoPlayer
             videoId={videoId}
-            seekRequest={seekRequest}
-            onTimeUpdate={setCurrentTime}
+            command={command}
+            onPlaybackChange={setPlayback}
           />
           <NowPlayingCard track={nowPlaying} index={nowPlaying ? tracks.indexOf(nowPlaying) + 1 : null} />
-          <SegmentTimeline segments={segments} loudness={loudness} tracks={tracks} durationSeconds={durationSeconds} currentTime={currentTime} onSeek={seek} />
+          <SegmentTimeline segments={segments} loudness={loudness} tracks={tracks} durationSeconds={durationSeconds} currentTime={playback.time} onSeek={seek} />
         </div>
       )}
       {videoId === null && <SegmentTimeline segments={segments} loudness={loudness} tracks={tracks} durationSeconds={durationSeconds} currentTime={null} />}

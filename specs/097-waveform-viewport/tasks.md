@@ -310,7 +310,15 @@
   실행 순서: B 통합(이 파일에 `pauseVideo()`가 들어간 상태) → 총괄의 고정 포트(3000·8000) 슬롯 배정 → 새 테스트 → 기존 Playwright 전체(AC-15 "기존 Playwright 전체 통과"). 슬롯 없이는 커밋만 하지 말고 멈춰 보고한다.
 - 재시도 선행(Claude, 2026-12-23): 첫 시도 STOPPED(`.agent-reports/097-T14.md`). 재시도는 **T16 커밋 뒤**에만. 보존 패치 `097-T14-repro/T14.patch`는 T16 뒤 HEAD에 `git apply --check`로 다시 확인하고 적용. VERIFY의 "기존 Playwright 전체 통과" 중 `home.spec.ts:24`(결과 보기 hidden)는 B 별도 수정 몫 — 그 수정이 들어오기 전 재시도면 그 한 건만 남는지 보고하고 멈춘다.
 - 커밋: `test(e2e): one seek per waveform gesture`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED(N/A, 확인 테스트)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `8a1fc2a`
+- 검토(Claude, 2026-12-23, 재시도): 범위 `42c46be..8a1fc2a` 커밋 하나·한 파일 `frontend/e2e/segment-waveform.spec.ts` +92/−0(numstat `92 0`), `frontend/src`·`backend` 변경 0줄. 트레일러 `Task: 097-T14`·`Co-Authored-By: Codex`(interpret-trailers 확인), `agent_scope.py --range 42c46be..8a1fc2a` exit 0(검토자 재실행).
+  보존 패치 `097-T14-repro/T14.patch`가 커밋 diff와 바이트까지 같고(`diff` 출력 없음) `git apply --check -R` 통과. 기존 `explores …`(T13 갱신본)는 삭제·변경 줄 없음(추가만).
+  새 테스트(이름 그대로)가 AC-15·메모와 같다: `window.YT` 흉내 복사본에 B의 `pauseVideo()` 포함, `/timeline` 가로채기에서 실제 응답 `loudness` `[0,0,0]` 확인 뒤 `durationSeconds` 3600·`Array.from({length:3600},(_,i)=>i%100)`·트랙 300~600·네 구간.
+  상세를 1/4→3/4로 8단계 끌기 중 `seekTo` 0번 → 놓을 때 1 → 개요 누르기 2 → 마커 "사건의 지평선 00:05:00" 3, 세 번째 `seconds` 300, 앞뒤 `audio, video` 0개. 가드 줄(`:187`)은 커밋본에서 3으로 원복됨.
+  Codex 증거(원본 `%TEMP%/t14r42c46be/*.raw`·`.agent-reports/097-T14-retry-*.log`, 검토자 브라우저 재실행 없음): 격리 `-g scrubs` `Running 1 test`·1 passed(25.5s), 가드(3→4) 1 failed `Expected length: 4 / Received length: 3`(받은 값 450·1799.97·300 — 상세 기본 10분 보기 3/4 지점·개요 가운데·마커, 손계산과 맞음), 파일 2 passed, 전체 `Running 47 tests` 47 passed(3.0m) — home `#7`·`#8`(090-T20 반영본), 칸 막대 경로 `segment-timeline` `#29`, `segment-waveform` `#30`·`#31` 포함.
+  스냅숏: 백엔드 `head.tar` sha256이 `git archive 42c46be`와 같고 `get-tar-commit-id` = `42c46be`. 프런트는 이 워크트리(42c46be + 패치, 제품 코드 변경 없음) production 빌드, 매회 새 `e2e.db`·포트 3000/8000/8099 비어 있음 확인(`setup.sh`). VERIFY lint·typecheck exit 0, vitest 87파일 461 passed, 커버리지 구문 1577/1577·분기 1410/1410·함수 448/448·라인 1369/1369 100%.
+  비차단 메모: ① 정리본 `097-T14-retry-full.log`에서 `#5 email-auth`·uvicorn 줄이 빠졌다 — 원본 `full.raw`에는 `ok 5` 있음, 합계 47과 일치. ② 백엔드는 WSL에서 `run_spawn.py`(spawn 시작 방식, 같은 app·포트)로 띄웠다 — 설정 표준 명령과 다르나 앱·DB·시드는 같다. ③ 테스트는 횟수만 검사하고 앞 두 `seekTo` 값(450·1800 근처)은 검사하지 않는다 — AC-15는 횟수 기준이라 충족. ④ 공용 `.git/hooks`에 pre-commit 훅이 설치돼 있지 않아 commit-msg `agent-scope`는 커밋 때 자동으로 돌지 않았다 — 검토자 수동 실행으로 갈음.
+  T14 완료 → AC-15 충족. T15(화면 대조)·spec-verify 진행 가능 — 브라우저 실행은 고정 포트 슬롯 배정 뒤.
 
 ### T15 화면 대조 (Claude)
 - 담당: Claude · AC: AC-16 · spec-verify 5절과 함께. 라이트·다크 × 320·375·768·1440·1920, reduced-motion 한 번. 스크린샷 설명을 spec.md 검증 기록에.

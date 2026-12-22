@@ -1,6 +1,32 @@
 export type BarMethod = "max" | "median" | "rms" | "p95";
 export type Loudness = readonly (number | null)[];
 
+export const DISPLAY_METHOD: BarMethod = "rms";
+export const BAR_PITCH_PX = 4;
+export const OVERVIEW_BARS = { min: 48, max: 360, fallback: 240 } as const;
+export const DETAIL_MAX_BARS = 600;
+export const DETAIL_MIN_BAR_PX = 2;
+export const DETAIL_SPANS = [60, 120, 300, 600, 1800] as const;
+export const DEFAULT_DETAIL_SPAN = 600;
+export const FOLLOW_LEAD = 0.1;
+export const FOLLOW_EDGE = 0.9;
+export const KEY_STEP = 5;
+export const KEY_STEP_LARGE = 60;
+
+export type View = { start: number; span: number };
+
+export function overviewBarCount(width: number | null): number {
+  if (width === null || width <= 0) return OVERVIEW_BARS.fallback;
+  const count = Math.floor(width / BAR_PITCH_PX);
+  return Math.min(OVERVIEW_BARS.max, Math.max(OVERVIEW_BARS.min, count));
+}
+
+export function detailBarCount(span: number, width: number | null): number {
+  const widthLimit =
+    width !== null && width > 0 ? Math.floor(width / DETAIL_MIN_BAR_PX) : Infinity;
+  return Math.min(DETAIL_MAX_BARS, Math.ceil(span), widthLimit);
+}
+
 export function percentile(values: readonly number[], p: number): number | null {
   if (values.length === 0) return null;
 

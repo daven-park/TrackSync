@@ -1,6 +1,13 @@
 import { expect, it } from "vitest";
 
-import { aggregateBars, compareAggregations, normalizeRelative, percentile } from "./waveform";
+import {
+  aggregateBars,
+  compareAggregations,
+  detailBarCount,
+  normalizeRelative,
+  overviewBarCount,
+  percentile,
+} from "./waveform";
 
 const V = Object.freeze([0, 100, 50, 50, 10, 20, 30, 40]);
 
@@ -88,4 +95,23 @@ it("stretches bar heights between the broadcast p5 and p95", () => {
   expect(unchanged).not.toBe(narrowValues);
 
   expect(normalizeRelative([0, 50, 50.5, 51], 50, 51)).toEqual([0, 0, 50, 100]);
+});
+
+it("sizes overview and detail bars from the rendered width", () => {
+  expect(overviewBarCount(null)).toBe(240);
+  expect(overviewBarCount(0)).toBe(240);
+  expect(overviewBarCount(-1)).toBe(240);
+  expect(overviewBarCount(100)).toBe(48);
+  expect(overviewBarCount(375)).toBe(93);
+  expect(overviewBarCount(1440)).toBe(360);
+  expect(overviewBarCount(1920)).toBe(360);
+
+  expect(detailBarCount(600, 1200)).toBe(600);
+  expect(detailBarCount(1800, 1440)).toBe(600);
+  expect(detailBarCount(60, 375)).toBe(60);
+  expect(detailBarCount(600, 343)).toBe(171);
+  expect(detailBarCount(120, 0)).toBe(120);
+  expect(detailBarCount(120, null)).toBe(120);
+  expect(detailBarCount(900.5, null)).toBe(600);
+  expect(detailBarCount(45.2, null)).toBe(46);
 });

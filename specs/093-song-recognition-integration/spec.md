@@ -1,7 +1,7 @@
 ---
 id: "093"
 title: 서비스 곡명 추천 준비 (기본 OFF, 사용자 선택 Top-K 추천)
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [REC, TRK]
 prd: [FR-15, FR-16, NFR-10]
@@ -79,21 +79,30 @@ CLAUDE.md의 ML 보류(017~021) 규칙에 따라 자동 확정(AUTOFILL) 분기�
 
 AC 대조: AC-1은 `test_default_policy_is_off_and_never_calls_ranker`와 `test_policy_rejects_out_of_range_k_and_unknown_fields`, AC-2는 `test_suggest_saves_distinct_top_k_without_naming`와 `test_saved_suggestion_confirms_through_existing_path`, AC-3은 `test_skips_are_counted_by_reason_and_sum_to_candidates`와 `test_window_seconds_records_each_ranker_call`가 맡는다. 여섯 테스트 모두 아래 Claude 실행에서 통과했다.
 
-## 검증 기록 (진행 중 — e2e 남음)
+## 검증 기록
 
-2026-12-22, Claude 독립 로컬 실행. HEAD `2fdb3c1`이고, `179b1bd` 이후 바뀐 것은 specs/뿐이다(src/·tests/·scripts/·pyproject.toml·uv.lock 차이 없음).
+2026-12-22, Claude가 로컬에서 직접 실행했다. 대상 구현은 `179b1bd`이고 이후 커밋(`08af2aa`·`d0e70c9`·`2fdb3c1`·`ded245d`)은 specs/만 바꿨다(src/·tests/·scripts/·pyproject.toml·uv.lock 차이 없음).
 기존 uv 잠금 환경, `PYTHONUTF8=1`, `uv run --no-sync`. Windows 10, Python 3.12.10, pytest 9.1.1, ruff 0.16.3.
-원본 출력은 `.agent-reports/093-T1-claude-verify/`(git 제외)에 있다.
+원본 출력은 `.agent-reports/093-T1-claude-verify/`와 `.agent-reports/093-spec-verify/`(git 제외)에 있다.
 
-| 단계 | 결과 |
+| test-pipeline 단계 | 결과 |
 |---|---|
-| `ruff check .` | All checks passed |
-| `ruff format --check .` | 696 files already formatted |
-| `mypy` | 93 source files, 오류 없음 |
-| AC 테스트(`tests/test_recognition_candidates.py`, `tests/test_architecture.py`) | 21 passed. `recognition/candidates.py` 89문·20분기 누락 0, 100% |
-| `pytest -q`(기본: e2e 제외, 100% 게이트) | 1207 passed, 8 deselected. 4446문·882분기 누락 0, 100.00% |
+| 1 `ruff check .` | All checks passed |
+| 2 `ruff format --check .` | 696 files already formatted |
+| 3 `mypy` | 93 source files, 오류 없음 |
+| 4 `pytest -m unit --no-cov -v` | 891 passed, 324 deselected |
+| 5 `pytest -m integration --no-cov -v` | 323 passed, 892 deselected. 기존 테스트 7개(test_email_login 1, test_upload_pipeline 6)는 unit·integration 표시가 함께 있어 4·5단계에 모두 잡힌다(891+323−7=1207) |
+| 6 `pytest -q`(e2e 제외, 100% 게이트) | 1207 passed, 8 deselected. 4446문·882분기 누락 0, 100.00%. `recognition/__init__.py` 100%, `recognition/candidates.py` 89문·20분기 누락 0, 100% |
+| 7 `pytest -m e2e --no-cov -v` | 7 passed, 1 skipped. 하위 프로세스 환경만 `SETLISTER_DATABASE_URL=sqlite:///data/e2e.db`, `SETLISTER_DATA_ROOT=data/e2e-sources` |
+| AC 테스트(`tests/test_recognition_candidates.py`, `tests/test_architecture.py`) | 21 passed |
 | 범위 | `git diff --name-status 7c6b550 179b1bd` 4파일(허용 목록과 같음), 트레일러 `Task: 093-T1`·`Co-Authored-By: Codex`, `agent_scope.py --range 7c6b550..179b1bd` rc=0 |
+| 계약 | contract.md 1절의 `RecognitionMode`·`RankedSong`·`SongRanker`·`RecognitionPolicy`(OFF, K 3, 1..5)·`SkipReason`·`RecognitionStats`·`recognize_candidates` 시그니처가 코드와 같다 |
 
-남은 단계: test-pipeline 7단계 `uv run pytest -m e2e --no-cov -v`(8개). 고정 포트 8099 uvicorn(tests/test_e2e_server.py), 실제 ffmpeg, PANNs 체크포인트가 있을 때 실제 모델(tests/test_e2e_panns.py)을 쓴다.
-이번 실행에서는 고정 포트 서버와 모델을 금지해 돌리지 않았다. 093-T1은 프론트엔드를 바꾸지 않았다.
-e2e 실행과 spec-verify 기록 전까지 상태는 In Progress로 둔다. 095는 093을 선행으로 쓴다.
+e2e 메모:
+
+- skip 1건 `tests/test_e2e_panns.py::test_panns_classifier_runs_on_the_real_checkpoint`는 이 PC에 `~/panns_data/Cnn14_DecisionLevelMax.pth`가 없어 기존 skipif로 건너뛰었다. 093과 관계없는 PANNs 검사이고, 체크포인트를 내려받지 않았다.
+- 포트 3000·8000·8099는 실행 전후 모두 비어 있었다. `tests/test_e2e_server.py`가 8099에 띄운 uvicorn은 픽스처가 종료했다. 기존 `data/setlister.db`는 읽기 전용으로만 열었고 `sources` 0행이었다.
+- 실행 전에는 `data/e2e.db`가 없었다. 실행 중 생긴 파일(git 제외 대상)은 지워 `data/` 목록을 실행 전과 같게 돌렸다.
+- 093-T1은 프론트엔드를 바꾸지 않아 프론트엔드 단계(`pnpm test:e2e`, 포트 8000·3000)는 돌리지 않았다.
+
+결론: AC-1~AC-3과 고정 파이프라인을 통과했다. 093은 Done이다. 서비스 동작은 바뀌지 않았다(기본 OFF, `pipeline.py` 연결 없음). 서비스 연동은 위 "다음 서비스 연동의 선행 조건"과 095에서 이어진다.

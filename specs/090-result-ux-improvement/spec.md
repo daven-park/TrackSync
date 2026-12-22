@@ -241,3 +241,12 @@ spec-verify가 채운다. 전후 스크린샷은 `.agent-reports/090-screens/{be
   - Codex 전체 VERIFY 보고(`.agent-reports/090-T8.md`): lint·typecheck 통과, Vitest 80 files / 412 tests, 100%(1302/1198/386/1137) — T7보다 테스트 1·브랜치 1(기본값) 늘었다.
   - AC-16·AC-17: T7(컴포넌트)·T8(결과 화면 자리·전달 경로)로 단위 범위가 채워졌다. 실제 백엔드 화면 확인은 AC-19(e2e, T16/T17)에 남는다.
   - T9 준비: 선행 조건 없음(T8과 독립). `frontend/src/lib/player.ts`·`player.test.ts`는 아직 없고(새 파일), contract 1.2의 타입·`playerStatusFromYt` 대응표(AC-6)로 바로 인계할 수 있다. `trackPressAction`은 T10이다.
+- **T9 `a8c7392`** (Claude 독립 검토, 2026-12-23, 브라우저·설치·전체 게이트 없이 범위 테스트만):
+  - 코드: 새 파일 `player.ts`의 `PlayerStatus`·`Playback`·`INITIAL_PLAYBACK`(`{ status: "loading", time: null }`)·`PlayerCommand`(seek·resume·pause, 모두 `nonce`)·`TrackPressAction`과 주석이 contract 1.2와 글자 단위로 같다. `playerStatusFromYt`는 `switch`로 `-1·0·1·2·3·5 → unstarted·ended·playing·paused·buffering·cued`, `default → null`(반환 `PlayerStatus | null`). `any`·`@ts-ignore` 없음.
+  - T10 분리: `trackPressAction`은 아직 없다(`frontend/src` 전체에 정의·사용 없음). 새 타입은 아직 어디서도 import하지 않는다(T11~T13).
+  - 범위: 커밋 파일 정확히 두 개(새 파일 `player.ts`, `player.test.ts`). `agent_scope.py --range f6244c0..HEAD` 종료 0, 트레일러 `Task: 090-T9`·`Co-Authored-By: Codex`. `.agent-reports/090-T9.md`는 `.gitignore:34`로 무시된다.
+  - 테스트: `it("names every YouTube player state and ignores unknown codes", …)` — 여섯 코드 전부와 미등록 `4`·`99 → null`(AC-6).
+  - RED는 Codex 보고(`.agent-reports/090-T9.md`, `./player` 모듈 없음으로 import 실패)로 확인했다. 새 파일이라 되돌려 재현하지 않았다.
+  - 재실행(Node v22.24.0, `corepack pnpm@10.30.1`, forks·단일 워커): `player.test.ts` 1 passed, `player.ts` 커버리지 100%(9/7/1/9).
+  - Codex 전체 VERIFY 보고(`.agent-reports/090-T9.md`): lint·typecheck 통과, Vitest 81 files / 413 tests, 100%(1311/1205/387/1146) — T8보다 파일 1·테스트 1 늘었다. 첫 전체 실행은 대기 지시로 중단됐고 승인 뒤 처음부터 다시 돌려 통과했다고 적혀 있다.
+  - T10 준비: 선행 조건(T9 타입) 충족. 같은 두 파일(`player.ts`·`player.test.ts`)에 contract 1.2 `trackPressAction` 표(다른 트랙/null → start, 같은 트랙 playing·buffering → pause, paused → resume, ended·cued·unstarted·loading → start)를 `it.each`로 더하면 된다. `activeTrackId` 계산은 T13. 바로 인계할 수 있다.

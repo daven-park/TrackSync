@@ -1,7 +1,7 @@
 # 090 태스크 — 결과 UX와 반응형 개선
 
 > **status: Planned** — spec.md 미결 사항 없음(결정 D1~D8). **첫 인계 범위는 T1~T3 → T18 → T4 → T19**(작업 목록 배치·썸네일·헤더 제목 → 상단바 md~lg → 폭 e2e → 상단바 끝 정렬).
-> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca`, T5 `604c8bd`, T6 `41ceaf2`, T7 `cf758db`, T8 `21da402` 완료(검토 근거는 spec.md "태스크별 중간 기록"). **T9는 인계 준비가 됐다**(총괄 지시 때 인계). 090 전체는 아직 닫지 않는다.
+> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca`, T5 `604c8bd`, T6 `41ceaf2`, T7 `cf758db`, T8 `21da402`, T9 `a8c7392` 완료(검토 근거는 spec.md "태스크별 중간 기록"). **T10은 인계 준비가 됐다**(총괄 지시 때 인계). 090 전체는 아직 닫지 않는다.
 > T18·T19는 숫자 번호여야 `scripts/agent_scope.py`의 `Task: 090-T<n>` 트레일러가 통과한다(T4a 같은 번호는 거부된다). 기존 번호는 그대로다.
 > T5~T17은 같은 계약으로 확정했지만 총괄이 구현 위임을 따로 지시할 때 인계한다. `recognitionEnabled` 실제 값 연결은 조율 항목(spec.md)이라 이 목록에 없다.
 
@@ -176,7 +176,7 @@
 - 수정 파일: frontend/src/lib/player.ts
 - 메모: contract.md 1.2의 타입 전부(`PlayerStatus`, `Playback`, `INITIAL_PLAYBACK`, `PlayerCommand`, `TrackPressAction`)와 `playerStatusFromYt`만. `trackPressAction`은 T10.
 - 커밋: `feat(frontend): name youtube player states`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `a8c7392`. Claude 독립 검토 통과(spec.md 중간 기록).
 
 ### T10 트랙 누름이 시작·일시정지·이어 재생 중 하나로 정해진다
 - 담당: Codex

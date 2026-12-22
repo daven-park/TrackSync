@@ -1,4 +1,4 @@
-"""Send MLflow REST requests and resolve the service experiment."""
+"""Send MLflow REST requests and resolve service experiments and runs."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from enum import StrEnum
 from typing import Literal
 
 import httpx
-from pydantic import BaseModel, JsonValue, TypeAdapter, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter, ValidationError
 
 
 class Operation(StrEnum):
@@ -50,8 +50,25 @@ class TrackingTransportError(Exception):
 
 CREATE_OPERATIONS = frozenset({Operation.CREATE_EXPERIMENT, Operation.CREATE_RUN})
 SERVICE_EXPERIMENT_PREFIX = "TrackSync/service-"
+ANALYSIS_KEY_TAG = "tracksync.analysis_key"
 _EXPERIMENT_NOT_FOUND = (404, "RESOURCE_DOES_NOT_EXIST")
 _JSON = TypeAdapter[JsonValue](JsonValue)
+
+
+class MlflowRun(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="ignore")
+
+    run_id: str
+    start_time: int
+    artifact_uri: str
+
+
+class ResolvedRun(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    run: MlflowRun
+    origin: Literal["found", "created", "found_after_unknown"]
+    duplicate_count: int
 
 
 class _ExperimentInfo(BaseModel):
@@ -65,6 +82,28 @@ class _ExperimentLookup(BaseModel):
 
 class _ExperimentCreated(BaseModel):
     experiment_id: str
+
+
+class _RunEntry(BaseModel):
+    info: MlflowRun
+
+
+class _RunSearchResult(BaseModel):
+    runs: list[_RunEntry] = Field(default_factory=list)
+
+
+class _RunCreateResult(BaseModel):
+    run: _RunEntry
+
+
+def _validate_analysis_key(key: str) -> None:
+    if re.fullmatch(r"[0-9a-f]{32}", key) is None:
+        raise ValueError("analysis key must be 32 lowercase hex characters")
+
+
+def _validate_run_tags(tags: Mapping[str, str]) -> None:
+    if ANALYSIS_KEY_TAG in tags:
+        raise ValueError("tags must not override tracksync.analysis_key")
 
 
 def _response_error_code(response: httpx.Response) -> str | None:
@@ -128,6 +167,68 @@ class MlflowRestClient:
         if result.experiment.lifecycle_stage != "active":
             raise TrackingTransportError(Operation.GET_EXPERIMENT, FailureKind.PERMANENT)
         return result.experiment.experiment_id
+
+    def find_runs(self, experiment_id: str, key: str) -> list[MlflowRun]:
+        _validate_analysis_key(key)
+        result = self.request(
+            Operation.SEARCH_RUNS,
+            "POST",
+            "runs/search",
+            body={
+                "experiment_ids": [experiment_id],
+                "filter": f"tags.\"{ANALYSIS_KEY_TAG}\" = '{key}'",
+                "run_view_type": "ACTIVE_ONLY",
+                "max_results": 10,
+                "order_by": ["attributes.start_time ASC"],
+            },
+            model=_RunSearchResult,
+        )
+        assert isinstance(result, _RunSearchResult)
+        return sorted((entry.info for entry in result.runs), key=lambda run: (run.start_time, run.run_id))
+
+    def create_run(
+        self, experiment_id: str, key: str, *, run_name: str, start_time_ms: int, tags: Mapping[str, str]
+    ) -> MlflowRun:
+        _validate_analysis_key(key)
+        _validate_run_tags(tags)
+        run_tags: list[JsonValue] = [{"key": ANALYSIS_KEY_TAG, "value": key}]
+        run_tags.extend({"key": tag, "value": value} for tag, value in tags.items())
+        result = self.request(
+            Operation.CREATE_RUN,
+            "POST",
+            "runs/create",
+            body={
+                "experiment_id": experiment_id,
+                "run_name": run_name,
+                "start_time": start_time_ms,
+                "tags": run_tags,
+            },
+            model=_RunCreateResult,
+        )
+        assert isinstance(result, _RunCreateResult)
+        return result.run.info
+
+    def resolve_run(
+        self, experiment_id: str, key: str, *, run_name: str, start_time_ms: int, tags: Mapping[str, str]
+    ) -> ResolvedRun:
+        _validate_run_tags(tags)
+        runs = self.find_runs(experiment_id, key)
+        if runs:
+            return ResolvedRun(run=runs[0], origin="found", duplicate_count=len(runs) - 1)
+
+        try:
+            run = self.create_run(
+                experiment_id, key, run_name=run_name, start_time_ms=start_time_ms, tags=tags
+            )
+        except TrackingTransportError as error:
+            if error.kind is not FailureKind.UNKNOWN_OUTCOME:
+                raise
+            runs = self.find_runs(experiment_id, key)
+            if not runs:
+                raise
+            return ResolvedRun(run=runs[0], origin="found_after_unknown", duplicate_count=len(runs) - 1)
+
+        return ResolvedRun(run=run, origin="created", duplicate_count=0)
 
     def request(
         self,

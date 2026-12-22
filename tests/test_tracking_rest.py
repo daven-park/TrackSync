@@ -1,4 +1,5 @@
 import json
+from collections.abc import Sequence
 
 import httpx
 import pytest
@@ -163,13 +164,16 @@ _EXPERIMENT_RACE: tuple[int, JsonValue] = (400, {"error_code": "RESOURCE_ALREADY
 _EXPERIMENT_UNCERTAIN: tuple[int, JsonValue] = (503, {"error_code": "TEMPORARILY_UNAVAILABLE"})
 
 
-def _experiment_transport(
-    responses: list[tuple[int, JsonValue]], requests: list[httpx.Request]
+def _mock_transport(
+    responses: Sequence[tuple[int, JsonValue] | type[httpx.RequestError]], requests: list[httpx.Request]
 ) -> httpx.MockTransport:
     def handler(request: httpx.Request) -> httpx.Response:
         assert len(requests) < len(responses), f"unexpected {request.method} {request.url.path}"
-        status, body = responses[len(requests)]
+        outcome = responses[len(requests)]
         requests.append(request)
+        if isinstance(outcome, type):
+            raise outcome("timed out", request=request)
+        status, body = outcome
         return httpx.Response(status, json=body)
 
     return httpx.MockTransport(handler)
@@ -190,7 +194,7 @@ def test_experiment_is_found_or_created_once(
     responses: list[tuple[int, JsonValue]], expected_id: str, methods: list[str]
 ) -> None:
     requests: list[httpx.Request] = []
-    with build_http_client(5.0, _experiment_transport(responses, requests)) as http:
+    with build_http_client(5.0, _mock_transport(responses, requests)) as http:
         client = MlflowRestClient("http://mlflow:5000", http)
         assert client.get_or_create_experiment(_SERVICE_EXPERIMENT) == expected_id
 
@@ -318,7 +322,7 @@ def test_deleted_or_foreign_experiment_is_rejected(
     error_code: str | None,
 ) -> None:
     requests: list[httpx.Request] = []
-    with build_http_client(5.0, _experiment_transport(responses, requests)) as http:
+    with build_http_client(5.0, _mock_transport(responses, requests)) as http:
         client = MlflowRestClient("http://mlflow:5000", http)
         with pytest.raises(TrackingTransportError) as caught:
             client.get_or_create_experiment(name)
@@ -328,3 +332,175 @@ def test_deleted_or_foreign_experiment_is_rejected(
     assert caught.value.status == status
     assert caught.value.error_code == error_code
     assert [request.method for request in requests] == ["GET", "POST", "GET"][: len(responses)]
+
+
+_ANALYSIS_KEY = "0" * 32
+_RUN_TAGS = {"tracksync.version": "v1", "tracksync.variant": "dev"}
+_RUN_START_TIME = 1766361600000
+
+
+def _run_entry(run_id: str, start_time: int) -> dict[str, JsonValue]:
+    return {
+        "info": {
+            "run_id": run_id,
+            "start_time": start_time,
+            "artifact_uri": f"mlflow-artifacts:/3/{run_id}/artifacts",
+            "status": "RUNNING",
+        },
+        "data": {},
+    }
+
+
+def _assert_run_requests(requests: list[httpx.Request], operations: list[str]) -> None:
+    assert [request.url.path for request in requests] == [
+        f"/api/2.0/mlflow/runs/{operation}" for operation in operations
+    ]
+    for request, operation in zip(requests, operations, strict=True):
+        assert request.method == "POST"
+        assert not request.url.query
+        if operation == "search":
+            assert json.loads(request.content) == {
+                "experiment_ids": ["3"],
+                "filter": f"tags.\"tracksync.analysis_key\" = '{_ANALYSIS_KEY}'",
+                "run_view_type": "ACTIVE_ONLY",
+                "max_results": 10,
+                "order_by": ["attributes.start_time ASC"],
+            }
+        else:
+            assert json.loads(request.content) == {
+                "experiment_id": "3",
+                "run_name": "analysis",
+                "start_time": _RUN_START_TIME,
+                "tags": [
+                    {"key": "tracksync.analysis_key", "value": _ANALYSIS_KEY},
+                    {"key": "tracksync.version", "value": "v1"},
+                    {"key": "tracksync.variant", "value": "dev"},
+                ],
+            }
+
+
+@pytest.mark.parametrize(
+    ("search_body", "expected_origin", "expected_start_time", "duplicate_count"),
+    [
+        ({}, "created", _RUN_START_TIME, 0),
+        ({"runs": []}, "created", _RUN_START_TIME, 0),
+        ({"runs": [_run_entry("r1", 100)]}, "found", 100, 0),
+        ({"runs": [_run_entry("r2", 200), _run_entry("r1", 100)]}, "found", 100, 1),
+        ({"runs": [_run_entry("r2", 100), _run_entry("r1", 100)]}, "found", 100, 1),
+    ],
+    ids=["missing-runs", "empty-runs", "one-run", "earliest-start", "tied-start"],
+)
+def test_run_is_reused_by_analysis_key(
+    search_body: JsonValue, expected_origin: str, expected_start_time: int, duplicate_count: int
+) -> None:
+    responses: list[tuple[int, JsonValue]] = [(200, search_body)]
+    operations = ["search"]
+    if expected_origin == "created":
+        responses.append((200, {"run": _run_entry("r1", _RUN_START_TIME)}))
+        operations.append("create")
+    requests: list[httpx.Request] = []
+    with build_http_client(5.0, _mock_transport(responses, requests)) as http:
+        client = MlflowRestClient("http://mlflow:5000", http)
+        for run_method in (client.resolve_run, client.create_run):
+            with pytest.raises(ValueError, match="^analysis key must be 32 lowercase hex characters$"):
+                run_method("3", "ABC", run_name="analysis", start_time_ms=_RUN_START_TIME, tags={})
+            with pytest.raises(ValueError, match=r"^tags must not override tracksync\.analysis_key$"):
+                run_method(
+                    "3",
+                    _ANALYSIS_KEY,
+                    run_name="analysis",
+                    start_time_ms=_RUN_START_TIME,
+                    tags={"tracksync.analysis_key": "x"},
+                )
+        assert requests == []
+        resolved = client.resolve_run(
+            "3", _ANALYSIS_KEY, run_name="analysis", start_time_ms=_RUN_START_TIME, tags=_RUN_TAGS
+        )
+
+    assert resolved.origin == expected_origin
+    assert resolved.duplicate_count == duplicate_count
+    assert resolved.run.model_dump() == {
+        "run_id": "r1",
+        "start_time": expected_start_time,
+        "artifact_uri": "mlflow-artifacts:/3/r1/artifacts",
+    }
+    _assert_run_requests(requests, operations)
+
+
+@pytest.mark.parametrize(
+    ("create_outcome", "second_search", "expected"),
+    [
+        pytest.param(httpx.ReadTimeout, (200, {"runs": [_run_entry("r1", 100)]}), 0, id="timeout-found"),
+        pytest.param(
+            (503, {"error_code": "TEMPORARILY_UNAVAILABLE"}),
+            (200, {"runs": [_run_entry("r2", 100), _run_entry("r1", 100)]}),
+            1,
+            id="http-503-found",
+        ),
+        pytest.param(
+            httpx.ReadTimeout,
+            (200, {"runs": []}),
+            (Operation.CREATE_RUN, FailureKind.UNKNOWN_OUTCOME, None, None),
+            id="timeout-missing",
+        ),
+        pytest.param(
+            (503, {"error_code": "TEMPORARILY_UNAVAILABLE"}),
+            (200, {}),
+            (Operation.CREATE_RUN, FailureKind.UNKNOWN_OUTCOME, 503, "TEMPORARILY_UNAVAILABLE"),
+            id="http-503-missing",
+        ),
+        pytest.param(
+            (200, {"run": {"info": {"run_id": "incomplete"}}}),
+            (200, {"runs": [_run_entry("r1", 100)]}),
+            0,
+            id="invalid-create-response",
+        ),
+        pytest.param(
+            httpx.ReadTimeout,
+            (503, {"error_code": "TEMPORARILY_UNAVAILABLE"}),
+            (Operation.SEARCH_RUNS, FailureKind.TRANSIENT, 503, "TEMPORARILY_UNAVAILABLE"),
+            id="second-search-fails",
+        ),
+        pytest.param(
+            (429, {}),
+            None,
+            (Operation.CREATE_RUN, FailureKind.TRANSIENT, 429, None),
+            id="http-429",
+        ),
+        pytest.param(
+            (400, {"error_code": "INVALID_PARAMETER_VALUE"}),
+            None,
+            (Operation.CREATE_RUN, FailureKind.PERMANENT, 400, "INVALID_PARAMETER_VALUE"),
+            id="http-400",
+        ),
+    ],
+)
+def test_unknown_create_outcome_is_resolved_by_search(
+    create_outcome: tuple[int, JsonValue] | type[httpx.RequestError],
+    second_search: tuple[int, JsonValue] | None,
+    expected: int | tuple[Operation, FailureKind, int | None, str | None],
+) -> None:
+    responses: list[tuple[int, JsonValue] | type[httpx.RequestError]] = [(200, {}), create_outcome]
+    operations = ["search", "create"]
+    if second_search is not None:
+        responses.append(second_search)
+        operations.append("search")
+    requests: list[httpx.Request] = []
+    with build_http_client(5.0, _mock_transport(responses, requests)) as http:
+        client = MlflowRestClient("http://mlflow:5000", http)
+        if isinstance(expected, int):
+            resolved = client.resolve_run(
+                "3", _ANALYSIS_KEY, run_name="analysis", start_time_ms=_RUN_START_TIME, tags=_RUN_TAGS
+            )
+            assert resolved.origin == "found_after_unknown"
+            assert resolved.run.run_id == "r1"
+            assert resolved.duplicate_count == expected
+        else:
+            with pytest.raises(TrackingTransportError) as caught:
+                client.resolve_run(
+                    "3", _ANALYSIS_KEY, run_name="analysis", start_time_ms=_RUN_START_TIME, tags=_RUN_TAGS
+                )
+            error = caught.value
+            assert (error.operation, error.kind, error.status, error.error_code) == expected
+
+    _assert_run_requests(requests, operations)

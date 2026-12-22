@@ -63,14 +63,24 @@
   - 실행 중인 추론을 멈추거나 취소하려 하지 않는다. 슬롯은 추론 스레드의 `finally`에서만 놓는다.
   - `ready` 상태에서 `prepare()`는 `TimedRanker(ranker, config.window_timeout_seconds, on_timeout)`를 돌려준다. 같은 런타임에서는 같은 인스턴스를 재사용한다. T1의 `RuntimeConfig`·`RuntimeReport` 필드와 기본 OFF, 로그 비노출 규칙은 바꾸지 않는다.
   - 모든 테스트는 끝에서 Event를 set하고 추론 스레드를 `join(timeout=1)`해 남은 스레드가 없게 한다. 실제 시간은 0.05초 단위로 짧게 둔다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — 부모 a177888의 runtime.py에는 `TimedRanker`·`RecognitionTimeout`이 없어(grep 0건) 새 테스트는 import에서 실패한다. Codex의 RED 로그 원문은 이 검토에서 보지 못했다.
+- [x] GREEN — Claude 재실행: runtime 27 passed(계획 6개 + 단일 마감·마감 뒤 완료·트립 뒤 슬롯 획득·스레드 시작 실패 보강 테스트), runtime+candidates 36 passed.
+- [x] VERIFY — Claude 독립 검토(2026-12-22, HEAD bdd0032, 구현 무변경). `uv run --no-sync`, `PYTHONUTF8=1`.
+  - runtime·candidates 36 passed. runtime.py 라인 169/169, 브랜치 28/28. candidates.py 100%. ruff·format·mypy(94개 파일) 통과. runtime 테스트를 10번 반복해 모두 27 passed라 흔들림이 없었다. 전체 스위트 100%는 Codex 기록을 근거로 받았다.
+  - 계약 2절 1~4 대조: 트립 확인 → 슬롯 `acquire(timeout=남은 시간)` → 트립 잠금 안에서 트립·마감을 다시 확인한 뒤 daemon `song-recognition` 스레드 시작 → 한 번만 트립과 `on_timeout`. 마감은 `time.monotonic()` 하나로 슬롯 대기와 결과 대기가 나눠 쓴다. 마감 뒤에 끝난 결과도 트립으로 처리한다. `concurrent.futures`는 쓰지 않는다. T1 필드, 기본 OFF, 로그 비노출 규칙은 바뀌지 않았다. `ready`에서 같은 `TimedRanker` 인스턴스를 돌려준다.
+  - 이벤트로 조율한 합성 점검(scratchpad, 저장소 밖, 실제 모델·GPU·네트워크·포트 미사용):
+    - 결과 대기가 시간을 넘긴 뒤에도 막힌 추론이 끝날 때까지 슬롯은 잡혀 있다. 감싼 순위기가 예외로 끝나면 `finally`에서 풀린다.
+    - 트립되지 않은 상태에서 예외가 연속 2회 나도 슬롯은 풀린다.
+    - 런타임과 호출자 6개가 동시에 시간을 넘겨도 6개 모두 `RecognitionTimeout`을 받는다. 감싼 순위기 호출 1회, 경고 1회, 보고서는 `timed_out`이고 `model`은 그대로다. 그 뒤 `prepare()`는 순위기 None을 준다. 추론이 끝난 뒤 다음 호출도 즉시 `RecognitionTimeout`이고 호출 수·경고 수는 그대로다.
+  - 낮음 — 경합 관찰(결함 아님): A가 시작한 추론이 도는 동안 슬롯을 기다리던 B가 자기 마감을 넘겨 트립시키면, A의 추론이 A의 마감 안에 끝날 때 A는 결과를 받는다(합성 점검 P4: A `['ok']`, B `RecognitionTimeout`, 호출 1회). 계약은 트립 뒤 *새* 추론 금지와 마감을 넘긴 호출자의 timeout만 정하므로 맞는 동작이다. 4절 연결 때 이 결과를 저장할지는 A 쪽 정책으로 정하면 된다.
+  - 낮음 — 이론상 가장자리: `Thread.start()`가 스레드를 띄운 뒤 시작 대기 중에 `KeyboardInterrupt` 같은 비동기 예외를 받으면 호출자의 `except`와 추론 스레드의 `finally`가 슬롯을 두 번 놓을 수 있다. 일반 `Exception` 경로(시작 실패)는 테스트로 막혀 있다. 고친다면 "스레드가 실제로 시작됐는지"를 시작 전에 둔 플래그로 확인해 해제를 한쪽에서만 하게 하는 정도다. T2를 막지 않는다.
+  - 트립 상태는 대기 중인 호출자를 즉시 깨우지 않는다. 각자 자기 마감까지 슬롯을 기다린 뒤 빠져나간다. 계약 2절 "마감 뒤에는 모두 빠져나간다"와 일치한다.
+- [x] COMMIT — bdd0032 (Claude 범위·계약 검토 통과, `agent_scope.py --range a177888..bdd0032` rc=0, Task: 095-T2·Codex 트레일러 있음, 수정 파일 2개 모두 T2 범위 안: runtime.py와 그 테스트)
 
 ### T3 연구 순위 계산을 SongRanker로 감싸고 CPU 장치를 고를 수 있게 한다
 
 - 담당: Codex
+- 상태: 인계 준비됨(T2 검토 통과, 2026-12-22)
 - AC: AC-5
 - 테스트: unit — tests/test_local_recognition_launcher.py, tests/test_raw_045_device.py
   - `test_bundle_song_ranker_returns_ranked_songs` — 기존 `test_frozen_recommender`의 임시 번들(`references.npz`, `catalog.json`)·가짜 ffmpeg·가짜 embed 구성을 재사용한다. `model == "clews_raw@045"`, 결과가 `RankedSong` 점수 내림차순 3개 이하, 무효한 길이면 `[]`.

@@ -346,4 +346,81 @@ describe("ResultArea", () => {
     expect(screen.queryByText("재생 중")).not.toBeInTheDocument();
     expect(screen.queryByText(/NOW PLAYING/)).not.toBeInTheDocument();
   });
+
+  async function setupPlayback() {
+    const { player, PlayerCtor, getLastOptions } = stubYt();
+    const tracks = [track({ title: "A" }), track({ id: 2, title: "B", startTime: 200, endTime: 300 })];
+    render(<ResultArea segments={SEGMENTS} jobId={1} tracks={tracks} durationSeconds={1200} sourceTitle="제목" videoId="abc123" onChange={vi.fn()} />);
+    await waitFor(() => expect(PlayerCtor).toHaveBeenCalledOnce());
+
+    function state(data: number, time: number) {
+      player.getCurrentTime.mockReturnValue(time);
+      act(() => getLastOptions()?.events.onStateChange?.({ data }));
+    }
+    return { player, state };
+  }
+
+  function playButton(title: string) {
+    return screen.getByRole("button", { name: new RegExp(`^${title} (?:재생|일시정지|이어서 재생)$`) });
+  }
+
+  it("toggles the same track between pause and resume and starts another from its start", async () => {
+    const { player, state } = await setupPlayback();
+    fireEvent.click(playButton("A"));
+    expect(player.seekTo).toHaveBeenCalledExactlyOnceWith(100, true);
+    expect(player.playVideo).toHaveBeenCalledOnce();
+    expect(player.seekTo).toHaveBeenCalledBefore(player.playVideo);
+
+    state(1, 150);
+    fireEvent.click(playButton("A"));
+    expect(player.pauseVideo).toHaveBeenCalledOnce();
+    expect(player.seekTo).toHaveBeenCalledOnce();
+    expect(player.playVideo).toHaveBeenCalledOnce();
+
+    state(2, 150);
+    fireEvent.click(playButton("A"));
+    expect(player.playVideo).toHaveBeenCalledTimes(2);
+    expect(player.seekTo).toHaveBeenCalledOnce();
+
+    state(1, 150);
+    fireEvent.click(playButton("B"));
+    expect(player.seekTo).toHaveBeenCalledTimes(2);
+    expect(player.seekTo).toHaveBeenLastCalledWith(200, true);
+    expect(player.playVideo).toHaveBeenCalledTimes(3);
+    expect(player.seekTo.mock.invocationCallOrder[1]).toBeLessThan(player.playVideo.mock.invocationCallOrder[2]);
+  });
+
+  it("follows a seek and pause made inside the youtube player", async () => {
+    const { player, state } = await setupPlayback();
+    fireEvent.click(playButton("A"));
+    state(1, 150);
+    state(3, 250);
+    state(2, 250);
+    expect(within(screen.getByRole("region", { name: "지금 재생 중" })).getByText("B")).toBeVisible();
+    expect(playButton("B").closest("li")).toHaveClass("border-secondary");
+    expect(playButton("A").closest("li")).not.toHaveClass("border-secondary");
+
+    fireEvent.click(playButton("B"));
+    expect(player.playVideo).toHaveBeenCalledTimes(2);
+    expect(player.seekTo).toHaveBeenCalledExactlyOnceWith(100, true);
+    expect(player.pauseVideo).not.toHaveBeenCalled();
+  });
+
+  it("keeps seeking and playing from the timeline", async () => {
+    const { player, state } = await setupPlayback();
+    state(2, 150);
+    const bar = screen.getByTestId("segment-bar");
+    vi.spyOn(bar, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 400, 40));
+    fireEvent.click(bar, { clientX: 100 });
+    expect(player.seekTo).toHaveBeenCalledExactlyOnceWith(300, true);
+    expect(player.playVideo).toHaveBeenCalledOnce();
+    expect(player.pauseVideo).not.toHaveBeenCalled();
+    expect(screen.getByTestId("segment-cursor").style.left).toBe("25%");
+
+    state(1, 150);
+    fireEvent.click(playButton("B"));
+    fireEvent.click(playButton("B"));
+    expect(player.pauseVideo).toHaveBeenCalledOnce();
+    expect(player.seekTo.mock.calls).toEqual([[300, true], [200, true]]);
+  });
 });

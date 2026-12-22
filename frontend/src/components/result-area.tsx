@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ListMusic, Search } from "lucide-react";
 import { formatComment, type CommentFormat } from "@/lib/export";
 import type { Segment } from "@/lib/segments";
-import { INITIAL_PLAYBACK, type PlayerCommand } from "@/lib/player";
+import { INITIAL_PLAYBACK, trackPressAction, type PlayerCommand } from "@/lib/player";
 import { sortTracks, trackAtTime, type Track } from "@/lib/tracks";
 import { CandidateSummary } from "./candidate-summary";
 import { CommentPreview } from "./comment-preview";
@@ -51,8 +51,16 @@ export function ResultArea({
   const [command, setCommand] = useState<PlayerCommand | null>(null);
   const nowPlaying = playback.time === null ? null : trackAtTime(tracks, playback.time, durationSeconds);
 
-  function seek(time: number) {
-    setCommand((prev) => ({ kind: "seek", seconds: time, nonce: (prev?.nonce ?? 0) + 1 }));
+  function send(c: { kind: "seek"; seconds: number } | { kind: "pause" | "resume" }) {
+    setCommand((prev) => ({ ...c, nonce: (prev?.nonce ?? 0) + 1 }));
+    if (c.kind === "seek") {
+      setPlayback((prev) => ({ ...prev, time: c.seconds }));
+    }
+  }
+
+  function playTrack(track: Track) {
+    const action = trackPressAction(track.id, nowPlaying?.id ?? null, playback.status);
+    send(action === "start" ? { kind: "seek", seconds: track.startTime } : { kind: action });
   }
 
   function focusAddTrack() {
@@ -77,7 +85,7 @@ export function ResultArea({
             onPlaybackChange={setPlayback}
           />
           <NowPlayingCard track={nowPlaying} index={nowPlaying ? tracks.indexOf(nowPlaying) + 1 : null} />
-          <SegmentTimeline segments={segments} loudness={loudness} tracks={tracks} durationSeconds={durationSeconds} currentTime={playback.time} onSeek={seek} />
+          <SegmentTimeline segments={segments} loudness={loudness} tracks={tracks} durationSeconds={durationSeconds} currentTime={playback.time} onSeek={(s) => send({ kind: "seek", seconds: s })} />
         </div>
       )}
       {videoId === null && <SegmentTimeline segments={segments} loudness={loudness} tracks={tracks} durationSeconds={durationSeconds} currentTime={null} />}
@@ -107,11 +115,7 @@ export function ResultArea({
             query={query}
             durationSeconds={durationSeconds}
             onChange={onChange}
-            onPlay={
-              videoId === null
-                ? undefined
-                : (track) => seek(track.startTime)
-            }
+            onPlay={videoId === null ? undefined : playTrack}
             nowPlayingTrackId={nowPlaying?.id ?? null}
           />
           <TrackForm jobId={jobId} onAdded={(track) => onChange(sortTracks([...tracks, track]))} />

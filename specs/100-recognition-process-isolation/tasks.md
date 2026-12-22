@@ -1,6 +1,6 @@
 # 100 태스크
 
-상태: 구현 완료 — T1(c7193f7), T2(e1cff4a), T3(4cba5dc) 모두 Claude 독립 검토 통과. 다음은 별도 독점 슬롯의 spec-verify(실제 spawn e2e 재실행 포함)다. 기준 095 검증 HEAD `4d6d220`. 계약은 [contract.md](contract.md).
+상태: 완료 — 2026-12-23 spec-verify 통과(`204668c..3223077`, 백엔드 1~7단계, 1283 passed·100%, e2e 12 passed·1 skipped, 격리 e2e 5건 명시 재실행 5 passed·자식 잔존 0). 기록은 [spec.md](spec.md) "검증 기록". 실제 활성화 관문 1~4는 미충족(4번은 격리 수단만 준비됨)이며 기본 OFF를 유지한다. 계약은 [contract.md](contract.md).
 
 ## 공통
 

@@ -1,7 +1,7 @@
 ---
 id: "100"
 title: 곡명 추천 CPU 추론의 선택적 자식 프로세스 격리 (기본 OFF, 강제 종료 가능한 상한)
-status: Ready
+status: Done
 milestone: Post-MVP
 domains: [REC]
 prd: [FR-15, NFR-10]
@@ -57,3 +57,64 @@ depends_on: ["093", "095"]
 - 따라서 100이 Done이어도 관문 4번은 "격리 수단이 코드로 준비됨"일 뿐이다. 실측 값으로 상한을 확정하고 A·총괄이 연결해야 활성화를 검토할 수 있다. 그 전까지 기본 OFF다.
 
 미결 사항: 없음.
+
+## 검증 기록
+
+2026-12-23, Claude가 로컬에서 직접 실행했다(spec-verify, 총괄이 준 독점 연산·포트 슬롯). 커밋 범위 `204668c..3223077`: 구현 `c7193f7`(T1)·`e1cff4a`(T2)·`4cba5dc`(T3), 나머지는 specs/만 바꿨다.
+기존 uv 잠금 환경, `UV_OFFLINE=1 UV_NO_SYNC=1 PYTHONUTF8=1 uv run --no-sync`. Windows 10, Python 3.12.10, pytest 9.1.1, ruff 0.16.3. 패키지 설치·다운로드 없음.
+실제 CLEWS 모델·번들·카탈로그·GPU·Dev·자격 증명·외부 서비스는 쓰지 않았고, 테스트는 모두 합성(스레드 가짜 자식·실제 `Pipe`·합성 로더)이다.
+원본 출력은 `.agent-reports/100-spec-verify/`(git 제외)에 그대로 있다.
+
+| test-pipeline 단계 | 결과 |
+|---|---|
+| 1 `ruff check .` | All checks passed! |
+| 2 `ruff format --check .` | 705 files already formatted |
+| 3 `mypy` | Success: no issues found in 95 source files |
+| 4 `pytest -m unit --no-cov -v` | 967 passed, 329 deselected, 8 warnings in 17.09s |
+| 5 `pytest -m integration --no-cov -v` | 323 passed, 973 deselected, 2 warnings in 21.16s. unit·integration 표시가 함께 있는 기존 7개가 4·5단계에 모두 잡힌다(967+323−7=1283) |
+| 6 `pytest -q`(e2e 제외, 100% 게이트) | 1283 passed, 13 deselected, 8 warnings in 56.91s. `TOTAL 4845 0 962 0 100%`, "Required test coverage of 100% reached. Total coverage: 100.00%". `recognition/isolation.py` 213문·50분기 누락 0, `recognition/runtime.py` 186문·30분기 누락 0, `recognition/candidates.py` 89문·20분기 누락 0 |
+| 7 `pytest -m e2e --no-cov -v` | 12 passed, 1 skipped, 1283 deselected, 2 warnings in 26.23s. 이 명령의 하위 프로세스 환경에만 `SETLISTER_DATABASE_URL=sqlite:///data/e2e.db`, `SETLISTER_DATA_ROOT=data/e2e-sources` |
+| 7' `pytest -m e2e --no-cov -v --durations=0 tests/test_e2e_recognition_isolation.py`(명시 재실행) | 5 passed in 11.29s. 호출 시간: 막힌 로드 5.00s, 막힌 추론 1.61s, 런타임 트립 1.55s, 왕복 1.15s, 자식 사망 1.06s |
+
+경고는 기존 의존성 경고(starlette·authlib의 httpx 폐기 예고 등)이며 100과 무관하다.
+
+e2e 메모:
+
+- skip 1건 `tests/test_e2e_panns.py::test_panns_classifier_runs_on_the_real_checkpoint` — `SKIPPED [1] tests\test_e2e_panns.py:23: no PANNs checkpoint at C:\Users\user\panns_data\Cnn14_DecisionLevelMax.pth`. 기존 skipif이고 체크포인트를 내려받지 않았다.
+- 자식 정리: 7' 실행 중 0.2초 간격으로 `spawn_main` 프로세스를 표본 수집했다. 테스트마다 서로 다른 자식이 정확히 하나씩, 총 5개(pid 32204·33212·17228·35928·19312) 보였고 각각 0.4~4.5초 뒤 사라졌다(가장 긴 4.5초는 로드 상한 5초 테스트). 실행 직후 `spawn_main`·`uvicorn`·`pytest` python 프로세스는 0개였다. 테스트 안의 `assert_reaped`(`alive` False, `multiprocessing.active_children() == []`)도 모두 통과했다. 7단계 전체 실행에서도 실행 뒤 남은 자식이 없었다.
+- 포트 3000·8000·8099는 실행 전후 모두 LISTENING 없음. 8099 uvicorn은 픽스처가 종료했다.
+- 기존 `data/setlister.db`는 `mode=ro`로만 열었다. `sources` 0행, `chunks` 0행으로 미완료 처리가 없었다. 파일 수정 시각(2026-12-22 17:49)은 실행 후에도 같다.
+- 실행 전 `data/e2e.db`·`data/e2e-sources`는 없었다. 실행 중 생긴 `data/e2e.db`만 지워 `data/` 목록을 실행 전과 같게 돌렸다.
+- 100은 프론트엔드·화면을 바꾸지 않아 프론트엔드 단계와 브라우저 확인은 해당 없음이다.
+
+AC 대조(4단계·7단계 `-v` 출력에서 이름으로 확인, 모두 PASSED, 실패 0):
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | `test_limits_defaults_and_bounds`, `test_isolated_start_only_after_gates`(4건) | 통과 |
+| AC-2 | `test_spawn_child_uses_spawn_context`, `test_start_returns_ready_ranker_and_round_trips`, `test_start_failures_clean_up`(5건) | 통과 |
+| AC-3 | `test_rank_failures`(8건), `test_one_request_in_flight` | 통과 |
+| AC-4 | `test_close_escalates_with_bounded_waits`(4건), `test_close_during_inference_returns_promptly` | 통과 |
+| AC-5 | `test_child_main_protocol`(6건), `test_watch_parent_exits_when_parent_ends` | 통과 |
+| AC-6 | `test_inner_timeout_trips_and_releases_once`, `test_caller_timeout_releases_isolated_child`, `test_close_releases_once_and_turns_off`(2건), `test_release_failure_is_logged_by_class_name`, 기존 `tests/test_recognition_runtime.py` 27건 포함 36건 | 통과 |
+| AC-7 | `test_spawned_child_round_trips`, `test_blocked_inference_is_killed_within_bound`, `test_blocked_load_is_killed_within_bound`, `test_crashed_child_is_reported_and_reaped`, `test_runtime_times_out_and_reaps_child` (7단계와 7' 두 번) | 통과 |
+
+`tests/test_recognition_isolation.py`·`tests/test_recognition_runtime.py` unit 70건이 모두 통과했다.
+
+계약·설계 대조:
+
+- `IsolationLimits` 필드·기본값·범위(`load_timeout_seconds` 120/≤900, `inference_timeout_seconds` 20/≤300, `shutdown_grace_seconds` 5/≤30, `max_message_bytes` 65,536/1,024~1,048,576, frozen·`extra="forbid"`)가 contract.md 1절과 같다. 토큰(`already_started`·`closed`·`child_lost`·`invalid_message`·`reply_too_large`), 프로세스·스레드 이름, `exit_process(70)`도 같다. 1.1~1.5·2절의 세부 동작은 T1~T3 독립 검토에서 대조했고 그 뒤 구현 변경이 없다.
+- `204668c..3223077` 추가 줄에 `Any`·`# type: ignore`·`setlister.api` import·pickle `send`/`recv`가 없다. `# pragma: no cover`는 `ChildProcess` Protocol 스텁 6줄뿐이다(태스크 공통 규칙이 허용).
+- 변경 파일은 `src/setlister/recognition/isolation.py`(신규), `src/setlister/recognition/runtime.py`, 테스트 3개, tasks.md뿐이다. `pipeline.py`·`db/`·`api/`·`scripts/`·`pyproject.toml`·`uv.lock`·`specs/README.md`는 바뀌지 않았다.
+- `src/`에서 `setlister.recognition.isolation`을 import하는 곳이 없고 `runtime.py`의 `release` 기본값은 None이다. 따라서 서비스 동작은 바뀌지 않았고 곡명 추천은 **기본 OFF**로 남는다.
+
+### 아직 통과하지 않은 활성화 관문 (100 Done과 별개)
+
+100 Done은 강제 종료할 수 있는 격리 런타임 코드와 합성 테스트가 끝났다는 뜻이다. 실제 활성화 승인이 아니다.
+
+1. CLEWS 체크포인트와 iTunes 프리뷰 파생 카탈로그 벡터의 사용권 확인 — 미확인.
+2. Dev VM(4 vCPU·8GB) 실측(spawn 시작 비용, 로드 초, 창당 초, 자식 최대 메모리, PANNs 워커와 겹칠 때 메모리, finalize 지연) — 미실측. 이번 검증은 실제 모델을 로드하지 않았고, 위 호출 시간은 합성 로더의 값이라 성능 근거가 아니다. 기본 상한(120·20·5초)은 잠정값 그대로다.
+3. A의 `finalize_source` 연결, 앱 수명주기에서 격리 순위기 선택·`runtime.close()` 호출, `recognition.mode`·`recognition.runtime_status` 기록 — 미구현(contract.md 4절 요청 상태).
+4. 실제 연산·종료 상한 — **격리 수단만 코드로 준비됨**. 실측 값으로 상한을 확정하고 3번 연결이 끝나야 충족으로 본다.
+
+결론: AC-1~AC-7과 고정 파이프라인(백엔드 1~7단계, 격리 e2e 5건 명시 재실행 포함)을 통과했다. 100은 Done이다. 곡명 추천은 활성화 관문 1~4를 모두 통과하기 전까지 기본 OFF다. `specs/README.md` 현황 갱신은 통합 담당자가 맡는다.

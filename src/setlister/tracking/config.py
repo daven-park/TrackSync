@@ -23,7 +23,7 @@ class TrackingConfig:
 
 
 def _normalize_uri(uri: str) -> str:
-    if any(character.isspace() or ord(character) < 0x20 for character in uri):
+    if any(character.isspace() or ord(character) < 0x20 or ord(character) == 0x7F for character in uri):
         raise TrackingConfigError("SETLISTER_TRACKING_URI must not contain whitespace or control characters")
     if not uri.startswith(("http://", "https://")):
         raise TrackingConfigError("SETLISTER_TRACKING_URI must start with http:// or https://")
@@ -47,7 +47,7 @@ def _normalize_uri(uri: str) -> str:
     if port is not None and not 1 <= port <= 65535:
         raise TrackingConfigError(port_error)
 
-    if parts.path not in ("", "/") or parts.query or parts.fragment:
+    if parts.path not in ("", "/") or "?" in uri or "#" in uri:
         raise TrackingConfigError("SETLISTER_TRACKING_URI cannot have a non-root path, query, or fragment")
     return uri.removesuffix("/")
 

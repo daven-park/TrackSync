@@ -97,6 +97,9 @@ def test_valid_tracking_config_is_parsed(
         ("SETLISTER_TRACKING_URI", "http://mlflow:5000/api"),
         ("SETLISTER_TRACKING_URI", "http://mlflow:5000?x=1"),
         ("SETLISTER_TRACKING_URI", "http://mlflow:5000#a"),
+        pytest.param("SETLISTER_TRACKING_URI", "http://mlflow:5000?", id="review-uri-empty-query"),
+        pytest.param("SETLISTER_TRACKING_URI", "http://mlflow:5000#", id="review-uri-empty-fragment"),
+        pytest.param("SETLISTER_TRACKING_URI", "http://ml\x7fflow:5000", id="review-uri-del"),
         ("SETLISTER_TRACKING_URI", "http://mlf low:5000"),
         ("SETLISTER_TRACKING_URI", "http://ml\x01flow:5000"),
         ("SETLISTER_TRACKING_URI", "http://[mlflow"),
@@ -137,8 +140,11 @@ def test_invalid_tracking_config_is_rejected(variable: str, value: str | None) -
     uri = environ["SETLISTER_TRACKING_URI"]
     if uri.strip():
         assert uri not in message
-    else:
+    if not uri.strip() or "\x7f" in uri:
         assert message == "SETLISTER_TRACKING_URI must not contain whitespace or control characters"
+    if uri.endswith(("?", "#")):
+        assert message == "SETLISTER_TRACKING_URI cannot have a non-root path, query, or fragment"
+    assert "\x7f" not in message
     assert "user:pw" not in message
     if variable == "SETLISTER_TRACKING_TIMEOUT_SECONDS":
         assert message == "SETLISTER_TRACKING_TIMEOUT_SECONDS must be finite and in (0, 30]"

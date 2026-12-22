@@ -90,10 +90,10 @@ T1~T4는 모두 새 모듈 `src/setlister/pipeline/segment_audit.py` 하나와 �
 - 커밋: `feat(pipeline): audit stored segments with coverage and chunk evidence` (트레일러 `Task: 096-T3`)
 - 메모: contract.md 3절. 창 안 집계는 창마다 구간을 잘라 당긴 `SegmentSpan`으로 `segment_coverage`를 다시 부른다(새 스윕을 만들지 않는다).
   outside = 전체 − inside. 메모리 값만 쓰므로 unit이다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT (`c0e464f`, 독립 검토 통과 — spec.md 검증 기록)
 
 ### T4 결정적 JSON 리포트와 CLI를 낸다
 

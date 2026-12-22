@@ -138,6 +138,13 @@
   - `test_runtime_status_controls_load_metrics`(parametrize `RUNTIME_STATUSES`): `off`·`rights_unconfirmed`·`bundle_missing`·`pending`·`bundle_invalid` → 48·49 `not_applicable`, `load_failed`·`ready`·`timed_out`이고 값 None → `not_measured`, 값 있음 → 값. runtime None → 16·48·49 `not_measured`.
   - `test_no_accuracy_metrics_without_verified_labels`: 세 고정 입력 모두 `eval.status=not_evaluable`, `eval.reason=no_verified_labels`이고 지표·파라미터 키에 `accuracy`·`precision`·`recall`·`top1`·`topk`·`user_confirmed`·`revision`·`agreement`가 들어간 것이 없다.
 - 커밋: feat(tracking): record recognition stats and mark accuracy as not evaluable
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`68a3584`. Claude 독립 검토 통과(조건 없음): `tests/test_tracking_payload.py` 127 passed(T4까지 113 + T5 14), `payload.py` 라인·브랜치 100%(475문·148분기), 두 파일 ruff·format·mypy 통과, `Any`·`# type: ignore` 없음, 변경 파일 2개(태스크 표와 같음), 트레일러 `Task: 102-T5`·`Co-Authored-By: Codex`, `agent_scope.py --range 9247e92..68a3584` rc=0. RED(14 failed → 14 passed)와 전체 VERIFY 1572 passed·100%는 Codex 보고(`.agent-reports/102-T5.md`·`102-T5-verify.txt`)로 확인했고 이 검토에서 전체를 다시 돌리지 않았다)
+  - 검토 확인: 7절 키 철자가 2절 표 45~49와 같다(`recognition.candidates`, `ranked`·`skipped.{no_window,empty,failed}`·`suggestions_saved`, `window_seconds.{p50,p95,max,sum}`, `load_seconds`, `memory_mib_after_load = bytes / 1048576`), 태그 `recognition.runtime_status ← status`·`recognition.failure ← failure 또는 none`.
+    SUGGEST: 분모 `candidates`(`ranked + Σskipped`), `suggestions_saved > ranked × top_k` → `recognition.counts=inconsistent`, 창 호출 수 `ranked + empty + failed`와 길이가 다르면 `recognition.window=inconsistent`(`()`의 `no_values`보다 먼저 — 2절 5번 → 7번), 둘은 서로 독립. OFF → counts·window `not_applicable`, `candidates`는 값.
+    `recognition is None` → 16·45~49 모두 6번(실시간 `not_measured`, 소급 `not_recorded_at_analysis_time` — 소급 사실은 T1 검사가 `recognition`을 막으므로 3번과 결과가 같다), `runtime is None` → 16·48·49 6번. 상태 5종 → 48·49 `not_applicable`(값이 있어도), `load_failed`·`ready`·`timed_out` → 값 또는 `not_measured`.
+    평가: 태그 `eval.status=not_evaluable`·`eval.reason=no_verified_labels`만 있고 `METRIC_KEYS`·`PARAM_KEYS`·`TERMINAL_TAG_KEYS`에 정확도 계열(`accuracy`·`precision`·`recall`·`top1`·`topk`·`user_confirmed`·`agreement`·`rejection`) 키가 없다.
+    탐침(스크래치 스크립트, 커밋 안 함): 세 고정 입력과 off·runtime None, suggest·`pending`인데 load 값 있음(48·49 `not_applicable`), counts·window 동시 불일치에서 인식 6단위 완전성(R5) 위반 없음, 지표 키 ⊆ `METRIC_KEYS`, 결측 태그 수 = `tracksync.missing_count`(BACKFILL 33 — 9절과 같은 수).
+  - 사소한 점(수용): `_runtime_tags`가 `metrics`·`missing`을 바꾸면서 태그를 돌려준다(부수 효과 두 개 — 기존 `_segment_metrics`와 같은 `missing` 갱신 관례). `test_recognition_inconsistent_counts`의 불변식 위반은 `candidates`만 바꿔 만든다(`skipped` 변형 사례 없음, 같은 식이라 수용). `assert`는 mypy 좁히기용 관례.
 
 ### T6 허용 목록·완전성·결정성 게이트를 닫는다
 - 담당: Codex

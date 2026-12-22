@@ -104,6 +104,7 @@ T1~T7로 끝난다. 새 모듈 `src/setlister/tracking/payload.py` 하나, 테�
 - 2026-12-23 T2 검토: 기록 단위·허용 목록·파라미터·태그(`fcf3e27`)가 AC-2와 계약 2·4·8절(뼈대)과 같다(단위 49개·키 철자·수 15/7/58/127, 시작 태그 7개, 종료 고정 태그 7개, 파라미터 결측 우선순위 한 곳). T1 조건(`CoverageFacts.duration_seconds` 유한·`>= 0`)이 해소됐다. 문서 정정 없음. T3을 시작해도 된다.
 - 2026-12-23 T3 검토: 시간·청크·트랙·점수·자원 지표(`2155d56`)가 AC-3과 계약 5절의 측정 경계·단위·분모·백분위수와 같다(단계 경계, 시간 검사 4종·같은 시각 통과, `empty_denominator`, `chunks.retries` 항상 결측, 점수 `inconsistent` → `no_values`, `resource` 순서). 한 곳이 2절 결측 우선순위와 다르다: 시간 검사 실패·시작 없음 분기가 실시간 업로드의 `time.download_seconds`(2번 `not_applicable`)와 D 결측의 `time.speed_x`(4번 `duration_missing`)까지 `inconsistent`·`not_measured`로 덮는다 → T4에서 고치고 테스트를 더한다. 문서 정정 없음. 이 조건을 붙여 T4를 시작해도 된다.
 - 2026-12-23 T4 검토: 구간 집계 지표(`261f0db`)가 AC-4와 계약 6절과 같다(092 이름 그대로 85키·`pre_` 35키, `exclusive_ratio`만 나눔, 측정 검사 4종·음량 검사·허용 오차 1e-6, stub → 11단위 `classifier_stub`, D 결측 → `missing.seg.range=duration_missing` 하나와 41~44 `duration_missing`, 불일치는 그 측정의 단위만, `SEGMENT_LABELS` = DB `SegmentLabel`). T3 조건(업로드 download `not_applicable`·D 결측 speed `duration_missing` 우선)이 해소됐다. 문서 정정 없음. T5를 시작해도 된다.
+- 2026-12-23 T5 검토: 인식 기록과 평가 불가 표시(`68a3584`)가 AC-5와 계약 7절과 같다(SUGGEST 키·분모 `candidates`, OFF counts·window `not_applicable`, 기록 없음 실시간 `not_measured`·소급 `not_recorded_at_analysis_time`, 불변식·`suggestions_saved > ranked × top_k` → counts `inconsistent`, 창 길이 불일치 → window `inconsistent`, runtime 상태 5종 → load·memory `not_applicable`, 정확도 키 없음·`eval.status=not_evaluable`). 문서 정정 없음. T6을 시작해도 된다.
 
 ## 미결 사항
 

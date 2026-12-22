@@ -1,7 +1,7 @@
 # 090 태스크 — 결과 UX와 반응형 개선
 
 > **status: Planned** — spec.md 미결 사항 없음(결정 D1~D8). **첫 인계 범위는 T1~T3 → T18 → T4 → T19**(작업 목록 배치·썸네일·헤더 제목 → 상단바 md~lg → 폭 e2e → 상단바 끝 정렬).
-> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca`, T5 `604c8bd`, T6 `41ceaf2`, T7 `cf758db`, T8 `21da402`, T9 `a8c7392`, T10 `000f29b`, T11 `7b408f7`, T12 `5bab443`, T13 `bb65e87`, T14 `4fee434`, T15 `e9a0deb`, T16 `0a55bde`, T17 `b4acf53` 완료(검토 근거는 spec.md "태스크별 중간 기록"). **남은 Codex 태스크는 T20(기존 홈 e2e 확인 테스트, 2026-12-23 추가) 하나이고, 그 뒤 아래 "Claude 검증(spec-verify)"이다**(둘 다 총괄의 고정 포트 직렬 창에서). 090 전체는 아직 닫지 않는다.
+> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca`, T5 `604c8bd`, T6 `41ceaf2`, T7 `cf758db`, T8 `21da402`, T9 `a8c7392`, T10 `000f29b`, T11 `7b408f7`, T12 `5bab443`, T13 `bb65e87`, T14 `4fee434`, T15 `e9a0deb`, T16 `0a55bde`, T17 `b4acf53`, T20 `5a04c06` 완료(검토 근거는 spec.md "태스크별 중간 기록"). **Codex 태스크는 모두 끝났고 남은 것은 아래 "Claude 검증(spec-verify)"이다**(총괄의 고정 포트 직렬 창에서). 090 전체는 아직 닫지 않는다.
 > T18·T19는 숫자 번호여야 `scripts/agent_scope.py`의 `Task: 090-T<n>` 트레일러가 통과한다(T4a 같은 번호는 거부된다). 기존 번호는 그대로다.
 > T5~T17은 같은 계약으로 확정했지만 총괄이 구현 위임을 따로 지시할 때 인계한다. `recognitionEnabled` 실제 값 연결은 조율 항목(spec.md)이라 이 목록에 없다.
 
@@ -336,7 +336,7 @@
   - VERIFY: 공통 절 프론트 VERIFY(lint, typecheck, test, 커버리지 100%) + **총괄이 고정 포트 직렬 창을 열어 줄 때만** `pnpm --dir frontend exec playwright test e2e/home.spec.ts`(1 passed). 창이 없으면 e2e를 돌리지 않고 그렇다고 보고한다. 다른 세션 서버를 끄지 않는다.
   - 커밋 범위 확인: `python scripts/agent_scope.py --range HEAD~1..HEAD` 종료 0(이 파일 하나).
 - 커밋: `test(e2e): check the home row cue across the job list container breakpoint` (트레일러 `Task: 090-T20`, `Co-Authored-By: Codex`)
-- [ ] RED(N/A, 가드 실패 2회 확인)  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED(N/A, 가드 실패 2회 확인)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `5a04c06`. Claude 독립 검토 통과(spec.md 중간 기록).
 
 ---
 

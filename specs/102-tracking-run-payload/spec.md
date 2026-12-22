@@ -102,6 +102,7 @@ T1~T7로 끝난다. 새 모듈 `src/setlister/tracking/payload.py` 하나, 테�
 - 2026-12-23 설계: 101 **G-Z5 관문은 그대로다**. 102가 끝나도 Z2는 Dev에서 종료 기록을 켜지 않는다. 102는 Run 본문만 정하며 artifact 없는 v1 Run 수용 여부는 사용자 결정으로 남는다.
 - 2026-12-23 T1 검토: 사실 모델·합성 고정 입력(`56f73f0`)이 AC-1과 `dd9440a` 계약 3절·9절과 같다(형식 4개, `bool` 거절, frozen·extra 금지로 개인정보 키 거절, 구조 검사 8문구, `RUNTIME_STATUSES`, `SEGMENT_LABELS`, `T0`·`f1_measurement()`·세 도우미, import는 `outbox`의 공개 이름뿐). 한 곳이 3절 기본 수 규칙과 다르다: `CoverageFacts.duration_seconds`가 비유한·음수를 받는다 → T2에서 `NonNegativeFloat | None`과 거절 테스트를 함께 넣는다. 문서 정정 없음. 이 조건을 붙여 T2를 시작해도 된다.
 - 2026-12-23 T2 검토: 기록 단위·허용 목록·파라미터·태그(`fcf3e27`)가 AC-2와 계약 2·4·8절(뼈대)과 같다(단위 49개·키 철자·수 15/7/58/127, 시작 태그 7개, 종료 고정 태그 7개, 파라미터 결측 우선순위 한 곳). T1 조건(`CoverageFacts.duration_seconds` 유한·`>= 0`)이 해소됐다. 문서 정정 없음. T3을 시작해도 된다.
+- 2026-12-23 T3 검토: 시간·청크·트랙·점수·자원 지표(`2155d56`)가 AC-3과 계약 5절의 측정 경계·단위·분모·백분위수와 같다(단계 경계, 시간 검사 4종·같은 시각 통과, `empty_denominator`, `chunks.retries` 항상 결측, 점수 `inconsistent` → `no_values`, `resource` 순서). 한 곳이 2절 결측 우선순위와 다르다: 시간 검사 실패·시작 없음 분기가 실시간 업로드의 `time.download_seconds`(2번 `not_applicable`)와 D 결측의 `time.speed_x`(4번 `duration_missing`)까지 `inconsistent`·`not_measured`로 덮는다 → T4에서 고치고 테스트를 더한다. 문서 정정 없음. 이 조건을 붙여 T4를 시작해도 된다.
 
 ## 미결 사항
 

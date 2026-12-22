@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import re
 import sqlite3
+import threading
+from collections.abc import Callable
 from contextlib import closing
 from pathlib import Path
 
@@ -12,6 +15,7 @@ from sqlalchemy.exc import OperationalError
 
 from setlister.tracking import outbox as ob
 from setlister.tracking.outbox import OutboxError, ensure_outbox_schema, make_outbox_engine
+from setlister.tracking.rest import MlflowRun
 
 pytestmark = pytest.mark.integration
 
@@ -276,5 +280,150 @@ def test_private_or_reserved_payload_is_rejected_before_writing(
         assert "example.invalid" not in str(caught.value) and "a@b.co" not in str(caught.value)
         assert counts() == before == [0, 0]
         assert box.add_terminal(_opening(), _terminal(), now_ms=10) == ob.EnqueueResult.ADDED
+    finally:
+        engine.dispose()
+
+
+def test_only_one_owner_claims_a_due_row(tmp_path: Path) -> None:
+    path = tmp_path / "outbox.db"
+    engines = [make_outbox_engine(path) for _ in range(2)]
+    try:
+        ensure_outbox_schema(engines[0])
+        box = ob.TrackingOutbox(engines[0])
+        box.register(_opening(), now_ms=10)
+        owners = [ob.new_owner_token(), ob.new_owner_token()]
+        assert owners[0] != owners[1]
+        assert all(re.fullmatch("[0-9a-f]{32}", token) for token in owners)
+        with pytest.raises(OutboxError, match="lease owner must be 32 lowercase hex characters"):
+            box.claim_next("X", now_ms=10)
+        assert box.claim_next(owners[0], now_ms=9) is None
+        barrier = threading.Barrier(2)
+        results: dict[str, ob.Claim | None] = {}
+
+        def race(index: int) -> None:
+            sender = ob.TrackingOutbox(engines[index])
+            barrier.wait(timeout=10)
+            results[owners[index]] = sender.claim_next(owners[index], now_ms=10)
+
+        threads = [threading.Thread(target=race, args=(i,)) for i in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=10)
+            assert not thread.is_alive()
+        assert len(results) == 2
+        (winner,) = [c for c in results.values() if c is not None]
+        assert results[winner.owner] == winner and winner.opening == _opening()
+        assert winner.lease_until_ms == 120010
+        (other,) = [owner for owner in owners if owner != winner.owner]
+        assert box.claim_next(other, now_ms=120010) is None
+        takeover = box.claim_next(other, now_ms=120011)
+        assert takeover and takeover.owner == other and takeover.analysis_key == _KEY
+        box.release(takeover, now_ms=120012)
+        assert box.claim_next(other, now_ms=120012) is None
+        runs = ob.OUTBOX_METADATA.tables["tracking_outbox_runs"]
+        for state in (ob.RowState.FINALIZED, ob.RowState.STOPPED):
+            with engines[0].begin() as conn:
+                conn.execute(runs.update().values(state=state, next_attempt_ms=1))
+            assert box.claim_next(other, now_ms=120012) is None
+
+        for digit, created in [("4", 1), ("3", 2), ("2", 2), ("1", 3)]:
+            box.register(_opening(digit * 32), now_ms=created)
+        with engines[0].begin() as conn:
+            conn.execute(runs.update().where(runs.c.analysis_key != "1" * 32).values(next_attempt_ms=4))
+        for digit in "1423":
+            claim = box.claim_next(other, now_ms=5)
+            assert claim and claim.analysis_key == digit * 32
+    finally:
+        for engine in engines:
+            engine.dispose()
+
+
+_RUN = MlflowRun(run_id="r1", start_time=1, artifact_uri="mlflow-artifacts:/1/r1/artifacts")
+
+
+@pytest.mark.parametrize(
+    "write",
+    [
+        pytest.param(lambda b, c, t: b.renew(c, now_ms=t), id="renew"),
+        pytest.param(lambda b, c, t: b.set_run_id(c, _RUN, duplicate_count=1, now_ms=t), id="set_run_id"),
+        pytest.param(lambda b, c, t: b.mark_create_intent(c, now_ms=t), id="mark_create_intent"),
+        pytest.param(lambda b, c, t: b.clear_create_intent(c, now_ms=t), id="clear_create_intent"),
+        pytest.param(lambda b, c, t: b.mark_event_sent(c, 1, now_ms=t), id="mark_event_sent"),
+        pytest.param(lambda b, c, t: b.finalize(c, 1, now_ms=t), id="finalize"),
+        pytest.param(lambda b, c, t: b.release(c, now_ms=t), id="release"),
+    ],
+)
+def test_writes_without_the_lease_are_fenced(
+    tmp_path: Path, write: Callable[[ob.TrackingOutbox, ob.Claim, int], object]
+) -> None:
+    engine = make_outbox_engine(tmp_path / "outbox.db")
+    try:
+        ensure_outbox_schema(engine)
+        box = ob.TrackingOutbox(engine)
+        box.register(_opening(), now_ms=1)
+        box.add_progress(_KEY, 1, now_ms=2)
+        runs = ob.OUTBOX_METADATA.tables["tracking_outbox_runs"]
+        with engine.begin() as conn:
+            conn.execute(runs.update().values(attempts=3, last_error="retry"))
+        stale = box.claim_next("a" * 32, now_ms=3)
+        assert stale and stale.attempts == 3
+        now = stale.lease_until_ms + 1
+        with pytest.raises(ob.LeaseLostError):
+            write(box, stale, now)
+        current = box.claim_next("b" * 32, now_ms=now)
+        assert current
+        before = box.snapshot(_KEY), box.events(_KEY)
+        with pytest.raises(ob.LeaseLostError, match="tracking outbox lease was lost"):
+            write(box, stale, now)
+        assert before == (box.snapshot(_KEY), box.events(_KEY))
+
+        now = current.lease_until_ms
+        current = box.renew(current, now_ms=now)
+        assert current.lease_until_ms == now + 120000
+        current = box.mark_create_intent(current, now_ms=now)
+        current = box.mark_create_intent(current, now_ms=now + 1)
+        assert current.identity == ob.RunIdentity.CREATE_UNCONFIRMED
+        assert current.create_attempts == 2 and current.create_since_ms == now + 1
+        current = box.clear_create_intent(current, now_ms=now + 2)
+        assert current.identity == ob.RunIdentity.UNRESOLVED and current.create_attempts == 2
+        current = box.set_run_id(current, _RUN, duplicate_count=1, now_ms=now + 3)
+        assert current.identity == ob.RunIdentity.RESOLVED
+        assert current.run_id == "r1" and current.artifact_uri == _RUN.artifact_uri
+        assert box.set_run_id(current, _RUN, duplicate_count=1, now_ms=now + 4) == current
+        with pytest.raises(OutboxError, match="run id is already fixed"):
+            box.set_run_id(
+                current, _RUN.model_copy(update={"run_id": "r2"}), duplicate_count=0, now_ms=now + 5
+            )
+        box.release(current, now_ms=now + 6)
+        row = box.snapshot(_KEY)
+        assert row and row.next_attempt_ms == now + 6 and row.attempts == 0 and row.last_error is None
+        assert row.lease_owner is None and row.lease_until_ms is None
+        assert row.run_id == "r1" and row.duplicate_count == 1
+        current = box.claim_next("c" * 32, now_ms=now + 6)
+        assert current and box.pending_events(current) == box.events(_KEY)
+        box.mark_event_sent(current, 1, now_ms=now + 7)
+        assert box.events(_KEY)[0].sent_ms == now + 7
+        with pytest.raises(OutboxError, match="event is not pending"):
+            box.mark_event_sent(current, 1, now_ms=now + 8)
+        assert not box.pending_events(current)
+        box.release(current, now_ms=now + 9)
+        row = box.snapshot(_KEY)
+        assert row and row.next_attempt_ms is None and row.attempts == 0
+        box.add_terminal(_opening(), _terminal(), now_ms=now + 10)
+        current = box.claim_next("d" * 32, now_ms=now + 10)
+        assert current and [e.seq for e in box.pending_events(current)] == [2]
+        box.finalize(current, 2, now_ms=now + 11)
+        row = box.snapshot(_KEY)
+        assert row and row.state == ob.RowState.FINALIZED
+        assert (
+            row.lease_owner is None
+            and row.lease_until_ms is None
+            and row.next_attempt_ms is None
+            and row.last_error is None
+        )
+        assert row.attempts == 0
+        terminal = box.events(_KEY)[1]
+        assert terminal.state == ob.EventState.SENT and terminal.sent_ms == now + 11
     finally:
         engine.dispose()

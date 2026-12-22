@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import re
+import secrets
 import sqlite3
 from contextlib import closing
 from enum import StrEnum
@@ -15,22 +16,29 @@ from sqlalchemy import (
     URL,
     BigInteger,
     Column,
+    ColumnElement,
     Connection,
     Engine,
     ForeignKey,
     Integer,
     MetaData,
+    RowMapping,
     String,
     Table,
     Text,
     UniqueConstraint,
+    and_,
     create_engine,
     event,
     func,
+    or_,
     select,
 )
 from sqlalchemy.pool import ConnectionPoolEntry
 
+from setlister.tracking.rest import MlflowRun
+
+LEASE_SECONDS = 120
 OUTBOX_SCHEMA_VERSION = 1
 OUTBOX_BUSY_TIMEOUT_SECONDS = 2.0
 OUTBOX_METADATA = MetaData()
@@ -352,6 +360,84 @@ def _event_body(conn: Connection, key: str, event_id: str) -> str | None:
     return body
 
 
+class Claim(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    analysis_key: str
+    owner: str
+    lease_until_ms: int
+    opening: RunOpening
+    identity: RunIdentity
+    run_id: str | None
+    artifact_uri: str | None
+    create_attempts: int
+    create_since_ms: int | None
+    attempts: int
+
+
+def new_owner_token() -> str:
+    return secrets.token_hex(16)
+
+
+def _opening(row: RowMapping) -> RunOpening:
+    return RunOpening(
+        analysis_key=row["analysis_key"],
+        run_kind=row["run_kind"],
+        run_name=row["run_name"],
+        start_time_ms=row["start_time_ms"],
+        tags=_TAGS.validate_json(row["opening_tags"]),
+    )
+
+
+def _claim(conn: Connection, key: str) -> Claim:
+    row = conn.execute(select(_RUNS).where(_RUNS.c.analysis_key == key)).mappings().one()
+    return Claim(
+        analysis_key=key,
+        owner=row["lease_owner"],
+        lease_until_ms=row["lease_until_ms"],
+        opening=_opening(row),
+        identity=row["identity"],
+        run_id=row["run_id"],
+        artifact_uri=row["artifact_uri"],
+        create_attempts=row["create_attempts"],
+        create_since_ms=row["create_since_ms"],
+        attempts=row["attempts"],
+    )
+
+
+def _fence(claim: Claim, now_ms: int) -> ColumnElement[bool]:
+    return and_(
+        _RUNS.c.analysis_key == claim.analysis_key,
+        _RUNS.c.lease_owner == claim.owner,
+        _RUNS.c.lease_until_ms >= now_ms,
+        _RUNS.c.state == RowState.PENDING,
+    )
+
+
+def _update_owned(conn: Connection, claim: Claim, now_ms: int, **values: object) -> None:
+    result = conn.execute(_RUNS.update().where(_fence(claim, now_ms)).values(updated_ms=now_ms, **values))
+    if not result.rowcount:
+        raise LeaseLostError("tracking outbox lease was lost")
+
+
+def _pending(key: str) -> ColumnElement[bool]:
+    return and_(_EVENTS.c.analysis_key == key, _EVENTS.c.state == EventState.PENDING)
+
+
+def _send_event(conn: Connection, claim: Claim, seq: int, now_ms: int) -> None:
+    _update_owned(conn, claim, now_ms)
+    result = conn.execute(
+        _EVENTS.update()
+        .where(
+            _pending(claim.analysis_key),
+            _EVENTS.c.seq == seq,
+            select(_RUNS.c.analysis_key).where(_fence(claim, now_ms)).exists(),
+        )
+        .values(state=EventState.SENT, sent_ms=now_ms)
+    )
+    if not result.rowcount:
+        raise OutboxError("event is not pending")
+
+
 class TrackingOutbox:
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
@@ -406,21 +492,18 @@ class TrackingOutbox:
             )
             if row is None:
                 return None
-            fields = dict(row)
-            opening = RunOpening(
-                analysis_key=fields.pop("analysis_key"),
-                run_kind=fields.pop("run_kind"),
-                run_name=fields.pop("run_name"),
-                start_time_ms=fields.pop("start_time_ms"),
-                tags=_TAGS.validate_json(fields.pop("opening_tags")),
-            )
-            return OutboxRow(opening=opening, **fields)
+            fields = {name: row[name] for name in OutboxRow.model_fields if name != "opening"}
+            return OutboxRow(opening=_opening(row), **fields)
 
     def events(self, analysis_key: str) -> list[OutboxEvent]:
+        return self._events(_EVENTS.c.analysis_key == analysis_key)
+
+    def pending_events(self, claim: Claim) -> list[OutboxEvent]:
+        return self._events(_pending(claim.analysis_key))
+
+    def _events(self, condition: ColumnElement[bool]) -> list[OutboxEvent]:
         with self._engine.begin() as conn:
-            rows = conn.execute(
-                select(_EVENTS).where(_EVENTS.c.analysis_key == analysis_key).order_by(_EVENTS.c.seq)
-            )
+            rows = conn.execute(select(_EVENTS).where(condition).order_by(_EVENTS.c.seq))
             return [
                 OutboxEvent(
                     seq=row.seq,
@@ -438,3 +521,102 @@ class TrackingOutbox:
                 )
                 for row in rows
             ]
+
+    def claim_next(self, owner: str, *, now_ms: int) -> Claim | None:
+        if not re.fullmatch(r"[0-9a-f]{32}", owner):
+            raise OutboxError("lease owner must be 32 lowercase hex characters")
+        with self._engine.begin() as conn:
+            key = conn.scalar(
+                select(_RUNS.c.analysis_key)
+                .where(
+                    _RUNS.c.state == RowState.PENDING,
+                    _RUNS.c.next_attempt_ms.is_not(None),
+                    _RUNS.c.next_attempt_ms <= now_ms,
+                    or_(_RUNS.c.lease_until_ms.is_(None), _RUNS.c.lease_until_ms < now_ms),
+                )
+                .order_by(_RUNS.c.next_attempt_ms, _RUNS.c.created_ms, _RUNS.c.analysis_key)
+                .limit(1)
+            )
+            if key is None:
+                return None
+            conn.execute(
+                _RUNS.update()
+                .where(_RUNS.c.analysis_key == key)
+                .values(lease_owner=owner, lease_until_ms=now_ms + LEASE_SECONDS * 1000, updated_ms=now_ms)
+            )
+            return _claim(conn, key)
+
+    def renew(self, claim: Claim, *, now_ms: int) -> Claim:
+        with self._engine.begin() as conn:
+            _update_owned(conn, claim, now_ms, lease_until_ms=now_ms + LEASE_SECONDS * 1000)
+            return _claim(conn, claim.analysis_key)
+
+    def set_run_id(self, claim: Claim, run: MlflowRun, *, duplicate_count: int, now_ms: int) -> Claim:
+        with self._engine.begin() as conn:
+            fence = _fence(claim, now_ms)
+            result = conn.execute(
+                _RUNS.update()
+                .where(fence, or_(_RUNS.c.run_id.is_(None), _RUNS.c.run_id == run.run_id))
+                .values(
+                    identity=RunIdentity.RESOLVED,
+                    run_id=run.run_id,
+                    artifact_uri=run.artifact_uri,
+                    duplicate_count=duplicate_count,
+                    updated_ms=now_ms,
+                )
+            )
+            if not result.rowcount:
+                if conn.scalar(select(_RUNS.c.analysis_key).where(fence)) is None:
+                    raise LeaseLostError("tracking outbox lease was lost")
+                raise OutboxError("run id is already fixed")
+            return _claim(conn, claim.analysis_key)
+
+    def mark_create_intent(self, claim: Claim, *, now_ms: int) -> Claim:
+        with self._engine.begin() as conn:
+            _update_owned(
+                conn,
+                claim,
+                now_ms,
+                identity=RunIdentity.CREATE_UNCONFIRMED,
+                create_attempts=_RUNS.c.create_attempts + 1,
+                create_since_ms=now_ms,
+            )
+            return _claim(conn, claim.analysis_key)
+
+    def clear_create_intent(self, claim: Claim, *, now_ms: int) -> Claim:
+        with self._engine.begin() as conn:
+            _update_owned(conn, claim, now_ms, identity=RunIdentity.UNRESOLVED)
+            return _claim(conn, claim.analysis_key)
+
+    def mark_event_sent(self, claim: Claim, seq: int, *, now_ms: int) -> None:
+        with self._engine.begin() as conn:
+            _send_event(conn, claim, seq, now_ms)
+
+    def finalize(self, claim: Claim, seq: int, *, now_ms: int) -> None:
+        with self._engine.begin() as conn:
+            _send_event(conn, claim, seq, now_ms)
+            _update_owned(
+                conn,
+                claim,
+                now_ms,
+                state=RowState.FINALIZED,
+                attempts=0,
+                next_attempt_ms=None,
+                lease_owner=None,
+                lease_until_ms=None,
+                last_error=None,
+            )
+
+    def release(self, claim: Claim, *, now_ms: int) -> None:
+        with self._engine.begin() as conn:
+            pending = conn.scalar(select(_EVENTS.c.seq).where(_pending(claim.analysis_key)).limit(1))
+            _update_owned(
+                conn,
+                claim,
+                now_ms,
+                attempts=0,
+                last_error=None,
+                lease_owner=None,
+                lease_until_ms=None,
+                next_attempt_ms=now_ms if pending is not None else None,
+            )

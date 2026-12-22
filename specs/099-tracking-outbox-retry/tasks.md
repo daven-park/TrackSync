@@ -230,7 +230,15 @@
     `sqlite3`로 두 테이블의 모든 행을 문자열로 이어 붙인 값과 `caplog.text`에 `"987654321"`, `"2031-07-09"`, `"qqqq"`, `"mlflow:5000"`이 없고, 분석 키(`analysis_key(...)` 계산값)와 `"analysis-"`는 있다.
     naive와 같은 순간의 `+09:00` aware `created_at`은 같은 키, `started_at` 변환은 `(dt - epoch) // 1ms` 값과 같다.
 - 커밋: feat(tracking): record analysis events without blocking the analysis
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`ce1044d`; Codex 보고: RED 2 failed(기록기 모듈 없음), GREEN 2 passed, 전체 1409 passed·100%. Claude 독립 검토 통과: `tests/test_tracking_recorder.py` 2 passed·recorder.py 라인·브랜치 100%(55문·2분기), 변경 파일 recorder.py·test_tracking_recorder.py 2개, 트레일러 `Task: 099-T7`·`Co-Authored-By: Codex`, agent_scope `8a1acd4..ce1044d` rc=0. `.agent-reports/099-T7.md`는 `.gitignore`로 무시된다. 전체 파이프라인·E2E는 이 검토에서 다시 돌리지 않았다)
+  - 검토 확인: 세 메서드·`open_recorder` 시그니처가 계약 7절과 같다. 키는 `analysis_key(salt, source_id, created_at)`, `run_name=analysis-{key[:8]}`, 시각 → ms는 naive면 `replace(tzinfo=UTC)`·aware면 `astimezone(UTC)` 뒤 epoch 차의 정수 나눗셈(`timestamp()` 없음),
+    `now_ms`는 started·progress·finished 각각 `started_at`·`at`·`ended_at`. `ADDED`·`DUPLICATE`만 `True`. 세 메서드가 키 계산·모델 생성·outbox 호출 전체를 `except Exception`으로 감싸 `False`와
+    경고 1줄 `tracking recorder <메서드> skipped: <클래스 이름>`만 남긴다(메시지·키·id·시각 없음, `exc_info` 없음). `open_recorder(None)`은 파일을 만들지 않고, 엔진·스키마 실패는 `OutboxError`·`SQLAlchemyError`·`OSError`만 잡아 `None`.
+    import는 표준 라이브러리·SQLAlchemy 예외·`config`·`keys`·`outbox`뿐이고 `httpx`·`rest`·`sender`가 없다(테스트 `ast` 확인). 잠금 시 세 메서드가 `busy_timeout=0.2` 안에서 `OperationalError`로 `False`(각 1.5초 안).
+    개인정보: 두 테이블 전체 행·로그에 id·`2031-07-09`·salt·URI가 없고 키·`analysis-`·`last_error` 고정 문구만 있다. 금지 태그 거절 경고에도 원문이 없다. aware `+09:00` `created_at`이 naive와 같은 키를 만든다.
+  - 남는 위험(수용): AC-11의 "outbox가 망가짐"은 잠금·잘못된 salt·금지 태그로만 확인하고 손상 파일은 따로 만들지 않았다(같은 `except Exception` 경로). `open_recorder`가 `ensure_outbox_schema` 실패 때 만든 엔진을 `dispose()`하지 않는다(풀 연결 정리는 GC에 맡김, 계약이 정하지 않음).
+    없는 디렉터리 경로 뒤에 그 디렉터리가 생기지 않았음은 다시 단언하지 않지만 T1 `make_outbox_engine`이 이미 확인한다.
+  - T8 준비: 기록기 공개 API가 계약대로여서 T8 재시작 테스트가 기록기로 사건을 넣을 수 있다. 막는 것은 없다.
 
 ### T8 재시작·장애·동시 전송 뒤에도 Run 하나로 끝난다
 - 담당: Codex

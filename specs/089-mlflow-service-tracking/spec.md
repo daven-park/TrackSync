@@ -169,7 +169,7 @@ ruff format --check .       → 697 files already formatted
 mypy                        → Success: no issues found in 93 source files
 pytest (T1 named 4개 함수)  → 44 passed in 0.40s
 pytest -q                   → 1241 passed, 8 deselected, 8 warnings in 125.05s
-src\setlister	racking\config.py   65 Stmts 0 Miss 24 Branch 0 BrPart 100%
+src/setlister/tracking/config.py   65 Stmts 0 Miss 24 Branch 0 BrPart 100%
 TOTAL                       4422 Stmts 0 Miss 886 Branch 0 BrPart 100%
 ```
 

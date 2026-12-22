@@ -1,5 +1,5 @@
 ---
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [SEG]
 prd: [FR-14]
@@ -98,7 +98,7 @@ Dev 데이터는 건드리지 않는다. A/B/C 연동, Dev 실측, 프런트엔�
 
 ## 검증 기록
 
-2026-12-22 · `da1de8a..d6dd822` (T1~T4). **In Progress** — 구현·독립 검증 완료, E2E 확인 전.
+2026-12-22 · `da1de8a..d6dd822` (T1~T4) · spec-verify HEAD `a58da6d`. **Done** — 고정 파이프라인 7단계와 AC-1~AC-7 통과.
 
 | 태스크 | 커밋 | 독립 검토 | 결과 |
 | --- | --- | --- | --- |
@@ -115,4 +115,25 @@ Claude T4 독립 재검증(HEAD `d6dd822`, `PYTHONUTF8=1`, 같은 네 명령): r
 `tests/test_segment_coverage.py` 33 passed, 전체 기본 `pytest -q` → `1231 passed, 8 deselected`, `TOTAL 4531 Stmts / 912 Branch, 100%`
 (`coverage.py` 174 Stmts / 50 Branch, 100%). 고정 포트 E2E 슬롯을 다른 워크스트림이 쓰고 있어 `-m e2e`·실제 데이터·설치·서버는 실행하지 않았다.
 
-남은 일: 고정 포트 E2E 슬롯이 비면 `uv run --no-sync pytest -m e2e`(기본 실행에서 제외된 8개)를 돌린 뒤 spec-verify로 AC-1~AC-7을 대조하고 Done으로 바꾼다. 후속 연동 X1~X4와 contract.md 5~7절의 A/B/C 공용 계약 제안은 그대로 둔다.
+spec-verify(HEAD `a58da6d`, `PYTHONUTF8=1`, `uv run --no-sync`, 원문은 로컬 `.agent-reports/092-verify.md`):
+
+- 사전 점검: 3000·8000·8099 LISTENING 없음. 저장 분석 DB를 읽기 전용으로 집계해 sources·chunks 0건(미완료 작업 없음).
+- 고정 백엔드 파이프라인: ruff `All checks passed!` · format `691 files already formatted` · mypy `Success: no issues found in 92 source files` ·
+  `-m unit` `915 passed, 324 deselected` · `-m integration` `323 passed, 916 deselected` · `pytest -q` `1231 passed, 8 deselected`,
+  `TOTAL 4531 Stmts / 912 Branch, 100%`(`coverage.py` 174 / 50, 100%).
+- e2e(`SETLISTER_DATABASE_URL=sqlite:///data/e2e.db`, `SETLISTER_DATA_ROOT=data/e2e-sources`, `-m e2e --no-cov -v`): `7 passed, 1 skipped`.
+  skip은 기존 `test_e2e_panns`의 체크포인트 없음 조건(다운로드하지 않음). 종료 뒤 세 포트 해제 확인, 생성된 `data/e2e.db` 삭제.
+- 프런트엔드는 바뀌지 않아 그 파이프라인은 해당 없음.
+
+| AC | 테스트(`tests/test_segment_coverage.py`) | 결과 |
+| --- | --- | --- |
+| AC-1 | `test_segment_coverage_matches_fixture_f1` | 통과 |
+| AC-2 | `test_segment_coverage_edge_inputs`, `_identities_hold`, `_ignores_input_order` | 통과 |
+| AC-3 | `test_segment_coverage_missing_duration_keeps_raw_only` | 통과 |
+| AC-4 | `test_segment_coverage_matches_fixture_f1`(exclusive), `_identities_hold`, `_lists_every_label` | 통과 |
+| AC-5 | `test_second_labels_aligns_with_loudness_cells`, `_none_without_duration`, `test_loudness_alignment_reports_length_delta` | 통과 |
+| AC-6 | `test_span_statistics_percentiles_and_short_spans`, `test_score_histogram_bins_by_decimal_edges` | 통과 |
+| AC-7 | `test_compare_shares_reports_legacy_and_duration_ratios`, `_handles_missing_inputs` | 통과 |
+
+계약 1~4절의 공개 이름 14개가 모두 `coverage.py`에 있고 값·결측 규칙은 위 태스크별 검토에서 대조했다.
+후속 연동 X1~X4와 contract.md 5~7절의 A/B/C 공용 계약 제안은 이 스펙 밖이며 그대로 둔다(공용 `specs/README.md` 갱신은 총괄 조율).

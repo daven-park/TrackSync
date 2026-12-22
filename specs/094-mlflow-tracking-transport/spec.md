@@ -90,6 +90,8 @@ MLflow 서버와 주고받는 코드는 아직 없다. 089 계약 2절 끝(익�
   재조회는 한 번뿐이고 생성은 다시 보내지 않는다. 실험 이름은 서버에서 유일하므로 호출자가 처음부터 다시 해도 중복이 생기지 않는다. T4 `resolve_run`의 재검색 실패도 같은 규칙을 따른다.
 - 2026-12-22 T4 검토: `resolve_run`은 검색 결과를 `(start_time, run_id)`로 정렬해 가장 이른 Run(같은 시각이면 run_id가 작은 쪽)을 고른다. 결과를 모르는 생성 뒤 재검색 실패는 T3처럼 그 검색 오류를 던진다.
   검색 응답의 실험 소속은 요청의 `experiment_ids` 필터에 맡기며 응답에서 다시 비교하지 않는다(`MlflowRun` 계약에 실험 id 없음).
+- 2026-12-22 T5 검토: `split_batch`의 크기 식은 계약대로 `json.dumps(separators=(",", ":"))`(기본 `ensure_ascii=True`) UTF-8 길이이며, T6 전송(httpx `json=`, `ensure_ascii=False`)의 실제 본문은 이 값 이하라 한도가 보수적으로 지켜진다.
+  봉투와 한 항목만으로 한도를 넘으면 계약 문구 밖의 `BatchLimitError("batch entry exceeds maximum request body size")`를 낸다. 실제 한도에서는 비정상적으로 긴 `run_id`에서만 닿고 값 원문이 없어 수용한다.
 
 ## 미결 사항
 

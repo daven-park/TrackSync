@@ -122,7 +122,15 @@ Artifact·재시도 대기·상태 저장·수명주기·배포·데이터 연�
   - `test_oversized_entries_are_rejected`(parametrize): 키 251자(param·tag·metric 각각), 빈 키, 파라미터 값 251자, 태그 값 251자, 지표 값 `nan`·`inf`, `step=-1`, `timestamp=-1`.
     각 경우 `BatchLimitError`이고 메시지가 계약 문구와 정확히 같으며 251자 값 원문이 없다.
 - 커밋: feat(tracking): split run records within MLflow batch limits
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`4053082`; Codex 전체 1331 passed·100%, Claude 독립 검토 통과: 범위 테스트 12 passed·batch.py 라인·브랜치 100%(72문·22분기), 인접 tracking·architecture 133 passed, ruff·format·mypy(`setlister` 96파일) 통과, 변경 파일 batch.py·test_tracking_batch.py 2개, 트레일러 `Task: 094-T5`·`Co-Authored-By: Codex`, agent_scope `a1f33a1..4053082` rc=0)
+  - 검토 확인: 상수·`Metric`·`BatchRequest`(frozen, extra forbid)·`BatchLimitError`·검증 문구 4종이 계약 5절과 같고 값 원문을 넣지 않는다. 순수 함수(네트워크·`rest.py` import 없음).
+    크기는 빈 봉투(`run_id`, 빈 배열 3개) + 항목 JSON + 같은 배열 안 두 번째부터 쉼표 1바이트로 누적해 계약 식과 바이트 단위로 같다(테스트가 정확한 한도·한도−1에서 확인).
+    합성 무작위 200회(따옴표·역슬래시·제어문자·한글·이모지·U+2028, 한도 1 MB·20000·7000)에서 파라미터→태그→지표 순서·입력 순서 유지, 빠짐·중복 없음, 개수 한도(100·100·1000·합 1000), 빈 요청 없음, 계약 크기 ≤ 한도를 확인했다.
+    빈 입력 → `[]`. 250자(코드 포인트 기준, 이모지 250개 포함)는 통과, 251자·빈 키·NaN·±inf·`step`/`timestamp` −1은 거절. 소수 timestamp는 pydantic이 거절한다.
+    한 항목만으로도 봉투+항목이 한도를 넘으면 계약에 없는 `BatchLimitError("batch entry exceeds maximum request body size")`를 낸다 — 실제 한도에서는 `run_id`가 약 1 MB일 때만 닿고 문구에 값이 없어 수용한다(결정 기록).
+    참고: `Metric.value`에 `True`를 넣으면 pydantic lax 변환으로 `1.0`이 된다(계약 검증 대상 밖, 호출자가 정하는 Y5 영역).
+  - T6 인계(준비 완료): 계약 식은 `ensure_ascii=True` 기준이고 httpx 0.28.1 `json=`은 `ensure_ascii=False, separators=(",", ":"), allow_nan=False`로 인코딩한다. 비ASCII는 실제 본문이 더 작고 ASCII는 같으므로 무작위 확인에서 httpx 본문 ≤ 계약 크기였다.
+    따라서 `log_batch`는 기존 `request(..., body=...)`(httpx `json=`)로 보내고, 본문은 `{"run_id", "params":[{"key","value"}], "tags":[{"key","value"}], "metrics":[metric.model_dump()]}` 외 필드를 더하지 않아야 한도가 유지된다. 비유한 값은 T5가 미리 거절하므로 `allow_nan=False`에 닿지 않는다. 수정 파일은 rest.py·test_tracking_rest.py뿐이며 batch.py는 import만 한다.
 
 ### T6 기록 묶음·Run 상태·태그 요청을 계약 형식으로 보낸다
 - 담당: Codex

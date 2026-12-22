@@ -183,7 +183,19 @@
 - 수정 파일: `frontend/src/components/waveform-overview.tsx`
 - 메모: contract 4절 포인터 규칙(4px 문턱).
 - 커밋: `feat(frontend): seek and pan from the overview waveform`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `41a3f8b`
+- 검토(Claude, 2026-12-23): 범위 `dbb01d2..41a3f8b` 커밋 하나·두 파일(`waveform-overview.tsx` +52/−2·`waveform-overview.test.tsx` +81), 트레일러 `Task: 097-T9`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과(exit 0).
+  contract 4절 포인터 규칙과 같다 — down에서 `setPointerCapture`, x = `clientX − rect.left`, 폭 = `rect.width`. 시작 대상이 `overview-window`면 창 끌기: move마다 `onViewChange(panViewStart(down 때 view.start, dx, 폭, end, view.span), false)`, up에서 `onSeek` 0번, `onSeek` 없어도 동작.
+  그 밖은 누르기: up에서 down 대비 |x| ≤ 4이고 도중 move가 4px를 넘은 적 없을 때만 `timeAtX(x, 폭, {0, end}, end)`로 `onSeek` 한 번 + `onViewChange(clamp(t − span/2, 0, end − span), true)`. `onSeek` 없으면 둘 다 0번(계약 "onSeek이 있으면").
+  4px 문턱: 3·4px → 누르기(≤ 포함), 5px move 뒤 제자리 up·move 없이 5px 떨어진 up → 0번. 도중 이력 유지는 계약 "누른 뒤 움직임"의 보수적 해석으로 맞다.
+  취소: `pointercancel`·`lostpointercapture`는 같은 `finish`로 가서 `type !== "pointerup"`이면 제스처만 지운다. up 경로는 제스처를 먼저 비운 뒤 캡처를 풀어 뒤따르는 `lostpointercapture`가 두 번째 처리를 하지 않는다. 활성 포인터가 있으면 다른 `pointerId`의 down·up은 무시(멀티터치).
+  트랙 마커는 `onPointerDown` stopPropagation을 더해 루트 제스처가 시작되지 않는다 — 마커 누르기는 click의 `onSeek(900)` 한 번뿐(T8 테스트에 down/up 추가로 확인). 마커 클래스·aria-label·disabled 불변.
+  테스트 이름 그대로, AC-9 값 전부(`onSeek(1800)` 한 번·`onViewChange(1500, true)`·캡처 해제, 창 x=30→66 `onViewChange(360, false)`·`onSeek` 0번, 3px 누르기, `onSeek` 없을 때 누르기 0번·창 끌기 1번, cancel·lostpointercapture 0번) + 4·5px 경계, 두 번째 포인터 무시.
+  비차단 메모: ① 커서 `span`(`w-0.5`)이 보기 창 위에 있어 창 안 커서 2px를 누르면 창 끌기가 아니라 누르기가 된다 — 계약에 `pointer-events-none`이 없으므로 결함 아님, T15 화면 점검 때 보고 필요하면 계약에 넣는다. ② T8 메모(커서 하한·음수 시작 마커 테스트)는 아직 없다(분기 100% 보고).
+  재실행(검토): `corepack pnpm@10.30.1 --dir frontend exec vitest run src/components/waveform-overview.test.tsx --pool forks --maxWorkers 1` Node 22.24.0 — 3 passed.
+  Codex 증거(`.agent-reports/097-T9.md`, gitignore 대상 확인, 검토자 재실행 아님): RED 2 failed(`onSeek(1800)` 0회·포인터 캡처 실패), GREEN 2 passed.
+  VERIFY Node v22.24.0·lint·typecheck 통과, `test --pool forks --maxWorkers 1` 83파일 415 passed, 커버리지 구문 1453/1453·분기 1269/1269·함수 421/421·라인 1263/1263 100%(보고).
+  T10 진행 가능(새 파일 `waveform-detail.tsx`, contract 5절 트리·드래그, 관문 없음).
 
 ### T10 상세를 끄는 동안 미리보기만 움직이고 놓을 때 한 번 이동한다
 - 담당: Codex · AC: AC-10

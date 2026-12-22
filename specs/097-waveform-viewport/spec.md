@@ -85,4 +85,7 @@ depends_on: ["082", "091"]
 상세 막대 수에 폭/2px 상한을 처음부터 넣었다(초안 AC-19 메모). 개요 `onViewChange`가 `follow` 값을 함께 넘긴다(누르기 = 다시 따라감, 끌기 = 끔).
 
 ## 검증 기록
-(spec-verify에서 채운다.)
+(spec-verify에서 채운다 — 아직 안 함.)
+
+태스크 검토
+- T1 (`a5efa46`, AC-1): 계약 1절과 일치, 범위·트레일러 정상, 091 동작 불변. 전체 VERIFY는 Codex 보고(406건·커버리지 100%), 검토 때는 `waveform.test.ts`만 재실행(5 passed). 자세한 내용은 tasks.md T1.

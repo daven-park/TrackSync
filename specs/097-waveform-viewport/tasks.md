@@ -39,7 +39,11 @@
 - 수정 파일: `frontend/src/lib/waveform.ts`
 - 메모: contract 1절 상수 전부(`DISPLAY_METHOD`·`BAR_PITCH_PX`·`OVERVIEW_BARS`·`DETAIL_MAX_BARS`·`DETAIL_MIN_BAR_PX`·`DETAIL_SPANS`·`DEFAULT_DETAIL_SPAN`·`FOLLOW_LEAD`·`FOLLOW_EDGE`·`KEY_STEP`·`KEY_STEP_LARGE`)와 `View` 타입, `overviewBarCount`·`detailBarCount`. 쓰지 않는 상수도 이 태스크에서 넣는다(커버리지 대상 아님). 091 함수는 건드리지 않는다.
 - 커밋: `feat(frontend): size waveform bars from the rendered width`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `a5efa46`
+- 검토(Claude, 2026-12-23): 범위 `c92550a..a5efa46` 두 파일(`waveform.ts`·`waveform.test.ts`), 트레일러 `Task: 097-T1`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과.
+  contract 1절 상수 11개·`View`·두 함수가 계약 식과 같다. 091 export 4개는 삭제·변경 줄 없음(추가만). 테스트 이름 그대로, AC-1 값 전부 + 음수·1920·폭 0 경계.
+  RED `overviewBarCount is not a function` → GREEN(Codex 보고). VERIFY(Codex): lint·typecheck·vitest 80파일 406건, 커버리지 구문·분기·함수·라인 100%.
+  재실행(검토): `vitest run src/lib/waveform.test.ts --pool forks --maxWorkers 1` Node 22.24.0·pnpm 10.30.1 — 5 passed. T2 진행 가능.
 
 ### T2 보기 폭 목록·이름과 폭 바꿀 때 중심 유지
 - 담당: Codex · AC: AC-2

@@ -10,15 +10,21 @@ type Props = {
   alt: string;
   width: number;
   height: number;
+  fluid?: boolean;
 };
 
-export function Thumbnail({ url, alt, width, height }: Props) {
+export function Thumbnail({ url, alt, width, height, fluid = false }: Props) {
+  const style = fluid ? undefined : { width, height };
   if (!isHttpsUrl(url)) {
     return (
       <div
         aria-hidden="true"
-        className="shrink-0 rounded-md bg-surface-container-highest"
-        style={{ width, height }}
+        className={
+          fluid
+            ? "aspect-video w-full rounded-md bg-surface-container-highest"
+            : "shrink-0 rounded-md bg-surface-container-highest"
+        }
+        style={style}
       />
     );
   }
@@ -32,8 +38,12 @@ export function Thumbnail({ url, alt, width, height }: Props) {
       width={width}
       height={height}
       loading="lazy"
-      style={{ width, height }}
-      className="shrink-0 rounded-md object-cover"
+      style={style}
+      className={
+        fluid
+          ? "aspect-video h-auto w-full rounded-md object-cover"
+          : "shrink-0 rounded-md object-cover"
+      }
     />
   );
 }

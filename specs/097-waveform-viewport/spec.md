@@ -89,4 +89,4 @@ depends_on: ["082", "091"]
 
 태스크 검토
 - T1 (`a5efa46`, AC-1): 계약 1절과 일치, 범위·트레일러 정상, 091 동작 불변. 전체 VERIFY는 Codex 보고(406건·커버리지 100%), 검토 때는 `waveform.test.ts`만 재실행(5 passed). 자세한 내용은 tasks.md T1.
-- T2 (`b2e1f4b`, AC-2): 계약 1절과 일치, 범위·트레일러 정상, 중심 유지·양 끝 자름 확인. 검토 때 `waveform.test.ts`만 재실행(6 passed). 전체 게이트 증거(Codex 보고)는 미확인 — 다음 전체 게이트에서 확인. 자세한 내용은 tasks.md T2.
+- T2 (`b2e1f4b`, AC-2): 계약 1절과 일치, 범위·트레일러 정상, 중심 유지·양 끝 자름 확인. 검토 때 `waveform.test.ts`만 재실행(6 passed). 전체 게이트는 Codex 증거(총괄 확인): RED `detailSpans is not a function`, lint·typecheck 통과, vitest 80파일 407건, 커버리지 구문·분기·함수·라인 100%. 자세한 내용은 tasks.md T2.

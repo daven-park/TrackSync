@@ -51,12 +51,15 @@
 - 수정 파일: `frontend/src/lib/waveform.ts`
 - 메모: `detailSpans`·`defaultSpan`·`spanLabel`·`recenterView`. 영상보다 긴 폭을 만들지 않는다(`detailSpans(45)` = `[45]`).
 - 커밋: `feat(frontend): detail spans for the waveform view`
-- [x] RED  - [x] GREEN  - [ ] VERIFY  - [x] COMMIT — `b2e1f4b`
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `b2e1f4b`
 - 검토(Claude, 2026-12-23): 범위 `4befa77..b2e1f4b` 두 파일(`waveform.ts`·`waveform.test.ts`), 트레일러 `Task: 097-T2`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과.
   네 함수가 contract 1절 식과 같다(`detailSpans` = `[...DETAIL_SPANS.filter(s < end), end]`, `recenterView` = 중심 유지 후 `0~end − span`으로 자름). T1 상수·함수는 변경 없음(추가만).
   테스트 이름 그대로, AC-2 값 전부 + `detailSpans(600)` 경계·뒤 끝 자름(`{3540,60}` → 600폭 → start 3000). 짧은 영상(45 → `[45]`·기본 45)·라벨 "1분"/"30분"/"전체"·앞 끝 0 자름 확인.
   재실행(검토): `vitest run src/lib/waveform.test.ts --pool forks --maxWorkers 1` Node 22.24.0·pnpm 10.30.1 — 6 passed.
-  **전체 VERIFY 증거 미확인**: Codex DONE 보고(lint·typecheck·전체 vitest 건수·커버리지 100%·RED 메시지)를 검토자가 받지 못해 VERIFY 칸은 비워 둔다. 다음 전체 게이트(늦어도 T3 VERIFY 또는 spec-verify)에서 함께 확인한다.
+  ~~전체 VERIFY 증거 미확인~~ → 해소(후속 기록): 총괄이 C 워크트리 `.agent-reports/097-T2.md`·`097-T2-vitest.log`를 직접 확인해 전달한 **Codex 증거**
+  (위 검토자 재실행 6건과 별개): RED 1 failed·5 skipped — `waveform.test.ts:124` `TypeError: detailSpans is not a function`; GREEN 1 passed·5 skipped.
+  VERIFY Node v22.24.0·`corepack pnpm@10.30.1 --dir frontend` lint·typecheck 통과, `test --pool forks --maxWorkers 1` 80파일 407 passed(329.08s),
+  커버리지 Statements 1367/1367·Branches 1205/1205·Functions 401/401·Lines 1194/1194 모두 100%. 이 기록 때 재실행 없음. VERIFY 칸 반영.
   T3 진행 가능(T3는 같은 파일에 `followViewStart`만 추가, T2 함수에 의존 없음).
 
 ### T3 재생 위치를 따라 상세 범위를 넘긴다

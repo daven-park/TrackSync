@@ -205,7 +205,12 @@
     논리 최종 상태: Run `FINISHED`·`end_time=1766361600000`·파라미터 150개·태그 `tracksync.outcome=done`·`tracksync.finalized=true`, 지표의 서로 다른 (key·value·timestamp·step) 집합이
     실패 없는 전송과 같다. 지표 이력의 종료 지표 개수는 `log-batch-2`면 1번, 나머지는 2번이다(094 6절 이력 중복 허용).
 - 커밋: feat(tracking): deliver outbox events in order and replay interrupted terminals
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`7f6d40d`; Codex 보고: RED 10 failed(전송자가 사건을 보내지 않고 `DELIVERED`), GREEN 10 passed, 전체 1407 passed·100%. Claude 독립 검토 통과: `tests/test_tracking_sender.py` 28 passed·sender.py 라인·브랜치 100%(125문·28분기), 변경 파일 sender.py·test_tracking_sender.py 2개, 트레일러 `Task: 099-T6`·`Co-Authored-By: Codex`, agent_scope `88e9e7a..7f6d40d` rc=0. `.agent-reports/099-T6.md`는 `.gitignore`로 무시된다. 전체 파이프라인·E2E는 이 검토에서 다시 돌리지 않았다)
+  - 검토 확인: 테스트는 공개 API(`add_progress`·`add_terminal`·`run_once`·`snapshot`·`events`)만 쓰고 SQL로 행을 고치지 않는다. `done`·`partial`·`failed`·`no-hook`은 진행 1 → 패스 → 진행 2 → 패스 → 종료 → 패스이고, 패스마다 `DELIVERED`·`pending`·`run_id=r1`·`next_attempt_ms=None`·`attempts=0`과 진행 지표(value·step·timestamp=created_ms)를 본다. 전체 요청이 `get-by-name, search, create, log-batch×2, log-batch(100)/(50·태그3·지표3), update, set-tag`이고 훅은 요청 인덱스로 종료 묶음 2 뒤·`update` 앞 1번, 인자 `(key, MlflowRun(r1, 123, mlflow-artifacts:/1/r1/artifacts))`. 상태 `FINISHED`/`FINISHED`/`FAILED`, 종료 지표 timestamp=end_time, 행 `finalized`·리스 해제, 뒤 패스 `IDLE`.
+    `coalesced`는 진행 1·3 → 패스에서 진행 `log-batch` 1개(3)·`[superseded, sent]`, 진행 5·종료 → 패스에서 종료 묶음 2개뿐·진행 5 `superseded`. `payload-invalid`는 `STOPPED`·`payload_invalid`·`BatchLimitError`, 요청은 식별 3개뿐, 종료 `pending`.
+    재전송: 가짜가 `handler`(기록+주입)와 `apply`(반영, `applied` 기록)로 나뉘어 요청 수와 성공 수를 따로 센다. 실패 지점 4개 모두 첫 패스 `RETRY_SCHEDULED`·`attempts=1`·`+30000ms`·`last_error`(HTTP는 `str(TrackingTransportError(op, TRANSIENT))`, 훅은 `unexpected RuntimeError`), `advance` 뒤 `FINALIZED`·`attempts=0`. 묶음 2 성공·훅·`update`·`set-tag` 요청/성공 수가 계약 표와 같다(`set-tag` 실패면 `update` 2/2, `set-tag` 2/1). Run 1개·`create`·`search` 1번·진행 `log-batch` 1번, 최종 상태·end_time·파라미터 150개·태그 전체가 같고 지표 이력은 `[진행] + 종료 지표 × 묶음 2 성공 수`(이력 일치라 서로 다른 지표 집합도 같다).
+  - 남는 위험(수용): 패스별 `renew` 호출 수는 단언하지 않는다(코드 확인으로 대신함). `_deliver`의 진행 경로는 `pending_events`가 진행 1건뿐인 모양이라 루프가 여러 진행을 도는 경우는 생기지 않는다. `assert run_id`·`artifact_uri`는 `-O`에서 빠지지만 식별 뒤 언제나 값이 있다.
+  - T7 준비: `recorder.py`는 outbox만 쓰고 `sender`·`rest`에 의존하지 않으므로 T6 결과와 독립이다. 막는 것은 없다.
 
 ### T7 앱 입구 기록기는 꺼짐·고장에서 예외 없이 물러나고 원문을 남기지 않는다
 - 담당: Codex

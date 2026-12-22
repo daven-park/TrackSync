@@ -86,3 +86,59 @@ it("drops the preview on pointer cancel", () => {
   fireEvent.pointerDown(root, point(100));
   expect(screen.queryByTestId("preview-cursor")).toBeNull();
 });
+
+it("moves the preview with keys and seeks on enter", () => {
+  const { root, props, rerender, onSeek } = setup();
+  const view = { start: 600, span: 600 };
+  const key = (key: string, shiftKey = false) => fireEvent.keyDown(root, { key, shiftKey });
+  rerender(<WaveformDetail {...props} view={view} currentTime={1000} onSeek={onSeek} />);
+  expect(key("ArrowRight")).toBe(false);
+  key("ArrowRight");
+  key("ArrowRight", true);
+  expect(root).toHaveAttribute("aria-valuetext", "17:50");
+  expect(root).toHaveAttribute("aria-valuenow", "1070");
+  expect(props.onViewChange).not.toHaveBeenCalled();
+  expect(onSeek).not.toHaveBeenCalled();
+  expect(key("Enter")).toBe(false);
+  expect(key("Enter")).toBe(true);
+  expect(onSeek).toHaveBeenCalledExactlyOnceWith(1070);
+  expect(screen.queryByTestId("preview-cursor")).toBeNull();
+
+  onSeek.mockClear();
+  key("ArrowLeft");
+  key("Escape");
+  key("Enter");
+  expect(root).toHaveAttribute("aria-valuenow", "1000");
+  expect(onSeek).not.toHaveBeenCalled();
+
+  rerender(<WaveformDetail {...props} view={view} currentTime={1190} onSeek={onSeek} />);
+  key("ArrowRight", true);
+  expect(props.onViewChange).toHaveBeenCalledExactlyOnceWith(950, false);
+  key("Home");
+  expect(props.onViewChange).toHaveBeenLastCalledWith(0, false);
+  key("End");
+  expect(props.onViewChange).toHaveBeenLastCalledWith(1200, false);
+  expect(key(" ")).toBe(false);
+  expect(onSeek).toHaveBeenCalledExactlyOnceWith(1800);
+});
+
+it("is read only without a player", () => {
+  const { root, props, rerender, onSeek } = setup();
+  fireEvent.keyDown(root, { key: "ArrowRight" });
+  expect(root).toHaveAttribute("aria-valuenow", "1355");
+  rerender(<WaveformDetail {...props} currentTime={null} />);
+  expect(screen.queryByRole("slider")).toBeNull();
+  for (const attr of ["tabindex", "aria-valuemin", "aria-valuemax", "aria-valuenow", "aria-valuetext"]) {
+    expect(root).not.toHaveAttribute(attr);
+  }
+  expect(screen.queryByTestId("preview-cursor")).toBeNull();
+  fireEvent.pointerDown(root, point(100));
+  fireEvent.pointerMove(root, point(200));
+  expect(root.hasPointerCapture(1)).toBe(false);
+  fireEvent.pointerUp(root, point(200));
+  expect(fireEvent.keyDown(root, { key: "Home" })).toBe(true);
+  fireEvent.keyDown(root, { key: "Enter" });
+  expect(screen.queryByTestId("preview-cursor")).toBeNull();
+  expect(props.onViewChange).not.toHaveBeenCalled();
+  expect(onSeek).not.toHaveBeenCalled();
+});

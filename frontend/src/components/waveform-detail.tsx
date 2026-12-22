@@ -2,7 +2,7 @@ import { useRef, useState, type PointerEvent } from "react";
 import { labelAt, type Segment } from "@/lib/segments";
 import { formatTimestamp } from "@/lib/timecode";
 import { useElementWidth } from "@/lib/use-element-width";
-import { aggregateBars, detailBarCount, DISPLAY_METHOD, timeAtX, type View } from "@/lib/waveform";
+import { aggregateBars, detailBarCount, DISPLAY_METHOD, keyPreview, timeAtX, type View } from "@/lib/waveform";
 import { LoudnessBars } from "./loudness-bars";
 import { FOCUS } from "./ui";
 
@@ -16,7 +16,7 @@ type Props = {
   onSeek?: (seconds: number) => void;
 };
 
-export function WaveformDetail({ loudness, segments, end, currentTime, view, onSeek }: Props) {
+export function WaveformDetail({ loudness, segments, end, currentTime, view, onViewChange, onSeek }: Props) {
   const [ref, width] = useElementWidth<HTMLDivElement>();
   const [preview, setPreview] = useState<number | null>(null);
   const pointer = useRef<number | null>(null);
@@ -27,6 +27,8 @@ export function WaveformDetail({ loudness, segments, end, currentTime, view, onS
   const pct = (time: number) => `${((time - start) / span) * 100}%`;
   const useHours = end >= 3600;
   const value = preview ?? currentTime ?? start;
+
+  if (!onSeek && preview !== null) setPreview(null);
 
   function pointerTime(event: PointerEvent<HTMLDivElement>) {
     const { left, width } = event.currentTarget.getBoundingClientRect();
@@ -56,6 +58,22 @@ export function WaveformDetail({ loudness, segments, end, currentTime, view, onS
           "aria-valuemax": Math.round(end),
           "aria-valuenow": Math.round(value),
           "aria-valuetext": formatTimestamp(value, useHours),
+          onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+            const next = keyPreview(event.key, event.shiftKey, value, end);
+            if (next !== null) {
+              event.preventDefault();
+              setPreview(next);
+              if (next < start || next > start + span) {
+                onViewChange(Math.min(end - span, Math.max(0, next - span / 2)), false);
+              }
+            } else if ((event.key === "Enter" || event.key === " ") && preview !== null) {
+              event.preventDefault();
+              onSeek(preview);
+              setPreview(null);
+            } else if (event.key === "Escape") {
+              setPreview(null);
+            }
+          },
         })}
         onPointerDown={(event) => {
           if (!onSeek || pointer.current !== null) return;

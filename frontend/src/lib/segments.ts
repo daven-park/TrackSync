@@ -139,3 +139,7 @@ export function segmentCoverage(segments: Segment[], durationSeconds: number | n
     multiLabelSeconds,
   };
 }
+
+export function percentOf(seconds: number, durationSeconds: number): number {
+  return Math.round(seconds / durationSeconds * 100);
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  downsampleMax, EXCLUSIVE_PRIORITY, exclusiveLabelAt, isLoudness, isSegmentList, labelAt, labelsAt, SEGMENT_FILL, SEGMENT_LEGEND,
+  downsampleMax, EXCLUSIVE_PRIORITY, exclusiveLabelAt, isLoudness, isSegmentList, labelAt, labelsAt, percentOf, SEGMENT_FILL, SEGMENT_LEGEND,
   segmentCoverage, segmentShares, timelineEnd, UNCLASSIFIED_FILL, type Segment,
 } from "./segments";
 
@@ -234,4 +234,23 @@ it("gives the same coverage whatever the segment order", () => {
   const shuffled = [4, 0, 6, 2, 7, 5, 3, 1].map((i) => F1_SEGMENTS[i]);
   expect(segmentCoverage([...F1_SEGMENTS].reverse(), 25.4)).toEqual(original);
   expect(segmentCoverage(shuffled, 25.4)).toEqual(original);
+});
+
+it("rounds each share of the video length on its own", () => {
+  expect(percentOf(22.4, 25.4)).toBe(88);
+  expect(percentOf(0, 25.4)).toBe(0);
+  expect(percentOf(1, 25.4)).toBe(4);
+  expect(percentOf(0.5, 25.4)).toBe(2);
+  expect(percentOf(1.5, 25.4)).toBe(6);
+  expect(percentOf(0.1, 3600)).toBe(0);
+
+  const thirds = [1, 1, 1].map((s) => percentOf(s, 3));
+  for (const share of thirds) expect(share).toBe(33);
+  expect(thirds.reduce((sum, share) => sum + share, 0)).toBe(99);
+
+  const eighths = [1, 1, 6].map((s) => percentOf(s, 8));
+  expect(eighths[0]).toBe(13);
+  expect(eighths[1]).toBe(13);
+  expect(eighths[2]).toBe(75);
+  expect(eighths.reduce((sum, share) => sum + share, 0)).toBe(101);
 });

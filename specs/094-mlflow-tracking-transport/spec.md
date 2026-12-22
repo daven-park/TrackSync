@@ -1,0 +1,107 @@
+---
+id: "094"
+title: MLflow 추적 전송 계층 (익명 분석 키·REST 클라이언트·오류 분류)
+status: Planned
+milestone: Post-MVP
+domains: [ING]
+prd: [FR-15, NFR-01, NFR-04, NFR-10]
+depends_on: ["089"]
+---
+
+# 094 MLflow 추적 전송 계층
+
+> 작성 기준: A 워크트리 `feature/mlflow-service-tracking`, HEAD `6b002fe`(089-T1 `141b3d4` + 검토 보완). 공용 기준은 qa `9d066fb`이며
+> 089~093 예약 뒤 번호다. 089 후속 연동 X1-Key·X2-REST 중 **로컬에서 독립 검증할 수 있는 부분**만 이 스펙으로 확정한다.
+> 외부 근거와 조사 기록은 [RESEARCH.md](RESEARCH.md).
+
+## 배경
+
+089-T1로 `src/setlister/tracking/config.py`가 생겼다. 추적 설정(`TrackingConfig`)은 읽지만, 분석을 익명 키로 식별하는 방법과
+MLflow 서버와 주고받는 코드는 아직 없다. 089 계약 2절 끝(익명 키)과 5절(REST)은 설계 초안이며 오류 처리 규칙이 정해지지 않았다.
+
+- MLflow REST에는 Run 생성 멱등 키가 없다(RESEARCH.md 1). 응답을 받지 못한 생성 요청은 서버에 반영됐는지 알 수 없다.
+- MLflow 공식 Python 클라이언트도 생성(`CreateRun`·`CreateExperiment`)은 408·429에서만 재시도하고, 서버가 쓰기를 마친 뒤 503을 줄 수 있다고 적는다.
+- 앱에는 이미 `httpx`가 의존성으로 있고 `httpx.MockTransport`로 네트워크 없이 시험할 수 있다. 새 패키지는 필요 없다.
+
+## 범위와 완료 조건
+
+이 스펙은 **T1~T6**으로 끝난다. 새 모듈 `src/setlister/tracking/keys.py`, `rest.py`, `batch.py`와 그 테스트만 바꾸며,
+`httpx.MockTransport`와 합성 입력만으로 RED → GREEN → VERIFY(라인·브랜치 커버리지 100%)를 통과하는 것이 완료 조건이다.
+앱 어디에서도 이 코드를 호출하지 않는다. 서비스 시작·DB 스키마·전송 큐·실제 MLflow 접속·Dev 배포·이미지·A/D/E 데이터 연동은 "후속 연동"이다.
+
+## 사용자 스토리
+
+- 운영자로서 기록에 원래 분석 번호·제출 시각·salt가 드러나지 않되, 같은 분석은 언제나 같은 Run으로 모이길 원한다.
+- 운영자로서 MLflow가 잠시 응답하지 않아도 "다시 보내도 되는 실패", "고쳐야 하는 실패", "반영됐는지 모르는 생성"이 구분되어
+  나중에 중복 Run을 만들지 않고 이어서 보낼 수 있길 원한다.
+
+## 요구사항
+
+- R1. 익명 분석 키는 `HMAC-SHA256(salt, "source:<id>:<created_at UTC ISO>")`의 소문자 hex 앞 32자다. 같은 입력은 같은 키,
+  salt·id·시각 중 하나라도 다르면 다른 키다. 키·오류 메시지·`repr` 어디에도 salt·id·시각 원문이 나오지 않는다. (FR-15, NFR-04)
+- R2. REST 요청 결과를 `TRANSIENT`(다시 보내도 안전) / `PERMANENT`(같은 요청은 다시 실패) / `UNKNOWN_OUTCOME`(쓰기 반영 여부 모름)
+  으로 분류한다. 생성 요청의 응답 미수신·5xx는 `UNKNOWN_OUTCOME`이다. 오류에는 작업 이름·분류·HTTP 상태·검증된 오류 코드만 담고
+  URI·응답 본문·요청 값은 담지 않는다. (NFR-01, NFR-04)
+- R3. 실험은 이름으로 찾고 없을 때만 만든다. 이름이 이미 있다는 응답이면 다시 찾는다. 삭제된 실험이나 `TrackSync/service-`가 아닌 이름은 거절한다. (FR-15, NFR-10)
+- R4. Run은 분석 키 태그로 찾고 없을 때만 만든다. 생성 결과를 모르면 생성을 다시 보내지 않고 한 번 다시 찾는다. 같은 키 Run이 여럿이면
+  가장 먼저 시작한 Run을 고르고 중복 수를 알린다. (FR-15)
+- R5. 기록 묶음은 MLflow 한도(파라미터 100, 태그 100, 지표 1000, 합계 1000, 키·값 250자, 요청 1 MB) 안으로 나눠 보내고, 한도를 넘는 항목은
+  보내기 전에 거절한다. Run 상태 갱신과 태그 설정 요청 형식을 고정한다. (FR-15, NFR-10)
+- R6. 이 계층은 재시도 루프·대기·지속 상태를 갖지 않는다. 호출자가 다음 시도를 정할 수 있게 분류만 돌려준다. 정확히 한 번은 보장하지 않으며
+  보장하지 못하는 경우를 계약에 적는다. (NFR-01)
+
+## 수용 기준
+
+| ID | 수용 기준 (Given / When / Then) | 요구사항 | 티어 |
+|---|---|---|---|
+| AC-1 | Given 같은 salt·id·시각(naive는 UTC로 간주, aware는 UTC로 변환), When 키를 만들면, Then 32자 소문자 hex로 같고 salt·id·시각 하나만 달라도 다르다. naive와 같은 순간의 `+09:00` aware 시각은 같은 키다 | R1 | unit |
+| AC-2 | Given salt 32바이트 미만 또는 id가 0 이하·`bool`, When 키를 만들면, Then `AnalysisKeyError`이고 메시지가 계약 문구와 같으며 salt·id 원문이 없다 | R1 | unit |
+| AC-3 | Given 모의 전송이 연결 실패·응답 시간 초과·408·429·500·503·400·404·302·깨진 JSON을 돌려줌, When 멱등 작업과 생성 작업을 부르면, Then 계약 4절 표대로 분류되고 메시지는 계약 4절 형식이며 URI·본문·salt가 없다 | R2 | unit |
+| AC-4 | Given 이름 조회가 404 `RESOURCE_DOES_NOT_EXIST`, When 실험을 얻으면, Then 생성을 한 번 부르고 id를 돌려준다. 생성이 `RESOURCE_ALREADY_EXISTS`면 다시 조회해 그 id를 쓴다 | R3 | unit |
+| AC-5 | Given 조회 결과가 삭제된 실험이거나 이름이 `TrackSync/service-`로 시작하지 않음, When 실험을 얻으면, Then 요청 없이 또는 조회 뒤 `PERMANENT`이고 생성·복원 요청을 보내지 않는다 | R3 | unit |
+| AC-6 | Given 같은 키 Run이 0개·1개·2개, When Run을 얻으면, Then 0개면 생성 1회(키 태그 포함), 1개면 생성 0회, 2개면 시작 시각이 이른 Run과 중복 수 1을 돌려준다 | R4 | unit |
+| AC-7 | Given 생성 요청이 응답 시간 초과 또는 503, When Run을 얻으면, Then 생성을 다시 보내지 않고 검색을 한 번 더 하며 찾으면 그 Run(`found_after_unknown`), 못 찾으면 `UNKNOWN_OUTCOME` 오류 | R4, R6 | unit |
+| AC-8 | Given 파라미터 150·태그 20·지표 1200, When 묶음을 나누면, Then 모든 요청이 한도·1 MB 안이고 항목이 빠짐·중복 없이 한 번씩 들어간다 | R5 | unit |
+| AC-9 | Given 키나 값이 250자 초과·비유한 지표·같은 파라미터 키에 다른 값, When 묶음을 나누면, Then 보내기 전에 `BatchLimitError`이고 메시지에 값 원문이 없다 | R5 | unit |
+| AC-10 | Given 모의 전송, When 묶음 기록·상태 갱신·태그 설정을 부르면, Then 경로·메서드·JSON 본문이 계약 5절과 같다 | R5 | unit |
+
+## 계약
+
+[contract.md](contract.md). 이 스펙의 계약은 1~6절이다. 7절(Artifact)·8절(후속 인터페이스)은 후속 연동용이며 완료 조건이 아니다.
+
+## 데이터 변경
+
+없음.
+
+## 범위 밖
+
+- 재시도 대기·백오프 스케줄, 지속 상태(DB/outbox), 백그라운드 전송 스레드, 앱 lifespan 연결.
+- Artifact 업로드 구현(경로 대응이 공식 문서로 확정되지 않음 — contract 7절).
+- 실제 MLflow 서버 접속, Dev 배포, Compose 오버레이, 이미지 버전.
+- 기록할 파라미터·지표 내용(089 X3-Payload), D 구간 집계·E 평가 연동.
+- 089 문서·공용 문서(`specs/README.md`, `docs/`, `DESIGN.md`) 편집.
+
+## 결정 기록
+
+- 2026-12-22 총괄: 094 번호 배정. 089 X1-Key·X2-REST의 로컬 독립 부분만 확정하고 나머지는 후속으로 보존.
+- 2026-12-22 설계: 익명 키는 089 초안의 HMAC-SHA256 정의를 유지한다. 키 함수는 `config.py`가 아니라 새 `keys.py`에 둔다(089-T1 파일과 테스트를 다시 열지 않기 위해).
+- 2026-12-22 설계: 서버 응답 모델은 `extra="ignore"`로 받는다. MLflow 응답에는 버전마다 필드가 더 붙기 때문이며, 우리가 쓰는 필드만 타입으로 검증한다.
+
+## 미결 사항
+
+없음. 아래 후속 연동은 이 스펙의 완료 조건이 아니다.
+
+## 후속 연동 (이 스펙 밖, 별도 검토)
+
+| ID | 내용 | 연동 상대 / 관문 | 출처 |
+|---|---|---|---|
+| Y1-Artifact | Artifact 프록시 업로드(`PUT …/mlflow-artifacts/artifacts/<path>`)와 `artifact_uri` 대응 검증 | A, 로컬 MLflow 또는 Dev 확인 관문 | contract.md 7절 |
+| Y2-Retry | 재시도 대기(30초×2^(n−1), 최대 1시간)와 시도 횟수 지속 | A, 089 X4-State | 089 contract 4절 |
+| Y3-State | DB 상태 테이블·리스·`run_id` 커밋으로 중복 생성 창 줄이기 | A 단일 편집, 스키마·SQLite 마이그레이션 관문 | 089 contract 4절, contract.md 6절 |
+| Y4-Lifecycle | 앱 시작 시 설정 읽기·전송 스레드 | A, 수명주기 관문 | 089 X4-State |
+| Y5-Payload | 파라미터·지표·결측·금지 필드, D 092·E 093 연동 | A↔D/E | 089 X3·X6 |
+| Y6-Deploy | 실제 서버 대상 계약 확인(이미지 버전, `/api/2.0/mlflow` 경로, 오류 본문), Dev 배포 | 사용자·총괄 | 089 X7 |
+
+## 검증 기록
+
+spec-verify가 채운다.

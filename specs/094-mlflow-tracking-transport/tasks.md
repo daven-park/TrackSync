@@ -1,0 +1,125 @@
+# 094 태스크
+
+이 스펙의 태스크는 T1~T6이다. 모두 `src/setlister/tracking/`의 새 모듈과 새 테스트 파일만 바꾸며 `httpx.MockTransport`와 합성 입력만으로 검증한다.
+Artifact·재시도 대기·상태 저장·수명주기·배포·데이터 연동은 spec.md "후속 연동" Y1~Y6이다. 구현 위임은 총괄이 따로 배정한다.
+
+## 공통
+
+- **구현은 Codex**(codex-relay). 값·이름·문구·시그니처는 [contract.md](contract.md) 1~6절에서 **그대로 복사**한다. 7·8절은 범위가 아니다.
+- 백엔드 VERIFY: `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest -q`(라인·브랜치 커버리지 100%).
+- 테스트 파일 맨 위 `pytestmark = pytest.mark.unit`. 실제 네트워크·MLflow·`data/`·환경변수·`.env`를 쓰지 않는다. 고정 포트 서버를 띄우지 않는다.
+- REST 테스트는 `httpx.MockTransport(handler)`로 만든 `httpx.Client`를 `MlflowRestClient("http://mlflow:5000", client)`에 넣는다.
+  handler는 받은 `httpx.Request`를 목록에 쌓고 `httpx.Response(status, json=...)`를 돌려준다. 시간 초과는 handler에서
+  `raise httpx.ReadTimeout("timed out", request=request)`, 연결 실패는 `raise httpx.ConnectError("refused", request=request)`.
+  요청 본문 비교는 `json.loads(request.content)`로 한다.
+- 새 의존성 없음(`httpx`는 기존 런타임 의존성). `pyproject.toml`·`uv.lock` 변경 금지. `Any`·맨 컬렉션·`# type: ignore` 금지.
+- `src/setlister/tracking/config.py`와 `tests/test_tracking_config.py`(089-T1)는 수정 파일이 아니다. `tests/test_architecture.py`는 이미 `tracking`을 덮는다.
+- C 드라이브 여유 공간이 500 MB 미만이면 AGENTS.md 5절대로 멈추고 보고한다.
+
+| 수용 기준 | 태스크 |
+| --- | --- |
+| AC-1, AC-2 | T1 |
+| AC-3 | T2 |
+| AC-4, AC-5 | T3 |
+| AC-6, AC-7 | T4 |
+| AC-8, AC-9 | T5 |
+| AC-10 | T6 |
+
+## 태스크
+
+### T1 salt와 분석 id·시각으로 익명 분석 키를 만든다
+- 담당: Codex
+- AC: AC-1, AC-2
+- 테스트: unit — tests/test_tracking_keys.py::test_analysis_key_is_stable_and_salted, tests/test_tracking_keys.py::test_analysis_key_rejects_bad_inputs_without_echoing_them
+- 수정 파일: src/setlister/tracking/keys.py
+- 메모:
+  - contract.md 1절 그대로. 표준 라이브러리만(`hmac`, `hashlib`, `datetime`).
+  - `test_analysis_key_is_stable_and_salted`: salt `b"x" * 32`, id 1, naive `datetime(2026, 12, 22)` → 결과가
+    `hmac.new(b"x" * 32, b"source:1:2026-12-22T00:00:00.000000+00:00", hashlib.sha256).hexdigest()[:32]`(메시지는 **리터럴**)와 같고
+    `re.fullmatch("[0-9a-f]{32}", key)`. 두 번 불러도 같다. aware `datetime(2026, 12, 22, 9, tzinfo=timezone(timedelta(hours=9)))`도 같은 키.
+    salt `b"y" * 32`, id 2, `datetime(2026, 12, 22, 0, 0, 0, 1)` 중 하나만 바꾸면 각각 다른 키. 키 안에 `"1"`·`"2026"` 같은 원문 조각을 찾는 검사는 하지 않는다(hex라 우연히 겹칠 수 있다).
+  - `test_analysis_key_rejects_bad_inputs_without_echoing_them`(parametrize): salt `b"x" * 31`, id `0`, `-1`, `True`.
+    각 경우 `AnalysisKeyError`이고 메시지가 contract 1절 표의 문구와 **정확히** 같으며 `"x" * 31`이 메시지에 없다.
+    잘못된 **타입**(str salt, float id, str 시각)은 mypy가 막으므로 테스트하지 않는다(`cast`·`# type: ignore` 금지).
+- 커밋: feat(tracking): derive an anonymous analysis key
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T2 REST 요청 결과를 재시도 가능·영구·결과 모름으로 분류한다
+- 담당: Codex
+- AC: AC-3
+- 테스트: unit — tests/test_tracking_rest.py::test_responses_are_classified_by_status_and_operation, tests/test_tracking_rest.py::test_transport_errors_never_echo_uri_body_or_salt
+- 수정 파일: src/setlister/tracking/rest.py
+- 메모:
+  - contract.md 2·3절 그대로: `Operation`, `FailureKind`, `TrackingTransportError`, `CREATE_OPERATIONS`, `build_http_client`, `MlflowRestClient.__init__`,
+    그리고 내부 요청 메서드(이름 자유, 예: `_request(operation, method, endpoint, *, params=None, body=None) -> JsonValue`)와 분류.
+  - 이 태스크에서 공개 작업 메서드(실험·Run·기록)는 만들지 않는다. 테스트는 내부 요청 메서드를 `GET_EXPERIMENT`(멱등)와 `CREATE_RUN`(생성)으로 부른다.
+    내부 메서드를 테스트에서 부르기 위해 이름은 밑줄 없이 `request`로 해도 된다(공개해도 무방).
+  - `test_responses_are_classified_by_status_and_operation`(parametrize): 연결 실패, `ReadTimeout`, 408, 429, 500, 503, 400, 404(오류 코드 `RESOURCE_DOES_NOT_EXIST`
+    아닌 `INVALID_PARAMETER_VALUE`), 302, 200 + 본문 `"not json"` 각각을 두 작업에 대해 contract 3절 표의 `kind`·`status`·`error_code`와 비교.
+    200 + `{"ok": true}`는 오류 없음.
+  - `test_transport_errors_never_echo_uri_body_or_salt`: 응답 본문 `{"error_code": "TEMPORARILY_UNAVAILABLE", "message": "secret-body"}` + 503을 `CREATE_RUN`으로 →
+    `str(error) == "MLflow create_run failed: unknown_outcome (HTTP 503) TEMPORARILY_UNAVAILABLE"`, `"secret-body"`·`"mlflow:5000"`가 메시지에 없고
+    `error.__cause__ is None`. `error_code`가 `"bad code!"`이면 `error_code is None`이고 메시지 끝에 코드가 없다.
+  - `build_http_client`는 `follow_redirects is False`와 타임아웃 값을 확인한다(같은 테스트 안 단언 1~2줄).
+- 커밋: feat(tracking): classify MLflow REST outcomes
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T3 서비스 실험을 이름으로 찾고 없을 때만 만든다
+- 담당: Codex
+- AC: AC-4, AC-5
+- 테스트: unit — tests/test_tracking_rest.py::test_experiment_is_found_or_created_once, tests/test_tracking_rest.py::test_deleted_or_foreign_experiment_is_rejected
+- 수정 파일: src/setlister/tracking/rest.py
+- 메모:
+  - contract.md 4절 "실험" 1~5 그대로. 경로 `GET /api/2.0/mlflow/experiments/get-by-name?experiment_name=...`, `POST /api/2.0/mlflow/experiments/create`.
+  - `test_experiment_is_found_or_created_once`(parametrize 세 경우): (a) 조회 200 active → 요청 1개, (b) 조회 404 `RESOURCE_DOES_NOT_EXIST` → 생성 200 `{"experiment_id": "7"}` → `"7"`, 요청 2개,
+    (c) 조회 404 → 생성 400 `RESOURCE_ALREADY_EXISTS` → 재조회 200 → 그 id, 요청 3개. 생성 요청 본문은 `{"name": "TrackSync/service-analysis-dev"}`.
+  - `test_deleted_or_foreign_experiment_is_rejected`: 조회 200 `lifecycle_stage: "deleted"` → `PERMANENT`이고 생성 요청 0개.
+    이름 `TrackSync/recognition-validation`과 `TrackSync/service-` → 요청 0개로 `PERMANENT`.
+  - 조회 응답 예: `{"experiment": {"experiment_id": "3", "name": "...", "lifecycle_stage": "active", "artifact_location": "mlflow-artifacts:/3"}}`.
+- 커밋: feat(tracking): find or create the service experiment
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T4 분석 키로 Run을 찾고 결과를 모르는 생성은 다시 보내지 않는다
+- 담당: Codex
+- AC: AC-6, AC-7
+- 테스트: unit — tests/test_tracking_rest.py::test_run_is_reused_by_analysis_key, tests/test_tracking_rest.py::test_unknown_create_outcome_is_resolved_by_search
+- 수정 파일: src/setlister/tracking/rest.py
+- 메모:
+  - contract.md 4절 "Run 검색"·"Run 생성"·"resolve_run" 그대로. 검색 본문은 계약의 JSON과 **같은 dict**인지 비교한다.
+  - `test_run_is_reused_by_analysis_key`(parametrize): 검색 결과 0개 → 생성 1회, 생성 본문 `tags[0] == {"key": "tracksync.analysis_key", "value": key}`, `origin="created"`;
+    1개 → 생성 0회, `origin="found"`, `duplicate_count=0`; 2개(start_time 200·100) → start_time 100인 Run, `duplicate_count=1`.
+    키 `"ABC"`와 `tags={"tracksync.analysis_key": "x"}`는 요청 0개로 `ValueError`(계약 문구).
+  - `test_unknown_create_outcome_is_resolved_by_search`(parametrize): 생성이 `ReadTimeout`이나 503일 때, 두 번째 검색이 Run 1개 → `origin="found_after_unknown"`, 생성 요청 수 1;
+    두 번째 검색이 0개 → `TrackingTransportError(kind=UNKNOWN_OUTCOME)`이고 생성 요청 수 1, 검색 요청 수 2. 생성이 429면 검색 1회·생성 1회 뒤 `TRANSIENT`.
+  - 응답 예: `{"runs": [{"info": {"run_id": "r1", "start_time": 100, "artifact_uri": "mlflow-artifacts:/3/r1/artifacts", "status": "RUNNING"}, "data": {}}]}`,
+    생성 `{"run": {"info": {...}, "data": {}}}`. 테스트 키는 `"0" * 32`.
+- 커밋: feat(tracking): resolve the run of an analysis key
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T5 기록 묶음을 MLflow 한도 안으로 나누고 넘는 항목은 미리 거절한다
+- 담당: Codex
+- AC: AC-8, AC-9
+- 테스트: unit — tests/test_tracking_batch.py::test_batch_is_split_within_mlflow_limits, tests/test_tracking_batch.py::test_oversized_entries_are_rejected
+- 수정 파일: src/setlister/tracking/batch.py
+- 메모:
+  - contract.md 5절 `batch.py` 그대로(상수·`Metric`·`BatchRequest`·`BatchLimitError`·`split_batch`). 순수 함수, 네트워크 없음.
+  - `test_batch_is_split_within_mlflow_limits`: 파라미터 150(`p000`~`p149`), 태그 20, 지표 1200 → 요청 3개, 각 개수 (100,0,0), (50,20,930), (0,0,270).
+    모든 요청의 직렬화 길이 ≤ `MAX_BODY_BYTES`, 합쳐서 입력과 같은 키 집합·같은 순서. 빈 입력 → `[]`. 값이 긴(250자) 지표 키 대신 큰 본문을 만드는 경우:
+    키 250자 파라미터 100 + 값 250자 태그 100을 넣어도 1 MB를 넘지 않음을 확인(한도 안에서 크기 분할이 필요 없는 경우).
+    크기 분할 자체는 `MAX_BODY_BYTES`를 `monkeypatch.setattr`로 작게(예: 2000) 바꿔 요청이 더 쪼개지는지 본다.
+  - `test_oversized_entries_are_rejected`(parametrize): 키 251자(param·tag·metric 각각), 빈 키, 파라미터 값 251자, 태그 값 251자, 지표 값 `nan`·`inf`, `step=-1`, `timestamp=-1`.
+    각 경우 `BatchLimitError`이고 메시지가 계약 문구와 정확히 같으며 251자 값 원문이 없다.
+- 커밋: feat(tracking): split run records within MLflow batch limits
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T6 기록 묶음·Run 상태·태그 요청을 계약 형식으로 보낸다
+- 담당: Codex
+- AC: AC-10
+- 테스트: unit — tests/test_tracking_rest.py::test_batch_update_and_tag_requests_match_contract
+- 수정 파일: src/setlister/tracking/rest.py
+- 메모:
+  - contract.md 5절 `rest.py` 표 그대로(`RunStatus`, `log_batch`, `update_run`, `set_tag`). `log_batch`는 T5의 `BatchRequest`를 받는다(`batch.py` import).
+  - 한 테스트에서 세 호출의 경로·메서드·JSON 본문을 비교한다. 예: `update_run("r1", RunStatus.FINISHED, 1766361600000)` → `{"run_id": "r1", "status": "FINISHED", "end_time": 1766361600000}`.
+    `set_tag`에 251자 값 → 요청 0개로 `BatchLimitError`. 세 작업이 503에서 `TRANSIENT`(멱등)인지 parametrize 한 줄로 확인한다.
+- 커밋: feat(tracking): send batch, status and tag requests
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

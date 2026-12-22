@@ -32,10 +32,13 @@
   - `RecognitionMode`, `RecognitionPolicy`, `SongRanker`는 `setlister.recognition.candidates`에서 import한다. 새 패키지가 아니므로 `tests/test_architecture.py`는 바꾸지 않는다.
   - `PreparedRecognition`은 `typing.NamedTuple`. `RuntimeReport`는 `model_dump_json()`으로 직렬화해 검사한다.
   - 가짜 순위기는 `model` 프로퍼티와 `rank` 메서드를 가진 작은 클래스로 만든다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — Codex: 5개 테스트 모두 `ModuleNotFoundError: setlister.recognition.runtime`으로 수집 실패
+- [x] GREEN — Codex: 15 passed
+- [x] VERIFY — Codex(구현자): ruff·format·mypy 통과, 전체 1222 passed·8 deselected·100.00%. Claude 독립 검토(2026-12-22, HEAD 47b6f8c, 구현 무변경): `uv run --no-sync`·`PYTHONUTF8=1`로 runtime·candidates 24 passed, runtime.py 라인 100·브랜치 14/14, ruff·format·mypy 통과. 전체 1222·100%는 Codex 기록을 근거로 받았다.
+  - 계약 1절 대조: 클래스·필드·기본값(OFF, `top_k` 3, 30초), 상태 표 1~6, 로그 문구, `exc_info`·경로·메시지 미노출, 실패 캐시, `Lock` 안 1회 준비가 일치한다.
+  - 계약보다 넓힌 처리(모두 "호출자에게 예외를 던지지 않는다" 안쪽): 번들 `is_dir()`의 `OSError` → `bundle_missing`, 순위기 `model` 조회 실패 → `load_failed`, clock·메모리 측정기 예외 → 해당 값 None. 각 분기는 테스트가 있다.
+  - 남는 가장자리: `Exception`이 아닌 `BaseException`(KeyboardInterrupt 등)은 그대로 올라가고 상태는 `pending`으로 남아 다음 `prepare()`가 다시 시도한다. 계약이 `Exception`으로 정했으므로 결함은 아니다.
+- [x] COMMIT — 47b6f8c (Claude 범위·계약 검토 통과, `agent_scope.py --range 206ec10..47b6f8c` rc=0, Task·Codex 트레일러 있음, 수정 파일 2개 모두 T1 목록 안)
 
 ### T2 호출자 대기 상한과 직렬 실행으로 막힌 추론을 격리한다
 

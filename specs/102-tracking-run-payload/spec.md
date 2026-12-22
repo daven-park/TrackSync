@@ -1,7 +1,7 @@
 ---
 id: "102"
 title: MLflow 분석 Run 기록 내용 v1 (허용 목록·단위·측정 경계·분모·결측·한도)
-status: Planned        # 설계·태스크 정의 완료(2026-12-23). 구현 전
+status: Done           # T1~T7 구현·spec-verify 통과(2026-12-23)
 milestone: Post-MVP
 domains: [ING, SEG, REC]
 prd: [FR-15, NFR-04, NFR-10]   # 운영 관측 FR 추가는 089 X8-Doc
@@ -105,6 +105,7 @@ T1~T7로 끝난다. 새 모듈 `src/setlister/tracking/payload.py` 하나, 테�
 - 2026-12-23 T3 검토: 시간·청크·트랙·점수·자원 지표(`2155d56`)가 AC-3과 계약 5절의 측정 경계·단위·분모·백분위수와 같다(단계 경계, 시간 검사 4종·같은 시각 통과, `empty_denominator`, `chunks.retries` 항상 결측, 점수 `inconsistent` → `no_values`, `resource` 순서). 한 곳이 2절 결측 우선순위와 다르다: 시간 검사 실패·시작 없음 분기가 실시간 업로드의 `time.download_seconds`(2번 `not_applicable`)와 D 결측의 `time.speed_x`(4번 `duration_missing`)까지 `inconsistent`·`not_measured`로 덮는다 → T4에서 고치고 테스트를 더한다. 문서 정정 없음. 이 조건을 붙여 T4를 시작해도 된다.
 - 2026-12-23 T4 검토: 구간 집계 지표(`261f0db`)가 AC-4와 계약 6절과 같다(092 이름 그대로 85키·`pre_` 35키, `exclusive_ratio`만 나눔, 측정 검사 4종·음량 검사·허용 오차 1e-6, stub → 11단위 `classifier_stub`, D 결측 → `missing.seg.range=duration_missing` 하나와 41~44 `duration_missing`, 불일치는 그 측정의 단위만, `SEGMENT_LABELS` = DB `SegmentLabel`). T3 조건(업로드 download `not_applicable`·D 결측 speed `duration_missing` 우선)이 해소됐다. 문서 정정 없음. T5를 시작해도 된다.
 - 2026-12-23 T5 검토: 인식 기록과 평가 불가 표시(`68a3584`)가 AC-5와 계약 7절과 같다(SUGGEST 키·분모 `candidates`, OFF counts·window `not_applicable`, 기록 없음 실시간 `not_measured`·소급 `not_recorded_at_analysis_time`, 불변식·`suggestions_saved > ranked × top_k` → counts `inconsistent`, 창 길이 불일치 → window `inconsistent`, runtime 상태 5종 → load·memory `not_applicable`, 정확도 키 없음·`eval.status=not_evaluable`). 문서 정정 없음. T6을 시작해도 된다.
+- 2026-12-23 T6 검토(`8447d7a`, 기록은 tasks.md T6): 허용 목록·완전성·결정성 게이트(`948a539`)가 AC-6과 계약 8절과 같다(`check_allowlist` 문구 7개·검사 순서, `build_run_payload` 끝에서 잡지 않고 호출, 키 오름차순, LIVE_FULL 결측 1·BACKFILL 33). 문서 정정 없음. T7을 확인 테스트로 고정했다.
 - 2026-12-23 T7 검토: 확인 테스트(`47afbae`)가 AC-7과 같다(LIVE_FULL·가장 큰 변형 모두 `split_batch` 요청 1개·값 ≤ 250자, 가장 큰 변형의 `classifier.model` 199자가 최장, 세 고정 입력이 임시 outbox 파일에서 `ADDED` → `DUPLICATE` → `CONFLICT`이고 첫 종료 기록 유지). 제품 코드 변경 없음, 반례 두 개가 실패함을 재현했다. 문서 정정 없음. T1~T7이 모두 끝나 spec-verify를 시작해도 된다.
 
 ## 미결 사항
@@ -126,4 +127,27 @@ T1~T7로 끝난다. 새 모듈 `src/setlister/tracking/payload.py` 하나, 테�
 
 ## 검증 기록
 
-(구현 전)
+- 2026-12-23 spec-verify (Claude, 단독 검증 슬롯). 커밋 범위 `dd9440a..4a64758`(첫 구현 `56f73f0`의 부모 → T7 검토). 작업 트리 깨끗, 미커밋 변경 없음.
+- **실행한 게이트**(`PYTHONUTF8=1 UV_OFFLINE=1 uv run --no-sync`, 설치·동기화·네트워크 없음):
+  `ruff check .` All checks passed · `ruff format --check .` 725 files already formatted · `mypy` no issues in 101 source files ·
+  `pytest -m unit --no-cov -v` **1161 passed**(437 deselected) · `pytest -m integration --no-cov -v` **436 passed**(1162 deselected) ·
+  `pytest -q` **1590 passed**, 8 deselected(e2e), TOTAL 5867문·1270분기 Miss 0·BrPart 0 **100%**, `src/setlister/tracking/payload.py` 500문·164분기 **100%**.
+- **실행하지 않은 것**: e2e(`-m e2e`, 102 공통 규칙상 제외 — 102는 서버·포트·네트워크를 쓰지 않는 순수 모듈), 실제 MLflow, Dev, 실제 DB·`data/`·`.env`. UI 도메인 없음(화면 확인 해당 없음).
+- **AC 대조**(모두 위 실행 출력에서 이름으로 PASSED 확인, tasks.md 테스트 이름 누락 없음)
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | `test_facts_reject_private_fields`, `test_facts_reject_free_text_outside_formats`, `test_facts_reject_structural_violations`, `test_fixture_facts_are_valid`, `test_payload_module_imports_only_allowed_modules` | 통과(unit) |
+| AC-2 | `test_record_units_match_the_contract`, `test_opening_tags_match_the_contract`, `test_params_follow_run_kind_and_recognition_mode`, `test_fixed_terminal_tags` | 통과(unit) |
+| AC-3 | `test_time_metrics_follow_stage_boundaries`, `test_time_metrics_reject_out_of_order_stages`, `test_count_and_score_metrics`, `test_resource_loudness_and_retry_missing_reasons` | 통과(unit) |
+| AC-4 | `test_seg_metrics_copy_the_092_f1_facts`, `test_seg_duration_missing_collapses_range_metrics`, `test_seg_classifier_stub_marks_every_seg_unit`, `test_seg_inconsistent_measurement_marks_only_its_units`, `test_segment_labels_match_the_db_enum` | 통과(unit) |
+| AC-5 | `test_recognition_suggest_metrics`, `test_recognition_off_and_absent`, `test_recognition_inconsistent_counts`, `test_runtime_status_controls_load_metrics`, `test_no_accuracy_metrics_without_verified_labels` | 통과(unit) |
+| AC-6 | `test_payload_is_complete_and_deterministic`, `test_check_allowlist_rejects_records_outside_v1`, `test_payload_never_echoes_private_sentinels` | 통과(unit) |
+| AC-7 | `test_largest_payload_fits_one_batch[live_full]`·`[largest]`, `test_payload_enters_the_outbox_once` | 통과(integration, 임시 파일 outbox) |
+
+- **계약 대조**(정적 + 탐침): 범위는 102 파일 4개와 스펙 문서뿐이고 앱 어디에서도 `setlister.tracking.payload`를 부르지 않는다. `payload.py`의 `setlister.*` import는 `setlister.tracking.outbox`의 `Outcome`·`RecordMetric`·`RunKind`·`RunRecord`뿐(표준 라이브러리는 1절 목록 밖 `itertools.pairwise`·`statistics.fmean`을 더 쓴다 — 표준 라이브러리이므로 수용). `Any`·`# type: ignore`·시계·난수·환경·파일 읽기 없음.
+  형식 4개·구조 검사 8문구·`RUNTIME_STATUSES`, 단위 49개·키 수 15/7/58/127, 결측 결정 순서, 측정 경계, 092 이름, 인식 분모, `check_allowlist` 문구 7개·순서가 1~9절과 같다.
+  탐침(스크래치, 커밋 안 함)으로 세 고정 입력의 (파라미터·종료 태그·지표·결측) = LIVE_FULL (15·10·126·1), UPLOAD_FAILED (10·37·24·30), BACKFILL (1·40·65·33), 모든 지표 값 `float`, 두 번 빌드한 `model_dump_json()` 같음을 확인했다.
+- **한도(R7) — 실행 사례와 분석 상한 구분**: 실행으로 확인한 것은 LIVE_FULL과 가장 큰 값 변형(`classifier.model` 199자, 지표 126)의 `split_batch` 요청 1개, 그리고 고정 입력 중 태그가 가장 많은 BACKFILL 40개다. 종료 태그 최대 58 + `tracksync.outcome` 1 = 59(파라미터 15, 지표 127, 합 ≤ 201)는 **분석 상한**이며 그 조합 자체를 `split_batch`로 실행하지는 않았다. 094 한도(파라미터·태그 100, 지표·합 1000, 1 MB) 안이다.
+- **durable outbox 증거**: 임시 SQLite 파일 하나에 세 고정 입력이 `ADDED` → 새로 만든 같은 사실 `DUPLICATE` → `suggestions_total + 1` 변형 `CONFLICT`, terminal 이벤트는 첫 기록 하나만 남는다. 실제 MLflow 전송은 하지 않았다(099·101 범위).
+- **남는 한계·후속**: 101 **G-Z5 관문은 열리지 않았다** — 102 Done이어도 Z2는 Dev에서 종료 기록을 켜지 않는다. Z4-D(092 `segment_coverage`·096 `failed_only_seconds` 대조, F1 span 손계산값 대조), Z4-E(`RuntimeStatus`·`SkipReason` 대조), Z2-Pipeline(계측·ORM → 사실·재조정), Z5-Artifact, Backfill CLI, X6-Eval은 통합 뒤 "후속 연동" 표대로다. `specs/README.md`는 총괄 담당이라 이 검증에서 바꾸지 않았다.

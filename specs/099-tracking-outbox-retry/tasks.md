@@ -79,7 +79,14 @@
     태그 값 `https://example.invalid/x`, 파라미터 값 `a@b.co`, 지표 값 `nan`·`inf`, `step=-1`. 각 경우 `OutboxPayloadError`, 문구가 계약 표와 정확히 같고 값 원문(`example.invalid`, `a@b.co`)이 없으며,
     전후 두 테이블 행 수가 같다. 통과 확인: 키 `tracks.auto_titled`·`tracksync.terminal_at_source`·`classifier.checkpoint_sha256`은 `ADDED`.
 - 커밋: feat(tracking): queue analysis events idempotently in the outbox
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`994a3b3`; Codex 보고: RED는 `TrackingOutbox` 부재 1 failed, 전체 1369 passed·100%(4907문·1004분기). Claude 독립 검토 통과: `tests/test_tracking_outbox.py` 34 passed·outbox.py 라인·브랜치 100%(222문·52분기), 변경 파일 outbox.py·test_tracking_outbox.py 2개, 트레일러 `Task: 099-T2`·`Co-Authored-By: Codex`, agent_scope `5f9c76e..994a3b3` rc=0. 전체 파이프라인·E2E는 이 검토에서 다시 돌리지 않았다)
+  - 검토 확인: StrEnum 6개·`EnqueueResult`·모델 6개·`TrackingOutbox` 5개 메서드·`FORBIDDEN_KEY_TOKENS`·검증 문구가 계약 3절과 같고 4절 이후 이름은 없다. 모든 검증이 `engine.begin()` 전에 끝나 실패 시 두 테이블 행 수가 그대로다.
+    `add_progress` 판정 순서(미등록→종료 뒤→같은 n→`n <= max`→추가)가 계약 그대로이고, 진행은 늘어나는 순서로만 들어가 마지막 순번 본문을 최댓값으로 쓴다(superseded 포함). 순번은 `max(seq)+1`로 빈칸이 없다.
+    종료는 정규 JSON 비교로 `DUPLICATE`/`CONFLICT`를 가르고 첫 종료를 유지하며, 새 진행·종료는 `pending` 진행만 `superseded`로 바꾼다(`sent`는 그대로). 예약은 `pending` 행에만 `COALESCE`라 백오프 값을 앞당기지 않는다.
+    tmp 탐침 추가 확인: `stopped` 행에 진행·종료는 `ADDED`이되 `next_attempt_ms`는 `NULL` 그대로, 백오프 중(999) 행에 종료를 넣어도 999 유지, 기존 키에 다른 opening으로 종료하면 첫 등록 값 유지,
+    `progress:0`도 정상 추가·중복, 지표만 다른 두 번째 종료는 `CONFLICT`, `tracksync.finalized`·`mailto:x@y.zz`·`user_id`·`artist.name`·`a/url`은 모두 거절되고 행이 생기지 않는다.
+  - 남는 위험(수용): 계약 3절은 검증 순서를 정하지 않아 구현은 시각 검사를 `run_name` 검사보다 먼저 한다(둘 다 어긴 입력의 문구만 달라진다). `RecordMetric.step`은 `InstanceOf[int]`라 문자열은 pydantic이 먼저 거절한다.
+  - T3 준비: T2가 `pending`·`next_attempt_ms` 예약과 사건 상태를 계약대로 남겨 T3의 `claim_next`·펜스 쓰기가 그대로 이어받을 수 있다. 막는 것은 없다.
 
 ### T3 리스로 행 하나를 한 전송자만 잡고 리스를 잃으면 쓰지 않는다
 - 담당: Codex

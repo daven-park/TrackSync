@@ -144,4 +144,7 @@
     `src/setlister/ingest/**/*.py`·`src/setlister/db/**/*.py` 어느 것도 `setlister.tracking`을 import하지 않는다(상대 import 포함, `test_architecture.py`의 방식을 이 파일에 작게 다시 쓴다 — 그 파일은 수정하지 않는다).
   - 기존 `tests/test_startup_recovery.py`·`tests/test_health.py` 등이 그대로 통과해야 한다(conftest 픽스처로 추적 꺼짐).
 - 커밋: feat(api): open and close the tracking runtime in the app lifespan
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`e56bdea`. Claude 독립 검토 통과: `tests/test_tracking_lifespan.py` 4 passed(3회 반복 모두 통과, 경고 2개는 서드파티 httpx 폐기 예고), 세 파일 ruff·format·`mypy --strict` 통과, 변경 파일 main.py·conftest.py·test_tracking_lifespan.py 3개, 트레일러 `Task: 101-T5`·`Co-Authored-By: Codex`, agent_scope `77d9a29..e56bdea` rc=0. 전체 파이프라인·커버리지 관문·E2E는 이 검토에서 돌리지 않았다 — spec-verify 몫)
+  - 검토 확인: lifespan이 계약 6절 코드와 같다(`jwt_secret()` → `create_all` → `open_tracking_runtime(os.environ, data_root=pipeline.DATA_ROOT)` → `app.state.tracking` → `try` 복구 2개 → `start()` → `yield` / `finally` `close()`, 반환값 무시). import 2줄·docstring 한 문장 추가 외 라우터·미들웨어·`/health` 변경 없음. conftest `tracking_disabled`는 계약 문구 그대로.
+    테스트: 기본 꺼짐에서 `app.state.tracking is None`·복구 각 1번·`data/tracking` 없음(스레드 없음은 파일 자동 픽스처가 매 테스트 뒤 단언). 켜짐+모든 요청 막힘에서 순서 `open → recover_on_startup → recover_monitors_on_startup → start`, 진입·`/health` 2초 안, 종료 2초 안에 `close()`가 `False`여도 앱 종료가 끝나고(경고 1줄, `running`·`not closed`), 막힘 해제 뒤 `close()` `True`, 경로·URI·salt 로그 없음. 복구 예외면 시작이 그 예외로 실패하고 `start` 0번·`closed is True`. AST 검사는 상대 import를 패키지 기준으로 풀어 lifecycle.py→api/ingest/db, ingest/db→tracking 모두 없음.
+  - 사소한 점(수용): 감싸개 `monkeypatch.setattr(main, "open_tracking_runtime", ..., raising=False)`의 `raising=False`는 RED 단계 흔적으로 지금은 불필요하다. 동작에 영향 없어 고치지 않는다.

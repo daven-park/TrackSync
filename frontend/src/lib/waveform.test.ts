@@ -1,5 +1,7 @@
 import { expect, it } from "vitest";
 
+import type { Segment } from "./segments";
+
 import {
   aggregateBars,
   compareAggregations,
@@ -8,6 +10,7 @@ import {
   detailSpans,
   followViewStart,
   keyPreview,
+  laneIntervals,
   normalizeRelative,
   overviewBarCount,
   panViewStart,
@@ -16,6 +19,52 @@ import {
   spanLabel,
   timeAtX,
 } from "./waveform";
+
+const F1_SEGMENTS: Segment[] = [
+  { label: "singing", startTime: 0, endTime: 5, confidence: null },
+  { label: "singing", startTime: 8, endTime: 30, confidence: null },
+  { label: "talk", startTime: 10, endTime: 15, confidence: null },
+  { label: "bgm", startTime: 12, endTime: 14, confidence: null },
+  { label: "talk", startTime: 14, endTime: 16, confidence: null },
+  { label: "humming", startTime: 26, endTime: 27, confidence: null },
+  { label: "bgm", startTime: 6, endTime: 7, confidence: null },
+  { label: "talk", startTime: 6.5, endTime: 7.5, confidence: null },
+]; // D = 25.4
+
+it("clips and merges one label's segments into lane intervals", () => {
+  const original = structuredClone(F1_SEGMENTS);
+  expect(laneIntervals(F1_SEGMENTS, "singing", 0, 25.4)).toEqual([
+    { start: 0, end: 5 },
+    { start: 8, end: 25.4 },
+  ]);
+  const talk = laneIntervals(F1_SEGMENTS, "talk", 0, 25.4);
+  expect(talk).toEqual([
+    { start: 6.5, end: 7.5 },
+    { start: 10, end: 16 },
+  ]);
+  expect(laneIntervals(F1_SEGMENTS, "bgm", 0, 25.4)).toEqual([
+    { start: 6, end: 7 },
+    { start: 12, end: 14 },
+  ]);
+  expect(laneIntervals(F1_SEGMENTS, "humming", 0, 25.4)).toEqual([]);
+  expect(laneIntervals(F1_SEGMENTS, "singing", 10, 13)).toEqual([{ start: 10, end: 13 }]);
+  expect(laneIntervals(F1_SEGMENTS, "talk", 10, 13)).toEqual([{ start: 10, end: 13 }]);
+  expect(laneIntervals(F1_SEGMENTS, "bgm", 10, 13)).toEqual([{ start: 12, end: 13 }]);
+
+  const singing = (startTime: number, endTime: number): Segment => ({
+    label: "singing",
+    startTime,
+    endTime,
+    confidence: null,
+  });
+  expect(laneIntervals([singing(0, 5), singing(5, 10)], "singing", 0, 10)).toEqual([
+    { start: 0, end: 10 },
+  ]);
+  const invalid = [singing(3, 3), singing(NaN, 5), singing(2, 4)];
+  expect(laneIntervals(invalid, "singing", 0, 10)).toEqual([{ start: 2, end: 4 }]);
+  expect(laneIntervals([...F1_SEGMENTS].reverse(), "talk", 0, 25.4)).toEqual(talk);
+  expect(F1_SEGMENTS).toEqual(original);
+});
 
 const V = Object.freeze([0, 100, 50, 50, 10, 20, 30, 40]);
 

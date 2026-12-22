@@ -1,3 +1,34 @@
+import type { Segment } from "./segments";
+
+export type Interval = { start: number; end: number };
+
+export function laneIntervals(
+  segments: Segment[],
+  label: Segment["label"],
+  from: number,
+  to: number,
+): Interval[] {
+  const clipped: Interval[] = [];
+  for (const segment of segments) {
+    if (segment.label !== label) continue;
+    const start = Math.max(segment.startTime, from);
+    const end = Math.min(segment.endTime, to);
+    if (end > start) clipped.push({ start, end });
+  }
+  clipped.sort((a, b) => a.start - b.start);
+
+  const merged: Interval[] = [];
+  for (const interval of clipped) {
+    const last = merged.at(-1);
+    if (last && interval.start <= last.end) {
+      last.end = Math.max(last.end, interval.end);
+    } else {
+      merged.push(interval);
+    }
+  }
+  return merged;
+}
+
 export type BarMethod = "max" | "median" | "rms" | "p95";
 export type Loudness = readonly (number | null)[];
 

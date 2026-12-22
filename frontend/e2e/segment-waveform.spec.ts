@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { isRecord } from "../src/lib/guards";
+import { overviewBarCount } from "../src/lib/waveform";
 import type { YtPlayerOptions } from "../src/lib/youtube";
 import { finishedJob } from "./finished-job";
 
@@ -81,13 +82,16 @@ test("explores the loudness waveform, zoom and track markers", async ({ page }) 
   await expect(page.getByRole("region", { name: "영상 플레이어" }).locator("iframe")).toBeVisible();
   const timeline = page.getByRole("region", { name: "감지 구간" });
   await expect(timeline).toBeVisible();
-  await expect(timeline.getByRole("img", { name: "음량 파형" })).toBeVisible();
-  await expect(timeline.getByRole("img", { name: "음량 파형" }).locator("rect")).toHaveCount(240);
+  const overview = timeline.getByRole("img", { name: "전체 음량 파형" });
+  await expect(overview).toBeVisible();
+  await expect(timeline.getByRole("img", { name: "상세 음량 파형" })).toBeVisible();
+  const width = await timeline.getByTestId("waveform-overview").evaluate((element) => Math.round(element.getBoundingClientRect().width));
+  await expect(overview.locator("rect")).toHaveCount(overviewBarCount(width));
   await timeline.getByRole("button", { name: "확대" }).click();
-  await expect(timeline.getByText("2×", { exact: true })).toBeVisible();
-  await expect(timeline.getByTestId("segment-bar").locator("xpath=following-sibling::div[1]").locator("span").last()).toHaveText("10:00");
+  await expect(timeline.getByText("5분", { exact: true })).toBeVisible();
+  await expect(timeline.getByTestId("waveform-detail").locator("xpath=following-sibling::div[1]").locator("span").last()).toHaveText("07:30");
   await timeline.getByRole("button", { name: "축소" }).click();
-  await expect(timeline.getByText("1×", { exact: true })).toBeVisible();
+  await expect(timeline.getByText("10분", { exact: true })).toBeVisible();
   await timeline.getByRole("button", { name: "사건의 지평선 05:00", exact: true }).click();
   await expect.poll(() => page.evaluate(() => window.__ytCalls.some((call) => call.method === "seekTo" && call.seconds === 300))).toBe(true);
 });

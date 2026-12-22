@@ -108,6 +108,7 @@ Dev 배포는 "후속 연동"이다.
 - 2026-12-23 T2 검토: 사건 넣기·검증(`994a3b3`)이 계약 3절과 같다(멱등·순서·종료 충돌·superseded·백오프 보존·쓰기 전 거절). 시각 검사가 `run_name` 검사보다 앞서는 순서는 계약이 정하지 않아 수용한다. 최종 spec-verify는 T8 뒤로 대기한다.
 - 2026-12-23 T3 검토: 리스·펜싱(`7117860`)이 계약 4절과 같다(`BEGIN IMMEDIATE` 단일 소유, 만료 경계 `>= now`/`< now`, 결정적 순서, 7개 쓰기 펜스·롤백, `finalize`·`release` 의미). 계약 1절 import 문장을 `FailureKind`·`MlflowRun`으로 정정했다. `finalize`가 종료 순번인지 따로 확인하지 않는 점은 수용한다. 최종 spec-verify는 T8 뒤로 대기한다.
 - 2026-12-23 T4 검토: 실패·백오프·멈춤(`1556de0`)이 계약 5절과 같다(30초부터 두 배·3600초 상한, 48번째 `attempts_exhausted`, `PERMANENT` 즉시 멈춤, `UNKNOWN_OUTCOME` 같은 백오프, `stop`의 `attempts` 유지, `stopped` 전용 `requeue`, 자르기 전 검사하는 `last_error` 정리, 펜스·리스 해제). 문서 정정 없음. T5를 시작해도 된다. 최종 spec-verify는 T8 뒤로 대기한다.
+- 2026-12-23 T5 검토: 식별·생성 정착(`d661ea6`)이 계약 6절 식별·생성 절차·예외 처리 표와 같다(생성 전 의도 커밋, 검색 우선 `runs[0]`·`duplicate_count`, 600초 안 검색만, 3회 뒤 `create_unconfirmed_limit`, `TRANSIENT`만 의도 해제, 만료 리스 펜스). `run_once` 바깥의 넓은 `except`는 수용한다. 문서 정정 없음. T6을 시작해도 된다. 최종 spec-verify는 T8 뒤로 대기한다.
 
 ## 미결 사항
 

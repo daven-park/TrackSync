@@ -163,7 +163,15 @@
         `set_run_id`가 `LeaseLostError` → `LEASE_LOST`이고 그 뒤 쓰기 없음; `claim_next`가 `sqlalchemy.exc.OperationalError` → `STORE_ERROR`; `set_run_id`가 `OperationalError`이고 이어지는 `record_failure`도
         `OperationalError` → `STORE_ERROR`. 모든 경우 `run_once`가 예외를 던지지 않고, 경고 로그에 예외 클래스 이름만 있다.
 - 커밋: feat(tracking): settle run identity without unsafe recreation
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`d661ea6`; Codex 보고: RED는 `setlister.tracking.sender` 부재로 ModuleNotFoundError, 전체 1397 passed·100%. Claude 독립 검토 통과: `tests/test_tracking_sender.py` 18 passed·sender.py 라인·브랜치 100%(92문·18분기), 변경 파일 sender.py·test_tracking_sender.py 2개, 트레일러 `Task: 099-T5`·`Co-Authored-By: Codex`, agent_scope `d103f02..d661ea6` rc=0. `.agent-reports/099-T5.md`는 `.gitignore`로 무시된다. 전체 파이프라인·E2E는 이 검토에서 다시 돌리지 않았다)
+  - 검토 확인: 상수 6개·`ArtifactUpload`·`PassResult` 7값·`OutboxSender.__init__` 시그니처가 계약 6절과 같다. 실험 id는 인스턴스에 한 번 저장하고 실패하면 다음 패스에 다시 얻는다. HTTP 호출마다 직전에 `renew`, outbox 쓰기·`renew`마다 `clock_ms()`를 새로 읽는다.
+    식별은 `run_id`가 있으면 건너뛰고, 검색 결과가 있으면 `runs[0]`·`len−1`로 정한다(094 정렬). `create_unconfirmed`는 검색이 비면 600초 안에서 `record_failure(UNKNOWN_OUTCOME, UNCONFIRMED_ERROR)`, 정착 뒤 `create_attempts >= 3`이면 `stop(CREATE_UNCONFIRMED_LIMIT)`, 아니면 생성 절차.
+    생성 절차는 `mark_create_intent`(별도 커밋) → `renew` → `create_run`이고, `TRANSIENT`만 `clear_create_intent` 뒤 실패 기록, `UNKNOWN_OUTCOME`은 의도 유지, `PERMANENT`는 `stopped/permanent`. 094 `resolve_run`은 쓰지 않는다.
+    예외 표: `LeaseLostError` → 쓰기 없이 `LEASE_LOST`, `TrackingTransportError` → `record_failure`, `BatchLimitError` → `stop(PAYLOAD_INVALID)`, `SQLAlchemyError`·`OutboxError` → 클래스 이름 경고·`STORE_ERROR`, 그 밖 → `unexpected <Class>`. 경고 로그에 예외 메시지가 없다.
+    tmp 탐침 추가 확인: `set_run_id` `RuntimeError` 뒤 `record_failure`가 `OperationalError`면 `STORE_ERROR`(테스트의 `failure-store`는 `set_run_id`에서 바로 `STORE_ERROR`라 이 경로를 따로 밟지 않는다). 생성 중 리스가 만료된 소유자 A는 `LEASE_LOST`·`create_unconfirmed`·`create_attempts=1`로 남고, 새 소유자 B가 검색만으로 `r1`을 정해 생성 요청이 1개 그대로이며, A의 다음 패스는 `IDLE`.
+    `drain`·`pending_events`·진행·종료 전송은 없다(T6·T8 미구현 확인).
+  - 남는 위험(수용): `run_once`의 바깥 `except Exception`은 `claim_next`나 실패 기록에서 난 비저장 예외도 `STORE_ERROR`로 돌린다(잡은 행이 없거나 기록이 불가능한 경우라 계약 표와 충돌하지 않는다). `create_since_ms` 확인은 `assert`라 `-O`에서 빠지지만 `create_unconfirmed` 행은 언제나 값이 있다. `clear_create_intent`는 계약대로 `create_attempts`를 줄이지 않아 미도달 생성도 3회 한도에 센다.
+  - T6 준비: `_process`가 식별 뒤 `release`로 끝나는 자리에 계약 6절 "전달"(pending 사건 순회·`split_batch`·`finalize`)을 넣으면 되고, `FakeMlflow`가 `log-batch`·`update`·`set-tag`를 이미 흉내 낸다. 막는 것은 없다.
 
 ### T6 진행과 종료 기록을 순서대로 보내고 실패하면 종료를 처음부터 다시 보낸다
 - 담당: Codex

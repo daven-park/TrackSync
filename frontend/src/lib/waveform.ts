@@ -69,6 +69,21 @@ export function panViewStart(
   return Math.min(end - span, Math.max(0, start + (dx * end) / width));
 }
 
+export function keyPreview(
+  key: string,
+  shift: boolean,
+  base: number,
+  end: number,
+): number | null {
+  if (key === "Home") return 0;
+  if (key === "End") return end;
+  if (key !== "ArrowRight" && key !== "ArrowLeft") return null;
+
+  const step = shift ? KEY_STEP_LARGE : KEY_STEP;
+  const next = key === "ArrowRight" ? base + step : base - step;
+  return Math.min(end, Math.max(0, next));
+}
+
 export function percentile(values: readonly number[], p: number): number | null {
   if (values.length === 0) return null;
 

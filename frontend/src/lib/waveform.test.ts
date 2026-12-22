@@ -7,6 +7,7 @@ import {
   detailBarCount,
   detailSpans,
   followViewStart,
+  keyPreview,
   normalizeRelative,
   overviewBarCount,
   panViewStart,
@@ -17,6 +18,18 @@ import {
 } from "./waveform";
 
 const V = Object.freeze([0, 100, 50, 50, 10, 20, 30, 40]);
+
+it("steps the preview with arrow, home and end keys", () => {
+  expect(keyPreview("ArrowRight", false, 1000, 3600)).toBe(1005);
+  expect(keyPreview("ArrowRight", true, 1000, 3600)).toBe(1060);
+  expect(keyPreview("ArrowLeft", false, 1000, 3600)).toBe(995);
+  expect(keyPreview("ArrowLeft", true, 1000, 3600)).toBe(940);
+  expect(keyPreview("ArrowLeft", true, 30, 3600)).toBe(0);
+  expect(keyPreview("ArrowRight", false, 3599, 3600)).toBe(3600);
+  expect(keyPreview("Home", false, 1000, 3600)).toBe(0);
+  expect(keyPreview("End", false, 1000, 3600)).toBe(3600);
+  expect(keyPreview("PageUp", false, 1000, 3600)).toBeNull();
+});
 
 it("maps pointer x to time and pans the window", () => {
   const view = { start: 1200, span: 600 };

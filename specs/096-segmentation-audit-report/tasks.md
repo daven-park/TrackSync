@@ -110,7 +110,7 @@ T1~T4는 모두 새 모듈 `src/setlister/pipeline/segment_audit.py` 하나와 �
 - 커밋: `feat(pipeline): write the read-only segment audit report` (트레일러 `Task: 096-T4`)
 - 메모: contract.md 4절. 생성 시각·절대 경로·호스트를 넣지 않는다. `if __name__ == "__main__": raise SystemExit(main())`만 `# pragma: no cover`.
   T2의 `tests/segment_audit_fixture.py`를 import만 한다(수정 금지).
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT (`4944f8a`, 독립 검토 통과 — spec.md 검증 기록)

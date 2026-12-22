@@ -1,7 +1,7 @@
 # 090 태스크 — 결과 UX와 반응형 개선
 
 > **status: Planned** — spec.md 미결 사항 없음(결정 D1~D8). **첫 인계 범위는 T1~T3 → T18 → T4 → T19**(작업 목록 배치·썸네일·헤더 제목 → 상단바 md~lg → 폭 e2e → 상단바 끝 정렬).
-> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca`, T5 `604c8bd`, T6 `41ceaf2`, T7 `cf758db`, T8 `21da402`, T9 `a8c7392`, T10 `000f29b` 완료(검토 근거는 spec.md "태스크별 중간 기록"). **T11은 인계 준비가 됐다**(총괄 지시 때 인계). 첫 인계는 사전 검토에서 STOPPED(기존 YT 대역에 `pauseVideo` 없음) — T11 테스트 목록에 대역 여섯 파일을 더해 다시 준비했다. 090 전체는 아직 닫지 않는다.
+> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca`, T5 `604c8bd`, T6 `41ceaf2`, T7 `cf758db`, T8 `21da402`, T9 `a8c7392`, T10 `000f29b` 완료(검토 근거는 spec.md "태스크별 중간 기록"). **T11은 인계 준비가 됐다**(총괄 지시 때 인계). 첫 인계는 사전 검토에서 STOPPED(기존 YT 대역에 `pauseVideo` 없음) — T11 테스트 목록에 대역 여섯 파일을 더해 다시 준비했다. 두 번째 사전 검토 STOPPED(`result-area.test.tsx:329` `getCurrentTime` 1회 기대가 AC-8과 충돌) — T11 메모 "result-area 기대 보정"으로 다시 준비했다. 090 전체는 아직 닫지 않는다.
 > T18·T19는 숫자 번호여야 `scripts/agent_scope.py`의 `Task: 090-T<n>` 트레일러가 통과한다(T4a 같은 번호는 거부된다). 기존 번호는 그대로다.
 > T5~T17은 같은 계약으로 확정했지만 총괄이 구현 위임을 따로 지시할 때 인계한다. `recognitionEnabled` 실제 값 연결은 조율 항목(spec.md)이라 이 목록에 없다.
 
@@ -51,6 +51,7 @@
 | `frontend/src/components/now-playing-card.test.tsx:37`, `result-area.test.tsx:331` | "곡명 미정" → "곡명 미확인" | T6 |
 | `frontend/src/components/video-player.test.tsx` 전체 | props `seekRequest`·`onTimeUpdate` → `command`·`onPlaybackChange` | T11, T12 |
 | `frontend/src/components/result-area.test.tsx:36`·`job-view.test.tsx:88` player 대역, `frontend/e2e/{video-player,segment-timeline,segment-waveform,submit}.spec.ts` `Player` 클래스 | `pauseVideo` 메서드 한 줄씩 추가(필수 `YtPlayer.pauseVideo` typecheck). 다른 줄 그대로 | T11 |
+| `frontend/src/components/result-area.test.tsx:184,233,324,327,341` 상태 이벤트 호출, `:329` `getCurrentTime` 횟수 | 상태 이벤트 호출을 `act(() => …)`로 감싸기, `:329` `toHaveBeenCalledOnce()` → `toHaveBeenCalledTimes(3)`(AC-8: playing 즉시·500ms·paused 즉시). 다른 단언 그대로 | T11 |
 | `frontend/src/components/topbar.test.tsx:41` 서버 상태 배지, `:60` 이메일·플랜 블록 | `"md:inline-flex"` → `"lg:inline-flex"`, `"md:flex"` → `"lg:flex"` | T18 |
 | `frontend/src/components/topbar.test.tsx:63`·`:91` 동작 묶음 `toHaveClass("flex", "items-center", "gap-2", "md:gap-3")` | 바꾸지 않는다(`toHaveClass`는 부분 일치라 `ms-auto`가 더해져도 통과) | T19 |
 | `frontend/src/components/result-area.test.tsx:285-319` (같은 트랙 두 번 클릭이 다시 seek, 일시정지 뒤 "재생 중" 유지) | 토글 계약(AC-10)과 "일시정지됨" 표시로 | T13 |
@@ -200,6 +201,12 @@
   - `e2e/video-player.spec.ts`·`segment-timeline.spec.ts`·`segment-waveform.spec.ts`의 `Player` 클래스 → `pauseVideo() { this.options.events.onStateChange?.({ data: 2 }); }` (YT 일시정지 = 상태 2, `YtCall` 유니온·`__ytCalls` 기록은 건드리지 않는다).
   - `e2e/submit.spec.ts`의 `Player` 클래스(옵션을 보관하지 않음) → `pauseVideo() { this.iframe.dataset.playing = "false"; }`.
   - e2e는 이 태스크에서 실행하지 않는다(공통 절 포트 규칙). lint·typecheck가 이 여섯 파일을 검사한다.
+- result-area 기대 보정(2026-12-23 두 번째 사전 검토 STOPPED `.agent-reports/090-T11.md` 반영): AC-8·contract 1.4로 상태 이벤트가 **그 자리에서** `getCurrentTime()`을 읽어 `onPlaybackChange`를 부르므로(지금은 폴링 틱에서만 읽음), `result-area.test.tsx`에서 아래만 바꾼다. 앞의 `pauseVideo: vi.fn()` 한 줄과 합쳐 이 파일에서 허용되는 변경 전부다.
+  - 상태 이벤트 호출 다섯 곳(`:184`·`:233`·`:341`의 `getLastOptions()?.events.onStateChange?.({ data: 1 })`, `:324`의 `onStateChange?.({ data: 1 })`, `:327`의 `onStateChange?.({ data: 2 })`)을 `act(() => …)`로 감싼다 — 이벤트가 곧바로 React 상태를 바꾸기 때문. 인자·순서·뒤따르는 `act(() => vi.advanceTimersByTime(…))`·주석은 그대로. `act`는 이미 1행에서 가져온다.
+  - `:329` `expect(player.getCurrentTime).toHaveBeenCalledOnce()` → `expect(player.getCurrentTime).toHaveBeenCalledTimes(3)`. 셈: playing 즉시 1 + 500ms 폴링 1 + paused 즉시 1, 그 뒤 1500ms 동안 0(폴링 멈춤). 314·319행 클릭은 `seekTo`·`playVideo`만 부르고 이 대역의 `playVideo`는 상태 이벤트를 보내지 않으므로 그 앞 호출은 0회다. 숫자를 바꾸는 것 말고 느슨하게(`toHaveBeenCalled` 등) 바꾸지 않는다.
+  - 바꾸지 않는 것: 테스트 이름·개수, `mockReturnValue(150|250|300)` 순서, `:186` 커서 `25%`, `:235-237` NOW PLAYING·제목·아티스트, `:330` "재생 중" 유지(T11은 강조 규칙을 바꾸지 않는다 — 토글·"일시정지됨"은 T13), `:343-347` 곡명 미확인 → 트랙 밖에서 표시 사라짐. 즉시 보고는 폴링과 같은 값(150·300)을 읽으므로 이 단언들은 그대로 통과해야 한다. 통과하지 않으면 고치지 말고 STOPPED.
+  - 다른 소비자는 바꿀 것 없음(정적 확인): `job-view.test.tsx`는 상태 이벤트를 보내지 않는다(`pauseVideo` 한 줄만). e2e 네 파일은 `__ytCalls`를 `toContainEqual`·`some`·`find`로만 보고 `getCurrentTime` 횟수를 세지 않으며, 대역 `playVideo`가 동기로 상태 1을 보내 즉시 `getCurrentTime` 기록이 하나 늘 뿐이다. `submit.spec.ts`는 상태 이벤트를 보내지 않는다.
+  - `video-player.test.tsx`(T11 자기 파일): "destroys an unmounted player and ignores late ready and state events"의 `getCurrentTime` 0회 단언을 유지한다 — 언마운트 뒤 상태 이벤트는 `cancelled` 확인이 `getCurrentTime()`보다 먼저여야 한다. 새 RED 테스트의 이벤트 호출도 `act`로 감싸도 된다.
 - 커밋: `feat(frontend): report every youtube player state change`
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 

@@ -1,7 +1,7 @@
 # 090 태스크 — 결과 UX와 반응형 개선
 
 > **status: Planned** — spec.md 미결 사항 없음(결정 D1~D8). **첫 인계 범위는 T1~T3 → T18 → T4 → T19**(작업 목록 배치·썸네일·헤더 제목 → 상단바 md~lg → 폭 e2e → 상단바 끝 정렬).
-> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca`, T5 `604c8bd`, T6 `41ceaf2`, T7 `cf758db`, T8 `21da402`, T9 `a8c7392`, T10 `000f29b`, T11 `7b408f7`, T12 `5bab443`, T13 `bb65e87`, T14 `4fee434`, T15 `e9a0deb`, T16 `0a55bde`, T17 `b4acf53` 완료(검토 근거는 spec.md "태스크별 중간 기록"). **Codex 태스크는 모두 끝났고 남은 것은 아래 "Claude 검증(spec-verify)"이다**(총괄의 고정 포트 직렬 창에서). 090 전체는 아직 닫지 않는다.
+> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca`, T5 `604c8bd`, T6 `41ceaf2`, T7 `cf758db`, T8 `21da402`, T9 `a8c7392`, T10 `000f29b`, T11 `7b408f7`, T12 `5bab443`, T13 `bb65e87`, T14 `4fee434`, T15 `e9a0deb`, T16 `0a55bde`, T17 `b4acf53` 완료(검토 근거는 spec.md "태스크별 중간 기록"). **남은 Codex 태스크는 T20(기존 홈 e2e 확인 테스트, 2026-12-23 추가) 하나이고, 그 뒤 아래 "Claude 검증(spec-verify)"이다**(둘 다 총괄의 고정 포트 직렬 창에서). 090 전체는 아직 닫지 않는다.
 > T18·T19는 숫자 번호여야 `scripts/agent_scope.py`의 `Task: 090-T<n>` 트레일러가 통과한다(T4a 같은 번호는 거부된다). 기존 번호는 그대로다.
 > T5~T17은 같은 계약으로 확정했지만 총괄이 구현 위임을 따로 지시할 때 인계한다. `recognitionEnabled` 실제 값 연결은 조율 항목(spec.md)이라 이 목록에 없다.
 
@@ -39,12 +39,14 @@
 | R2(헤더 전체 제목) | T3 |
 | AC-22 (R13 상단바) | T18 — AC-5의 768px 전제 |
 | AC-23 (R14 상단바 끝 정렬) | T19 (+ 아래 "T19 브라우저 확인") |
+| R1 표형 경계(기존 홈 e2e `frontend/e2e/home.spec.ts`) | T20 — AC-1의 `@5xl` 경계를 실제 컨테이너 너비로 확인 |
 
 ## 기존 테스트 변경 (어느 태스크에서)
 
 | 파일·위치 | 바꿀 것 | 태스크 |
 |---|---|---|
 | `frontend/src/components/job-list.test.tsx:251-276` "draws the jobs as a table…" | `md:grid-cols-[…]`·`md:grid`·`md:inline` 기대 → `@5xl:` 접두사, 카드에 `@container` | T2 |
+| `frontend/e2e/home.spec.ts:22-26` "shows the new home and opens a job from its row"의 `row.getByText("결과 보기 →")` `toBeVisible()` | T2에서 이 표에 빠졌다. 기본 뷰포트(Desktop Chrome 1280×720)에서 목록 카드 내용 폭 934px < `@5xl`(1024px)이라 `hidden @5xl:inline` 장식 문구가 숨는다(097-T14 통합 실행에서 실패). 1280에서 "있되 숨음", 1440(내용 폭 1086px)에서 "보임"으로 나눠 단언한다. 제목·Pro 비활성·업로드·행 보임·클릭·이동 단언은 그대로 | T20 |
 | `frontend/src/components/job-list.test.tsx:312-366` 썸네일 테스트 | 행 썸네일이 `fluid` 클래스(`aspect-video w-full`)로 바뀐 것 반영 | T2 |
 | `frontend/src/components/result-header.test.tsx` (제목 `line-clamp-2` 기대가 있으면) | `line-clamp-2` 없음, `[overflow-wrap:anywhere]` | T3 |
 | `frontend/src/components/track-list.test.tsx:105,108,138-153,225,236,239,251,282` | "가창 N%" → "가창 감지"(method 조건), "곡명 입력 필요" → "곡명 미확인" | T5 |
@@ -292,6 +294,49 @@
 - 메모: T16과 같은 데이터 준비(공통 함수가 필요하면 이 파일 안에 둔다 — 공용 `finished-job.ts`는 바꾸지 않는다). **유형: 확인 테스트 — T2·T3·T5·T8 이후 통과.**
 - 커밋: `test(e2e): check the result screen across widths and themes`
 - [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `b4acf53`. RED N/A(확인 테스트). Claude 독립 검토 통과(spec.md 중간 기록).
+
+### T20 e2e — 홈 작업 행은 좁은 컨테이너에서 "결과 보기 →"를 숨기고 넓은 컨테이너에서 보이고, 행을 눌러 결과로 간다
+- 담당: Codex
+- AC: R1·AC-1의 `@5xl`(64rem = 1024px) 경계를 실제 브라우저 컨테이너 너비로 확인한다(기존 홈 e2e 회귀 복구). contract.md 2절 표형 행 "결과 보기 →" `hidden @5xl:inline`.
+- 테스트: e2e — frontend/e2e/home.spec.ts (`test("shows the new home and opens a job from its row", …)` 제목 그대로, 새 test 없음)
+- 수정 파일: frontend/e2e/home.spec.ts
+- 유형: 확인 테스트 — 제품 코드는 T2(`cb8efa8`) 그대로 맞고 이 파일의 기대만 계약과 어긋났다(RED N/A). **제품 코드(`job-list.tsx` 등)·다른 e2e·설정은 바꾸지 않는다.** 장식 문구를 1280에서 보이게 하려고 클래스·폭·`max-w`를 바꾸는 것은 금지.
+- 배경(실측 근거): `playwright.config.ts`는 `devices["Desktop Chrome"]`(1280×720)만 쓴다. 앱 셸 사이드바 17.5rem(280px) → 내용 열 1000px, `app/page.tsx` `max-w-6xl md:p-8` → 카드 936px, 카드 테두리 1px×2 → `@container` 내용 폭 934px < 1024px → `결과 보기 →`가 `display:none`(spec.md 배경 1 표: 1280 → 936, 1440 → 1088 즉 내용 폭 1086px). 넓은 쪽 경계는 뷰포트 약 1370px이라 1440을 쓴다.
+- 바꿀 범위: 기존 1~21행(import, 이름 `home-${Date.now()}.wav`, `page.goto("/")`, h1 이름·`exact: true` `toBeVisible()`, "분석 모델" 영역 Pro 라디오 `toBeDisabled()`, "파일 업로드" 탭, `setInputFiles`, "분석 시작", `toHaveURL(/\/jobs\/\d+$/)`, `resultUrl`)은 한 글자도 바꾸지 않는다. 단 test 본문 첫 줄(`const name …` 앞)에 `await page.setViewportSize({ width: 1280, height: 720 });` 한 줄을 더한다(지금 기본값과 같아 위 단언에는 영향 없음, 좁은 폭을 명시해 고정). 22~26행만 아래 모양으로 바꾼다.
+  ```ts
+  await page.goto("/");
+  const row = page.getByRole("region", { name: "최근 작업" }).getByRole("link").filter({ hasText: name });
+  const cue = row.getByText("결과 보기 →");
+  const containerWidth = () => row.evaluate((el) => {
+    const card = el.parentElement?.parentElement;
+    if (!card?.classList.contains("@container")) throw new Error("job list card is not the @container");
+    return card.clientWidth;
+  });
+
+  await expect(row).toBeVisible();
+  const narrow = await containerWidth();
+  expect(narrow).toBeGreaterThanOrEqual(384);
+  expect(narrow).toBeLessThan(1024);
+  await expect(cue).toHaveCount(1);
+  await expect(cue).toBeHidden();
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect.poll(containerWidth).toBeGreaterThanOrEqual(1024);
+  await expect(row).toBeVisible();
+  await expect(cue).toBeVisible();
+  await row.click();
+  await expect(page).toHaveURL(resultUrl);
+  ```
+- 메모:
+  - 폭은 정확히 1280(좁음, 행형 384~<1024)과 1440(넓음, 표형 ≥1024) 두 개다. 다른 폭·`test.step`·스크린샷·픽스처·`page.route`를 더하지 않는다. 1440에서 다시 `goto`하지 않는다(컨테이너 쿼리는 크기 변경에 바로 따른다. 그래서 `expect.poll`로 너비를 기다린다).
+  - `clientWidth`는 테두리를 뺀 폭이고 카드에 padding이 없어 컨테이너 쿼리가 보는 내용 폭과 같다. `@container` 클래스 확인은 측정 대상이 진짜 컨테이너인지 지키는 가드다 — 지우거나 `?? 0`으로 바꾸지 않는다. 경계 값(384·1024)을 느슨하게 하거나 `toBeHidden`·`toBeVisible`을 `toBeAttached`만으로 낮추지 않는다.
+  - `cue`는 `aria-hidden` 장식이라 접근성 이름이 아니라 `getByText`로 찾는다(기존 줄과 같은 선택자). 행 클릭은 넓은 폭에서 한 번, 이동 단언은 기존 `resultUrl` 그대로.
+  - `any`·`@ts-ignore` 금지. 새 의존성·헬퍼 파일 없음.
+  - 가드 확인(커밋하지 않음): 넓은 쪽 `setViewportSize`의 width를 잠시 1280으로 바꿔 `expect.poll(...).toBeGreaterThanOrEqual(1024)`가 실패하는 것을 한 번 보고 1440으로 되돌린다. 이어서 좁은 쪽 `toBeHidden()`을 잠시 `toBeVisible()`로 바꿔 097-T14와 같은 실패(숨은 요소)를 한 번 보고 되돌린다. 커밋 이동·`git stash`·되돌리기 커밋 금지. 두 실패 출력은 보고서에 남긴다.
+  - VERIFY: 공통 절 프론트 VERIFY(lint, typecheck, test, 커버리지 100%) + **총괄이 고정 포트 직렬 창을 열어 줄 때만** `pnpm --dir frontend exec playwright test e2e/home.spec.ts`(1 passed). 창이 없으면 e2e를 돌리지 않고 그렇다고 보고한다. 다른 세션 서버를 끄지 않는다.
+  - 커밋 범위 확인: `python scripts/agent_scope.py --range HEAD~1..HEAD` 종료 0(이 파일 하나).
+- 커밋: `test(e2e): check the home row cue across the job list container breakpoint` (트레일러 `Task: 090-T20`, `Co-Authored-By: Codex`)
+- [ ] RED(N/A, 가드 실패 2회 확인)  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
 ---
 

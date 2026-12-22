@@ -1,7 +1,7 @@
 ---
 id: "089"
 title: MLflow 서비스 분석 추적 (Dev 전용 서버·분석당 Run·지속 재전송·소급 등록)
-status: In Progress    # T1 구현·로컬 VERIFY 완료, 전체 E2E 미실행(총괄 별도 배정). 나머지는 "후속 연동"
+status: Done           # 범위 T1 검증 완료(2026-12-22). 나머지는 "후속 연동"
 milestone: Post-MVP
 domains: [ING, SEG, REC]
 prd: [FR-15, NFR-01, NFR-04, NFR-10]   # 운영 관측 FR 추가는 후속 연동 X8-Doc
@@ -175,5 +175,47 @@ TOTAL                       4422 Stmts 0 Miss 886 Branch 0 BrPart 100%
 
 - 계약 대조(contract.md 2절, dbe038c 기준): 꺼짐(없음·빈 값 → `None`, 다른 변수 미검증), URI 규칙 1~7(DEL·원문 `?`·`#` 포함), 실험 접두사,
   salt 32바이트·`repr` 비노출, timeout 유한 (0, 30], Git SHA 7~40자 소문자 hex, 오류 문구 원문·salt 비노출·`from None` — 모두 일치.
-- 미실행: 전체 E2E(고정 포트·격리 DB가 필요해 총괄이 별도 배정), 프런트엔드 파이프라인(변경 없음). 이 때문에 status는 Done이 아니라 In Progress다.
+- (중간 기록 당시 미실행이던 전체 E2E는 아래 spec-verify에서 실행했다.)
+
+### spec-verify (2026-12-22, HEAD `52ab556`, 코드는 `6b002fe`와 동일)
+
+- 조건: 총괄이 A 워크트리 단독 고정 포트 슬롯 배정, 실제 `data/setlister.db` 미완료 분석 0건(총괄 읽기 전용 확인), 실행 직전·직후 3000/8000/8099 Listen 없음.
+  `PYTHONUTF8=1`, `uv run --no-sync`(설치 없음). E2E는 프로세스 한정 `SETLISTER_DATABASE_URL=sqlite:///data/e2e.db`, `SETLISTER_DATA_ROOT=data/e2e-sources`.
+  `.env`·실제 DB·라이브 서버를 읽거나 바꾸지 않았고 모델·체크포인트를 내려받지 않았다. 다른 프로세스를 끄지 않았다.
+- 원문: `.agent-reports/089-spec-verify-backend.txt`(unit·integration·e2e), `.agent-reports/089-T1-claude-verify.txt`(lint·format·mypy·기본 게이트, gitignore).
+
+```text
+1 ruff check .               → All checks passed!
+2 ruff format --check .      → 697 files already formatted
+3 mypy                       → Success: no issues found in 93 source files
+4 pytest -m unit --no-cov    → 925 passed, 324 deselected, 8 warnings
+5 pytest -m integration      → 323 passed, 926 deselected, 2 warnings
+6 pytest -q (기본 게이트)     → 1241 passed, 8 deselected, TOTAL 4422/0 Miss, 886/0 BrPart, 100%
+7 pytest -m e2e --no-cov     → 7 passed, 1 skipped, 1241 deselected
+  SKIPPED tests\test_e2e_panns.py:23: no PANNs checkpoint at C:\Users\user\panns_data\Cnn14_DecisionLevelMax.pth (기존 공식 skip)
+```
+
+- 프런트엔드 파이프라인은 변경 파일이 없어 실행하지 않았다.
+
+| AC | 검증 테스트 | 결과 |
+|---|---|---|
+| AC-1 | `tests/test_tracking_config.py::test_tracking_is_disabled_without_uri` (없음·빈 값·다른 변수 잘못돼도 `None`) | 통과 |
+| AC-2 | `tests/test_tracking_config.py::test_invalid_tracking_config_is_rejected` (URI 규칙 1~7·DEL·원문 `?`·`#`, 실험·salt·timeout·Git SHA, 문구·원문 비노출·`__cause__ is None`) | 통과 |
+| AC-2a | `tests/test_tracking_config.py::test_valid_tracking_config_is_parsed` (끝 `/` 제거, 기본값, `repr`에 salt 없음) | 통과 |
+| 아키텍처 | `tests/test_architecture.py::test_every_domain_package_is_covered_by_the_layering_guards` (`tracking` 등록) | 통과 |
+
+| 계약(contract.md 2절) | 구현 위치 | 결과 |
+|---|---|---|
+| 꺼짐 규칙 | `src/setlister/tracking/config.py` `load_tracking_config` 첫 분기 | 일치 |
+| URI 규칙 1~7, 처음 어긴 규칙 문구 | `_normalize_uri` | 일치 |
+| 실험 접두사·공백 | `load_tracking_config` | 일치 |
+| salt 32바이트·`repr=False` | `load_tracking_config`, `TrackingConfig` | 일치 |
+| timeout 유한 (0, 30], 기본 5.0 | `load_tracking_config` | 일치 |
+| Git SHA 7~40 소문자 hex, 빈 값 `None` | `load_tracking_config` | 일치 |
+| 오류 문구 원문·salt 비노출, `from None` | 전체 | 일치 |
+| 추가됨 | 비 UTF-8 salt를 고정 문구로 거절(계약에 없던 방어, 범위 안) | 허용 |
+
+- 범위: `scripts/agent_scope.py --range ac1c0cb..6b002fe` rc=0, 변경 4개 파일·`Task: 089-T1` 트레일러. 094 문서 커밋 뒤에도 코드 변화 없음.
+- 참고: unit 925 + integration 323 = 1248이 기본 게이트 1241보다 많은 것은 두 마커를 함께 단 기존 테스트가 있어서다(기본 게이트 수치가 기준).
+
 

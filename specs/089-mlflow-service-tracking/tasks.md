@@ -56,7 +56,7 @@ T2 이후 초안은 맨 아래 "후속 연동 태스크"에 원문 그대로 보
   - 이 태스크는 앱 어디에서도 설정을 호출하지 않는다. 기능 모듈 밖 제품 로직(`ingest/`, `api/`, `db/`)을 바꾸지 않는다.
 - VERIFY: `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest -q` (라인·브랜치 100%)
 - 커밋: feat(tracking): read service tracking config from the environment
-- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT  (`141b3d4`, 검토 보완 `6b002fe`; Claude 독립 VERIFY 1241 passed·100%, 전체 E2E 미실행)
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT  (`141b3d4`, 검토 보완 `6b002fe`; Claude 독립 VERIFY 1241 passed·100%, E2E 7 passed·1 skipped(PANNs 체크포인트 없음))
 
 ## 후속 연동 태스크 (이 스펙 범위 밖 — 원문 보존, 인계 금지)
 

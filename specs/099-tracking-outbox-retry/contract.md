@@ -25,15 +25,21 @@
 ```python
 OUTBOX_SCHEMA_VERSION = 1
 OUTBOX_BUSY_TIMEOUT_SECONDS = 2.0
-OUTBOX_METADATA = MetaData()          # 앱 db.Base와 별개
+OUTBOX_METADATA = MetaData()  # 앱 db.Base와 별개
 
 
 class OutboxError(Exception): ...
-class OutboxPayloadError(OutboxError): ...   # 3절
-class LeaseLostError(OutboxError): ...       # 4절
 
 
-def make_outbox_engine(path: Path, *, busy_timeout_seconds: float = OUTBOX_BUSY_TIMEOUT_SECONDS) -> Engine: ...
+class OutboxPayloadError(OutboxError): ...  # 3절
+
+
+class LeaseLostError(OutboxError): ...  # 4절
+
+
+def make_outbox_engine(
+    path: Path, *, busy_timeout_seconds: float = OUTBOX_BUSY_TIMEOUT_SECONDS
+) -> Engine: ...
 def ensure_outbox_schema(engine: Engine) -> None: ...
 ```
 
@@ -294,17 +300,17 @@ OUTCOME_TAG = "tracksync.outcome"
 FINALIZED_TAG = "tracksync.finalized"
 UNCONFIRMED_ERROR = "run creation unconfirmed"
 
-ArtifactUpload = Callable[[str, MlflowRun], None]   # (analysis_key, run) — 094 Y1 자리. None이면 건너뜀
+ArtifactUpload = Callable[[str, MlflowRun], None]  # (analysis_key, run) — 094 Y1 자리. None이면 건너뜀
 
 
 class PassResult(StrEnum):
-    IDLE = "idle"                    # 할 일 없음
-    DELIVERED = "delivered"          # 식별·진행 전송 완료, 종료 아님
+    IDLE = "idle"  # 할 일 없음
+    DELIVERED = "delivered"  # 식별·진행 전송 완료, 종료 아님
     FINALIZED = "finalized"
     RETRY_SCHEDULED = "retry_scheduled"
     STOPPED = "stopped"
     LEASE_LOST = "lease_lost"
-    STORE_ERROR = "store_error"      # outbox 쓰기 자체 실패(SQLAlchemyError). 리스는 만료로 풀린다
+    STORE_ERROR = "store_error"  # outbox 쓰기 자체 실패(SQLAlchemyError). 리스는 만료로 풀린다
 
 
 class OutboxSender:
@@ -315,11 +321,11 @@ class OutboxSender:
         *,
         experiment: str,
         clock_ms: Callable[[], int],
-        owner: str | None = None,            # None이면 new_owner_token()
+        owner: str | None = None,  # None이면 new_owner_token()
         upload_artifacts: ArtifactUpload | None = None,
     ) -> None: ...
     def run_once(self) -> PassResult: ...
-    def drain(self, *, limit: int) -> list[PassResult]: ...   # T8
+    def drain(self, *, limit: int) -> list[PassResult]: ...  # T8
 ```
 
 **공통**: outbox 쓰기·`renew` 직전마다 `clock_ms()`를 새로 읽는다. **HTTP 호출 하나 직전마다 `renew`** 한다(호출 하나는 `timeout_seconds <= 30` 안에 끝나므로 리스 120초가 충분하다).
@@ -371,13 +377,28 @@ class OutboxSender:
 class OutboxRecorder:
     def __init__(self, outbox: TrackingOutbox, *, salt: bytes) -> None: ...
     def analysis_started(
-        self, source_id: int, created_at: datetime, *, started_at: datetime, tags: Mapping[str, str],
+        self,
+        source_id: int,
+        created_at: datetime,
+        *,
+        started_at: datetime,
+        tags: Mapping[str, str],
         run_kind: RunKind = RunKind.LIVE,
     ) -> bool: ...
-    def analysis_progress(self, source_id: int, created_at: datetime, *, chunks_done: int, at: datetime) -> bool: ...
+    def analysis_progress(
+        self, source_id: int, created_at: datetime, *, chunks_done: int, at: datetime
+    ) -> bool: ...
     def analysis_finished(
-        self, source_id: int, created_at: datetime, *, started_at: datetime, tags: Mapping[str, str],
-        outcome: Outcome, ended_at: datetime, record: RunRecord, run_kind: RunKind = RunKind.LIVE,
+        self,
+        source_id: int,
+        created_at: datetime,
+        *,
+        started_at: datetime,
+        tags: Mapping[str, str],
+        outcome: Outcome,
+        ended_at: datetime,
+        record: RunRecord,
+        run_kind: RunKind = RunKind.LIVE,
     ) -> bool: ...
 
 

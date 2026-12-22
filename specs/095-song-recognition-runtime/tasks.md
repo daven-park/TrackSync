@@ -1,5 +1,7 @@
 # 095 태스크
 
+상태: 완료 — 2026-12-23 spec-verify 통과(`206ec10..d4e91fe`, 백엔드 1~7단계, 1240 passed·100%, e2e 7 passed·1 skipped). 기록은 [spec.md](spec.md) "검증 기록". 실제 활성화 관문 1~4는 미충족이며 기본 OFF를 유지한다.
+
 ## 공통
 
 - VERIFY: `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest -q` — 백엔드 라인·브랜치 100%.

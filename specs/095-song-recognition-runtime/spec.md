@@ -1,7 +1,7 @@
 ---
 id: "095"
 title: 곡명 추천 격리 런타임 (기본 OFF, 권한 확인 시에만 CPU SUGGEST 초기화)
-status: Planned
+status: Done
 milestone: Post-MVP
 domains: [REC]
 prd: [FR-15, NFR-10]
@@ -53,3 +53,60 @@ depends_on: ["070", "071", "093"]
    사용권 확인(1번)만으로는 활성화할 수 없다. 1~4번을 모두 통과해야 한다. 그 전까지 Dev 기본값은 OFF다.
 
 미결 사항: 없음.
+
+## 검증 기록
+
+2026-12-23, Claude가 로컬에서 직접 실행했다(spec-verify). 커밋 범위 `206ec10..d4e91fe`: 구현 `47b6f8c`(T1)·`bdd0032`(T2)·`a3cfd82`(T3), 나머지는 specs/만 바꿨다.
+기존 uv 잠금 환경, `uv run --no-sync`, `PYTHONUTF8=1`. Windows 10, Python 3.12.10, pytest 9.1.1, ruff 0.16.3. 패키지 설치·다운로드 없음.
+실제 CLEWS 모델·번들·카탈로그·GPU·Dev·외부 서비스는 쓰지 않았고, 테스트는 모두 합성(가짜 순위기·검증·로드·embed·ffmpeg·`inference_device`)이다.
+원본 출력은 `.agent-reports/095-spec-verify/`(git 제외)에 있다.
+
+| test-pipeline 단계 | 결과 |
+|---|---|
+| 1 `ruff check .` | All checks passed! |
+| 2 `ruff format --check .` | 699 files already formatted |
+| 3 `mypy` | Success: no issues found in 94 source files |
+| 4 `pytest -m unit --no-cov -v` | 924 passed, 324 deselected, 8 warnings in 17.62s |
+| 5 `pytest -m integration --no-cov -v` | 323 passed, 925 deselected, 2 warnings in 22.99s. unit·integration 표시가 함께 있는 기존 7개가 4·5단계에 모두 잡힌다(924+323−7=1240) |
+| 6 `pytest -q`(e2e 제외, 100% 게이트) | 1240 passed, 8 deselected, 8 warnings in 49.37s. `TOTAL 4615 0 910 0 100%`, "Required test coverage of 100% reached. Total coverage: 100.00%". `recognition/runtime.py` 169문·28분기 누락 0, `recognition/candidates.py` 89문·20분기 누락 0 |
+| 7 `pytest -m e2e --no-cov -v -rs` | 7 passed, 1 skipped, 1240 deselected, 2 warnings in 15.12s. 이 명령의 하위 프로세스 환경에만 `SETLISTER_DATABASE_URL=sqlite:///data/e2e.db`, `SETLISTER_DATA_ROOT=data/e2e-sources` |
+
+경고는 기존 의존성 경고(starlette·authlib의 httpx 폐기 예고, librosa 짧은 입력)이며 095와 무관하다.
+
+e2e 메모:
+
+- skip 1건 `tests/test_e2e_panns.py::test_panns_classifier_runs_on_the_real_checkpoint` — `SKIPPED [1] tests\test_e2e_panns.py:23: no PANNs checkpoint at C:\Users\user\panns_data\Cnn14_DecisionLevelMax.pth`. 기존 skipif이고 체크포인트를 내려받지 않았다.
+- 포트 3000·8000·8099는 실행 전후 모두 LISTENING 없음(TIME_WAIT만). 8099 uvicorn은 픽스처가 종료했다.
+- 기존 `data/setlister.db`는 `mode=ro`로만 열었다. `sources` 0행, `chunks` 0행으로 미완료 처리가 없었다. 파일 수정 시각(2026-12-22 17:49)은 실행 후에도 같다.
+- 실행 전 `data/e2e.db`·`data/e2e-sources`는 없었다. 실행 중 생긴 `data/e2e.db`만 지워 `data/` 목록을 실행 전과 같게 돌렸다.
+- 095는 프론트엔드·화면을 바꾸지 않아 프론트엔드 단계와 브라우저 확인은 해당 없음이다.
+
+AC 대조(4단계 `-v` 출력에서 이름으로 확인, 모두 PASSED):
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | `test_default_config_is_off_and_never_touches_bundle`, `test_missing_rights_or_bundle_stays_off`(6건) | 통과 |
+| AC-2 | `test_verify_or_load_failure_disables_only_suggestions`(3건), `test_ready_runtime_returns_suggest_policy_and_report`(4건) | 통과 |
+| AC-3 | `test_prepare_runs_once_across_threads_and_caches_failure`, `test_ready_runtime_returns_suggest_policy_and_report` | 통과 |
+| AC-4 | `test_timed_ranker_passes_results_and_errors_through`, `test_calls_run_one_at_a_time`, `test_timeout_trips_once_across_concurrent_callers`(2건), `test_tripped_ranker_starts_no_new_inference`, `test_inference_thread_is_daemon_without_executor`, `test_timeout_counts_as_failed_in_recognize_candidates` | 통과 |
+| AC-5 | `test_bundle_song_ranker_returns_ranked_songs`, `test_load_suggest_ranker_requests_cpu_embed`, `test_cpu_device_skips_cuda_requirement`, `test_cuda_device_still_required_by_default`, 기존 `test_frozen_recognizer`·`test_frozen_recommender`·`test_experiment_directory` | 통과 |
+
+`tests/test_recognition_runtime.py` 27건, `tests/test_local_recognition_launcher.py`·`tests/test_raw_045_device.py` 9건이 모두 통과했다.
+
+계약·설계 대조:
+
+- `RuntimeConfig` 기본값(OFF, 사용권 둘 다 False, `top_k` 3, 대기 상한 30초)과 `prepare()` 반환 규칙이 contract.md 1절과 같다. 2절 `TimedRanker`·3절 `BundleSongRanker`·`resolve_device`는 T2·T3 독립 검토에서 대조했고 그 뒤 구현 변경이 없다.
+- `206ec10..d4e91fe` 추가 줄에 `Any`·`# type: ignore`·`setlister.api` import·`ThreadPoolExecutor` 사용이 없다(`ThreadPoolExecutor`는 부재를 확인하는 테스트 단언 1줄뿐).
+- 변경 파일은 `src/setlister/recognition/runtime.py`, `scripts/local_recognition.py`, `scripts/raw_045_adapter.py`, 테스트 3개, tasks.md뿐이다. `pipeline.py`·`db/`·`api/`·`pyproject.toml`·`uv.lock`은 바뀌지 않았다.
+- `src/`에서 `setlister.recognition.runtime`·`BundleSongRanker`·`load_suggest_ranker`를 import하는 곳이 없다. 따라서 서비스 동작은 바뀌지 않았고 곡명 추천은 **기본 OFF**로 남는다.
+
+### 아직 통과하지 않은 활성화 관문 (095 Done과 별개)
+
+095 Done은 격리 런타임 코드와 합성 테스트가 끝났다는 뜻이다. 실제 활성화 승인이 아니다. 위 "실제 활성화 관문" 1~4는 모두 미충족이다.
+
+1. CLEWS 체크포인트와 iTunes 프리뷰 파생 카탈로그 벡터의 사용권 확인 — 미확인.
+2. Dev VM(4 vCPU·8GB) 실측(로드 초, 창당 초, 최대 메모리, PANNs 워커와 겹칠 때 메모리, finalize 지연) — 미실측. 이번 검증은 실제 모델을 로드하지 않았다.
+3. A의 `finalize_source` 연결과 `recognition.mode`·`recognition.runtime_status` 기록 — 미구현(contract.md 4절 요청 상태).
+4. 실제 연산·종료 상한(강제 종료 가능한 격리 프로세스, 또는 Dev에서 실측해 승인받은 종료 정책) — 미충족. 현재 `TimedRanker`는 호출자 대기만 끊는다.
+
+결론: AC-1~AC-5와 고정 파이프라인(백엔드 1~7단계)을 통과했다. 095는 Done이다. 곡명 추천은 활성화 관문 1~4를 모두 통과하기 전까지 기본 OFF다. `specs/README.md` 현황 갱신은 통합 담당자가 맡는다.

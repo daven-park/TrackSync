@@ -57,7 +57,13 @@ contract 6절 표 그대로 — T9(`waveform-detail.test.tsx` `aria-valuetext` �
 - 수정 파일: `frontend/src/lib/waveform.ts`
 - 메모: contract 1.2절 `TooltipAlign`·`tooltipAnchor`·`TOOLTIP_ALIGN`·`TOOLTIP`. 값 6개(1/3은 `toBeCloseTo(100 / 3, 9)`) + 두 상수 문자열 `toBe`/`toEqual`.
 - 커밋: `feat(frontend): anchor waveform tooltips inside the bar`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `2e49180`
+- 검토(Claude, 2026-12-23): 범위 `6738af3..2e49180` 커밋 하나·두 파일(`waveform.ts` +18·`waveform.test.ts` +22, 삭제 0줄), 트레일러 `Task: 098-T2`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과(exit 0).
+  `segments.ts`·`segments.test.ts` 0줄, 기존 export·`it` 블록 변경 없음(import 목록에 세 이름 추가만). `TooltipAlign`·`tooltipAnchor` 시그니처와 `TOOLTIP_ALIGN`·`TOOLTIP` 문자열이 contract 1.2절과 글자 그대로.
+  본문이 `Math.min(1, Math.max(0, ratio))` 자르기 → `left = r × 100` → `r < 1/3` start · `r > 2/3` end · 나머지 center라 경계 1/3·2/3은 center(계약 식과 같음).
+  테스트 이름 그대로, 값 6개(1/3은 `toBeCloseTo(100 / 3, 9)`·`align` `toBe`) + 두 상수 `toEqual`/`toBe`. 검토자 재실행: `waveform.test.ts` 11 passed(Node 22.24.0, 커버리지 끔).
+  Codex 증거(`.agent-reports/098-T2.md`, gitignore 확인, 전체는 재실행 아님): RED `TypeError: tooltipAnchor is not a function`, GREEN 1 passed; VERIFY lint·typecheck 통과, vitest 87파일 469건, 커버리지 4종 100%.
+  비차단 관찰: `ratio`가 `NaN`이면 `left`가 `NaN`·`align` center — 계약 밖이고 호출부(T8·T13)가 유한 비율만 넘기므로 그대로 둔다.
 
 ### T3 겹친 라벨 이름을 받은 순서대로 잇는다
 - 담당: Codex · AC: AC-3

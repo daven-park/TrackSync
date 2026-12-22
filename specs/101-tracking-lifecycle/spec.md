@@ -1,7 +1,7 @@
 ---
 id: "101"
 title: MLflow 추적 수명주기 (outbox 경로·기록기·백그라운드 전송·앱 lifespan 연결)
-status: Planned
+status: Done
 milestone: Post-MVP
 domains: [ING]
 prd: [FR-15, NFR-01, NFR-04, NFR-10]   # 운영 관측 FR 추가는 089 X8-Doc
@@ -131,4 +131,43 @@ Dev(`deploy/compose.yaml`의 `SETLISTER_DATA_ROOT=/srv/tracksync/sources`)에서
 
 ## 검증 기록
 
-(구현 뒤 spec-verify가 채운다.)
+- 2026-12-23 최종 spec-verify (이 스펙 범위만 `Done`). 커밋 범위 `4125ee9..dc50d0c`(구현 `9fe3ab0`·`ebb9981`·`4f57405`·`8449f4b`·`e56bdea`와 각 검토 기록).
+  `cc12e79..HEAD`의 코드 변경은 `src/setlister/api/main.py`·`src/setlister/tracking/lifecycle.py`·`tests/conftest.py`·`tests/test_tracking_lifecycle.py`·`tests/test_tracking_lifespan.py` 5개뿐이고
+  `pyproject.toml`·`uv.lock`·`deploy/`·`docs/`·099/094/089 모듈은 바뀌지 않았다. 모든 명령은 `PYTHONUTF8=1 uv run --no-sync`로 실행했다(설치·동기화 없음).
+- 백엔드 고정 순서(프론트엔드는 이 스펙이 건드리지 않아 돌리지 않음):
+  1. `ruff check .` — All checks passed!
+  2. `ruff format --check .` — 718 files already formatted
+  3. `mypy` — Success: no issues found in 100 source files
+  4. `pytest -m unit --no-cov -v` — 1019 passed, 434 deselected, 8 warnings
+  5. `pytest -m integration --no-cov -v` — 433 passed, 1020 deselected, 2 warnings(서드파티 httpx 폐기 예고 2개)
+  6. `pytest -q`(기본, e2e 제외) — 1445 passed, 8 deselected. `Required test coverage of 100% reached. Total coverage: 100.00%`
+
+     | Name | Stmts | Miss | Branch | BrPart | Cover |
+     |---|---|---|---|---|---|
+     | `src/setlister/api/main.py` | 52 | 0 | 6 | 0 | 100% |
+     | `src/setlister/tracking/lifecycle.py` | 145 | 0 | 40 | 0 | 100% |
+     | TOTAL | 5367 | 0 | 1106 | 0 | 100% |
+  7. `pytest -m e2e --no-cov -v -rs`(격리: `SETLISTER_DATABASE_URL=sqlite:///data/e2e.db`, `SETLISTER_DATA_ROOT=data/e2e-sources`, 임시 JWT 비밀값, 추적 변수 없음) — 7 passed, 1 skipped.
+     건너뜀 1개는 `test_e2e_panns.py::test_panns_classifier_runs_on_the_real_checkpoint`(로컬에 PANNs 체크포인트 없음, 모델을 받지 않았다). 101과 무관한 테스트지만 실행되지 않았음을 그대로 남긴다.
+     사전 점검: 3000·8000·8099·8101에 LISTEN 없음(이전 연결의 TIME_WAIT만), 셸에 `SETLISTER_*` 변수 없음, 저장된 `data/e2e.db`를 읽기 전용(`mode=ro`)으로 열어 `sources`·`chunks`에 행이 없음(미완료 행 없음)을 확인했다.
+     정리 확인: 뒤에도 네 포트 LISTEN 없음, `data/e2e.db` 크기(135168)·수정 시각 그대로, `data/e2e-sources`·`data/tracking` 생성 안 됨, `git status` 깨끗함.
+- 수용 기준 대조(5번 integration `-v` 출력에서 이름 확인, 101 테스트 34개 모두 PASSED):
+
+  | AC | 테스트 | 결과 |
+  |---|---|---|
+  | AC-1 | `test_tracking_lifecycle.py::test_default_outbox_path_sits_beside_the_audio_root`(2), `test_outbox_path_rejects_relative_or_audio_locations`(6), `test_default_outbox_path_rejects_a_link_into_the_audio_root` | 통과 |
+  | AC-2 | `test_tracking_lifecycle.py::test_disabled_or_invalid_tracking_creates_nothing`(5) | 통과 |
+  | AC-3 | `test_tracking_lifecycle.py::test_runtime_shares_one_engine_and_releases_it`(3), `test_partial_open_failure_releases_what_was_created`(6) | 통과 |
+  | AC-4 | `test_tracking_lifecycle.py::test_sender_thread_drains_a_bounded_batch_per_cycle`(2), `test_sender_thread_survives_a_failing_pass`(2) | 통과 |
+  | AC-5 | `test_tracking_lifecycle.py::test_two_runtimes_on_one_outbox_create_one_run` | 통과 |
+  | AC-6 | `test_tracking_lifecycle.py::test_close_leaves_resources_to_an_unfinished_pass`, `test_closed_runtime_refuses_to_restart` | 통과 |
+  | AC-7 | `test_tracking_lifespan.py::test_app_starts_without_tracking_by_default` (+ 기존 `test_startup_recovery`·`test_health`) | 통과 |
+  | AC-8 | `test_tracking_lifespan.py::test_unreachable_mlflow_does_not_block_startup_or_shutdown`, `test_failed_recovery_closes_the_unstarted_runtime` | 통과 |
+  | AC-9 | `test_tracking_lifespan.py::test_pipeline_and_db_stay_independent_of_tracking` (+ 기존 `test_architecture`) | 통과 |
+- 계약 대조: 1절 import 규칙(`lifecycle.py`는 표준 라이브러리·`httpx`·`sqlalchemy`·`setlister.tracking`만, api/ingest/db 없음), 2절 상수·`resolve_outbox_path`·고정 문구, 3절 `open_tracking_runtime` 서명(`upload_artifacts: ArtifactUpload | None = None`)·인자 검사·예외 집합·만든 것만 역순 정리·`tracking enabled`/`tracking disabled: <클래스 이름 또는 설정 고정 문구>`,
+  4절 데몬 스레드 `setlister-tracking-sender`·`drain_limit` 상한·넓은 catch, 5절 합류 실패 시 자원 유지·`False`·재시도·반복 해제 없음, 6절 lifespan 순서(`jwt_secret` → `create_all` → 열기 → 복구 2개 → `start` → `yield` → `finally` 닫기)·`pipeline.DATA_ROOT` 호출 시점 읽기·docstring 한 문장·conftest `tracking_disabled` 자동 픽스처가 코드와 같다.
+  3.1 설계: diff에 `Any`·맨 컬렉션·`# type: ignore`·도메인 → `setlister.api` import·구현 하나뿐인 새 추상화 없음. 앱 DB·ERD 변경 없음. 계약 정정 없음.
+- 화면 확인: 해당 없음(UI 도메인 없음).
+- 남은 한계(이 스펙의 완료 조건 밖, 그대로 유지): 파이프라인·복구는 여전히 기록기를 부르지 않는다(Z2 배선 보류). artifact 업로더는 `None`이며 **G-Z5**(Z5 결정) 전에는 Z2가 종료 기록을 켜지 않는다(계약 7절).
+  실제 MLflow·실제 프로세스 2개·Dev 볼륨·실제 서비스 장애는 검증하지 않았다(가짜 MLflow `httpx.MockTransport`·임시 SQLite·`TestClient`로만 검증). PANNs E2E는 체크포인트가 없어 건너뛰었다.
+  `specs/README.md` 현황·"다음 차례" 갱신은 이 스펙 범위 밖(범위와 완료 조건)이라 총괄 몫으로 남긴다.

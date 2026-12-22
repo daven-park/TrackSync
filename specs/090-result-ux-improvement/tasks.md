@@ -1,8 +1,8 @@
 # 090 태스크 — 결과 UX와 반응형 개선
 
-> **status: Planned** — spec.md 미결 사항 없음(결정 D1~D7). **첫 인계 범위는 T1~T3 → T18 → T4**(작업 목록 배치·썸네일·헤더 제목 → 상단바 md~lg → 폭 e2e).
-> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e` 완료. T4 확인 테스트는 768px 상단바 넘침(spec.md 배경 5)으로 멈췄고 코드는 되돌렸다.
-> **T18을 먼저 끝낸 뒤 T4를 재실행한다.** T18은 숫자 번호여야 `scripts/agent_scope.py`의 `Task: 090-T18` 트레일러가 통과한다(T4a 같은 번호는 거부된다). 기존 번호는 그대로다.
+> **status: Planned** — spec.md 미결 사항 없음(결정 D1~D8). **첫 인계 범위는 T1~T3 → T18 → T4 → T19**(작업 목록 배치·썸네일·헤더 제목 → 상단바 md~lg → 폭 e2e → 상단바 끝 정렬).
+> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608` 완료(검토 근거는 spec.md "태스크별 중간 기록"). 다음은 **T19**다. 090 전체는 아직 닫지 않는다.
+> T18·T19는 숫자 번호여야 `scripts/agent_scope.py`의 `Task: 090-T<n>` 트레일러가 통과한다(T4a 같은 번호는 거부된다). 기존 번호는 그대로다.
 > T5~T17은 같은 계약으로 확정했지만 총괄이 구현 위임을 따로 지시할 때 인계한다. `recognitionEnabled` 실제 값 연결은 조율 항목(spec.md)이라 이 목록에 없다.
 
 ## 공통
@@ -37,6 +37,7 @@
 | AC-21 | T17 |
 | R2(헤더 전체 제목) | T3 |
 | AC-22 (R13 상단바) | T18 — AC-5의 768px 전제 |
+| AC-23 (R14 상단바 끝 정렬) | T19 (+ 아래 "T19 브라우저 확인") |
 
 ## 기존 테스트 변경 (어느 태스크에서)
 
@@ -50,6 +51,7 @@
 | `frontend/src/components/now-playing-card.test.tsx:37`, `result-area.test.tsx:331` | "곡명 미정" → "곡명 미확인" | T6 |
 | `frontend/src/components/video-player.test.tsx` 전체 | props `seekRequest`·`onTimeUpdate` → `command`·`onPlaybackChange` | T11, T12 |
 | `frontend/src/components/topbar.test.tsx:41` 서버 상태 배지, `:60` 이메일·플랜 블록 | `"md:inline-flex"` → `"lg:inline-flex"`, `"md:flex"` → `"lg:flex"` | T18 |
+| `frontend/src/components/topbar.test.tsx:63`·`:91` 동작 묶음 `toHaveClass("flex", "items-center", "gap-2", "md:gap-3")` | 바꾸지 않는다(`toHaveClass`는 부분 일치라 `ms-auto`가 더해져도 통과) | T19 |
 | `frontend/src/components/result-area.test.tsx:285-319` (같은 트랙 두 번 클릭이 다시 seek, 일시정지 뒤 "재생 중" 유지) | 토글 계약(AC-10)과 "일시정지됨" 표시로 | T13 |
 
 ---
@@ -90,7 +92,7 @@
 - 수정 파일: frontend/src/components/topbar.tsx
 - 메모: contract.md 2.3. **바꾸는 것은 정확히 두 개다** — `ServerStatusBadge`의 `hidden md:inline-flex` → `hidden lg:inline-flex`, 이메일·플랜 `<div>`의 `hidden md:flex` → `hidden lg:flex`. 다른 클래스·문구·순서는 그대로. `overflow-hidden`·`overflow-x-clip`·`truncate`·`whitespace-nowrap`·`min-w-0` 추가 금지(넘침을 가리지 않는다), header·`app-shell.tsx`·`sidebar.tsx`·`ui.ts` 변경 금지. RED는 새 it 하나가 `md:inline-flex`가 남아 실패하는 것을 본다(41·60행 기대 변경도 같은 RED에 들어간다). jsdom은 미디어 쿼리를 계산하지 않으므로 클래스만 검증한다 — 실제 폭 확인은 아래 "T18 브라우저 확인"과 T4.
 - 커밋: `fix(frontend): show the server status and email in the top bar from lg`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `c479b32`. 브라우저 확인은 통과했고, 정렬 결함은 T19로 넘겼다.
 
 ### T4 e2e — 8개 폭에서 작업 목록 제목이 두 줄 안에 읽히고 가로 스크롤이 없다
 - 담당: Codex
@@ -107,6 +109,28 @@
     `document.documentElement.scrollWidth <= document.documentElement.clientWidth`; 행(`getByRole("link", { name: /#\d+/ })`)마다 제목 `<p>`의 `boundingBox().width >= 160`, 높이 ≤ `2 × parseFloat(getComputedStyle(p).lineHeight) + 1`; 이미지가 있는 행의 `img` `boundingBox` 너비/높이가 16/9 ±1px; 폭 ≥ 768이면 `getByRole("navigation", { name: "주 메뉴" })` 보임.
   - 같은 테스트에서 `/jobs`(전체 작업 기록, `region` 이름 "전체 작업")도 1024·1440 두 폭에서 같은 검사.
 - 커밋: `test(e2e): check job list titles across widths`
+- [x] RED(N/A, 2000px 가드 실패 확인)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `49c8608`. 커밋 blob이 보존본과 같다.
+
+### T19 상단바 동작 묶음은 서버 상태 배지가 숨은 768~1023px에서도 header 끝에 붙는다
+- 담당: Codex
+- AC: AC-23 (R14). 실제 위치는 아래 "T19 브라우저 확인"에서 본다.
+- 순서: T4(`49c8608`) 다음. T4 `frontend/e2e/job-list-layout.spec.ts`와 그 단언은 건드리지 않는다.
+- 테스트: unit — frontend/src/components/topbar.test.tsx (새 `it("keeps the action group at the end of the top bar when the server status is hidden", …)` 하나) — 그 안에 다음을 넣는다:
+  - 로그인 응답(`ME_RESPONSE`) 뒤 `const group = screen.getByRole("link", { name: "PRO 업그레이드" }).parentElement`가 `ms-auto`·`flex`·`items-center`·`gap-2`·`md:gap-3`를 갖는다.
+  - `group.className`이 `/(?:^|\s)(?:ml-auto|mr-auto|me-auto|justify-\S+|overflow-\S+|truncate|whitespace-nowrap|min-w-0)(?:\s|$)/`에 맞지 않는다.
+  - `screen.getByRole("banner")`의 `className`이 정확히 `"col-start-2 row-start-1 flex items-center justify-between gap-4 bg-surface px-3 pt-3 md:h-16 md:border-b md:border-outline-variant md:px-6 md:pt-0"`이다.
+  - T18 클래스가 그대로다: 배지 `hidden lg:inline-flex`, 이메일·플랜 `hidden lg:flex`.
+  - 같은 테스트 안에서 첫 렌더를 `unmount()`(기존 28행 테스트와 같은 방식)한 뒤, `fetch`를 401 응답으로 바꿔 다시 렌더한다. `getByRole("link", { name: "로그인" }).parentElement`도 `ms-auto`를 갖는다.
+- 수정 파일: frontend/src/components/topbar.tsx
+- 메모:
+  - contract.md 2.4. **바꾸는 것은 정확히 하나다** — 동작 묶음 `<div className="flex items-center gap-2 md:gap-3">` → `<div className="ms-auto flex items-center gap-2 md:gap-3">`.
+  - header·배지·이메일·버튼·문구·순서는 그대로다. `ml-auto`(물리 속성)·`justify-end`·넘침 가림 클래스·빈 자리 표시 요소·`invisible` 배지는 금지다. `app-shell.tsx`·`sidebar.tsx`·`ui.ts`·e2e 파일은 바꾸지 않는다.
+  - RED: 새 it만 돌려 `ms-auto`가 없어 실패하는 것을 본다.
+    `pnpm --dir frontend exec vitest run src/components/topbar.test.tsx -t "keeps the action group at the end of the top bar when the server status is hidden"`
+  - GREEN: 같은 명령이 통과하고, `pnpm --dir frontend exec vitest run src/components/topbar.test.tsx` 전체도 통과한다(63·91행 기존 기대는 바꾸지 않는다).
+  - VERIFY: 공통 절의 프론트 VERIFY(lint, typecheck, test, 커버리지 100%). 고정 포트 e2e는 돌리지 않는다. 총괄이 창을 열면 아래 브라우저 확인에서 본다.
+  - jsdom은 배치를 계산하지 않으므로 클래스만 검증한다.
+- 커밋: `fix(frontend): keep the top bar actions at the end when the server status is hidden` (트레일러 `Task: 090-T19`)
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
 ### T5 트랙 카드가 곡명 없는 후보를 "곡명 미확인", 분류기 후보를 "가창 감지"로 보인다
@@ -237,6 +261,22 @@ T18 커밋 뒤, T4 재실행 전에 한 번. 코드·테스트 파일을 바꾸�
 - 로그아웃 버튼 상자가 header 내용 오른쪽 안에 있다(버튼 `right ≤ header right − padding-right`).
 - 기존 `frontend/e2e/shell.spec.ts`(375px 이메일 숨김, 1280px 이메일 보임) 통과.
 - 결과와 스크린샷은 `.agent-reports/090-T18-browser/`(gitignore). 통과하면 T4 재실행, 실패하면 T4를 돌리지 않고 원인을 다시 보고한다.
+- **결과(2026-12-22, `c479b32`):** 위 항목 모두 통과. 대신 768~1023px에서 로그아웃 right가 704로 고정되는 왼쪽 붙음을 찾았다(spec.md 배경 6) → T19.
+
+## T19 브라우저 확인 (Claude, 총괄의 고정 포트 직렬 창에서만, Codex 태스크 아님)
+
+T19 커밋 뒤 한 번. 코드·테스트 파일을 바꾸지 않는다. `.agent-reports/090-T18-browser/topbar.cjs`(같은 인증·외부 요청 차단, 글꼴 대체는 일반 빌드가 실패할 때만)와 `.agent-reports/090-T4-diag/diag.cjs`를 HEAD 빌드에 돌린다. 기준은 contract.md 2.4다.
+
+- 상단바 × 640·700·767·768·800·850·900·950·1000·1023·1024·1100·1280·1440:
+  - `|동작 묶음 right − (header right − padding-right)| ≤ 1px`, `|로그아웃 버튼 right − 같은 값| ≤ 1px`.
+  - 문서 넘침 0, 넘침 요소 0. PRO·로그아웃 문구 20px 한 줄.
+  - 배지·이메일은 1023 숨김 / 1024 보임(배지 26px). T18 결과와 같아야 한다.
+  - 640·700·767·1024·1100·1280·1440의 로그아웃 right는 T18 값(628·688·755·1000·1076·1256·1416)과 ±1px.
+  - 1024px 이상에서 배지 left는 header 내용 시작과 ±1px.
+- 홈·`/jobs` × 768·800·900·1000·1023: `scrollWidth == clientWidth`, 넘침 요소 0.
+- 로그아웃 상태(쿠키 없이 `/login`이 아닌 화면이 상단바를 그리면 그 화면)에서도 `로그인` 링크 right가 header 내용 끝과 ±1px. 상단바를 그리는 로그아웃 화면이 없으면 단위 테스트로 갈음하고 그렇게 기록한다.
+- 기존 `frontend/e2e/shell.spec.ts` 2개와 T4 `frontend/e2e/job-list-layout.spec.ts`를 내용 그대로 다시 통과한다.
+- 결과와 변경 전·후 스크린샷은 `.agent-reports/090-T19-browser/{before,after}/`(before는 `090-T18-browser/after` 복사). 실패하면 원인을 보고하고 다음 태스크로 넘어가지 않는다.
 
 ## Claude 검증 (spec-verify, Codex 태스크 아님)
 

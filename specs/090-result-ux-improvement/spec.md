@@ -10,7 +10,7 @@ depends_on: ["029", "077", "078", "079", "082"]
 
 # 090 분석 결과 UX와 반응형 개선
 
-> 2026-12-22 총괄 검토 결정을 반영해 준비 범위의 미결 사항을 없앴다(아래 "결정 기록"). 같은 날 T4 진단 뒤 상단바 결함(배경 5, R13, AC-22, D7, T18)을 더했다. 인터페이스 합의가 더 필요한 후속 범위는 "조율 항목"에 둔다.
+> 2026-12-22 총괄 검토 결정을 반영해 준비 범위의 미결 사항을 없앴다(아래 "결정 기록"). 같은 날 T4 진단 뒤 상단바 결함(배경 5, R13, AC-22, D7, T18)을 더했다. T18 브라우저 확인 뒤 md~lg 동작 묶음 정렬(배경 6, R14, AC-23, D8, T19)을 더했다. 인터페이스 합의가 더 필요한 후속 범위는 "조율 항목"에 둔다.
 > 기준: 브랜치 `feature/result-ux-improvement`, HEAD `9d066fbbc4e8d1fcd07220c77a544a9f455d6b22`(qa 승인 기준).
 
 ## 배경
@@ -82,6 +82,15 @@ depends_on: ["029", "077", "078", "079", "082"]
 - 넘치지 않아도 768~999px에서 문구가 눌린다: 배지 높이 122px, PRO 문구 80px, "로그아웃" 폭 12px·높이 80px(한 글자씩 줄바꿈, 버튼 밖에서 잘림). 950px에서 두 줄, 1000px부터 한 줄.
 - 임시 스타일 실험(768px): header `min-width: 0`은 효과 없음. 이메일 블록만 숨기면 넘침 0이지만 문구가 여전히 눌림. **이메일·플랜 블록과 서버 배지를 함께 숨기면 768~1023px 전 구간에서 넘침 0, 모든 문구 한 줄**. 1024px 이상은 지금 그대로 한 줄.
 
+### 6. 768~1023px에서 상단바 동작 묶음이 왼쪽에 붙는다 (`frontend/src/components/topbar.tsx`, T18 뒤)
+
+T18(`c479b32`) 브라우저 확인(`.agent-reports/090-T18-browser/README.md`, `after/topbar.json`)에서 넘침은 모든 폭에서 0이었다. 대신 다음 결함이 드러났다:
+
+- header는 `flex … justify-between`이고 자식은 서버 상태 배지와 동작 묶음 둘이다. 768~1023px에서 배지가 `display:none`이면 보이는 자식이 묶음 하나뿐이라 시작(왼쪽) 쪽에 놓인다.
+- 로그아웃 버튼 오른쪽 끝이 704px로 고정되고, header 내용 오른쪽 끝(744~999px)까지 40px(768)에서 295px(1023)의 빈칸이 생긴다(`after/topbar-768.png`·`-900.png`·`-1023.png`).
+- 640~767px(628·688·755)과 1024px 이상(1000·1076·1256·1416)에서는 로그아웃 오른쪽 끝이 header 내용 오른쪽 끝과 같다. 640~767px은 내용 열이 묶음 폭만큼만 잡혀 남는 공간이 없다.
+- 원인은 T18 계약(배지만 숨김)이 정렬을 다루지 않은 것이고, 구현은 계약과 같다. T4(`49c8608`) 768px 스크린샷에도 같은 모습이 보인다.
+
 ## 사용자 스토리
 
 - 스트리머로서 사이드바가 열린 노트북·태블릿 폭에서도 작업 목록 제목을 두 줄로 읽고 싶다.
@@ -104,6 +113,7 @@ depends_on: ["029", "077", "078", "079", "082"]
 - R11. **가창 감지.** 결과 화면 트랙 카드의 "가창 {N}%"를 퍼센트 없는 "가창 감지"로 바꾼다. 내부 `confidence` 값과 API·CSV·정정 기록은 바꾸지 않는다. 신뢰도 등급을 새로 만들지 않는다. (FR-14, NFR-10)
 - R12. **반응형·규모 검증.** 320·375·390·768·1024·1280·1440·1920px, 사이드바 표시, 긴 한글·공백 없는 제목, 후보 121개, 라이트·다크에서 가로 스크롤 없이 동작한다. (NFR-08, NFR-09)
 - R13. **상단바 md~lg 구간.** 768~1023px에서 상단바는 내용 열 폭 안에 들어가고 PRO 업그레이드·알림·설정·아바타·로그아웃 문구가 한 줄이다. 서버 상태 배지와 이메일·플랜 블록은 lg(1024px)부터 보인다. 넘침을 `overflow` 숨김으로 가리지 않는다. 640~767px과 1024px 이상의 모습은 바꾸지 않는다. (NFR-08, NFR-09)
+- R14. **상단바 동작 묶음 끝 정렬.** 서버 상태 배지가 숨어도 동작 묶음(PRO 업그레이드~로그아웃, 로그아웃 상태에서는 로그인)은 header 내용의 끝(LTR에서 오른쪽)에 붙는다. 넘침 0, R13의 lg 표시 경계, 640px 미만·640~767px·1024px 이상의 위치는 그대로다. 넘침을 숨김으로 가리지 않는다. (NFR-08, NFR-09)
 
 ## 수용 기준
 
@@ -130,7 +140,8 @@ depends_on: ["029", "077", "078", "079", "082"]
 | AC-19 | Given 실제 백엔드 + 시각 응답을 가로챈 후보 121개(곡명 없음, 긴 한글 메모 포함)와 YouTube 스텁, When 1번 후보를 클릭→클릭→클릭, 이어 Space·Enter로 2번 후보, Then 스텁 호출이 AC-10 순서이고 안내·배지·접근성 이름이 계약대로, 콘솔 에러 0 | R5, R8, R10, R11 | e2e |
 | AC-20 | Given 같은 화면, `reducedMotion: "reduce"`와 `hasTouch` 컨텍스트, Then 재생 중 이퀄라이저 막대의 계산된 `animation-name`이 `none`, 터치 컨텍스트에서 일시정지 아이콘이 포인터 없이 보인다 | R7 | e2e |
 | AC-21 | Given 결과 화면 후보 121개, 뷰포트 8종 × 라이트·다크, Then 문서 가로 스크롤 0px, 트랙 카드의 수정·삭제 버튼이 카드 안에 있다(`boundingBox` 오른쪽 ≤ 카드 오른쪽) | R12 | e2e |
-| AC-22 | Given 로그인한 상단바, Then 서버 상태 배지는 `hidden lg:inline-flex`, 이메일·플랜 블록은 `hidden lg:flex`이고 두 요소에 `md:`로 시작하는 클래스가 없다; PRO 문구 `hidden sm:inline`, 아바타 `hidden sm:grid`, 로그아웃 문구 `hidden sm:inline`, 동작 묶음 `flex items-center gap-2 md:gap-3`는 그대로다 | R13 | unit |
+| AC-22 | Given 로그인한 상단바, Then 서버 상태 배지는 `hidden lg:inline-flex`, 이메일·플랜 블록은 `hidden lg:flex`이고 두 요소에 `md:`로 시작하는 클래스가 없다; PRO 문구 `hidden sm:inline`, 아바타 `hidden sm:grid`, 로그아웃 문구 `hidden sm:inline`, 동작 묶음 `flex items-center gap-2 md:gap-3`는 그대로다(T19가 `ms-auto`만 더한다) | R13 | unit |
+| AC-23 | Given 로그인한 상단바와 로그아웃한 상단바, Then 동작 묶음(`getByRole("link", { name: "PRO 업그레이드" }).parentElement`, 로그아웃 상태는 `getByRole("link", { name: "로그인" }).parentElement`)이 `ms-auto`·`flex`·`items-center`·`gap-2`·`md:gap-3`를 갖고, `ml-auto`·`mr-auto`·`me-auto`·`justify-*`·`overflow-*`·`truncate`·`whitespace-nowrap`·`min-w-0`이 없으며, header `className`은 T18 그대로다 | R14 | unit |
 
 ## 계약
 
@@ -162,6 +173,7 @@ depends_on: ["029", "077", "078", "079", "082"]
 - D5 브라우저가 자동 재생을 막으면 실제 YouTube 상태(`cued`·`unstarted` 등)를 그대로 반영하고 별도 안내를 추가하지 않는다.
 - D6 DESIGN.md 문구("가창 감지"·"곡명 미확인") 갱신은 통합 전에 설계 담당에게 모아 요청한다(090 커밋에 넣지 않는다).
 - D7 (2026-12-22 총괄, 진단 뒤) 768px 넘침은 090 이전부터 있던 상단바 결함이지만 090-T4의 전제라 090에서 고친다. B는 `frontend/src/components/topbar.tsx`와 `topbar.test.tsx` 두 파일만 배타적으로 수정할 수 있다. 태스크 번호는 `scripts/agent_scope.py`가 숫자 `T<n>`만 받으므로 다음 빈 번호 **T18**이고, **T18을 먼저 끝낸 뒤 T4를 재실행**한다. 기존 번호는 바꾸지 않는다.
+- D8 (2026-12-22 총괄, T18 브라우저 확인 뒤) md~lg 동작 묶음 정렬(배경 6)은 090 후속 **T19**(다음 빈 번호, T4 다음)로 고친다. 수정 범위는 D7과 같은 `topbar.tsx`·`topbar.test.tsx` 두 파일이다. 방법은 동작 묶음의 `margin-inline-start: auto`(Tailwind 논리 유틸리티 `ms-auto`, LTR에서 `ml-auto`와 같은 결과)다. header의 `justify-between`, T4 단언, T18의 lg 표시 클래스는 바꾸지 않는다.
 
 ### 조율 항목 (090 구현을 막지 않음)
 
@@ -172,3 +184,17 @@ depends_on: ["029", "077", "078", "079", "082"]
 ## 검증 기록
 
 spec-verify가 채운다. 전후 스크린샷은 `.agent-reports/090-screens/{before,after}/<폭>-<테마>-<화면>.png`(gitignore)에 남기고 경로만 기록한다.
+
+### 태스크별 중간 기록 (090 전체 검증 아님, status는 Planned 그대로)
+
+- **T18 `c479b32`** (Claude 검토 + 브라우저 확인, 2026-12-22):
+  - 코드: `topbar.tsx` 두 접두사만 바뀌었다(`hidden lg:inline-flex`, `hidden lg:flex`). 커밋 파일은 두 개, `agent_scope.py --range 0fffb7c..c479b32` 종료 0, 트레일러 `Task: 090-T18`·`Co-Authored-By: Codex`.
+  - 전체 게이트: Vitest 79 files / 406 tests, 커버리지 100%(1294/1184/383/1132).
+  - 브라우저(`.agent-reports/090-T18-browser/README.md`): 홈·`/jobs` × 768·800·900·1000·1023은 모두 `scrollWidth == clientWidth`이고 넘침 요소 0. 상단바 14개 폭 모두 넘침 0, PRO·로그아웃 문구 20px, 1023 숨김 / 1024 보임(배지 26px). `shell.spec.ts` 2/2 통과. 정렬 결함은 배경 6 → T19.
+- **T4 `49c8608`** (Claude 독립 검토, 2026-12-22, 이번 검토는 브라우저·고정 포트 없이 저장된 근거만 확인):
+  - 커밋된 blob `a80abdc2488065607b482683aad11416426f6179`가 보존본 `.agent-reports/090-T4-job-list-layout.spec.ts`의 `git hash-object`와 같다(`diff` 차이 없음). 단언 변경 없음.
+  - 범위: `frontend/e2e/job-list-layout.spec.ts` 한 파일(+96). `agent_scope.py --range c479b32..49c8608` 종료 0. 트레일러 `Task: 090-T4`·`Co-Authored-By: Codex`, 훅 agent scope Passed.
+  - Chromium(Playwright 1.63 설치본 153.0.8010.12), 글꼴 대체 없는 일반 빌드(`result.log`에 대체 줄 없음): 첫 실행 `1 passed (2.3m)`, GREEN `1 passed (1.1m)`.
+  - `green.json`에 10단계(홈 320·375·390·768·1024·1280·1440·1920, `/jobs` 1024·1440)가 있다. 별도 스크린샷 실행도 `1 passed`(`.agent-reports/090-T4-replay/screenshots/` 10장).
+  - 임시 가드: 제목 최소 너비 2000 → 홈 320px `job #1 title width` Expected ≥ 2000, Received 254로 실패(종료 1). 보존본 SHA-256 `47CFE6B4…BBE70`로 원복.
+  - VERIFY: lint 0, typecheck 0, Vitest 406/406, 커버리지 100%(1294/1184/383/1132). 포트 3000·8000·8099는 단계마다 전후로 비어 있었다(`ports.log`). `data/setlister.db` 없음, `data/e2e.db`만 사용(`preflight.log`).

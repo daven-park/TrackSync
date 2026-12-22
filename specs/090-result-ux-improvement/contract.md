@@ -1,6 +1,6 @@
 # 090 계약 — 결과 UX와 반응형 개선
 
-> 2026-12-22 총괄 검토 결정(spec.md "결정 기록" D1~D7)을 반영한 확정안이다. C 쪽 선택 사항은 1.5에 "C 결정"으로 둔다.
+> 2026-12-22 총괄 검토 결정(spec.md "결정 기록" D1~D8)을 반영한 확정안이다. C 쪽 선택 사항은 1.5에 "C 결정"으로 둔다.
 > 값·문구·클래스는 구현에서 그대로 복사한다. 줄 번호는 HEAD `9d066fb` 기준.
 
 ## 1. 공유 재생 제어 계약 (B 정의, C 소비)
@@ -144,6 +144,25 @@ Tailwind v4 기본 컨테이너 크기: `@sm` = 24rem(384px), `@5xl` = 64rem(102
 - 결과 화면 폭: <640 아이콘만(지금과 같음), 640~1023 PRO·로그아웃 문구 + 아이콘 + 아바타, ≥1024 서버 배지와 이메일·플랜까지(지금 ≥1024와 같음). 진단 실험에서 768·800·850·900·950·1000·1023px 모두 문서 넘침 0, 모든 문구 한 줄.
 - **금지:** `overflow-hidden`·`overflow-x-clip`·`truncate`·`whitespace-nowrap`·`min-w-0`로 넘침을 가리거나 문구를 자르는 방법, header·app-shell·sidebar 변경. 768~1023px에서 서버 상태를 다른 곳으로 옮기지 않는다(홈 화면은 `home-header`의 상태 배지가 이미 있다).
 - 기존 e2e `frontend/e2e/shell.spec.ts:34`(375px 이메일 숨김)·`:52`(1280px 이메일 보임)는 그대로 통과해야 한다.
+- 정렬은 이 절이 다루지 않았다. 768~1023px 동작 묶음이 왼쪽에 붙는 문제는 2.4(T19)에서 동작 묶음에 `ms-auto` 하나를 더해 고친다. 이 절의 다른 내용은 그대로다.
+
+### 2.4 상단바 동작 묶음 끝 정렬 — `frontend/src/components/topbar.tsx` (D8, T19)
+
+근거: spec.md 배경 6, `.agent-reports/090-T18-browser/after/topbar.json`. 바꾸는 것은 클래스 **하나를 더하는 것**뿐이다.
+
+| 요소 | 지금(T18 뒤) | 바꾼 뒤 |
+|---|---|---|
+| 동작 묶음 `<div>`(header의 두 번째 자식, `ServerStatusBadge` 다음) | `flex items-center gap-2 md:gap-3` | `ms-auto flex items-center gap-2 md:gap-3` |
+
+- `ms-auto` = `margin-inline-start: auto`(Tailwind 4 논리 유틸리티). 문서는 `lang="ko"`이고 `dir`이 없어 LTR이므로 `ml-auto`와 같은 결과다. 논리 속성을 고른 이유는 방향이 바뀌어도 "끝 정렬" 뜻이 남기 때문이다. 저장소에 `ml-auto`·`ms-auto` 사용처는 아직 없다.
+- 폭별로 기대하는 결과(flex 규칙상 auto 여백이 남는 공간을 먼저 가져간다):
+  - 768~1023px: 배지가 `display:none`이라 남는 공간이 모두 묶음 앞 여백이 된다. 묶음이 header 내용 끝에 붙는다.
+  - 1024px 이상: 배지가 보이면 `justify-between`이 배지를 앞, 묶음을 끝에 둔다. auto 여백이 같은 공간을 가져가 위치는 T18과 같다.
+  - 768px 미만: 내용 열(`grid-cols-[minmax(0,1fr)_auto]`의 `auto`)이 묶음 폭만큼만 잡혀 남는 공간이 0이다. 위치는 T18과 같다.
+- 로그인 응답 전(`me` 미정, 빈 묶음)과 로그아웃 상태(`로그인` 링크 하나)도 같은 `<div>`라 끝에 붙는다.
+- **바꾸지 않는 것:** header 클래스(`justify-between` 포함), 2.3의 두 lg 접두사, PRO·아바타·로그아웃 문구 클래스, 버튼 클래스, 자식 순서, `app-shell.tsx`·`sidebar.tsx`·`ui.ts`, T4 `job-list-layout.spec.ts`의 단언.
+- **금지:** `overflow-hidden`·`overflow-x-clip`·`truncate`·`whitespace-nowrap`·`min-w-0`, `justify-end`(1024px 이상에서 배지까지 끝으로 몰린다), 빈 자리 표시 요소 추가, 배지를 `invisible`로 바꿔 자리를 차지하게 하는 방법.
+- 기하 기준(브라우저 회귀, Codex 단위 테스트 밖): 진단 14개 폭(640·700·767·768·800·850·900·950·1000·1023·1024·1100·1280·1440)에서 `|동작 묶음 right − (header right − padding-right)| ≤ 1px`, `|로그아웃 버튼 right − 같은 값| ≤ 1px`, 문서 넘침 0. 640~767px과 1024px 이상에서는 로그아웃 right가 T18 값과 ±1px 안에서 같다(628·688·755·1000·1076·1256·1416). 1024px 이상에서 배지 left는 header 내용 시작(left + padding-left)과 ±1px.
 
 ## 3. 문구 — 곡명 미확인
 

@@ -52,6 +52,23 @@ export function followViewStart(view: View, time: number | null, end: number): n
   return Math.min(end - span, Math.max(0, time - FOLLOW_LEAD * span));
 }
 
+export function timeAtX(x: number, width: number, view: View, end: number): number {
+  if (width <= 0) return view.start;
+  const fraction = Math.min(width, Math.max(0, x)) / width;
+  return Math.min(end, Math.max(0, view.start + fraction * view.span));
+}
+
+export function panViewStart(
+  start: number,
+  dx: number,
+  width: number,
+  end: number,
+  span: number,
+): number {
+  if (width <= 0) return start;
+  return Math.min(end - span, Math.max(0, start + (dx * end) / width));
+}
+
 export function percentile(values: readonly number[], p: number): number | null {
   if (values.length === 0) return null;
 

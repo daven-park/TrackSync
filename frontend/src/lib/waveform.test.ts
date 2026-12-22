@@ -9,12 +9,32 @@ import {
   followViewStart,
   normalizeRelative,
   overviewBarCount,
+  panViewStart,
   percentile,
   recenterView,
   spanLabel,
+  timeAtX,
 } from "./waveform";
 
 const V = Object.freeze([0, 100, 50, 50, 10, 20, 30, 40]);
+
+it("maps pointer x to time and pans the window", () => {
+  const view = { start: 1200, span: 600 };
+  expect(timeAtX(100, 600, view, 3600)).toBeCloseTo(1300, 3);
+  expect(timeAtX(-20, 600, view, 3600)).toBeCloseTo(1200, 3);
+  expect(timeAtX(700, 600, view, 3600)).toBeCloseTo(1800, 3);
+  expect(timeAtX(200, 300, view, 1500)).toBeCloseTo(1500, 3);
+  expect(timeAtX(100, 300, view, 3600)).toBeCloseTo(1400, 3);
+
+  expect(panViewStart(1200, 36, 360, 3600, 600)).toBeCloseTo(1560, 3);
+  expect(panViewStart(1200, -200, 360, 3600, 600)).toBeCloseTo(0, 3);
+  expect(panViewStart(2900, 100, 360, 3600, 600)).toBeCloseTo(3000, 3);
+
+  for (const width of [0, -1]) {
+    expect(timeAtX(100, width, view, 3600)).toBeCloseTo(1200, 3);
+    expect(panViewStart(1200, 36, width, 3600, 600)).toBeCloseTo(1200, 3);
+  }
+});
 
 it("aggregates seconds into bars by max, median, p95 and rms", () => {
   expect(aggregateBars(V, 0, 8, 4, "max")).toEqual([100, 50, 20, 40]);

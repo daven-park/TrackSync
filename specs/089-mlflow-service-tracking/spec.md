@@ -1,17 +1,17 @@
 ---
 id: "089"
 title: MLflow 서비스 분석 추적 (Dev 전용 서버·분석당 Run·지속 재전송·소급 등록)
-status: Draft          # T1(설정)만 구현 관문 통과. 나머지 하위 관문(DB·수명주기·E 모드·이미지·FR·백필) 뒤 Ready
+status: Planned        # 구현 검증 범위는 T1(설정 모듈). 나머지는 "후속 연동"
 milestone: Post-MVP
 domains: [ING, SEG, REC]
-prd: [FR-15, NFR-01, NFR-04, NFR-10]   # 운영 관측 FR이 PRD에 없다 — 미결 사항 Q1
+prd: [FR-15, NFR-01, NFR-04, NFR-10]   # 운영 관측 FR 추가는 후속 연동 X8-Doc
 depends_on: ["015", "016", "018", "071", "072", "082"]
 ---
 
 # 089 MLflow 서비스 분석 추적
 
 > 작성 기준: Windows Orca 워크트리 `feature/mlflow-service-tracking`, HEAD `9d066fbbc4e8d1fcd07220c77a544a9f455d6b22`(2026-12-22).
-> 이 단계는 설계 초안이다. 제품 소스·테스트·배포 설정은 바꾸지 않았다. 외부 근거와 조사 기록은 [RESEARCH.md](RESEARCH.md).
+> 구현 검증 범위는 T1뿐이다("범위와 완료 조건"). 문서 작성 단계에서 제품 소스·테스트·배포 설정은 바꾸지 않았다. 외부 근거와 조사 기록은 [RESEARCH.md](RESEARCH.md).
 
 ## 배경
 
@@ -42,14 +42,70 @@ depends_on: ["015", "016", "018", "071", "072", "082"]
 - 평가자로서 예측, 사용자 수정, 검증된 정답을 구분해 정답이 없는 지표를 "평가 불가"로 보고 싶다.
 - 운영자로서 이미 끝난 분석 1을 재분석 없이 등록하되, 측정하지 않은 값을 추정해 채우지 않길 원한다.
 
+## 범위와 완료 조건
+
+이 스펙은 **T1 — 추적 설정 모듈 `src/setlister/tracking/config.py`** 하나로 끝난다. 완료 조건은 T1이 로컬 합성 입력(dict 환경변수)만으로
+RED → GREEN → VERIFY(라인·브랜치 커버리지 100%)를 통과하는 것이다. 앱 어디에서도 설정을 호출하지 않으며 API, DB, 파이프라인,
+배포 설정, 프런트엔드, Dev 데이터, 네트워크는 건드리지 않는다. 설계·배포·A↔D/E 공용 연동과 T2 이후 태스크는 아래 "후속 연동"으로 넘긴다.
+
 ## 요구사항
 
 - R1. 서비스 기록은 별도 MLflow 서버의 실험 `TrackSync/service-analysis-dev`에만 쓴다. 클라이언트는 실험 이름이
   `TrackSync/service-` 로 시작하지 않으면 거절하고, 연구 실험·연구 서버에는 읽기·쓰기를 하지 않는다. (FR-15, NFR-10)
+- R3. 백엔드는 `http://mlflow:5000`에만 보낸다. 추적 URI 환경변수가 없으면 추적은 꺼지고 분석 동작은 지금과 같다. (NFR-01)
+- R3a. 설정의 비밀(salt)과 인라인 인증정보가 섞일 수 있는 URI 원문은 오류 메시지·`repr`에 나오지 않는다. (NFR-04)
+
+## 수용 기준
+
+| ID | 수용 기준 (Given / When / Then) | 요구사항 | 티어 |
+|---|---|---|---|
+| AC-1 | Given 추적 URI 환경변수가 없거나 빈 문자열, When 설정을 읽으면, Then `None`(추적 꺼짐)이고 다른 추적 환경변수는 잘못된 값이어도 검증하지 않는다 | R3 | unit |
+| AC-2 | Given 실험 이름이 `TrackSync/service-` 접두사가 아니거나(예: `TrackSync/recognition-validation`), URI가 http(s)가 아니거나 호스트가 비었거나 포트가 비었거나·숫자가 아니거나·1~65535 밖이거나, 인라인 인증정보·경로·query·fragment·공백이 있거나, salt가 없거나 32바이트 미만이거나, timeout이 (0, 30] 밖이거나 유한하지 않거나, Git SHA가 7~40자 소문자 hex가 아니면, When 설정을 읽으면, Then `TrackingConfigError`이고 메시지에 URI 원문·salt가 없으며 원인 예외를 연결하지 않는다 | R1, R3, R3a | unit |
+| AC-2a | Given 올바른 URI(끝 `/` 포함)와 salt, When 설정을 읽으면, Then 끝 `/`를 뗀 URI·기본 실험·기본 timeout 5.0이 들어가고 `repr`에 salt가 없다 | R3, R3a | unit |
+
+## 계약
+
+[contract.md](contract.md). 이 스펙의 계약은 **2절(설정)**이다. 1·3~11절은 후속 연동용 설계이며 9절은 D 092 정의 재사용으로 합의됐다.
+
+## 데이터 변경
+
+없음. (앱 DB 변경은 후속 연동 X4-State.)
+
+## 범위 밖
+
+- 연구 실험(034·035·069)의 이동·병합·재게시, 연구 서버 접속.
+- 외부 공개, 인증 프록시, Postgres·S3 백엔드, 운영(Production) 배포.
+- 워커 안쪽의 순수 추론 시간(청크 처리기 반환 형식 변경 필요) — 후속 태스크로 분리.
+- 정답 라벨 수집 화면, 자동 확정, 임계값 재조정(E·D 범위).
+- 화면 문구 변경(B), 파형 표시(C).
+
+## 결정 기록
+
+- 2026-12-22 총괄: 643282b의 기술 결정(설정 계약, 092 집계 재사용, E 인식 모드·수정 연결 원칙, 소유권 배정) 승인.
+- 2026-12-22 총괄: 이 스펙의 구현 검증 범위는 T1로 한정하고 나머지는 후속 연동으로 분리한다(092와 같은 방식).
+
+## 미결 사항
+
+없음. 아래 후속 연동은 이 스펙의 완료 조건이 아니다.
+
+## 후속 연동 (이 스펙 밖, 별도 검토)
+
+| ID | 내용 | 연동 상대 / 관문 | 출처 |
+|---|---|---|---|
+| X1-Key | 익명 분석 키(옛 T2) | A 단독, 다음 로컬 단계 후보 | contract.md 2절 끝, tasks.md 후속 T2 |
+| X2-REST | REST 전송·타임아웃·검색 후 생성(T4·T5) | A | contract.md 5절 |
+| X3-Payload | 파라미터·지표·결측·금지 필드·artifact(T3·T6·T7·T8) | A↔D(092 `coverage.py` 통합)·panns 상수 위치 | contract.md 3·6·9절 |
+| X4-State | 추적 상태 테이블·종료 커밋 원자성·전송 스레드·lifespan(T9–T11) | A 단일 편집, 스키마·SQLite 마이그레이션·수명주기 관문 | contract.md 4절, 11절 |
+| X5-Backfill | 소급 CLI(T12·T13), 분석 1 등록·Dev 대조(T17) | 총괄 배포 조율 | contract.md 7절 |
+| X6-Eval | 예측·사용자 수정·검증 정답, 인식 모드(T14) | A↔E(093), 수정 연결 메타데이터 | contract.md 10절 |
+| X7-Deploy | Dev Compose 오버레이·이미지 버전/digest·IAP 접속·장애 검증(T15·T16) | 사용자·총괄 | contract.md 8절, RESEARCH.md |
+| X8-Doc | 새 FR(운영 관측), `docs/erd.md`·`docs/prd.md` | 총괄(공용 문서) | contract.md "후속 연동 결정" |
+
+### 후속 요구사항 초안 (원문 보존)
+
 - R2. Dev 전용 Compose 오버레이가 공식 이미지(태그+digest 고정)로 MLflow를 띄운다. 메타데이터 SQLite와 artifact는
   `/srv/tracksync-state/mlflow/`에 앱 DB와 분리해 둔다. worker 1개, 메모리 1 GiB, healthcheck, 로그 제한, 재시작 정책을 둔다.
   호스트 게시는 VM loopback뿐이다. 허용 Host·CORS Origin은 명시 목록이며 와일드카드가 없다. (NFR-04)
-- R3. 백엔드는 `http://mlflow:5000`에만 보낸다. 추적 URI 환경변수가 없으면 추적은 꺼지고 분석 동작은 지금과 같다. (NFR-01)
 - R4. 분석 하나는 Run 하나다. Run 식별자는 비밀 salt로 만든 익명 분석 키로 정하고, 키가 같으면 새 Run을 만들지 않는다. (FR-15)
 - R5. 시작·진행·완료·부분 성공·실패를 Run 상태와 태그로 남긴다. 종료 기록 요청은 분석의 종료 상태 커밋과 **같은 트랜잭션**에
   지속 상태로 남는다. 전송은 별도 스레드에서 타임아웃·지수 백오프·재시작 뒤 재개로 이어지며, 전송 실패가 분석·오디오
@@ -64,13 +120,10 @@ depends_on: ["015", "016", "018", "071", "072", "082"]
 - R10. 예측·사용자 수정·검증 정답을 분리해 기록하고, 검증 정답이 0건이면 정확도·정밀도·재현율은 `not_evaluable`이다. (FR-15, NFR-10)
 - R11. 컨테이너 재생성, 전송 실패, 중복 전송, 서비스 재시작, 장애 복구, 실제 분석 동시 부하를 검증한다. (NFR-01)
 
-## 수용 기준
+### 후속 수용 기준 초안 (원문 보존)
 
 | ID | 수용 기준 (Given / When / Then) | 요구사항 | 티어 |
 |---|---|---|---|
-| AC-1 | Given 추적 URI 환경변수 없음, When 설정을 읽으면, Then 추적은 꺼지고 전송 객체를 만들지 않는다 | R3 | unit |
-| AC-2 | Given 실험 이름이 `TrackSync/service-` 접두사가 아니거나(예: `TrackSync/recognition-validation`), URI가 http(s)가 아니거나 호스트가 비었거나 포트가 비었거나·숫자가 아니거나·1~65535 밖이거나, 인라인 인증정보·경로·query·fragment·공백이 있거나, salt가 32바이트 미만이거나, timeout이 (0, 30] 밖이면, When 설정을 읽으면, Then `TrackingConfigError`이고 메시지에 URI 원문·salt가 없다 | R1, R3 | unit |
-| AC-2a | Given 올바른 URI(끝 `/` 포함)와 salt, When 설정을 읽으면, Then 끝 `/`를 뗀 URI·기본 실험·기본 timeout 5.0이 들어가고 `repr`에 salt가 없다 | R3, R8 | unit |
 | AC-3 | Given 같은 salt·같은 분석(id, created_at), When 키를 두 번 만들면, Then 같은 32자리 hex이고 salt나 created_at이 다르면 다르다. salt가 32바이트 미만이면 거절 | R4 | unit |
 | AC-4 | Given 금지 필드(url·email·title·channel·note·token)가 섞인 요약, When 기록 페이로드를 만들면, Then 그 키·값이 페이로드 어디에도 없다 | R8 | unit |
 | AC-5 | Given 가짜 MLflow REST 서버, When 키로 Run을 얻으면, Then 같은 키의 Run이 있으면 그 Run을 쓰고 없을 때만 `runs/create`를 한 번 부른다 | R4 | integration |
@@ -88,29 +141,17 @@ depends_on: ["015", "016", "018", "071", "072", "082"]
 | AC-17 | Given Dev VM, When 컨테이너 재생성·MLflow 중단 중 분석·백엔드 재시작·동시 분석 2건을 하면, Then Run 수·상태·DB 대조가 맞고 기존 연구 run 수는 그대로다 | R11 | Dev 실행 확인 |
 | AC-18 | Given 승인된 배포 뒤, When 분석 1을 소급 등록하면, Then MLflow UI·REST의 값이 앱 DB 읽기 결과와 같다 | R9, R11 | Dev 실행 확인 |
 
-## 계약
-
-[contract.md](contract.md). 2절(설정)은 확정, 9절 구간 집계는 D 092 정의 재사용으로 확정, 4절(상태 테이블)·10절(E 평가)은 후속 관문이다.
-
-## 데이터 변경
+### 후속 데이터 변경 초안 (원문 보존)
 
 **Draft — 공용 소유권 결정 필요.** 앱 DB에 새 테이블 `analysis_tracking` 하나(contract.md "추적 상태 테이블").
 기존 테이블·컬럼은 바꾸지 않는다(`create_all`은 새 테이블만 만든다). 확정되면 같은 커밋에서 `docs/erd.md`를 고친다.
 MLflow 메타데이터·artifact는 앱 DB 밖 `/srv/tracksync-state/mlflow/`에 둔다.
 
-## 범위 밖
-
-- 연구 실험(034·035·069)의 이동·병합·재게시, 연구 서버 접속.
-- 외부 공개, 인증 프록시, Postgres·S3 백엔드, 운영(Production) 배포.
-- 워커 안쪽의 순수 추론 시간(청크 처리기 반환 형식 변경 필요) — 후속 태스크로 분리.
-- 정답 라벨 수집 화면, 자동 확정, 임계값 재조정(E·D 범위).
-- 화면 문구 변경(B), 파형 표시(C).
-
-## 미결 사항
+### 이전 미결 정리 (643282b 시점)
 
 - **T1 관문(contract.md 2절 설정, AC-1·AC-2·AC-2a): 없음.** 2026-12-22 총괄 검토로 독립 구현 관문으로 확정했다.
 - 나머지는 하위 관문이다: 새 FR·공용 문서, 이미지 버전/digest, 앱 DB 테이블·SQLite 마이그레이션, 추적 수명주기, E 인식 모드·수정 연결 메타데이터,
-  백필·Dev 접속(contract.md "미결 사항" Q1·Q2·Q4·Q6·Q8·Q9). 스펙 전체 status는 이 관문들이 끝날 때까지 Draft다.
+  백필·Dev 접속(contract.md "후속 연동 결정" Q1·Q2·Q4·Q6·Q8·Q9). 이 하위 관문들은 위 X1~X8로 옮겼고, 이 스펙의 status는 T1 범위로 Planned다.
 
 ## 검증 기록
 

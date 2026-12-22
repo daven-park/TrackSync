@@ -46,7 +46,10 @@
   - `test_artifact_fixtures_are_valid`: 세 도우미가 예외 없이 만들어지고 `live_full_artifacts() == live_full_artifacts()`, 서로 다른 객체. `SegmentRow.label` Literal 값 집합 = `{v.value for v in SegmentLabel}`, `TrackRow.kind`·`method` = `TrackKind`·`TrackMethod` 값 집합, `LABEL_COLORS` 키 순서 = `SEGMENT_LABELS`.
   - `test_artifacts_module_imports_only_allowed_modules`: `ast`로 `artifacts.py`의 import를 읽어 `setlister.`로 시작하는 모듈이 `setlister.tracking.payload`·`setlister.tracking.outbox`뿐이고 `outbox`에서는 `RunKind`만 가져옴을 확인한다.
 - 커밋: feat(tracking): define privacy-safe inputs for run artifacts
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`12adfe6`. Claude 독립 검토 통과(조건 없음): `tests/test_tracking_artifacts.py` 71 passed(`--no-cov`), 세 파일 ruff·format·mypy 통과, `Any`·`# type: ignore` 없음(맨 `dict`는 계약 2절 `LABEL_COLORS` 그대로), 변경 파일 3개(태스크 표와 같음), 트레일러 `Task: 104-T1`·`Co-Authored-By: Codex`, `agent_scope.py --range 884c3c1..12adfe6` rc=0. RED 71 failed → GREEN 71 passed와 전체 VERIFY 1661 passed·100%(TOTAL 5933문·1282분기)는 Codex 보고(`.agent-reports/104-T1.md`)로 확인했고 이 검토에서 전체를 다시 돌리지 않았다)
+  - 검토 확인: 2절 상수·3절 모델·구조 검사 문구 6개가 계약과 글자 그대로 같다. 네 모델 모두 `frozen`·`extra="forbid"`이고 필드 집합에 원문 필드가 없다(중첩 `analysis`에 `title`을 넣어도 거절). 형식 밖 문자열 9종(`a@b.co`·`https://x@y`·`Panns@1`·`Singing`·`noise`·`album`·`auto`·`yes`·대문자 키)의 오류 문구에 값 원문이 없다(탐침).
+    경계: 구간·트랙 끝 = 시작 통과, 칸 19·21 거절, 상한 정확히 통과·`+1` 거절, 트랙 끝 None은 고정 입력으로 확인. 10절 도우미 값(F1 8행 순서, 트랙 3행, `LOUDNESS_26`, 칸 8·18 / 칸 8·missing 1)이 표와 같고 102 도우미는 import만 한다. 합성 값만 쓰고 파일·네트워크·시계를 쓰지 않는다. `ast` 테스트가 `setlister.*` import를 `payload` 허용 이름과 `outbox.RunKind`로 제한한다.
+  - 사소한 점(수용): 기반 모델에 계약에 없는 `hide_input_in_errors=True`를 더했다 — AC-1 "문구에 값 원문이 없다"를 지키는 수단이라 맞다(계약 1절 `ConfigDict(frozen=True, extra="forbid")`를 좁히지 않음). 이를 빼는 변형은 pydantic이 입력 repr을 잘라 `3.25` 단언만으로는 못 잡지만 같은 테스트의 `"input_value" not in` 단언이 잡는다(탐침 확인).
 
 ### T2 요약·설정 JSON이 Run 기록 값을 그대로 보존한다
 - 담당: Codex

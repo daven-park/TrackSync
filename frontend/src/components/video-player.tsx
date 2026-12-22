@@ -15,10 +15,19 @@ type Props = {
 const CONTAINER_ID = "youtube-player";
 const POLL_MS = 500;
 
+function runCommand(player: YtPlayer, command: PlayerCommand) {
+  if (command.kind === "pause") {
+    player.pauseVideo();
+    return;
+  }
+  if (command.kind === "seek") player.seekTo(command.seconds, true);
+  player.playVideo();
+}
+
 export function VideoPlayer({ videoId, command, onPlaybackChange }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YtPlayer | null>(null);
-  const pendingSeek = useRef<Extract<PlayerCommand, { kind: "seek" }> | null>(null);
+  const pendingCommand = useRef<PlayerCommand | null>(null);
   const lastNonce = useRef<number | null>(null);
 
   useEffect(() => {
@@ -40,10 +49,9 @@ export function VideoPlayer({ videoId, command, onPlaybackChange }: Props) {
           onReady: ({ target }) => {
             if (cancelled) return;
             playerRef.current = target;
-            if (pendingSeek.current) {
-              target.seekTo(pendingSeek.current.seconds, true);
-              target.playVideo();
-              pendingSeek.current = null;
+            if (pendingCommand.current) {
+              runCommand(target, pendingCommand.current);
+              pendingCommand.current = null;
             }
           },
           onStateChange: (event) => {
@@ -70,19 +78,18 @@ export function VideoPlayer({ videoId, command, onPlaybackChange }: Props) {
       clearInterval(interval);
       player?.destroy();
       playerRef.current = null;
-      pendingSeek.current = null;
+      pendingCommand.current = null;
       lastNonce.current = null;
     };
   }, [videoId, onPlaybackChange]);
 
   useEffect(() => {
-    if (command?.kind !== "seek" || command.nonce === lastNonce.current) return;
+    if (!command || command.nonce === lastNonce.current) return;
     lastNonce.current = command.nonce;
-    pendingSeek.current = command;
     if (playerRef.current) {
-      playerRef.current.seekTo(command.seconds, true);
-      playerRef.current.playVideo();
-      pendingSeek.current = null;
+      runCommand(playerRef.current, command);
+    } else {
+      pendingCommand.current = command;
     }
   }, [command]);
 

@@ -140,6 +140,49 @@ describe("VideoPlayer", () => {
     expect(player.seekTo).toHaveBeenCalledOnce();
   });
 
+  it.each<{ command: PlayerCommand; seeks: number; plays: number; pauses: number }>([
+    { command: { kind: "seek", seconds: 42, nonce: 1 }, seeks: 1, plays: 1, pauses: 0 },
+    { command: { kind: "resume", nonce: 1 }, seeks: 0, plays: 1, pauses: 0 },
+    { command: { kind: "pause", nonce: 1 }, seeks: 0, plays: 0, pauses: 1 },
+  ])("runs each command once by nonce", async ({ command, seeks, plays, pauses }) => {
+    const { player, PlayerCtor, getLastOptions } = stubYt(false);
+    const props = { videoId: "abc123", onPlaybackChange: vi.fn() };
+    const { rerender } = render(<VideoPlayer {...props} command={null} />);
+    await waitFor(() => expect(PlayerCtor).toHaveBeenCalledOnce());
+    getLastOptions()?.events.onReady?.({ target: player });
+
+    for (const nonce of [1, 2]) {
+      rerender(<VideoPlayer {...props} command={{ ...command, nonce }} />);
+      rerender(<VideoPlayer {...props} command={{ ...command, nonce }} />);
+      expect(player.seekTo).toHaveBeenCalledTimes(seeks * nonce);
+      expect(player.playVideo).toHaveBeenCalledTimes(plays * nonce);
+      expect(player.pauseVideo).toHaveBeenCalledTimes(pauses * nonce);
+      if (command.kind === "seek") {
+        expect(player.seekTo).toHaveBeenLastCalledWith(42, true);
+        expect(player.seekTo.mock.invocationCallOrder[nonce - 1]).toBeLessThan(player.playVideo.mock.invocationCallOrder[nonce - 1]);
+      }
+    }
+  });
+
+  it("keeps only the latest command until the player is ready", async () => {
+    const { player, PlayerCtor, getLastOptions } = stubYt(false);
+    const props = { videoId: "abc123", onPlaybackChange: vi.fn() };
+    const { rerender } = render(<VideoPlayer {...props} command={{ kind: "seek", seconds: 10, nonce: 1 }} />);
+    await waitFor(() => expect(PlayerCtor).toHaveBeenCalledOnce());
+    rerender(<VideoPlayer {...props} command={{ kind: "resume", nonce: 2 }} />);
+    rerender(<VideoPlayer {...props} command={{ kind: "pause", nonce: 3 }} />);
+    expect(player.pauseVideo).not.toHaveBeenCalled();
+
+    const ready = getLastOptions()?.events.onReady;
+    ready?.({ target: player });
+    expect(player.pauseVideo).toHaveBeenCalledOnce();
+    rerender(<VideoPlayer {...props} command={{ kind: "pause", nonce: 3 }} />);
+    ready?.({ target: player });
+    expect(player.pauseVideo).toHaveBeenCalledOnce();
+    expect(player.seekTo).not.toHaveBeenCalled();
+    expect(player.playVideo).not.toHaveBeenCalled();
+  });
+
   it("destroys an unmounted player and ignores late ready and state events", async () => {
     const { player, PlayerCtor, getLastOptions } = stubYt(false);
     const onPlaybackChange = vi.fn();

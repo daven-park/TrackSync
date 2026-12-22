@@ -14,9 +14,9 @@
 
 | 태스크 | 파일 · 테스트 | 변경 |
 |---|---|---|
-| T13 | `segment-timeline.test.tsx` `zooms and pans the visible window`(`:112`) | 음량을 넘기던 것을 `loudness={null}`로 바꿔 082 배율 경로 회귀로 남긴다(기대값 그대로) |
-| T13 | `segment-timeline.test.tsx` `draws a loudness waveform coloured by segment`(`:286`) | 새 경로 기대로 다시 쓴다: 개요·상세 svg 이름, 막대 색 `labelAt`, 커서 둘. 082 "음량 파형" 단일 svg 기대 삭제 |
-| T13 | `e2e/segment-waveform.spec.ts` `explores the loudness waveform, zoom and track markers`(`:85-90`) | "음량 파형" → "전체 음량 파형"·"상세 음량 파형", rect 240개 → `overviewBarCount(실제 폭)`, `2×`/`1×` → "5분"/"10분". 마커 `seekTo(300)` 기대 그대로 |
+| T13 | `frontend/src/components/segment-timeline.test.tsx` `zooms and pans the visible window`(`:112`) | 음량을 넘기던 것을 `loudness={null}`로 바꿔 082 배율 경로 회귀로 남긴다(기대값 그대로) |
+| T13 | `frontend/src/components/segment-timeline.test.tsx` `draws a loudness waveform coloured by segment`(`:286`) | 새 경로 기대로 다시 쓴다: 개요·상세 svg 이름, 막대 색 `labelAt`, 커서 둘. 082 "음량 파형" 단일 svg 기대 삭제 |
+| T13 | `frontend/e2e/segment-waveform.spec.ts` `explores the loudness waveform, zoom and track markers`(`:84-90`) | "음량 파형" → "전체 음량 파형"·"상세 음량 파형", rect 240개 → `overviewBarCount(실제 폭)`, `2×`/`1×` → "5분"/"10분". `:88` 눈금 기대는 `getByTestId("segment-bar")` → `getByTestId("waveform-detail")`(새 경로에 `segment-bar` 없음), 확대 뒤 마지막 눈금 "10:00" → "07:30"(end 1200·기본 600 → 300, 중심 300 유지라 보기 `{150, 300}`). 마커 `seekTo(300)` 기대 그대로 |
 
 ## 수용 기준 → 태스크
 
@@ -154,6 +154,10 @@
   `main...feature/result-ux-improvement`·`9d066fb..01857a0`(merge-base = `9d066fb`) 모두 `segment-timeline.tsx` diff 비어 있음, B 워크트리 `git diff HEAD -- segment-timeline.tsx`(미커밋 변경)도 비어 있음.
   호출 쪽 `result-area.tsx`(B 작업 diff): `currentTime={currentTime}` → `currentTime={playback.time}`로만 바뀜. `Playback.time: number | null`(`lib/player.ts:5`, `INITIAL_PLAYBACK.time = null`) — 초·`null` 의미 같음.
   `onSeek={seek}` 그대로, `seek(time: number)`는 `{ kind: "seek", seconds: time }` 명령 — 초 하나로 한 번. 플레이어 없을 때 `currentTime={null}`·`onSeek` 없음도 그대로. B 작업이 커밋·머지되면 T13 전에 같은 diff를 한 번 더 본다.
+- 재확인(T13 전, 2026-12-23): B HEAD `2b5ae14` — `git diff 9d066fb..2b5ae14`(merge-base `9d066fb`)에서 `segment-timeline.tsx`·`segment-timeline.test.tsx` 변경 없음, B 워크트리 미커밋 변경(`result-area*`·`track-list*`)에도 두 파일 없음. main(`5574843`)도 merge-base 뒤 두 파일·`segments.ts` 변경 없음.
+  호출 쪽 `result-area.tsx`(B 커밋본, 미커밋 diff는 `SegmentTimeline` 줄을 건드리지 않음): `currentTime={playback.time}`(`Playback.time: number | null`, 초), `onSeek={(s) => send({ kind: "seek", seconds: s })}` — 호출 한 번 = seek 명령 한 번(`nonce` 증가), 플레이어 없을 때 `currentTime={null}`·`onSeek` 없음 그대로. 의미 같음.
+  달라진 점(차단 아님): `send`가 seek 때 `playback.time`을 곧바로 `seconds`로 둔다 — C의 `currentTime`이 다음 폴링 전에 이동 지점으로 바뀌므로, T13 따라가기는 이동 직후 렌더에서 `followViewStart`가 돈다(계약 6절 "렌더 중 상태 조정"과 맞음). `onSeek`가 렌더마다 새 함수라 C는 그 동일성에 기대지 않는다.
+  T13 충돌: B `7b408f7`이 `frontend/e2e/segment-waveform.spec.ts`에 `pauseVideo()` 흉내 한 줄(`:41`)을 더했다 — T13이 고칠 `:84-90`과 다른 덩어리라 통합 때 자동 병합이 예상되고, T14는 통합 뒤 이 흉내를 그대로 쓴다. 이 브랜치의 T13 기대 갱신은 C 쪽 줄번호 기준.
 
 ## 묶음 C — 개요·상세 상호작용 (G1 뒤)
 
@@ -238,14 +242,24 @@
 - 수정 파일: `frontend/src/components/waveform-detail.tsx`
 - 메모: 라벨은 `labelAt`(098에서 `labelsAt`으로). 음량은 `loudness[Math.floor(t)]` 원본.
 - 커밋: `feat(frontend): detail tooltip with raw loudness`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `004f055`
+- 검토(Claude, 2026-12-23): 범위 `110f089..004f055` 커밋 하나·두 파일(`waveform-detail.tsx` +23/−2·`waveform-detail.test.tsx` +33), 트레일러 `Task: 097-T12`·`Co-Authored-By: Codex`, `agent_scope.py --range 110f089..004f055` 통과(exit 0).
+  contract 5절 호버와 같다 — 상태 `hover: { x, time } | null`, 캡처한 포인터가 없고 `buttons === 0`인 `pointermove`만 `hover = { x: x / 폭, time: timeAtX(x, 폭, view, end) }`, `pointerleave` → `null`, onSeek 없어도 동작(읽기 전용 분기 밖).
+  말풍선은 `preview === null && hover ≠ null`일 때만, 082 `segment-timeline.tsx:121-127` 클래스·`left = clamp(x × 100, 5, 95)%` 그대로, 글자 `formatTimestamp(t, useHours) · {labelAt 결과의 SEGMENT_LEGEND[label].name | "미분류"}`(082 "분류 안 됨"이 아니라 계약 문구), 음량은 원본 `loudness[Math.floor(t)]`이고 `undefined`(배열 밖)일 때만 `" · 음량 …"`을 뺀다 — 0도 표시(falsy로 빠지지 않음). `t`는 `timeAtX`가 `[0, end]`로 잘라 음수 첨자 없음.
+  드래그 중 말풍선 없음: `pointerdown`이 먼저 `hover = null`(onSeek 없어도), 캡처 중 move는 미리보기만 갱신, 미리보기 말풍선이 있으면 호버 말풍선은 그리지 않는다. 취소 뒤 옛 말풍선이 되살아나지 않는다(다음 move까지 없음). 미리보기·`onSeek`·키보드 동작은 바뀌지 않았다.
+  테스트 이름 그대로, AC-12 값: 폭 600·view `{150, 1200}`·`loudness[450] = 72`·singing `[450, 451)`에서 x 150 → `"07:30 · 완곡 가창 · 음량 72"`·left 25%; 누름·끌기 중 "음량" 없음, cancel 뒤 말풍선 없음; 읽기 전용에서 `buttons: 1` move는 말풍선 없음, x 150.375(450.75) → 같은 글자, x 151(452) → `"07:32 · 미분류 · 음량 0"`, x 151.5(453 = 길이) → `"07:33 · 미분류"`, leave 뒤 없음, `onSeek` 0번.
+  비차단 메모: ① 호버 중 키보드·따라가기로 보기 범위가 바뀌면 말풍선은 다음 move까지 옛 시각을 보인다(계약에 규칙 없음, 마우스가 움직이면 곧 갱신). ② 터치는 누르지 않은 move가 없어 말풍선이 없다(계약 "누르지 않은 pointermove"와 같음). ③ 098에서 `labelAt` → `labelsAt`(" + " 결합)로 바꾼다(contract 7절).
+  재실행(검토): `corepack pnpm@10.30.1 --dir frontend exec vitest run src/components/waveform-detail.test.tsx --pool forks --maxWorkers 1` Node 22.24.0 — 5 passed.
+  Codex 증거(`.agent-reports/097-T12.md`, gitignore 대상 확인, 검토자 재실행 아님): RED 1 failed(말풍선 문구 없음), GREEN 1 passed, 파일 5 passed(구문 55/55·분기 63/63·함수 10/10·라인 48/48).
+  VERIFY Node v22.24.0·lint·typecheck 통과, `test --pool forks --maxWorkers 1` 84파일 420 passed, 커버리지 구문 1508/1508·분기 1332/1332·함수 431/431·라인 1311/1311 100%(보고 확인).
+  묶음 C 완료(T8~T12). T13 선행(T2·T3·T9·T12) 충족, G1 재확인(위 관문 G1) 통과 — T13 진행 가능.
 
 ## 묶음 D — 조립·e2e (G1 뒤)
 
 ### T13 감지 구간 카드가 음량이 있으면 개요·상세 파형과 보기 폭·따라가기를 조립한다
 - 담당: Codex · AC: AC-13, AC-14
 - 테스트: unit — `frontend/src/components/segment-timeline.test.tsx` `it("assembles overview and detail waveforms with spans and following")` + 위 "기존 테스트 변경" T13 세 항목
-- 수정 파일: `frontend/src/components/segment-timeline.tsx` (+ 테스트 파일 `e2e/segment-waveform.spec.ts`의 기존 기대 갱신)
+- 수정 파일: `frontend/src/components/segment-timeline.tsx` (+ 테스트 파일 `frontend/e2e/segment-waveform.spec.ts`의 기존 기대 갱신)
 - 메모: contract 6절. 음량 없는 경로는 082 코드를 그대로 둔다(`loudness === null` 분기). `result-area.tsx`는 고치지 않는다. e2e 기대 갱신은 실행하지 않고 커밋(T14에서 실행).
 - 커밋: `feat(frontend): overview and detail waveforms in the segment card`
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

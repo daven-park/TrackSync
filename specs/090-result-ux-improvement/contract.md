@@ -1,6 +1,6 @@
 # 090 계약 — 결과 UX와 반응형 개선
 
-> 2026-12-22 총괄 검토 결정(spec.md "결정 기록" D1~D6)을 반영한 확정안이다. C 쪽 선택 사항은 1.5에 "C 결정"으로 둔다.
+> 2026-12-22 총괄 검토 결정(spec.md "결정 기록" D1~D7)을 반영한 확정안이다. C 쪽 선택 사항은 1.5에 "C 결정"으로 둔다.
 > 값·문구·클래스는 구현에서 그대로 복사한다. 줄 번호는 HEAD `9d066fb` 기준.
 
 ## 1. 공유 재생 제어 계약 (B 정의, C 소비)
@@ -130,6 +130,20 @@ Tailwind v4 기본 컨테이너 크기: `@sm` = 24rem(384px), `@5xl` = 64rem(102
 ### 2.2 결과 헤더 제목 — `frontend/src/components/result-header.tsx:62`
 
 `h1`의 `line-clamp-2`를 빼고 `[overflow-wrap:anywhere]`를 더한다(터치에서 툴팁 없이 전체 제목을 읽는 곳). 나머지 그대로.
+
+### 2.3 상단바 md~lg 구간 — `frontend/src/components/topbar.tsx` (D7, T18)
+
+근거: spec.md 배경 5와 `.agent-reports/090-T4-diag/`(HEAD `8fbf45e`·`9d066fb` 같은 수치). 바꾸는 것은 반응형 접두사 두 개뿐이다.
+
+| 요소 | 지금 | 바꾼 뒤 |
+|---|---|---|
+| 서버 상태 배지 `<p data-testid="server-status">` | `hidden md:inline-flex …` | `hidden lg:inline-flex …` |
+| 이메일·플랜 블록(아바타 옆 `<div>`) | `hidden md:flex flex-col leading-tight` | `hidden lg:flex flex-col leading-tight` |
+
+- 그 밖의 클래스·문구·순서·동작은 그대로다: 배지의 나머지 클래스, PRO 문구 `hidden sm:inline`, 아바타 `hidden sm:grid`, 로그아웃 문구 `hidden sm:inline`·버튼 `px-2 sm:px-3`, 동작 묶음 `flex items-center gap-2 md:gap-3`, header 클래스.
+- 결과 화면 폭: <640 아이콘만(지금과 같음), 640~1023 PRO·로그아웃 문구 + 아이콘 + 아바타, ≥1024 서버 배지와 이메일·플랜까지(지금 ≥1024와 같음). 진단 실험에서 768·800·850·900·950·1000·1023px 모두 문서 넘침 0, 모든 문구 한 줄.
+- **금지:** `overflow-hidden`·`overflow-x-clip`·`truncate`·`whitespace-nowrap`·`min-w-0`로 넘침을 가리거나 문구를 자르는 방법, header·app-shell·sidebar 변경. 768~1023px에서 서버 상태를 다른 곳으로 옮기지 않는다(홈 화면은 `home-header`의 상태 배지가 이미 있다).
+- 기존 e2e `frontend/e2e/shell.spec.ts:34`(375px 이메일 숨김)·`:52`(1280px 이메일 보임)는 그대로 통과해야 한다.
 
 ## 3. 문구 — 곡명 미확인
 

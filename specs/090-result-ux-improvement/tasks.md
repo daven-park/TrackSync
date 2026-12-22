@@ -1,6 +1,8 @@
 # 090 태스크 — 결과 UX와 반응형 개선
 
-> **status: Planned** — spec.md 미결 사항 없음(결정 D1~D6). **첫 인계 범위는 T1~T4**(작업 목록 배치·썸네일·헤더 제목·폭 e2e).
+> **status: Planned** — spec.md 미결 사항 없음(결정 D1~D7). **첫 인계 범위는 T1~T3 → T18 → T4**(작업 목록 배치·썸네일·헤더 제목 → 상단바 md~lg → 폭 e2e).
+> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e` 완료. T4 확인 테스트는 768px 상단바 넘침(spec.md 배경 5)으로 멈췄고 코드는 되돌렸다.
+> **T18을 먼저 끝낸 뒤 T4를 재실행한다.** T18은 숫자 번호여야 `scripts/agent_scope.py`의 `Task: 090-T18` 트레일러가 통과한다(T4a 같은 번호는 거부된다). 기존 번호는 그대로다.
 > T5~T17은 같은 계약으로 확정했지만 총괄이 구현 위임을 따로 지시할 때 인계한다. `recognitionEnabled` 실제 값 연결은 조율 항목(spec.md)이라 이 목록에 없다.
 
 ## 공통
@@ -34,6 +36,7 @@
 | AC-19, AC-20 | T16 |
 | AC-21 | T17 |
 | R2(헤더 전체 제목) | T3 |
+| AC-22 (R13 상단바) | T18 — AC-5의 768px 전제 |
 
 ## 기존 테스트 변경 (어느 태스크에서)
 
@@ -46,6 +49,7 @@
 | `frontend/src/components/result-header.test.tsx:42,114,117,125`, `job-view.test.tsx:419,427` | "곡명 미정 N개" → "곡명 미확인 N개" | T6 |
 | `frontend/src/components/now-playing-card.test.tsx:37`, `result-area.test.tsx:331` | "곡명 미정" → "곡명 미확인" | T6 |
 | `frontend/src/components/video-player.test.tsx` 전체 | props `seekRequest`·`onTimeUpdate` → `command`·`onPlaybackChange` | T11, T12 |
+| `frontend/src/components/topbar.test.tsx:41` 서버 상태 배지, `:60` 이메일·플랜 블록 | `"md:inline-flex"` → `"lg:inline-flex"`, `"md:flex"` → `"lg:flex"` | T18 |
 | `frontend/src/components/result-area.test.tsx:285-319` (같은 트랙 두 번 클릭이 다시 seek, 일시정지 뒤 "재생 중" 유지) | 토글 계약(AC-10)과 "일시정지됨" 표시로 | T13 |
 
 ---
@@ -57,7 +61,7 @@
 - 수정 파일: frontend/src/components/thumbnail.tsx
 - 메모: contract.md 2.1 표 그대로. `fluid`일 때 `style` 속성이 없어야 한다(`not.toHaveAttribute("style")`). `width`·`height` HTML 속성은 유지하고 `h-auto`로 그 표현 힌트를 덮는다. 자리 표시는 `aria-hidden="true"` 그대로. `isHttpsUrl` 분기·`loading="lazy"`·eslint 주석 그대로. 이 태스크에서는 호출부(job-list·result-header)를 바꾸지 않는다.
 - 커밋: `feat(frontend): let a thumbnail fill its box at 16:9`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 작업 목록이 뷰포트가 아니라 자기 컨테이너 너비로 카드형·행형·표형을 고른다
 - 담당: Codex
@@ -67,7 +71,7 @@
 - 메모: contract.md 2절. 썸네일은 `<Thumbnail fluid … />`를 `relative w-full shrink-0 @sm:w-28` 래퍼 안에. 행형에서 오른쪽 감싸개 `flex min-w-0 flex-1 flex-col gap-2 @5xl:contents`(지금 `md:contents` 자리), 메타 줄 `flex flex-wrap items-center gap-x-4 gap-y-1 @5xl:contents`. 문구·폴링·Enter 이동 그대로. jsdom은 컨테이너 쿼리를 계산하지 않으므로 클래스만 검증한다(실제 배치는 T4).
 - 기존 테스트 변경(같은 파일): ① "draws the jobs as a table…"(251행~) — `grid` 상수를 `@5xl:grid-cols-[7rem_minmax(0,1fr)_6rem_11rem_8rem_6rem]`로, 열 머리 기대 `hidden md:grid` → `hidden @5xl:grid`, 결과 보기 `md:inline` → `@5xl:inline`, `card`(= `rows[0].parentElement?.parentElement`)에 `@container` 추가 기대. ② "overlays the video length…"(312행~) — `img`의 `width` 112·`height` 63 속성 기대는 유지, 배지 부모 `relative shrink-0` 기대는 유지(래퍼가 `relative w-full shrink-0 @sm:w-28`), 자리 표시 `toHaveStyle({ width: "112px", height: "63px" })` → `toHaveClass("aspect-video", "w-full")`. 그 밖 테스트는 문구·동작이 그대로라 바뀌지 않아야 한다.
 - 커밋: `fix(frontend): lay out the job list by its container width`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 결과 헤더 제목은 자르지 않고 공백 없는 제목도 줄바꿈한다
 - 담당: Codex
@@ -76,14 +80,25 @@
 - 수정 파일: frontend/src/components/result-header.tsx
 - 메모: contract.md 2.2. h1의 다른 클래스(`text-xl font-bold tracking-tight break-words text-on-surface md:text-2xl`)는 그대로. 헤더 썸네일은 고정 160×90 그대로(`fluid` 아님).
 - 커밋: `fix(frontend): show the whole video title on the result header`
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
+
+### T18 상단바는 서버 상태 배지와 이메일·플랜을 lg부터 보여 768~1023px에서 넘치지 않는다 (T4의 선행 태스크)
+- 담당: Codex
+- AC: AC-22 (AC-5의 768px 전제)
+- 순서: T3 다음, **T4 재실행 전**. T4는 T18 커밋 뒤에만 다시 돌린다.
+- 테스트: unit — frontend/src/components/topbar.test.tsx (`it("keeps the server status and the email for lg and up so the top bar fits from 768px", …)`: 로그인 응답 뒤 `getByTestId("server-status")`가 `hidden`·`lg:inline-flex`를 갖고 `md:inline-flex`가 없음, `getByText("user@example.com").parentElement`가 `hidden`·`lg:flex`·`flex-col`·`leading-tight`를 갖고 `md:flex`가 없음, 두 요소의 `className`에 `md:`로 시작하는 클래스가 없음(`/(?:^|\s)md:/`), 바뀌지 않는 것: `getByText("PRO 업그레이드")` `hidden sm:inline`, 아바타 `getByText("U")` `hidden sm:grid`, `getByText("로그아웃")` `hidden sm:inline`, `upgrade.parentElement` `flex items-center gap-2 md:gap-3`) + "기존 테스트 변경" 표의 topbar 줄(41·60행)
+- 수정 파일: frontend/src/components/topbar.tsx
+- 메모: contract.md 2.3. **바꾸는 것은 정확히 두 개다** — `ServerStatusBadge`의 `hidden md:inline-flex` → `hidden lg:inline-flex`, 이메일·플랜 `<div>`의 `hidden md:flex` → `hidden lg:flex`. 다른 클래스·문구·순서는 그대로. `overflow-hidden`·`overflow-x-clip`·`truncate`·`whitespace-nowrap`·`min-w-0` 추가 금지(넘침을 가리지 않는다), header·`app-shell.tsx`·`sidebar.tsx`·`ui.ts` 변경 금지. RED는 새 it 하나가 `md:inline-flex`가 남아 실패하는 것을 본다(41·60행 기대 변경도 같은 RED에 들어간다). jsdom은 미디어 쿼리를 계산하지 않으므로 클래스만 검증한다 — 실제 폭 확인은 아래 "T18 브라우저 확인"과 T4.
+- 커밋: `fix(frontend): show the server status and email in the top bar from lg`
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
 ### T4 e2e — 8개 폭에서 작업 목록 제목이 두 줄 안에 읽히고 가로 스크롤이 없다
 - 담당: Codex
 - AC: AC-5
+- 순서: **T18 커밋 뒤 재실행.** 처음 실행(8fbf45e)은 768px 문서 폭 800으로 멈췄다(`.agent-reports/090-T4.md`). 재실행은 보존된 `.agent-reports/090-T4-job-list-layout.spec.ts`를 내용 그대로 복원해 쓴다 — 폭 8종, `/jobs` 1024·1440, 제목 ≥160px·두 줄 이하, 16:9 ±1px, 문서 가로 스크롤 0 기준을 바꾸지 않는다.
 - 테스트: e2e — frontend/e2e/job-list-layout.spec.ts (`test("keeps job titles readable at every width", …)`)
 - 수정 파일: frontend/e2e/job-list-layout.spec.ts
-- 유형: 확인 테스트 — T1·T2 이후 통과(RED N/A). 가드 확인: 제목 최소 너비 기대를 잠시 2000으로 올려 실패를 한 번 보고 원복한다(커밋 이동·되돌리기 금지).
+- 유형: 확인 테스트 — T1·T2·T18 이후 통과(RED N/A). 가드 확인: 제목 최소 너비 기대를 잠시 2000으로 올려 실패를 한 번 보고 원복한다(커밋 이동·되돌리기 금지).
 - 메모:
   - 로그인 세션은 `playwright.config.ts`의 `storageState`(global-setup)가 이미 준다. 서버는 config의 `webServer`가 띄운다(8000·3000 — 공통 절의 직렬 실행 창 규칙).
   - API 응답 교체: `page.route((url) => url.port === "8000" && url.pathname === "/jobs", …)`로 `{ total: 5, jobs: [...] }`를 `fulfill`(프론트 `/jobs` 화면 경로와 헷갈리지 않게 포트로 거른다). 작업 모양은 `frontend/src/components/job-list.tsx:18-29` `JobSummary` 그대로, 모두 `status: "done"`(폴링 없음), `thumbnailUrl: "https://i.ytimg.com/vi/e2e/hqdefault.jpg"` 하나는 `null`. 제목: ① 공백 있는 긴 한글 문장 80자 ② 공백 없는 한글 120자 ③ 공백 없는 영문·숫자 120자 ④ `null`("제목 없음") ⑤ 짧은 제목.
@@ -212,6 +227,16 @@
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
 ---
+
+## T18 브라우저 확인 (Claude, 총괄의 고정 포트 직렬 창에서만, Codex 태스크 아님)
+
+T18 커밋 뒤, T4 재실행 전에 한 번. 코드·테스트 파일을 바꾸지 않고 `.agent-reports/090-T4-diag/` 진단 스크립트(같은 픽스처·인증·오프라인 글꼴 대체)를 HEAD 빌드에 다시 돌린다.
+
+- 홈·`/jobs` × 768·800·900·1000·1023: 문서 `scrollWidth ≤ clientWidth`, 넘치는 요소 0개.
+- 상단바 × 640·700·767·768·800·850·900·950·1000·1023·1024·1100·1280·1440: PRO 문구·"로그아웃" 문구 높이가 한 줄(진단 기준 20px), 문서 넘침 0. 640~1023에서 서버 상태 배지·이메일 블록 `display: none`, **1023px 숨김 / 1024px 보임** 경계, 1024px 이상에서 배지 높이 한 줄(26px)·이메일 블록 보임.
+- 로그아웃 버튼 상자가 header 내용 오른쪽 안에 있다(버튼 `right ≤ header right − padding-right`).
+- 기존 `frontend/e2e/shell.spec.ts`(375px 이메일 숨김, 1280px 이메일 보임) 통과.
+- 결과와 스크린샷은 `.agent-reports/090-T18-browser/`(gitignore). 통과하면 T4 재실행, 실패하면 T4를 돌리지 않고 원인을 다시 보고한다.
 
 ## Claude 검증 (spec-verify, Codex 태스크 아님)
 

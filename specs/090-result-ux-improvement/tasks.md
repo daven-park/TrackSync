@@ -1,7 +1,7 @@
 # 090 태스크 — 결과 UX와 반응형 개선
 
 > **status: Planned** — spec.md 미결 사항 없음(결정 D1~D8). **첫 인계 범위는 T1~T3 → T18 → T4 → T19**(작업 목록 배치·썸네일·헤더 제목 → 상단바 md~lg → 폭 e2e → 상단바 끝 정렬).
-> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca`, T5 `604c8bd`, T6 `41ceaf2`, T7 `cf758db`, T8 `21da402`, T9 `a8c7392`, T10 `000f29b` 완료(검토 근거는 spec.md "태스크별 중간 기록"). **T11은 인계 준비가 됐다**(총괄 지시 때 인계). 090 전체는 아직 닫지 않는다.
+> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca`, T5 `604c8bd`, T6 `41ceaf2`, T7 `cf758db`, T8 `21da402`, T9 `a8c7392`, T10 `000f29b` 완료(검토 근거는 spec.md "태스크별 중간 기록"). **T11은 인계 준비가 됐다**(총괄 지시 때 인계). 첫 인계는 사전 검토에서 STOPPED(기존 YT 대역에 `pauseVideo` 없음) — T11 테스트 목록에 대역 여섯 파일을 더해 다시 준비했다. 090 전체는 아직 닫지 않는다.
 > T18·T19는 숫자 번호여야 `scripts/agent_scope.py`의 `Task: 090-T<n>` 트레일러가 통과한다(T4a 같은 번호는 거부된다). 기존 번호는 그대로다.
 > T5~T17은 같은 계약으로 확정했지만 총괄이 구현 위임을 따로 지시할 때 인계한다. `recognitionEnabled` 실제 값 연결은 조율 항목(spec.md)이라 이 목록에 없다.
 
@@ -50,6 +50,7 @@
 | `frontend/src/components/result-header.test.tsx:42,114,117,125`, `job-view.test.tsx:419,427` | "곡명 미정 N개" → "곡명 미확인 N개" | T6 |
 | `frontend/src/components/now-playing-card.test.tsx:37`, `result-area.test.tsx:331` | "곡명 미정" → "곡명 미확인" | T6 |
 | `frontend/src/components/video-player.test.tsx` 전체 | props `seekRequest`·`onTimeUpdate` → `command`·`onPlaybackChange` | T11, T12 |
+| `frontend/src/components/result-area.test.tsx:36`·`job-view.test.tsx:88` player 대역, `frontend/e2e/{video-player,segment-timeline,segment-waveform,submit}.spec.ts` `Player` 클래스 | `pauseVideo` 메서드 한 줄씩 추가(필수 `YtPlayer.pauseVideo` typecheck). 다른 줄 그대로 | T11 |
 | `frontend/src/components/topbar.test.tsx:41` 서버 상태 배지, `:60` 이메일·플랜 블록 | `"md:inline-flex"` → `"lg:inline-flex"`, `"md:flex"` → `"lg:flex"` | T18 |
 | `frontend/src/components/topbar.test.tsx:63`·`:91` 동작 묶음 `toHaveClass("flex", "items-center", "gap-2", "md:gap-3")` | 바꾸지 않는다(`toHaveClass`는 부분 일치라 `ms-auto`가 더해져도 통과) | T19 |
 | `frontend/src/components/result-area.test.tsx:285-319` (같은 트랙 두 번 클릭이 다시 seek, 일시정지 뒤 "재생 중" 유지) | 토글 계약(AC-10)과 "일시정지됨" 표시로 | T13 |
@@ -191,8 +192,14 @@
 - 담당: Codex
 - AC: AC-8
 - 테스트: unit — frontend/src/components/video-player.test.tsx (`it("reports each state change with the current time and polls only while playing or buffering", …)`; 기존 "polls the current time only while playing…" 테스트를 이 계약으로 교체, 나머지 테스트는 새 props로 옮긴다)
+  + 기존 YT 플레이어 대역에 `pauseVideo`만 추가(아래 메모 "대역 보강", typecheck용): frontend/src/components/result-area.test.tsx, frontend/src/components/job-view.test.tsx, frontend/e2e/video-player.spec.ts, frontend/e2e/segment-timeline.spec.ts, frontend/e2e/segment-waveform.spec.ts, frontend/e2e/submit.spec.ts
 - 수정 파일: frontend/src/components/video-player.tsx, frontend/src/lib/youtube.ts, frontend/src/components/result-area.tsx
 - 메모: contract.md 1.4. props를 `command`·`onPlaybackChange`로 바꾸되 명령 실행 확장은 T12 — 이 태스크에서는 `command`가 `seek`일 때 지금과 같은 `seekTo(s,true)+playVideo()`만 한다. 소스 3개인 이유: props 이름이 바뀌면 호출부 `result-area.tsx`(`currentTime`→`playback.time`, `seekRequest`→`command`)도 같은 커밋에서 바뀌어야 typecheck가 통과한다. `result-area.tsx`는 호출부 이름만 바꾸고 동작은 그대로. `youtube.ts`에 `pauseVideo(): void`.
+- 대역 보강(2026-12-23 사전 검토 STOPPED `.agent-reports/090-T11.md` 반영): 필수 `pauseVideo(): void`를 더하면 `onReady`의 `target: YtPlayer`와 `window.YT.Player: new (…) => YtPlayer`에 묶인 기존 대역 여섯 곳이 typecheck에서 깨진다. 이 태스크에서 **메서드 한 줄씩만** 더한다 — 다른 줄·기대·테스트 이름·개수는 바꾸지 않는다. `pauseVideo`를 선택적(`?`)으로 완화하지 않는다.
+  - `result-area.test.tsx:36` `stubYt()`의 `player`, `job-view.test.tsx:88` `player` 객체 → `pauseVideo: vi.fn()` 속성 추가.
+  - `e2e/video-player.spec.ts`·`segment-timeline.spec.ts`·`segment-waveform.spec.ts`의 `Player` 클래스 → `pauseVideo() { this.options.events.onStateChange?.({ data: 2 }); }` (YT 일시정지 = 상태 2, `YtCall` 유니온·`__ytCalls` 기록은 건드리지 않는다).
+  - `e2e/submit.spec.ts`의 `Player` 클래스(옵션을 보관하지 않음) → `pauseVideo() { this.iframe.dataset.playing = "false"; }`.
+  - e2e는 이 태스크에서 실행하지 않는다(공통 절 포트 규칙). lint·typecheck가 이 여섯 파일을 검사한다.
 - 커밋: `feat(frontend): report every youtube player state change`
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 

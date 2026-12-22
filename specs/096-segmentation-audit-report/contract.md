@@ -59,11 +59,12 @@ def open_readonly(path: Path) -> sqlite3.Connection
 파일 복사(`cp`·탐색기)는 쓰지 않는다. 아래는 합성 DB로 재현한 예시이며 테스트 도우미와 같은 절차다(실 DB·Dev에 쓰지 않는다).
 
 ```python
-source = sqlite3.connect(src)              # src: 임시 디렉터리 A의 합성 WAL DB(헤더 18·19 = 2, 옆 파일 없음)
-copy = sqlite3.connect(dst)                # dst: 임시 디렉터리 B. 아직 없음
-source.backup(copy)                        # 백업 직후 dst 헤더는 여전히 2·2
-copy.execute("PRAGMA journal_mode=DELETE") # 사본에서만 실행 → ('delete',), 헤더 1·1
-copy.close(); source.close()
+source = sqlite3.connect(src)  # src: 임시 디렉터리 A의 합성 WAL DB(헤더 18·19 = 2, 옆 파일 없음)
+copy = sqlite3.connect(dst)  # dst: 임시 디렉터리 B. 아직 없음
+source.backup(copy)  # 백업 직후 dst 헤더는 여전히 2·2
+copy.execute("PRAGMA journal_mode=DELETE")  # 사본에서만 실행 → ('delete',), 헤더 1·1
+copy.close()
+source.close()
 ```
 
 로컬 SQLite 3.49.1 결과: 백업 뒤 `src` SHA-256 불변·A 디렉터리 `['audit.db']`, B 디렉터리 `['audit.db']`·헤더 `(1, 1)`.

@@ -70,10 +70,10 @@ T1~T4는 모두 새 모듈 `src/setlister/pipeline/segment_audit.py` 하나와 �
 - 메모: contract.md 2절과 5절 고정 입력. `tests/segment_audit_fixture.py`는 테스트 도우미라 `make_engine`·`Base`·ORM을 써도 된다(쓰기는 `tmp_path` 파일에만).
   `"music"` 행만 표준 `sqlite3`로 넣는다. 도우미는 `pytestmark`가 없는 일반 모듈이다(`test_`로 시작하지 않음). `tests/`에 `__init__.py`가 없고
   pytest 기본 import 방식(prepend)이라 테스트에서 `from segment_audit_fixture import write_f096`로 가져온다(mypy는 `setlister`만 검사).
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT (`3bd29f0`, 독립 검토 통과 — spec.md 검증 기록)
 
 ### T3 소스마다 092 집계와 청크 근거를 낸다
 

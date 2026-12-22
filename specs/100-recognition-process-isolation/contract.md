@@ -36,7 +36,9 @@ type RankerLoader = Callable[[Path], SongRanker]
 type ChildStarter = Callable[[Connection, RankerLoader, Path, int], ChildProcess]
 
 
-def spawn_child(conn: Connection, load: RankerLoader, bundle: Path, max_message_bytes: int) -> ChildProcess: ...
+def spawn_child(
+    conn: Connection, load: RankerLoader, bundle: Path, max_message_bytes: int
+) -> ChildProcess: ...
 
 
 class IsolatedSongRanker:  # SongRanker를 만족한다

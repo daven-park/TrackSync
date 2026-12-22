@@ -101,7 +101,16 @@
 - 수정 파일: `frontend/src/lib/waveform.ts`
 - 메모: `keyPreview`. 다른 키는 `null`(호출 쪽이 `preventDefault` 하지 않게).
 - 커밋: `feat(frontend): keyboard steps for waveform seeking`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `9968e51`
+- 검토(Claude, 2026-12-23): 범위 `c442c24..9968e51` 커밋 하나·두 파일(`waveform.ts` +15·`waveform.test.ts` +13), 트레일러 `Task: 097-T5`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과(exit 0).
+  `keyPreview`가 contract 1절 식과 같다 — Home → 0, End → `end`, ArrowRight/ArrowLeft → `clamp(base ± (shift ? KEY_STEP_LARGE : KEY_STEP), 0, end)`, 그 밖 `null`. T1 상수 `KEY_STEP`(5)·`KEY_STEP_LARGE`(60) 사용, 새 상수·기존 함수 변경 없음(추가만).
+  처리 안 하는 키는 모두 같은 분기에서 `null`(PageUp 검증; PageDown·ArrowUp/Down·Enter·Escape도 같은 경로) → 호출 쪽이 `preventDefault` 하지 않는다. Enter·Escape는 T11 컴포넌트 몫이라 여기서 `null`이 맞다.
+  테스트 이름 그대로, AC-5 값 6개 전부 + 좌우 작은/큰 걸음(995·940)·양 끝 자름(Shift+← 30 → 0, → 3599 → 3600).
+  재실행(검토): `corepack pnpm@10.30.1 --dir frontend exec vitest run src/lib/waveform.test.ts --pool forks --maxWorkers 1` Node 22.24.0 — 9 passed.
+  Codex 증거(`.agent-reports/097-T5.md`·`097-T5-verify.log`, gitignore 대상 확인, 검토자 재실행 아님): RED `TypeError: keyPreview is not a function`, GREEN 1 passed·8 skipped(보고).
+  VERIFY Node v22.24.0·`corepack pnpm@10.30.1 --dir frontend` lint·typecheck 통과(보고 — 로그에는 test 출력만), `test --pool forks --maxWorkers 1` 80파일 410 passed(304.92s),
+  커버리지 Statements 1387/1387·Branches 1226/1226·Functions 405/405·Lines 1209/1209 모두 100%(로그 확인).
+  묶음 A 완료. T6 진행 가능(새 파일 `loudness-bars.tsx`, `@/lib/segments` import만 — 묶음 A 함수에 의존 없음, 관문 없음).
 
 ## 묶음 B — 표현 (플레이어 무관, 관문 없음)
 

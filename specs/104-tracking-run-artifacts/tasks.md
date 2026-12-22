@@ -84,7 +84,14 @@
   - `test_tracks_csv_columns_order_and_format`: LIVE_FULL → 머리글과 세 행(contract 10절 순서, `prediction_key` 포함, 빈 끝·빈 점수는 빈 칸, `true`/`false`). 섞은 입력 → 같은 바이트. 원문 필드가 없으므로 `title`·`artist`·`note` 열이 없다.
   - `test_table_parts_become_inconsistent_on_mismatch`(parametrize): contract 10절 변형(트랙 행 삭제, 후보 점수 하나 바꿈, 추천 수 하나 바꿈, `embedding` 행 추가, 구간 행 삭제, 구간 model 변경) → 해당 부분이 `inconsistent`이고 그 CSV가 머리글만이다. 세 고정 입력은 두 부분 모두 결측이 아니다.
 - 커밋: feat(tracking): export segment and track tables for run artifacts
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`4c96374`. Claude 독립 검토 통과(조건 없음): `tests/test_tracking_artifacts.py` 90 passed(`--no-cov`), `artifacts.py` 라인·분기 100%(120문·30분기, 이 파일 단위), 두 파일 ruff·format 통과, `mypy`(설정 `packages=["setlister"]`) 대상 통과, `Any`·`# type: ignore` 없음, 변경 파일 2개(태스크 표와 같음), 트레일러 `Task: 104-T3`·`Co-Authored-By: Codex`, `agent_scope.py --range d0c567d..4c96374` rc=0. RED 12 failed(AttributeError) → GREEN 90 passed와 전체 VERIFY 1680 passed·100%(TOTAL 5987문·1300분기)는 Codex 보고(`.agent-reports/104-T3.md`)로 확인했고 이 검토에서 전체를 다시 돌리지 않았다)
+  - 검토 확인: `prediction_key`가 계약 6절 식(`{key}:{start:.3f}:{end}`, end None은 `none`, ASCII, sha256 앞 16자)과 같고 테스트가 `hashlib`로 따로 계산해 대조하며 키가 다르면 다르다. 두 CSV 머리글·정렬 키가 6절 표와 글자 그대로 같다(구간 `SEGMENT_LABELS.index`, 트랙 `end is None` 먼저). 숫자는 `csv.writer`의 `str(float)`(= `repr`), None은 빈 칸, `title_present`는 `true`/`false`, `lineterminator="
+"`, ASCII.
+    LIVE_FULL 9줄·첫/둘째/마지막 행, 트랙 3행 순서(후보 → 챕터 → 8.0 후보)가 10절과 같고 BACKFILL은 빈 점수 칸만 다르며, 뒤집은 입력이 같은 바이트, UPLOAD_FAILED는 머리글만이지만 결측 아님. 열에 제목·아티스트·메모·분석 키가 없다(키 원문 부재도 단언).
+    `decide_artifact_missing`이 4절 뼈대(결측만·키 오름차순)와 `segments.csv`(라벨별 수·model 집합)·`tracks.csv`(트랙 검사 5개, 다중집합은 `(x is None, x or 0.0)` 정렬) 규칙과 같다. 변형 8개(10절 6개 + 추천 재분배·라벨 변경)가 각 검사를 따로 잡는다(재분배 → `with_suggestions`, 총합 → `suggestions_total`, `embedding` → `auto_titled`, 점수 → 다중집합). 결측이면 머리글만이고 다른 표 부분은 결측이 아니다. 세 고정 입력은 두 부분 모두 결측 아님.
+    import는 표준 `csv`·`hashlib`·`io`와 1절 허용 이름(`SEGMENT_LABELS` 추가)뿐이고 T1 `ast` 테스트가 통과한다. 파일·네트워크·시계 없음.
+  - 문서 정정: spec.md AC-3 "숫자 형식(소수 3자리 …)"이 계약 6절 `repr(float)`·10절 기대값과 어긋나 "`prediction_key` 안의 시각만 소수 3자리"로 고쳤다(구현·테스트는 확정 계약대로라 바꾸지 않음).
+  - 사소한 점(수용): 16자 소문자 hex를 따로 단언하지 않지만 `hexdigest()[:16]`과의 `==`가 이를 포함한다. 섞은 입력은 뒤집기 하나다(구간 시작이 모두 달라 순서가 시작 시각으로 정해짐). 테스트 파일을 mypy에 직접 넘기면 `changes` dict 추론(`object`)으로 `model_copy(update=...)` arg-type 1건이 나오나 테스트는 mypy 게이트 대상이 아니다(T7에서 테스트 정리 시 함께 다뤄도 됨). 같은 시작·끝의 라벨 동률 정렬은 F1에 없어 테스트되지 않지만 구현 키는 계약과 같다.
 
 ### T4 음량과 가창 점수 히스토그램 JSON을 결측과 함께 만든다
 - 담당: Codex

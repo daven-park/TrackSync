@@ -71,7 +71,7 @@ T1~T7로 끝난다. 새 모듈 `src/setlister/tracking/artifacts.py` 하나, 테
 |---|---|---|---|
 | AC-1 | Given artifact 입력 모델 / When 금지 필드(`title`, `artist`, `note`, `source_url`, `channel_name`, `thumbnail_url`, `email`, `user_id`, `source_id`)를 넣거나 형식 밖 값(분석 키 대문자·31자, 모델 `a@b.co`, 음량 101·`-1`·`True`, 점수 1.01, 끝 < 시작, 상한 초과, 히스토그램 칸 19개)을 넣으면 / Then `ValidationError`이고 문구에 값 원문이 없다 | R1, R7 | unit |
 | AC-2 | Given 세 합성 사실 / When `summary.json`·`config.json`을 만들면 / Then JSON 왕복 값이 같은 사실의 `build_run_payload` 결과(파라미터·태그·지표·결측·시작 태그·outcome·end_time)와 정확히 같고, `config.json`은 15개 파라미터 키마다 값·출처·결측이 계약 표대로다(소급은 `classifier.model`만 `db`, 나머지 `missing`/`not_recorded_at_analysis_time`) | R3, R5 | unit |
-| AC-3 | Given LIVE_FULL·BACKFILL / When 표를 만들면 / Then 머리글·열 순서·정렬·숫자 형식(소수 3자리, 빈 값은 빈 칸, `true`/`false`)·`prediction_key`가 계약대로이고 입력 순서를 섞어도 같은 바이트다. 사실의 후보·자동 채움·추천 수나 라벨별 구간 수와 행이 어긋나면 머리글만 쓰고 그 부분이 `inconsistent`다 | R4, R5, R6 | unit |
+| AC-3 | Given LIVE_FULL·BACKFILL / When 표를 만들면 / Then 머리글·열 순서·정렬·숫자 형식(float는 `repr`, `prediction_key` 안의 시각만 소수 3자리, 빈 값은 빈 칸, `true`/`false`)·`prediction_key`가 계약대로이고 입력 순서를 섞어도 같은 바이트다. 사실의 후보·자동 채움·추천 수나 라벨별 구간 수와 행이 어긋나면 머리글만 쓰고 그 부분이 `inconsistent`다 | R4, R5, R6 | unit |
 | AC-4 | Given 세 합성 사실 / When 음량·히스토그램 JSON을 만들면 / Then 값·`unit`·092 칸 경계 19개·칸 20개·`missing` 수가 계약대로이고, 없음은 Run 단위 이유(`loudness.values`)·실시간 `not_measured`·소급 `not_recorded_at_analysis_time`, 개수 불일치는 `inconsistent`로 `values`·`counts`가 `null`이다 | R4, R5 | unit |
 | AC-5 | Given 세 합성 사실과 경계 입력(음량 1개·2,000개·2,001개·5,000개, D 결측, 범위 밖 구간, 빈 청크 시간) / When SVG 세 개를 만들면 / Then 파형 열 수 `min(N, 2000)`·열마다 최솟값·하위 중앙값·최댓값, 타임라인 4줄·D로 자른 좌표, 분포 두 칸이 계약의 요소·좌표 형식대로이고 결측 부분은 그래프 대신 `missing: <이유>` 글자 하나다 | R4, R5, R7 | unit |
 | AC-6 | Given 세 합성 사실 / When `report.html`을 만들면 / Then 계약의 고정 뼈대(CSP 메타, 스크립트·외부 참조 없음)에 요약·파라미터·지표·Run 결측·artifact 결측 표와 SVG 세 개가 파일과 같은 바이트로 인라인되고, 표 값은 `summary.json`과 같다 | R2, R3, R4 | unit |
@@ -103,6 +103,7 @@ T1~T7로 끝난다. 새 모듈 `src/setlister/tracking/artifacts.py` 하나, 테
 - 2026-12-23 설계: 101 **G-Z5는 그대로 닫혀 있다**. 104는 업로더를 만들지 않으므로 Z2는 Dev에서 종료 기록을 켜지 않는다.
 - 2026-12-23 T1 검토: 원문 필드가 없는 입력 모델과 합성 입력(`12adfe6`)이 AC-1과 계약 1·2·3·10절과 같다(상수·모델·구조 검사 문구 6개 그대로, 원문 필드 9종·형식 밖 값·구조 위반 → `ValidationError`이고 문구에 값 원문 없음, 상한 경계, 허용 import만). `hide_input_in_errors=True` 추가는 AC-1 수단으로 수용. 문서 정정 없음. T2를 시작해도 된다.
 - 2026-12-23 T2 검토: 요약·설정 JSON(`58952f5`)이 AC-2와 계약 5·10절과 같다(정규 JSON 인자·ASCII·NaN 거절, `summary.json` 14키가 102 `RunPayload` 값을 재계산 없이 그대로 보존(왕복 `==`), `config.json` 15키 값·출처·결측이 표와 10절 기대값대로). 문서 정정 없음. T3를 시작해도 된다.
+- 2026-12-23 T3 검토: 구간·트랙 표와 표 결측 판정(`4c96374`)이 AC-3과 계약 4·6·10절과 같다(`prediction_key` 089 규칙·`none`, 두 CSV 머리글·정렬 키·`repr` 숫자·빈 칸·`true`/`false`, 뒤집은 입력 같은 바이트, 트랙 검사 5개·구간 라벨 수·model 집합 → `inconsistent`이고 머리글만). 문서 정정: AC-3의 "소수 3자리"가 계약 6절(float `repr`)·10절 기대값(`0.0,5.0`)과 어긋나 "`prediction_key` 안의 시각만 소수 3자리"로 고쳤다(구현은 계약대로). T4를 시작해도 된다.
 
 ## 미결 사항
 

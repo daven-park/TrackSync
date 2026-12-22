@@ -117,6 +117,7 @@ export function ResultArea({
             onChange={onChange}
             onPlay={videoId === null ? undefined : playTrack}
             nowPlayingTrackId={nowPlaying?.id ?? null}
+            playbackStatus={playback.status}
           />
           <TrackForm jobId={jobId} onAdded={(track) => onChange(sortTracks([...tracks, track]))} />
         </div>

@@ -327,7 +327,8 @@ describe("ResultArea", () => {
     act(() => onStateChange?.({ data: 2 })); // stops polling; the highlight is the last known value, kept as-is
     act(() => vi.advanceTimersByTime(1500));
     expect(player.getCurrentTime).toHaveBeenCalledTimes(3);
-    expect(screen.getByText("재생 중")).toBeInTheDocument();
+    expect(screen.getByText("일시정지됨")).toBeInTheDocument();
+    expect(screen.queryByText("재생 중")).not.toBeInTheDocument();
   });
 
   it("shows the untitled fallback and clears the indicator outside any track", async () => {
@@ -422,5 +423,26 @@ describe("ResultArea", () => {
     fireEvent.click(playButton("B"));
     expect(player.pauseVideo).toHaveBeenCalledOnce();
     expect(player.seekTo.mock.calls).toEqual([[300, true], [200, true]]);
+  });
+
+  it("passes the playback status to the track list", async () => {
+    const { player, state } = await setupPlayback();
+    fireEvent.click(screen.getByRole("button", { name: "A 재생" }));
+    state(1, 150);
+    const playing = screen.getByRole("button", { name: "A 일시정지" });
+    expect(within(playing).getByText("재생 중")).toBeVisible();
+
+    state(3, 250);
+    state(2, 250);
+    const paused = screen.getByRole("button", { name: "B 이어서 재생" });
+    expect(within(paused).getByText("일시정지됨")).toHaveClass("text-sm", "font-semibold", "text-on-surface-variant");
+    expect(screen.queryByText("재생 중")).not.toBeInTheDocument();
+    const idle = screen.getByRole("button", { name: "A 재생" });
+    expect(within(idle).queryByText("일시정지됨")).toBeNull();
+
+    expect(player.playVideo).toHaveBeenCalledOnce();
+    fireEvent.click(paused);
+    expect(player.seekTo).toHaveBeenCalledExactlyOnceWith(100, true);
+    expect(player.playVideo).toHaveBeenCalledTimes(2);
   });
 });

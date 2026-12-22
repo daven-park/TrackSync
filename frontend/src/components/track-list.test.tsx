@@ -184,15 +184,17 @@ describe("TrackList", () => {
     expect(time.parentElement).toHaveClass("flex", "flex-wrap", "items-center", "gap-2");
     expect(screen.getByText("3:42")).toHaveClass("font-mono", "text-sm", "tabular-nums", "text-on-surface-variant");
 
-    rerender(<TrackList {...props} nowPlayingTrackId={SONGS[0].id} />);
-    const playing = screen.getByRole("button", { name: "사건의 지평선 재생" });
+    rerender(<TrackList {...props} nowPlayingTrackId={SONGS[0].id} playbackStatus="playing" />);
+    const playing = screen.getByRole("button", { name: "사건의 지평선 일시정지" });
     expect(playing.closest("li")).toHaveClass("rounded-xl", "border", "border-secondary", "bg-primary-container/25", "p-4");
     for (const className of ["border-outline-variant", "bg-surface-container-lowest", "hover:bg-surface-container-low"]) {
       expect(playing.closest("li")).not.toHaveClass(className);
     }
     expect(playing.firstElementChild).toHaveClass("bg-primary-container", "text-on-primary-container");
     expect(playing.firstElementChild).not.toHaveClass("bg-surface-container", "text-on-surface-variant");
-    expect(playing.firstElementChild?.querySelector('svg[aria-hidden="true"]')).toHaveClass("lucide-audio-lines", ...ICON.split(" "));
+    expect(playing.firstElementChild).toHaveAttribute("data-state", "playing");
+    expect(within(playing).getByTestId("equalizer").parentElement).toBe(playing.firstElementChild);
+    expect(playing.firstElementChild?.querySelector('svg[aria-hidden="true"]')).toHaveClass("lucide-pause", ...ICON.split(" "));
     expect(within(playing).getByText("재생 중")).toHaveClass("text-sm", "font-semibold", "text-secondary");
     expect(screen.getByRole("button", { name: "Hype Boy 재생" }).closest("li")).toHaveClass(...CARD.split(" "));
   });
@@ -271,6 +273,7 @@ describe("TrackList", () => {
         durationSeconds={15158}
         onPlay={vi.fn()}
         nowPlayingTrackId={SONGS[0].id}
+        playbackStatus="playing"
       />,
     );
 
@@ -283,7 +286,7 @@ describe("TrackList", () => {
     expect(within(playing).getByText("재생 중")).toHaveClass("text-sm", "font-semibold", "text-secondary");
     expect(within(playing).getByText("00:14:32")).toHaveClass("text-secondary");
     expect(within(playing).getByText("00:14:32")).not.toHaveClass("text-primary");
-    expect(within(playing).getByRole("button", { name: "사건의 지평선 재생" })).toHaveClass("focus-visible:outline-secondary");
+    expect(within(playing).getByRole("button", { name: "사건의 지평선 일시정지" })).toHaveClass("focus-visible:outline-secondary");
     expect(within(playing).getByRole("button", { name: "사건의 지평선 수정" })).toHaveClass(...BUTTON_OUTLINE_SM.split(" "));
     const remove = within(playing).getByRole("button", { name: "사건의 지평선 삭제" });
     expect(remove).toHaveClass(...BUTTON_OUTLINE_SM.replace("text-on-surface", "text-error").split(" "));
@@ -738,11 +741,49 @@ describe("TrackList", () => {
         durationSeconds={15158}
         onPlay={vi.fn()}
         nowPlayingTrackId={SONGS[0].id}
+        playbackStatus="playing"
       />,
     );
     expect(screen.getAllByText("재생 중")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "사건의 지평선 재생" })).toHaveTextContent("재생 중");
+    expect(screen.getByRole("button", { name: "사건의 지평선 일시정지" })).toHaveTextContent("재생 중");
     expect(screen.getByRole("button", { name: "Hype Boy 재생" })).not.toHaveTextContent("재생 중");
+  });
+
+  it.each([
+    ["playing", "playing", "일시정지", "재생 중"],
+    ["buffering", "buffering", "일시정지", "재생 중"],
+    ["paused", "paused", "이어서 재생", "일시정지됨"],
+    ["ended", "idle", "재생", null],
+    ["cued", "idle", "재생", null],
+    ["unstarted", "idle", "재생", null],
+    ["loading", "idle", "재생", null],
+  ] as const)("names and badges the row for %s", (status, state, action, badge) => {
+    render(
+      <TrackList jobId={3} tracks={SONGS} durationSeconds={null} onChange={vi.fn()}
+        onPlay={vi.fn()} nowPlayingTrackId={SONGS[0].id} playbackStatus={status} />,
+    );
+    const current = screen.getByRole("button", { name: `사건의 지평선 ${action}` });
+    expect(current).toHaveClass("group");
+    expect(current.firstElementChild).toHaveAttribute("data-state", state);
+    if (badge) expect(within(current).getByText(badge)).toBeVisible();
+    else expect(within(current).queryByText(/재생 중|일시정지됨/)).toBeNull();
+
+    const other = screen.getByRole("button", { name: "Hype Boy 재생" });
+    expect(other.firstElementChild).toHaveAttribute("data-state", "idle");
+    expect(within(other).queryByText(/재생 중|일시정지됨/)).toBeNull();
+  });
+
+  it("toggles with Enter and Space like a click", () => {
+    const onPlay = vi.fn();
+    const props = { jobId: 3, tracks: SONGS, durationSeconds: null, onChange: vi.fn(), onPlay, nowPlayingTrackId: SONGS[0].id };
+    const { rerender } = render(<TrackList {...props} playbackStatus="playing" />);
+    const pause = screen.getByRole("button", { name: "사건의 지평선 일시정지" });
+    expect(fireEvent.keyDown(pause, { key: "Enter" })).toBe(false);
+    rerender(<TrackList {...props} playbackStatus="paused" />);
+    const resume = screen.getByRole("button", { name: "사건의 지평선 이어서 재생" });
+    expect(fireEvent.keyDown(resume, { key: " " })).toBe(false);
+    fireEvent.click(resume);
+    expect(onPlay.mock.calls).toEqual([[SONGS[0]], [SONGS[0]], [SONGS[0]]]);
   });
 });
 

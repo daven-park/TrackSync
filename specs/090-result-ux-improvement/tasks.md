@@ -224,7 +224,7 @@
 ### T13 결과 화면이 같은 트랙 재클릭을 일시정지·이어 재생으로 바꾼다
 - 담당: Codex
 - AC: AC-10, AC-12, AC-11 중 플레이어 쪽(seekTo 없는 이어 재생·지금 재생 카드·행 강조). AC-11의 "일시정지됨" 표시는 T15.
-- 테스트: unit — frontend/src/components/result-area.test.tsx에 새 `it` 셋을 **마지막 기존 테스트("shows the untitled fallback…") 뒤**에 더한다(기존 줄 번호가 밀리지 않게):
+- 테스트: unit — `frontend/src/components/result-area.test.tsx`에 새 `it` 셋을 **마지막 기존 테스트("shows the untitled fallback…") 뒤**에 더한다(기존 줄 번호가 밀리지 않게):
   - `it("toggles the same track between pause and resume and starts another from its start", …)` (AC-10): 트랙 A(100~200)·B(200~300), 준비 뒤 A 누름 → `seekTo(100,true)`+`playVideo` 1회; `getCurrentTime` 150으로 상태 1 → A 누름 → `pauseVideo` 1회·`seekTo`·`playVideo` 늘지 않음; 상태 2 → A 누름 → `playVideo` 1회 더·`seekTo` 늘지 않음(여전히 1회); 상태 1 → B 누름 → `seekTo(200,true)`+`playVideo`. `seekTo`가 같은 명령의 `playVideo`보다 먼저.
   - `it("follows a seek and pause made inside the youtube player", …)` (AC-11 플레이어 쪽): A 누름 → `getCurrentTime` 150·상태 1 → YouTube 안 탐색을 `getCurrentTime` 250·상태 3 → 상태 2로 흉내 → "지금 재생 중" 영역에 B 제목, B 행 `<li>`(재생 블록의 `closest("li")`)가 강조 클래스 `border-secondary`, A 행은 아님 → B 누름 → `playVideo` 1회 더, `seekTo`는 A의 1회 그대로, `pauseVideo` 0회.
   - `it("keeps seeking and playing from the timeline", …)` (AC-12 + 낙관적 갱신): ① 상태 2(일시정지)에서 타임라인 막대 클릭(`:160` 테스트와 같은 `getBoundingClientRect` 400px 흉내) → `seekTo(초,true)`+`playVideo`, `pauseVideo` 0회, 이벤트 없이 곧바로 커서 `left`가 그 초 비율. ② A 재생 중(상태 1, 150)에 B 누름 → 이벤트·타이머 없이 곧바로 B 다시 누름 → 두 번째는 `pauseVideo` 1회이고 `seekTo(200,true)`는 1회뿐(낙관적 `time`이 없으면 A로 보고 다시 seek한다).

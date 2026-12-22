@@ -110,6 +110,8 @@ class TrackingRuntime:
         return self._closed
 
     def start(self) -> None:
+        if self._closed:
+            raise RuntimeError("tracking runtime is closed")
         if self._thread.ident is None:
             self._thread.start()
 
@@ -138,6 +140,9 @@ class TrackingRuntime:
             self._stop.set()
             if self._thread.ident is not None:
                 self._thread.join(self._join_seconds if join_seconds is None else join_seconds)
+                if self.running:
+                    _logger.warning("tracking sender still running at shutdown")
+                    return False
             _release(self._http.close, warn=True)
             _release(self._engine.dispose, warn=True)
             self._closed = True

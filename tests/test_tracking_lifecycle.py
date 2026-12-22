@@ -18,7 +18,7 @@ from setlister.tracking.keys import analysis_key
 from setlister.tracking.lifecycle import TrackingLifecycleError, resolve_outbox_path
 from setlister.tracking.outbox import Outcome, RowState, RunRecord, TrackingOutbox, make_outbox_engine
 from setlister.tracking.rest import build_http_client
-from setlister.tracking.sender import PassResult
+from setlister.tracking.sender import OutboxSender, PassResult
 
 pytestmark = pytest.mark.integration
 
@@ -411,15 +411,15 @@ def test_sender_thread_drains_a_bounded_batch_per_cycle(
         return wait(event, timeout)
 
     monkeypatch.setattr(threading.Event, "wait", observe_wait)
-    original = lifecycle.OutboxSender.run_once
+    original = OutboxSender.run_once
     results: list[PassResult] = []
 
-    def observe(sender: lifecycle.OutboxSender) -> PassResult:
+    def observe(sender: OutboxSender) -> PassResult:
         result = original(sender)
         results.append(result)
         return result
 
-    monkeypatch.setattr(lifecycle.OutboxSender, "run_once", observe)
+    monkeypatch.setattr(OutboxSender, "run_once", observe)
     runtime = _open(tmp_path, fake, interval=60)
     try:
         for source_id in range(1, count + 1):
@@ -453,7 +453,7 @@ def test_sender_thread_survives_a_failing_pass(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, limit: int
 ) -> None:
     fake = LifecycleMlflow()
-    original = lifecycle.OutboxSender.run_once
+    original = OutboxSender.run_once
     calls = 0
     joining = threading.Event()
     join = threading.Thread.join
@@ -462,7 +462,7 @@ def test_sender_thread_survives_a_failing_pass(
         joining.set()
         join(thread, timeout)
 
-    def fail_once(sender: lifecycle.OutboxSender) -> PassResult:
+    def fail_once(sender: OutboxSender) -> PassResult:
         nonlocal calls
         calls += 1
         if calls == 1:
@@ -473,7 +473,7 @@ def test_sender_thread_survives_a_failing_pass(
         return result
 
     monkeypatch.setattr(threading.Thread, "join", observe_join)
-    monkeypatch.setattr(lifecycle.OutboxSender, "run_once", fail_once)
+    monkeypatch.setattr(OutboxSender, "run_once", fail_once)
     runtime = _open(tmp_path, fake, limit=limit)
     try:
         _finish(runtime, 1)
@@ -502,4 +502,56 @@ def test_two_runtimes_on_one_outbox_create_one_run(tmp_path: Path, caplog: pytes
         assert first.close() is True
     assert fake.counts["runs/create"] == fake.finalized == 1
     assert _states(tmp_path, 1) == [RowState.FINALIZED]
+    _check_logs(caplog, tmp_path, [])
+
+
+def test_close_leaves_resources_to_an_unfinished_pass(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    events = _observe_resources(monkeypatch)
+    fake = LifecycleMlflow()
+    fake.gate = threading.Event()
+    runtime = _open(tmp_path, fake)
+    try:
+        with pytest.raises(ValueError, match=_INTERVAL_ERROR):
+            runtime.close(join_seconds=0)
+        _finish(runtime, 1)
+        runtime.start()
+        assert fake.entered.wait(10)
+        assert runtime.close(join_seconds=0.2) is False
+        assert runtime.closed is False
+        assert runtime.running is True
+        assert events == ["engine", "http"]
+        fake.gate.set()
+        assert fake.completed.wait(10)
+        assert runtime.close() is True
+        assert fake.finalized == 1
+        assert events == ["engine", "http", "close", "dispose"]
+        assert runtime.close() is True
+        assert events == ["engine", "http", "close", "dispose"]
+    finally:
+        fake.gate.set()
+        runtime.close()
+    _check_logs(caplog, tmp_path, [(logging.WARNING, "tracking sender still running at shutdown")])
+
+
+def test_closed_runtime_refuses_to_restart(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    runtime = _open(tmp_path, LifecycleMlflow())
+    try:
+        assert runtime.close() is True
+        with pytest.raises(RuntimeError, match="^tracking runtime is closed$"):
+            runtime.start()
+        assert isinstance(runtime.recorder.analysis_started(1, _WHEN, started_at=_WHEN, tags={}), bool)
+        finished = runtime.recorder.analysis_finished(
+            1,
+            _WHEN,
+            started_at=_WHEN,
+            tags={},
+            outcome=Outcome.DONE,
+            ended_at=_WHEN,
+            record=RunRecord(params={}, tags={}, metrics=[]),
+        )
+        assert isinstance(finished, bool)
+    finally:
+        runtime.close()
     _check_logs(caplog, tmp_path, [])

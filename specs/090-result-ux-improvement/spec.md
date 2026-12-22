@@ -232,3 +232,12 @@ spec-verify가 채운다. 전후 스크린샷은 `.agent-reports/090-screens/{be
   - Codex 전체 VERIFY 보고(`.agent-reports/090-T7.md`): lint·typecheck 통과, Vitest 80 files / 411 tests, 100%(1302/1197/386/1137) — T6보다 파일 1·테스트 3 늘었다.
   - T8 분리: `frontend/src`에서 `CandidateSummary`·`recognitionEnabled`는 새 두 파일에만 있다. `result-area.tsx`·`job-view.tsx`는 바뀌지 않았다.
   - T8 준비: 선행 조건(T7) 충족. 넣을 자리는 `result-area.tsx:77-80` 트랙 제목 `h2` 바로 뒤·`:81` 검색 `div.relative` 앞이고, `Props`에 `recognitionEnabled?: boolean | null`(기본 `null`)을 더하면 된다. 바로 인계할 수 있다.
+- **T8 `21da402`** (Claude 독립 검토, 2026-12-23, 브라우저·고정 포트·전체 게이트 없이 범위 테스트만):
+  - 코드: `result-area.tsx`에 `CandidateSummary` import, `Props.recognitionEnabled?: boolean | null`(구조 분해 기본값 `null`), 트랙 제목 `h2` 바로 뒤·검색 `div.relative` 앞에 `<CandidateSummary tracks={tracks} recognitionEnabled={recognitionEnabled} />` 한 줄. contract 4절 마지막 줄(자리·props·기본값)과 같다. 후보·미확인이 모두 0이면 `CandidateSummary`가 `null`을 돌려 제목 다음이 곧 검색창이 된다(빈 자리 없음, 0건 동작은 T7 테스트가 단언).
+  - 범위: 커밋 파일 정확히 두 개(`result-area.tsx`, `result-area.test.tsx`). `agent_scope.py --range 5734b2f..HEAD` 종료 0(`PYTHONUTF8=1`), 트레일러 `Task: 090-T8`·`Co-Authored-By: Codex`. `job-view.tsx`는 바뀌지 않았고 `ResultArea`에 `recognitionEnabled`를 넘기지 않으므로 지금 화면은 "자동 식별 여부 미기록"이다(실제 값 출처는 조율 항목).
+  - 테스트: `it("places the candidate summary between the track heading and the search box", …)` — `heading.nextElementSibling`이 `region "후보 안내"`, 그 다음 형제가 검색창의 부모 `div`, 안내 안에 "자동 식별 여부 미기록". `true`/`false` 전달은 prop을 그대로 넘기는 한 줄이라 `result-area`에서 따로 단언하지 않고, 세 문구는 T7 `candidate-summary.test.tsx`가 덮는다.
+  - RED는 Codex 보고(`.agent-reports/090-T8.md`, region 부재로 1 failed)로 확인했다. 이번 검토는 되돌려 재현하지 않았다.
+  - 재실행(Node v22.24.0, `corepack pnpm@10.30.1`, forks·단일 워커): `result-area.test.tsx` 14 passed.
+  - Codex 전체 VERIFY 보고(`.agent-reports/090-T8.md`): lint·typecheck 통과, Vitest 80 files / 412 tests, 100%(1302/1198/386/1137) — T7보다 테스트 1·브랜치 1(기본값) 늘었다.
+  - AC-16·AC-17: T7(컴포넌트)·T8(결과 화면 자리·전달 경로)로 단위 범위가 채워졌다. 실제 백엔드 화면 확인은 AC-19(e2e, T16/T17)에 남는다.
+  - T9 준비: 선행 조건 없음(T8과 독립). `frontend/src/lib/player.ts`·`player.test.ts`는 아직 없고(새 파일), contract 1.2의 타입·`playerStatusFromYt` 대응표(AC-6)로 바로 인계할 수 있다. `trackPressAction`은 T10이다.

@@ -139,4 +139,7 @@
 - 메모: spec-verify. 프런트만 바뀌므로 test-pipeline "바꾼 스택만"(프런트 lint·typecheck·vitest 커버리지 100%·build). UI가 바뀌지 않으므로 브라우저 확인과 Playwright는 하지 않는다
   (호출부 0줄 변경을 diff로 확인). contract 2절 시그니처·4절 값을 코드와 대조한다. `specs/README.md` 행 추가는 통합 때 총괄에게 넘긴다.
 - 커밋: `docs(spec): verify 103 segment coverage helpers`
-- [ ] 검증  - [ ] COMMIT
+- [x] 검증  - [x] COMMIT
+- 검증(Claude, 2026-12-23): 범위 `663b032..f13d1a1`, Node 22.24.0·`corepack pnpm@10.30.1` 오프라인. lint·typecheck exit 0, vitest(`--pool forks --maxWorkers 2`) 87파일 467건 통과·커버리지 구문·분기·함수·라인 100%(1614·1428·456·1401), build exit 0.
+  `segments.test.ts` verbose 11 passed(새 `it` 6개 이름 일치·기존 블록 통과). `git diff --stat` 두 소스 파일 + `specs/103-*`뿐, 테스트 삭제 줄은 import 2줄(기존 이름 유지)뿐, `segments.ts` 삭제 줄 0,
+  호출부·e2e·`package.json`·락파일 0파일, `agent_scope.py --range 663b032..HEAD` exit 0. contract 2절 시그니처·4절 픽스처·기대값이 코드·테스트와 같다. Playwright·브라우저는 화면 변경 0이라 실행하지 않음. 상세는 spec.md 검증 기록.

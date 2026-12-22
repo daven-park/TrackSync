@@ -1,7 +1,7 @@
 ---
 id: "103"
 title: 구간 겹침·배타 시간 프런트 계산 (X2-BC 선행 — segmentCoverage·exclusiveLabelAt·labelsAt·percentOf)
-status: Planned
+status: Done
 milestone: Post-MVP
 domains: [UI, SEG]
 prd: [FR-14, FR-26, NFR-10]
@@ -73,3 +73,44 @@ depends_on: ["082", "097"]
 ## 미결 사항
 
 없음. 우선순위(2026-12-22 총괄 결정)·분모 D·보정 없음은 092에서 확정됐고, 함수 이름·시그니처는 092 6절·097 7절 그대로다.
+
+## 검증 기록
+
+**spec-verify 2026-12-23 (Claude, T6) — 통과.** 커밋 범위 `663b032..f13d1a1`(스펙 기준 HEAD `663b032` — 정의 커밋 `0915d63`·첫 구현 T1 `0135288` 앞 — ~ T5 검토 기록). 원문 로그는 `.agent-reports/103-T6/`(gitignore).
+
+환경: Windows 워크트리 `f13d1a1` 깨끗한 상태, Node 22.24.0, `corepack pnpm@10.30.1` 오프라인(097-T15와 같은 방식). 설치·네트워크·포트·브라우저·E2E·실데이터 없음.
+
+**테스트 파이프라인 — 프런트엔드(이 스펙이 바꾼 쪽, test-pipeline "바꾼 스택만")**
+- `pnpm lint` exit 0 · `pnpm typecheck` exit 0
+- `pnpm test --pool forks --maxWorkers 2` — Test Files 87 passed (87), Tests 467 passed (467). 커버리지 Statements 100% (1614/1614), Branches 100% (1428/1428), Functions 100% (456/456), Lines 100% (1401/1401).
+  (v8 리포터가 전부 100%인 파일 줄을 생략해 요약 줄만 출력됨. 097 기준 461건 → 467건 = 새 `it` 6개.)
+- `pnpm build` exit 0
+- Playwright: 실행하지 않음 — 화면 변경 0(호출부·e2e 0줄 변경을 아래 diff로 확인, tasks T6 메모). 브라우저 확인도 같은 이유로 하지 않았다(확인 못 함이 아니라 대상 없음).
+- 백엔드: 미실행. 범위에서 `src/`·`tests/`·`pyproject.toml`·`uv.lock` 변경 0파일.
+
+**수용 기준 대조** (`segments.test.ts` verbose 재실행 `11 passed`에서 이름 확인, 전체 467건에 포함)
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | `segments.test.ts` lists every label covering a moment in exclusive priority order | 통과 |
+| AC-2 | `segments.test.ts` picks the highest-priority label at a moment | 통과 |
+| AC-3 | `segments.test.ts` returns null without a valid length and clips segments to the video | 통과 |
+| AC-4 | `segments.test.ts` measures union, exclusive and overlapping time like the backend fixtures | 통과 |
+| AC-5 | `segments.test.ts` gives the same coverage whatever the segment order | 통과 |
+| AC-6 | `segments.test.ts` rounds each share of the video length on its own | 통과 |
+| AC-7 | 전체 실행(87파일 467건, 커버리지 100%) + 기존 블록 5개 `it`(checks, downsamples and labels · computes label shares of the classified time · finds the timeline end · isSegmentList 2개) 통과 + 아래 diff 검토 | 통과 |
+
+**AC-7 diff 검토**
+- `git diff --stat 663b032..HEAD`: `frontend/src/lib/segments.ts`(+69)·`frontend/src/lib/segments.test.ts`(+156/−2)·`specs/103-segment-coverage-frontend/` 4파일뿐.
+- `segments.test.ts`의 삭제 줄은 import 목록 2줄뿐 — 기존 이름 11개 모두 유지, 새 이름 6개 추가. 기존 `it` 3개·`describe("isSegmentList")` 블록의 삭제·변경 줄 0.
+- `segments.ts`의 삭제 줄 0 — 기존 export 본문 불변, 파일 끝에 추가만.
+- 호출부 컴포넌트·e2e·`package.json`·락파일·백엔드 변경 0파일. `scripts/agent_scope.py --range 663b032..HEAD` exit 0.
+
+**계약 대조**
+- contract 2절 export 다섯 개(`EXCLUSIVE_PRIORITY`·`SegmentCoverage`·`segmentCoverage`·`labelsAt`·`exclusiveLabelAt`)와 `percentOf`의 이름·시그니처·필드 순서가 코드와 글자 그대로 같다. 추가 export 없음(`coveredSeconds`는 지역 변수).
+- 2.3절 스윕: 결측 검사(`null`·`<= 0`·`!Number.isFinite`), `[0, D)` 자르기와 `b > a`일 때만 이벤트, `time`으로만 정렬, `time > prev`일 때만 칸 측정 뒤 같은 시각 이벤트 전부 적용, `unclassified = D − 덮인 시간` — O(n log n).
+- 2.4절 `Math.round(seconds / durationSeconds * 100)` 연산 순서 그대로, 보정·분기 없음.
+- 4절 픽스처: 테스트 상수 `F1_SEGMENTS`·`E1`~`E5`·`C1`이 contract 코드 블록·표와 같고, 기대값이 4절 표·4.1절(13개 시각 + 빈 목록)·4.2절 표 전부와 같다. E6 인덱스 `(4,0,6,2,7,5,3,1)`과 역순 `toEqual`.
+- 설계 원칙(CONTRIBUTING 3.1): diff에 `any`·`@ts-ignore`·`as` 좁히기·새 추상화·새 의존성 없음.
+
+**남은 것**: `specs/README.md` 현황 행 추가와 도메인 계약 `segmentation.md` 겹침·비율 규칙은 통합 때 총괄 몫(이 커밋에서 편집하지 않음). 098(C)은 이 함수들을 import해 화면 전환을 시작할 수 있다(contract 6절·HANDOFF).

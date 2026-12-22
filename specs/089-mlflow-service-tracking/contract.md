@@ -10,7 +10,7 @@ HTTP는 이미 의존성에 있는 `httpx`만 쓴다. **새 패키지·락파일
 
 | 파일 | 책임 |
 |---|---|
-| `tracking/config.py` | 환경변수 → `TrackingConfig`, 익명 분석 키 |
+| `tracking/config.py` | 환경변수 → `TrackingConfig`(T1 확정), 익명 분석 키(T2) |
 | `tracking/payload.py` | DB 읽기 결과 → 파라미터·지표·태그·결측 목록(순수), 금지 필드 차단 |
 | `tracking/artifacts.py` | CSV·JSON·SVG·HTML 바이트 생성(순수) |
 | `tracking/rest.py` | MLflow REST 호출(`httpx.Client`, 타임아웃), `TrackingTransportError` |
@@ -21,15 +21,37 @@ HTTP는 이미 의존성에 있는 `httpx`만 쓴다. **새 패키지·락파일
 전송 구현은 둘(REST, 꺼짐)이므로 호출자 쪽에 `RunSink` Protocol을 둔다(CONTRIBUTING 3.1: 구현이 둘 이상).
 꺼짐은 sink를 만들지 않는 것으로 표현한다(`TrackingConfig | None`). 테스트용 가짜는 테스트 안에만 둔다.
 
-## 2. 설정 (확정 후보)
+## 2. 설정 — **확정 (T1 독립 구현 관문, 이 범위 미결 없음, 2026-12-22)**
+
+T1은 이 절의 `TrackingConfigError`·`TrackingConfig`·`load_tracking_config`만 만든다. 앱 어디에서도 호출하지 않는다(연결은 수명주기 태스크).
+`analysis_key`는 T2(아래 끝 항목)이며 T1 범위가 아니다.
 
 | 환경변수 | 기본값 | 규칙 |
 |---|---|---|
-| `SETLISTER_TRACKING_URI` | 없음 → **추적 꺼짐** | `http://` 또는 `https://`로 시작. 끝 `/` 제거 |
-| `SETLISTER_TRACKING_EXPERIMENT` | `TrackSync/service-analysis-dev` | `TrackSync/service-`로 시작해야 함 |
-| `SETLISTER_TRACKING_SALT` | 없음 | URI가 있으면 필수, UTF-8 32바이트 이상. 값은 로그·태그·artifact에 쓰지 않음 |
-| `SETLISTER_TRACKING_TIMEOUT_SECONDS` | `5` | 0 초과 30 이하 float |
-| `SETLISTER_GIT_SHA` | 없음 | 없으면 태그 `unknown` + 결측 `git_sha: not_provided` |
+| `SETLISTER_TRACKING_URI` | 없음 → **추적 꺼짐** | 아래 "URI 규칙". 통과하면 끝 `/`를 뗀 값 |
+| `SETLISTER_TRACKING_EXPERIMENT` | `TrackSync/service-analysis-dev` | 앞뒤 공백 없음, `TrackSync/service-`로 시작하고 그 뒤가 비어 있지 않음 |
+| `SETLISTER_TRACKING_SALT` | 없음 | URI가 켜져 있으면 필수, UTF-8 인코딩 32바이트 이상. 값은 오류 메시지·`repr`·로그·태그·artifact에 쓰지 않음 |
+| `SETLISTER_TRACKING_TIMEOUT_SECONDS` | `5.0` | `float()`로 읽히는 유한한 값, `0 < t <= 30` |
+| `SETLISTER_GIT_SHA` | 없음 → `None` | 빈 문자열도 `None`. 값이 있으면 7~40자 소문자 hex |
+
+**꺼짐**: `SETLISTER_TRACKING_URI`가 없거나 빈 문자열이면 `None`을 돌려준다. 이때 다른 4개 변수는 읽지도 검증하지도 않는다
+(잘못된 salt가 남아 있어도 오류 없음). 공백만 있는 URI는 빈 값이 아니라 **오류**다(오타로 꺼지는 것을 막는다).
+
+**URI 규칙** (`urllib.parse.urlsplit` 기준, 하나라도 어기면 `TrackingConfigError`)
+
+1. 문자열 안에 공백·제어 문자(`str.isspace()` 또는 `ord < 0x20`)가 없다.
+2. 원문이 `http://` 또는 `https://`로 시작한다(대소문자 구분). `urlsplit`은 scheme을 소문자로 바꾸므로 원문으로 검사한다(`HTTP://…` 거절).
+3. `hostname`이 비어 있지 않다(`http://`, `http://:5000` 거절).
+4. 인라인 인증정보 금지: `username`·`password`가 모두 `None`이고 netloc에 `@`가 없다(`http://user:pw@mlflow:5000`, `http://@mlflow` 거절).
+5. 포트: netloc이 `:`로 끝나면 거절(`http://mlflow:`). `.port` 접근이 `ValueError`이면 거절(`http://mlflow:abc`, `http://mlflow:70000`).
+   포트가 있으면 `1 <= port <= 65535`(`http://mlflow:0` 거절). 포트가 없으면 scheme 기본 포트로 둔다(값에 붙이지 않음).
+6. path는 `""` 또는 `"/"`만, query·fragment는 비어 있다(`http://mlflow:5000/api`, `?x=1`, `#a` 거절).
+7. 통과한 값은 끝 `/`를 뗀다: `http://mlflow:5000/` → `http://mlflow:5000`.
+
+허용 예: `http://mlflow:5000`, `https://mlflow.internal`, `http://127.0.0.1:15000/`.
+
+**오류 메시지**: 어떤 환경변수의 어떤 규칙인지만 쓴다(예: `SETLISTER_TRACKING_URI must not contain credentials`).
+URI 원문·salt 값·timeout 원문을 넣지 않는다(URI에 인증정보가 섞여 있을 수 있다). 예외 체인에도 원문이 남지 않게 `from None`.
 
 ```python
 class TrackingConfigError(ValueError): ...
@@ -39,24 +61,24 @@ class TrackingConfigError(ValueError): ...
 class TrackingConfig:
     uri: str
     experiment: str
-    salt: bytes
+    salt: bytes = field(repr=False)
     timeout_seconds: float
     git_sha: str | None
 
 
 def load_tracking_config(environ: Mapping[str, str]) -> TrackingConfig | None: ...
-
-
-def analysis_key(salt: bytes, source_id: int, created_at: datetime) -> str: ...
 ```
 
-- `load_tracking_config`: URI가 없거나 빈 문자열이면 `None`. 위 규칙 위반은 `TrackingConfigError`(메시지에 salt 값 금지).
-  앱은 이 오류를 잡아 경고 로그 후 추적을 끈다. 앱 시작은 막지 않는다.
-- `analysis_key`: `HMAC-SHA256(salt, f"source:{source_id}:{created_at_utc_iso}")` hex 앞 32자.
+- `salt`는 `field(repr=False)`로 선언하고 기본값은 없다. `repr(config)`에 salt가 보이지 않는다.
+- `load_tracking_config`는 `os.environ`을 직접 읽지 않는다. 호출자가 `os.environ`을 넘긴다.
+- 앱은 `TrackingConfigError`를 잡아 경고 로그(메시지만) 후 추적을 끈다. 앱 시작은 막지 않는다 — 수명주기 태스크 범위.
+
+**T2 (T1 범위 밖)** `analysis_key(salt: bytes, source_id: int, created_at: datetime) -> str`:
+`HMAC-SHA256(salt, f"source:{source_id}:{created_at_utc_iso}")` hex 앞 32자.
   `created_at_utc_iso`는 tz 없는 값이면 UTC로 간주한 `YYYY-MM-DDTHH:MM:SS.ffffff+00:00`. 앱 DB에 키를 저장하지 않아도
   실시간 경로와 소급 경로가 같은 키를 얻는다. 같은 id가 재사용돼도 created_at이 달라 충돌하지 않는다.
 
-## 3. Run 스키마 v1 (확정 후보, 지표 이름 중 `coverage.*`는 Draft-D)
+## 3. Run 스키마 v1 (확정 후보, 구간 지표는 9절)
 
 Run 하나 = 분석 하나. 실험 `TrackSync/service-analysis-dev`. run_name `analysis-<key 앞 8자>`.
 
@@ -107,7 +129,7 @@ Run 상태: 시작 `RUNNING`, `done`·`partial` → `FINISHED`, `failed` → `FA
 | `recovery.restarts` | 재시작 복구로 다시 돈 횟수 | ✓ | 결측 |
 | `chunks.retries` | — | 결측 `not_measured` (`attempt_count`가 늘지 않음) | 결측 |
 | `segments.<label>.count` | 병합 뒤 행 수 | ✓ | ✓ |
-| `coverage.*` | 9절 D 계약 | ✓ | ✓ |
+| `seg_*` | 9절(092 정의). backfill은 `post_merge`만 | ✓ | ✓ (`post_merge`) |
 | `tracks.candidates` | `method=segment`·`kind=song` 행 수(제목 유무 무관) | ✓ | ✓ |
 | `tracks.auto_titled` | `method=embedding` 행 수 | ✓ | ✓ |
 | `tracks.with_suggestions` / `suggestions.total` | 추천이 1개 이상인 트랙 수 / 추천 행 수 | ✓ | ✓ (현재 시점 값, 태그 `as_of`) |
@@ -117,7 +139,7 @@ Run 상태: 시작 `RUNNING`, `done`·`partial` → `FINISHED`, `failed` → `FA
 
 `tracks.*`와 `suggestions.*`는 Run을 쓰는 시점의 DB 값이다. 사용자가 이후 수정하면 달라질 수 있어 `summary.json.as_of`에 시각을 남긴다.
 
-## 4. 추적 상태 테이블 — **Draft (공용 DB 모델, 소유권 결정 필요)**
+## 4. 추적 상태 테이블 — **후속 관문 (A 단일 편집, 스키마·SQLite 마이그레이션 검토 뒤 확정)**
 
 ```python
 class TrackingState(StrEnum):
@@ -183,7 +205,7 @@ class AnalysisTrackingRecord(Base):
 
 REST에는 생성 멱등 키가 없다(공식 문서 확인, RESEARCH.md). 그래서 검색 후 생성 + DB의 `run_id` + 리스로 중복을 막는다.
 
-## 6. artifact (확정 후보, 값 정의 중 coverage는 Draft-D)
+## 6. artifact (확정 후보)
 
 | 경로 | 형식 | 내용 |
 |---|---|---|
@@ -192,7 +214,7 @@ REST에는 생성 멱등 키가 없다(공식 문서 확인, RESEARCH.md). 그�
 | `segments.csv` | CSV | `start_seconds,end_seconds,label,confidence,model` (병합 뒤) |
 | `tracks.csv` | CSV | `prediction_key,start_seconds,end_seconds,kind,method,singing_score,title_present,suggestion_count` — 제목·아티스트·메모 원문 없음 |
 | `loudness.json` | JSON | `{"unit":"0-100 per second","values":[…]}` 또는 `null` |
-| `singing_score_hist.json` | JSON | 폭 0.01, 0–1 구간 100칸 개수 + `null_count` |
+| `seg_singing_score_hist.json` | JSON | 092 `score_histogram`: `{"edges": [...19개], "counts": [...20개], "missing": n}` |
 | `plots/waveform.svg` | SVG | 1초 음량 그대로(최대 2000열, 각 열은 그 구간의 최솟값·중앙값·최댓값 띠) |
 | `plots/label_timeline.svg` | SVG | 라벨별 띠 4줄, 영상 길이 축 |
 | `plots/distributions.svg` | SVG | 가창 점수 히스토그램, 청크 시간 분포 |
@@ -201,7 +223,7 @@ REST에는 생성 멱등 키가 없다(공식 문서 확인, RESEARCH.md). 그�
 그래프는 표준 라이브러리 문자열로 SVG를 만든다(새 의존성 없음). 모든 artifact는 앱 DB에서 다시 만들 수 있으므로 오디오가
 지워진 뒤에도, MLflow가 오래 내려가 있어도 손실되지 않는다.
 
-**금지 필드**: `source_url`, `title`(영상), `channel_name`, `thumbnail_url`, `user_id`, `email`, `note`, 트랙 `title`·`artist` 원문,
+**금지 필드**: 원본 영상·음성, `source_url`, `title`(영상), `channel_name`, `thumbnail_url`, `user_id`, `email`, `note`, 트랙 `title`·`artist` 원문,
 토큰·비밀. `payload.py`가 허용 목록으로만 만들고, 테스트가 금지 문자열 부재를 검사한다.
 
 ## 7. 소급 등록 CLI (확정 후보)
@@ -283,38 +305,31 @@ gcloud compute ssh tracksync-test --project tracksync-516502 --zone asia-northea
 - 백업: `sqlite3 "$TRACKSYNC_STATE_DIR/mlflow/mlflow.db" ".backup '<dest>/mlflow-<ts>.db'"` + `tar -C … mlflow/artifacts`.
   앱 백업(`deploy/README.md`)과 별도 파일로 둔다.
 
-## 9. 구간 집계 계약 — **Draft (D 소유, A는 기록만)**
+## 9. 구간 집계 기록 — **정의 확정(D 092 재사용), 기록 연결은 후속 관문**
 
-입력: 병합 뒤 구간(영상 초), 영상 길이 `D = sources.duration_seconds`, 청크 상태·범위, 분류기 이름.
-모든 값의 단위는 **초**(float), 비율은 0–1 float. 화면 % 변환·반올림은 B/C가 한다.
+정의·계산은 D의 [092 contract.md](../../../segmentation-evaluation/specs/092-segmentation-evaluation/contract.md) 1~4절
+(`src/setlister/segmentation/coverage.py`의 순수 함수 `segment_coverage`·`span_statistics`·`score_histogram`·`loudness_alignment`)을
+그대로 호출한다. 089는 값을 다시 정의하거나 다시 계산하지 않는다. 경로는 D 워크트리 기준이며 통합 뒤 `specs/092-*/contract.md`다.
 
-| 이름 | 정의 |
-|---|---|
-| `raw_seconds[L]` | 라벨 L 행의 `end−start` 합(자르지 않음) |
-| `clipped_seconds[L]` | 각 행을 `[0, D]`로 자른 길이의 합 |
-| `out_of_range_seconds[L]` | `raw − clipped` |
-| `union_seconds[L]` | 잘라낸 L 구간들의 합집합 길이 |
-| `covered_seconds` | 모든 라벨 합집합 길이 |
-| `overlap_seconds` | 2개 이상 라벨이 동시에 있는 시간 |
-| `double_count_seconds` | `Σ_L union_seconds[L] − covered_seconds` |
-| `unprocessed_seconds` | 실패 청크 범위 합집합 − 성공 청크 범위 합집합 |
-| `unclassified_seconds` | `D − len(covered ∪ unprocessed)` (처리됐지만 어떤 라벨도 없는 시간) |
-| `share_of_duration[L]` | `union_seconds[L] / D` |
-
-- 분모는 항상 영상 길이 `D`다. 라벨 합계를 분모로 쓰지 않는다. 라벨이 겹치므로 `Σ share`는 1이 아닐 수 있고 억지로 맞추지 않는다.
-- 불변식: `|covered ∪ unprocessed| + unclassified = D`(허용 오차 1e-6), `Σ union ≥ covered`.
-  병합 간격 10초가 실패 청크의 짧은 틈을 건너 이을 수 있으므로 `covered`와 `unprocessed`는 겹칠 수 있다(그 겹침도 별도 값 `covered_unprocessed_seconds`로 남긴다).
-- **null과 0**: `D`가 없거나 0 이하 → 비율과 `clipped`·`unclassified` 계열은 `null`(이유 `no_duration`).
-  분류기가 `stub`이면 라벨 시간은 `null`(이유 `classifier_stub`). PANNs가 돌았고 찾은 것이 없으면 `0`.
-- MLflow 지표 키: `coverage.<L>.raw_seconds`, `.union_seconds`, `.share_of_duration`, `coverage.covered_seconds`,
-  `coverage.overlap_seconds`, `coverage.double_count_seconds`, `coverage.unprocessed_seconds`, `coverage.unclassified_seconds`.
-  null은 키를 쓰지 않고 `missing`에 이유를 남긴다.
-- B/C 표시 의미: "가창 감지 N%" = `share_of_duration[singing]` × 100. "영상 중 이 라벨이 하나라도 감지된 시간의 비율"이며
-  정확도·신뢰도가 아니다. 현재 프론트 `segmentShares`(`frontend/src/lib/segments.ts` 44–56)는 라벨 `raw` 합을 분모로 쓰므로 이 정의와 다르다.
-- 분석 1 기준값(핸드오프, 재조회 필요): raw 가창 14,390·대화 9,027·BGM 4,549·허밍 2, 합 27,968 > D 21,845.
-  `Σraw − D = Σout_of_range + Σ(clipped − union) + double_count − unclassified − |unprocessed − covered|`이므로
-  차이 6,123초는 여러 항의 합이며 그 자체로 중복 시간이 아니다.
-- 계산 함수 위치·이름은 D가 정한다. A는 `payload.py`에서 그 함수를 호출만 한다(제안: `segmentation/coverage.py`의 `segment_coverage(...)`).
+- 단위 초(float), 구간 `[start, end)`, 분모는 영상 길이 D 하나. D가 `None`·0 이하·비유한이면 결측.
+- `unclassified_seconds = D − covered_seconds`(092 정의 그대로). 실패 청크 시간을 뺀 값은 089가 별도로만 기록한다:
+  - `seg_failed_chunk_s` = 실패 청크 범위 합집합 − 완료 청크 범위 합집합, `[0, D)`로 자름(청크 상태로 A가 계산).
+  - `seg_processed_unclassified_s` = `max(0, unclassified − len(실패 범위 − covered))`. `seg_unclassified_s`를 대신하지 않는다.
+- 중복은 092의 네 값으로 구분한다: 같은 라벨 중복 `same_label_duplicate`, 다른 라벨 가산 `cross_label_duplicate`,
+  실제 다중 라벨 시간 `multi_label`, 전체 가산 `duplicate_excess`(= same + cross).
+- 측정 시점 태그 `segment_coverage.stage`: 과거 분석·소급 등록은 DB에 남은 `post_merge`만 기록한다. `pre_merge`는 새 분석에서
+  `finalize_source`가 병합하기 **전에** 계측한 경우에만 기록하고, 계측하지 않았으면 결측(추정 금지). 스키마 태그 `segment_coverage.schema = "1"`.
+- 지표 이름(092 5절 X1-A): `seg_duration_s`, `seg_raw_s`, `seg_clipped_s`, `seg_out_of_range_s`, `seg_covered_s`, `seg_unclassified_s`,
+  `seg_multi_label_s`, `seg_dup_same_s`, `seg_dup_cross_s`, `seg_dup_excess_s`, `seg_<label>_{raw,clipped,union,exclusive}_s`,
+  `seg_<label>_exclusive_ratio`(분모 D), `seg_<label>_count`, `seg_<label>_p{5,50,95}_len_s`, `seg_singing_short_count`,
+  `seg_loudness_delta`, 그리고 089 추가분 `seg_failed_chunk_s`, `seg_processed_unclassified_s`. pre_merge 값은 같은 이름에 접두사 `pre_`.
+- 결측: None이면 지표를 쓰지 않고 `segment_coverage.missing`(쉼표 목록)과 `summary.json.missing`에 남긴다. 0으로 쓰지 않는다.
+  분류기가 `stub`이면 라벨 시간 전체를 결측(`classifier_stub`)으로 둔다. PANNs가 돌았고 찾은 것이 없으면 0.
+- 가창 점수 히스토그램은 092 `score_histogram`(경계 0.05 간격 20칸 + `missing`)을 `seg_singing_score_hist.json`으로 남긴다.
+  "가창 분류 점수"이며 노래 시간 비율·곡명 정확도와 섞지 않는다.
+- 화면 표기는 089가 정하지 않는다. 초안에 있던 "가창 감지 N%" 의미 정의는 090(B)의 결정에 따라 **삭제**했다(090은 비율 없이 "가창 감지"만 표시).
+- 분석 1 참고값(핸드오프, 재조회 필요): raw 가창 14,390·대화 9,027·BGM 4,549·허밍 2, 합 27,968 > D 21,845.
+  차이 6,123초는 `out_of_range + duplicate_excess − unclassified`이며 그 자체로 중복 시간이 아니다(092 항등식).
 
 ## 10. 평가 기록과 정답 부재 — **Draft (E와 합의)**
 
@@ -341,8 +356,20 @@ class PredictionRow(BaseModel):  # frozen, extra forbid
     auto_song_id: str | None  # 자동 채움(method=embedding)일 때만
 
 
+class RecognitionMode(StrEnum):  # E 093과 같은 값. 자동 확정은 별개 상태이며 여기 없다
+    OFF = "off"
+    SUGGEST = "suggest"
+
+
+class RevisionLink(StrEnum):
+    CONFIRMED = "confirmed"  # 수정 기록에 prediction_key가 저장된 경우만
+    CANDIDATE_BY_TIME = "candidate_by_time"  # 시간이 하나의 예측과만 일치. 평가에 쓰지 않음
+    UNRESOLVED = "unresolved"
+
+
 class RevisionRow(BaseModel):
-    prediction_key: str | None  # 연결 실패면 None
+    prediction_key: str | None  # UNRESOLVED면 None
+    link: RevisionLink
     kind: RevisionKind
     confirmed_song_id: str | None  # 지금 DB로는 항상 None — 아래 한계
     at: datetime
@@ -364,8 +391,12 @@ class EvaluableMetric(BaseModel):
 ```
 
 - **예측**: 종료 시점 후보 트랙과 추천. `tracks.csv`의 `prediction_key`로 고정한다.
-- **사용자 수정**: `track_corrections`. 연결은 `before_json.method == "segment"`이고 `start_time`·`end_time`이 예측과 1e-3초 안에서
-  같은 경우. 여러 개거나 없으면 `prediction_key=None`, 개수를 `evaluation.unlinked_revisions`로 센다.
+- **분석 당시 인식 모드**: 태그 `recognition.mode` = `off` \| `suggest`. 기본은 OFF. 값이 없던 과거 분석(소급)은 태그를 쓰지 않고
+  `missing`에 `recognition.mode: not_recorded_at_analysis_time`(null, 추정 금지). 자동 확정 여부는 별도 상태이며 093 확정 전에는 기록하지 않는다.
+- **사용자 수정**: `track_corrections`. 시간 일치만으로 예측과 **확정 연결하지 않는다**. `before_json.method == "segment"`이고
+  `start_time`·`end_time`이 예측 하나와만 1e-3초 안에서 같으면 `link=candidate_by_time`(후보 연결, 확정 아님)로 두고,
+  0개·2개 이상이거나 후보 재생성으로 `track_id`가 비었으면 `link=unresolved`, `prediction_key=None`이다.
+  `unresolved` 수는 `evaluation.unresolved_revisions`로 센다. 확정 연결(`link=confirmed`)은 수정 기록에 `prediction_key`가 저장된 뒤에만 쓴다.
   사용자 수정은 **정답이 아니다**. `user_revision_rate`(수정된 예측 / 예측)와 `user_agreement`(확정한 추천이 1위였던 비율)는
   별도 이름으로만 쓰고 accuracy·precision이라고 부르지 않는다.
 - **검증 정답**: 서비스 DB에는 아직 없다 → 모든 행 `ABSENT`. 연구 MLflow의 gold Dataset을 서비스 정답으로 가져오지 않는다.
@@ -373,30 +404,34 @@ class EvaluableMetric(BaseModel):
   검증 정답이 0건이면 `status=not_evaluable, value=null, reason=no_verified_labels`. 분모가 0이면 `empty_denominator`.
 - **현재 DB 한계(E 결정 필요)**: 추천 확정(`confirm_track_suggestion`, service.py 164–197)은 고른 `song_id`를 남기지 않는다.
   후보 재생성(231–251)은 추천을 지우고 수정 기록의 `track_id`를 비운다. 정확한 연결에는 수정 기록에 `prediction_key`·`song_id`를
-  남기는 변경이 필요하다(DB 모델, E 또는 총괄 소유). 089는 그 전까지 시간 일치 연결과 `unlinked_revisions`로만 기록한다.
+  남기는 변경이 필요하다(DB 모델 단일 편집 담당 A, 필요 메타데이터는 E와 먼저 조율). 그 전까지 평가에는 검증 정답만 쓰고 수정 연결은 `candidate_by_time`/`unresolved`로만 기록한다.
 
-## 11. 소유권 후보 (이번 단계 편집 없음)
+## 11. 소유권 (2026-12-22 총괄 배정)
 
-| 파일 | 필요한 변경 | 제안 소유 |
+| 파일 | 필요한 변경 | 소유 / 관문 |
 |---|---|---|
-| `src/setlister/db/models.py` | `TrackingState`, `AnalysisTrackingRecord` 추가 | 총괄 지정 필요 (A 제안) |
-| `src/setlister/api/main.py` | lifespan에서 설정 읽기·전송 스레드 시작 | 총괄 지정 필요 (A 제안) |
-| `src/setlister/ingest/pipeline.py` | 4절 1–3의 호출 4–6줄 | A (배정됨) |
-| `src/setlister/ingest/orchestrator.py` | 청크 제출→결과 시간 수집 | A 제안 |
-| `src/setlister/ingest/resume.py` | 복구 횟수 +1 | A 제안 |
-| `tests/test_architecture.py` | `DOMAIN_PACKAGES`에 `tracking` 추가 | 총괄 지정 필요 |
-| `docs/erd.md`, `docs/prd.md` | 새 테이블, 운영 관측 FR | 공용 문서, 총괄 조율 |
-| `deploy/compose.mlflow.yaml`, `deploy/README.md` MLflow 절 | 새 오버레이·운영 절차 | A |
+| `src/setlister/tracking/` | 추적 모듈 전체 | A |
+| `tests/test_architecture.py` | `DOMAIN_PACKAGES`에 `tracking` 추가 | A (T1) |
+| `deploy/compose.mlflow.yaml`, `deploy/README.md` MLflow 절 | Dev 오버레이·운영 절차 | A (이미지 버전/digest 하위 관문) |
+| `src/setlister/ingest/pipeline.py`, `orchestrator.py`, `resume.py` | 4절 추적 접점, 청크 시간, 복구 수 | A |
+| `src/setlister/api/main.py` | 추적 수명주기(설정 읽기·전송 스레드) | A, 조율 뒤 후속 관문 |
+| `src/setlister/db/models.py` | `AnalysisTrackingRecord` 등 | A 단일 편집, 스키마·마이그레이션 검토 뒤 후속 관문. E 서비스 식별 메타데이터는 A와 먼저 조율 |
+| `src/setlister/segmentation/coverage.py` | 구간 집계 | D (089는 호출만) |
+| `docs/erd.md`, `docs/prd.md` | 새 테이블, 운영 관측 FR | 공용 문서, 총괄 — 후속 관문 |
 | 의존성·락파일 | 변경 없음 (`httpx` 기존) | — |
 
 ## 미결 사항
 
-| # | 질문 | 추천안 | 결정 주체 |
+**T1(2절 설정) 범위: 없음.** 아래는 T1 뒤의 하위 관문이며 T1 구현을 막지 않는다. 제안은 유지한다.
+
+| # | 질문 | 추천안 | 결정 주체 / 상태 |
 |---|---|---|---|
-| Q1 | PRD에 운영 관측 FR이 없다. 새 FR(예: FR-19 "분석 실행 기록")을 추가할까 | 추가 | 사용자·총괄 |
-| Q2 | 추적 지속 상태를 앱 DB 새 테이블로 둘까 (대안: 파일 outbox, 무상태 재조정 — RESEARCH.md 3절) | 새 테이블 `analysis_tracking` | 총괄(DB 소유) |
-| Q3 | 9절 분모·null 규칙과 B/C 표시 의미 | 영상 길이 분모, 합집합, 9절대로 | D·B·C |
-| Q4 | 이미지 버전 | `v3.18.2` digest 고정 (3.19.0 보류) | 사용자 |
-| Q5 | 영상 제목·채널명·사용자 입력 곡명을 artifact에서 뺄까 | 뺀다(`title_present`만) | 사용자 |
-| Q6 | 수정 기록에 `prediction_key`·확정 `song_id`를 남기는 DB 변경 | E 스펙에서 추가 | E·총괄 |
-| Q7 | lifespan·`test_architecture.py`·`models.py` 편집 소유 | A에 위임 | 총괄 |
+| Q1 | PRD에 운영 관측 FR 추가(예: FR-19 "분석 실행 기록") | 추가 | 사용자·총괄 — 후속 관문 |
+| Q2 | 추적 지속 상태를 앱 DB 새 테이블로 (대안: 파일 outbox, 무상태 재조정 — RESEARCH.md 3절) | 새 테이블 `analysis_tracking` | A 단일 편집, 스키마·SQLite 마이그레이션 검토 — 후속 관문 |
+| Q3 | 구간 집계 정의 | 092 재사용(9절) | **해결**(2026-12-22) |
+| Q4 | 이미지 버전 | `v3.18.2` digest 고정 (3.19.0 보류) | 사용자 — 후속 관문 |
+| Q5 | 영상 제목·채널명·사용자 입력 곡명·원음·URL·비밀을 artifact에서 제외 | 제외 | **해결**(2026-12-22) |
+| Q6 | 수정 기록에 `prediction_key`·확정 `song_id`를 남기는 DB 변경 | A가 편집, E와 메타데이터 조율 | A·E — 후속 관문 |
+| Q7 | lifespan·`test_architecture.py`·`models.py` 편집 소유 | 11절 | **해결**(2026-12-22) |
+| Q8 | 분석 당시 인식 모드 기록 | `recognition.mode` off/suggest, 과거는 결측 | E 093 확정 뒤 — 후속 관문 |
+| Q9 | 백필 실행·Dev 접속 | 총괄 배포 조율 뒤 | 총괄 — 후속 관문 |

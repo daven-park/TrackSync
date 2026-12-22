@@ -1,7 +1,7 @@
 ---
 id: "089"
 title: MLflow 서비스 분석 추적 (Dev 전용 서버·분석당 Run·지속 재전송·소급 등록)
-status: Draft          # 공용 계약(D 집계·E 평가·DB 테이블·앱 수명주기) 합의 전. 합의 뒤 Ready
+status: Draft          # T1(설정)만 구현 관문 통과. 나머지 하위 관문(DB·수명주기·E 모드·이미지·FR·백필) 뒤 Ready
 milestone: Post-MVP
 domains: [ING, SEG, REC]
 prd: [FR-15, NFR-01, NFR-04, NFR-10]   # 운영 관측 FR이 PRD에 없다 — 미결 사항 Q1
@@ -56,7 +56,7 @@ depends_on: ["015", "016", "018", "071", "072", "082"]
   삭제를 막거나 늦추지 않는다. (NFR-01, NFR-04)
 - R6. Run에 실행 환경·Git SHA·모델·체크포인트 SHA·실제 임계값·병합 설정·장치·카탈로그·기록 스키마 버전을 남긴다. (FR-15)
 - R7. 측정한 값만 지표로 남긴다: 단계별 벽시계 시간, 영상 길이 대비 배속, 청크 성공·실패, 재시작 복구 횟수, 분류별 시간
-  (D 계약), 후보 수, 가창 점수 분포, 추천 수, 측정 가능한 자원. 측정하지 않은 값은 0이 아니라 결측으로 기록하고 이유를 남긴다. (NFR-10)
+  (D 092 정의), 후보 수, 가창 점수 분포, 추천 수, 측정 가능한 자원. 측정하지 않은 값은 0이 아니라 결측으로 기록하고 이유를 남긴다. (NFR-10)
 - R8. artifact로 요약·설정 JSON, 구간·트랙 CSV, 음량 JSON, 가창 점수 히스토그램, 파형·분류 타임라인·분포 SVG, HTML 리포트를
   남긴다. 원본 영상·음성, URL, 이메일, 인증 정보, 사용자 메모, 영상 제목·채널명, 사용자가 입력한 곡명 원문은 넣지 않는다. (NFR-04)
 - R9. 소급 등록 CLI는 분석 ID를 받아 앱 DB를 읽기 전용으로 열고, dry-run, 중복 방지, `backfill` 태그, 원래 분석 시각과
@@ -69,7 +69,8 @@ depends_on: ["015", "016", "018", "071", "072", "082"]
 | ID | 수용 기준 (Given / When / Then) | 요구사항 | 티어 |
 |---|---|---|---|
 | AC-1 | Given 추적 URI 환경변수 없음, When 설정을 읽으면, Then 추적은 꺼지고 전송 객체를 만들지 않는다 | R3 | unit |
-| AC-2 | Given 실험 이름 `TrackSync/recognition-validation` 또는 URI가 `http://`·`https://`가 아님, When 설정을 읽으면, Then `TrackingConfigError` | R1 | unit |
+| AC-2 | Given 실험 이름이 `TrackSync/service-` 접두사가 아니거나(예: `TrackSync/recognition-validation`), URI가 http(s)가 아니거나 호스트가 비었거나 포트가 비었거나·숫자가 아니거나·1~65535 밖이거나, 인라인 인증정보·경로·query·fragment·공백이 있거나, salt가 32바이트 미만이거나, timeout이 (0, 30] 밖이면, When 설정을 읽으면, Then `TrackingConfigError`이고 메시지에 URI 원문·salt가 없다 | R1, R3 | unit |
+| AC-2a | Given 올바른 URI(끝 `/` 포함)와 salt, When 설정을 읽으면, Then 끝 `/`를 뗀 URI·기본 실험·기본 timeout 5.0이 들어가고 `repr`에 salt가 없다 | R3, R8 | unit |
 | AC-3 | Given 같은 salt·같은 분석(id, created_at), When 키를 두 번 만들면, Then 같은 32자리 hex이고 salt나 created_at이 다르면 다르다. salt가 32바이트 미만이면 거절 | R4 | unit |
 | AC-4 | Given 금지 필드(url·email·title·channel·note·token)가 섞인 요약, When 기록 페이로드를 만들면, Then 그 키·값이 페이로드 어디에도 없다 | R8 | unit |
 | AC-5 | Given 가짜 MLflow REST 서버, When 키로 Run을 얻으면, Then 같은 키의 Run이 있으면 그 Run을 쓰고 없을 때만 `runs/create`를 한 번 부른다 | R4 | integration |
@@ -89,7 +90,7 @@ depends_on: ["015", "016", "018", "071", "072", "082"]
 
 ## 계약
 
-[contract.md](contract.md). 공용 계약 초안(D 집계, E 평가 부재 표현, 추적 상태 테이블)은 contract.md의 **Draft** 절이다.
+[contract.md](contract.md). 2절(설정)은 확정, 9절 구간 집계는 D 092 정의 재사용으로 확정, 4절(상태 테이블)·10절(E 평가)은 후속 관문이다.
 
 ## 데이터 변경
 
@@ -107,7 +108,9 @@ MLflow 메타데이터·artifact는 앱 DB 밖 `/srv/tracksync-state/mlflow/`에
 
 ## 미결 사항
 
-contract.md "미결 사항" 표 Q1–Q7. 공용 계약 합의 전이므로 status는 Draft다.
+- **T1 관문(contract.md 2절 설정, AC-1·AC-2·AC-2a): 없음.** 2026-12-22 총괄 검토로 독립 구현 관문으로 확정했다.
+- 나머지는 하위 관문이다: 새 FR·공용 문서, 이미지 버전/digest, 앱 DB 테이블·SQLite 마이그레이션, 추적 수명주기, E 인식 모드·수정 연결 메타데이터,
+  백필·Dev 접속(contract.md "미결 사항" Q1·Q2·Q4·Q6·Q8·Q9). 스펙 전체 status는 이 관문들이 끝날 때까지 Draft다.
 
 ## 검증 기록
 

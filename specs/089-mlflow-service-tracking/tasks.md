@@ -2,8 +2,8 @@
 
 규칙: 태스크 하나 = 한 문장 동작 하나 = 테스트 함수 1~2개 = 소스 파일 1~2개 = 커밋 하나 (CONTRIBUTING.md 5.1).
 
-> **상태: Draft 분해.** 공용 계약(contract.md 4·9·10절, Q1–Q7)이 합의되기 전에는 T1–T4·T7·T8만 인계할 수 있다.
-> `차단:` 줄이 있는 태스크는 그 결정 뒤에 경로·AC를 확정하고 인계한다. 지금 인계 가능한 첫 태스크는 **T1**이다.
+> **상태: T1만 구현 관문 통과(2026-12-22).** 나머지 태스크는 Draft 분해이며 각 하위 관문(contract.md "미결 사항") 뒤에 경로·AC를 확정해 인계한다.
+> `차단:` 줄이 있는 태스크는 그 결정 전에 인계하지 않는다. 후속 태스크와 제안은 삭제하지 않고 유지한다.
 
 ## 공통
 
@@ -20,6 +20,7 @@
 |---|---|
 | AC-1 | T1 |
 | AC-2 | T1 |
+| AC-2a | T1 |
 | AC-3 | T2 |
 | AC-4 | T3 |
 | AC-5 | T5 |
@@ -41,20 +42,30 @@
 
 ### T1 환경변수에서 추적 설정을 읽고 URI가 없으면 꺼진다
 - 담당: Codex
-- AC: AC-1, AC-2
-- 테스트: unit — tests/test_tracking_config.py::test_tracking_is_disabled_without_uri, tests/test_tracking_config.py::test_invalid_tracking_config_is_rejected; tests/test_architecture.py (기존 `test_every_domain_package_is_covered_by_the_layering_guards`가 새 패키지로 깨지지 않게 `DOMAIN_PACKAGES`에 `"tracking"` 추가)
+- 관문: **확정(2026-12-22 총괄 검토), 이 범위 미결 없음.** 다른 태스크·공용 결정과 독립이다.
+- AC: AC-1, AC-2, AC-2a
+- 테스트: unit — tests/test_tracking_config.py::test_tracking_is_disabled_without_uri, tests/test_tracking_config.py::test_valid_tracking_config_is_parsed, tests/test_tracking_config.py::test_invalid_tracking_config_is_rejected, tests/test_architecture.py::test_every_domain_package_is_covered_by_the_layering_guards
 - 수정 파일: src/setlister/tracking/__init__.py, src/setlister/tracking/config.py
 - 메모:
-  - contract.md 2절의 `TrackingConfigError(ValueError)`, `TrackingConfig`(frozen dataclass: `uri: str`, `experiment: str`,
-    `salt: bytes`, `timeout_seconds: float`, `git_sha: str | None`), `load_tracking_config(environ: Mapping[str, str]) -> TrackingConfig | None`를 그대로 만든다.
-  - 규칙: `SETLISTER_TRACKING_URI` 없음/빈 문자열 → `None`. 있으면 `http://`·`https://` 시작 아니면 오류, 끝 `/` 제거.
-    `SETLISTER_TRACKING_EXPERIMENT` 기본 `TrackSync/service-analysis-dev`, `TrackSync/service-` 접두사 아니면 오류
-    (`TrackSync/recognition-validation`으로 테스트). `SETLISTER_TRACKING_SALT` URI가 있을 때 필수·UTF-8 32바이트 이상.
-    `SETLISTER_TRACKING_TIMEOUT_SECONDS` 기본 5.0, `0 < t <= 30` 아니거나 숫자가 아니면 오류. `SETLISTER_GIT_SHA` 없거나 빈 값 → `None`.
-  - 오류 메시지에 salt 값이 들어가지 않음을 테스트한다(`str(error)`에 더미 salt 문자열 없음).
-  - `os.environ`을 직접 읽지 않고 인자로 받는다(테스트는 dict 전달). `Any` 금지.
-  - `test_architecture.py`는 `DOMAIN_PACKAGES` 튜플에 `"tracking"`만 추가한다(다른 줄 변경 금지). **공용 테스트 파일이므로 총괄 승인 후 인계.**
-  - 이 태스크는 앱 어디에서도 설정을 호출하지 않는다(lifespan 연결은 T11).
+  - 기준은 contract.md **2절 전체**(표·꺼짐·URI 규칙 1–7·오류 메시지·코드 블록). 값·문구는 그대로 복사한다. `analysis_key`는 T2라 만들지 않는다.
+  - 테스트 함수가 3개인 이유: 꺼짐 / 정상 파싱 / 거절이 서로 다른 동작이다. 거절은 `pytest.mark.parametrize` 한 함수로 묶는다.
+  - `test_tracking_is_disabled_without_uri`: `{}`와 `{"SETLISTER_TRACKING_URI": ""}` → `None`. URI가 없을 때 `SETLISTER_TRACKING_SALT="short"`,
+    `SETLISTER_TRACKING_TIMEOUT_SECONDS="abc"`가 있어도 `None`(꺼짐이면 다른 변수를 검증하지 않음).
+  - `test_valid_tracking_config_is_parsed`: URI `http://mlflow:5000/` + salt `"x" * 32` → `uri == "http://mlflow:5000"`,
+    `experiment == "TrackSync/service-analysis-dev"`, `timeout_seconds == 5.0`, `git_sha is None`, `salt == b"x" * 32`, `"x" * 32 not in repr(config)`.
+    추가로 `https://mlflow.internal`, `http://127.0.0.1:15000`, timeout `"30"`, git sha `"abc1234"`, 실험 `TrackSync/service-x`가 통과.
+  - `test_invalid_tracking_config_is_rejected`(parametrize, 각 경우 `TrackingConfigError`): URI ` ` (공백만), `ftp://mlflow:5000`, `HTTP://mlflow:5000`,
+    `http://`, `http://:5000`, `http://user:pw@mlflow:5000`, `http://@mlflow:5000`, `http://mlflow:`, `http://mlflow:abc`, `http://mlflow:0`,
+    `http://mlflow:70000`, `http://mlflow:5000/api`, `http://mlflow:5000?x=1`, `http://mlflow:5000#a`, `http://mlf low:5000`;
+    salt 없음, salt 31바이트; 실험 `TrackSync/recognition-validation`, `TrackSync/service-`, ` TrackSync/service-x`;
+    timeout `0`, `-1`, `30.5`, `nan`, `inf`, `abc`; git sha `XYZ`, `abc12`(6자), 41자 hex.
+    각 경우 `str(error)`에 salt 문자열과 URI 원문(`user:pw` 포함)이 없고 `error.__cause__ is None`.
+  - 공통 정상값은 테스트 안의 dict 상수(URI `http://mlflow:5000`, salt `"x" * 32`)에서 한 키만 바꿔 만든다. 실제 환경변수·`.env`를 읽지 않는다.
+  - `tests/test_architecture.py`는 `DOMAIN_PACKAGES` 튜플에 `"tracking"`만 추가한다(다른 줄 변경 금지). 새 패키지가 생기면 기존
+    `test_every_domain_package_is_covered_by_the_layering_guards`가 깨지므로 이 태스크에서 함께 고친다(A 소유로 배정됨).
+  - 표준 라이브러리만(`dataclasses`, `math`, `urllib.parse`, `collections.abc.Mapping`). `Any`·맨 컬렉션·`# type: ignore` 금지.
+  - 이 태스크는 앱 어디에서도 설정을 호출하지 않는다. 기능 모듈 밖 제품 로직(`ingest/`, `api/`, `db/`)을 바꾸지 않는다.
+- VERIFY: `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest -q` (라인·브랜치 100%)
 - 커밋: feat(tracking): read service tracking config from the environment
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
@@ -76,7 +87,7 @@
 - 수정 파일: src/setlister/tracking/payload.py
 - 메모: contract.md 3절 태그 표와 6절 금지 필드. 입력은 DB 레코드가 아닌 순수 값 객체(`AnalysisFacts`, frozen pydantic)로 받는다.
   테스트는 URL·이메일·영상 제목·채널명·메모·트랙 제목 문자열을 넣고 결과(태그·파라미터 dict와 `json.dumps`)에 그 문자열이 없음을 검사한다.
-  값 250자 초과는 `ValueError`. 세부 필드 목록은 3절 확정 뒤 이 태스크 인계 전에 메모에 옮긴다(차단: Q5).
+  값 250자 초과는 `ValueError`. 제외 목록은 확정(원음·URL·제목·채널명·사용자 입력 곡명·메모·비밀). 세부 태그 목록은 3절 확정 뒤 메모에 옮긴다.
 - 커밋: feat(tracking): build run tags and params from an allow-list
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
@@ -103,7 +114,7 @@
 
 ### T6 끝난 분석의 사실로 파라미터·지표·결측 목록을 만든다
 - 담당: Codex
-- 차단: Q3(D 집계 함수 이름·위치), contract.md 3절 확정
+- 차단: D 092 `segmentation/coverage.py` 통합, contract.md 3절 확정, panns 상수 위치
 - AC: AC-10, AC-11
 - 테스트: unit — tests/test_tracking_payload.py::test_live_params_use_code_constants, tests/test_tracking_payload.py::test_unmeasured_values_are_missing_not_zero
 - 수정 파일: src/setlister/tracking/payload.py
@@ -117,7 +128,7 @@
 - AC: AC-12
 - 테스트: unit — tests/test_tracking_artifacts.py::test_tabular_artifacts_follow_contract_columns
 - 수정 파일: src/setlister/tracking/artifacts.py
-- 메모: contract.md 6절 `segments.csv`·`tracks.csv`·`loudness.json`·`singing_score_hist.json`의 열·키 그대로. `csv` 표준 모듈, 줄바꿈 `\n`.
+- 메모: contract.md 6절 `segments.csv`·`tracks.csv`·`loudness.json`·`seg_singing_score_hist.json`(092 `score_histogram` 결과 직렬화)의 열·키 그대로. `csv` 표준 모듈, 줄바꿈 `\n`.
   `prediction_key`는 10절 정의. 바이트(`bytes`)를 반환하고 파일을 쓰지 않는다.
 - 커밋: feat(tracking): render tabular run artifacts
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
@@ -134,7 +145,7 @@
 
 ### T9 분석 종료 커밋에 추적 상태가 함께 남는다
 - 담당: Codex
-- 차단: Q2·Q7(`AnalysisTrackingRecord`를 `db/models.py`에 둘 소유권)
+- 차단: Q2(A 단일 편집, 스키마·SQLite 마이그레이션 검토 관문)
 - AC: AC-7
 - 테스트: integration — tests/test_tracking_state.py::test_terminal_commit_marks_tracking_pending
 - 수정 파일: src/setlister/db/models.py, src/setlister/tracking/state.py (+ 연결은 T9b로 분리: src/setlister/ingest/pipeline.py)
@@ -154,7 +165,7 @@
 
 ### T11 재시작·동시 전송에도 Run은 하나다 (lifespan 연결 포함)
 - 담당: Codex
-- 차단: T10, Q7(`api/main.py`)
+- 차단: T10, 추적 수명주기 조율 관문(`api/main.py`, A)
 - AC: AC-9
 - 테스트: integration — tests/test_tracking_sender.py::test_concurrent_senders_create_one_run
 - 수정 파일: src/setlister/tracking/sender.py, src/setlister/api/main.py
@@ -184,11 +195,11 @@
 
 ### T14 검증 정답이 없으면 정확도 계열은 평가 불가다
 - 담당: Codex
-- 차단: Q6(E와 10절 합의)
+- 차단: Q6·Q8(E 093 인식 모드, 수정 연결 메타데이터 — A·E 조율)
 - AC: AC-15
 - 테스트: unit — tests/test_tracking_evaluation.py::test_metrics_are_not_evaluable_without_verified_labels
 - 수정 파일: src/setlister/tracking/evaluation.py
-- 메모: 10절 DTO 그대로. 사용자 수정 2건·검증 0건 → `status="not_evaluable"`, `reason="no_verified_labels"`, `value=None`; `user_revision_rate`는 계산됨.
+- 메모: 10절 DTO 그대로. 사용자 수정 2건·검증 0건 → `status="not_evaluable"`, `reason="no_verified_labels"`, `value=None`; `user_revision_rate`는 계산됨. 시간 일치는 `candidate_by_time`, 모호하면 `unresolved`이며 둘 다 평가에 들어가지 않음.
 - 커밋: feat(tracking): separate predictions, user revisions and verified labels
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 

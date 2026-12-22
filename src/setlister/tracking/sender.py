@@ -1,0 +1,133 @@
+"""Resolve MLflow runs under a fenced outbox lease."""
+
+import logging
+from collections.abc import Callable
+from enum import StrEnum
+
+from sqlalchemy.exc import SQLAlchemyError
+
+from setlister.tracking.batch import BatchLimitError
+from setlister.tracking.outbox import (
+    Claim,
+    LeaseLostError,
+    OutboxError,
+    RowState,
+    RunIdentity,
+    StopReason,
+    TrackingOutbox,
+    new_owner_token,
+)
+from setlister.tracking.rest import FailureKind, MlflowRestClient, MlflowRun, TrackingTransportError
+
+_LOG = logging.getLogger("setlister.tracking")
+
+SETTLE_SECONDS = 600
+MAX_CREATE_ATTEMPTS = 3
+PROGRESS_METRIC = "progress.chunks_done"
+OUTCOME_TAG = "tracksync.outcome"
+FINALIZED_TAG = "tracksync.finalized"
+UNCONFIRMED_ERROR = "run creation unconfirmed"
+
+ArtifactUpload = Callable[[str, MlflowRun], None]
+
+
+class PassResult(StrEnum):
+    IDLE = "idle"
+    DELIVERED = "delivered"
+    FINALIZED = "finalized"
+    RETRY_SCHEDULED = "retry_scheduled"
+    STOPPED = "stopped"
+    LEASE_LOST = "lease_lost"
+    STORE_ERROR = "store_error"
+
+
+class OutboxSender:
+    def __init__(
+        self,
+        outbox: TrackingOutbox,
+        client: MlflowRestClient,
+        *,
+        experiment: str,
+        clock_ms: Callable[[], int],
+        owner: str | None = None,
+        upload_artifacts: ArtifactUpload | None = None,
+    ) -> None:
+        self._outbox = outbox
+        self._client = client
+        self._experiment = experiment
+        self._experiment_id: str | None = None
+        self._clock_ms = clock_ms
+        self._owner = new_owner_token() if owner is None else owner
+        self._upload_artifacts = upload_artifacts
+
+    def run_once(self) -> PassResult:
+        try:
+            claim = self._outbox.claim_next(self._owner, now_ms=self._clock_ms())
+            if claim is None:
+                return PassResult.IDLE
+            return self._process(claim)
+        except LeaseLostError:
+            return PassResult.LEASE_LOST
+        except Exception as exc:
+            _LOG.warning("%s", type(exc).__name__)
+            return PassResult.STORE_ERROR
+
+    def _process(self, claim: Claim) -> PassResult:
+        try:
+            if claim.run_id is None:
+                resolved = self._identify(claim)
+                if isinstance(resolved, PassResult):
+                    return resolved
+                claim = resolved
+            self._outbox.release(claim, now_ms=self._clock_ms())
+            return PassResult.DELIVERED
+        except TrackingTransportError as exc:
+            return self._failure(claim, exc.kind, str(exc))
+        except BatchLimitError:
+            self._outbox.stop(claim, StopReason.PAYLOAD_INVALID, "BatchLimitError", now_ms=self._clock_ms())
+            return PassResult.STOPPED
+        except (SQLAlchemyError, OutboxError):
+            raise
+        except Exception as exc:
+            _LOG.warning("%s", type(exc).__name__)
+            return self._failure(claim, FailureKind.TRANSIENT, f"unexpected {type(exc).__name__}")
+
+    def _failure(self, claim: Claim, kind: FailureKind, message: str) -> PassResult:
+        state = self._outbox.record_failure(claim, kind, message, now_ms=self._clock_ms())
+        return PassResult.STOPPED if state == RowState.STOPPED else PassResult.RETRY_SCHEDULED
+
+    def _identify(self, claim: Claim) -> Claim | PassResult:
+        key = claim.analysis_key
+        if self._experiment_id is None:
+            claim = self._outbox.renew(claim, now_ms=self._clock_ms())
+            self._experiment_id = self._client.get_or_create_experiment(self._experiment)
+        exp = self._experiment_id
+        claim = self._outbox.renew(claim, now_ms=self._clock_ms())
+        runs = self._client.find_runs(exp, key)
+        if runs:
+            return self._outbox.set_run_id(
+                claim, runs[0], duplicate_count=len(runs) - 1, now_ms=self._clock_ms()
+            )
+
+        if claim.identity == RunIdentity.CREATE_UNCONFIRMED:
+            assert claim.create_since_ms is not None
+            if self._clock_ms() - claim.create_since_ms < SETTLE_SECONDS * 1000:
+                return self._failure(claim, FailureKind.UNKNOWN_OUTCOME, UNCONFIRMED_ERROR)
+            if claim.create_attempts >= MAX_CREATE_ATTEMPTS:
+                self._outbox.stop(
+                    claim, StopReason.CREATE_UNCONFIRMED_LIMIT, UNCONFIRMED_ERROR, now_ms=self._clock_ms()
+                )
+                return PassResult.STOPPED
+
+        opening = claim.opening
+        claim = self._outbox.mark_create_intent(claim, now_ms=self._clock_ms())
+        claim = self._outbox.renew(claim, now_ms=self._clock_ms())
+        try:
+            run = self._client.create_run(
+                exp, key, run_name=opening.run_name, start_time_ms=opening.start_time_ms, tags=opening.tags
+            )
+        except TrackingTransportError as exc:
+            if exc.kind == FailureKind.TRANSIENT:
+                self._outbox.clear_create_intent(claim, now_ms=self._clock_ms())
+            raise
+        return self._outbox.set_run_id(claim, run, duplicate_count=0, now_ms=self._clock_ms())

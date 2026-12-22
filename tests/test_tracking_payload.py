@@ -1,0 +1,154 @@
+import ast
+from pathlib import Path
+
+import pytest
+from pydantic import BaseModel, ValidationError
+from tracking_payload_fixtures import backfill_facts, live_full_facts, upload_failed_facts
+
+from setlister.tracking import payload
+
+pytestmark = pytest.mark.unit
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "title",
+        "source_url",
+        "channel_name",
+        "thumbnail_url",
+        "email",
+        "note",
+        "artist",
+        "user_id",
+        "source_id",
+    ],
+)
+@pytest.mark.parametrize("target", ["analysis", "context", "tracks", "recognition"])
+def test_facts_reject_private_fields(target: str, field: str) -> None:
+    facts = live_full_facts()
+    model = facts if target == "analysis" else getattr(facts, target)
+    with pytest.raises(ValidationError) as exc:
+        model.model_validate({**model.model_dump(), field: "private"})
+    assert exc.value.errors()[0]["type"] == "extra_forbidden"
+
+
+@pytest.mark.parametrize(
+    ("path", "invalid"),
+    [
+        *(
+            ("classifier.models", (value,))
+            for value in ("a@b.co", "https://x@y", "Panns@1", "panns@ 1", "a" * 33 + "@1", "a@" + "x" * 17)
+        ),
+        ("recognition.model", "a@b.co"),
+        ("classifier.checkpoint_sha256", "A" * 64),
+        ("classifier.checkpoint_sha256", "a" * 63),
+        ("recognition.catalog_sha256", "x" * 251),
+        ("context.git_sha", "0123ABC"),
+        ("context.git_sha", "012345"),
+        ("recognition.runtime.failure", "bad name"),
+        ("recognition.runtime.failure", "https://x"),
+        ("chunks.total", True),
+        ("duration_seconds", True),
+        *(("classifier.smooth_seconds", value) for value in (True, float("nan"), float("inf"), -1.0)),
+        ("classifier.threshold_singing", 1.01),
+        ("classifier.chunk_seconds", 0.0),
+        ("classifier.chunk_workers", 0),
+        ("recognition.top_k", 6),
+    ],
+)
+def test_facts_reject_free_text_outside_formats(path: str, invalid: str | float | tuple[str, ...]) -> None:
+    data = live_full_facts().model_dump()
+    node = data
+    *parents, key = path.split(".")
+    for parent in parents:
+        node = node[parent]
+    node[key] = invalid
+    with pytest.raises(ValidationError) as exc:
+        payload.AnalysisFacts.model_validate(data)
+    assert exc.value.errors()[0]["loc"][: len(parents) + 1] == (*parents, key)
+
+
+@pytest.mark.parametrize(
+    ("case", "message"),
+    [
+        ("duplicate", "classifier models must be at most 4 distinct ids"),
+        ("five", "classifier models must be at most 4 distinct ids"),
+        ("counts", "chunk counts exceed the total"),
+        ("labels", "segment labels must be exactly singing, humming, bgm, talk"),
+        ("spans", "segment labels must be exactly singing, humming, bgm, talk"),
+        ("skipped", "recognition skipped must have no_window, empty, failed"),
+        ("off", "recognition off must not carry suggest results"),
+        ("suggest", "recognition suggest must carry its results"),
+        *(
+            (case, "backfill facts must not carry live measurements")
+            for case in ("stage", "wall", "restart", "resource", "pre", "recognition", "classifier")
+        ),
+        ("upload", "upload analyses have no download stage"),
+    ],
+)
+def test_facts_reject_structural_violations(case: str, message: str) -> None:
+    live = live_full_facts()
+    rec = live.recognition
+    assert rec is not None
+    post = live.segments.post_merge
+    back = backfill_facts()
+    invalid: dict[str, BaseModel] = {
+        "duplicate": live.classifier.model_copy(update={"models": ("a@1", "a@1")}),
+        "five": live.classifier.model_copy(update={"models": tuple(f"a@{i}" for i in range(5))}),
+        "counts": live.chunks.model_copy(update={"failed": 1}),
+        "labels": post.coverage.model_copy(update={"labels": {}}),
+        "spans": post.model_copy(update={"span_statistics": {}}),
+        "skipped": rec.model_copy(update={"skipped": {"empty": 1}}),
+        "off": rec.model_copy(update={"mode": "off"}),
+        "suggest": rec.model_copy(update={"ranked": None}),
+        "stage": back.model_copy(update={"stages": payload.StageTimes(extract_started_ms=0)}),
+        "wall": back.model_copy(update={"chunks": back.chunks.model_copy(update={"wall_seconds": ()})}),
+        "restart": back.model_copy(
+            update={"chunks": back.chunks.model_copy(update={"recovery_restarts": 0})}
+        ),
+        "resource": back.model_copy(update={"resource": live.resource}),
+        "pre": back.model_copy(update={"segments": back.segments.model_copy(update={"pre_merge": post})}),
+        "recognition": back.model_copy(update={"recognition": rec}),
+        "classifier": back.model_copy(update={"classifier": live.classifier}),
+        "upload": upload_failed_facts().model_copy(
+            update={"stages": payload.StageTimes(download_started_ms=0)}
+        ),
+    }
+    model = invalid[case]
+    with pytest.raises(ValidationError, match=message):
+        type(model).model_validate(model.model_dump())
+
+
+def test_fixture_facts_are_valid() -> None:
+    for factory in (live_full_facts, upload_failed_facts, backfill_facts):
+        first, second = factory(), factory()
+        assert first == second and first is not second
+        assert first.segments.post_merge is not second.segments.post_merge
+        assert payload.AnalysisFacts.model_validate(first.model_dump()) == first
+    for duration in (None, -1.0, float("nan")):
+        facts = live_full_facts().model_copy(update={"duration_seconds": duration})
+        payload.AnalysisFacts.model_validate(facts.model_dump())
+    payload.ClassifierFacts(models=("a@1", "b@1", "c@1", "d@1"), is_stub=False)
+    payload.RecognitionFacts(mode="off", candidates=0)
+    payload.LoudnessFacts(expected=1, actual=0, delta=-1)
+
+
+def test_payload_module_imports_only_allowed_modules() -> None:
+    tree = ast.parse(Path(payload.__file__).read_text(encoding="utf-8"))
+    allowed = "setlister.tracking.outbox"
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            assert node.level == 0
+            if node.module and node.module.split(".")[0] == "setlister":
+                assert node.module == allowed
+                assert {name.name for name in node.names} <= {
+                    "Outcome",
+                    "RunKind",
+                    "RunRecord",
+                    "RecordMetric",
+                }
+        elif isinstance(node, ast.Import):
+            for name in node.names:
+                if name.name.split(".")[0] == "setlister":
+                    assert name.name == allowed

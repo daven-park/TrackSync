@@ -1,7 +1,7 @@
 # 090 태스크 — 결과 UX와 반응형 개선
 
 > **status: Planned** — spec.md 미결 사항 없음(결정 D1~D8). **첫 인계 범위는 T1~T3 → T18 → T4 → T19**(작업 목록 배치·썸네일·헤더 제목 → 상단바 md~lg → 폭 e2e → 상단바 끝 정렬).
-> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca`, T5 `604c8bd`, T6 `41ceaf2`, T7 `cf758db`, T8 `21da402`, T9 `a8c7392`, T10 `000f29b`, T11 `7b408f7`, T12 `5bab443`, T13 `bb65e87`, T14 `4fee434` 완료(검토 근거는 spec.md "태스크별 중간 기록"). **T15는 인계 전 메모 보정이 필요하다**(기존 `track-list.test.tsx` 세 테스트가 `playbackStatus` 기본값 `loading`에서 깨짐 — spec.md T14 기록). 순서는 T15 → T16 그대로. 090 전체는 아직 닫지 않는다.
+> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca`, T5 `604c8bd`, T6 `41ceaf2`, T7 `cf758db`, T8 `21da402`, T9 `a8c7392`, T10 `000f29b`, T11 `7b408f7`, T12 `5bab443`, T13 `bb65e87`, T14 `4fee434` 완료(검토 근거는 spec.md "태스크별 중간 기록"). T15는 메모 보정을 마쳐 인계 가능하다(기존 `track-list.test.tsx` 세 테스트의 허용 변경을 "기존 테스트 변경" 표에 적음 — spec.md "T15 인계 보정" 기록). 순서는 T15 → T16 그대로. 090 전체는 아직 닫지 않는다.
 > T18·T19는 숫자 번호여야 `scripts/agent_scope.py`의 `Task: 090-T<n>` 트레일러가 통과한다(T4a 같은 번호는 거부된다). 기존 번호는 그대로다.
 > T5~T17은 같은 계약으로 확정했지만 총괄이 구현 위임을 따로 지시할 때 인계한다. `recognitionEnabled` 실제 값 연결은 조율 항목(spec.md)이라 이 목록에 없다.
 
@@ -56,7 +56,16 @@
 | `frontend/src/components/topbar.test.tsx:41` 서버 상태 배지, `:60` 이메일·플랜 블록 | `"md:inline-flex"` → `"lg:inline-flex"`, `"md:flex"` → `"lg:flex"` | T18 |
 | `frontend/src/components/topbar.test.tsx:63`·`:91` 동작 묶음 `toHaveClass("flex", "items-center", "gap-2", "md:gap-3")` | 바꾸지 않는다(`toHaveClass`는 부분 일치라 `ms-auto`가 더해져도 통과) | T19 |
 | `frontend/src/components/result-area.test.tsx:298-331` (같은 트랙 두 번 클릭이 다시 seek, 일시정지 뒤 "재생 중" 유지) | **T13에서는 바꾸지 않는다** — 두 클릭 모두 상태 이벤트 전(`loading`)이라 `trackPressAction`이 `start`를 내고, `TrackList`가 아직 상태를 받지 않아 일시정지 뒤에도 "재생 중"이 남는다(이 회귀 단언은 T15까지 유지) | T13 |
-| 같은 테스트 `:330` `expect(screen.getByText("재생 중")).toBeInTheDocument()` | `expect(screen.getByText("일시정지됨")).toBeInTheDocument()` + `expect(screen.queryByText("재생 중")).not.toBeInTheDocument()` 두 줄로. 이 테스트의 다른 줄·이름은 그대로 | T15 |
+| 같은 테스트 `:330` `expect(screen.getByText("재생 중")).toBeInTheDocument()` | `expect(screen.getByText("일시정지됨")).toBeInTheDocument()` + `expect(screen.queryByText("재생 중")).not.toBeInTheDocument()` 두 줄로. 이 테스트의 다른 줄·이름은 그대로(`:314`·`:319` 두 클릭은 상태 이벤트 전 `loading` → 행 `idle`이라 이름 "사건의 지평선 재생" 그대로. `:330` 시점은 상태 2 + `nowPlaying` A → `paused`) | T15 |
+| `frontend/src/components/track-list.test.tsx:187` `rerender(<TrackList {...props} nowPlayingTrackId={SONGS[0].id} />)` | 같은 줄에 `playbackStatus="playing"` 한 속성만 더한다 | T15 |
+| 같은 파일 `:188` `getByRole("button", { name: "사건의 지평선 재생" })` | 이름 `"사건의 지평선 일시정지"` | T15 |
+| 같은 파일 `:195` `…querySelector('svg[aria-hidden="true"]')).toHaveClass("lucide-audio-lines", …ICON)` | 이 한 줄을 세 줄로: `expect(playing.firstElementChild).toHaveAttribute("data-state", "playing")`, `expect(within(playing).getByTestId("equalizer").parentElement).toBe(playing.firstElementChild)`, `expect(playing.firstElementChild?.querySelector('svg[aria-hidden="true"]')).toHaveClass("lucide-pause", ...ICON.split(" "))` (타일 상자·색 `:192-194`, 배지 `:196`은 그대로 통과) | T15 |
+| 같은 파일 `:197` `"Hype Boy 재생"` | **바꾸지 않는다** — Hype Boy는 `nowPlaying`이 아니라 `idle` | T15 |
+| 같은 파일 `:273` `nowPlayingTrackId={SONGS[0].id}` | 다음 줄에 `playbackStatus="playing"` 한 속성 추가 | T15 |
+| 같은 파일 `:286` `getByRole("button", { name: "사건의 지평선 재생" })` | 이름 `"사건의 지평선 일시정지"`. 단언(`focus-visible:outline-secondary`)은 그대로. `:283` "재생 중"·`:280-282`·`:284-285`·`:287` 이하는 그대로 | T15 |
+| 같은 파일 `:740` `nowPlayingTrackId={SONGS[0].id}` | 다음 줄에 `playbackStatus="playing"` 한 속성 추가 | T15 |
+| 같은 파일 `:744` `getByRole("button", { name: "사건의 지평선 재생" })` | 이름 `"사건의 지평선 일시정지"`. `toHaveTextContent("재생 중")`·`:743` 그대로 | T15 |
+| 같은 파일 `:745` `"Hype Boy 재생"` | **바꾸지 않는다** — `idle` 행 | T15 |
 
 ---
 
@@ -261,6 +270,8 @@
   - `result-area.tsx`는 `TrackList`에 `playbackStatus={playback.status}` 한 줄만 더한다(contract 6.1, T13이 남긴 줄).
   - `it("passes the playback status to the track list", …)`(AC-11 표시·AC-14 전달): 트랙 A(100~200)·B(200~300), A 누름 → `getCurrentTime` 150·상태 1 → A 행 "재생 중"·재생 블록 이름 "A 일시정지" → YouTube 안 탐색(`getCurrentTime` 250·상태 3 → 상태 2) → B 행에 "일시정지됨"(`text-sm font-semibold text-on-surface-variant`)·이름 "B 이어서 재생", "재생 중" 없음, A 행 이름 "A 재생"·배지 없음 → "B 이어서 재생" 누름 → `seekTo` 늘지 않고 `playVideo` 1회 더.
   - `result-area.test.tsx`에서 허용되는 기존 변경은 `:330` 한 줄을 표의 두 줄로 바꾸는 것뿐이다(그 테스트의 클릭은 상태 이벤트 전이라 이름 "… 재생" 그대로). T13이 더한 세 테스트는 이름 정규식으로 재생 블록을 찾으므로 바꾸지 않고 통과해야 한다. 통과하지 않으면 STOPPED.
+  - `track-list.test.tsx`에서 허용되는 기존 변경은 "기존 테스트 변경" 표의 T15 줄(`:187`·`:188`·`:195`·`:273`·`:286`·`:740`·`:744`)뿐이다 — `playbackStatus` 기본값이 `"loading"`(→ `idle`)이라 `nowPlayingTrackId`만 주던 세 테스트에 `playbackStatus="playing"`을 더하고, `playing` 행 이름 "… 일시정지"와 T14 타일(이퀄라이저·`Pause`)을 반영한다. `idle` 행 단언(`:172-180` 반복, `:197`·`:745` "Hype Boy 재생", `:104`·`:110`, `:696`·`:713`·`:729`)과 그 밖 단언은 한 글자도 바꾸지 않는다. 표에 없는 기존 단언이 깨지면 고치지 말고 STOPPED.
+  - `track-list.tsx`에서 타일이 `TrackPlayIndicator`로 바뀌면 `AudioLines` import가 쓰이지 않으므로 지운다(`Play`도 그 파일에서 더 쓰이지 않으면 함께 지운다 — lint 통과 조건). 다른 import·`ICON` 사용은 그대로.
 - 커밋: `feat(frontend): show play, pause and resume state on track rows`
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import sqlite3
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from contextlib import closing
 from pathlib import Path
 
@@ -15,7 +15,7 @@ from sqlalchemy.exc import OperationalError
 
 from setlister.tracking import outbox as ob
 from setlister.tracking.outbox import OutboxError, ensure_outbox_schema, make_outbox_engine
-from setlister.tracking.rest import MlflowRun
+from setlister.tracking.rest import FailureKind, MlflowRun
 
 pytestmark = pytest.mark.integration
 
@@ -427,3 +427,101 @@ def test_writes_without_the_lease_are_fenced(
         assert terminal.state == ob.EventState.SENT and terminal.sent_ms == now + 11
     finally:
         engine.dispose()
+
+
+@pytest.fixture
+def retry_box(tmp_path: Path) -> Iterator[ob.TrackingOutbox]:
+    engine = make_outbox_engine(tmp_path / "outbox.db")
+    try:
+        ensure_outbox_schema(engine)
+        box = ob.TrackingOutbox(engine)
+        box.add_terminal(_opening(), _terminal(), now_ms=10)
+        yield box
+    finally:
+        engine.dispose()
+
+
+def test_failures_back_off_until_bounded_stop(retry_box: ob.TrackingOutbox) -> None:
+    box = retry_box
+    for n, delay in [(1, 30), (2, 60), (7, 1920), (8, 3600), (48, 3600)]:
+        assert ob.backoff_seconds(n) == delay
+    for invalid in (0, -1, True):
+        with pytest.raises(ValueError, match="^attempts must be a positive integer$"):
+            ob.backoff_seconds(invalid)
+
+    now = 10
+    first = box.claim_next("a" * 32, now_ms=now)
+    assert first
+    assert (
+        box.record_failure(first, FailureKind.UNKNOWN_OUTCOME, "unknown", now_ms=now) == ob.RowState.PENDING
+    )
+    row = box.snapshot(_KEY)
+    assert row and row.attempts == 1 and row.next_attempt_ms == now + 30000
+    now += 30000
+    success = box.claim_next("b" * 32, now_ms=now)
+    assert success
+    box.release(success, now_ms=now)
+    row = box.snapshot(_KEY)
+    assert row and row.attempts == 0 and row.last_error is None
+
+    for attempt in range(1, 49):
+        claim = box.claim_next("c" * 32, now_ms=now)
+        assert claim
+        state = box.record_failure(claim, FailureKind.TRANSIENT, str(attempt), now_ms=now)
+        row = box.snapshot(_KEY)
+        assert row and row.attempts == attempt and row.last_error == str(attempt)
+        assert row.lease_owner is None and row.lease_until_ms is None
+        if attempt == 48:
+            assert state == row.state == ob.RowState.STOPPED
+            assert row.stop_reason == "attempts_exhausted" and row.next_attempt_ms is None
+        else:
+            assert state == row.state == ob.RowState.PENDING and row.stop_reason is None
+            assert row.next_attempt_ms == now + min(30000 << (attempt - 1), 3600000)
+            now = row.next_attempt_ms
+            assert box.claim_next("d" * 32, now_ms=now - 1) is None
+
+
+def test_stopped_rows_can_be_requeued_and_errors_are_sanitized(retry_box: ob.TrackingOutbox) -> None:
+    box = retry_box
+    now = 10
+    assert not box.requeue("f" * 64, now_ms=now)
+    assert not box.requeue(_KEY, now_ms=now)
+    claim = box.claim_next("a" * 32, now_ms=now)
+    assert claim
+    claim = box.mark_create_intent(claim, now_ms=now)
+    claim = box.set_run_id(claim, _RUN, duplicate_count=0, now_ms=now)
+    events = box.events(_KEY)
+    safe = "MLflow create_run failed: unknown_outcome (HTTP 503) TEMPORARILY_UNAVAILABLE"
+    assert box.record_failure(claim, FailureKind.PERMANENT, safe, now_ms=now) == ob.RowState.STOPPED
+    row = box.snapshot(_KEY)
+    assert row and row.state == ob.RowState.STOPPED and row.stop_reason == "permanent"
+    assert row.attempts == row.create_attempts == 1 and row.last_error == safe
+    assert row.next_attempt_ms is row.lease_owner is row.lease_until_ms is None
+    now += 1
+    assert box.requeue(_KEY, now_ms=now)
+    row = box.snapshot(_KEY)
+    assert row and row.state == ob.RowState.PENDING and row.next_attempt_ms == now
+    assert row.stop_reason is row.last_error is None and row.attempts == row.create_attempts == 0
+    assert row.run_id == "r1" and row.identity == ob.RunIdentity.RESOLVED and box.events(_KEY) == events
+    with pytest.raises(ob.LeaseLostError):
+        box.record_failure(claim, FailureKind.TRANSIENT, "lost", now_ms=now)
+    with pytest.raises(ob.LeaseLostError):
+        box.stop(claim, ob.StopReason.PAYLOAD_INVALID, "lost", now_ms=now)
+
+    for error in ("x" * 300, "http://mlflow:5000 down", "x@y.z", "a\nb", "", "a" * 200 + "\x7f"):
+        claim = box.claim_next("b" * 32, now_ms=now)
+        assert claim
+        box.record_failure(claim, FailureKind.TRANSIENT, "retry", now_ms=now)
+        now += 30000
+        claim = box.claim_next("c" * 32, now_ms=now)
+        assert claim
+        box.stop(claim, ob.StopReason.PAYLOAD_INVALID, error, now_ms=now)
+        row = box.snapshot(_KEY)
+        assert row and row.state == ob.RowState.STOPPED and row.stop_reason == "payload_invalid"
+        assert row.attempts == 1 and row.next_attempt_ms is row.lease_owner is row.lease_until_ms is None
+        assert row.last_error == ("x" * 200 if error == "x" * 300 else "error_redacted")
+        assert box.requeue(_KEY, now_ms=now)
+    claim = box.claim_next("c" * 32, now_ms=now)
+    assert claim
+    box.finalize(claim, 1, now_ms=now)
+    assert not box.requeue(_KEY, now_ms=now)

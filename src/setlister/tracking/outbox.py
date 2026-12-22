@@ -36,7 +36,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.pool import ConnectionPoolEntry
 
-from setlister.tracking.rest import MlflowRun
+from setlister.tracking.rest import FailureKind, MlflowRun
 
 LEASE_SECONDS = 120
 OUTBOX_SCHEMA_VERSION = 1
@@ -438,6 +438,30 @@ def _send_event(conn: Connection, claim: Claim, seq: int, now_ms: int) -> None:
         raise OutboxError("event is not pending")
 
 
+BACKOFF_BASE_SECONDS = 30
+BACKOFF_CAP_SECONDS = 3600
+MAX_ATTEMPTS = 48
+
+
+class StopReason(StrEnum):
+    PERMANENT = "permanent"
+    ATTEMPTS_EXHAUSTED = "attempts_exhausted"
+    PAYLOAD_INVALID = "payload_invalid"
+    CREATE_UNCONFIRMED_LIMIT = "create_unconfirmed_limit"
+
+
+def backoff_seconds(attempts: int) -> int:
+    if isinstance(attempts, bool) or attempts < 1:
+        raise ValueError("attempts must be a positive integer")
+    return min(BACKOFF_BASE_SECONDS << (min(attempts, MAX_ATTEMPTS) - 1), BACKOFF_CAP_SECONDS)
+
+
+def _sanitize_error(error: str) -> str:
+    if not error or re.search(r"://|[@\x00-\x1f\x7f]", error):
+        return "error_redacted"
+    return error[:200]
+
+
 class TrackingOutbox:
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
@@ -620,3 +644,62 @@ class TrackingOutbox:
                 lease_until_ms=None,
                 next_attempt_ms=now_ms if pending is not None else None,
             )
+
+    def record_failure(self, claim: Claim, kind: FailureKind, error: str, *, now_ms: int) -> RowState:
+        with self._engine.begin() as conn:
+            previous = conn.scalar(select(_RUNS.c.attempts).where(_fence(claim, now_ms)))
+            if previous is None:
+                raise LeaseLostError("tracking outbox lease was lost")
+            attempts = previous + 1
+            reason = None
+            if kind == FailureKind.PERMANENT:
+                reason = StopReason.PERMANENT
+            elif attempts >= MAX_ATTEMPTS:
+                reason = StopReason.ATTEMPTS_EXHAUSTED
+            state = RowState.STOPPED if reason else RowState.PENDING
+            _update_owned(
+                conn,
+                claim,
+                now_ms,
+                state=state,
+                stop_reason=reason,
+                attempts=attempts,
+                next_attempt_ms=None if reason else now_ms + backoff_seconds(attempts) * 1000,
+                last_error=_sanitize_error(error),
+                lease_owner=None,
+                lease_until_ms=None,
+            )
+            return state
+
+    def stop(self, claim: Claim, reason: StopReason, error: str, *, now_ms: int) -> None:
+        with self._engine.begin() as conn:
+            _update_owned(
+                conn,
+                claim,
+                now_ms,
+                state=RowState.STOPPED,
+                stop_reason=reason,
+                next_attempt_ms=None,
+                last_error=_sanitize_error(error),
+                lease_owner=None,
+                lease_until_ms=None,
+            )
+
+    def requeue(self, analysis_key: str, *, now_ms: int) -> bool:
+        with self._engine.begin() as conn:
+            result = conn.execute(
+                _RUNS.update()
+                .where(_RUNS.c.analysis_key == analysis_key, _RUNS.c.state == RowState.STOPPED)
+                .values(
+                    state=RowState.PENDING,
+                    stop_reason=None,
+                    attempts=0,
+                    create_attempts=0,
+                    last_error=None,
+                    next_attempt_ms=now_ms,
+                    lease_owner=None,
+                    lease_until_ms=None,
+                    updated_ms=now_ms,
+                )
+            )
+            return result.rowcount == 1

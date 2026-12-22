@@ -287,6 +287,7 @@
 - 착수 전 보정(Claude, 2026-12-23, T13 검토 때): AGENTS.md 2절 기준 `유형: 확인 테스트`로 이미 표시됨 — 처음부터 통과하면 보고서에 `RED N/A`, 대신 가드(기대 `seekTo` 횟수 3 → 4로 바꿔 실패 확인 후 되돌림)를 보고서에 적는다.
   허용 경로는 `frontend/e2e/segment-waveform.spec.ts` 하나. 기존 `explores …` 테스트(T13 갱신본)는 바꾸지 않는다. 새 테스트의 `window.YT` 흉내는 같은 파일 안에서 기존 흉내를 공유하거나 복사하되 **B의 `pauseVideo()` 줄을 포함**하고, `/timeline` 가로채기에서 `durationSeconds` 3600·음량 3600개로 바꾼다.
   실행 순서: B 통합(이 파일에 `pauseVideo()`가 들어간 상태) → 총괄의 고정 포트(3000·8000) 슬롯 배정 → 새 테스트 → 기존 Playwright 전체(AC-15 "기존 Playwright 전체 통과"). 슬롯 없이는 커밋만 하지 말고 멈춰 보고한다.
+- 커밋: `test(e2e): one seek per waveform gesture`
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
 ### T15 화면 대조 (Claude)

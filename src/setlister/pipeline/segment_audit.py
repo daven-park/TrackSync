@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import argparse
+import hashlib
+import json
 import os
 import sqlite3
+import sys
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
+from contextlib import closing
 from itertools import combinations, product
 from math import floor, fsum
 from pathlib import Path
@@ -60,8 +65,7 @@ def _authorize(
     return sqlite3.SQLITE_DENY
 
 
-def open_readonly(path: Path) -> sqlite3.Connection:
-    """Open a local rollback-journal snapshot with restricted SQL access."""
+def _validate_snapshot(path: Path) -> Path:
     name = path.name
     if not path.is_file():
         raise AuditInputError(f"{name}: not a regular file") from None
@@ -94,6 +98,12 @@ def open_readonly(path: Path) -> sqlite3.Connection:
     if (header[18], header[19]) != (1, 1):
         raise AuditInputError(f"{name}: unsupported file format version") from None
 
+    return resolved
+
+
+def open_readonly(path: Path) -> sqlite3.Connection:
+    """Open a local rollback-journal snapshot with restricted SQL access."""
+    resolved = _validate_snapshot(path)
     connection = sqlite3.connect(resolved.as_uri() + "?mode=ro", uri=True)
     try:
         connection.execute("PRAGMA query_only = ON")
@@ -435,3 +445,136 @@ def audit_source(rows: SourceRows) -> SourceAudit:
         loudness=loudness_alignment(rows.loudness_length, seconds),
         missing=tuple(sorted(missing)),
     )
+
+
+REPORT_SCHEMA: Literal["096.1"] = "096.1"
+
+
+class InputProvenance(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    file_name: str
+    sha256: str
+    size_bytes: int
+    schema_sha256: str
+    read_mode: Literal["sqlite mode=ro + query_only + authorizer allowlist"]
+
+
+class Determinability(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    from_rows: tuple[str, ...]
+    needs_telemetry: tuple[str, ...]
+
+
+class AuditReport(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    report_schema: Literal["096.1"]
+    coverage_contract: Literal["092"]
+    input: InputProvenance
+    source_ids: tuple[int, ...] | None
+    source_ids_not_found: tuple[int, ...]
+    determinability: dict[str, Determinability]
+    sources: tuple[SourceAudit, ...]
+
+
+DETERMINABILITY = {
+    "H1": Determinability(
+        from_rows=(
+            "coverage.raw_seconds and coverage.labels.*.raw of the stored rows",
+            "stage: whether the stored rows are post_merge",
+        ),
+        needs_telemetry=(
+            "the aggregation query behind the handoff totals",
+            "raw seconds before merging for finished analyses",
+        ),
+    ),
+    "H2": Determinability(
+        from_rows=(
+            "coverage.out_of_range_seconds",
+            "attribution.cross_label_outside_overlap_seconds as a lower bound of merge gap filling",
+            "attribution.*_inside_overlap_seconds as the undetermined share",
+            "chunks.failed_only_seconds",
+        ),
+        needs_telemetry=(
+            "pre_merge coverage recorded at finalize (092 X1-A)",
+            "the split of inside-overlap time between chunk overlap and gap filling",
+        ),
+    ),
+    "H3": Determinability(
+        from_rows=(
+            "loudness.actual, loudness.expected and loudness.delta",
+            "duration.fraction",
+            "duration.matches_last_chunk_end",
+        ),
+        needs_telemetry=("whether duration_seconds was probed or derived from the last chunk",),
+    ),
+}
+
+
+def build_report(path: Path, source_ids: Sequence[int] | None = None) -> AuditReport:
+    resolved = _validate_snapshot(path)
+    try:
+        with resolved.open("rb") as file:
+            digest = hashlib.file_digest(file, "sha256").hexdigest()
+            size = os.fstat(file.fileno()).st_size
+    except OSError:
+        raise AuditInputError(f"{path.name}: unreadable") from None
+
+    selected = None if source_ids is None else tuple(sorted(set(source_ids)))
+    with closing(open_readonly(path)) as connection:
+        rows = load_sources(connection, selected)
+        schema = "\n".join(
+            f"{kind}\t{name}\t{sql or ''}"
+            for kind, name, sql in connection.execute(
+                "SELECT type, name, sql FROM sqlite_master ORDER BY type, name"
+            )
+        )
+    found = {row.source_id for row in rows}
+    return AuditReport(
+        report_schema=REPORT_SCHEMA,
+        coverage_contract="092",
+        input=InputProvenance(
+            file_name=path.name,
+            sha256=digest,
+            size_bytes=size,
+            schema_sha256=hashlib.sha256(schema.encode("utf-8")).hexdigest(),
+            read_mode="sqlite mode=ro + query_only + authorizer allowlist",
+        ),
+        source_ids=selected,
+        source_ids_not_found=tuple(i for i in selected or () if i not in found),
+        determinability=DETERMINABILITY,
+        sources=tuple(audit_source(row) for row in rows),
+    )
+
+
+def render_report(report: AuditReport) -> str:
+    return json.dumps(report.model_dump(mode="json"), sort_keys=True, indent=2, ensure_ascii=False) + "\n"
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("db", type=Path, metavar="DB")
+    parser.add_argument("--source-id", type=int, action="append", metavar="N")
+    parser.add_argument("--out", type=Path, metavar="PATH")
+    args = parser.parse_args(argv)
+    try:
+        text = render_report(build_report(args.db, args.source_id))
+    except AuditInputError as error:
+        print(error, file=sys.stderr)
+        return 2
+    if args.out is None:
+        sys.stdout.write(text)
+    else:
+        try:
+            with args.out.open("x", encoding="utf-8", newline="\n") as output:
+                output.write(text)
+        except OSError:
+            print(f"{args.out.name}: cannot create output", file=sys.stderr)
+            return 2
+    return 0
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())

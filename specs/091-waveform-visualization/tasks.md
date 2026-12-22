@@ -33,7 +33,7 @@ UI·D 연동·Dev 비교 태스크(초안 T4~T16)는 [FOLLOWUP.md](FOLLOWUP.md)�
 - 메모: 이 태스크의 export는 `BarMethod`·`Loudness`·`percentile`·`aggregateBars`. 칸 나누기는 `frontend/src/lib/segments.ts:31-36` `downsampleMax`의 `Math.floor(i * count / n)` 방식과 같다(그 함수는 고치지 않는다).
   RMS는 contract 1절 공식 그대로이고 주석에 "저장값 기준 에너지 평균"이라고 쓴다("정확한 RMS" 금지). 최댓값은 반복문으로. 반올림하지 않는다.
 - 커밋: `feat(frontend): aggregate loudness seconds into bars`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 원본과 방식별 막대 값의 분포를 비교한다
 - 담당: Codex
@@ -42,7 +42,7 @@ UI·D 연동·Dev 비교 태스크(초안 T4~T16)는 [FOLLOWUP.md](FOLLOWUP.md)�
 - 수정 파일: `frontend/src/lib/waveform.ts`
 - 메모: `Distribution`·`compareAggregations`. 막대 범위는 `0 ~ loudness.length`. 결측(`null`)은 분포에서 뺀다. T1의 `percentile`·`aggregateBars`를 재사용한다.
 - 커밋: `feat(frontend): compare loudness bar distributions`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T3 막대 값을 방송 P5~P95로 상대 정규화한다
 - 담당: Codex
@@ -51,4 +51,6 @@ UI·D 연동·Dev 비교 태스크(초안 T4~T16)는 [FOLLOWUP.md](FOLLOWUP.md)�
 - 수정 파일: `frontend/src/lib/waveform.ts`
 - 메모: 새 배열을 돌려준다. 표시 기본값 상수(`DISPLAY_METHOD` 등)는 2단계 UI 계약이라 이 태스크에서 만들지 않는다.
 - 커밋: `feat(frontend): normalize loudness bars to the broadcast range`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
+
+커밋: T1 `45ca189` · T2 `632c339` · T3 `d032a9a` (각각 `Task: 091-T<n>` + Codex 트레일러, 바뀐 파일은 `frontend/src/lib/waveform.ts`·`waveform.test.ts`뿐).

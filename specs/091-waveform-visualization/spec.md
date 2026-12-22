@@ -1,7 +1,7 @@
 ---
 id: "091"
 title: 음량 파형 1단계 — 1초 음량 집계 계산 (최댓값·중앙값·RMS·P95·상대 정규화 비교)
-status: Planned
+status: In Progress
 milestone: Post-MVP
 domains: [UI, SEG]
 prd: [FR-14, FR-26, NFR-10]
@@ -53,4 +53,22 @@ depends_on: ["082"]
 없음. 결정: 기본 집계 RMS 잠정·절대 척도, 비교는 합성 입력, 결측 `null`, 명칭 "미분류", 첫 단계 플레이어 props `currentTime`·`onSeek`(총괄 2026-12-22, FOLLOWUP.md "확정된 결정").
 
 ## 검증 기록
-(spec-verify에서 채운다.)
+**부분 검증 — 2026-12-22, Done 아님.** 커밋 범위 `636b766..d032a9a` (T1 `45ca189`, T2 `632c339`, T3 `d032a9a`).
+
+- 범위: 세 커밋 모두 `frontend/src/lib/waveform.ts`·`frontend/src/lib/waveform.test.ts`만 바꿨다(+195줄). 트레일러 `Task: 091-T1..T3` + `Co-Authored-By: Codex`. 아무 파일도 `waveform.ts`를 import하지 않는다. `segments.ts`·백엔드·`package.json`·락파일 변경 없음.
+- 범위 실행(검토자 재실행, Node v22.24.0): `corepack pnpm@10.30.1 --dir frontend exec vitest run src/lib/waveform.test.ts --pool forks --maxWorkers 1` → `Test Files 1 passed (1)`, `Tests 4 passed (4)`.
+- 구현 측 증거(Codex T3 보고, 검토자 미재실행): 프론트 전체 vitest `405 passed`, 커버리지 구문·분기·함수·라인 100%, `lint`·`typecheck` 통과.
+
+| AC | 테스트 (`frontend/src/lib/waveform.test.ts`) | 결과 |
+|---|---|---|
+| AC-1 | `aggregates seconds into bars by max, median, p95 and rms` | 통과 |
+| AC-2 | `keeps missing seconds as null and never makes more bars than seconds` | 통과 |
+| AC-3 | `compares the raw and bar distributions for each method` | 통과 |
+| AC-4 | `stretches bar heights between the broadcast p5 and p95` | 통과 |
+
+계약 대조: 1절 시그니처·타입 이름 일치. 칸 나누기 `Math.floor(i * count / n)`, `count ≤ 0`이면 `[]`, 배열 밖·`null` 제외, max는 반복문, rms는 1절 공식과 0~100 clamp, 주석 "저장값 기준 에너지 평균", 반올림 없음. `normalizeRelative`는 범위 < 1이면 새 배열 복사(`not.toBe` 확인), 0~1 clamp 후 ×100, `null` 유지, 입력 불변(`Object.freeze` 입력으로 확인). 2절 기대값 전부 테스트에 있다. `any`·`@ts-ignore`·새 추상화 없음. 화면 없음 — 브라우저 확인 대상 아님.
+
+**Done 전에 남은 것** (spec-verify 2·7번):
+1. test-pipeline 프론트 고정 순서의 `pnpm build`와 `pnpm test:e2e`(Playwright, 고정 포트 서버 필요 — E2E 슬롯은 총괄 소유). 이 스펙은 새 e2e를 만들지 않지만 고정 순서상 기존 e2e 회귀 실행은 필요하다.
+2. 전체 vitest·커버리지·lint·typecheck를 검증 세션에서 원문 수치로 재확보(현재는 구현 측 보고).
+3. 통과 후 status `Done`, specs/README.md 현황 갱신, `docs(spec): verify 091 loudness aggregation` 커밋.

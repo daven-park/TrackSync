@@ -1,16 +1,41 @@
+import inspect
 import logging
+from collections.abc import Iterator
 from pathlib import Path
-from threading import Barrier, Thread
+from threading import Barrier, Event, Lock, Thread, current_thread
+from threading import enumerate as enumerate_threads
+from types import SimpleNamespace
 
 import pytest
+from sqlalchemy.orm import Session
 
-from setlister.recognition.candidates import RankedSong, RecognitionMode, RecognitionPolicy
+from setlister.catalog.models import Song
+from setlister.db.database import Base, make_engine
+from setlister.db.models import (
+    ChunkRecord,
+    ChunkStatus,
+    SourceRecord,
+    SourceStatus,
+    TrackMethod,
+    TrackRecord,
+    UserRecord,
+)
+from setlister.recognition import runtime as runtime_module
+from setlister.recognition.candidates import (
+    RankedSong,
+    RecognitionMode,
+    RecognitionPolicy,
+    SkipReason,
+    recognize_candidates,
+)
 from setlister.recognition.runtime import (
     PreparedRecognition,
     RecognitionRuntime,
+    RecognitionTimeout,
     RuntimeConfig,
     RuntimeReport,
     RuntimeStatus,
+    TimedRanker,
 )
 
 pytestmark = pytest.mark.unit
@@ -230,7 +255,8 @@ def test_ready_runtime_returns_suggest_policy_and_report(
     )
     prepared = runtime.prepare()
     assert runtime.status is RuntimeStatus.READY
-    assert prepared.ranker is fake.ranker
+    assert isinstance(prepared.ranker, TimedRanker)
+    assert runtime.prepare().ranker is prepared.ranker
     assert prepared.ranker.model == "fixture@1"
     assert prepared.policy.mode is RecognitionMode.SUGGEST
     assert prepared.policy.top_k == 4
@@ -264,10 +290,380 @@ def test_prepare_runs_once_across_threads_and_caches_failure(suggest_config: Run
         assert not thread.is_alive()
 
     assert len(results) == 8
-    assert all(result == (fake.ranker, RecognitionPolicy(mode=RecognitionMode.SUGGEST)) for result in results)
+    assert isinstance(results[0].ranker, TimedRanker)
+    assert all(result is results[0] for result in results)
+    assert results[0].policy == RecognitionPolicy(mode=RecognitionMode.SUGGEST)
     assert fake.verify_calls == fake.load_calls == [suggest_config.bundle]
 
     failing = FakeBundle(load_error=ImportError("Unavailable model"))
     failed_runtime = RecognitionRuntime(suggest_config, verify=failing.verify, load=failing.load)
     assert failed_runtime.prepare() == failed_runtime.prepare() == (None, RecognitionPolicy())
     assert failing.verify_calls == failing.load_calls == [suggest_config.bundle]
+
+
+def _join_threads(threads: list[Thread], *, timeout: float = 1.0) -> None:
+    for thread in threads:
+        thread.join(timeout=timeout)
+    assert all(not thread.is_alive() for thread in threads)
+
+
+class BlockingRanker(FakeRanker):
+    def __init__(self) -> None:
+        super().__init__(None)
+        self.entered = Event()
+        self.release = Event()
+        self.threads: list[Thread] = []
+
+    def rank(self, audio: Path, start: float) -> list[RankedSong]:
+        self.threads.append(current_thread())
+        self.entered.set()
+        assert self.release.wait(timeout=5)
+        raise RuntimeError(f"private inference failure for {audio}")
+
+
+@pytest.fixture
+def blocked_ranker() -> Iterator[BlockingRanker]:
+    ranker = BlockingRanker()
+    try:
+        yield ranker
+    finally:
+        ranker.release.set()
+        _join_threads(ranker.threads)
+
+
+def test_timed_ranker_passes_results_and_errors_through() -> None:
+    results = [RankedSong(song=Song(song_id="synthetic", title="Fixture", artist="Fixture"), score=0.9)]
+    error = RuntimeError("synthetic inference error")
+    threads: list[Thread] = []
+
+    class ResultRanker(FakeRanker):
+        def rank(self, audio: Path, start: float) -> list[RankedSong]:
+            threads.append(current_thread())
+            assert audio == Path("chunk.wav")
+            if start == 0:
+                return results
+            raise error
+
+    ranker = TimedRanker(ResultRanker(None), 5, lambda: pytest.fail("unexpected timeout"))
+    try:
+        assert ranker.rank(Path("chunk.wav"), 0) is results
+        with pytest.raises(RuntimeError) as raised:
+            ranker.rank(Path("chunk.wav"), 1)
+        assert raised.value is error
+    finally:
+        _join_threads(threads)
+
+    assert ranker.model == "fixture@1"
+    assert not ranker.tripped
+    assert not ranker.inference_running
+
+
+def test_calls_run_one_at_a_time() -> None:
+    barrier = Barrier(4, timeout=1)
+    measurement = Lock()
+    active = 0
+    observed: list[int] = []
+    results: list[list[RankedSong]] = []
+    workers: list[Thread] = []
+    pause = Event()
+
+    class CountingRanker(FakeRanker):
+        def rank(self, audio: Path, start: float) -> list[RankedSong]:
+            nonlocal active
+            workers.append(current_thread())
+            with measurement:
+                active += 1
+                observed.append(active)
+            try:
+                pause.wait(timeout=0.02)
+                return []
+            finally:
+                with measurement:
+                    active -= 1
+
+    ranker = TimedRanker(CountingRanker(None), 5, lambda: pytest.fail("unexpected timeout"))
+
+    def call_rank() -> None:
+        barrier.wait()
+        results.append(ranker.rank(Path("chunk.wav"), 0))
+
+    callers = [Thread(target=call_rank, daemon=True) for _ in range(4)]
+    for caller in callers:
+        caller.start()
+    try:
+        _join_threads(callers, timeout=6)
+        assert observed == [1, 1, 1, 1]
+        assert results == [[], [], [], []]
+    finally:
+        pause.set()
+        _join_threads(callers, timeout=6)
+        _join_threads(workers)
+
+
+@pytest.mark.parametrize("use_runtime", [False, True])
+def test_timeout_trips_once_across_concurrent_callers(
+    blocked_ranker: BlockingRanker,
+    caplog: pytest.LogCaptureFixture,
+    suggest_config: RuntimeConfig,
+    use_runtime: bool,
+) -> None:
+    barrier = Barrier(4, timeout=1)
+    notices: list[str] = []
+    config = suggest_config.model_copy(update={"window_timeout_seconds": 0.05})
+    runtime = RecognitionRuntime(config, verify=FakeBundle().verify, load=lambda _: blocked_ranker)
+    if use_runtime:
+        ranker = runtime.prepare().ranker
+        assert isinstance(ranker, TimedRanker)
+    else:
+        ranker = TimedRanker(blocked_ranker, 0.05, lambda: notices.append("timeout"))
+    errors: list[RecognitionTimeout] = []
+    audio = Path("private-audio.wav")
+
+    def call_rank() -> None:
+        barrier.wait()
+        try:
+            ranker.rank(audio, 0)
+        except RecognitionTimeout as error:
+            errors.append(error)
+
+    callers = [Thread(target=call_rank, daemon=True) for _ in range(4)]
+    for caller in callers:
+        caller.start()
+    try:
+        assert blocked_ranker.entered.wait(timeout=1)
+        _join_threads(callers)
+        assert len(errors) == 4
+        assert len(blocked_ranker.threads) == 1
+        assert ranker.tripped
+    finally:
+        blocked_ranker.release.set()
+        _join_threads(callers)
+        _join_threads(blocked_ranker.threads)
+
+    if use_runtime:
+        assert runtime.status is RuntimeStatus.TIMED_OUT
+        assert caplog.messages == ["Song recognition disabled: timed_out"]
+        assert caplog.records[0].exc_info is None
+        for private in (str(audio), str(config.bundle), "private inference failure"):
+            assert private not in caplog.text
+            assert private not in runtime.report().model_dump_json()
+    else:
+        assert notices == ["timeout"]
+
+
+def test_tripped_ranker_starts_no_new_inference(
+    suggest_config: RuntimeConfig, blocked_ranker: BlockingRanker
+) -> None:
+    config = suggest_config.model_copy(update={"window_timeout_seconds": 0.05, "top_k": 4})
+    runtime = RecognitionRuntime(config, verify=FakeBundle().verify, load=lambda _: blocked_ranker)
+    ranker, policy = runtime.prepare()
+    assert isinstance(ranker, TimedRanker)
+    assert policy.mode is RecognitionMode.SUGGEST
+    assert not ranker.inference_running
+    ready_report = runtime.report()
+    audio = Path("chunk.wav")
+
+    with pytest.raises(RecognitionTimeout):
+        ranker.rank(audio, 0)
+    assert blocked_ranker.entered.is_set()
+    with pytest.raises(RecognitionTimeout):
+        ranker.rank(audio, 1)
+    assert ranker.tripped
+    assert ranker.inference_running
+    assert len(blocked_ranker.threads) == 1
+    assert runtime.prepare() == (None, RecognitionPolicy(top_k=4))
+
+    blocked_ranker.release.set()
+    _join_threads(blocked_ranker.threads)
+    assert not ranker.inference_running
+    assert ranker.tripped
+    with pytest.raises(RecognitionTimeout):
+        ranker.rank(audio, 2)
+    assert len(blocked_ranker.threads) == 1
+    assert runtime.report() == ready_report.model_copy(update={"status": RuntimeStatus.TIMED_OUT})
+
+
+def test_inference_thread_is_daemon_without_executor(blocked_ranker: BlockingRanker) -> None:
+    ranker = TimedRanker(blocked_ranker, 0.05, lambda: None)
+    with pytest.raises(RecognitionTimeout):
+        ranker.rank(Path("chunk.wav"), 0)
+
+    assert blocked_ranker.entered.is_set()
+    (thread,) = blocked_ranker.threads
+    assert thread in enumerate_threads()
+    assert thread.name == "song-recognition"
+    assert thread.daemon
+    assert "ThreadPoolExecutor" not in inspect.getsource(runtime_module)
+
+
+def test_timeout_counts_as_failed_in_recognize_candidates(
+    tmp_path: Path, blocked_ranker: BlockingRanker
+) -> None:
+    audio = tmp_path / "chunk.wav"
+    audio.touch()
+    ranker = TimedRanker(blocked_ranker, 0.05, lambda: None)
+    with pytest.raises(RecognitionTimeout):
+        ranker.rank(audio, 10.0)
+
+    engine = make_engine("sqlite:///:memory:")
+    try:
+        Base.metadata.create_all(engine)
+        with Session(engine) as session:
+            user = UserRecord(google_sub="local", email="local@example.test")
+            session.add(user)
+            session.flush()
+            source = SourceRecord(user_id=user.id, status=SourceStatus.SEGMENTING)
+            session.add(source)
+            session.flush()
+            track = TrackRecord(
+                source_id=source.id, start_time=10, method=TrackMethod.SEGMENT, confidence=0.42
+            )
+            session.add(track)
+            session.flush()
+            chunk = ChunkRecord(
+                source_id=source.id,
+                chunk_index=0,
+                status=ChunkStatus.DONE,
+                audio_path=str(audio),
+                start_time=0,
+                end_time=30,
+            )
+            policy = RecognitionPolicy(mode=RecognitionMode.SUGGEST)
+            stats = recognize_candidates(session, ranker, policy, [chunk], [track])
+            assert stats.skipped == {SkipReason.NO_WINDOW: 0, SkipReason.EMPTY: 0, SkipReason.FAILED: 1}
+            assert stats.ranked == stats.suggestions_saved == 0
+            assert track.title is None and track.artist is None
+    finally:
+        engine.dispose()
+
+    assert len(blocked_ranker.threads) == 1
+
+
+@pytest.mark.parametrize("slot_elapsed", [3.0, 5.0])
+def test_slot_wait_uses_the_same_deadline_as_inference(
+    blocked_ranker: BlockingRanker, monkeypatch: pytest.MonkeyPatch, slot_elapsed: float
+) -> None:
+    caller = current_thread()
+    ticks = iter([0.0, 0.0, slot_elapsed, slot_elapsed])
+    monkeypatch.setattr(
+        runtime_module,
+        "time",
+        SimpleNamespace(monotonic=lambda: next(ticks) if current_thread() is caller else 3.0),
+    )
+    waits: list[float | None] = []
+
+    class ObservedEvent(Event):
+        def wait(self, timeout: float | None = None) -> bool:
+            waits.append(timeout)
+            blocked_ranker.release.set()
+            return super().wait(timeout)
+
+    monkeypatch.setattr(runtime_module, "Event", ObservedEvent)
+    ranker = TimedRanker(blocked_ranker, 5, lambda: None)
+
+    if slot_elapsed < 5:
+        with pytest.raises(RuntimeError, match="private inference failure"):
+            ranker.rank(Path("chunk.wav"), 0)
+        assert waits == [2.0]
+        assert not ranker.tripped
+    else:
+        with pytest.raises(RecognitionTimeout):
+            ranker.rank(Path("chunk.wav"), 0)
+        assert waits == []
+        assert blocked_ranker.threads == []
+        assert ranker.tripped
+
+
+def test_completion_after_deadline_trips_even_if_event_is_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    finished = Event()
+    monkeypatch.setattr(
+        runtime_module, "time", SimpleNamespace(monotonic=lambda: 6.0 if finished.is_set() else 0.0)
+    )
+
+    class LateRanker(FakeRanker):
+        def rank(self, audio: Path, start: float) -> list[RankedSong]:
+            finished.set()
+            return []
+
+    class CompletedThread(Thread):
+        def start(self) -> None:
+            super().start()
+            _join_threads([self])
+
+    monkeypatch.setattr(runtime_module, "Thread", CompletedThread)
+    ranker = TimedRanker(LateRanker(None), 5, lambda: None)
+
+    with pytest.raises(RecognitionTimeout):
+        ranker.rank(Path("chunk.wav"), 0)
+    assert ranker.tripped
+    assert not ranker.inference_running
+
+
+def test_slot_acquired_by_waiter_after_trip_starts_no_inference(
+    blocked_ranker: BlockingRanker, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    slot = Lock()
+    acquired = Event()
+    resume = Event()
+    ranker = TimedRanker(blocked_ranker, 0.05, lambda: None)
+    errors: list[RecognitionTimeout] = []
+
+    def wait_for_slot() -> None:
+        try:
+            ranker.rank(Path("chunk.wav"), 0)
+        except RecognitionTimeout as error:
+            errors.append(error)
+
+    waiter = Thread(target=wait_for_slot, daemon=True)
+
+    class PausedSlot:
+        def acquire(self, *, timeout: float) -> bool:
+            locked = slot.acquire(timeout=timeout)
+            if locked and current_thread() is waiter:
+                acquired.set()
+                assert resume.wait(timeout=1)
+            return locked
+
+        def release(self) -> None:
+            slot.release()
+
+    monkeypatch.setattr(ranker, "_slot", PausedSlot())
+    waiter.start()
+    try:
+        assert acquired.wait(timeout=1)
+        with pytest.raises(RecognitionTimeout):
+            ranker.rank(Path("chunk.wav"), 0)
+        assert ranker.tripped
+    finally:
+        resume.set()
+        _join_threads([waiter])
+
+    assert len(errors) == 1
+    assert blocked_ranker.threads == []
+    assert not slot.locked()
+
+
+def test_thread_start_failure_releases_slot(monkeypatch: pytest.MonkeyPatch) -> None:
+    threads: list[Thread] = []
+
+    class RecordingRanker(FakeRanker):
+        def rank(self, audio: Path, start: float) -> list[RankedSong]:
+            threads.append(current_thread())
+            return []
+
+    class UnavailableThread(Thread):
+        def start(self) -> None:
+            raise RuntimeError("synthetic thread start failure")
+
+    ranker = TimedRanker(RecordingRanker(None), 5, lambda: pytest.fail("unexpected timeout"))
+    with monkeypatch.context() as scoped:
+        scoped.setattr(runtime_module, "Thread", UnavailableThread)
+        with pytest.raises(RuntimeError, match="synthetic thread start failure"):
+            ranker.rank(Path("chunk.wav"), 0)
+    assert not ranker.inference_running
+
+    try:
+        assert ranker.rank(Path("chunk.wav"), 0) == []
+    finally:
+        _join_threads(threads)
+    assert not ranker.tripped

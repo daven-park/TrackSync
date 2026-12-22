@@ -5,12 +5,12 @@ import time
 from collections.abc import Callable
 from enum import StrEnum
 from pathlib import Path
-from threading import Lock
-from typing import NamedTuple
+from threading import Event, Lock, Thread
+from typing import NamedTuple, Never
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from setlister.recognition.candidates import RecognitionMode, RecognitionPolicy, SongRanker
+from setlister.recognition.candidates import RankedSong, RecognitionMode, RecognitionPolicy, SongRanker
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +50,89 @@ class RuntimeReport(BaseModel):
 class PreparedRecognition(NamedTuple):
     ranker: SongRanker | None
     policy: RecognitionPolicy
+
+
+class RecognitionTimeout(Exception):
+    pass
+
+
+class TimedRanker:
+    def __init__(self, ranker: SongRanker, wait_seconds: float, on_timeout: Callable[[], None]) -> None:
+        self._ranker = ranker
+        self._wait_seconds = wait_seconds
+        self._on_timeout = on_timeout
+        self._slot = Lock()
+        self._trip_lock = Lock()
+        self._tripped = False
+        self._inference_thread: Thread | None = None
+
+    @property
+    def model(self) -> str:
+        return self._ranker.model
+
+    @property
+    def tripped(self) -> bool:
+        return self._tripped
+
+    @property
+    def inference_running(self) -> bool:
+        thread = self._inference_thread
+        return thread is not None and thread.is_alive()
+
+    def rank(self, audio: Path, start: float) -> list[RankedSong]:
+        if self.tripped:
+            self._raise_timeout()
+        deadline = time.monotonic() + self._wait_seconds
+        if not self._slot.acquire(timeout=max(0.0, deadline - time.monotonic())):
+            self._raise_timeout()
+
+        finished = Event()
+        completion: tuple[float, list[RankedSong] | BaseException]
+
+        def infer() -> None:
+            nonlocal completion
+            result: list[RankedSong] | BaseException
+            try:
+                try:
+                    result = self._ranker.rank(audio, start)
+                except BaseException as error:
+                    result = error
+                completion = time.monotonic(), result
+                finished.set()
+            finally:
+                self._slot.release()
+
+        try:
+            self._start_inference(infer, deadline)
+        except BaseException:
+            self._slot.release()
+            raise
+
+        if not finished.wait(timeout=max(0.0, deadline - time.monotonic())):
+            self._raise_timeout()
+        completed_at, result = completion
+        # The event can already be set when the caller resumes after its deadline.
+        if completed_at > deadline:
+            self._raise_timeout()
+        if isinstance(result, BaseException):
+            raise result
+        return result
+
+    def _start_inference(self, infer: Callable[[], None], deadline: float) -> None:
+        with self._trip_lock:
+            if not self._tripped and time.monotonic() < deadline:
+                thread = Thread(target=infer, daemon=True, name="song-recognition")
+                self._inference_thread = thread
+                thread.start()
+                return
+        self._raise_timeout()
+
+    def _raise_timeout(self) -> Never:
+        with self._trip_lock:
+            if not self._tripped:
+                self._tripped = True
+                self._on_timeout()
+        raise RecognitionTimeout
 
 
 def _initial_status(config: RuntimeConfig) -> RuntimeStatus:
@@ -125,7 +208,8 @@ class RecognitionRuntime:
         else:
             status = RuntimeStatus.READY
             self._prepared = PreparedRecognition(
-                ranker, RecognitionPolicy(mode=RecognitionMode.SUGGEST, top_k=self._config.top_k)
+                TimedRanker(ranker, self._config.window_timeout_seconds, self._disable_after_timeout),
+                RecognitionPolicy(mode=RecognitionMode.SUGGEST, top_k=self._config.top_k),
             )
 
         finished = _measure(self._clock)
@@ -142,3 +226,9 @@ class RecognitionRuntime:
         )
         if failure is not None:
             logger.warning("Song recognition disabled: %s", status.value)
+
+    def _disable_after_timeout(self) -> None:
+        with self._lock:
+            self._prepared = PreparedRecognition(None, RecognitionPolicy(top_k=self._config.top_k))
+            self._report = self._report.model_copy(update={"status": RuntimeStatus.TIMED_OUT})
+        logger.warning("Song recognition disabled: %s", RuntimeStatus.TIMED_OUT.value)

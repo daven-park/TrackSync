@@ -1,0 +1,100 @@
+---
+status: Planned
+milestone: Post-MVP
+domains: [SEG]
+prd: [FR-14]
+depends_on: [092]
+---
+
+# 096 — 저장된 분석의 구간 집계 리포트 (읽기 전용)
+
+092는 구간 목록과 영상 길이에서 원본·합집합·배타·미분류 시간을 계산하는 순수 함수(`src/setlister/segmentation/coverage.py`)를
+만들었다. 이 스펙은 092 후속 X3의 로컬 부분이다. **명시적으로 넘겨받은 SQLite 사본**에서 저장된 분석을 읽기 전용으로 읽고, 092 함수로
+소스마다 집계해 결정적 JSON 리포트를 낸다. 이 리포트로 092의 가설 H1~H3 가운데 **저장 행으로 판정할 수 있는 사실**과
+**앞으로의 기록(telemetry)이 있어야 알 수 있는 사실**을 나눠 적는다.
+
+이 스펙은 Dev 접속, 원격 작업, 운영 데이터 조회를 하지 않는다. 실제 Dev 사본으로 리포트를 돌리는 일은 총괄이 따로 승인하는
+운영 작업이며 이 스펙의 완료 조건이 아니다. 모델·임계값·병합 간격·`_union`·DB 스키마·API·파이프라인·프런트엔드는 바꾸지 않는다.
+
+## 조사 결과 (기준 `aed5371`)
+
+| 위치 | 관측 | 리포트에 미치는 영향 |
+| --- | --- | --- |
+| `src/setlister/db/database.py:22` `make_engine` | URL이 없으면 `SETLISTER_DATABASE_URL`, 그것도 없으면 `sqlite:///data/setlister.db`를 쓴다. 읽기 전용 열기 수단이 없다 | 리포트는 `make_engine`·환경 변수·기본 경로를 쓰지 않는다. 경로를 인자로만 받고 표준 `sqlite3`를 `mode=ro`로 연다 |
+| 저장소 전체 | `mode=ro`·`query_only`·`set_authorizer`를 쓰는 기존 도우미가 없다(`src`·`scripts` 검색) | 읽기 전용 열기를 이 스펙의 새 모듈에 둔다 |
+| `src/setlister/db/models.py:224-238` `SegmentRecord` | `chunk_index`는 청크 분류기가 만든 행이면 그 청크 번호, 끝 상태의 병합 뒤 행이면 NULL | 행의 `chunk_index`로 측정 시점(병합 전/후)을 판정할 수 있다 |
+| `src/setlister/segmentation/store.py:58-80` `merge_stored_segments` | 병합 전 행을 지우고 병합 결과만 NULL 청크로 남긴다 | 끝난 분석은 **병합 뒤 행만** 남는다. 병합 전 집계는 저장 행으로 복원할 수 없다 |
+| `src/setlister/ingest/pipeline.py:151-183` `finalize_source` | 병합·후보·상태·음량을 한 트랜잭션으로 커밋하고, 커밋 뒤 오디오 디렉터리를 지운다. 청크 행은 남는다 | 청크의 시작·끝·상태는 끝난 분석에도 남는다. 오디오 파일은 없거나 있어도 리포트가 열 이유가 없다 |
+| `src/setlister/ingest/pipeline.py:106-107` | 업로드는 D를 마지막 청크 끝으로 채운다. 과거 작업은 D가 NULL일 수 있다 | D 출처는 저장 행으로 단정할 수 없다. "마지막 청크 끝과 같은가"만 사실로 낸다 |
+| `src/setlister/segmentation/frames.py:12` | 한 청크 안의 구간은 빈틈·겹침이 없다 | 병합 전 행에서 서로 다른 라벨의 겹침은 **청크 겹침 창 안에서만** 생긴다. 창 밖의 다른 라벨 겹침은 병합의 빈틈 메움에서만 나온다 |
+| `src/setlister/ingest/ffmpeg.py:67` | 청크는 뒤 청크와 15초 겹친다 | 청크 행의 `[start_time, end_time)` 쌍에서 겹침 창을 직접 구한다(상수 600·15를 가정하지 않음) |
+| `src/setlister/db/models.py:202-208` `SourceLoudnessRecord` | 음량은 JSON 배열 한 행 | 길이만 필요하다. SQLite `json_array_length`로 길이만 읽는다 |
+| `src/setlister/db/models.py:114-134` `SourceRecord` | `title`·`source_url`·`thumbnail_url`·`channel_name`·`user_id`가 같은 표에 있다 | 리포트는 이 열을 읽지 못하게 막는다(허용 열 목록) |
+| `tests/test_architecture.py:171` | api·ingest·db는 `setlister.pipeline`을 import하지 못한다 | 새 모듈을 `setlister.pipeline` 아래에 두면 서버·수집 경로와 분리된다 |
+| SQLite 3.49.1(로컬 확인) | `mode=ro` + `PRAGMA query_only=ON` + 허용 목록 authorizer에서 INSERT·CREATE TEMP·ATTACH·`VACUUM INTO`·`PRAGMA query_only=OFF`·`load_extension`이 모두 거부되고 파일이 생기지 않았다. 금지 열을 읽는 `SELECT *`도 거부됐다 | 이 세 겹을 계약으로 고정한다 |
+
+## 요구사항
+
+- R1. **읽기 전용 열기.** 리포트 경로의 DB 연결은 `file:<절대경로>?mode=ro` URI, `PRAGMA query_only=ON`, 허용 목록 authorizer 세 겹으로 연다.
+  스키마·데이터 쓰기, 다른 파일 붙이기(ATTACH), 파일로 내보내기(`VACUUM INTO`), 확장 로드가 불가능하다. 입력 파일의 바이트가 바뀌지 않는다.
+- R2. **입력은 명시적 사본뿐.** 경로 인자가 필수이고 환경 변수·기본 경로로 대체하지 않는다. 없는 파일, `-wal`·`-journal` 동반 파일,
+  `SETLISTER_DATABASE_URL`이나 기본 `data/setlister.db`와 같은 파일은 열지 않고 거부한다.
+- R3. **원본 매체·개인 정보 차단.** `chunks.audio_path`, `sources.title`·`source_url`·`thumbnail_url`·`channel_name`·`user_id`와 허용 목록 밖의
+  모든 표·열은 읽을 수 없다. 모듈은 파일 시스템의 매체를 열지 않고 `setlister.ingest`·`setlister.api`·네트워크·서브프로세스 모듈을 import하지 않는다.
+- R4. **092 재사용.** 집계는 `coverage.py`의 `segment_coverage`·`compare_shares`·`span_statistics`·`score_histogram`·`loudness_alignment`만으로
+  계산한다. 같은 정의를 새로 구현하지 않는다.
+- R5. **과거 값의 구분.** 소스마다 원본 합(raw), 분류별 합집합(union), 배타(exclusive), 결측을 따로 낸다. 측정 시점(`post_merge`·`pre_merge`·`mixed`·`empty`),
+  모델 이름별 행 수, 거부된 행 수를 함께 낸다. 결측은 0으로 채우지 않고 `null`과 사유 코드로 적는다.
+- R6. **H1~H3 증거.** 저장 행으로 판정되는 값(원본 합, 범위 밖, 청크 겹침 창 안·밖의 다른 라벨 겹침, 실패 청크 시간, 음량 길이와 `ceil(D)`, D의 소수부)을
+  내고, 저장 행으로 판정할 수 없는 항목을 리포트 안 고정 표(`determinability`)에 적는다.
+- R7. **결정적 출력.** 같은 입력 파일과 같은 인자에서 리포트 바이트가 같다. 생성 시각·절대 경로·호스트 정보를 넣지 않는다. 출처로 입력 파일 이름,
+  SHA-256, 크기, 스키마 지문, 리포트 스키마 버전을 넣는다.
+
+## 수용 기준
+
+| AC | Given / When / Then | 티어 |
+| --- | --- | --- |
+| AC-1 | 임시 SQLite 파일 / 읽기 전용 연결로 쓰기·ATTACH·`VACUUM INTO`·`query_only` 해제·`load_extension`·임시 표 생성 시도 / 모두 `sqlite3.DatabaseError`류로 거부되고, 새 파일이 생기지 않으며 입력 파일 SHA-256이 그대로다 | integration |
+| AC-2 | 없는 경로, `-wal`·`-journal`이 옆에 있는 파일, `SETLISTER_DATABASE_URL`이 가리키는 파일 / 열기 / `AuditInputError`로 거부하고 파일을 만들지 않는다 | integration |
+| AC-3 | 금지 열(`chunks.audio_path`, `sources.title` 등)과 허용 목록 밖 표(`users`) / 읽기 / 거부된다. 모듈 import에 `setlister.ingest`·`setlister.api`·`subprocess`·`socket`·`urllib`·`httpx`·`shutil`이 없다 | integration |
+| AC-4 | 고정 입력 F096(contract.md 4절) 파일 / 소스 행 읽기 / 소스 6개의 상태·플랫폼·D·측정 시점·모델 행 수·거부 행·청크·음량 길이가 계약 값과 같고, 금지 열의 값이 결과 어디에도 없다 | integration |
+| AC-5 | F096 소스 행 / 소스 집계 / coverage·shares·통계·히스토그램이 092 함수의 결과와 같고 S1은 092 F1 값이다. D가 없는 S2는 범위 의존 값이 `null`이고 사유 코드가 계약과 같다 | unit |
+| AC-6 | F096 소스 행 / 청크 근거 / 겹침 창, 실패 청크 시간, 창 안·밖 다른 라벨·같은 라벨 겹침, 음량 대조가 계약 값과 같다(S1 창 안 7.0·밖 1.5, S3 실패 5.0, S4 창 안 2.0) | unit |
+| AC-7 | F096 파일 / CLI 두 번 실행 / 바이트가 같은 JSON. 최상위 출처·`determinability` 표가 계약과 같고, 절대 경로·생성 시각·금지 열 값이 없다. `--source-id` 필터가 동작한다 | integration |
+| AC-8 | 이미 있는 출력 파일 또는 입력과 같은 출력 경로 / CLI / 종료 코드 2, 기존 파일과 입력 파일이 그대로다 | integration |
+
+티어는 CONTRIBUTING.md 5.2를 따른다. 파일 기반 SQLite를 여는 테스트는 integration, 메모리의 값만 다루는 테스트는 unit이다.
+
+## 범위 밖과 후속
+
+| ID | 내용 | 담당 |
+| --- | --- | --- |
+| Y1-Run | 총괄이 승인한 Dev 사본으로 리포트를 한 번 실행하고 H1~H3 판정을 기록 | 총괄(운영) |
+| Y2-A | 병합 전 측정·실패 청크 시간·스키마 태그를 MLflow에 기록(092 X1-A). 병합 빈틈 메움과 청크 겹침을 완전히 나누는 유일한 방법 | A |
+| Y3-BC | 화면 비율 분모·배타 색·겹침 표시(092 X2-BC) | B/C |
+| Y4-Doc | `docs/contracts/domains/segmentation.md:5` 정정(092 X4-Doc), 공용 `specs/README.md` 096 등록 | 총괄 |
+
+## H1~H3에서 저장 행으로 알 수 있는 것과 없는 것
+
+| 가설 | 저장 행으로 판정 가능 | 앞으로의 기록이 있어야 함 |
+| --- | --- | --- |
+| H1 원본 합 27,968초 = 병합 뒤 행의 `raw_seconds` | 병합 뒤 행의 원본 합과 분류별 원본 합, 측정 시점이 `post_merge`인지 | 인계서 합계를 만든 조회 방식 자체, 끝난 분석의 병합 전 원본 합 |
+| H2 초과의 주원인은 병합 빈틈 메움 | 범위 밖 시간, 청크 겹침 창 **밖**의 다른 라벨 겹침(빈틈 메움의 하한), 창 **안**의 겹침(미판정 몫), 실패 청크 시간 | 창 안 겹침을 청크 겹침과 빈틈 메움으로 나누는 값 — `finalize_source`에서 병합 전 집계를 기록해야 한다(Y2-A) |
+| H3 음량 21,846개 = `ceil(D)` | 음량 길이, `ceil(D)`, 차이, D의 소수부, D가 마지막 청크 끝과 같은지 | D가 탐지 값인지 마지막 청크 끝에서 채운 값인지(출처 기록 없음) |
+
+리포트는 판정을 내리지 않고 위 값만 낸다. 인계서 수치와의 대조와 결론은 Y1-Run에서 사람이 기록한다.
+
+## 결정 기록
+
+- 2026-12-22 총괄 배정: 096은 092 X3의 로컬 읽기 전용 리포트다. 입력은 명시적 SQLite 사본 또는 합성 고정 입력이고 네트워크·Dev가 없다.
+- 2026-12-22 설계: 읽기 전용은 표준 `sqlite3`의 `mode=ro` URI, `PRAGMA query_only`, `Connection.set_authorizer` 허용 목록으로 강제한다.
+  SQLAlchemy 엔진은 쓰지 않는다(쓰기 가능한 기본 연결과 환경 변수 대체를 피하려고).
+- 2026-12-22 설계: 새 의존성·DB 모델·마이그레이션·API·파이프라인 변경이 없다.
+
+## 미결 사항
+
+없음.
+
+## 검증 기록
+
+(구현 뒤 기록)

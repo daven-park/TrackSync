@@ -4,6 +4,7 @@ from setlister.db.models import SegmentLabel
 from setlister.segmentation.coverage import (
     LabelSeconds,
     SegmentCoverage,
+    compare_shares,
     loudness_alignment,
     score_histogram,
     second_labels,
@@ -232,3 +233,43 @@ def test_score_histogram_bins_by_decimal_edges() -> None:
     assert histogram.counts[4:19] == [0] * 15
     assert histogram.counts[19] == 2
     assert histogram.missing == 1
+
+
+def test_compare_shares_reports_legacy_and_duration_ratios() -> None:
+    shares = compare_shares(segment_coverage(*_F1))
+
+    assert shares.legacy == pytest.approx(
+        {SINGING: 27 / 39, HUMMING: 1 / 39, BGM: 3 / 39, TALK: 8 / 39}, abs=1e-9
+    )
+    assert shares.exclusive == pytest.approx(
+        {SINGING: 22.4 / 25.4, HUMMING: 0, BGM: 1 / 25.4, TALK: 0.5 / 25.4}, abs=1e-9
+    )
+    assert shares.union == pytest.approx(
+        {SINGING: 22.4 / 25.4, HUMMING: 0, BGM: 3 / 25.4, TALK: 7 / 25.4}, abs=1e-9
+    )
+    assert shares.unclassified == pytest.approx(1.5 / 25.4, abs=1e-9)
+
+
+def test_compare_shares_handles_missing_inputs() -> None:
+    missing_duration = compare_shares(segment_coverage(_F1[0], None))
+    assert missing_duration.legacy == pytest.approx(
+        {SINGING: 27 / 39, HUMMING: 1 / 39, BGM: 3 / 39, TALK: 8 / 39}, abs=1e-9
+    )
+    assert missing_duration.exclusive is None
+    assert missing_duration.union is None
+    assert missing_duration.unclassified is None
+
+    empty = compare_shares(segment_coverage(*_E5))
+    assert empty.legacy is None
+    assert empty.exclusive == pytest.approx(dict.fromkeys(SegmentLabel, 0.0), abs=1e-9)
+    assert empty.union == pytest.approx(dict.fromkeys(SegmentLabel, 0.0), abs=1e-9)
+    assert empty.unclassified == pytest.approx(1.0, abs=1e-9)
+
+    coverage = segment_coverage(*_F1)
+    labels = {**coverage.labels, TALK: coverage.labels[TALK].model_copy(update={"union": None})}
+    partial = compare_shares(coverage.model_copy(update={"labels": labels, "unclassified_seconds": None}))
+    assert partial.union is None
+    assert partial.unclassified is None
+    assert partial.exclusive == pytest.approx(
+        {SINGING: 22.4 / 25.4, HUMMING: 0, BGM: 1 / 25.4, TALK: 0.5 / 25.4}, abs=1e-9
+    )

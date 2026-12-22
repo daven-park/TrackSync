@@ -89,6 +89,15 @@ class ScoreHistogram(BaseModel):
     missing: int
 
 
+class ShareComparison(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    legacy: dict[SegmentLabel, float] | None
+    exclusive: dict[SegmentLabel, float] | None
+    union: dict[SegmentLabel, float] | None
+    unclassified: float | None
+
+
 def _valid_duration(duration_seconds: float | None) -> float | None:
     if duration_seconds is not None and (duration_seconds <= 0 or not isfinite(duration_seconds)):
         return None
@@ -269,3 +278,37 @@ def score_histogram(scores: Sequence[float | None]) -> ScoreHistogram:
         else:
             counts[bisect_right(SCORE_BIN_EDGES, score)] += 1
     return ScoreHistogram(counts=counts, missing=missing)
+
+
+def _duration_shares(
+    seconds_by_label: dict[SegmentLabel, float | None], duration_seconds: float
+) -> dict[SegmentLabel, float] | None:
+    shares: dict[SegmentLabel, float] = {}
+    for label, seconds in seconds_by_label.items():
+        if seconds is None:
+            return None
+        shares[label] = seconds / duration_seconds
+    return shares
+
+
+def compare_shares(coverage: SegmentCoverage) -> ShareComparison:
+    legacy = (
+        {label: seconds.raw / coverage.raw_seconds for label, seconds in coverage.labels.items()}
+        if coverage.raw_seconds != 0
+        else None
+    )
+    duration_seconds = _valid_duration(coverage.duration_seconds)
+    if duration_seconds is None:
+        return ShareComparison(legacy=legacy, exclusive=None, union=None, unclassified=None)
+
+    unclassified_seconds = coverage.unclassified_seconds
+    return ShareComparison(
+        legacy=legacy,
+        exclusive=_duration_shares(
+            {label: seconds.exclusive for label, seconds in coverage.labels.items()}, duration_seconds
+        ),
+        union=_duration_shares(
+            {label: seconds.union for label, seconds in coverage.labels.items()}, duration_seconds
+        ),
+        unclassified=unclassified_seconds / duration_seconds if unclassified_seconds is not None else None,
+    )

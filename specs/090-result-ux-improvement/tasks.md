@@ -1,7 +1,7 @@
 # 090 태스크 — 결과 UX와 반응형 개선
 
 > **status: Planned** — spec.md 미결 사항 없음(결정 D1~D8). **첫 인계 범위는 T1~T3 → T18 → T4 → T19**(작업 목록 배치·썸네일·헤더 제목 → 상단바 md~lg → 폭 e2e → 상단바 끝 정렬).
-> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca`, T5 `604c8bd`, T6 `41ceaf2`, T7 `cf758db`, T8 `21da402`, T9 `a8c7392`, T10 `000f29b`, T11 `7b408f7`, T12 `5bab443` 완료(검토 근거는 spec.md "태스크별 중간 기록"). **T13은 인계 전 메모 보정이 필요하다**("일시정지됨" 표시가 T15의 `playbackStatus` 전달에 묶임 — spec.md T12 기록). 090 전체는 아직 닫지 않는다.
+> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca`, T5 `604c8bd`, T6 `41ceaf2`, T7 `cf758db`, T8 `21da402`, T9 `a8c7392`, T10 `000f29b`, T11 `7b408f7`, T12 `5bab443` 완료(검토 근거는 spec.md "태스크별 중간 기록"). T13은 2026-12-23 보정(총괄 (가) 선택: "일시정지됨" 배지 단언은 T15로)으로 **인계 가능**하다 — 순서는 T13 → T14 → T15 그대로. 090 전체는 아직 닫지 않는다.
 > T18·T19는 숫자 번호여야 `scripts/agent_scope.py`의 `Task: 090-T<n>` 트레일러가 통과한다(T4a 같은 번호는 거부된다). 기존 번호는 그대로다.
 > T5~T17은 같은 계약으로 확정했지만 총괄이 구현 위임을 따로 지시할 때 인계한다. `recognitionEnabled` 실제 값 연결은 조율 항목(spec.md)이라 이 목록에 없다.
 
@@ -27,9 +27,10 @@
 | AC-7 | T10 |
 | AC-8 | T11 |
 | AC-9 | T12 |
-| AC-10, AC-11, AC-12 | T13 |
+| AC-10, AC-12 | T13 |
+| AC-11 | T13(플레이어 호출·지금 재생 카드·행 강조), T15("일시정지됨" 배지·접근성 이름) |
 | AC-13 | T14 |
-| AC-14 | T15 |
+| AC-14 | T15 (+ AC-11 표시) |
 | AC-15 | T5(행 배지), T6(헤더·지금 재생 카드) |
 | AC-16, AC-17 | T7, T8 |
 | AC-18 | T5 |
@@ -54,7 +55,8 @@
 | `frontend/src/components/result-area.test.tsx:184,233,324,327,341` 상태 이벤트 호출, `:329` `getCurrentTime` 횟수 | 상태 이벤트 호출을 `act(() => …)`로 감싸기, `:329` `toHaveBeenCalledOnce()` → `toHaveBeenCalledTimes(3)`(AC-8: playing 즉시·500ms·paused 즉시). 다른 단언 그대로 | T11 |
 | `frontend/src/components/topbar.test.tsx:41` 서버 상태 배지, `:60` 이메일·플랜 블록 | `"md:inline-flex"` → `"lg:inline-flex"`, `"md:flex"` → `"lg:flex"` | T18 |
 | `frontend/src/components/topbar.test.tsx:63`·`:91` 동작 묶음 `toHaveClass("flex", "items-center", "gap-2", "md:gap-3")` | 바꾸지 않는다(`toHaveClass`는 부분 일치라 `ms-auto`가 더해져도 통과) | T19 |
-| `frontend/src/components/result-area.test.tsx:298-331` (같은 트랙 두 번 클릭이 다시 seek, 일시정지 뒤 "재생 중" 유지) | 토글 계약(AC-10)과 "일시정지됨" 표시로 | T13 |
+| `frontend/src/components/result-area.test.tsx:298-331` (같은 트랙 두 번 클릭이 다시 seek, 일시정지 뒤 "재생 중" 유지) | **T13에서는 바꾸지 않는다** — 두 클릭 모두 상태 이벤트 전(`loading`)이라 `trackPressAction`이 `start`를 내고, `TrackList`가 아직 상태를 받지 않아 일시정지 뒤에도 "재생 중"이 남는다(이 회귀 단언은 T15까지 유지) | T13 |
+| 같은 테스트 `:330` `expect(screen.getByText("재생 중")).toBeInTheDocument()` | `expect(screen.getByText("일시정지됨")).toBeInTheDocument()` + `expect(screen.queryByText("재생 중")).not.toBeInTheDocument()` 두 줄로. 이 테스트의 다른 줄·이름은 그대로 | T15 |
 
 ---
 
@@ -221,10 +223,21 @@
 
 ### T13 결과 화면이 같은 트랙 재클릭을 일시정지·이어 재생으로 바꾼다
 - 담당: Codex
-- AC: AC-10, AC-11, AC-12
-- 테스트: unit — frontend/src/components/result-area.test.tsx (`it("toggles the same track between pause and resume and starts another from its start", …)`, `it("follows a seek and pause made inside the youtube player", …)`, `it("keeps seeking and playing from the timeline", …)`) + "기존 테스트 변경" 표의 result-area 줄
+- AC: AC-10, AC-12, AC-11 중 플레이어 쪽(seekTo 없는 이어 재생·지금 재생 카드·행 강조). AC-11의 "일시정지됨" 표시는 T15.
+- 테스트: unit — frontend/src/components/result-area.test.tsx에 새 `it` 셋을 **마지막 기존 테스트("shows the untitled fallback…") 뒤**에 더한다(기존 줄 번호가 밀리지 않게):
+  - `it("toggles the same track between pause and resume and starts another from its start", …)` (AC-10): 트랙 A(100~200)·B(200~300), 준비 뒤 A 누름 → `seekTo(100,true)`+`playVideo` 1회; `getCurrentTime` 150으로 상태 1 → A 누름 → `pauseVideo` 1회·`seekTo`·`playVideo` 늘지 않음; 상태 2 → A 누름 → `playVideo` 1회 더·`seekTo` 늘지 않음(여전히 1회); 상태 1 → B 누름 → `seekTo(200,true)`+`playVideo`. `seekTo`가 같은 명령의 `playVideo`보다 먼저.
+  - `it("follows a seek and pause made inside the youtube player", …)` (AC-11 플레이어 쪽): A 누름 → `getCurrentTime` 150·상태 1 → YouTube 안 탐색을 `getCurrentTime` 250·상태 3 → 상태 2로 흉내 → "지금 재생 중" 영역에 B 제목, B 행 `<li>`(재생 블록의 `closest("li")`)가 강조 클래스 `border-secondary`, A 행은 아님 → B 누름 → `playVideo` 1회 더, `seekTo`는 A의 1회 그대로, `pauseVideo` 0회.
+  - `it("keeps seeking and playing from the timeline", …)` (AC-12 + 낙관적 갱신): ① 상태 2(일시정지)에서 타임라인 막대 클릭(`:160` 테스트와 같은 `getBoundingClientRect` 400px 흉내) → `seekTo(초,true)`+`playVideo`, `pauseVideo` 0회, 이벤트 없이 곧바로 커서 `left`가 그 초 비율. ② A 재생 중(상태 1, 150)에 B 누름 → 이벤트·타이머 없이 곧바로 B 다시 누름 → 두 번째는 `pauseVideo` 1회이고 `seekTo(200,true)`는 1회뿐(낙관적 `time`이 없으면 A로 보고 다시 seek한다).
 - 수정 파일: frontend/src/components/result-area.tsx
-- 메모: contract.md 6.1. seek 명령 시 낙관적 `time` 갱신. `TrackList`에 `playbackStatus` 전달은 T15에서 받는 쪽이 생기므로 여기서는 넘기지 않는다.
+- 메모:
+  - contract.md 6.1에서 `TrackList` `playbackStatus` 전달 줄만 빼고 전부: `send(c)`(nonce +1, `seek`이면 `setPlayback(p => ({ ...p, time: c.seconds }))`), `onPlay`는 `trackPressAction(track.id, nowPlaying?.id ?? null, playback.status)` → `start` seek(트랙 시작)·`pause`·`resume`, 타임라인 `onSeek={(s) => send({ kind: "seek", seconds: s })}`. 손댈 곳은 `result-area.tsx:54` `seek`, `:80` 타임라인, `:110-114` `onPlay`. `status`는 YouTube 이벤트로만 바뀐다.
+  - **범위 경계(총괄 (가) 결정, 2026-12-23):** `TrackList`에 `playbackStatus`를 넘기지 않고 `track-list.tsx`·`track-list.test.tsx`를 바꾸지 않는다(T15). 그래서 T13 동안 재생 블록 이름은 늘 "{이름} 재생"이고, 지금 재생 트랙에는 상태와 상관없이 "재생 중" 배지가 붙는다.
+  - 새 테스트의 재생 블록은 T15 뒤에도 그대로 통과하도록 정확한 이름 정규식으로 찾는다: `getByRole("button", { name: new RegExp(`^${제목} (?:재생|일시정지|이어서 재생)$`) })`(이 파일 안 작은 함수로 둬도 된다).
+  - 새 테스트는 "재생 중"·"일시정지됨" 문구와 재생 블록의 정확한 이름을 단언하지 않는다 — 그것은 T15(AC-11 표시·AC-14). 강조는 `<li>`의 `border-secondary`, 지금 재생은 "지금 재생 중" 영역으로 본다.
+  - 테스트 대역 `pauseVideo`·`playVideo`는 상태 이벤트를 보내지 않으므로 상태는 `getLastOptions()?.events.onStateChange?.({ data })`를 `act(() => …)`로 감싸 직접 보낸다. 폴링을 볼 때만 `vi.useFakeTimers()`.
+  - **기존 테스트 변경 없음.** `result-area.test.tsx`의 기존 `it`(특히 `:160` 타임라인, `:298-331` 두 번 클릭·`:330` "재생 중" 유지)과 `job-view.test.tsx`는 한 글자도 바꾸지 않고 통과해야 한다 — 그 클릭들은 상태 이벤트 전(`loading` → `start`)이다. 통과하지 않으면 고치지 말고 STOPPED. `:330`은 T15에서 바꾼다.
+  - e2e는 돌리지 않는다(공통 절). 정적 확인: `video-player.spec.ts:74`·`submit.spec.ts:98`은 트랙을 한 번만 누르므로 영향이 없다.
+  - RED: 새 셋 모두 실패해야 한다 — 토글·YouTube 안 탐색은 지금 늘 seek하고, 타임라인 ①의 `seekTo`+`playVideo`는 지금도 맞지만(AC-12 "지금 동작 유지") 이벤트 없는 커서 갱신과 ②가 낙관적 갱신이 없어 실패한다.
 - 커밋: `feat(frontend): pause and resume the playing track on a second press`
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
@@ -239,10 +252,15 @@
 
 ### T15 트랙 행의 이름·배지·타일이 재생 상태를 따른다
 - 담당: Codex
-- AC: AC-14
-- 테스트: unit — frontend/src/components/track-list.test.tsx (`it.each(...)("names and badges the row for %s", …)`, `it("toggles with Enter and Space like a click", …)`), frontend/src/components/result-area.test.tsx (`it("passes the playback status to the track list", …)`)
+- AC: AC-14, AC-11의 "일시정지됨" 표시(T13에서 옮김)
+- 순서: T13·T14 다음(타일은 T14의 `TrackPlayIndicator`).
+- 테스트: unit — frontend/src/components/track-list.test.tsx (`it.each(...)("names and badges the row for %s", …)`, `it("toggles with Enter and Space like a click", …)`), frontend/src/components/result-area.test.tsx (`it("passes the playback status to the track list", …)` — 아래 메모의 AC-11 표시 포함) + "기존 테스트 변경" 표의 `:330` 줄
 - 수정 파일: frontend/src/components/track-list.tsx, frontend/src/components/result-area.tsx
-- 메모: contract.md 6.3 표. 재생 블록에 `group`. `idle` 행은 지금 이름("{name} 재생") 그대로라 기존 e2e(`video-player.spec.ts:73`) 첫 클릭은 유지된다.
+- 메모:
+  - contract.md 6.3 표. 재생 블록에 `group`. `idle` 행은 지금 이름("{name} 재생") 그대로라 기존 e2e(`video-player.spec.ts:73`) 첫 클릭은 유지된다.
+  - `result-area.tsx`는 `TrackList`에 `playbackStatus={playback.status}` 한 줄만 더한다(contract 6.1, T13이 남긴 줄).
+  - `it("passes the playback status to the track list", …)`(AC-11 표시·AC-14 전달): 트랙 A(100~200)·B(200~300), A 누름 → `getCurrentTime` 150·상태 1 → A 행 "재생 중"·재생 블록 이름 "A 일시정지" → YouTube 안 탐색(`getCurrentTime` 250·상태 3 → 상태 2) → B 행에 "일시정지됨"(`text-sm font-semibold text-on-surface-variant`)·이름 "B 이어서 재생", "재생 중" 없음, A 행 이름 "A 재생"·배지 없음 → "B 이어서 재생" 누름 → `seekTo` 늘지 않고 `playVideo` 1회 더.
+  - `result-area.test.tsx`에서 허용되는 기존 변경은 `:330` 한 줄을 표의 두 줄로 바꾸는 것뿐이다(그 테스트의 클릭은 상태 이벤트 전이라 이름 "… 재생" 그대로). T13이 더한 세 테스트는 이름 정규식으로 재생 블록을 찾으므로 바꾸지 않고 통과해야 한다. 통과하지 않으면 STOPPED.
 - 커밋: `feat(frontend): show play, pause and resume state on track rows`
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 

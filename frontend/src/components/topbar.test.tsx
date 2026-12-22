@@ -38,7 +38,7 @@ describe("Topbar", () => {
       await screen.findByText(label);
       const status = screen.getByTestId("server-status");
       expect(status).not.toHaveAttribute("role");
-      expect(status).toHaveClass("hidden", "md:inline-flex", "items-center", "gap-2", "rounded-full", "border", "border-outline-variant", "bg-surface-container-low", "px-3", "py-1", "text-xs");
+      expect(status).toHaveClass("hidden", "lg:inline-flex", "items-center", "gap-2", "rounded-full", "border", "border-outline-variant", "bg-surface-container-low", "px-3", "py-1", "text-xs");
       expect(status.firstElementChild).toHaveClass("size-2", "rounded-full", dot);
       expect(status.firstElementChild).toHaveAttribute("aria-hidden", "true");
       expect(status).toHaveClass(connection === "down" ? "text-error" : "text-on-surface");
@@ -57,7 +57,7 @@ describe("Topbar", () => {
       expect(screen.getByText("U")).toHaveClass("hidden", "sm:grid", "size-8", "shrink-0", "place-items-center", "rounded-full", "bg-primary-container");
       expect(screen.getByText("U")).not.toHaveClass("grid");
       expect(screen.getByText("U")).toHaveAttribute("aria-hidden", "true");
-      expect(screen.getByText("user@example.com").parentElement).toHaveClass("hidden", "md:flex", "flex-col", "leading-tight");
+      expect(screen.getByText("user@example.com").parentElement).toHaveClass("hidden", "lg:flex", "flex-col", "leading-tight");
       expect(screen.getByText("Free 플랜")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "로그아웃" })).toBeInTheDocument();
       expect(upgrade.parentElement).toHaveClass("flex", "items-center", "gap-2", "md:gap-3");
@@ -70,6 +70,49 @@ describe("Topbar", () => {
     expect(screen.queryByRole("button", { name: "알림" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "설정" })).not.toBeInTheDocument();
     expect(screen.queryByText("Free 플랜")).not.toBeInTheDocument();
+  });
+
+  it("keeps the server status and the email for lg and up so the top bar fits from 768px", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ME_RESPONSE));
+    render(<Topbar />);
+
+    const emailAndPlan = (await screen.findByText("user@example.com")).parentElement;
+    const status = screen.getByTestId("server-status");
+    expect(status).toHaveClass("hidden", "lg:inline-flex");
+    expect(status).not.toHaveClass("md:inline-flex");
+    expect(status.className).not.toMatch(/(?:^|\s)md:/);
+    expect(emailAndPlan).toHaveClass("hidden", "lg:flex", "flex-col", "leading-tight");
+    expect(emailAndPlan).not.toHaveClass("md:flex");
+    expect(emailAndPlan?.className).not.toMatch(/(?:^|\s)md:/);
+
+    const upgrade = screen.getByRole("link", { name: "PRO 업그레이드" });
+    expect(screen.getByText("PRO 업그레이드")).toHaveClass("hidden", "sm:inline");
+    expect(screen.getByText("U")).toHaveClass("hidden", "sm:grid");
+    expect(screen.getByText("로그아웃")).toHaveClass("hidden", "sm:inline");
+    expect(upgrade.parentElement).toHaveClass("flex", "items-center", "gap-2", "md:gap-3");
+  });
+
+  it("keeps the action group at the end of the top bar when the server status is hidden", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ME_RESPONSE));
+    const { unmount } = render(<Topbar />);
+    const emailAndPlan = (await screen.findByText("user@example.com")).parentElement;
+    const group = screen.getByRole("link", { name: "PRO 업그레이드" }).parentElement;
+    const forbidden = /(?:^|\s)(?:ml-auto|mr-auto|me-auto|justify-\S+|overflow-\S+|truncate|whitespace-nowrap|min-w-0)(?:\s|$)/;
+    const headerClasses = "col-start-2 row-start-1 flex items-center justify-between gap-4 bg-surface px-3 pt-3 md:h-16 md:border-b md:border-outline-variant md:px-6 md:pt-0";
+
+    expect(group).toHaveClass("ms-auto", "flex", "items-center", "gap-2", "md:gap-3");
+    expect(group?.className).not.toMatch(forbidden);
+    expect(screen.getByRole("banner").className).toBe(headerClasses);
+    expect(screen.getByTestId("server-status")).toHaveClass("hidden", "lg:inline-flex");
+    expect(emailAndPlan).toHaveClass("hidden", "lg:flex");
+    unmount();
+
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 401 }));
+    render(<Topbar />);
+    const signedOutGroup = (await screen.findByRole("link", { name: "로그인" })).parentElement;
+    expect(signedOutGroup).toHaveClass("ms-auto", "flex", "items-center", "gap-2", "md:gap-3");
+    expect(signedOutGroup?.className).not.toMatch(forbidden);
+    expect(screen.getByRole("banner").className).toBe(headerClasses);
   });
 
   it("disables prefetch on the upgrade link", async () => {

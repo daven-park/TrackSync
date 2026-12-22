@@ -38,6 +38,7 @@ test("seeks the player from the segment timeline and shows the measured shares",
           this.currentTime = seconds;
           window.__ytCalls.push({ method: "seekTo", seconds, allowSeekAhead });
         }
+        pauseVideo() { this.options.events.onStateChange?.({ data: 2 }); }
         playVideo() {
           window.__ytCalls.push({ method: "playVideo" });
           this.options.events.onStateChange?.({ data: 1 });

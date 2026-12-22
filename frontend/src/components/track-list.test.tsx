@@ -102,10 +102,10 @@ describe("TrackList", () => {
     const { rerender } = render(<TrackList {...props} onPlay={vi.fn()} />);
 
     expect(screen.getByRole("button", { name: "제목 없음 재생" })).toHaveClass("flex-1", "min-w-0");
-    expect(screen.getByText("가창 87%")).toBeInTheDocument();
+    expect(screen.getByText("가창 감지")).toBeInTheDocument();
 
     rerender(<TrackList {...props} />);
-    const info = screen.getByText("곡명 입력 필요").parentElement?.parentElement;
+    const info = screen.getByText("곡명 미확인").parentElement?.parentElement;
     expect(info).toHaveClass("flex-1", "min-w-0");
     expect(screen.queryByRole("button", { name: "제목 없음 재생" })).not.toBeInTheDocument();
   });
@@ -135,22 +135,31 @@ describe("TrackList", () => {
     expect(group.getByRole("button", { name: "취소" })).toHaveFocus();
   });
 
-  it("shows the singing score only for valid confidences", () => {
-    const tracks = [0.874, null, 1.5, -0.1, 0, 1].map((confidence, index) =>
-      track({ id: index + 1, title: null, artist: null, method: "segment", confidence }),
-    );
-    render(<TrackList jobId={3} onChange={vi.fn()} tracks={tracks} durationSeconds={15158} />);
+  it("labels a detected singing candidate without a percentage", () => {
+    render(<Harness initial={[
+      track({ method: "segment", confidence: 0.134, title: null, artist: null }),
+      track({ id: 2, method: "segment", confidence: null }),
+      track({ id: 3, method: "manual", confidence: 0.134 }),
+      track({ id: 4, method: "segment", kind: "chapter", confidence: 0.134 }),
+    ]} />);
 
-    const rows = screen.getAllByRole("listitem").map((row) => within(row));
-    const score = rows[0].getByText("가창 87%");
-    expect(score).toHaveClass("rounded-md", "border", "border-outline-variant", "px-1.5", "py-0.5", "text-xs", "font-semibold", "tabular-nums", "text-tertiary");
-    expect(score.parentElement).toBe(rows[0].getByText("00:14:32").parentElement);
-    expect(rows[0].getByText("곡명 입력 필요")).toBeInTheDocument();
-    for (const row of rows.slice(1, 4)) {
-      expect(row.queryByText(/가창/)).not.toBeInTheDocument();
-    }
-    expect(rows[4].getByText("가창 0%")).toBeInTheDocument();
-    expect(rows[5].getByText("가창 100%")).toBeInTheDocument();
+    const [candidate, confirmed, manual, chapter] = screen.getAllByRole("listitem").map((row) => within(row));
+    const badge = candidate.getByText("가창 감지");
+    expect(badge).toBeVisible();
+    expect(badge).toHaveClass("rounded-md", "border", "border-outline-variant", "px-1.5", "py-0.5", "text-xs", "font-semibold", "text-tertiary");
+    expect(badge).not.toHaveClass("tabular-nums");
+    expect(badge.parentElement).toBe(candidate.getByText("00:14:32").parentElement);
+    expect(confirmed.getByText("가창 감지")).toBeVisible();
+    expect(manual.queryByText("가창 감지")).not.toBeInTheDocument();
+    expect(chapter.queryByText("가창 감지")).not.toBeInTheDocument();
+    expect(screen.queryAllByText(/가창 \d+%/)).toHaveLength(0);
+  });
+
+  it("calls an untitled track 곡명 미확인", () => {
+    render(<Harness initial={[track({ title: null, artist: null })]} />);
+
+    expect(screen.getByText("곡명 미확인")).toBeVisible();
+    expect(screen.queryByText("곡명 입력 필요")).not.toBeInTheDocument();
   });
 
   it("draws each track as a card with a play tile and a time chip", () => {
@@ -175,15 +184,17 @@ describe("TrackList", () => {
     expect(time.parentElement).toHaveClass("flex", "flex-wrap", "items-center", "gap-2");
     expect(screen.getByText("3:42")).toHaveClass("font-mono", "text-sm", "tabular-nums", "text-on-surface-variant");
 
-    rerender(<TrackList {...props} nowPlayingTrackId={SONGS[0].id} />);
-    const playing = screen.getByRole("button", { name: "사건의 지평선 재생" });
+    rerender(<TrackList {...props} nowPlayingTrackId={SONGS[0].id} playbackStatus="playing" />);
+    const playing = screen.getByRole("button", { name: "사건의 지평선 일시정지" });
     expect(playing.closest("li")).toHaveClass("rounded-xl", "border", "border-secondary", "bg-primary-container/25", "p-4");
     for (const className of ["border-outline-variant", "bg-surface-container-lowest", "hover:bg-surface-container-low"]) {
       expect(playing.closest("li")).not.toHaveClass(className);
     }
     expect(playing.firstElementChild).toHaveClass("bg-primary-container", "text-on-primary-container");
     expect(playing.firstElementChild).not.toHaveClass("bg-surface-container", "text-on-surface-variant");
-    expect(playing.firstElementChild?.querySelector('svg[aria-hidden="true"]')).toHaveClass("lucide-audio-lines", ...ICON.split(" "));
+    expect(playing.firstElementChild).toHaveAttribute("data-state", "playing");
+    expect(within(playing).getByTestId("equalizer").parentElement).toBe(playing.firstElementChild);
+    expect(playing.firstElementChild?.querySelector('svg[aria-hidden="true"]')).toHaveClass("lucide-pause", ...ICON.split(" "));
     expect(within(playing).getByText("재생 중")).toHaveClass("text-sm", "font-semibold", "text-secondary");
     expect(screen.getByRole("button", { name: "Hype Boy 재생" }).closest("li")).toHaveClass(...CARD.split(" "));
   });
@@ -222,7 +233,7 @@ describe("TrackList", () => {
     rerender(<TrackList jobId={3} onChange={vi.fn()} tracks={[track({ title: null, artist: null })]} durationSeconds={2700} />);
     const [row] = screen.getAllByRole("listitem").map((item) => within(item));
     expect(row.getByText("14:32")).toBeInTheDocument();
-    expect(row.getByText("곡명 입력 필요")).toBeInTheDocument();
+    expect(row.getByText("곡명 미확인")).toBeInTheDocument();
   });
 
   it("highlights untitled candidates", async () => {
@@ -233,10 +244,10 @@ describe("TrackList", () => {
     render(<Harness initial={[named, first, second]} />);
 
     const [namedRow, firstRow, secondRow] = screen.getAllByRole("listitem").map((row) => within(row));
-    expect(namedRow.queryByText("곡명 입력 필요")).not.toBeInTheDocument();
+    expect(namedRow.queryByText("곡명 미확인")).not.toBeInTheDocument();
     for (const row of [firstRow, secondRow]) {
       // A to-do, not a warning: the secondary token, never the error one, and Korean words stay whole.
-      const badge = row.getByText("곡명 입력 필요");
+      const badge = row.getByText("곡명 미확인");
       expect(badge).toHaveClass("break-keep", "text-secondary", "border-secondary");
       expect(badge).not.toHaveClass("text-error");
       expect(row.getByRole("button", { name: "제목 없음 수정" })).toBeInTheDocument();
@@ -248,7 +259,7 @@ describe("TrackList", () => {
     fireEvent.click(firstRow.getByRole("button", { name: "제목 없음 수정" }));
     fill("곡명", "Hype Boy");
     save();
-    await waitFor(() => expect(screen.getAllByText("곡명 입력 필요")).toHaveLength(1));
+    await waitFor(() => expect(screen.getAllByText("곡명 미확인")).toHaveLength(1));
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(screen.getByText("Hype Boy")).toBeInTheDocument();
   });
@@ -262,6 +273,7 @@ describe("TrackList", () => {
         durationSeconds={15158}
         onPlay={vi.fn()}
         nowPlayingTrackId={SONGS[0].id}
+        playbackStatus="playing"
       />,
     );
 
@@ -274,12 +286,12 @@ describe("TrackList", () => {
     expect(within(playing).getByText("재생 중")).toHaveClass("text-sm", "font-semibold", "text-secondary");
     expect(within(playing).getByText("00:14:32")).toHaveClass("text-secondary");
     expect(within(playing).getByText("00:14:32")).not.toHaveClass("text-primary");
-    expect(within(playing).getByRole("button", { name: "사건의 지평선 재생" })).toHaveClass("focus-visible:outline-secondary");
+    expect(within(playing).getByRole("button", { name: "사건의 지평선 일시정지" })).toHaveClass("focus-visible:outline-secondary");
     expect(within(playing).getByRole("button", { name: "사건의 지평선 수정" })).toHaveClass(...BUTTON_OUTLINE_SM.split(" "));
     const remove = within(playing).getByRole("button", { name: "사건의 지평선 삭제" });
     expect(remove).toHaveClass(...BUTTON_OUTLINE_SM.replace("text-on-surface", "text-error").split(" "));
     expect(remove).not.toHaveClass("text-on-surface");
-    expect(within(untitled).getByText("곡명 입력 필요")).toHaveClass("rounded-full", "border-secondary", "text-xs");
+    expect(within(untitled).getByText("곡명 미확인")).toHaveClass("rounded-full", "border-secondary", "text-xs");
 
     fireEvent.click(remove);
     const group = within(confirmGroup("사건의 지평선"));
@@ -729,11 +741,49 @@ describe("TrackList", () => {
         durationSeconds={15158}
         onPlay={vi.fn()}
         nowPlayingTrackId={SONGS[0].id}
+        playbackStatus="playing"
       />,
     );
     expect(screen.getAllByText("재생 중")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "사건의 지평선 재생" })).toHaveTextContent("재생 중");
+    expect(screen.getByRole("button", { name: "사건의 지평선 일시정지" })).toHaveTextContent("재생 중");
     expect(screen.getByRole("button", { name: "Hype Boy 재생" })).not.toHaveTextContent("재생 중");
+  });
+
+  it.each([
+    ["playing", "playing", "일시정지", "재생 중"],
+    ["buffering", "buffering", "일시정지", "재생 중"],
+    ["paused", "paused", "이어서 재생", "일시정지됨"],
+    ["ended", "idle", "재생", null],
+    ["cued", "idle", "재생", null],
+    ["unstarted", "idle", "재생", null],
+    ["loading", "idle", "재생", null],
+  ] as const)("names and badges the row for %s", (status, state, action, badge) => {
+    render(
+      <TrackList jobId={3} tracks={SONGS} durationSeconds={null} onChange={vi.fn()}
+        onPlay={vi.fn()} nowPlayingTrackId={SONGS[0].id} playbackStatus={status} />,
+    );
+    const current = screen.getByRole("button", { name: `사건의 지평선 ${action}` });
+    expect(current).toHaveClass("group");
+    expect(current.firstElementChild).toHaveAttribute("data-state", state);
+    if (badge) expect(within(current).getByText(badge)).toBeVisible();
+    else expect(within(current).queryByText(/재생 중|일시정지됨/)).toBeNull();
+
+    const other = screen.getByRole("button", { name: "Hype Boy 재생" });
+    expect(other.firstElementChild).toHaveAttribute("data-state", "idle");
+    expect(within(other).queryByText(/재생 중|일시정지됨/)).toBeNull();
+  });
+
+  it("toggles with Enter and Space like a click", () => {
+    const onPlay = vi.fn();
+    const props = { jobId: 3, tracks: SONGS, durationSeconds: null, onChange: vi.fn(), onPlay, nowPlayingTrackId: SONGS[0].id };
+    const { rerender } = render(<TrackList {...props} playbackStatus="playing" />);
+    const pause = screen.getByRole("button", { name: "사건의 지평선 일시정지" });
+    expect(fireEvent.keyDown(pause, { key: "Enter" })).toBe(false);
+    rerender(<TrackList {...props} playbackStatus="paused" />);
+    const resume = screen.getByRole("button", { name: "사건의 지평선 이어서 재생" });
+    expect(fireEvent.keyDown(resume, { key: " " })).toBe(false);
+    fireEvent.click(resume);
+    expect(onPlay.mock.calls).toEqual([[SONGS[0]], [SONGS[0]], [SONGS[0]]]);
   });
 });
 

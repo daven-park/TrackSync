@@ -1,0 +1,140 @@
+"""Privacy-safe inputs for tracking run artifacts."""
+
+from typing import Annotated, Literal, Self
+
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, model_validator
+
+from setlister.tracking.payload import AnalysisFacts, Count, ModelId, NonNegativeFloat, UnitFloat
+
+ARTIFACT_SCHEMA_VERSION = "1"
+MAX_SEGMENT_ROWS = 20000
+MAX_TRACK_ROWS = 5000
+MAX_LOUDNESS_VALUES = 86400
+MAX_WAVEFORM_COLUMNS = 2000
+LOUDNESS_UNIT = "0-100 per second"
+SVG_NAMESPACE_ATTR = 'xmlns="http://www.w3.org/2000/svg"'
+
+# 092 contract 3절 리터럴 그대로(19개, 20칸). 계산하지 않는다. D 대조는 Z4-D.
+SCORE_BIN_EDGES: tuple[float, ...] = (
+    0.05,
+    0.10,
+    0.15,
+    0.20,
+    0.25,
+    0.30,
+    0.35,
+    0.40,
+    0.45,
+    0.50,
+    0.55,
+    0.60,
+    0.65,
+    0.70,
+    0.75,
+    0.80,
+    0.85,
+    0.90,
+    0.95,
+)
+
+# (경로, content_type) — 묶음 파일 순서 그대로
+ARTIFACT_FILES: tuple[tuple[str, str], ...] = (
+    ("summary.json", "application/json"),
+    ("config.json", "application/json"),
+    ("segments.csv", "text/csv"),
+    ("tracks.csv", "text/csv"),
+    ("loudness.json", "application/json"),
+    ("seg_singing_score_hist.json", "application/json"),
+    ("plots/waveform.svg", "image/svg+xml"),
+    ("plots/label_timeline.svg", "image/svg+xml"),
+    ("plots/distributions.svg", "image/svg+xml"),
+    ("report.html", "text/html"),
+    ("manifest.json", "application/json"),
+)
+
+# artifact 부분 — 각각 "데이터" 또는 "결측 이유 하나"
+ARTIFACT_PARTS: tuple[str, ...] = (
+    "segments.csv",
+    "tracks.csv",
+    "loudness.json",
+    "seg_singing_score_hist.json",
+    "plots/waveform.svg",
+    "plots/label_timeline.svg",
+    "plots/distributions.svg#singing_score",
+    "plots/distributions.svg#chunk_wall",
+)
+
+LABEL_COLORS: dict[str, str] = {
+    "singing": "#2f855a",
+    "humming": "#805ad5",
+    "bgm": "#d69e2e",
+    "talk": "#3182ce",
+}
+
+
+class _ArtifactInput(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
+
+
+AnalysisKey = Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]  # 094 keys.analysis_key 출력 형식
+Loudness = Annotated[StrictInt, Field(ge=0, le=100)]
+
+
+class SegmentRow(_ArtifactInput):  # segments 행(병합 뒤). 원문 필드 없음
+    start_seconds: NonNegativeFloat
+    end_seconds: NonNegativeFloat  # >= start_seconds
+    label: Literal["singing", "humming", "bgm", "talk"]
+    confidence: UnitFloat | None
+    model: ModelId
+
+    @model_validator(mode="after")
+    def check_end(self) -> Self:
+        if self.end_seconds < self.start_seconds:
+            raise ValueError("segment end must not precede its start")
+        return self
+
+
+class TrackRow(_ArtifactInput):  # tracks 행. 제목·아티스트·메모는 있음 여부만
+    start_seconds: NonNegativeFloat
+    end_seconds: NonNegativeFloat | None  # 있으면 >= start_seconds
+    kind: Literal["song", "chapter"]
+    method: Literal["manual", "segment", "embedding"]
+    singing_score: UnitFloat | None  # tracks.confidence
+    title_present: StrictBool
+    suggestion_count: Count
+
+    @model_validator(mode="after")
+    def check_end(self) -> Self:
+        if self.end_seconds is not None and self.end_seconds < self.start_seconds:
+            raise ValueError("track end must not precede its start")
+        return self
+
+
+class ScoreHistogramFacts(_ArtifactInput):  # 092 ScoreHistogram, 필드 이름·의미 동일
+    counts: tuple[Count, ...]  # 정확히 20개
+    missing: Count  # confidence가 None인 후보 수
+
+    @model_validator(mode="after")
+    def check_bins(self) -> Self:
+        if len(self.counts) != 20:
+            raise ValueError("score histogram must have 20 bins")
+        return self
+
+
+class ArtifactFacts(_ArtifactInput):
+    analysis: AnalysisFacts  # 102 사실 그대로(구조 검사 포함)
+    analysis_key: AnalysisKey
+    segments: tuple[SegmentRow, ...]  # <= MAX_SEGMENT_ROWS
+    tracks: tuple[TrackRow, ...]  # <= MAX_TRACK_ROWS
+    loudness: tuple[Loudness, ...] | None  # source_loudness.values, 행 없음 None. <= MAX_LOUDNESS_VALUES
+    singing_score_histogram: ScoreHistogramFacts | None  # 092 score_histogram(후보 confidence)
+
+    @model_validator(mode="after")
+    def check_limits(self) -> Self:
+        if len(self.segments) > MAX_SEGMENT_ROWS:
+            raise ValueError("too many segment rows")
+        if len(self.tracks) > MAX_TRACK_ROWS:
+            raise ValueError("too many track rows")
+        if self.loudness is not None and len(self.loudness) > MAX_LOUDNESS_VALUES:
+            raise ValueError("too many loudness values")
+        return self

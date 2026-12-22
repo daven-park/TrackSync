@@ -101,6 +101,9 @@
 - 상태: 인계 준비됨(T2 검토 통과, 2026-12-23)
 - AC: AC-7
 - 의존: T1, T2
+- 유형: 확인 테스트 — T1(c7193f7)·T2(e1cff4a) 이후 처음부터 통과한다. 다섯 테스트 모두 이미 구현된 동작을 실제 spawn 자식으로 확인할 뿐이고 수정 파일이 없으므로, 처음부터 통과하면 보고서 RED 칸에 `N/A — 확인 테스트(T1·T2에서 구현)`라고 적는다.
+  - 가드 확인(커밋하지 않음, 테스트 파일 안에서만): ① `test_blocked_inference_is_killed_within_bound`의 로더를 잠깐 `load_echo`로 바꿔 `RecognitionTimeout` 기대가 실패하는 것, ② `test_spawned_child_round_trips`의 기대 모델을 잠깐 `fixture@999`로 바꿔 실패하는 것을 각각 한 번 눈으로 확인하고 되돌린다. 실행 명령과 실패 요약을 보고서에 적는다. 제품 파일(src/)은 임시로도 고치지 않는다.
+  - 다섯 테스트 중 하나라도 처음부터 실패하면(가드 확인 밖에서) 테스트나 제품 코드를 고쳐 맞추지 말고 멈추고 보고한다 — T1·T2 결함이거나 테스트 오류이며, 판단은 Claude가 한다.
 - 테스트: e2e — tests/test_e2e_recognition_isolation.py
   - 모듈 최상위에 합성 로더를 둔다: `load_echo`(모델 `fixture@100`, `RankedSong` 1개), `load_blocked_rank`(rank가 `threading.Event().wait()`), `load_blocked_load`(load가 막힘), `load_crash_on_rank`(rank가 `os._exit(3)`). 곡은 `Song(song_id="s1", title="t", artist="a")` 하나다.
   - `test_spawned_child_round_trips` — `start(tmp_path)` 뒤 `model`, `rank()` 결과가 맞다. `close()` 뒤 `alive` False, `active_children() == []`.

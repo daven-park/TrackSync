@@ -86,3 +86,15 @@ depends_on: ["082"]
 - vitest 실패 두 개는 부하 중 시간 초과다: `eslint-config.test.ts` "fails the lint on an explicit any"(30000ms), `job-list.test.tsx` "pages through all jobs"(5000ms). 091 파일이 아니다.
 - e2e 실패 `stream-monitor.spec.ts:18`은 백엔드 `src/setlister/ingest/monitor.py:123` `process.send_signal(signal.SIGINT)`가 Windows에서 `ValueError: Unsupported signal: 2`를 내서 "직접 중지"가 안 나타나는 것이다. 091은 `src/`·`frontend/e2e`를 바꾸지 않았다(`636b766..HEAD` diff 없음).
 - 남은 것: 고정 순서 전체 통과(커버리지 100% 원문 표 포함)를 부하 없는 vitest 재실행과, 이 e2e가 도는 환경(비 Windows/CI) 또는 monitor 수정 뒤의 e2e로 확보. 그 뒤 status `Done`, README 갱신, verify 커밋.
+
+**리눅스 백엔드 e2e + 단일 워커 vitest — 2026-12-22, HEAD `6ea4b4b`(e20aff1 대비 specs/097 문서만 다름), Done 보류.**
+
+| 단계 | 결과 |
+|---|---|
+| `stream-monitor.spec.ts`만, 수정 없는 원본 | `1 passed` (16.6s, 전체 1.7m) — 백엔드는 WSL Ubuntu 24.04의 `git archive e20aff1` 스냅샷(uv.lock 운영 의존성, Python 3.12.3, ffmpeg 8.1), 프론트·Chromium은 Windows. 저장소 밖 임시 Playwright 설정으로 백엔드 webServer와 세션 발급만 WSL로 돌렸고 E2E 값은 `e2e-env.ts`와 같다 |
+| vitest `corepack pnpm@10.30.1 --dir frontend test --pool forks --maxWorkers 1` | `Test Files 1 failed \| 79 passed (80)`, `Tests 1 failed \| 404 passed (405)`, 953.46s, exit 1 — 실패해 커버리지 표 미출력 |
+
+- vitest 실패는 `eslint-config.test.ts` "fails the lint on an explicit any"가 30000ms 제한을 넘긴 것이다(52062ms, ESLint 설정 로딩). 091 파일이 아니고 단일 워커에서도 재현됐다. 실행 직후 이 PC는 node·python 프로세스 44개, CPU 63%로 다른 세션 부하가 있었다.
+- 고정 순서(test-pipeline) 판단: 아직 충족하지 않는다. (1) 3단계 `pnpm test`가 원문 커버리지 표와 함께 통과한 적이 없다. (2) 실패 뒤 "같은 단계부터 다시"이므로 build·e2e는 통과한 3단계 다음에 다시 돌아야 한다. (3) e2e 증거가 Windows 백엔드 41개와 리눅스 백엔드 1개로 나뉘어 있고, 한 환경에서 `pnpm test:e2e` 42개가 한 번에 통과한 기록이 없다. 내용상으로는 091이 어디서도 import하지 않는 `waveform.ts`만 바꿨으므로 e2e 회귀 위험은 없다.
+- 남은 것: 부하 없는 상태에서 `pnpm test` 통과(파일별 커버리지 100% 원문 표) → `pnpm build` → 한 환경에서 `pnpm test:e2e` 42개 전부(예: 같은 WSL 백엔드 구성으로 전체 실행, 또는 monitor 수정 뒤 Windows). 그 뒤 status `Done`, README 갱신, verify 커밋.
+- 원문 로그: `.agent-reports/091-stream-monitor-wsl-20261222-231312.log`, `.agent-reports/091-full-vitest-coverage-20261222-232641.log` (gitignore).

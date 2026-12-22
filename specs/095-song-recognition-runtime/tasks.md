@@ -80,7 +80,7 @@
 ### T3 연구 순위 계산을 SongRanker로 감싸고 CPU 장치를 고를 수 있게 한다
 
 - 담당: Codex
-- 상태: 인계 준비됨(T2 검토 통과, 2026-12-22)
+- 상태: 완료(a3cfd82, Claude 독립 검토 통과, 2026-12-22)
 - AC: AC-5
 - 테스트: unit — tests/test_local_recognition_launcher.py, tests/test_raw_045_device.py
   - `test_bundle_song_ranker_returns_ranked_songs` — 기존 `test_frozen_recommender`의 임시 번들(`references.npz`, `catalog.json`)·가짜 ffmpeg·가짜 embed 구성을 재사용한다. `model == "clews_raw@045"`, 결과가 `RankedSong` 점수 내림차순 3개 이하, 무효한 길이면 `[]`.
@@ -94,7 +94,13 @@
   - contract.md 3절. `_make_ranker`의 계산(ffmpeg 인자, 길이 가드 19.5~20.05, `song_scores(...)[:3]`, `normalized`)은 바꾸지 않는다. `RankedSong`·`SongRanker`는 `setlister.recognition.candidates`에서 import한다.
   - `raw_adapter`의 기본 `device="cuda"`를 지켜 연구 스크립트 `embed_045/056/062/066/069.py`의 동작을 그대로 둔다. 실제 모델 로드 경로(torch·omegaconf)는 테스트에서 부르지 않는다.
   - `scripts/`는 커버리지 대상이 아니지만 위 테스트가 새 분기를 모두 지나야 한다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED — Codex 기록: 새 테스트 5개(그중 `test_load_embed_forwards_device_to_raw_adapter`는 parametrize 2건)가 `6 failed`. 부모 ee16577에는 `BundleSongRanker`·`load_suggest_ranker`·`resolve_device`가 없다. RED 원문 출력은 이 검토에서 보지 못했다.
+- [x] GREEN — Claude 재실행: launcher·device 9 passed(계획 5개 + 기존 3개 + `load_embed` 장치 전달 보강 1개의 parametrize 2건), runtime·candidates 포함 45 passed.
+- [x] VERIFY — Claude 독립 검토(2026-12-22, HEAD a3cfd82, 구현 무변경). `uv run --no-sync`, `PYTHONUTF8=1`, 가짜 ffmpeg·embed·`inference_device`·`raw_adapter`만 사용.
+  - 전체 기본 스위트 재실행: 1240 passed·8 deselected, 백엔드 라인·브랜치 100.00%(4615/4615, 910/910). Codex 기록(1240·100%)과 같다. 실행 시간은 Codex 74초, 이 검토 129초로 기계 부하 차이다. ruff check·format(변경 4개 파일)·mypy(94개 파일) 통과.
+  - 계약 3절 대조: `_make_ranker` 본문(ffmpeg 인자, 길이 가드 19.5~20.05, `inference_lock`, `song_scores(...)[:3]`, `normalized`)은 diff 0행이다. `BundleSongRanker`는 그 결과를 `RankedSong`으로만 바꾸고 `model == "clews_raw@045"`다. `load_suggest_ranker`만 `device="cpu"`를 넘기고 번들 검증은 하지 않는다. `load_embed`·`raw_adapter` 기본값은 `"cuda"`이고 `main()`(`load_embed(bundle)`)과 `embed_045/056/062/066/069.py`(`raw_adapter(root)`)는 바뀌지 않아 CUDA 단언 경로 그대로다. `resolve_device("cuda")`는 기존 단언 문구를 유지한다. `src/`·연구 스크립트 diff 0.
+  - 기존 고정 회귀 `test_frozen_recognizer`·`test_frozen_recommender`·`test_experiment_directory`는 바뀌지 않고 통과한다. 새 테스트는 19초·21초 창이 임베딩 전에 `[]`가 되는지(`embed` 1회)와 점수를 합성 벡터에서 직접 계산해 비교한다.
+  - 새 분기 커버리지(scratchpad의 별도 coverage 설정, 저장소 설정 무변경): `local_recognition.py` 새 줄 모두 실행, 미실행은 기존 `main()`뿐. `raw_045_adapter.py`의 `resolve_device` 두 분기는 실행, `raw_adapter` 본문(torch 로드, `resolve_device` 호출, `.to(model_device)`)은 계획대로 테스트하지 않는다 — 실제 로드는 활성화 관문 2번 실측에서 확인한다.
+  - 정적 확인(참고): `scripts/`는 mypy 대상이 아니다. 두 파일을 strict로 따로 검사하면 `local_recognition.py`는 오류 0이라 `BundleSongRanker`가 `SongRanker`를 만족한다. `raw_045_adapter.py`의 JsonValue 오류 5건은 ee16577에서도 같은 5건이라 T3과 무관하다.
+  - 낮음 — 관찰(결함 아님): `resolve_device`의 CUDA 확인은 기존처럼 `assert`라 `python -O`에서는 빠진다. 기존 동작 유지가 계약이므로 그대로 둔다.
+- [x] COMMIT — a3cfd82 (Claude 범위·계약 검토 통과, `agent_scope.py --range ee16577..a3cfd82` rc=0, Task: 095-T3·Codex 트레일러 있음, 수정 파일 4개 모두 T3 `테스트:`/`수정 파일:` 목록 안)

@@ -1,14 +1,23 @@
 import ast
 import inspect
+import json
 from typing import get_args
 
 import pytest
 from pydantic import BaseModel, ValidationError
-from tracking_artifact_fixtures import T0, backfill_artifacts, live_full_artifacts, upload_failed_artifacts
+from tracking_artifact_fixtures import (
+    BACKFILL_KEY,
+    LIVE_KEY,
+    T0,
+    UPLOAD_KEY,
+    backfill_artifacts,
+    live_full_artifacts,
+    upload_failed_artifacts,
+)
 
 from setlister.db.models import SegmentLabel, TrackKind, TrackMethod
 from setlister.tracking import artifacts
-from setlister.tracking.payload import SEGMENT_LABELS
+from setlister.tracking.payload import SEGMENT_LABELS, MissingReason, build_run_payload
 
 pytestmark = pytest.mark.unit
 
@@ -160,3 +169,79 @@ def test_artifacts_module_imports_only_allowed_modules() -> None:
                 }
             else:
                 assert node.module and node.module.split(".")[0] != "setlister"
+
+
+def test_canonical_json_is_stable_ascii() -> None:
+    number = 0.1 + 0.2
+    data = artifacts.canonical_json({"z": "한", "a": number})
+    assert data == artifacts.canonical_json({"a": number, "z": "한"})
+    assert data == b'{\n  "a": 0.30000000000000004,\n  "z": "\\ud55c"\n}\n'
+    assert json.loads(data)["a"] == number
+    with pytest.raises(ValueError):
+        artifacts.canonical_json(float("nan"))
+
+
+@pytest.mark.parametrize("facts", [live_full_artifacts(), upload_failed_artifacts(), backfill_artifacts()])
+def test_summary_json_preserves_the_run_payload(facts: artifacts.ArtifactFacts) -> None:
+    payload = build_run_payload(facts.analysis)
+    record = payload.record
+    missing = {"tracks.csv": MissingReason.INCONSISTENT}
+    data = artifacts.render_summary_json(facts.analysis_key, payload, missing)
+    summary = json.loads(data)
+    assert data == artifacts.canonical_json(summary)
+    assert summary == {
+        "analysis_key": facts.analysis_key,
+        "artifact_missing": {"tracks.csv": "inconsistent"},
+        "artifact_schema_version": "1",
+        "as_of": record.tags["tracks.as_of"],
+        "end_time_ms": payload.end_time_ms,
+        "evaluation": {"reason": record.tags["eval.reason"], "status": record.tags["eval.status"]},
+        "metrics": {m.key: m.value for m in record.metrics},
+        "missing": {k: v.value for k, v in payload.missing.items()},
+        "opening_tags": payload.opening_tags,
+        "outcome": payload.outcome.value,
+        "params": record.params,
+        "run_kind": payload.opening_tags["tracksync.run_kind"],
+        "schema_version": "1",
+        "tags": record.tags,
+    }
+    if facts.analysis_key == LIVE_KEY:
+        assert summary["metrics"]["time.speed_x"] == 25.4 / 210
+
+
+@pytest.mark.parametrize("facts", [live_full_artifacts(), upload_failed_artifacts(), backfill_artifacts()])
+def test_config_json_records_value_source_and_missing(facts: artifacts.ArtifactFacts) -> None:
+    payload = build_run_payload(facts.analysis)
+    data = artifacts.render_config_json(payload)
+    config = json.loads(data)
+    assert data == artifacts.canonical_json(config)
+    recognition = {"recognition.mode", "recognition.model", "recognition.top_k", "catalog"}
+    runtime = recognition | {"classifier.checkpoint_sha256", "device"}
+    constants = {
+        "threshold.singing",
+        "threshold.speech",
+        "smooth_seconds",
+        "merge_gap_seconds",
+        "min_candidate_seconds",
+        "chunk_seconds",
+        "chunk_overlap_seconds",
+        "chunk_workers",
+    }
+    keys = runtime | constants | {"classifier.model"}
+    missing: dict[str, MissingReason] = {}
+    if facts.analysis_key == UPLOAD_KEY:
+        missing = dict.fromkeys(recognition, MissingReason.NOT_MEASURED)
+        missing["classifier.model"] = MissingReason.NO_VALUES
+    elif facts.analysis_key == BACKFILL_KEY:
+        missing = dict.fromkeys(runtime | constants, MissingReason.NOT_RECORDED_AT_ANALYSIS_TIME)
+    assert config.keys() == {"artifact_schema_version", "params"}
+    assert config["artifact_schema_version"] == "1"
+    assert config["params"].keys() == keys
+    for key in keys:
+        entry = config["params"][key]
+        if key in missing:
+            assert payload.missing[key] == missing[key]
+            assert entry == {"value": None, "source": "missing", "missing": missing[key].value}
+        else:
+            source = "runtime" if key in runtime else "code_constant" if key in constants else "db"
+            assert entry == {"value": payload.record.params[key], "source": source, "missing": None}

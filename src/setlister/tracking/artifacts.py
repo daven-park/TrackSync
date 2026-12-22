@@ -1,10 +1,21 @@
 """Privacy-safe inputs for tracking run artifacts."""
 
+import json
+from collections.abc import Mapping
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, model_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, StrictBool, StrictInt, model_validator
 
-from setlister.tracking.payload import AnalysisFacts, Count, ModelId, NonNegativeFloat, UnitFloat
+from setlister.tracking.payload import (
+    SCHEMA_VERSION,
+    AnalysisFacts,
+    Count,
+    MissingReason,
+    ModelId,
+    NonNegativeFloat,
+    RunPayload,
+    UnitFloat,
+)
 
 ARTIFACT_SCHEMA_VERSION = "1"
 MAX_SEGMENT_ROWS = 20000
@@ -138,3 +149,63 @@ class ArtifactFacts(_ArtifactInput):
         if self.loudness is not None and len(self.loudness) > MAX_LOUDNESS_VALUES:
             raise ValueError("too many loudness values")
         return self
+
+
+def canonical_json(value: JsonValue) -> bytes:
+    text = json.dumps(
+        value, ensure_ascii=True, allow_nan=False, sort_keys=True, indent=2, separators=(",", ": ")
+    )
+    return (text + "\n").encode("ascii")
+
+
+def render_summary_json(
+    analysis_key: str, payload: RunPayload, artifact_missing: Mapping[str, MissingReason]
+) -> bytes:
+    record = payload.record
+    return canonical_json(
+        {
+            "analysis_key": analysis_key,
+            "artifact_missing": {key: reason.value for key, reason in artifact_missing.items()},
+            "artifact_schema_version": ARTIFACT_SCHEMA_VERSION,
+            "as_of": record.tags["tracks.as_of"],
+            "end_time_ms": payload.end_time_ms,
+            "evaluation": {"reason": record.tags["eval.reason"], "status": record.tags["eval.status"]},
+            "metrics": {metric.key: metric.value for metric in record.metrics},
+            "missing": {key: reason.value for key, reason in payload.missing.items()},
+            "opening_tags": {**payload.opening_tags},
+            "outcome": payload.outcome.value,
+            "params": {**record.params},
+            "run_kind": payload.opening_tags["tracksync.run_kind"],
+            "schema_version": SCHEMA_VERSION,
+            "tags": {**record.tags},
+        }
+    )
+
+
+_PARAM_SOURCES = {
+    "classifier.model": "db",
+    "classifier.checkpoint_sha256": "runtime",
+    "device": "runtime",
+    "recognition.mode": "runtime",
+    "recognition.model": "runtime",
+    "recognition.top_k": "runtime",
+    "catalog": "runtime",
+    "threshold.singing": "code_constant",
+    "threshold.speech": "code_constant",
+    "smooth_seconds": "code_constant",
+    "merge_gap_seconds": "code_constant",
+    "min_candidate_seconds": "code_constant",
+    "chunk_seconds": "code_constant",
+    "chunk_overlap_seconds": "code_constant",
+    "chunk_workers": "code_constant",
+}
+
+
+def render_config_json(payload: RunPayload) -> bytes:
+    params: dict[str, JsonValue] = {}
+    for key, source in _PARAM_SOURCES.items():
+        if key in payload.missing:
+            params[key] = {"value": None, "source": "missing", "missing": payload.missing[key].value}
+        else:
+            params[key] = {"value": payload.record.params[key], "source": source, "missing": None}
+    return canonical_json({"artifact_schema_version": ARTIFACT_SCHEMA_VERSION, "params": params})

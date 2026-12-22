@@ -71,7 +71,13 @@ contract 6절 표 그대로 — T9(`waveform-detail.test.tsx` `aria-valuetext` �
 - 수정 파일: `frontend/src/lib/waveform.ts`
 - 메모: contract 1.3절. `SEGMENT_LEGEND`는 `@/lib/segments`에서 import만. 값 3개 + 순서 유지 확인(`["talk", "singing"]` → "대화/소통 + 완곡 가창").
 - 커밋: `feat(frontend): describe overlapping segment labels`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `ebbc5e4`
+- 검토(Claude, 2026-12-23): 범위 `0fa14ae..ebbc5e4` 커밋 하나·두 파일(`waveform.ts` +7·`waveform.test.ts` +8, 삭제 0줄), 트레일러 `Task: 098-T3`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과(exit 0).
+  `segments.ts`·`segments.test.ts` 0줄(D 코드 변경 없음), `SEGMENT_LEGEND`는 `@/lib/segments`에서 import만, 기존 export·`it` 블록 변경 없음(import 목록에 `describeLabels` 추가만).
+  시그니처·본문이 contract 1.3절과 글자 그대로(`length === 0` → "미분류", 아니면 `SEGMENT_LEGEND[l].name`을 `" + "`로 잇기, 정렬 없음).
+  테스트 이름 그대로, 계약 값 3개 + 순서 유지(`["talk", "singing"]` → "대화/소통 + 완곡 가창") `toBe`. 검토자 재실행: `waveform.test.ts` 12 passed(Node 22.24.0, 커버리지 끔).
+  Codex 증거(`.agent-reports/098-T3.md`, gitignore 확인, 전체는 재실행 아님): RED `TypeError: describeLabels is not a function`, GREEN 1 passed; VERIFY lint·typecheck 통과, vitest 87파일 470건, 커버리지 4종 100%.
+  비차단 관찰: 같은 모듈을 값은 `@/lib/segments`, 타입은 기존 `./segments`로 두 번 import한다 — 태스크 메모대로이고 lint 통과라 그대로 둔다.
 
 ### T4 라벨마다 한 줄씩 보기 범위의 구간 띠를 그린다
 - 담당: Codex · AC: AC-4

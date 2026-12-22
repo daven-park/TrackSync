@@ -99,7 +99,20 @@
   둘째 테스트: E6 — `[...F1_SEGMENTS].reverse()`와 인덱스 `[4, 0, 6, 2, 7, 5, 3, 1]` 순서 두 입력이 원래 순서 결과와 `toEqual`(근사 아님, contract 2.3절 순서 무관 근거).
   둘째 테스트는 첫 테스트를 통과시키는 구현이면 처음부터 통과할 수 있다(같은 커밋이라 RED는 첫 테스트로 본다).
 - 커밋: `feat(frontend): split overlapping segments into union and exclusive time`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `6953675`
+- 검토(Claude, 2026-12-23): 범위 `64c1e92..6953675` 커밋 하나·두 파일(`segments.ts` +3/−1·`segments.test.ts` +47), 트레일러 `Task: 103-T4`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과(exit 0).
+  T3 검토가 요구한 대로 리터럴 `multiLabelSeconds: 0`을 지역 누적값으로 바꾸고 `active.length > 1`일 때만 칸 폭을 더한다 — 2.3절 4번 "둘 이상이면 multi" 그대로. 정렬(`time`만)·`time > prev`일 때만 칸 측정·같은 시각 이벤트 전부 적용 뒤 다음 칸·
+  구간마다 재탐색 없음(O(n log n))은 T3 구조 그대로이며 바뀐 줄 없음. 추가 export 없음, 기존 export 본문·기존 `it`/`describe` 변경 없음(테스트 쪽은 `E1`·`E2`·`E3` 상수와 새 `it` 둘 추가만), 호출부·e2e·`package.json` 변경 없음.
+  테스트 이름 두 개 그대로. 첫 테스트는 F1·E1·E2·E3 네 행의 `durationSeconds`·union 네 값·exclusive 네 값(`EXCLUSIVE_PRIORITY` 순서 s·h·b·t로 표 열과 대응)·unclassified·multi를 `toBeCloseTo(x, 9)`, 각 입력에서
+  `Σexclusive + unclassified ≈ D`(9자리)와 `Σunion ≥ D − unclassified − 1e-9` — AC-4 전부. 기대값이 contract 4절 표와 같고, 백엔드 `tests/test_segment_coverage.py`(`6dd9b61`, 읽기 전용 `git show`)의
+  F1(union s 22.4·b 3·t 7, exclusive 22.4·1·0.5, unclassified 1.5, multi 6.5)·E1·E2(union·exclusive 6, unclassified 4)·E3(union s·b·t 1, exclusive s 1, multi 1) 값과도 일치(교차 언어 동등성).
+  F1 손확인: multi = 6.5–7(0.5) + 10–16(6) = 6.5, talk 배타 7–7.5 = 0.5, bgm 배타 6–7 전부 1(talk보다 앞, 12–14는 singing 아래라 0), talk 10–15·14–16 같은 라벨 겹침은 union 한 번(7), 14초 bgm 끝·talk 시작 맞닿음.
+  둘째 테스트는 `[...F1].reverse()`와 백엔드와 같은 인덱스 `(4, 0, 6, 2, 7, 5, 3, 1)` 순서를 원래 결과와 `toEqual`(근사 아님) — AC-5. 태스크 메모대로 첫 테스트로 RED.
+  독립 탐침(검토자, 스크래치 복사본을 Node 22 `--experimental-strip-types`로 실행, 저장소 변경 없음): 0.5초 격자 무작위 입력 20000건(같은 시각 시작·끝, 같은 라벨 반복, 음수 시작·D 밖 끝 자르기, 끝 ≤ 시작, 빈 목록)에서
+  반초 칸 중앙 전수 계산과 결과 객체가 키 순서까지 정확히 같고, 무작위 순서 섞기 결과도 정확히 같음 — 불일치 0.
+  Codex 증거(`.agent-reports/103-T4.md`, gitignore 대상 확인, 검토자 재실행 아님): RED 1 failed(F1 multi 기대 6.5, 실제 0)·순서 불변 1 passed, GREEN 2 passed·8 skipped;
+  VERIFY Node 22.24.0 lint·typecheck 통과, vitest 87파일 466건, 커버리지 구문·분기·함수·라인 100%(1613·1428·455·1400) — 분기 +2는 새 `active.length > 1` 참·거짓.
+  재실행(검토): `corepack pnpm@10.30.1 --dir frontend exec vitest run src/lib/segments.test.ts --pool forks --maxWorkers 1` Node 22.24.0 — 10 passed. 차단 발견 없음, T5 진행 가능.
 
 ### T5 영상 길이 대비 백분율을 항목마다 따로 반올림한다
 - 담당: Codex · AC: AC-6

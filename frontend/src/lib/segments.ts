@@ -86,3 +86,54 @@ export function labelsAt(segments: Segment[], time: number): Segment["label"][] 
 export function exclusiveLabelAt(segments: Segment[], time: number): Segment["label"] | null {
   return labelsAt(segments, time)[0] ?? null;
 }
+
+export type SegmentCoverage = {
+  durationSeconds: number;
+  exclusiveSeconds: Record<Segment["label"], number>;
+  unionSeconds: Record<Segment["label"], number>;
+  unclassifiedSeconds: number;
+  multiLabelSeconds: number;
+};
+
+export function segmentCoverage(segments: Segment[], durationSeconds: number | null): SegmentCoverage | null {
+  if (durationSeconds === null || durationSeconds <= 0 || !Number.isFinite(durationSeconds)) {
+    return null;
+  }
+
+  const events: { time: number; delta: number; label: Segment["label"] }[] = [];
+  for (const { startTime, endTime, label } of segments) {
+    const a = Math.max(startTime, 0);
+    const b = Math.min(endTime, durationSeconds);
+    if (b > a) {
+      events.push({ time: a, delta: 1, label }, { time: b, delta: -1, label });
+    }
+  }
+  events.sort((x, y) => x.time - y.time);
+
+  const counts = { singing: 0, humming: 0, bgm: 0, talk: 0 };
+  const exclusiveSeconds = { ...counts };
+  const unionSeconds = { ...counts };
+  let coveredSeconds = 0;
+  let prev = 0;
+  for (const { time, delta, label } of events) {
+    if (time > prev) {
+      const width = time - prev;
+      const active = EXCLUSIVE_PRIORITY.filter((key) => counts[key] > 0);
+      if (active.length > 0) {
+        coveredSeconds += width;
+        for (const key of active) unionSeconds[key] += width;
+        exclusiveSeconds[active[0]] += width;
+      }
+      prev = time;
+    }
+    counts[label] += delta;
+  }
+
+  return {
+    durationSeconds,
+    exclusiveSeconds,
+    unionSeconds,
+    unclassifiedSeconds: durationSeconds - coveredSeconds,
+    multiLabelSeconds: 0,
+  };
+}

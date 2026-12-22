@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   downsampleMax, EXCLUSIVE_PRIORITY, exclusiveLabelAt, isLoudness, isSegmentList, labelAt, labelsAt, SEGMENT_FILL, SEGMENT_LEGEND,
-  segmentShares, timelineEnd, UNCLASSIFIED_FILL, type Segment,
+  segmentCoverage, segmentShares, timelineEnd, UNCLASSIFIED_FILL, type Segment,
 } from "./segments";
 
 function segment(overrides: Partial<Segment> = {}): Segment {
@@ -19,6 +19,15 @@ const F1_SEGMENTS: Segment[] = [
   { label: "bgm", startTime: 6, endTime: 7, confidence: null },
   { label: "talk", startTime: 6.5, endTime: 7.5, confidence: null },
 ]; // D = 25.4
+
+const E4: Segment[] = [
+  { label: "talk", startTime: 12, endTime: 15, confidence: null },
+];
+const E5: Segment[] = [];
+const C1: Segment[] = [
+  { label: "singing", startTime: -5, endTime: 5, confidence: null },
+  { label: "talk", startTime: 8, endTime: 12, confidence: null },
+];
 
 const SEGMENTS: Segment[] = [
   segment({ startTime: 0, endTime: 600, label: "singing" }),
@@ -152,4 +161,30 @@ it("picks the highest-priority label at a moment", () => {
   ];
   expect(exclusiveLabelAt(talkFirst, 5)).toBe("singing");
   expect(labelAt(talkFirst, 5)).toBe("talk");
+});
+
+it("returns null without a valid length and clips segments to the video", () => {
+  for (const duration of [null, 0, -1, NaN, Infinity]) {
+    expect(segmentCoverage(F1_SEGMENTS, duration)).toBe(null);
+  }
+
+  for (const segments of [E4, E5]) {
+    const result = segmentCoverage(segments, 10);
+    expect(result?.durationSeconds).toBeCloseTo(10, 9);
+    expect(result?.unionSeconds).toEqual({ singing: 0, humming: 0, bgm: 0, talk: 0 });
+    expect(result?.exclusiveSeconds).toEqual({ singing: 0, humming: 0, bgm: 0, talk: 0 });
+    expect(result?.unclassifiedSeconds).toBeCloseTo(10, 9);
+    expect(result?.multiLabelSeconds).toBeCloseTo(0, 9);
+  }
+
+  const clipped = segmentCoverage(C1, 10);
+  expect(clipped?.durationSeconds).toBeCloseTo(10, 9);
+  for (const seconds of [clipped?.unionSeconds, clipped?.exclusiveSeconds]) {
+    expect(seconds?.singing).toBeCloseTo(5, 9);
+    expect(seconds?.humming).toBeCloseTo(0, 9);
+    expect(seconds?.bgm).toBeCloseTo(0, 9);
+    expect(seconds?.talk).toBeCloseTo(2, 9);
+  }
+  expect(clipped?.unclassifiedSeconds).toBeCloseTo(3, 9);
+  expect(clipped?.multiLabelSeconds).toBeCloseTo(0, 9);
 });

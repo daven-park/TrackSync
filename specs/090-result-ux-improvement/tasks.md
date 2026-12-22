@@ -1,7 +1,7 @@
 # 090 태스크 — 결과 UX와 반응형 개선
 
 > **status: Planned** — spec.md 미결 사항 없음(결정 D1~D8). **첫 인계 범위는 T1~T3 → T18 → T4 → T19**(작업 목록 배치·썸네일·헤더 제목 → 상단바 md~lg → 폭 e2e → 상단바 끝 정렬).
-> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca`, T5 `604c8bd`, T6 `41ceaf2`, T7 `cf758db`, T8 `21da402`, T9 `a8c7392`, T10 `000f29b`, T11 `7b408f7`, T12 `5bab443` 완료(검토 근거는 spec.md "태스크별 중간 기록"). T13은 2026-12-23 보정(총괄 (가) 선택: "일시정지됨" 배지 단언은 T15로)으로 **인계 가능**하다 — 순서는 T13 → T14 → T15 그대로. 090 전체는 아직 닫지 않는다.
+> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca`, T5 `604c8bd`, T6 `41ceaf2`, T7 `cf758db`, T8 `21da402`, T9 `a8c7392`, T10 `000f29b`, T11 `7b408f7`, T12 `5bab443`, T13 `bb65e87` 완료(검토 근거는 spec.md "태스크별 중간 기록"). **T14는 인계 준비가 됐다**(총괄 지시 때 인계) — 순서는 T14 → T15 그대로("일시정지됨" 배지 단언은 T15). 090 전체는 아직 닫지 않는다.
 > T18·T19는 숫자 번호여야 `scripts/agent_scope.py`의 `Task: 090-T<n>` 트레일러가 통과한다(T4a 같은 번호는 거부된다). 기존 번호는 그대로다.
 > T5~T17은 같은 계약으로 확정했지만 총괄이 구현 위임을 따로 지시할 때 인계한다. `recognitionEnabled` 실제 값 연결은 조율 항목(spec.md)이라 이 목록에 없다.
 
@@ -239,7 +239,7 @@
   - e2e는 돌리지 않는다(공통 절). 정적 확인: `video-player.spec.ts:74`·`submit.spec.ts:98`은 트랙을 한 번만 누르므로 영향이 없다.
   - RED: 새 셋 모두 실패해야 한다 — 토글·YouTube 안 탐색은 지금 늘 seek하고, 타임라인 ①의 `seekTo`+`playVideo`는 지금도 맞지만(AC-12 "지금 동작 유지") 이벤트 없는 커서 갱신과 ②가 낙관적 갱신이 없어 실패한다.
 - 커밋: `feat(frontend): pause and resume the playing track on a second press`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `bb65e87`. Claude 독립 검토 통과(spec.md 중간 기록).
 
 ### T14 재생 타일이 상태에 따라 이퀄라이저·일시정지·재생 아이콘을 보인다
 - 담당: Codex

@@ -58,7 +58,10 @@
     `str(tmp_path)` 없음, `__cause__ is None`. `fake`가 기본 경로로 불렸음을 확인한다(어휘 검사만으로 통과하는 구현은 RED).
     심볼릭 링크·junction을 실제로 만들지 않는다(Windows 권한·OS 차이). 기존 두 테스트의 기대값은 바꾸지 않는다(반환값은 `resolve()` 결과이고, 링크가 없으면 같은 경로다).
 - 커밋: feat(tracking): place the tracking outbox outside the audio data root
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`9fe3ab0`; Codex 보고: RED 모듈 부재 수집 실패·링크 테스트 `DID NOT RAISE`, GREEN 9 passed, 전체 1420 passed·100%. Claude 독립 검토 통과: `tests/test_tracking_lifecycle.py` 9 passed(5회 반복 모두 통과)·lifecycle.py 라인·브랜치 100%(24문·8분기), 두 파일 ruff·format·mypy 통과, 변경 파일 lifecycle.py·test_tracking_lifecycle.py 2개, 트레일러 `Task: 101-T1`·`Co-Authored-By: Codex`, agent_scope `4125ee9..9fe3ab0` rc=0. 전체 파이프라인·E2E는 이 검토에서 다시 돌리지 않았다)
+  - 검토 확인: 변수 경로(비어 있지 않음)는 상대 경로면 `absolute` 문구, 아니면 `resolve()`가 `root`와 같거나 안이면 `outside` 문구이고 `mkdir`을 부르지 않는다(테스트가 `elsewhere`·`data/tracking` 미생성 단언). 기본 경로(변수 없음·빈 문자열)는 `root.parent/tracking/outbox.db`를 어휘 검사(파일시스템 루트 거절, 디렉터리 생성 전) → `mkdir(exist_ok=True)`(`parents` 없음, `OSError` → `could not be created`) → `resolve()` 포함 판정.
+    모든 오류는 모듈 상수 문구라 경로 원문이 없고 `from None`으로 `__cause__ is None`. `Path.resolve` 대체 테스트는 기본 경로에서만 `DATA_ROOT` 안을 돌려주고 호출 여부(`called`)를 단언해 어휘 검사만 하는 구현을 RED로 만든다. import는 `collections.abc`·`pathlib`뿐이고 3절 이후 이름은 없다.
+  - 남는 위험(수용): 실제 심볼릭 링크·junction은 만들지 않는다(계약대로 `resolve` 대체로 흉내). Codex가 `core.hooksPath=.agent-reports/codex-hooks/hooks`로 커밋했으나 같은 검사(ruff·mypy·pytest·agent scope)를 돌렸고 범위 검사를 이 검토에서 다시 통과시켰다. `tracking`이 파일로 이미 있으면 `mkdir`의 `FileExistsError`가 `could not be created`로 바뀌는 경우는 단언하지 않는다(같은 `OSError` 분기).
 
 ### T2 수명주기를 열고 실패하면 만든 자원을 놓는다
 - 담당: Codex

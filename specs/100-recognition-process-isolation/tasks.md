@@ -1,6 +1,6 @@
 # 100 태스크
 
-상태: 구현 중 — T1 완료(c7193f7), T2 인계 준비됨. 기준 095 검증 HEAD `4d6d220`. 계약은 [contract.md](contract.md).
+상태: 구현 중 — T1 완료(c7193f7), T2 완료(e1cff4a), T3 인계 준비됨. 전체 검증(spec-verify)은 T3 뒤에 한다. 기준 095 검증 HEAD `4d6d220`. 계약은 [contract.md](contract.md).
 
 ## 공통
 
@@ -64,7 +64,7 @@
 ### T2 런타임이 자식 시간 초과로 트립하고 자식을 한 번 놓아 준다
 
 - 담당: Codex
-- 상태: 인계 준비됨(T1 검토 통과, 2026-12-23)
+- 상태: 완료(e1cff4a, Claude 독립 검토 통과, 2026-12-23)
 - AC: AC-1(관문 뒤에서만 시작), AC-6
 - 의존: T1(테스트에서 `IsolatedSongRanker`와 가짜 `start_child`를 쓴다)
 - 테스트: unit — tests/test_recognition_runtime.py
@@ -80,10 +80,25 @@
   - contract.md 2절만 바꾼다. `RuntimeConfig`·`RuntimeReport`·`RuntimeStatus`·로그 문구·095 2절 순서는 그대로다.
   - 감싼 순위기의 `RecognitionTimeout`은 결과 칸에서 꺼낸 뒤 `_raise_timeout()`으로 보낸다(트립 1회 보장 재사용).
   - `release`는 런타임 잠금 밖에서, 한 번짜리 표시(별도 `Lock`)로 보호해 부른다. runtime.py는 isolation.py를 import하지 않는다.
+- [x] RED — Codex 기록(`.agent-reports/100-T2.md`): `release` 인자 미지원으로 9 failed, 27 deselected. RED 원문 출력은 이 검토에서 보지 못했다.
+- [x] GREEN — Codex 기록 36 passed. Claude 재실행: `PYTHONUTF8=1 UV_OFFLINE=1 UV_NO_SYNC=1 uv run pytest tests/test_recognition_runtime.py -q --no-cov` 36 passed(1.7초). 실제 자식 없이 T1 스레드 가짜와 `Mock`만 쓴다.
+- [x] VERIFY — Claude 독립 검토(2026-12-23, 기준 e1fe8d9, HEAD e1cff4a, 구현 무변경). 전체 스위트는 다시 돌리지 않았고 Codex 기록을 근거로 한다: ruff check·format(704개)·mypy(95개) 통과, 1283 passed·8 deselected, 백엔드 라인·브랜치 100%(4845문장, 962분기), runtime.py 100%.
+  - 범위: 바뀐 파일은 runtime.py(+22/−2)와 테스트 파일뿐이다. 기존 테스트 27건은 한 줄도 지우거나 고치지 않았다. runtime.py는 isolation.py를 import하지 않는다(테스트만 import). `RuntimeConfig`·`RuntimeReport`·`RuntimeStatus`·로그 문구·기본값은 그대로다.
+  - 기본 OFF·관문(AC-1): `release` 기본값 None, 서비스 연결 없음. `test_isolated_start_only_after_gates`가 기본 설정·사용권 False·번들 없음·검증 예외 네 경우 모두 `start_child`(호출 시 `AssertionError`) 0회, `prepare()`가 `(None, OFF)`임을 확인한다. 생성자는 자식을 만들지 않는다(T1).
+  - 두 트립 경로(계약 2절 1번): ① 감싼 순위기의 `RecognitionTimeout`은 결과 칸에서 꺼낸 뒤 `_raise_timeout()`으로 보내 095의 한 번짜리 전이를 재사용한다(다른 예외는 그대로 다시 던짐). ② 호출자 대기 초과는 095 그대로. 둘 다 `on_timeout`=`_disable_after_timeout` → 상태 잠금 안에서 OFF·`timed_out` → 경고 → 잠금 밖 `_release_once()`. `test_caller_timeout_releases_isolated_child`가 ②에서 실제 `Pipe`·스레드 가짜 자식이 terminate되고 `alive` False임을 확인한다.
+  - 한 번짜리 해제와 경쟁: `_release_once`는 별도 `_release_lock` 안에서 콜백을 꺼내 None으로 바꾸고 잠금 밖에서 부른다. 잠금 순서는 trip_lock → `_lock`(짧게) → `_release_lock`(교환만)이고 `close()`는 trip_lock을 잡지 않아 교착이 없다. Claude 합성 검사(스크래치 스크립트, 저장소 밖): 안쪽 시간 초과 트립 직후 `release` 1회(close 전), 그 뒤 `close()`가 다시 부르지 않음, 트립 4스레드·`close()` 4스레드를 Barrier로 200회 겹쳐도 매번 `release` 정확히 1회·`prepare()` OFF, `ValueError`는 트립하지 않음 — 모두 통과.
+  - 닫힌 뒤 정책: `close()`는 `_lock` 안에서 `_closed`와 OFF 준비값을 세우므로 이후 `prepare()`는 PENDING이어도 로드하지 않고 `(None, OFF)`. 보고서 상태는 바꾸지 않는다(PENDING 유지를 테스트가 확인). 로드 중 `close()`는 `_lock`을 기다리며(로드 상한 + 3g로 제한) 그 뒤 해제가 막 만든 자식을 끝낸다.
+  - 마스킹: 해제 예외는 `Song recognition release failed: <클래스 이름>` 1회, `exc_info`·메시지 없음. 테스트가 `C:/secret` 부재를 확인한다.
+  - 낮음 — 테스트 공백(결함 아님): `test_inner_timeout_trips_and_releases_once`는 `release` 1회를 `close()` 뒤에만 확인해, 트립 시점 해제와 "트립 뒤 close가 다시 안 부름"을 직접 구분하지 않는다. 위 합성 검사로 동작은 확인했고 ②경로 테스트가 트립 시점 해제를 덮는다. 고치지 않는다.
+  - 낮음 — 관찰: 트립 해제(격리 `close()`, 최대 3g)는 `TimedRanker` 트립 잠금 안에서 돈다. 계약 2절이 이미 적은 경계와 같다. `close()` 뒤 옛 `TimedRanker`를 쥔 호출자는 격리 쪽 `closed`(`IsolatedRankerError`)를 받고 트립하지 않는다 — 계약 경로표 "규약 위반" 줄과 같은 결과다.
+  - 낮음 — Codex 보고: 기본 mypy 대상 밖인 기존 테스트 줄(104·105·260)의 타입 오류 3건은 이 태스크 이전부터 있던 것이고 범위 밖이다.
+  - 테스트는 `from test_recognition_isolation import PATH, Fake`로 T1 가짜를 재사용한다. 저장소에 이미 있는 테스트 간 import 방식이다.
+- [x] COMMIT — e1cff4a (`agent_scope.py --range e1fe8d9..e1cff4a` rc=0, Task: 100-T2·Codex 트레일러 있음, 수정 파일 2개 모두 T2 `테스트:`/`수정 파일:` 목록 안)
 
 ### T3 실제 spawn 자식으로 막힌 추론·로드·사망을 회수한다
 
 - 담당: Codex
+- 상태: 인계 준비됨(T2 검토 통과, 2026-12-23)
 - AC: AC-7
 - 의존: T1, T2
 - 테스트: e2e — tests/test_e2e_recognition_isolation.py

@@ -32,15 +32,15 @@ MISSING_TAG_PREFIX = "missing."
 
 class MissingReason(StrEnum):
     NOT_RECORDED_AT_ANALYSIS_TIME = "not_recorded_at_analysis_time"  # 소급: 그때 측정·저장하지 않음
-    NOT_MEASURED = "not_measured"            # 실시간: 계측하지 않음(사실이 None)
-    NOT_APPLICABLE = "not_applicable"        # 이 분석에 해당 없음(업로드의 다운로드, 인식 OFF의 집계)
-    NOT_REACHED = "not_reached"              # 실패로 그 단계에 이르지 못함
+    NOT_MEASURED = "not_measured"  # 실시간: 계측하지 않음(사실이 None)
+    NOT_APPLICABLE = "not_applicable"  # 이 분석에 해당 없음(업로드의 다운로드, 인식 OFF의 집계)
+    NOT_REACHED = "not_reached"  # 실패로 그 단계에 이르지 못함
     UNAVAILABLE_ON_PLATFORM = "unavailable_on_platform"  # Linux 밖 자원 사용량
-    DURATION_MISSING = "duration_missing"    # 영상 길이 D가 None·0 이하·비유한(092 1절)
+    DURATION_MISSING = "duration_missing"  # 영상 길이 D가 None·0 이하·비유한(092 1절)
     EMPTY_DENOMINATOR = "empty_denominator"  # 분모 0(배속의 wall 0)
-    NO_VALUES = "no_values"                  # 통계를 낼 값이 0개
-    CLASSIFIER_STUB = "classifier_stub"      # 분류기가 stub(089 9절)
-    INCONSISTENT = "inconsistent"            # 교차 검사 위반(092 항등식, 093 불변식, 시각 순서)
+    NO_VALUES = "no_values"  # 통계를 낼 값이 0개
+    CLASSIFIER_STUB = "classifier_stub"  # 분류기가 stub(089 9절)
+    INCONSISTENT = "inconsistent"  # 교차 검사 위반(092 항등식, 093 불변식, 시각 순서)
 
 
 class UnitKind(StrEnum):
@@ -55,11 +55,13 @@ class RecordUnit(BaseModel):  # frozen, extra forbid
     keys: tuple[str, ...]
 
 
-RECORD_UNITS: tuple[RecordUnit, ...]          # 아래 표 순서 그대로
-PARAM_KEYS: frozenset[str]                     # PARAM 단위 키 합집합 (15개)
-OPENING_TAG_KEYS: frozenset[str]               # 4절 시작 태그 (7개)
-TERMINAL_TAG_KEYS: frozenset[str]              # 4절 종료 고정 태그 7개 + TAG 단위 키 2개 + 모든 단위의 "missing.<name>" 49개
-METRIC_KEYS: frozenset[str]                    # METRIC 단위 키 합집합 (127개)
+RECORD_UNITS: tuple[RecordUnit, ...]  # 아래 표 순서 그대로
+PARAM_KEYS: frozenset[str]  # PARAM 단위 키 합집합 (15개)
+OPENING_TAG_KEYS: frozenset[str]  # 4절 시작 태그 (7개)
+TERMINAL_TAG_KEYS: frozenset[
+    str
+]  # 4절 종료 고정 태그 7개 + TAG 단위 키 2개 + 모든 단위의 "missing.<name>" 49개
+METRIC_KEYS: frozenset[str]  # METRIC 단위 키 합집합 (127개)
 ```
 
 **완전성 규칙(R5).** `RECORD_UNITS`의 각 단위는 결과에서 정확히 하나로 나타난다.
@@ -148,11 +150,11 @@ class RunContext(BaseModel):
     run_kind: RunKind
     platform: Literal["youtube", "upload"] | None
     git_sha: GitSha | None
-    created_ms: int        # sources.created_at
-    registered_ms: int     # 실시간: analysis_started 시각, 소급: CLI 실행 시각
+    created_ms: int  # sources.created_at
+    registered_ms: int  # 실시간: analysis_started 시각, 소급: CLI 실행 시각
 
 
-class StageTimes(BaseModel):          # 4절 측정 경계. 모두 None이 기본
+class StageTimes(BaseModel):  # 4절 측정 경계. 모두 None이 기본
     download_started_ms: int | None = None
     extract_started_ms: int | None = None
     segmenting_started_ms: int | None = None
@@ -160,7 +162,7 @@ class StageTimes(BaseModel):          # 4절 측정 경계. 모두 None이 기�
 
 
 class ClassifierFacts(BaseModel):
-    models: tuple[ModelId, ...]       # segments.model 고유값. 0~4개, 중복 없음(순서 무관)
+    models: tuple[ModelId, ...]  # segments.model 고유값. 0~4개, 중복 없음(순서 무관)
     is_stub: bool
     checkpoint_sha256: Hex64 | None = None
     threshold_singing: UnitFloat | None = None
@@ -168,26 +170,26 @@ class ClassifierFacts(BaseModel):
     smooth_seconds: float | None = None
     merge_gap_seconds: float | None = None
     min_candidate_seconds: float | None = None
-    chunk_seconds: float | None = None           # > 0
+    chunk_seconds: float | None = None  # > 0
     chunk_overlap_seconds: float | None = None
-    chunk_workers: int | None = None             # >= 1
+    chunk_workers: int | None = None  # >= 1
     device: Literal["cpu", "cuda"] | None = None
 
 
 class ChunkFacts(BaseModel):
     total: int
     done: int
-    failed: int                       # done + failed <= total
-    wall_seconds: tuple[float, ...] | None = None   # 청크별 제출→결과 시간
+    failed: int  # done + failed <= total
+    wall_seconds: tuple[float, ...] | None = None  # 청크별 제출→결과 시간
     recovery_restarts: int | None = None
 
 
 class TrackFacts(BaseModel):
-    candidates: int                   # method=segment, kind=song 행 수
-    auto_titled: int                  # method=embedding 행 수
+    candidates: int  # method=segment, kind=song 행 수
+    auto_titled: int  # method=embedding 행 수
     with_suggestions: int
     suggestions_total: int
-    candidate_scores: tuple[UnitFloat | None, ...]   # 후보 트랙 confidence
+    candidate_scores: tuple[UnitFloat | None, ...]  # 후보 트랙 confidence
 
 
 class ResourceFacts(BaseModel):
@@ -196,14 +198,14 @@ class ResourceFacts(BaseModel):
 
 
 # --- 092 이름 그대로 (D 정의 재사용, 계산하지 않음) ---
-class LabelSecondsFacts(BaseModel):   # 092 LabelSeconds
+class LabelSecondsFacts(BaseModel):  # 092 LabelSeconds
     raw: float
     clipped: float | None
     union: float | None
     exclusive: float | None
 
 
-class CoverageFacts(BaseModel):       # 092 SegmentCoverage, 필드 이름·의미 동일
+class CoverageFacts(BaseModel):  # 092 SegmentCoverage, 필드 이름·의미 동일
     duration_seconds: float | None
     raw_seconds: float
     clipped_seconds: float | None
@@ -214,10 +216,10 @@ class CoverageFacts(BaseModel):       # 092 SegmentCoverage, 필드 이름·의�
     same_label_duplicate_seconds: float | None
     cross_label_duplicate_seconds: float | None
     duplicate_excess_seconds: float | None
-    labels: dict[str, LabelSecondsFacts]   # 키는 정확히 SEGMENT_LABELS 4개
+    labels: dict[str, LabelSecondsFacts]  # 키는 정확히 SEGMENT_LABELS 4개
 
 
-class SpanStatsFacts(BaseModel):      # 092 LabelSpanStats
+class SpanStatsFacts(BaseModel):  # 092 LabelSpanStats
     count: int
     p5_seconds: float | None
     p50_seconds: float | None
@@ -225,44 +227,53 @@ class SpanStatsFacts(BaseModel):      # 092 LabelSpanStats
     short_count: int
 
 
-class LoudnessFacts(BaseModel):       # 092 LoudnessAlignment
+class LoudnessFacts(BaseModel):  # 092 LoudnessAlignment
     expected: int | None
     actual: int | None
-    delta: int | None                 # 음수 허용(유일한 예외)
+    delta: int | None  # 음수 허용(유일한 예외)
 
 
 class SegmentMeasurement(BaseModel):
     coverage: CoverageFacts
-    span_statistics: dict[str, SpanStatsFacts]   # 키는 정확히 SEGMENT_LABELS 4개
+    span_statistics: dict[str, SpanStatsFacts]  # 키는 정확히 SEGMENT_LABELS 4개
 
 
 class SegmentFacts(BaseModel):
     post_merge: SegmentMeasurement
     pre_merge: SegmentMeasurement | None = None
     loudness: LoudnessFacts
-    failed_chunk_seconds: float | None = None           # 096 failed_only_seconds 정의
-    processed_unclassified_seconds: float | None = None # 089 9절 정의
+    failed_chunk_seconds: float | None = None  # 096 failed_only_seconds 정의
+    processed_unclassified_seconds: float | None = None  # 089 9절 정의
 
 
 # --- E 093·095 대응 ---
-RUNTIME_STATUSES = ("off", "rights_unconfirmed", "bundle_missing", "pending", "bundle_invalid", "load_failed", "ready", "timed_out")
+RUNTIME_STATUSES = (
+    "off",
+    "rights_unconfirmed",
+    "bundle_missing",
+    "pending",
+    "bundle_invalid",
+    "load_failed",
+    "ready",
+    "timed_out",
+)
 
 
-class RuntimeFacts(BaseModel):        # 095 RuntimeReport
-    status: Literal[*RUNTIME_STATUSES]   # 구현은 Literal 8개 값을 그대로 적는다
+class RuntimeFacts(BaseModel):  # 095 RuntimeReport
+    status: Literal[*RUNTIME_STATUSES]  # 구현은 Literal 8개 값을 그대로 적는다
     load_seconds: float | None = None
     memory_bytes_after_load: int | None = None
     failure: ExceptionName | None = None
 
 
-class RecognitionFacts(BaseModel):    # 093 RecognitionStats + 정책
+class RecognitionFacts(BaseModel):  # 093 RecognitionStats + 정책
     mode: Literal["off", "suggest"]
     candidates: int
     model: ModelId | None = None
-    top_k: int | None = None          # 1~5
+    top_k: int | None = None  # 1~5
     catalog_sha256: Hex64 | None = None
     ranked: int | None = None
-    skipped: dict[Literal["no_window", "empty", "failed"], int] | None = None   # 있으면 세 키 모두
+    skipped: dict[Literal["no_window", "empty", "failed"], int] | None = None  # 있으면 세 키 모두
     suggestions_saved: int | None = None
     window_seconds: tuple[float, ...] | None = None
     runtime: RuntimeFacts | None = None
@@ -271,16 +282,16 @@ class RecognitionFacts(BaseModel):    # 093 RecognitionStats + 정책
 class AnalysisFacts(BaseModel):
     context: RunContext
     outcome: Outcome
-    terminal_ms: int                  # 실시간: 종료 상태 커밋 시각, 소급: sources.updated_at
-    as_of_ms: int                     # tracks.*·suggestions.*를 읽은 시각
-    duration_seconds: float | None    # sources.duration_seconds 원값(비유한·음수도 받는다 → 결측 판정)
+    terminal_ms: int  # 실시간: 종료 상태 커밋 시각, 소급: sources.updated_at
+    as_of_ms: int  # tracks.*·suggestions.*를 읽은 시각
+    duration_seconds: float | None  # sources.duration_seconds 원값(비유한·음수도 받는다 → 결측 판정)
     stages: StageTimes
     classifier: ClassifierFacts
     chunks: ChunkFacts
     tracks: TrackFacts
-    loudness_values: int | None       # 저장된 1초 음량 개수, 행 없음 None
+    loudness_values: int | None  # 저장된 1초 음량 개수, 행 없음 None
     resource: ResourceFacts | None
-    resource_supported: bool          # Linux RUSAGE_CHILDREN 가능 여부
+    resource_supported: bool  # Linux RUSAGE_CHILDREN 가능 여부
     segments: SegmentFacts
     recognition: RecognitionFacts | None
 ```
@@ -446,8 +457,8 @@ class RunPayload(BaseModel):  # frozen, extra forbid
     opening_tags: dict[str, str]
     outcome: Outcome
     end_time_ms: int
-    record: RunRecord                       # 099 모델
-    missing: dict[str, MissingReason]       # 단위 이름 → 이유 (Z5 summary.json.missing 원천)
+    record: RunRecord  # 099 모델
+    missing: dict[str, MissingReason]  # 단위 이름 → 이유 (Z5 summary.json.missing 원천)
 
 
 def build_run_payload(facts: AnalysisFacts) -> RunPayload: ...

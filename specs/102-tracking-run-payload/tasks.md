@@ -1,0 +1,145 @@
+# 102 태스크
+
+이 스펙의 태스크는 T1~T7이다. 새 모듈 `src/setlister/tracking/payload.py`, 테스트 도우미 `tests/tracking_payload_fixtures.py`, 새 테스트 2개만 바꾼다.
+순수 함수와 합성 사실(contract 9절)만으로 검증하고, T7만 임시 디렉터리의 실제 outbox 파일을 쓴다. 파이프라인 연결·계측·artifact·D/E 모듈 대조는 spec.md "후속 연동"이다.
+
+## 공통
+
+- **구현은 Codex**(codex-relay), 태스크 하나씩. 값·이름·문구·시그니처는 [contract.md](contract.md) 1~9절에서 **그대로 복사**한다. 10절은 범위가 아니다.
+- 기준: `71dfd1c`(101 Done). 099 `outbox.py`의 공개 이름(`Outcome`·`RunKind`·`RunRecord`·`RecordMetric`, T7은 `TrackingOutbox`·`RunOpening`·`TerminalEvent`·`EnqueueResult`·`make_outbox_engine`·`ensure_outbox_schema`·`FORBIDDEN_KEY_TOKENS`)와
+  094 `batch.split_batch`·`Metric`(테스트만)을 import만 한다. 089·094·099·101 모듈과 그 테스트, `tests/test_architecture.py`, `tests/conftest.py`는 **수정 파일이 아니다**. 바꿔야 할 것 같으면 멈추고 보고한다.
+- `payload.py`는 `setlister.db`·`ingest`·`segmentation`·`recognition`·`api`·`tracklist`와 같은 패키지의 `rest`·`sender`·`lifecycle`·`recorder`·`batch`를 import하지 않는다(T1 테스트가 `ast`로 확인).
+  D의 `setlister.segmentation.coverage`와 E의 `setlister.recognition`은 이 브랜치에 **없다**. 만들거나 흉내 내지 않는다. 테스트는 `setlister.db.models`를 import해도 된다(라벨 대조).
+- 백엔드 VERIFY: `PYTHONUTF8=1 uv run --no-sync ruff check . && uv run --no-sync ruff format --check . && uv run --no-sync mypy && uv run --no-sync pytest -q`(라인·브랜치 100%).
+  설치·`uv sync`·락파일 변경 금지. e2e·고정 포트·네트워크·실제 MLflow·`data/`·`.env`를 쓰지 않는다.
+- `tests/test_tracking_payload.py` 맨 위 `pytestmark = pytest.mark.unit`, `tests/test_tracking_payload_outbox.py`는 `pytest.mark.integration`(파일 기반 SQLite — CONTRIBUTING 5.2).
+  테스트 파일 사이 import 금지. 공통 사실은 `tests/tracking_payload_fixtures.py`에서만 가져온다(096 `tests/segment_audit_fixture.py`와 같은 도우미 방식).
+- 부동소수 비교는 `pytest.approx(abs=1e-9)`. 사실 변형은 `model_copy(update=...)`로 만든다(원본 공유 금지 — frozen).
+- `Any`·맨 컬렉션·`# type: ignore` 금지. 결측·값 단언은 단위 이름(`missing.<단위>`)과 키로 하고, 문구·문자열은 계약에서 복사한다.
+- C 드라이브 여유 공간이 500 MB 미만이면 AGENTS.md 5절대로 멈추고 보고한다.
+
+| 수용 기준 | 태스크 |
+| --- | --- |
+| AC-1 | T1 |
+| AC-2 | T2 |
+| AC-3 | T3 |
+| AC-4 | T4 |
+| AC-5 | T5 |
+| AC-6 | T6 |
+| AC-7 | T7 |
+
+## 태스크
+
+### T1 개인정보 필드가 없는 사실 모델과 합성 고정 입력을 만든다
+- 담당: Codex
+- AC: AC-1
+- 테스트: unit — tests/test_tracking_payload.py::test_facts_reject_private_fields, tests/test_tracking_payload.py::test_facts_reject_free_text_outside_formats, tests/test_tracking_payload.py::test_facts_reject_structural_violations, tests/test_tracking_payload.py::test_fixture_facts_are_valid, tests/test_tracking_payload.py::test_payload_module_imports_only_allowed_modules
+- 수정 파일: src/setlister/tracking/payload.py, tests/tracking_payload_fixtures.py, tests/test_tracking_payload.py
+- 메모:
+  - contract 3절의 형식(`ModelId`·`Hex64`·`GitSha`·`ExceptionName`), 수 타입(`bool` 거절), 모델 전부, `RUNTIME_STATUSES`, 구조 검사 문구 8개. 2절 상수 중 `SEGMENT_LABELS`만 만든다(나머지 2절·4절 이후 이름은 T2부터).
+  - 도우미: `T0`, `f1_measurement()`, `live_full_facts()`, `upload_failed_facts()`, `backfill_facts()` — contract 9절 표 그대로. 매번 새 객체를 돌려준다.
+  - `test_facts_reject_private_fields`(parametrize): `AnalysisFacts`·`RunContext`·`TrackFacts`·`RecognitionFacts`에 `title`, `source_url`, `channel_name`, `thumbnail_url`, `email`, `note`, `artist`, `user_id`, `source_id` 키를 더해 `model_validate` → `ValidationError`.
+  - `test_facts_reject_free_text_outside_formats`(parametrize): 모델 ID `a@b.co`, `https://x@y`, `Panns@1`, `panns@ 1`, 33자 이름, 체크포인트 대문자 hex·63자, Git SHA `0123ABC`·6자, 실패 이름 `bad name`·`https://x`, `True`를 int 자리(`chunks.total`)·float 자리(`duration_seconds` 제외 아무 float)에, `nan`·`inf`·음수를 float 자리에, `UnitFloat`에 1.01 → 모두 `ValidationError`.
+    `duration_seconds`는 `None`·`-1.0`·`nan`을 **받는다**(결측 판정은 빌더).
+  - `test_facts_reject_structural_violations`(parametrize): 구조 검사 표 8행 각각 → `ValidationError`이고 메시지에 계약 문구가 들어 있다. 경계: 모델 4개는 통과, 5개·중복은 거절. backfill 사실에 `stages.extract_started_ms` 하나만 넣어도 거절.
+  - `test_fixture_facts_are_valid`: 세 도우미가 예외 없이 만들어지고 `live_full_facts() == live_full_facts()`, 서로 다른 객체.
+  - `test_payload_module_imports_only_allowed_modules`: `ast`로 `payload.py`의 import를 읽어 `setlister.`로 시작하는 이름이 `setlister.tracking.outbox`(와 그 공개 이름)뿐임을 확인한다.
+- 커밋: feat(tracking): define privacy-safe analysis facts for the run payload
+
+### T2 기록 단위·허용 목록과 파라미터·태그를 만든다
+- 담당: Codex
+- AC: AC-2
+- 테스트: unit — tests/test_tracking_payload.py::test_record_units_match_the_contract, tests/test_tracking_payload.py::test_opening_tags_match_the_contract, tests/test_tracking_payload.py::test_params_follow_run_kind_and_recognition_mode, tests/test_tracking_payload.py::test_fixed_terminal_tags
+- 수정 파일: src/setlister/tracking/payload.py, tests/test_tracking_payload.py
+- 메모:
+  - contract 2절 전부(`MissingReason`, `UnitKind`, `RecordUnit`, `RECORD_UNITS` 49개 표 순서, `PARAM_KEYS`·`OPENING_TAG_KEYS`·`TERMINAL_TAG_KEYS`·`METRIC_KEYS`), 4절(`build_opening_tags`, `iso_ms`, 종료 고정 태그, 파라미터 표), 8절 `RunPayload`와 `build_run_payload`의 뼈대.
+    이 태스크의 `build_run_payload`는 파라미터·종료 고정 태그·파라미터 단위의 결측 태그만 채우고 `metrics=[]`다(T3~T5가 채운다). `check_allowlist`는 T6이다.
+    `tracksync.missing_count`는 지금까지 만든 결측 태그 수다(T6이 전체를 고정).
+  - 결측 결정 순서(2절 1~7)는 한 곳(단위 이름 → 이유를 고르는 함수)에 둔다. 이후 태스크가 같은 함수에 단위를 더한다.
+  - `test_record_units_match_the_contract`: 단위 49개·이름 순서·종류, 키 수 15/7/58/127, 모든 키가 099 키 정규식 `^[a-z0-9][a-z0-9_.\-/]{0,249}$`에 맞고 `[._\-/]` 토큰이 `FORBIDDEN_KEY_TOKENS`와 겹치지 않으며 `user_id`·`source_id`를 포함하지 않음, 단위끼리 키가 겹치지 않음.
+  - `test_opening_tags_match_the_contract`: LIVE_FULL → 7개 키·값 문자열 그대로(`tracksync.analysis_created_at=2026-01-01T00:00:00.000+00:00`, `registered_at=2026-01-01T00:01:00.000+00:00`), UPLOAD_FAILED → `git_sha=unknown`, `platform=upload`, platform None → `unknown`. 099 예약 키 3개가 없다.
+  - `test_params_follow_run_kind_and_recognition_mode`: LIVE_FULL 15개 값(`classifier.model=panns@1`, `threshold.singing=0.05`, `smooth_seconds=1.0`, `chunk_workers=2`, `device=cpu`, `recognition.mode=suggest`, `recognition.model=clews_raw@045`, `recognition.top_k=3`, `catalog="cd"*32`),
+    모델 2개 `("panns@1", "heuristic@0")` → `heuristic@0+panns@1`, UPLOAD_FAILED → `missing.classifier.model=no_values`·인식 4개 `not_measured`, BACKFILL → 2~15번 `not_recorded_at_analysis_time`,
+    LIVE_FULL의 인식을 off로 바꾸면 `recognition.mode=off`와 `recognition.model`·`recognition.top_k`·`catalog`=`not_applicable`, suggest인데 catalog None → `catalog=not_measured`. 파라미터 키와 같은 단위의 결측 태그가 동시에 있지 않다.
+  - `test_fixed_terminal_tags`: 세 고정 입력에서 7개 고정 태그 값(`terminal_at_source` live `commit`·backfill `sources.updated_at`, BACKFILL `tracks.as_of=2026-01-31T00:00:00.000+00:00`, `eval.status`·`eval.reason`, `segment_coverage.schema=1`), `RunPayload.outcome`·`end_time_ms`가 사실과 같다.
+- 커밋: feat(tracking): build the v1 run params and tags from an allowlist
+
+### T3 시간·청크·트랙·점수·자원 지표를 측정 경계대로 만든다
+- 담당: Codex
+- AC: AC-3
+- 테스트: unit — tests/test_tracking_payload.py::test_time_metrics_follow_stage_boundaries, tests/test_tracking_payload.py::test_time_metrics_reject_out_of_order_stages, tests/test_tracking_payload.py::test_count_and_score_metrics, tests/test_tracking_payload.py::test_resource_loudness_and_retry_missing_reasons
+- 수정 파일: src/setlister/tracking/payload.py, tests/test_tracking_payload.py
+- 메모:
+  - contract 5절 단위 17~33. 백분위수는 5절 끝 규칙(선형 보간, n=1이면 그 값).
+  - `test_time_metrics_follow_stage_boundaries`: LIVE_FULL 7개 값(60·100·40·60·10·210, `speed_x = 25.4/210`), UPLOAD_FAILED(download `not_applicable`, extract 60, segmenting·finalize `not_reached`, queue 30, wall 60, speed `duration_missing`, media `duration_missing`),
+    BACKFILL 18~24 `not_recorded_at_analysis_time`·media 25.4. LIVE_FULL에서 단계 시작을 모두 지우면 18~24 `not_measured`. YouTube인데 download만 있고 terminal이 그 시각과 같으면 wall 0 → `speed_x=empty_denominator`, download 0.0.
+  - `test_time_metrics_reject_out_of_order_stages`(parametrize): 빈 단계 뒤 값(segmenting 없이 finalize), 시각 감소, `created_ms` > 첫 시작, 마지막 시작 > terminal → 18~24 모두 `inconsistent`, `media.duration_seconds`는 그대로 값.
+  - `test_count_and_score_metrics`: LIVE_FULL `chunks.total 2.0`·`other 0.0`, wall p50 16.0·p95 19.6·max 20.0, `recovery.restarts 0.0`, tracks 4개, `score.singing.*`(count 2, null 0, min 0.42, p50 0.66, mean 0.66, max 0.9).
+    BACKFILL `chunks.other 0.0`·`failed 1.0`, score count 2·null 1·통계 모두 0.42. UPLOAD_FAILED `chunks.wall=no_values`·`score.singing.stats=no_values`. LIVE_FULL 점수 3개로 바꾸면(`tracks.candidates` 2) `score.singing.stats=inconsistent`이고 `score.singing.counts`는 값.
+  - `test_resource_loudness_and_retry_missing_reasons`: LIVE_FULL resource 3.5·512.0, 실시간 `resource_supported=False`면 값이 있어도 `unavailable_on_platform`, supported True·None → `not_measured`, BACKFILL `not_recorded_at_analysis_time`.
+    `loudness.values` 26.0, None → `no_values`. `chunks.retries`는 LIVE_FULL `not_measured`, BACKFILL `not_recorded_at_analysis_time`이고 지표 키가 어디에도 없다.
+- 커밋: feat(tracking): record stage times, chunk counts and singing scores with explicit gaps
+
+### T4 구간 집계 지표를 092 이름 그대로 옮긴다
+- 담당: Codex
+- AC: AC-4
+- 테스트: unit — tests/test_tracking_payload.py::test_seg_metrics_copy_the_092_f1_facts, tests/test_tracking_payload.py::test_seg_duration_missing_collapses_range_metrics, tests/test_tracking_payload.py::test_seg_classifier_stub_marks_every_seg_unit, tests/test_tracking_payload.py::test_seg_inconsistent_measurement_marks_only_its_units, tests/test_tracking_payload.py::test_segment_labels_match_the_db_enum
+- 수정 파일: src/setlister/tracking/payload.py, tests/test_tracking_payload.py
+- 메모:
+  - contract 6절 단위 34~44와 측정·음량 검사. 계산(합집합·스윕)을 구현하지 않는다. 사실을 옮기고 비율 `exclusive / D`만 나눈다.
+  - `test_seg_metrics_copy_the_092_f1_facts`: LIVE_FULL에서 `seg_raw_s 39.0`, `seg_covered_s 23.9`, `seg_unclassified_s 1.5`, `seg_multi_label_s 6.5`, `seg_dup_same_s 1.0`, `seg_dup_cross_s 8.5`, `seg_dup_excess_s 9.5`, `seg_out_of_range_s 5.6`,
+    `seg_singing_exclusive_ratio 22.4/25.4`, `seg_talk_exclusive_s 0.5`, `seg_humming_raw_s 1.0`, `seg_singing_count 2.0`, `seg_singing_short_count 2.0`, `seg_talk_p95_len_s 4.7`, `seg_loudness_delta 0.0`, `seg_failed_chunk_s 0.0`, `seg_processed_unclassified_s 1.5`,
+    `pre_seg_covered_s 23.9`, `pre_seg_bgm_count 2.0`, `pre_` 키 35개. seg 지표 85개. BACKFILL은 `seg.pre_merge`·`seg.processed_unclassified`가 `not_recorded_at_analysis_time`, `seg_failed_chunk_s 5.0`.
+  - `test_seg_duration_missing_collapses_range_metrics`: UPLOAD_FAILED — `seg_` 범위 키 25개가 없고 결측 태그 `missing.seg.range=duration_missing` **하나**, `seg_raw_s 0.0`·`seg_singing_count 0.0`, `seg.len.<l>` 4개 `no_values`,
+    `seg.loudness_delta`·`seg.failed_chunk`·`seg.processed_unclassified`·`seg.pre_merge` `duration_missing`. LIVE_FULL의 D를 `nan`·`0.0`으로 바꾸고 커버리지를 D 결측 모양으로 바꿔도 같은 이유.
+  - `test_seg_classifier_stub_marks_every_seg_unit`: LIVE_FULL `is_stub=True` → 단위 34~44(11개) 모두 `classifier_stub`, `seg_`·`pre_seg_` 키 0개, 다른 단위는 그대로.
+  - `test_seg_inconsistent_measurement_marks_only_its_units`(parametrize): post `covered_seconds` 23.0, 라벨 raw 합 어긋남, D 유효인데 `clipped_seconds` None, `coverage.duration_seconds` ≠ D, `p50 > p95`, count 0인데 p5 값, `short_count > count`
+    → 34~40 `inconsistent`, 41~44는 영향 없음. pre만 어긋나면 `seg.pre_merge`만 `inconsistent`. 음량 `delta` 1(26·26) 또는 `expected` 25 → `seg.loudness_delta=inconsistent`만. 허용 오차 경계: 항등식 차이 `1e-7`은 통과.
+  - `test_segment_labels_match_the_db_enum`: `set(SEGMENT_LABELS) == {label.value for label in SegmentLabel}`이고 순서가 `("singing", "humming", "bgm", "talk")`.
+- 커밋: feat(tracking): carry the 092 segment coverage facts into the run record
+
+### T5 인식 기록과 평가 불가 표시를 만든다
+- 담당: Codex
+- AC: AC-5
+- 테스트: unit — tests/test_tracking_payload.py::test_recognition_suggest_metrics, tests/test_tracking_payload.py::test_recognition_off_and_absent, tests/test_tracking_payload.py::test_recognition_inconsistent_counts, tests/test_tracking_payload.py::test_runtime_status_controls_load_metrics, tests/test_tracking_payload.py::test_no_accuracy_metrics_without_verified_labels
+- 수정 파일: src/setlister/tracking/payload.py, tests/test_tracking_payload.py
+- 메모:
+  - contract 7절 단위 16·45~49.
+  - `test_recognition_suggest_metrics`: LIVE_FULL `recognition.candidates 2.0`, `ranked 1.0`, `skipped.no_window 0.0`·`empty 1.0`·`failed 0.0`, `suggestions_saved 3.0`, window p50 2.0·p95 2.9·max 3.0·sum 4.0, `load_seconds 4.0`, `memory_mib_after_load 1024.0`,
+    태그 `recognition.runtime_status=ready`, `recognition.failure=none`. failure `IsolatedRankerError`면 그 이름.
+  - `test_recognition_off_and_absent`: off(`candidates` 2, runtime (off)) → `recognition.candidates 2.0`, `recognition.counts`·`recognition.window`=`not_applicable`, load·memory `not_applicable`, runtime 태그 `off`.
+    UPLOAD_FAILED·BACKFILL(None) → 16·45~49가 각각 `not_measured`·`not_recorded_at_analysis_time`. suggest인데 `window_seconds=()`·`ranked 0`·skipped (2,0,0)·`suggestions_saved 0` → `recognition.window=no_values`, counts는 값.
+  - `test_recognition_inconsistent_counts`(parametrize): `ranked + Σskipped ≠ candidates`, `suggestions_saved > ranked × top_k` → `recognition.counts=inconsistent`(window는 길이만 맞으면 값). `len(window_seconds) ≠ ranked + empty + failed` → `recognition.window=inconsistent`만.
+  - `test_runtime_status_controls_load_metrics`(parametrize `RUNTIME_STATUSES`): `off`·`rights_unconfirmed`·`bundle_missing`·`pending`·`bundle_invalid` → 48·49 `not_applicable`, `load_failed`·`ready`·`timed_out`이고 값 None → `not_measured`, 값 있음 → 값. runtime None → 16·48·49 `not_measured`.
+  - `test_no_accuracy_metrics_without_verified_labels`: 세 고정 입력 모두 `eval.status=not_evaluable`, `eval.reason=no_verified_labels`이고 지표·파라미터 키에 `accuracy`·`precision`·`recall`·`top1`·`topk`·`user_confirmed`·`revision`·`agreement`가 들어간 것이 없다.
+- 커밋: feat(tracking): record recognition stats and mark accuracy as not evaluable
+
+### T6 허용 목록·완전성·결정성 게이트를 닫는다
+- 담당: Codex
+- AC: AC-6
+- 테스트: unit — tests/test_tracking_payload.py::test_payload_is_complete_and_deterministic, tests/test_tracking_payload.py::test_check_allowlist_rejects_records_outside_v1, tests/test_tracking_payload.py::test_payload_never_echoes_private_sentinels
+- 수정 파일: src/setlister/tracking/payload.py, tests/test_tracking_payload.py
+- 메모:
+  - contract 8절 `PayloadAllowlistError`·`check_allowlist`(문구 7개, 검사 순서)와 `build_run_payload` 끝의 호출, 결정적 정렬, `RunPayload.missing`.
+  - `test_payload_is_complete_and_deterministic`(세 고정 입력): `check_allowlist` 통과, 49개 단위가 각각 "키 전부 + 결측 태그 없음" 또는 "키 없음 + 결측 태그 하나", `RunPayload.missing`과 `missing.*` 태그가 같은 내용, `tracksync.missing_count`가 그 수,
+    LIVE_FULL 결측 정확히 `{"chunks.retries": "not_measured"}`·파라미터 15·지표 126·종료 태그 10, BACKFILL 결측 33개(contract 9절 목록과 같은 집합), 두 번 만든 결과의 `model_dump_json()`과
+    `json.dumps(record.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))`가 같다. `record.metrics` 키가 오름차순, 모든 `step == 0`.
+  - `test_check_allowlist_rejects_records_outside_v1`(parametrize): LIVE_FULL 결과를 고쳐 — 시작 태그 하나 더/덜, 파라미터 `title.x`, 태그 `extra.tag`, 지표 `foo`, 같은 지표 두 번, 단위 일부 키 삭제, 값 있는 단위에 결측 태그 추가, 값·결측 둘 다 없는 단위, 결측 값 `zero`, `missing_count` 틀림, 251자 태그 값
+    → 각각 계약 문구의 `PayloadAllowlistError`이고 메시지에 넣은 키·값 원문이 없다.
+  - `test_payload_never_echoes_private_sentinels`: 세 고정 입력 결과의 시작 태그·기록·결측 전체를 JSON으로 만든 문자열에 `PRIVATE-102`, `example.invalid`, `@example`, `http`가 없다.
+    사실의 자유 문자열 자리 5개(분류기 모델, 인식 모델, Git SHA, 체크포인트·카탈로그 SHA, 실패 이름)에 `PRIVATE-102`·`x@example.invalid`·`https://example.invalid/a`를 넣으면 모두 `ValidationError`(T1과 겹쳐도 게이트로 다시 고정).
+- 커밋: feat(tracking): gate the run payload on the v1 allowlist and completeness
+
+### T7 가장 큰 기록이 한 묶음으로 outbox에 들어감을 확인한다
+- 담당: Codex
+- AC: AC-7
+- 테스트: integration — tests/test_tracking_payload_outbox.py::test_largest_payload_fits_one_batch, tests/test_tracking_payload_outbox.py::test_payload_enters_the_outbox_once
+- 수정 파일: tests/test_tracking_payload_outbox.py
+- 메모:
+  - 제품 코드를 바꾸지 않는다(테스트만). 바꿔야 하면 멈추고 보고한다.
+  - `test_largest_payload_fits_one_batch`: LIVE_FULL(모든 단위 값, `chunks.retries` 제외)과, 모델을 4개·각 49자로 늘린 변형 각각 → `split_batch(record.params, {**record.tags, "tracksync.outcome": outcome.value}, [Metric(key, value, timestamp=end_time_ms, step=0) ...], run_id="r1")`가
+    **요청 1개**, 모든 파라미터·태그 값 길이 ≤ 250, 가장 긴 값이 `classifier.model`(199자).
+  - `test_payload_enters_the_outbox_once`: `tmp_path`에 `make_outbox_engine` → `ensure_outbox_schema` → `TrackingOutbox`. 분석 키 `"0123456789abcdef" * 2`, `run_name="analysis-01234567"`,
+    `RunOpening(tags=payload.opening_tags, run_kind=LIVE, start_time_ms=T0+60000)`, `TerminalEvent(outcome, end_time_ms, record)`로 세 고정 입력 각각 다른 키에 `add_terminal` → `ADDED`(099 3절 검증 통과),
+    같은 사실로 다시 빌드해 넣으면 `DUPLICATE`, 사실 하나(`tracks.suggestions_total`)를 바꿔 넣으면 `CONFLICT`. 끝에서 `engine.dispose()`.
+- 커밋: test(tracking): prove the v1 run payload fits one batch and the outbox

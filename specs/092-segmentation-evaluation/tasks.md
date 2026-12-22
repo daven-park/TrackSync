@@ -36,15 +36,15 @@
     범위 의존 값·분류별 clipped/union/exclusive가 모두 `None`이고 raw와 분류별 raw는 F1 값
   - `test_segment_coverage_lists_every_label` — 구간이 없는 라벨도 `labels`에 있고 raw 0.0
 - 수정 파일: `src/setlister/segmentation/coverage.py`
-- 커밋: `feat(segmentation): measure segment coverage against video length` (트레일러 `Task: 092-T1`)
+- 커밋: `feat(segmentation): measure segment coverage against video length` (트레일러 `Task: 092-T1`) — `f459358`
 - 메모: `EXCLUSIVE_PRIORITY`, `LabelSeconds`, `SegmentCoverage`, `segment_coverage`만 만든다(contract.md 2·3절).
   계산은 3절 "경계 이벤트 스윕" 그대로다: 자른 구간마다 시작·끝 이벤트 2개 → 시각으로 정렬 → 라벨별 **활성 수**를 들고 이벤트 시각을 차례로
   방문하며, 다음 시각으로 가기 전에 `[prev, t)` 칸을 재고 그 시각의 이벤트를 **모두** 적용한다. 칸마다 구간 목록을 다시 훑지 않는다(O(n²) 금지).
   같은 라벨 중복은 `clipped − Σunion`. 이 칸 목록 생성은 T2가 재사용하므로 모듈 안 비공개 함수로 둔다. E6의 "섞은 순서"는 `random` 없이 고정 리스트로 쓴다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T2 1초 음량 칸마다 배타 라벨을 정렬하고 음량 길이를 대조한다
 
@@ -55,13 +55,13 @@
   - `test_second_labels_none_without_duration` — D `None`·0이면 `None`
   - `test_loudness_alignment_reports_length_delta` — contract.md 4절 네 경우(delta 0, 1, None, None)와 expected·actual 값
 - 수정 파일: `src/setlister/segmentation/coverage.py`
-- 커밋: `feat(segmentation): align segment labels to loudness seconds` (트레일러 `Task: 092-T2`)
+- 커밋: `feat(segmentation): align segment labels to loudness seconds` (트레일러 `Task: 092-T2`) — `e8022fe`
 - 메모: 칸 k의 중앙은 `(k + min(k + 1, D)) / 2`. T1의 칸 목록에서 `bisect_right`로 중앙이 든 칸을 찾는다(3절 마지막 문단).
   [7]의 중앙 7.5는 talk 6.5–7.5의 끝(제외)이라 None이다. T1의 D 결측 판정을 재사용한다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T3 분류별 구간 구조와 가창 점수 분포를 낸다
 
@@ -73,12 +73,12 @@
     구간 없는 라벨은 count 0, 백분위수 None
   - `test_score_histogram_bins_by_decimal_edges` — 점수 [0.0, 0.0499, 0.05, 0.15, 0.1335, 0.95, 1.0, None] → 칸 0:2, 1:1, 2:1, 3:1, 19:2, missing 1, 길이 20
 - 수정 파일: `src/setlister/segmentation/coverage.py`
-- 커밋: `feat(segmentation): summarize span lengths and singing scores` (트레일러 `Task: 092-T3`)
+- 커밋: `feat(segmentation): summarize span lengths and singing scores` (트레일러 `Task: 092-T3`) — `4b5bc34`
 - 메모: 백분위수는 위치 `p/100 × (n−1)` 선형 보간. `MIN_CANDIDATE_SECONDS`는 `spans.py`에서 import한다. 칸 경계는 3절의 소수 리터럴 19개.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T4 기존 화면 비율과 영상 길이 비율을 나란히 비교한다
 
@@ -90,6 +90,7 @@
   - `test_compare_shares_handles_missing_inputs` — D 결측이면 exclusive·union·unclassified None, legacy는 값 있음. 구간이 없으면 legacy None
 - 수정 파일: `src/setlister/segmentation/coverage.py`
 - 커밋: `feat(segmentation): compare legacy and duration-based shares` (트레일러 `Task: 092-T4`)
+- 시도 기록: 구현 시도에서 1231 passed·커버리지 100%를 확인했으나 C: 여유 246.9MiB로 되돌리고 커밋하지 않았다. 미완료이며 다시 인계한다.
 - [ ] RED
 - [ ] GREEN
 - [ ] VERIFY

@@ -78,7 +78,13 @@ Artifact·재시도 대기·상태 저장·수명주기·배포·데이터 연�
     이름 `TrackSync/recognition-validation`과 `TrackSync/service-` → 요청 0개로 `PERMANENT`.
   - 조회 응답 예: `{"experiment": {"experiment_id": "3", "name": "...", "lifecycle_stage": "active", "artifact_location": "mlflow-artifacts:/3"}}`.
 - 커밋: feat(tracking): find or create the service experiment
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`82a88d8`; Codex 범위 16 passed·전체 1306 passed·100%, Claude 독립 검토 통과: 범위 테스트 16 passed, `tests/test_tracking_rest.py` 60 passed·rest.py 라인·브랜치 100%(111문·28분기), ruff·format·mypy(`tracking`) 통과, 변경 파일 rest.py·test_tracking_rest.py 2개, 트레일러 `Task: 094-T3`·`Co-Authored-By: Codex`, agent_scope `1a576a7..82a88d8` rc=0)
+  - 검토 확인: (상태, 오류 코드) 쌍을 정확히 비교한다(404+다른 코드, 400+`RESOURCE_DOES_NOT_EXIST`, 400+다른 코드, 409+`RESOURCE_ALREADY_EXISTS`는 그대로 PERMANENT). 접두사 밖·접두사뿐인 이름은 요청 0개.
+    `RESOURCE_ALREADY_EXISTS`와 `UNKNOWN_OUTCOME`(503·ReadTimeout·2xx 모델 불일치) 뒤 재조회는 정확히 1회이고 생성은 다시 보내지 않는다. 재조회가 여전히 404면 각각 PERMANENT(`GET_EXPERIMENT`)·원래 UNKNOWN_OUTCOME(`CREATE_EXPERIMENT`, 503 보존).
+    재조회 자체가 실패하면(429·503·연결 실패·삭제됨) 그 조회 오류를 던진다 — 계약 4절 5는 이 경우를 정하지 않았고, 실험 이름은 서버에서 유일하므로 호출자가 1부터 다시 해도 중복 생성이 없어 수용한다(결정 기록).
+    입력은 이름, 반환은 `experiment_id` 문자열(정수 id는 모델 불일치로 PERMANENT). 응답의 `experiment.name`은 비교하지 않는다(계약 범위 밖).
+  - T4 인계: `request(..., model=...)`와 `assert isinstance` 좁히기, `(status, error_code)` 정확 비교 패턴을 그대로 쓴다. `resolve_run` 3에서 생성 `UNKNOWN_OUTCOME` 뒤 `find_runs` 1회가
+    0개면 원래 오류, 검색 자체가 실패하면 그 검색 오류(`SEARCH_RUNS`)를 던져 T3와 같게 한다 — 어느 경우에도 생성은 다시 보내지 않는다. 수정 파일은 rest.py·test_tracking_rest.py뿐.
 
 ### T4 분석 키로 Run을 찾고 결과를 모르는 생성은 다시 보내지 않는다
 - 담당: Codex

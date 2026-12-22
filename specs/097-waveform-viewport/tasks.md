@@ -163,7 +163,19 @@
 - 수정 파일: `frontend/src/components/waveform-overview.tsx` (새 파일)
 - 메모: contract 4절 트리. 포인터 동작은 T9(이 태스크는 핸들러 없음). 마커는 082 `segment-timeline.tsx:109-119` 그대로.
 - 커밋: `feat(frontend): add the overview waveform`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `21d918d`
+- 검토(Claude, 2026-12-23): 범위 `8ad2c00..21d918d` 커밋 하나·새 파일 두 개(`waveform-overview.tsx` +71·`waveform-overview.test.tsx` +68), 트레일러 `Task: 097-T8`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과(exit 0).
+  contract 4절 트리와 같다 — props 8개 그대로, 폭은 `useElementWidth`, 막대 수 `overviewBarCount(width)`, 루트 `relative h-12 w-full touch-pan-y select-none` + onSeek 있을 때만 `cursor-pointer`,
+  안쪽 `absolute inset-0 overflow-hidden rounded-lg bg-surface-container`, `LoudnessBars name="전체 음량 파형" from=0 to=end`·`aggregateBars(loudness, 0, end, bars, DISPLAY_METHOD)`·labels = `labelAt(segments, ((i+0.5)/bars)·end)`·`playedUntil=currentTime`.
+  보기 창 `overview-window` aria-hidden·클래스 그대로·left/width = `view.start/end`·`view.span/end` 백분율. 커서는 `currentTime !== null`일 때만, left = `clamp(currentTime, 0, end)/end`. 둘 다 `transition`·`animate` 없음.
+  마커는 082 `segment-timeline.tsx:109-119` button과 클래스·aria-label·stopPropagation·disabled 같고, 거르는 범위만 보기 범위 → `[0, end]`(개요는 전체 방송이므로 맞다).
+  포인터 핸들러 없음(T9 몫), `onViewChange`는 props로 받기만 한다.
+  테스트 이름 그대로, AC-8 값 전부(막대 90·창 33.333%/16.667%·커서 50%·마커 "첫 곡 00:15:00"·1800개면 rect 45개·마지막 x 44.15·`touch-pan-y`·transition/animate 없음) + 경계: 1800초 막대(44)는 dim 아님·45부터 dim, 3601 → 커서 100%, `null` → 커서 없음·`cursor-pointer` 없음·마커 disabled, 제목 없음·end 밖 마커 제외, 마커 클릭 `onSeek(900)` 한 번.
+  비차단 메모: 커서 하한(음수 → 0%)과 시작 음수 마커는 테스트가 없다(분기 커버리지는 100% 보고). T9 테스트에서 보태도 된다.
+  재실행(검토): `corepack pnpm@10.30.1 --dir frontend exec vitest run src/components/waveform-overview.test.tsx --pool forks --maxWorkers 1` Node 22.24.0 — 1 passed.
+  Codex 증거(`.agent-reports/097-T8.md`, gitignore 대상 확인, 검토자 재실행 아님): RED `Failed to resolve import "./waveform-overview"`, GREEN 1 passed.
+  VERIFY Node v22.24.0·lint·typecheck 통과, `test --pool forks --maxWorkers 1` 83파일 413 passed, 커버리지 구문·분기·함수·라인 100%(보고).
+  T9 진행 가능(같은 파일에 contract 4절 포인터 규칙 추가, 관문 없음).
 
 ### T9 개요를 누르면 한 번 이동하고 보기 창을 끌면 범위만 옮긴다
 - 담당: Codex · AC: AC-9

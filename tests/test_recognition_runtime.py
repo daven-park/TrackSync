@@ -5,9 +5,11 @@ from pathlib import Path
 from threading import Barrier, Event, Lock, Thread, current_thread
 from threading import enumerate as enumerate_threads
 from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 import pytest
 from sqlalchemy.orm import Session
+from test_recognition_isolation import PATH, Fake
 
 from setlister.catalog.models import Song
 from setlister.db.database import Base, make_engine
@@ -28,6 +30,7 @@ from setlister.recognition.candidates import (
     SkipReason,
     recognize_candidates,
 )
+from setlister.recognition.isolation import IsolatedSongRanker, IsolationLimits
 from setlister.recognition.runtime import (
     PreparedRecognition,
     RecognitionRuntime,
@@ -667,3 +670,112 @@ def test_thread_start_failure_releases_slot(monkeypatch: pytest.MonkeyPatch) -> 
     finally:
         _join_threads(threads)
     assert not ranker.tripped
+
+
+@pytest.mark.parametrize("gate", ["default", "rights", "missing", "invalid"])
+def test_isolated_start_only_after_gates(suggest_config: RuntimeConfig, gate: str) -> None:
+    config = suggest_config
+    if gate == "default":
+        config = RuntimeConfig()
+    elif gate == "rights":
+        config = config.model_copy(update={"catalog_rights_confirmed": False})
+    elif gate == "missing":
+        config = config.model_copy(update={"bundle": None})
+    bundle = FakeBundle(verify_error=ValueError() if gate == "invalid" else None)
+    start = Mock(side_effect=AssertionError)
+    isolated = IsolatedSongRanker(bundle.load, start_child=start)
+    try:
+        runtime = RecognitionRuntime(
+            config, verify=bundle.verify, load=isolated.start, release=isolated.close
+        )
+        assert runtime.prepare() == (None, RecognitionPolicy())
+        start.assert_not_called()
+        assert len(bundle.verify_calls) == int(gate == "invalid")
+    finally:
+        isolated.close()
+
+
+def test_inner_timeout_trips_and_releases_once(
+    suggest_config: RuntimeConfig, caplog: pytest.LogCaptureFixture
+) -> None:
+    bundle = FakeBundle()
+    release = Mock()
+    runtime = RecognitionRuntime(suggest_config, verify=bundle.verify, load=bundle.load, release=release)
+    with patch.object(runtime, "_disable_after_timeout", wraps=runtime._disable_after_timeout) as trip:
+        ranker = runtime.prepare().ranker
+        assert ranker is not None
+        with patch.object(bundle.ranker, "rank", side_effect=[RuntimeError, RecognitionTimeout]) as rank:
+            with pytest.raises(RuntimeError):
+                ranker.rank(PATH, 2)
+            assert runtime.status is RuntimeStatus.READY
+            release.assert_not_called()
+            for _ in range(2):
+                with pytest.raises(RecognitionTimeout):
+                    ranker.rank(PATH, 2)
+            assert rank.call_count == 2
+        trip.assert_called_once_with()
+    assert runtime.report().status is RuntimeStatus.TIMED_OUT
+    assert caplog.messages == ["Song recognition disabled: timed_out"]
+    runtime.close()
+    release.assert_called_once_with()
+
+
+def test_caller_timeout_releases_isolated_child(suggest_config: RuntimeConfig) -> None:
+    fake = Fake("block")
+    limits = IsolationLimits(
+        load_timeout_seconds=0.5, inference_timeout_seconds=5, shutdown_grace_seconds=0.1
+    )
+    isolated = IsolatedSongRanker(lambda _: fake, limits, start_child=fake.start)
+    config = suggest_config.model_copy(update={"window_timeout_seconds": 0.05})
+    try:
+        runtime = RecognitionRuntime(
+            config, verify=FakeBundle().verify, load=isolated.start, release=isolated.close
+        )
+        ranker = runtime.prepare().ranker
+        assert isinstance(ranker, TimedRanker)
+        with pytest.raises(RecognitionTimeout):
+            ranker.rank(PATH, 2)
+        assert fake.entered.is_set()
+        assert runtime.status is RuntimeStatus.TIMED_OUT
+        assert "terminate" in fake.steps
+        assert fake.closes == 1 and not isolated.alive
+    finally:
+        fake.release.set()
+        isolated.close()
+        if fake.thread.ident is not None:
+            _join_threads([fake.thread])
+        _join_threads([t for t in enumerate_threads() if t.name == "song-recognition"])
+
+
+@pytest.mark.parametrize("with_release", [True, False])
+def test_close_releases_once_and_turns_off(suggest_config: RuntimeConfig, with_release: bool) -> None:
+    bundle = FakeBundle()
+    release = Mock() if with_release else None
+    runtime = RecognitionRuntime(suggest_config, verify=bundle.verify, load=bundle.load, release=release)
+    assert runtime.prepare().ranker is not None
+    report = runtime.report()
+    threads = [Thread(target=runtime.close) for _ in range(4)]
+    for thread in threads:
+        thread.start()
+    _join_threads(threads)
+    runtime.close()
+    assert runtime.prepare() == (None, RecognitionPolicy())
+    assert runtime.report() == report
+    if release is not None:
+        release.assert_called_once_with()
+
+
+def test_release_failure_is_logged_by_class_name(
+    suggest_config: RuntimeConfig, caplog: pytest.LogCaptureFixture
+) -> None:
+    bundle = FakeBundle()
+    release = Mock(side_effect=OSError("C:/secret"))
+    runtime = RecognitionRuntime(suggest_config, verify=bundle.verify, load=bundle.load, release=release)
+    runtime.close()
+    runtime.close()
+    assert runtime.prepare() == (None, RecognitionPolicy())
+    assert not bundle.load_calls
+    assert runtime.status is RuntimeStatus.PENDING
+    release.assert_called_once_with()
+    assert caplog.messages == ["Song recognition release failed: OSError"]
+    assert "secret" not in caplog.text

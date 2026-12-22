@@ -112,7 +112,7 @@ class TimedRanker:
             self._raise_timeout()
         completed_at, result = completion
         # The event can already be set when the caller resumes after its deadline.
-        if completed_at > deadline:
+        if completed_at > deadline or isinstance(result, RecognitionTimeout):
             self._raise_timeout()
         if isinstance(result, BaseException):
             raise result
@@ -164,12 +164,16 @@ class RecognitionRuntime:
         load: Callable[[Path], SongRanker],
         clock: Callable[[], float] = time.perf_counter,
         memory_bytes: Callable[[], int | None] | None = None,
+        release: Callable[[], None] | None = None,
     ) -> None:
         self._config = config
         self._verify = verify
         self._load = load
         self._clock = clock
         self._memory_bytes = memory_bytes
+        self._release = release
+        self._release_lock = Lock()
+        self._closed = False
         self._lock = Lock()
         self._prepared = PreparedRecognition(None, RecognitionPolicy(top_k=config.top_k))
         status = _initial_status(config)
@@ -185,7 +189,7 @@ class RecognitionRuntime:
 
     def prepare(self) -> PreparedRecognition:
         with self._lock:
-            if self.status is RuntimeStatus.PENDING:
+            if not self._closed and self.status is RuntimeStatus.PENDING:
                 bundle = self._config.bundle
                 assert bundle is not None
                 self._prepare_bundle(bundle)
@@ -193,6 +197,21 @@ class RecognitionRuntime:
 
     def report(self) -> RuntimeReport:
         return self._report
+
+    def close(self) -> None:
+        with self._lock:
+            self._closed = True
+            self._prepared = PreparedRecognition(None, RecognitionPolicy(top_k=self._config.top_k))
+        self._release_once()
+
+    def _release_once(self) -> None:
+        with self._release_lock:
+            release, self._release = self._release, None
+        if release is not None:
+            try:
+                release()
+            except Exception as error:
+                logger.warning("Song recognition release failed: %s", type(error).__name__)
 
     def _prepare_bundle(self, bundle: Path) -> None:
         started = _measure(self._clock)
@@ -232,3 +251,4 @@ class RecognitionRuntime:
             self._prepared = PreparedRecognition(None, RecognitionPolicy(top_k=self._config.top_k))
             self._report = self._report.model_copy(update={"status": RuntimeStatus.TIMED_OUT})
         logger.warning("Song recognition disabled: %s", RuntimeStatus.TIMED_OUT.value)
+        self._release_once()

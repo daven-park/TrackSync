@@ -1,5 +1,5 @@
 import { useRef, useState, type PointerEvent } from "react";
-import { labelAt, type Segment } from "@/lib/segments";
+import { labelAt, SEGMENT_LEGEND, type Segment } from "@/lib/segments";
 import { formatTimestamp } from "@/lib/timecode";
 import { useElementWidth } from "@/lib/use-element-width";
 import { aggregateBars, detailBarCount, DISPLAY_METHOD, keyPreview, timeAtX, type View } from "@/lib/waveform";
@@ -19,6 +19,9 @@ type Props = {
 export function WaveformDetail({ loudness, segments, end, currentTime, view, onViewChange, onSeek }: Props) {
   const [ref, width] = useElementWidth<HTMLDivElement>();
   const [preview, setPreview] = useState<number | null>(null);
+  const [hover, setHover] = useState<{ x: number; time: number } | null>(null);
+  const hoverLabel = hover && labelAt(segments, hover.time);
+  const sample = hover && loudness[Math.floor(hover.time)];
   const pointer = useRef<number | null>(null);
   const { start, span } = view;
   const bars = detailBarCount(span, width);
@@ -76,14 +79,22 @@ export function WaveformDetail({ loudness, segments, end, currentTime, view, onV
           },
         })}
         onPointerDown={(event) => {
+          setHover(null);
           if (!onSeek || pointer.current !== null) return;
           event.currentTarget.setPointerCapture(event.pointerId);
           pointer.current = event.pointerId;
           setPreview(pointerTime(event));
         }}
         onPointerMove={(event) => {
-          if (pointer.current === event.pointerId) setPreview(pointerTime(event));
+          if (pointer.current === event.pointerId) {
+            setPreview(pointerTime(event));
+          } else if (pointer.current === null && event.buttons === 0) {
+            const { left, width } = event.currentTarget.getBoundingClientRect();
+            const x = event.clientX - left;
+            setHover({ x: x / width, time: timeAtX(x, width, view, end) });
+          }
         }}
+        onPointerLeave={() => setHover(null)}
         onPointerUp={finish}
         onPointerCancel={finish}
         onLostPointerCapture={finish}
@@ -121,6 +132,16 @@ export function WaveformDetail({ loudness, segments, end, currentTime, view, onV
             style={{ left: pct(preview) }}
           >
             {formatTimestamp(preview, useHours)}
+          </div>
+        )}
+        {preview === null && hover !== null && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-1 z-20 -translate-x-1/2 -translate-y-full rounded-md bg-surface-container-highest px-2 py-1 text-xs font-medium whitespace-nowrap text-on-surface"
+            style={{ left: `${Math.min(95, Math.max(5, hover.x * 100))}%` }}
+          >
+            {formatTimestamp(hover.time, useHours)} · {hoverLabel === null ? "미분류" : SEGMENT_LEGEND[hoverLabel].name}
+            {sample !== undefined && ` · 음량 ${sample}`}
           </div>
         )}
       </div>

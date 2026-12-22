@@ -142,3 +142,36 @@ it("is read only without a player", () => {
   expect(props.onViewChange).not.toHaveBeenCalled();
   expect(onSeek).not.toHaveBeenCalled();
 });
+
+it("shows the time, label and raw loudness on hover", () => {
+  const { root, props, rerender, onSeek } = setup();
+  const detail = {
+    ...props,
+    currentTime: null,
+    view: { start: 150, span: 1200 },
+    segments: [{ ...props.segments[0], startTime: 450, endTime: 451 }],
+    loudness: [...Array<number>(450).fill(60), 72, 100, 0],
+  };
+  rerender(<WaveformDetail {...detail} onSeek={onSeek} />);
+  fireEvent.pointerMove(root, point(150));
+  const tip = screen.getByText("07:30 · 완곡 가창 · 음량 72");
+  expect(parseFloat(tip.style.left)).toBeCloseTo(25, 3);
+  fireEvent.pointerDown(root, point(150));
+  fireEvent.pointerMove(root, point(151));
+  expect(root).not.toHaveTextContent("음량");
+  fireEvent.pointerCancel(root, point(151));
+  expect(tip).not.toBeInTheDocument();
+
+  rerender(<WaveformDetail {...detail} />);
+  fireEvent.pointerMove(root, { ...point(150), buttons: 1 });
+  expect(root).not.toHaveTextContent("음량");
+  fireEvent.pointerMove(root, point(150.375));
+  expect(root).toHaveTextContent("07:30 · 완곡 가창 · 음량 72");
+  fireEvent.pointerMove(root, point(151));
+  expect(root).toHaveTextContent("07:32 · 미분류 · 음량 0");
+  fireEvent.pointerMove(root, point(151.5));
+  expect(screen.getByText("07:33 · 미분류")).toBeInTheDocument();
+  fireEvent.pointerLeave(root);
+  expect(root).not.toHaveTextContent("미분류");
+  expect(onSeek).not.toHaveBeenCalled();
+});

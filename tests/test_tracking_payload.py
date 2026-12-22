@@ -329,3 +329,212 @@ def test_fixed_terminal_tags() -> None:
         }
         assert fixed.items() <= tags.items()
         assert fixed.keys() <= payload.TERMINAL_TAG_KEYS
+
+
+_TIME = {
+    "time.queue_seconds": 60.0,
+    "time.download_seconds": 100.0,
+    "time.extract_seconds": 40.0,
+    "time.segmenting_seconds": 60.0,
+    "time.finalize_seconds": 10.0,
+    "time.wall_seconds": 210.0,
+    "time.speed_x": 25.4 / 210,
+}
+
+
+def _assert_metrics(
+    facts: payload.AnalysisFacts,
+    prefixes: tuple[str, ...],
+    expected: dict[str, float],
+    gaps: dict[str, str],
+) -> None:
+    result = payload.build_run_payload(facts)
+    selected = [m for m in result.record.metrics if m.key.startswith(prefixes)]
+    assert [m.key for m in selected] == sorted(expected)
+    assert all(m.step == 0 and isinstance(m.value, float) for m in selected)
+    assert {m.key: m.value for m in selected} == pytest.approx(expected, abs=1e-9)
+    assert {k: v for k, v in result.missing.items() if k.startswith(prefixes)} == gaps
+    assert {
+        k: v for k, v in result.record.tags.items() if k.startswith(tuple("missing." + p for p in prefixes))
+    } == {"missing." + k: v for k, v in gaps.items()}
+
+
+def test_time_metrics_follow_stage_boundaries() -> None:
+    live = live_full_facts()
+    prefixes = ("time.", "media.")
+    media = {"media.duration_seconds": 25.4}
+    _assert_metrics(live, prefixes, {**media, **_TIME}, {})
+    _assert_metrics(
+        upload_failed_facts(),
+        prefixes,
+        {"time.queue_seconds": 30.0, "time.extract_seconds": 60.0, "time.wall_seconds": 60.0},
+        {
+            "time.download_seconds": "not_applicable",
+            "time.segmenting_seconds": "not_reached",
+            "time.finalize_seconds": "not_reached",
+            "time.speed_x": "duration_missing",
+            "media.duration_seconds": "duration_missing",
+        },
+    )
+    _assert_metrics(backfill_facts(), prefixes, media, dict.fromkeys(_TIME, "not_recorded_at_analysis_time"))
+    past = backfill_facts()
+    upload = past.context.model_copy(update={"platform": "upload"})
+    _assert_metrics(
+        past.model_copy(update={"context": upload}),
+        prefixes,
+        media,
+        {**dict.fromkeys(_TIME, "not_recorded_at_analysis_time"), "time.download_seconds": "not_applicable"},
+    )
+    _assert_metrics(
+        live.model_copy(update={"stages": payload.StageTimes()}),
+        prefixes,
+        media,
+        dict.fromkeys(_TIME, "not_measured"),
+    )
+    start = live.context.created_ms + 60000
+    zero = live.model_copy(
+        update={"stages": payload.StageTimes(download_started_ms=start), "terminal_ms": start}
+    )
+    _assert_metrics(
+        zero,
+        prefixes,
+        {**media, "time.queue_seconds": 60.0, "time.download_seconds": 0.0, "time.wall_seconds": 0.0},
+        {
+            "time.extract_seconds": "not_reached",
+            "time.segmenting_seconds": "not_reached",
+            "time.finalize_seconds": "not_reached",
+            "time.speed_x": "empty_denominator",
+        },
+    )
+    for duration in (0.0, -1.0, float("nan"), float("inf")):
+        _assert_metrics(
+            live.model_copy(update={"duration_seconds": duration}),
+            prefixes,
+            {k: v for k, v in _TIME.items() if k != "time.speed_x"},
+            {"media.duration_seconds": "duration_missing", "time.speed_x": "duration_missing"},
+        )
+
+
+@pytest.mark.parametrize(
+    ("field", "offset"),
+    [
+        ("segmenting_started_ms", None),
+        ("extract_started_ms", 59999),
+        ("download_started_ms", -1),
+        ("finalize_started_ms", 270001),
+    ],
+)
+def test_time_metrics_reject_out_of_order_stages(field: str, offset: int | None) -> None:
+    live = live_full_facts()
+    stages = live.stages.model_copy(
+        update={field: None if offset is None else live.context.created_ms + offset}
+    )
+    _assert_metrics(
+        live.model_copy(update={"stages": stages}),
+        ("time.", "media."),
+        {"media.duration_seconds": 25.4},
+        dict.fromkeys(_TIME, "inconsistent"),
+    )
+
+
+def test_count_and_score_metrics() -> None:
+    live = live_full_facts()
+    common = {
+        "chunks.total": 2.0,
+        "chunks.other": 0.0,
+        "tracks.candidates": 2.0,
+        "tracks.auto_titled": 0.0,
+        "tracks.with_suggestions": 1.0,
+        "suggestions.total": 3.0,
+        "score.singing.count": 2.0,
+        "score.singing.min": 0.42,
+    }
+    prefixes = ("chunks.", "tracks.", "suggestions.", "score.", "recovery.")
+    _assert_metrics(
+        live,
+        prefixes,
+        {
+            **common,
+            "chunks.done": 2.0,
+            "chunks.failed": 0.0,
+            "chunks.wall_seconds_p50": 16.0,
+            "chunks.wall_seconds_p95": 19.6,
+            "chunks.wall_seconds_max": 20.0,
+            "recovery.restarts": 0.0,
+            "score.singing.null_count": 0.0,
+            "score.singing.p50": 0.66,
+            "score.singing.mean": 0.66,
+            "score.singing.max": 0.9,
+        },
+        {"chunks.retries": "not_measured"},
+    )
+    _assert_metrics(
+        backfill_facts(),
+        prefixes,
+        {
+            **common,
+            "chunks.done": 1.0,
+            "chunks.failed": 1.0,
+            "score.singing.null_count": 1.0,
+            "score.singing.p50": 0.42,
+            "score.singing.mean": 0.42,
+            "score.singing.max": 0.42,
+        },
+        dict.fromkeys(
+            ("chunks.wall", "chunks.retries", "recovery.restarts"), "not_recorded_at_analysis_time"
+        ),
+    )
+    _assert_metrics(
+        upload_failed_facts(),
+        ("chunks.wall", "score."),
+        {"score.singing.count": 0.0, "score.singing.null_count": 0.0},
+        {"chunks.wall": "no_values", "score.singing.stats": "no_values"},
+    )
+    tracks = live.tracks.model_copy(update={"candidate_scores": (0.1, None, 0.2)})
+    _assert_metrics(
+        live.model_copy(update={"tracks": tracks}),
+        ("score.",),
+        {"score.singing.count": 3.0, "score.singing.null_count": 1.0},
+        {"score.singing.stats": "inconsistent"},
+    )
+    chunks = live.chunks.model_copy(update={"wall_seconds": None, "recovery_restarts": None})
+    _assert_metrics(
+        live.model_copy(update={"chunks": chunks}),
+        ("chunks.wall", "recovery."),
+        {},
+        {"chunks.wall": "not_measured", "recovery.restarts": "not_measured"},
+    )
+
+
+def test_resource_loudness_and_retry_missing_reasons() -> None:
+    live = live_full_facts()
+    prefixes = ("resource", "loudness.", "chunks.retries")
+    loudness = {"loudness.values": 26.0}
+    retry = {"chunks.retries": "not_measured"}
+    _assert_metrics(
+        live,
+        prefixes,
+        {**loudness, "resource.children_cpu_seconds": 3.5, "resource.children_max_rss_mib": 512.0},
+        retry,
+    )
+    _assert_metrics(
+        live.model_copy(update={"resource_supported": False}),
+        prefixes,
+        loudness,
+        {**retry, "resource": "unavailable_on_platform"},
+    )
+    _assert_metrics(
+        live.model_copy(update={"resource": None}), prefixes, loudness, {**retry, "resource": "not_measured"}
+    )
+    _assert_metrics(
+        upload_failed_facts(),
+        prefixes,
+        {},
+        {**retry, "resource": "unavailable_on_platform", "loudness.values": "no_values"},
+    )
+    _assert_metrics(
+        backfill_facts(),
+        prefixes,
+        loudness,
+        dict.fromkeys(("chunks.retries", "resource"), "not_recorded_at_analysis_time"),
+    )

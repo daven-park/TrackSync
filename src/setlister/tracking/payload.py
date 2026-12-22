@@ -1,12 +1,15 @@
 """Validated analysis facts for tracking runs."""
 
+import math
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
+from itertools import pairwise
+from statistics import fmean
 from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, model_validator
 
-from setlister.tracking.outbox import Outcome, RunKind, RunRecord
+from setlister.tracking.outbox import Outcome, RecordMetric, RunKind, RunRecord
 
 SEGMENT_LABELS: tuple[str, ...] = ("singing", "humming", "bgm", "talk")
 _LABEL_ERROR = "segment labels must be exactly singing, humming, bgm, talk"
@@ -451,6 +454,135 @@ def _missing_reason(facts: AnalysisFacts, name: str, value: str | int | float | 
     return None
 
 
+_STAGE_KEYS = (
+    "time.download_seconds",
+    "time.extract_seconds",
+    "time.segmenting_seconds",
+    "time.finalize_seconds",
+)
+_TIME_KEYS = ("time.queue_seconds", *_STAGE_KEYS, "time.wall_seconds", "time.speed_x")
+
+
+def _time_metrics(facts: AnalysisFacts, missing: dict[str, MissingReason]) -> dict[str, float]:
+    metrics: dict[str, float] = {}
+    duration = facts.duration_seconds
+    if duration is None or not math.isfinite(duration) or duration <= 0:
+        missing["media.duration_seconds"] = MissingReason.DURATION_MISSING
+        duration = None
+    else:
+        metrics["media.duration_seconds"] = duration
+
+    stages = facts.stages
+    keys: tuple[str, ...] = _STAGE_KEYS
+    times: tuple[int | None, ...] = (
+        stages.download_started_ms,
+        stages.extract_started_ms,
+        stages.segmenting_started_ms,
+        stages.finalize_started_ms,
+    )
+    upload = facts.context.platform == "upload"
+    if upload:
+        keys = keys[1:]
+        times = times[1:]
+    starts = [t for t in times if t is not None]
+    created, end = facts.context.created_ms, facts.terminal_ms
+    if facts.context.run_kind == RunKind.BACKFILL:
+        missing.update(dict.fromkeys(_TIME_KEYS, MissingReason.NOT_RECORDED_AT_ANALYSIS_TIME))
+        if upload:
+            missing["time.download_seconds"] = MissingReason.NOT_APPLICABLE
+    elif not starts:
+        missing.update(dict.fromkeys(_TIME_KEYS, MissingReason.NOT_MEASURED))
+    elif None in times[: len(starts)] or any(a > b for a, b in pairwise([created, *starts, end])):
+        missing.update(dict.fromkeys(_TIME_KEYS, MissingReason.INCONSISTENT))
+    else:
+        if upload:
+            missing["time.download_seconds"] = MissingReason.NOT_APPLICABLE
+        metrics["time.queue_seconds"] = (starts[0] - created) / 1000
+        for key, (a, b) in zip(keys, pairwise([*starts, end]), strict=False):
+            metrics[key] = (b - a) / 1000
+        missing.update(dict.fromkeys(keys[len(starts) :], MissingReason.NOT_REACHED))
+        wall = (end - starts[0]) / 1000
+        metrics["time.wall_seconds"] = wall
+        if duration is None:
+            missing["time.speed_x"] = MissingReason.DURATION_MISSING
+        elif wall == 0:
+            missing["time.speed_x"] = MissingReason.EMPTY_DENOMINATOR
+        else:
+            metrics["time.speed_x"] = duration / wall
+    return metrics
+
+
+def _percentile(ordered: list[float], p: int) -> float:
+    position = p / 100 * (len(ordered) - 1)
+    left = math.floor(position)
+    return ordered[left] + (ordered[math.ceil(position)] - ordered[left]) * (position - left)
+
+
+def _analysis_metrics(facts: AnalysisFacts, missing: dict[str, MissingReason]) -> dict[str, float]:
+    metrics = _time_metrics(facts, missing)
+    chunks, tracks = facts.chunks, facts.tracks
+    scores = tracks.candidate_scores
+    metrics.update(
+        {
+            "chunks.total": float(chunks.total),
+            "chunks.done": float(chunks.done),
+            "chunks.failed": float(chunks.failed),
+            "chunks.other": float(chunks.total - chunks.done - chunks.failed),
+            "tracks.candidates": float(tracks.candidates),
+            "tracks.auto_titled": float(tracks.auto_titled),
+            "tracks.with_suggestions": float(tracks.with_suggestions),
+            "suggestions.total": float(tracks.suggestions_total),
+            "score.singing.count": float(len(scores)),
+            "score.singing.null_count": float(scores.count(None)),
+        }
+    )
+    valid = sorted(s for s in scores if s is not None)
+    if len(scores) != tracks.candidates:
+        missing["score.singing.stats"] = MissingReason.INCONSISTENT
+    elif not valid:
+        missing["score.singing.stats"] = MissingReason.NO_VALUES
+    else:
+        metrics["score.singing.min"] = valid[0]
+        metrics["score.singing.p50"] = _percentile(valid, 50)
+        metrics["score.singing.mean"] = fmean(valid)
+        metrics["score.singing.max"] = valid[-1]
+    if facts.loudness_values is None:
+        missing["loudness.values"] = MissingReason.NO_VALUES
+    else:
+        metrics["loudness.values"] = float(facts.loudness_values)
+
+    if facts.context.run_kind == RunKind.BACKFILL:
+        missing.update(
+            dict.fromkeys(
+                ("chunks.retries", "chunks.wall", "recovery.restarts", "resource"),
+                MissingReason.NOT_RECORDED_AT_ANALYSIS_TIME,
+            )
+        )
+        return metrics
+    missing["chunks.retries"] = MissingReason.NOT_MEASURED
+    if chunks.wall_seconds is None:
+        missing["chunks.wall"] = MissingReason.NOT_MEASURED
+    elif not chunks.wall_seconds:
+        missing["chunks.wall"] = MissingReason.NO_VALUES
+    else:
+        walls = sorted(chunks.wall_seconds)
+        metrics["chunks.wall_seconds_p50"] = _percentile(walls, 50)
+        metrics["chunks.wall_seconds_p95"] = _percentile(walls, 95)
+        metrics["chunks.wall_seconds_max"] = walls[-1]
+    if chunks.recovery_restarts is None:
+        missing["recovery.restarts"] = MissingReason.NOT_MEASURED
+    else:
+        metrics["recovery.restarts"] = float(chunks.recovery_restarts)
+    if not facts.resource_supported:
+        missing["resource"] = MissingReason.UNAVAILABLE_ON_PLATFORM
+    elif facts.resource is None:
+        missing["resource"] = MissingReason.NOT_MEASURED
+    else:
+        metrics["resource.children_cpu_seconds"] = facts.resource.children_cpu_seconds
+        metrics["resource.children_max_rss_mib"] = facts.resource.children_max_rss_mib
+    return metrics
+
+
 def build_run_payload(facts: AnalysisFacts) -> RunPayload:
     classifier = facts.classifier
     rec = facts.recognition
@@ -479,6 +611,7 @@ def build_run_payload(facts: AnalysisFacts) -> RunPayload:
             missing[name] = reason
         else:
             params[name] = repr(float(value)) if isinstance(value, float) else str(value)
+    metrics = _analysis_metrics(facts, missing)
     tags = {
         "tracksync.analysis_terminal_at": iso_ms(facts.terminal_ms),
         "tracksync.terminal_at_source": "commit"
@@ -495,6 +628,10 @@ def build_run_payload(facts: AnalysisFacts) -> RunPayload:
         opening_tags=build_opening_tags(facts.context),
         outcome=facts.outcome,
         end_time_ms=facts.terminal_ms,
-        record=RunRecord(params=params, tags=dict(sorted(tags.items())), metrics=[]),
-        missing=missing,
+        record=RunRecord(
+            params=params,
+            tags=dict(sorted(tags.items())),
+            metrics=[RecordMetric(key=key, value=value) for key, value in sorted(metrics.items())],
+        ),
+        missing=dict(sorted(missing.items())),
     )

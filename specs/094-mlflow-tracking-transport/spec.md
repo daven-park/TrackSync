@@ -1,7 +1,7 @@
 ---
 id: "094"
 title: MLflow 추적 전송 계층 (익명 분석 키·REST 클라이언트·오류 분류)
-status: Planned
+status: Done
 milestone: Post-MVP
 domains: [ING]
 prd: [FR-15, NFR-01, NFR-04, NFR-10]
@@ -111,4 +111,35 @@ MLflow 서버와 주고받는 코드는 아직 없다. 089 계약 2절 끝(익�
 
 ## 검증 기록
 
-spec-verify가 채운다.
+- 날짜: 2026-12-23. 검증 HEAD `029df07`(= 검토된 `8b15dbd` + 099 문서 `edfbb12` + 099 계약 코드 블록 포맷 `029df07`). 094 구현 범위 `f57a704..1f43c53`(T1~T6 구현·검토 커밋).
+- 범위: 백엔드만(094는 `src/setlister/tracking/`과 테스트만 바꿨다). 프론트엔드는 이 스펙이 건드리지 않아 돌리지 않았다.
+- 고정 게이트(모두 `PYTHONUTF8=1 uv run --no-sync`, 순서대로):
+  1. `ruff check .` — All checks passed!
+  2. `ruff format --check .` — 첫 실행은 `specs/099-tracking-outbox-retry/contract.md` 코드 블록 1건(094 밖, `edfbb12`)으로 실패. 총괄 지시로 공백·줄바꿈만 포맷한 별도 docs 커밋 `029df07`을 남기고 1단계부터 다시 실행 → 706 files already formatted.
+  3. `mypy` — Success: no issues found in 96 source files.
+  4. `pytest -m unit --no-cov -v` — 1019 passed, 324 deselected.
+  5. `pytest -m integration --no-cov -v` — 323 passed, 1020 deselected.
+  6. `pytest -q` — 1335 passed, 8 deselected. Required test coverage of 100% reached. Total coverage: 100.00% (TOTAL 4685문·0 누락, 952분기·0 부분).
+     094 파일: `tracking/keys.py` 16문·6분기 100%, `tracking/rest.py` 175문·38분기 100%, `tracking/batch.py` 72문·22분기 100% (`config.py` 65·24 100%).
+  7. 격리 E2E `pytest -m e2e --no-cov -v -rs`(`SETLISTER_DATABASE_URL=sqlite:///data/e2e.db`, `SETLISTER_DATA_ROOT=data/e2e-sources`) — 7 passed, 1 skipped.
+     건너뜀: `test_e2e_panns.py::test_panns_classifier_runs_on_the_real_checkpoint` — 이 PC에 PANNs 체크포인트가 없음(`~/panns_data/Cnn14_DecisionLevelMax.pth`). 모델을 받지 않았다.
+     사전 점검: 3000·8000·8099 LISTEN 없음, `data/e2e.db`를 읽기 전용(`mode=ro`)으로 열어 `sources`·`chunks` 0행(미완료 행 없음). 정리 확인: `e2e.db` SHA-256 전후 동일, `data/e2e-sources` 생성 안 됨, 세 포트 다시 비어 있음.
+- 외부 접속·실제 MLflow·모델·설치·`.env`·Dev·제품 코드 변경 없음.
+
+| AC | 테스트 (tests/…) | 결과 (4단계 -v 실행 수) |
+|---|---|---|
+| AC-1 | test_tracking_keys.py::test_analysis_key_is_stable_and_salted | 1 passed |
+| AC-2 | test_tracking_keys.py::test_analysis_key_rejects_bad_inputs_without_echoing_them | 4 passed |
+| AC-3 | test_tracking_rest.py::test_responses_are_classified_by_status_and_operation, ::test_transport_errors_never_echo_uri_body_or_salt | 40 + 4 passed |
+| AC-4 | test_tracking_rest.py::test_experiment_is_found_or_created_once | 5 passed |
+| AC-5 | test_tracking_rest.py::test_deleted_or_foreign_experiment_is_rejected | 11 passed |
+| AC-6 | test_tracking_rest.py::test_run_is_reused_by_analysis_key | 5 passed |
+| AC-7 | test_tracking_rest.py::test_unknown_create_outcome_is_resolved_by_search | 8 passed |
+| AC-8 | test_tracking_batch.py::test_batch_is_split_within_mlflow_limits | 1 passed |
+| AC-9 | test_tracking_batch.py::test_oversized_entries_are_rejected | 11 passed |
+| AC-10 | test_tracking_rest.py::test_batch_update_and_tag_requests_match_contract (+ ::test_batch_update_and_tag_requests_classify_503_as_transient) | 1 + 3 passed |
+
+- 계약 대조: `inspect`로 `keys`·`rest`·`batch`의 상수·열거값·시그니처·모델 설정(frozen·extra)을 contract.md 1~6절과 비교해 모두 같다. 7·8절은 범위 밖이라 구현이 없다.
+  094 diff(`src`)에 `Any`·`# type: ignore`·맨 컬렉션·`setlister.api` import 없음. `setlister.tracking`을 import하는 앱 코드 없음(범위 "앱 어디에서도 호출하지 않는다"와 일치). DB·ERD 변경 없음.
+- 화면 확인: UI 도메인 없음(해당 없음).
+- `specs/README.md` 현황 갱신은 이 스펙 범위 밖(공용 문서)이라 하지 않았다. 총괄이 반영한다.

@@ -3,6 +3,8 @@
 이 스펙의 태스크는 T1~T6이다. 모두 `src/setlister/tracking/`의 새 모듈과 새 테스트 파일만 바꾸며 `httpx.MockTransport`와 합성 입력만으로 검증한다.
 Artifact·재시도 대기·상태 저장·수명주기·배포·데이터 연동은 spec.md "후속 연동" Y1~Y6이다. 구현 위임은 총괄이 따로 배정한다.
 
+> 2026-12-23 spec-verify 통과(HEAD `029df07`): 고정 게이트 1~7, 전체 1335 passed·100%, 격리 E2E 7 passed·1 skipped(PANNs 체크포인트 없음). 상세는 spec.md "검증 기록".
+
 ## 공통
 
 - **구현은 Codex**(codex-relay). 값·이름·문구·시그니처는 [contract.md](contract.md) 1~6절에서 **그대로 복사**한다. 7·8절은 범위가 아니다.

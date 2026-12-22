@@ -20,7 +20,7 @@ function ServerStatusBadge() {
   useEffect(() => { fetchServerStatus().then(setStatus); }, []);
   const appearance = SERVER_STATUS[status];
   return (
-    <p data-testid="server-status" className={`hidden md:inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-3 py-1 text-xs ${status === "down" ? "text-error" : "text-on-surface"}`}>
+    <p data-testid="server-status" className={`hidden lg:inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-3 py-1 text-xs ${status === "down" ? "text-error" : "text-on-surface"}`}>
       <span aria-hidden="true" className={`size-2 rounded-full ${appearance.dot}`} />
       {appearance.label}
     </p>
@@ -60,7 +60,7 @@ export function Topbar() {
             </Link>
             <div className="flex items-center gap-2">
               <span aria-hidden="true" className="hidden sm:grid size-8 shrink-0 place-items-center rounded-full bg-primary-container text-sm font-semibold text-on-primary-container">{me.email[0].toUpperCase()}</span>
-              <div className="hidden md:flex flex-col leading-tight">
+              <div className="hidden lg:flex flex-col leading-tight">
                 <span className="text-sm text-on-surface-variant">{me.email}</span>
                 <span className="text-xs text-on-surface-variant">Free 플랜</span>
               </div>

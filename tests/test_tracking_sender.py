@@ -1,5 +1,8 @@
+import threading
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Never, TypedDict
 
@@ -20,9 +23,11 @@ from setlister.tracking.outbox import (
     RunRecord,
     TerminalEvent,
     TrackingOutbox,
+    backoff_seconds,
     ensure_outbox_schema,
     make_outbox_engine,
 )
+from setlister.tracking.recorder import OutboxRecorder
 from setlister.tracking.rest import (
     FailureKind,
     MlflowRestClient,
@@ -539,3 +544,101 @@ def test_interrupted_terminal_delivery_is_replayed_idempotently(setup: _Setup, f
         "tracksync.finalized": "true",
     }
     assert run["metrics"] == [progress] + _terminal_metrics(terminal) * copies
+
+
+@contextmanager
+def _open_box(path: Path) -> Iterator[TrackingOutbox]:
+    engine = make_outbox_engine(path)
+    try:
+        ensure_outbox_schema(engine)
+        yield TrackingOutbox(engine)
+    finally:
+        engine.dispose()
+
+
+def test_drain_recovers_after_restart_with_a_single_run(tmp_path: Path) -> None:
+    path = tmp_path / "outbox.db"
+    fake = FakeMlflow()
+    clock = FakeClock(1000)
+    dt = datetime.fromtimestamp(1, UTC)
+    salt = b"s" * 32
+
+    def offline(request: httpx.Request) -> Never:
+        raise httpx.ConnectError("offline", request=request)
+
+    with _open_box(path) as box, build_http_client(5.0, transport=httpx.MockTransport(offline)) as http:
+        recorder = OutboxRecorder(box, salt=salt)
+        assert recorder.analysis_started(1, dt, started_at=dt, tags={})
+        assert recorder.analysis_progress(1, dt, chunks_done=2, at=dt)
+        assert recorder.analysis_finished(
+            1,
+            dt,
+            started_at=dt,
+            tags={},
+            outcome=Outcome.DONE,
+            ended_at=dt,
+            record=RunRecord(params={}, tags={}, metrics=[]),
+        )
+        client = MlflowRestClient("http://mlflow:5000", http)
+        sender = OutboxSender(box, client, experiment=_EXP, clock_ms=clock.ms)
+        assert sender.drain(limit=5) == [PassResult.RETRY_SCHEDULED, PassResult.IDLE]
+
+    clock.now += backoff_seconds(1) * 1000 + 1
+    with build_http_client(5.0, transport=httpx.MockTransport(fake.handler)) as http:
+        client = MlflowRestClient("http://mlflow:5000", http)
+        with _open_box(path) as reopened:
+            sender = OutboxSender(reopened, client, experiment=_EXP, clock_ms=clock.ms)
+            assert sender.drain(limit=5) == [PassResult.FINALIZED, PassResult.IDLE]
+            assert len(fake.runs) == 1
+            assert fake.runs["r1"]["info"]["status"] == "FINISHED"
+            assert fake.runs["r1"]["tags"]["tracksync.finalized"] == "true"
+            assert fake.applied.count("runs/set-tag") == 1
+            assert fake.applied.count("runs/update") == 1
+
+            recorder = OutboxRecorder(reopened, salt=salt)
+            assert recorder.analysis_started(2, dt, started_at=dt, tags={})
+            assert reopened.claim_next("a" * 32, now_ms=clock.ms()) is not None
+
+        fake.requests.clear()
+        with _open_box(path) as recovered:
+            sender = OutboxSender(recovered, client, experiment=_EXP, clock_ms=clock.ms)
+            assert sender.drain(limit=5) == [PassResult.IDLE]
+            assert not fake.requests
+            clock.now += 120_001
+            assert sender.drain(limit=5) == [PassResult.DELIVERED, PassResult.IDLE]
+
+            recorder = OutboxRecorder(recovered, salt=salt)
+            for source in (3, 4, 5):
+                assert recorder.analysis_started(source, dt, started_at=dt, tags={})
+            for limit in (0, True):
+                with pytest.raises(ValueError, match="^limit must be a positive integer$"):
+                    sender.drain(limit=limit)
+            assert sender.drain(limit=2) == [PassResult.DELIVERED, PassResult.DELIVERED]
+            assert sender.drain(limit=2) == [PassResult.DELIVERED, PassResult.IDLE]
+
+
+def test_concurrent_senders_create_one_run(setup: _Setup, tmp_path: Path) -> None:
+    barrier = threading.Barrier(2)
+    results: list[PassResult] = []
+
+    def send(sender: OutboxSender) -> None:
+        barrier.wait(timeout=10)
+        results.append(sender.run_once())
+
+    with _open_box(tmp_path / "outbox.db") as other:
+        first = setup.sender()
+        second = OutboxSender(other, setup.client, experiment=_EXP, clock_ms=setup.clock.ms)
+        threads = [threading.Thread(target=send, args=(sender,)) for sender in (first, second)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=10)
+            assert not thread.is_alive()
+        assert set(results) == {PassResult.DELIVERED, PassResult.IDLE}
+        assert setup.fake.endpoints.count(_CREATE) == 1
+
+        setup.box.add_terminal(setup.row().opening, _terminal(Outcome.DONE), now_ms=setup.clock.ms())
+        assert first.drain(limit=1) == [PassResult.FINALIZED]
+        assert second.drain(limit=1) == [PassResult.IDLE]
+        assert len(setup.fake.runs) == 1
+        assert setup.fake.applied.count("runs/update") == 1

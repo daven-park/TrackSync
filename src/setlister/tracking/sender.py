@@ -80,6 +80,17 @@ class OutboxSender:
             _LOG.warning("%s", type(exc).__name__)
             return PassResult.STORE_ERROR
 
+    def drain(self, *, limit: int) -> list[PassResult]:
+        if isinstance(limit, bool) or limit < 1:
+            raise ValueError("limit must be a positive integer")
+        results: list[PassResult] = []
+        for _ in range(limit):
+            result = self.run_once()
+            results.append(result)
+            if result == PassResult.IDLE:
+                break
+        return results
+
     def _process(self, claim: Claim) -> PassResult:
         try:
             if claim.run_id is None:

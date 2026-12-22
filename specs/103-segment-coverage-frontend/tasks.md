@@ -75,7 +75,19 @@
   나머지 0, unclassified 3, multi 0, 초 값 `toBeCloseTo(x, 9)`). 스윕(2.3절 3·4번)은 이 태스크에서 넣되, 이 세 입력으로 덮이지 않는 분기(다른 라벨 2개 이상 → `multiLabelSeconds`)는
   T4로 미룬다 — 커밋마다 커버리지 100%.
 - 커밋: `feat(frontend): measure segment coverage against the video length`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `bd177b6`
+- 검토(Claude, 2026-12-23): 범위 `3affd86..bd177b6` 커밋 하나·두 파일(`segments.ts` +51·`segments.test.ts` +37/−1), 트레일러 `Task: 103-T3`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과(exit 0).
+  `SegmentCoverage` 타입이 contract 2절 필드·순서 그대로, `segmentCoverage` 시그니처 일치. 결측 검사 `null`·`<= 0`·`!Number.isFinite` — `NaN`은 `<= 0`을 통과하고 `isFinite`에서, `-Infinity`는 `<= 0`에서 걸린다.
+  2.3절 2번 자르기(`max(startTime, 0)`·`min(endTime, D)`·`b > a`일 때만 이벤트), 3번 `time`으로만 정렬, 4번 스윕: `time > prev`일 때만 칸을 재므로 같은 시각 이벤트는 모두 적용된 뒤 다음 칸을 잰다(명시적 묶음과 같은 결과),
+  활성 라벨 `EXCLUSIVE_PRIORITY.filter`, 덮인 시간·union·첫 활성 라벨 exclusive 가산, 5번 `unclassified = D − 덮인 시간`. 구간마다 전체를 다시 훑지 않음(O(n log n)). 추가 export 없음(`coveredSeconds`는 지역 변수).
+  `multiLabelSeconds`는 리터럴 `0` — 태스크 메모대로 다중 라벨 분기를 T4로 미룬 것이며, **T4는 이 리터럴을 누적값으로 바꾸고 `active.length > 1` 분기를 넣어야 한다**.
+  테스트 이름 그대로, 결측 다섯 값(`null`·0·−1·`NaN`·`Infinity`)을 `F1_SEGMENTS`로 `toBe(null)`, E4·E5 D 10·union·exclusive `toEqual` 네 0·unclassified 10·multi 0, C1 union·exclusive singing 5·talk 2·나머지 0·unclassified 3·multi 0
+  (`toBeCloseTo(x, 9)`) — contract 4절 E4·E5·C1 행과 일치, C1 손계산(0–5 singing, 5–8 빈틈, 8–10 talk) 확인. `E4`·`E5`·`C1` 상수가 contract 표 그대로 파일 위쪽에 생겼다.
+  분기 커버: C1의 `time > prev` 거짓(첫 이벤트 0)·`active.length > 0` 거짓(5→8 빈틈) 모두 이 세 입력으로 지나간다.
+  기존 export 본문·기존 `it`/`describe` 블록 삭제·변경 줄 없음 — 유일한 −1줄은 import 목록이며 기존 이름 유지, `segmentCoverage` 추가만. 호출부·e2e·`package.json` 변경 없음(현재 호출부 동작 불변).
+  Codex 증거(`.agent-reports/103-T3.md`·`103-T3-verify.log`, gitignore 대상 확인, 검토자 재실행 아님): RED 1 failed·7 skipped — `TypeError: segmentCoverage is not a function`, GREEN 1 passed·7 skipped;
+  VERIFY Node 22.24.0 lint·typecheck 통과, vitest 87파일 464건, 커버리지 구문·분기·함수·라인 100%(1610·1426·455·1398).
+  재실행(검토): `corepack pnpm@10.30.1 --dir frontend exec vitest run src/lib/segments.test.ts --pool forks --maxWorkers 1` Node 22.24.0 — 8 passed. 차단 발견 없음, T4 진행 가능.
 
 ### T4 겹친 구간을 합집합·배타·다중 라벨 시간으로 나눠 잰다
 - 담당: Codex · AC: AC-4, AC-5

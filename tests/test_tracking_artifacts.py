@@ -1,4 +1,5 @@
 import ast
+import hashlib
 import inspect
 import json
 from typing import get_args
@@ -245,3 +246,101 @@ def test_config_json_records_value_source_and_missing(facts: artifacts.ArtifactF
         else:
             source = "runtime" if key in runtime else "code_constant" if key in constants else "db"
             assert entry == {"value": payload.record.params[key], "source": source, "missing": None}
+
+
+_SEGMENT_HEADER = b"start_seconds,end_seconds,label,confidence,model\n"
+_TRACK_HEADER = (
+    b"prediction_key,start_seconds,end_seconds,kind,method,singing_score,title_present,suggestion_count\n"
+)
+
+
+def test_prediction_key_matches_the_089_rule() -> None:
+    key = LIVE_KEY
+    expected = hashlib.sha256(f"{key}:{0.0:.3f}:{5.0:.3f}".encode()).hexdigest()[:16]
+    assert artifacts.prediction_key(key, 0.0, 5.0) == expected
+    assert (
+        artifacts.prediction_key(key, 0.0, None)
+        == hashlib.sha256(f"{key}:0.000:none".encode()).hexdigest()[:16]
+    )
+    assert artifacts.prediction_key(BACKFILL_KEY, 0.0, 5.0) != expected
+
+
+def test_segments_csv_columns_order_and_format() -> None:
+    facts = live_full_artifacts()
+    data = artifacts.render_segments_csv(facts, {})
+    lines = data.splitlines(keepends=True)
+    assert len(lines) == 9
+    assert lines[0] == _SEGMENT_HEADER
+    assert lines[1] == b"0.0,5.0,singing,0.3,panns@1\n"
+    assert lines[2] == b"6.0,7.0,bgm,,panns@1\n"
+    assert lines[-1] == b"26.0,27.0,humming,,panns@1\n"
+    shuffled = facts.model_copy(update={"segments": facts.segments[::-1]})
+    assert artifacts.render_segments_csv(shuffled, {}) == data
+    assert artifacts.render_segments_csv(backfill_artifacts(), {}) == data
+    assert artifacts.render_segments_csv(upload_failed_artifacts(), {}) == _SEGMENT_HEADER
+
+
+def test_tracks_csv_columns_order_and_format() -> None:
+    for facts, score in ((live_full_artifacts(), "0.9"), (backfill_artifacts(), "")):
+        key = facts.analysis_key
+        data = artifacts.render_tracks_csv(facts, {})
+        assert data == _TRACK_HEADER + (
+            f"{artifacts.prediction_key(key, 0.0, 5.0)},0.0,5.0,song,segment,0.42,false,0\n"
+            f"{artifacts.prediction_key(key, 0.0, None)},0.0,,chapter,manual,,true,0\n"
+            f"{artifacts.prediction_key(key, 8.0, 25.4)},8.0,25.4,song,segment,{score},false,3\n"
+        ).encode("ascii")
+        shuffled = facts.model_copy(update={"tracks": facts.tracks[::-1]})
+        assert artifacts.render_tracks_csv(shuffled, {}) == data
+        assert key.encode() not in data
+    assert artifacts.render_tracks_csv(upload_failed_artifacts(), {}) == _TRACK_HEADER
+
+
+@pytest.mark.parametrize(
+    ("change", "part"),
+    [
+        ("drop_track", "tracks.csv"),
+        ("score", "tracks.csv"),
+        ("total", "tracks.csv"),
+        ("redistribute", "tracks.csv"),
+        ("embedding", "tracks.csv"),
+        ("drop_segment", "segments.csv"),
+        ("model", "segments.csv"),
+        ("label", "segments.csv"),
+        ("unchanged", None),
+    ],
+)
+def test_table_parts_become_inconsistent_on_mismatch(change: str, part: str | None) -> None:
+    if part is None:
+        for sample in (live_full_artifacts(), upload_failed_artifacts(), backfill_artifacts()):
+            missing = artifacts.decide_artifact_missing(sample, build_run_payload(sample.analysis))
+            assert not {"segments.csv", "tracks.csv"}.intersection(missing)
+        return
+
+    facts = live_full_artifacts()
+    first, second, chapter = facts.tracks
+    segments = facts.segments
+    changes = {
+        "drop_track": {"tracks": (second, chapter)},
+        "score": {"tracks": (first.model_copy(update={"singing_score": 0.9}), second, chapter)},
+        "total": {"tracks": (first, second.model_copy(update={"suggestion_count": 2}), chapter)},
+        "redistribute": {
+            "tracks": (
+                first.model_copy(update={"suggestion_count": 1}),
+                second.model_copy(update={"suggestion_count": 2}),
+                chapter,
+            )
+        },
+        "embedding": {"tracks": (*facts.tracks, first.model_copy(update={"method": "embedding"}))},
+        "drop_segment": {"segments": segments[1:]},
+        "model": {"segments": (segments[0].model_copy(update={"model": "heuristic@0"}), *segments[1:])},
+        "label": {"segments": (segments[0].model_copy(update={"label": "talk"}), *segments[1:])},
+    }
+    changed = facts.model_copy(update=changes[change])
+    missing = artifacts.decide_artifact_missing(changed, build_run_payload(changed.analysis))
+    assert missing[part] == MissingReason.INCONSISTENT
+    if part == "tracks.csv":
+        assert artifacts.render_tracks_csv(changed, missing) == _TRACK_HEADER
+        assert "segments.csv" not in missing
+    else:
+        assert artifacts.render_segments_csv(changed, missing) == _SEGMENT_HEADER
+        assert "tracks.csv" not in missing

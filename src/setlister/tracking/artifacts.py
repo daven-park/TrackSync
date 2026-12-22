@@ -1,5 +1,8 @@
 """Privacy-safe inputs for tracking run artifacts."""
 
+import csv
+import hashlib
+import io
 import json
 from collections.abc import Mapping
 from typing import Annotated, Literal, Self
@@ -8,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, StrictBool, Strict
 
 from setlister.tracking.payload import (
     SCHEMA_VERSION,
+    SEGMENT_LABELS,
     AnalysisFacts,
     Count,
     MissingReason,
@@ -209,3 +213,100 @@ def render_config_json(payload: RunPayload) -> bytes:
         else:
             params[key] = {"value": payload.record.params[key], "source": source, "missing": None}
     return canonical_json({"artifact_schema_version": ARTIFACT_SCHEMA_VERSION, "params": params})
+
+
+def _score_key(score: float | None) -> tuple[bool, float]:
+    return score is None, score or 0.0
+
+
+def decide_artifact_missing(facts: ArtifactFacts, payload: RunPayload) -> dict[str, MissingReason]:
+    missing: dict[str, MissingReason] = {}
+    stats = facts.analysis.segments.post_merge.span_statistics
+    counts = dict.fromkeys(SEGMENT_LABELS, 0)
+    for segment in facts.segments:
+        counts[segment.label] += 1
+    if any(counts[label] != stats[label].count for label in SEGMENT_LABELS) or {
+        row.model for row in facts.segments
+    } != set(facts.analysis.classifier.models):
+        missing["segments.csv"] = MissingReason.INCONSISTENT
+
+    tracks = facts.analysis.tracks
+    scores = [row.singing_score for row in facts.tracks if row.kind == "song" and row.method == "segment"]
+    if (
+        len(scores) != tracks.candidates
+        or sum(row.method == "embedding" for row in facts.tracks) != tracks.auto_titled
+        or sum(row.suggestion_count > 0 for row in facts.tracks) != tracks.with_suggestions
+        or sum(row.suggestion_count for row in facts.tracks) != tracks.suggestions_total
+        or sorted(scores, key=_score_key) != sorted(tracks.candidate_scores, key=_score_key)
+    ):
+        missing["tracks.csv"] = MissingReason.INCONSISTENT
+    return dict(sorted(missing.items()))
+
+
+def prediction_key(analysis_key: str, start_seconds: float, end_seconds: float | None) -> str:
+    end = "none" if end_seconds is None else f"{end_seconds:.3f}"
+    value = f"{analysis_key}:{start_seconds:.3f}:{end}"
+    return hashlib.sha256(value.encode("ascii")).hexdigest()[:16]
+
+
+def render_segments_csv(facts: ArtifactFacts, artifact_missing: Mapping[str, MissingReason]) -> bytes:
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="\n")
+    writer.writerow(("start_seconds", "end_seconds", "label", "confidence", "model"))
+    if "segments.csv" not in artifact_missing:
+        for row in sorted(
+            facts.segments,
+            key=lambda r: (
+                r.start_seconds,
+                r.end_seconds,
+                SEGMENT_LABELS.index(r.label),
+                *_score_key(r.confidence),
+                r.model,
+            ),
+        ):
+            writer.writerow((row.start_seconds, row.end_seconds, row.label, row.confidence, row.model))
+    return buf.getvalue().encode("ascii")
+
+
+def render_tracks_csv(facts: ArtifactFacts, artifact_missing: Mapping[str, MissingReason]) -> bytes:
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="\n")
+    writer.writerow(
+        (
+            "prediction_key",
+            "start_seconds",
+            "end_seconds",
+            "kind",
+            "method",
+            "singing_score",
+            "title_present",
+            "suggestion_count",
+        )
+    )
+    if "tracks.csv" not in artifact_missing:
+        for row in sorted(
+            facts.tracks,
+            key=lambda r: (
+                r.start_seconds,
+                r.end_seconds is None,
+                r.end_seconds or 0.0,
+                r.kind,
+                r.method,
+                *_score_key(r.singing_score),
+                r.title_present,
+                r.suggestion_count,
+            ),
+        ):
+            writer.writerow(
+                (
+                    prediction_key(facts.analysis_key, row.start_seconds, row.end_seconds),
+                    row.start_seconds,
+                    row.end_seconds,
+                    row.kind,
+                    row.method,
+                    row.singing_score,
+                    str(row.title_present).lower(),
+                    row.suggestion_count,
+                )
+            )
+    return buf.getvalue().encode("ascii")

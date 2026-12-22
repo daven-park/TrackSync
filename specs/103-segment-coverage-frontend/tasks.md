@@ -1,0 +1,93 @@
+# 103 태스크 — 구간 겹침·배타 시간 프런트 함수
+
+규칙: 태스크 하나 = 한 문장 동작 하나 = 테스트 함수 1~2개 = 소스 파일 1~2개 = 커밋 하나 (CONTRIBUTING.md 5.1).
+
+공통
+- **구현은 Codex**(codex-relay). 커밋 트레일러 `Task: 103-T<n>` + `Co-Authored-By: Codex <noreply@openai.com>`.
+- 모든 Codex 태스크의 파일은 둘뿐이다: 소스 `frontend/src/lib/segments.ts`, 테스트 `frontend/src/lib/segments.test.ts`(새 `it`를 파일 끝에 덧붙인다).
+- VERIFY: `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --dir frontend test` (Node 22, 커버리지 구문·분기·함수·라인 100%).
+  Windows에서는 `--pool forks --maxWorkers 2`(threads는 기존 TZ 테스트가 깨진다).
+- 값·이름은 [contract.md](contract.md)에서 **그대로 복사**한다. 초 값은 `toBeCloseTo(x, 9)`, 라벨·배열·`null`·정수 백분율은 `toEqual`/`toBe`.
+  F1·E1~E5·C1 픽스처는 contract 4절 코드 블록과 표에서 복사하고, 처음 쓰는 태스크에서 테스트 파일 위쪽 상수로 만든다(T1 `F1_SEGMENTS`, T3 `E4`·`E5`·`C1`, T4 나머지).
+- 기존 export의 본문과 `segments.test.ts`의 기존 `it`·`describe` 블록, 기존 import 줄의 기존 이름은 바꾸지 않는다(import 목록에 새 이름 추가만 허용). 호출부 컴포넌트·e2e·백엔드·
+  `package.json`·락파일 없음. `any`·`@ts-ignore` 금지. 새 의존성 없음.
+
+## 기존 테스트 변경
+
+없음. 기존 `segments.test.ts` 블록 4개(`checks, downsamples and labels`·`computes label shares of the classified time`·`finds the timeline end`·`describe("isSegmentList")`)는
+한 글자도 바꾸지 않는다(AC-7). 호출부 테스트도 바뀌지 않는다 — 호출부를 고치지 않기 때문이다.
+
+## 수용 기준 → 태스크
+
+| AC | 태스크 | AC | 태스크 |
+|---|---|---|---|
+| AC-1 | T1 | AC-5 | T4 |
+| AC-2 | T2 | AC-6 | T5 |
+| AC-3 | T3 | AC-7 | T6 |
+| AC-4 | T4 | | |
+
+순서: T1 → T2 → T3 → T4 → T5 → T6. 모두 같은 두 파일이라 병렬 없음. 관문 없음.
+
+### T1 한 시각을 덮는 라벨을 우선순위 순으로 한 번씩 돌려준다
+- 담당: Codex · AC: AC-1
+- 테스트: unit — `frontend/src/lib/segments.test.ts` `it("lists every label covering a moment in exclusive priority order")`
+- 수정 파일: `frontend/src/lib/segments.ts`
+- 메모: contract 2절 `EXCLUSIVE_PRIORITY`(`as const satisfies readonly Segment["label"][]`)와 2.1절 `labelsAt`. 기대값은 contract 4.1절 표의 `labelsAt` 열 전부(13개 시각) + 빈 목록
+  `labelsAt([], 0)` → `[]` + `expect(EXCLUSIVE_PRIORITY).toEqual(["singing", "humming", "bgm", "talk"])`. 범위로 자르지 않는다(26.5 → `["singing", "humming"]`).
+  `F1_SEGMENTS`는 contract 4절 코드 블록 그대로(이 태스크에서 만들고 T2~T4가 재사용).
+- 커밋: `feat(frontend): list the labels covering a moment by priority`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T2 한 시각의 배타 라벨을 우선순위로 고른다
+- 담당: Codex · AC: AC-2
+- 테스트: unit — `frontend/src/lib/segments.test.ts` `it("picks the highest-priority label at a moment")`
+- 수정 파일: `frontend/src/lib/segments.ts`
+- 메모: contract 2.2절 — `labelsAt(segments, time)[0] ?? null`. 기대값은 contract 4.1절 `exclusiveLabelAt` 열 전부(13개) + `exclusiveLabelAt([], 0)` → `null` +
+  배열 순서 검사 `[talk 0–10, singing 0–10]`에서 `exclusiveLabelAt(…, 5)` → `"singing"`과 `labelAt(…, 5)` → `"talk"`(기존 함수가 바뀌지 않았음을 같은 테스트에서 확인).
+  `labelAt` 본문은 고치지 않는다.
+- 커밋: `feat(frontend): pick the exclusive segment label at a moment`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T3 겹침 없는 구간을 영상 길이로 잘라 덮인 시간과 미분류를 잰다
+- 담당: Codex · AC: AC-3
+- 테스트: unit — `frontend/src/lib/segments.test.ts` `it("returns null without a valid length and clips segments to the video")`
+- 수정 파일: `frontend/src/lib/segments.ts`
+- 메모: contract 2절 `SegmentCoverage` 타입과 2.3절 `segmentCoverage` — 1번(결측 D → `null`, `null`·0·−1·`NaN`·`Infinity` 다섯 값 모두 `F1_SEGMENTS`로 확인)과 2·5번(자르기, 미분류 = D − 덮인 시간).
+  E4(`talk 12–15`, D 10)·E5(빈 목록, D 10) 기대: `durationSeconds` 10, `unionSeconds`·`exclusiveSeconds` 네 라벨 모두 0(`toEqual({ singing: 0, humming: 0, bgm: 0, talk: 0 })`),
+  `unclassifiedSeconds` 10, `multiLabelSeconds` 0. C1(`singing −5–5`, `talk 8–12`, D 10 — 앞뒤 잘림·5~8 빈틈, 겹침 없음) 기대: contract 4절 C1 행(union·exclusive singing 5·talk 2,
+  나머지 0, unclassified 3, multi 0, 초 값 `toBeCloseTo(x, 9)`). 스윕(2.3절 3·4번)은 이 태스크에서 넣되, 이 세 입력으로 덮이지 않는 분기(다른 라벨 2개 이상 → `multiLabelSeconds`)는
+  T4로 미룬다 — 커밋마다 커버리지 100%.
+- 커밋: `feat(frontend): measure segment coverage against the video length`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T4 겹친 구간을 합집합·배타·다중 라벨 시간으로 나눠 잰다
+- 담당: Codex · AC: AC-4, AC-5
+- 테스트: unit — `frontend/src/lib/segments.test.ts` `it("measures union, exclusive and overlapping time like the backend fixtures")`, `it("gives the same coverage whatever the segment order")`
+- 수정 파일: `frontend/src/lib/segments.ts`
+- 메모: contract 2.3절 경계 이벤트 스윕 3·4번을 완성한다(T3에서 미룬 다중 라벨 분기 포함) — 이벤트를 `time`으로만 정렬하고, 시각 t > `prev`일 때 칸을 먼저 잰 뒤 **같은 시각의 이벤트를 모두** 적용한다.
+  구간마다 전체를 다시 훑는 O(n²) 방식 금지(검토에서 확인). 첫 테스트: contract 4절 표의 F1·E1·E2·E3 네 행 — `durationSeconds`·`unionSeconds` 네 값·`exclusiveSeconds` 네 값·
+  `unclassifiedSeconds`·`multiLabelSeconds`를 `toBeCloseTo(x, 9)`; 각 입력에서 `D ≈ Σexclusive + unclassified`(9자리)와 `Σunion ≥ D − unclassified − 1e-9`.
+  둘째 테스트: E6 — `[...F1_SEGMENTS].reverse()`와 인덱스 `[4, 0, 6, 2, 7, 5, 3, 1]` 순서 두 입력이 원래 순서 결과와 `toEqual`(근사 아님, contract 2.3절 순서 무관 근거).
+  둘째 테스트는 첫 테스트를 통과시키는 구현이면 처음부터 통과할 수 있다(같은 커밋이라 RED는 첫 테스트로 본다).
+- 커밋: `feat(frontend): split overlapping segments into union and exclusive time`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T5 영상 길이 대비 백분율을 항목마다 따로 반올림한다
+- 담당: Codex · AC: AC-6
+- 테스트: unit — `frontend/src/lib/segments.test.ts` `it("rounds each share of the video length on its own")`
+- 수정 파일: `frontend/src/lib/segments.ts`
+- 메모: contract 2.4절 식 `Math.round(seconds / durationSeconds * 100)` 그대로(연산 순서 바꾸지 않음), 분기 없음. 기대값은 contract 4.2절 표 전부, `toBe`.
+  세 등분은 `[1, 1, 1].map((s) => percentOf(s, 3))` 합 99, `(1, 8)`·`(1, 8)`·`(6, 8)` 합 101을 함께 단언해 보정이 없음을 고정한다.
+- 커밋: `feat(frontend): round segment shares of the video length`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T6 검증 — 추가만 했고 기존 동작이 그대로인지 확인한다
+- 담당: Claude · AC: AC-7
+- 테스트: unit(전체) — T1~T5 VERIFY 증거 + `git diff 663b032..HEAD -- frontend/src/lib/segments.test.ts`에서 기존 블록 4개의 삭제·변경 줄 0,
+  `git diff --stat 663b032..HEAD`가 `frontend/src/lib/segments.ts`·`frontend/src/lib/segments.test.ts`·`specs/103-segment-coverage-frontend/`만,
+  `scripts/agent_scope.py --range 663b032..HEAD` 통과.
+- 수정 파일: `specs/103-segment-coverage-frontend/spec.md`(검증 기록·status Done), `specs/103-segment-coverage-frontend/tasks.md`(체크·검토 기록)
+- 메모: spec-verify. 프런트만 바뀌므로 test-pipeline "바꾼 스택만"(프런트 lint·typecheck·vitest 커버리지 100%·build). UI가 바뀌지 않으므로 브라우저 확인과 Playwright는 하지 않는다
+  (호출부 0줄 변경을 diff로 확인). contract 2절 시그니처·4절 값을 코드와 대조한다. `specs/README.md` 행 추가는 통합 때 총괄에게 넘긴다.
+- 커밋: `docs(spec): verify 103 segment coverage helpers`
+- [ ] 검증  - [ ] COMMIT

@@ -3,12 +3,14 @@
 import logging
 import shutil
 import threading
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import Mock
 
 import httpx
 import pytest
+from pydantic import BaseModel
 from sqlalchemy import Engine
 
 from setlister.tracking import lifecycle
@@ -16,6 +18,7 @@ from setlister.tracking.keys import analysis_key
 from setlister.tracking.lifecycle import TrackingLifecycleError, resolve_outbox_path
 from setlister.tracking.outbox import Outcome, RowState, RunRecord, TrackingOutbox, make_outbox_engine
 from setlister.tracking.rest import build_http_client
+from setlister.tracking.sender import PassResult
 
 pytestmark = pytest.mark.integration
 
@@ -158,16 +161,64 @@ def test_disabled_or_invalid_tracking_creates_nothing(
     )
 
 
+class _RequestBody(BaseModel):
+    filter: str = ""
+    start_time: int = 0
+    tags: list[dict[str, str]] = []
+    key: str = ""
+    value: str = ""
+
+
 class LifecycleMlflow:
-    def __init__(self) -> None:
+    def __init__(self, target: int = 1) -> None:
         self.counts: dict[str, int] = {}
         self.lock = threading.Lock()
+        self.runs: dict[str, list[dict[str, str | int]]] = {}
+        self.target = target
+        self.finalized = 0
+        self.completed = threading.Event()
+        self.gate: threading.Event | None = None
+        self.block_at = "runs/search"
+        self.entered = threading.Event()
 
     def handler(self, request: httpx.Request) -> httpx.Response:
+        path = request.url.path.split("/mlflow/")[1]
         with self.lock:
-            path = request.url.path
             self.counts[path] = self.counts.get(path, 0) + 1
-        pytest.fail("opening the runtime must not contact MLflow")
+            request_number = self.counts[path]
+        if self.gate is not None and path == self.block_at:
+            self.entered.set()
+            assert self.gate.wait(10)
+        if path == "experiments/get-by-name":
+            experiment = {
+                "experiment_id": "1",
+                "name": request.url.params["experiment_name"],
+                "lifecycle_stage": "active",
+            }
+            return httpx.Response(200, json={"experiment": experiment})
+        body = _RequestBody.model_validate_json(request.content)
+        with self.lock:
+            if path == "runs/search":
+                matches = self.runs.get(body.filter.split("'")[1], [])
+                return httpx.Response(200, json={"runs": [{"info": info} for info in matches]})
+            if path == "runs/create":
+                key = next(t["value"] for t in body.tags if t["key"] == "tracksync.analysis_key")
+                rid = f"r{request_number}"
+                info: dict[str, str | int] = {
+                    "run_id": rid,
+                    "start_time": body.start_time,
+                    "artifact_uri": f"mlflow-artifacts:/1/{rid}/artifacts",
+                }
+                self.runs.setdefault(key, []).append(info)
+                return httpx.Response(200, json={"run": {"info": info}})
+            if path == "runs/set-tag":
+                assert (body.key, body.value) == ("tracksync.finalized", "true")
+                self.finalized += 1
+                if self.finalized == self.target:
+                    self.completed.set()
+            else:
+                assert path in ("runs/log-batch", "runs/update")
+            return httpx.Response(200, json={})
 
 
 def _observe_resources(monkeypatch: pytest.MonkeyPatch, failure: str = "") -> list[str]:
@@ -299,3 +350,156 @@ def test_partial_open_failure_releases_what_was_created(
     )
     assert events == expected
     _check_logs(caplog, tmp_path, [(logging.WARNING, f"tracking disabled: {error}")])
+
+
+_WHEN = datetime(2026, 1, 1, tzinfo=UTC)
+
+
+def _open(
+    tmp_path: Path, fake: LifecycleMlflow, interval: float = 0.05, limit: int = 20
+) -> lifecycle.TrackingRuntime:
+    root = tmp_path / "data" / "sources"
+    root.mkdir(parents=True, exist_ok=True)
+    runtime = lifecycle.open_tracking_runtime(
+        _ENABLED,
+        data_root=root,
+        transport=httpx.MockTransport(fake.handler),
+        interval_seconds=interval,
+        drain_limit=limit,
+    )
+    assert runtime is not None
+    return runtime
+
+
+def _finish(runtime: lifecycle.TrackingRuntime, source_id: int) -> None:
+    assert runtime.recorder.analysis_finished(
+        source_id,
+        _WHEN,
+        started_at=_WHEN,
+        tags={},
+        outcome=Outcome.DONE,
+        ended_at=_WHEN,
+        record=RunRecord(params={}, tags={}, metrics=[]),
+    )
+
+
+def _states(tmp_path: Path, count: int) -> list[RowState]:
+    reader = make_outbox_engine(tmp_path / "data" / "tracking" / "outbox.db")
+    try:
+        outbox = TrackingOutbox(reader)
+        states: list[RowState] = []
+        for source_id in range(1, count + 1):
+            row = outbox.snapshot(analysis_key(b"s" * 32, source_id, _WHEN))
+            assert row is not None
+            states.append(row.state)
+        return states
+    finally:
+        reader.dispose()
+
+
+@pytest.mark.parametrize("count", [0, 25])
+def test_sender_thread_drains_a_bounded_batch_per_cycle(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, count: int
+) -> None:
+    fake = LifecycleMlflow(target=20)
+    waiting = threading.Event()
+    wait = threading.Event.wait
+
+    def observe_wait(event: threading.Event, timeout: float | None = None) -> bool:
+        if timeout == 60 and threading.current_thread().name == lifecycle.SENDER_THREAD_NAME:
+            waiting.set()
+        return wait(event, timeout)
+
+    monkeypatch.setattr(threading.Event, "wait", observe_wait)
+    original = lifecycle.OutboxSender.run_once
+    results: list[PassResult] = []
+
+    def observe(sender: lifecycle.OutboxSender) -> PassResult:
+        result = original(sender)
+        results.append(result)
+        return result
+
+    monkeypatch.setattr(lifecycle.OutboxSender, "run_once", observe)
+    runtime = _open(tmp_path, fake, interval=60)
+    try:
+        for source_id in range(1, count + 1):
+            _finish(runtime, source_id)
+        runtime.start()
+        runtime.start()
+        assert runtime.running
+        threads = [t for t in threading.enumerate() if t.name == lifecycle.SENDER_THREAD_NAME]
+        assert len(threads) == 1 and threads[0].daemon
+        if count:
+            assert fake.completed.wait(10)
+        # Closing on the tag alone could mask an unbounded cycle.
+        assert waiting.wait(10)
+    finally:
+        start = time.monotonic()
+        assert runtime.close() is True
+        assert time.monotonic() - start < 1
+    assert runtime.running is False
+    if count:
+        states = _states(tmp_path, count)
+        assert states.count(RowState.FINALIZED) == fake.finalized == 20
+        assert states.count(RowState.PENDING) == 5
+    else:
+        assert results == [PassResult.IDLE]
+        assert fake.counts == {}
+    _check_logs(caplog, tmp_path, [])
+
+
+@pytest.mark.parametrize("limit", [1, 20])
+def test_sender_thread_survives_a_failing_pass(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, limit: int
+) -> None:
+    fake = LifecycleMlflow()
+    original = lifecycle.OutboxSender.run_once
+    calls = 0
+    joining = threading.Event()
+    join = threading.Thread.join
+
+    def observe_join(thread: threading.Thread, timeout: float | None = None) -> None:
+        joining.set()
+        join(thread, timeout)
+
+    def fail_once(sender: lifecycle.OutboxSender) -> PassResult:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise RuntimeError("short-secret")
+        result = original(sender)
+        # Hold the successful pass until close signals stop, before the next pass.
+        assert joining.wait(10)
+        return result
+
+    monkeypatch.setattr(threading.Thread, "join", observe_join)
+    monkeypatch.setattr(lifecycle.OutboxSender, "run_once", fail_once)
+    runtime = _open(tmp_path, fake, limit=limit)
+    try:
+        _finish(runtime, 1)
+        runtime.start()
+        assert fake.completed.wait(10)
+    finally:
+        assert runtime.close() is True
+    assert fake.finalized == 1
+    assert calls == 2
+    _check_logs(caplog, tmp_path, [(logging.WARNING, "tracking sender pass failed: RuntimeError")])
+
+
+def test_two_runtimes_on_one_outbox_create_one_run(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    fake = LifecycleMlflow()
+    first = _open(tmp_path, fake)
+    try:
+        second = _open(tmp_path, fake)
+        try:
+            _finish(first, 1)
+            first.start()
+            second.start()
+            assert fake.completed.wait(10)
+        finally:
+            assert second.close() is True
+    finally:
+        assert first.close() is True
+    assert fake.counts["runs/create"] == fake.finalized == 1
+    assert _states(tmp_path, 1) == [RowState.FINALIZED]
+    _check_logs(caplog, tmp_path, [])

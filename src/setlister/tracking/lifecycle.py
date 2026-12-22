@@ -2,6 +2,7 @@
 
 import logging
 import math
+import threading
 import time
 from collections.abc import Callable, Mapping
 from pathlib import Path
@@ -14,7 +15,7 @@ from setlister.tracking.config import TrackingConfigError, load_tracking_config
 from setlister.tracking.outbox import OutboxError, TrackingOutbox, ensure_outbox_schema, make_outbox_engine
 from setlister.tracking.recorder import OutboxRecorder
 from setlister.tracking.rest import MlflowRestClient, build_http_client
-from setlister.tracking.sender import ArtifactUpload, OutboxSender
+from setlister.tracking.sender import ArtifactUpload, OutboxSender, PassResult
 
 _logger = logging.getLogger("setlister.tracking")
 DRAIN_INTERVAL_SECONDS = 10.0
@@ -93,6 +94,8 @@ class TrackingRuntime:
         self._drain_limit = drain_limit
         self._join_seconds = join_seconds
         self._closed = False
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, name=SENDER_THREAD_NAME, daemon=True)
 
     @property
     def recorder(self) -> OutboxRecorder:
@@ -100,16 +103,41 @@ class TrackingRuntime:
 
     @property
     def running(self) -> bool:
-        return False
+        return self._thread.is_alive()
 
     @property
     def closed(self) -> bool:
         return self._closed
 
+    def start(self) -> None:
+        if self._thread.ident is None:
+            self._thread.start()
+
+    def _run(self) -> None:
+        while True:
+            self._cycle()
+            if self._stop.wait(self._interval_seconds):
+                return
+
+    def _cycle(self) -> None:
+        for _ in range(self._drain_limit):
+            if self._stop.is_set():
+                return
+            try:
+                result = self._sender.run_once()
+            except Exception as exc:
+                _logger.warning("tracking sender pass failed: %s", type(exc).__name__)
+                continue
+            if result == PassResult.IDLE:
+                return
+
     def close(self, *, join_seconds: float | None = None) -> bool:
         if join_seconds is not None:
             _validate_options(self._interval_seconds, self._drain_limit, join_seconds)
         if not self._closed:
+            self._stop.set()
+            if self._thread.ident is not None:
+                self._thread.join(self._join_seconds if join_seconds is None else join_seconds)
             _release(self._http.close, warn=True)
             _release(self._engine.dispose, warn=True)
             self._closed = True

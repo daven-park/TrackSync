@@ -86,6 +86,18 @@ describe("ResultArea", () => {
     expect(vi.mocked(ShareCard).mock.calls.at(-1)?.[0]).toEqual({ jobId: 7 });
   });
 
+  it("places the candidate summary between the track heading and the search box", () => {
+    const tracks = [track({ method: "segment", title: null })];
+    render(<ResultArea segments={[]} jobId={1} tracks={tracks} durationSeconds={300} sourceTitle="제목" videoId={null} onChange={vi.fn()} />);
+
+    const heading = screen.getByRole("heading", { name: "트랙 1개" });
+    const summary = screen.getByRole("region", { name: "후보 안내" });
+    const search = screen.getByRole("searchbox", { name: "트랙 검색" });
+    expect(heading.nextElementSibling).toBe(summary);
+    expect(summary.nextElementSibling).toBe(search.parentElement);
+    expect(within(summary).getByText("자동 식별 여부 미기록")).toBeVisible();
+  });
+
   it("filters the track cards with the search box", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });

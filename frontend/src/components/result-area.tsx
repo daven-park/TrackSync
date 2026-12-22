@@ -5,6 +5,7 @@ import { ListMusic, Search } from "lucide-react";
 import { formatComment, type CommentFormat } from "@/lib/export";
 import type { Segment } from "@/lib/segments";
 import { sortTracks, trackAtTime, type Track } from "@/lib/tracks";
+import { CandidateSummary } from "./candidate-summary";
 import { CommentPreview } from "./comment-preview";
 import { CopyCard } from "./copy-card";
 import { NowPlayingCard } from "./now-playing-card";
@@ -18,6 +19,7 @@ import { VideoPlayer } from "./video-player";
 type Props = {
   jobId: number;
   tracks: Track[];
+  recognitionEnabled?: boolean | null;
   segments: Segment[];
   loudness?: number[] | null;
   durationSeconds: number | null;
@@ -30,7 +32,17 @@ type SeekRequest = { time: number; nonce: number };
 
 // The tracklist (013) and what to do with it: the comment preview and the downloads (014), plus (029) the
 // YouTube player and its seek/now-playing wiring with the track list.
-export function ResultArea({ jobId, tracks, segments, loudness = null, durationSeconds, sourceTitle, videoId, onChange }: Props) {
+export function ResultArea({
+  jobId,
+  tracks,
+  recognitionEnabled = null,
+  segments,
+  loudness = null,
+  durationSeconds,
+  sourceTitle,
+  videoId,
+  onChange,
+}: Props) {
   const input = { tracks, durationSeconds, sourceTitle };
   const [format, setFormat] = useState<CommentFormat>("standard");
   const [query, setQuery] = useState("");
@@ -78,6 +90,7 @@ export function ResultArea({ jobId, tracks, segments, loudness = null, durationS
             <ListMusic aria-hidden="true" className="size-5 shrink-0 text-secondary" />
             트랙 <span className="text-sm font-normal text-on-surface-variant">{tracks.length}개</span>
           </h2>
+          <CandidateSummary tracks={tracks} recognitionEnabled={recognitionEnabled} />
           <div className="relative">
             <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-on-surface-variant" />
             <input

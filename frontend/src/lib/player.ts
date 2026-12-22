@@ -33,3 +33,14 @@ export function playerStatusFromYt(code: number): PlayerStatus | null {
       return null;
   }
 }
+
+export function trackPressAction(
+  trackId: number,
+  activeTrackId: number | null,
+  status: Playback["status"],
+): TrackPressAction {
+  if (trackId !== activeTrackId) return "start";
+  if (status === "playing" || status === "buffering") return "pause";
+  if (status === "paused") return "resume";
+  return "start";
+}

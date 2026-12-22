@@ -82,3 +82,7 @@ export function labelsAt(segments: Segment[], time: number): Segment["label"][] 
     segments.some((segment) => segment.label === label && segment.startTime <= time && time < segment.endTime),
   );
 }
+
+export function exclusiveLabelAt(segments: Segment[], time: number): Segment["label"] | null {
+  return labelsAt(segments, time)[0] ?? null;
+}

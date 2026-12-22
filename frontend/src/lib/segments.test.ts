@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  downsampleMax, EXCLUSIVE_PRIORITY, isLoudness, isSegmentList, labelAt, labelsAt, SEGMENT_FILL, SEGMENT_LEGEND,
+  downsampleMax, EXCLUSIVE_PRIORITY, exclusiveLabelAt, isLoudness, isSegmentList, labelAt, labelsAt, SEGMENT_FILL, SEGMENT_LEGEND,
   segmentShares, timelineEnd, UNCLASSIFIED_FILL, type Segment,
 } from "./segments";
 
@@ -128,4 +128,28 @@ it("lists every label covering a moment in exclusive priority order", () => {
   expect(labelsAt(F1_SEGMENTS, -1)).toEqual([]);
   expect(labelsAt([], 0)).toEqual([]);
   expect(EXCLUSIVE_PRIORITY).toEqual(["singing", "humming", "bgm", "talk"]);
+});
+
+it("picks the highest-priority label at a moment", () => {
+  expect(exclusiveLabelAt(F1_SEGMENTS, 0)).toBe("singing");
+  expect(exclusiveLabelAt(F1_SEGMENTS, 4.5)).toBe("singing");
+  expect(exclusiveLabelAt(F1_SEGMENTS, 5)).toBe(null);
+  expect(exclusiveLabelAt(F1_SEGMENTS, 5.5)).toBe(null);
+  expect(exclusiveLabelAt(F1_SEGMENTS, 6.5)).toBe("bgm");
+  expect(exclusiveLabelAt(F1_SEGMENTS, 7)).toBe("talk");
+  expect(exclusiveLabelAt(F1_SEGMENTS, 7.5)).toBe(null);
+  expect(exclusiveLabelAt(F1_SEGMENTS, 8.5)).toBe("singing");
+  expect(exclusiveLabelAt(F1_SEGMENTS, 12.5)).toBe("singing");
+  expect(exclusiveLabelAt(F1_SEGMENTS, 14)).toBe("singing");
+  expect(exclusiveLabelAt(F1_SEGMENTS, 25.2)).toBe("singing");
+  expect(exclusiveLabelAt(F1_SEGMENTS, 26.5)).toBe("singing");
+  expect(exclusiveLabelAt(F1_SEGMENTS, -1)).toBe(null);
+  expect(exclusiveLabelAt([], 0)).toBe(null);
+
+  const talkFirst = [
+    segment({ startTime: 0, endTime: 10, label: "talk" }),
+    segment({ startTime: 0, endTime: 10, label: "singing" }),
+  ];
+  expect(exclusiveLabelAt(talkFirst, 5)).toBe("singing");
+  expect(labelAt(talkFirst, 5)).toBe("talk");
 });

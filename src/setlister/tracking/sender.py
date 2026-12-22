@@ -1,4 +1,4 @@
-"""Resolve MLflow runs under a fenced outbox lease."""
+"""Resolve MLflow runs and deliver events under a fenced outbox lease."""
 
 import logging
 from collections.abc import Callable
@@ -6,18 +6,26 @@ from enum import StrEnum
 
 from sqlalchemy.exc import SQLAlchemyError
 
-from setlister.tracking.batch import BatchLimitError
+from setlister.tracking.batch import BatchLimitError, Metric, split_batch
 from setlister.tracking.outbox import (
     Claim,
     LeaseLostError,
     OutboxError,
+    Outcome,
     RowState,
     RunIdentity,
     StopReason,
+    TerminalEvent,
     TrackingOutbox,
     new_owner_token,
 )
-from setlister.tracking.rest import FailureKind, MlflowRestClient, MlflowRun, TrackingTransportError
+from setlister.tracking.rest import (
+    FailureKind,
+    MlflowRestClient,
+    MlflowRun,
+    RunStatus,
+    TrackingTransportError,
+)
 
 _LOG = logging.getLogger("setlister.tracking")
 
@@ -79,8 +87,7 @@ class OutboxSender:
                 if isinstance(resolved, PassResult):
                     return resolved
                 claim = resolved
-            self._outbox.release(claim, now_ms=self._clock_ms())
-            return PassResult.DELIVERED
+            return self._deliver(claim)
         except TrackingTransportError as exc:
             return self._failure(claim, exc.kind, str(exc))
         except BatchLimitError:
@@ -131,3 +138,49 @@ class OutboxSender:
                 self._outbox.clear_create_intent(claim, now_ms=self._clock_ms())
             raise
         return self._outbox.set_run_id(claim, run, duplicate_count=0, now_ms=self._clock_ms())
+
+    def _deliver(self, claim: Claim) -> PassResult:
+        run_id = claim.run_id
+        assert run_id is not None
+        for event in self._outbox.pending_events(claim):
+            if event.terminal is not None:
+                self._send_terminal(claim, run_id, event.terminal)
+                self._outbox.finalize(claim, event.seq, now_ms=self._clock_ms())
+                return PassResult.FINALIZED
+
+            n = event.chunks_done
+            assert n is not None
+            metrics = [Metric(key=PROGRESS_METRIC, value=float(n), timestamp=event.created_ms, step=n)]
+            for batch in split_batch({}, {}, metrics, run_id=run_id):
+                claim = self._outbox.renew(claim, now_ms=self._clock_ms())
+                self._client.log_batch(run_id, batch)
+            self._outbox.mark_event_sent(claim, event.seq, now_ms=self._clock_ms())
+        self._outbox.release(claim, now_ms=self._clock_ms())
+        return PassResult.DELIVERED
+
+    def _send_terminal(self, claim: Claim, run_id: str, terminal: TerminalEvent) -> None:
+        record = terminal.record
+        tags = {**record.tags, OUTCOME_TAG: terminal.outcome.value}
+        metrics = [
+            Metric(key=m.key, value=m.value, timestamp=terminal.end_time_ms, step=m.step)
+            for m in record.metrics
+        ]
+        for batch in split_batch(record.params, tags, metrics, run_id=run_id):
+            claim = self._outbox.renew(claim, now_ms=self._clock_ms())
+            self._client.log_batch(run_id, batch)
+
+        if self._upload_artifacts is not None:
+            assert claim.artifact_uri is not None
+            run = MlflowRun(
+                run_id=run_id, start_time=claim.opening.start_time_ms, artifact_uri=claim.artifact_uri
+            )
+            claim = self._outbox.renew(claim, now_ms=self._clock_ms())
+            self._upload_artifacts(claim.analysis_key, run)
+
+        status = (
+            RunStatus.FINISHED if terminal.outcome in (Outcome.DONE, Outcome.PARTIAL) else RunStatus.FAILED
+        )
+        claim = self._outbox.renew(claim, now_ms=self._clock_ms())
+        self._client.update_run(run_id, status, terminal.end_time_ms)
+        claim = self._outbox.renew(claim, now_ms=self._clock_ms())
+        self._client.set_tag(run_id, FINALIZED_TAG, "true")

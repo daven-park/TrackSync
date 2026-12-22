@@ -5,22 +5,33 @@ from typing import Never, TypedDict
 
 import httpx
 import pytest
-from pydantic import BaseModel, JsonValue
+from pydantic import BaseModel
 from sqlalchemy.exc import OperationalError
 
-from setlister.tracking.batch import BatchLimitError
+from setlister.tracking.batch import BatchLimitError, Metric
 from setlister.tracking.outbox import (
     LeaseLostError,
     OutboxError,
     OutboxRow,
+    Outcome,
+    RecordMetric,
     RunKind,
     RunOpening,
+    RunRecord,
+    TerminalEvent,
     TrackingOutbox,
     ensure_outbox_schema,
     make_outbox_engine,
 )
-from setlister.tracking.rest import MlflowRestClient, build_http_client
-from setlister.tracking.sender import OutboxSender, PassResult
+from setlister.tracking.rest import (
+    FailureKind,
+    MlflowRestClient,
+    MlflowRun,
+    Operation,
+    TrackingTransportError,
+    build_http_client,
+)
+from setlister.tracking.sender import ArtifactUpload, OutboxSender, PassResult
 
 pytestmark = pytest.mark.integration
 
@@ -45,7 +56,7 @@ class _Body(BaseModel):
     filter: str = ""
     tags: list[dict[str, str]] = []
     params: list[dict[str, str]] = []
-    metrics: list[JsonValue] = []
+    metrics: list[Metric] = []
     key: str = ""
     value: str = ""
     status: str = ""
@@ -56,13 +67,14 @@ class _Run(TypedDict):
     info: dict[str, str | int]
     tags: dict[str, str]
     params: dict[str, str]
-    metrics: list[JsonValue]
+    metrics: list[Metric]
 
 
 class FakeMlflow:
     def __init__(self) -> None:
         self.runs: dict[str, _Run] = {}
         self.requests: list[httpx.Request] = []
+        self.applied: list[str] = []
         self.fail_next: dict[str, list[Callable[[httpx.Request], httpx.Response]]] = {}
 
     @property
@@ -95,6 +107,10 @@ class FakeMlflow:
         endpoint = self.endpoints[-1]
         if queue := self.fail_next.get(endpoint):
             return queue.pop(0)(request)
+        return self.apply(request)
+
+    def apply(self, request: httpx.Request) -> httpx.Response:
+        endpoint = request.url.path.split("/mlflow/")[1]
         if endpoint == _GET:
             return httpx.Response(
                 200,
@@ -124,6 +140,7 @@ class FakeMlflow:
         else:
             assert endpoint == "runs/set-tag"
             run["tags"][body.key] = body.value
+        self.applied.append(endpoint)
         return httpx.Response(200, json={})
 
 
@@ -134,8 +151,15 @@ class _Setup:
     fake: FakeMlflow
     client: MlflowRestClient
 
-    def sender(self) -> OutboxSender:
-        return OutboxSender(self.box, self.client, experiment=_EXP, clock_ms=self.clock.ms, owner="a" * 32)
+    def sender(self, upload: ArtifactUpload | None = None) -> OutboxSender:
+        return OutboxSender(
+            self.box,
+            self.client,
+            experiment=_EXP,
+            clock_ms=self.clock.ms,
+            owner="a" * 32,
+            upload_artifacts=upload,
+        )
 
     def row(self) -> OutboxRow:
         row = self.box.snapshot(_KEY)
@@ -351,3 +375,167 @@ def test_unconfirmed_creation_is_settled_by_search_before_recreating(
         assert ("OutboxError" if case == "outbox" else "OperationalError") in caplog.messages
         assert not writes
     assert "secret" not in caplog.text
+
+
+_END = 1766361600000
+_BATCH = "runs/log-batch"
+_UPDATE = "runs/update"
+_TAG = "runs/set-tag"
+_IDENTIFY = [_GET, "runs/search", _CREATE]
+
+
+def _terminal(outcome: Outcome, *, invalid: bool = False) -> TerminalEvent:
+    return TerminalEvent(
+        outcome=outcome,
+        end_time_ms=_END,
+        record=RunRecord(
+            params={"p": "x" * 251} if invalid else {f"p{i}": str(i) for i in range(150)},
+            tags={"model": "test", "mode": "live"},
+            metrics=[RecordMetric(key=f"m{i}", value=i + 0.5, step=i) for i in range(3)],
+        ),
+    )
+
+
+def _progress(n: int, timestamp: int) -> Metric:
+    return Metric(key="progress.chunks_done", value=float(n), step=n, timestamp=timestamp)
+
+
+def _terminal_metrics(terminal: TerminalEvent) -> list[Metric]:
+    return [Metric(key=m.key, value=m.value, step=m.step, timestamp=_END) for m in terminal.record.metrics]
+
+
+@pytest.mark.parametrize("case", ["done", "partial", "failed", "no-hook", "coalesced", "payload-invalid"])
+def test_events_are_delivered_in_order_and_finalized(setup: _Setup, case: str) -> None:
+    box, clock, fake = setup.box, setup.clock, setup.fake
+    uploads: list[tuple[int, str, MlflowRun]] = []
+
+    def upload(key: str, run: MlflowRun) -> None:
+        uploads.append((len(fake.requests), key, run))
+
+    sender = setup.sender(None if case == "no-hook" else upload)
+    opening = setup.row().opening
+    outcome = Outcome(case) if case in {"partial", "failed"} else Outcome.DONE
+    terminal = _terminal(outcome, invalid=case == "payload-invalid")
+    if case == "payload-invalid":
+        box.add_terminal(opening, terminal, now_ms=clock.ms())
+        assert sender.run_once() == PassResult.STOPPED
+        row = setup.row()
+        assert row.state == "stopped" and row.stop_reason == "payload_invalid"
+        assert row.last_error == "BatchLimitError"
+        assert fake.endpoints == _IDENTIFY and not uploads
+        assert [e.state for e in box.events(_KEY)] == ["pending"]
+        return
+
+    coalesced = case == "coalesced"
+    if coalesced:
+        box.add_progress(_KEY, 1, now_ms=clock.ms())
+    progress = []
+    for n in [3] if coalesced else [1, 2]:
+        clock.now += 1000
+        box.add_progress(_KEY, n, now_ms=clock.ms())
+        progress.append(_progress(n, clock.ms()))
+        assert sender.run_once() == PassResult.DELIVERED
+        row = setup.row()
+        assert row.state == "pending" and row.run_id == "r1"
+        assert row.next_attempt_ms is None and row.attempts == 0
+        assert [e.state for e in box.events(_KEY)] == (["superseded", "sent"] if coalesced else ["sent"] * n)
+        assert fake.runs["r1"]["metrics"] == progress
+        assert fake.endpoints == _IDENTIFY + [_BATCH] * len(progress)
+
+    if coalesced:
+        box.add_progress(_KEY, 5, now_ms=clock.ms())
+    clock.now += 1000
+    box.add_terminal(opening, terminal, now_ms=clock.ms())
+    assert sender.run_once() == PassResult.FINALIZED
+    assert fake.endpoints == _IDENTIFY + [_BATCH] * (len(progress) + 2) + [_UPDATE, _TAG]
+    first, second, update, marker = [_Body.model_validate_json(r.content) for r in fake.requests[-4:]]
+    assert len(first.params) == 100 and not first.tags and not first.metrics
+    assert len(second.params) == 50 and len(second.tags) == 3
+    assert second.metrics == _terminal_metrics(terminal)
+    run = fake.runs["r1"]
+    assert run["params"] == terminal.record.params
+    assert run["tags"]["tracksync.outcome"] == outcome.value
+    assert (update.status, update.end_time) == ("FAILED" if case == "failed" else "FINISHED", _END)
+    assert (marker.run_id, marker.key, marker.value) == ("r1", "tracksync.finalized", "true")
+    expected_run = MlflowRun(run_id="r1", start_time=123, artifact_uri="mlflow-artifacts:/1/r1/artifacts")
+    assert uploads == ([] if case == "no-hook" else [(len(fake.requests) - 2, _KEY, expected_run)])
+    row = setup.row()
+    assert row.state == "finalized" and row.attempts == 0
+    assert row.next_attempt_ms is None and row.lease_owner is None and row.lease_until_ms is None
+    expected_states = ["superseded", "sent", "superseded", "sent"] if coalesced else ["sent"] * 3
+    assert [e.state for e in box.events(_KEY)] == expected_states
+    assert sender.run_once() == PassResult.IDLE
+
+
+@pytest.mark.parametrize("failure", ["log-batch-2", "artifact", "update", "set-tag"])
+def test_interrupted_terminal_delivery_is_replayed_idempotently(setup: _Setup, failure: str) -> None:
+    box, clock, fake = setup.box, setup.clock, setup.fake
+    calls = successes = 0
+
+    def upload(key: str, run: MlflowRun) -> None:
+        nonlocal calls, successes
+        calls += 1
+        if failure == "artifact" and calls == 1:
+            raise RuntimeError
+        successes += 1
+
+    def connect_error(request: httpx.Request) -> Never:
+        raise httpx.ConnectError("down", request=request)
+
+    sender = setup.sender(upload)
+    progress = _progress(1, clock.ms())
+    box.add_progress(_KEY, 1, now_ms=clock.ms())
+    assert sender.run_once() == PassResult.DELIVERED
+    error = "unexpected RuntimeError"
+    if failure != "artifact":
+        endpoint, operation = {
+            "log-batch-2": (_BATCH, Operation.LOG_BATCH),
+            "update": (_UPDATE, Operation.UPDATE_RUN),
+            "set-tag": (_TAG, Operation.SET_TAG),
+        }[failure]
+        fake.fail_next[endpoint] = (
+            [fake.apply, connect_error] if failure == "log-batch-2" else [connect_error]
+        )
+        error = str(TrackingTransportError(operation, FailureKind.TRANSIENT))
+
+    terminal = _terminal(Outcome.DONE)
+    box.add_terminal(setup.row().opening, terminal, now_ms=clock.ms())
+    assert sender.run_once() == PassResult.RETRY_SCHEDULED
+    row = setup.row()
+    assert row.attempts == 1 and row.next_attempt_ms == clock.ms() + 30000
+    assert row.last_error == error
+    assert [e.state for e in box.events(_KEY)] == ["sent", "pending"]
+    setup.advance()
+    assert sender.run_once() == PassResult.FINALIZED
+    assert setup.row().attempts == 0 and setup.row().state == "finalized"
+    assert [e.state for e in box.events(_KEY)] == ["sent", "sent"]
+
+    # Successful second batches, hook calls/successes, update attempts/successes, marker attempts.
+    copies, hooks, updates, markers = {
+        "log-batch-2": (1, (1, 1), (1, 1), 1),
+        "artifact": (2, (2, 1), (1, 1), 1),
+        "update": (2, (2, 2), (2, 1), 1),
+        "set-tag": (2, (2, 2), (2, 2), 2),
+    }[failure]
+    assert (calls, successes) == hooks
+    assert (fake.endpoints.count(_UPDATE), fake.applied.count(_UPDATE)) == updates
+    assert (fake.endpoints.count(_TAG), fake.applied.count(_TAG)) == (markers, 1)
+    assert fake.endpoints.count(_CREATE) == fake.endpoints.count("runs/search") == 1
+    batches = [
+        _Body.model_validate_json(r.content) for r in fake.requests if r.url.path.endswith("/log-batch")
+    ]
+    assert [len(b.params) for b in batches] == [0, 100, 50, 100, 50]
+    assert batches[0].metrics == [progress] and batches[1:3] == batches[3:]
+    assert fake.applied.count(_BATCH) == 1 + 2 + copies
+    assert list(fake.runs) == ["r1"]
+    run = fake.runs["r1"]
+    assert (run["info"]["status"], run["info"]["end_time"]) == ("FINISHED", _END)
+    assert run["params"] == terminal.record.params
+    assert run["tags"] == {
+        "tracksync.analysis_key": _KEY,
+        "stage": "live",
+        **terminal.record.tags,
+        "tracksync.outcome": "done",
+        "tracksync.finalized": "true",
+    }
+    assert run["metrics"] == [progress] + _terminal_metrics(terminal) * copies

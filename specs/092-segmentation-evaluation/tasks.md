@@ -89,9 +89,9 @@
     unclassified 1.5/25.4
   - `test_compare_shares_handles_missing_inputs` — D 결측이면 exclusive·union·unclassified None, legacy는 값 있음. 구간이 없으면 legacy None
 - 수정 파일: `src/setlister/segmentation/coverage.py`
-- 커밋: `feat(segmentation): compare legacy and duration-based shares` (트레일러 `Task: 092-T4`)
-- 시도 기록: 구현 시도에서 1231 passed·커버리지 100%를 확인했으나 C: 여유 246.9MiB로 되돌리고 커밋하지 않았다. 미완료이며 다시 인계한다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- 커밋: `feat(segmentation): compare legacy and duration-based shares` (트레일러 `Task: 092-T4`) — `d6dd822`
+- 시도 기록: 첫 시도는 C: 여유 246.9MiB로 되돌렸고, 공간 확보 뒤 `f84b6e0`에서 다시 구현했다.
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT

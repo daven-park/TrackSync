@@ -98,17 +98,21 @@ Dev 데이터는 건드리지 않는다. A/B/C 연동, Dev 실측, 프런트엔�
 
 ## 검증 기록
 
-2026-12-22 · `da1de8a..4b5bc34` (T1~T3). **In Progress** — T4 미완료.
+2026-12-22 · `da1de8a..d6dd822` (T1~T4). **In Progress** — 구현·독립 검증 완료, E2E 확인 전.
 
 | 태스크 | 커밋 | 독립 검토 | 결과 |
 | --- | --- | --- | --- |
 | T1 (AC-1~AC-4) | `f459358` | 허용 두 경로·`agent_scope --range da1de8a..f459358` 종료 0·트레일러 2개. 경계 이벤트 스윕(같은 시각 이벤트 일괄 적용, 칸마다 재검색 없음)과 항등식이 계약과 같음. 임의 입력 3000건을 `Fraction` 기준과 대조해 최대 오차 5.7e-14 | 통과 |
 | T2 (AC-5) | `e8022fe` | 허용 두 경로·scope 종료 0·트레일러 2개. 결측 5종 None, 절반 열린 칸 경계(7.5 → None), 마지막 부분 칸(D 2.25) 확인. T1은 내부 함수 추출만 | 통과 |
 | T3 (AC-6) | `4b5bc34` | 허용 두 경로·scope 종료 0·트레일러 2개. 선형 보간 백분위수, `MIN_CANDIDATE_SECONDS − 1e-6` 짧은 구간 기준, 소수 리터럴 19개 경계, missing 수 확인. T1·T2 동작 유지 | 통과 |
-| T4 (AC-7) | 없음 | 시도에서 1231 passed·커버리지 100%였으나 C: 여유 246.9MiB로 되돌리고 커밋하지 않음 | 미완료 |
+| T4 (AC-7) | `d6dd822` | 허용 두 경로·`agent_scope --range f84b6e0..d6dd822` 종료 0·트레일러 2개. legacy = raw/Σraw(Σraw 0이면 None), exclusive·union·unclassified는 유효 D로 나눔, D 결측이면 세 값 None·legacy 유지, 라벨 값 하나라도 None이면 그 맵 None. 추가만 있고 T1~T3 동작 유지. (첫 시도는 C: 여유 246.9MiB로 되돌렸고, 공간 확보 뒤 재구현) | 통과 |
 
 총괄 독립 재검증(HEAD `4b5bc34`, `PYTHONUTF8=1`): `uv run --no-sync ruff check .`, `uv run --no-sync ruff format --check .`,
 `uv run --no-sync mypy`, `uv run --no-sync pytest -q` → `1229 passed, 8 deselected`, `TOTAL 4511 Stmts / 906 Branch, 100%`.
 T1 검토 때는 Claude가 같은 분기에서 전체 VERIFY를 재실행해 `1217 passed`, 100%를 확인했다.
 
-남은 일: T4 재인계와 그 VERIFY 뒤 spec-verify로 AC-1~AC-7 대조. 후속 연동 X1~X4와 contract.md 5~7절의 A/B/C 공용 계약 제안은 그대로 둔다.
+Claude T4 독립 재검증(HEAD `d6dd822`, `PYTHONUTF8=1`, 같은 네 명령): ruff·format(691 files)·mypy(92 source files) 통과,
+`tests/test_segment_coverage.py` 33 passed, 전체 기본 `pytest -q` → `1231 passed, 8 deselected`, `TOTAL 4531 Stmts / 912 Branch, 100%`
+(`coverage.py` 174 Stmts / 50 Branch, 100%). 고정 포트 E2E 슬롯을 다른 워크스트림이 쓰고 있어 `-m e2e`·실제 데이터·설치·서버는 실행하지 않았다.
+
+남은 일: 고정 포트 E2E 슬롯이 비면 `uv run --no-sync pytest -m e2e`(기본 실행에서 제외된 8개)를 돌린 뒤 spec-verify로 AC-1~AC-7을 대조하고 Done으로 바꾼다. 후속 연동 X1~X4와 contract.md 5~7절의 A/B/C 공용 계약 제안은 그대로 둔다.

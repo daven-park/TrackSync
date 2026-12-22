@@ -83,7 +83,10 @@
     ② `lifecycle.build_http_client`가 `RuntimeError` → 엔진 `dispose` 1번; ③ `lifecycle.OutboxSender`가 `RuntimeError` → 클라이언트 `close` 1번·엔진 `dispose` 1번.
     모두 `None`, 예외가 밖으로 나오지 않음, 경고는 `tracking disabled: <클래스 이름>` 한 줄(메시지 원문·경로 없음). 정리 중 `dispose`가 다시 실패해도(④ ①에 `dispose`가 `RuntimeError`) `None`이고 예외 없음.
 - 커밋: feat(tracking): open the tracking runtime with one shared outbox engine
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`ebb9981`. Claude 독립 검토 통과: `tests/test_tracking_lifecycle.py` 23 passed(4회 반복 모두 통과)·lifecycle.py 라인·브랜치 100%(115문·24분기), 두 파일 ruff·format·mypy 통과, 변경 파일 lifecycle.py·test_tracking_lifecycle.py 2개, 트레일러 `Task: 101-T2`·`Co-Authored-By: Codex`, agent_scope `73f083b..ebb9981` rc=0. 전체 파이프라인·E2E는 이 검토에서 다시 돌리지 않았다)
+  - 검토 확인: 인자 검사(`interval_seconds`·`join_seconds` 유한·양수, `drain_limit` `bool`·`<1` 거절)를 자원 생성 전에 계약 문구로 먼저 하고, 설정이 꺼져 있어도 `ValueError`다. 단계 1(`None`이면 조용히 `None`, `TrackingConfigError`는 `tracking disabled: <고정 문구>`) → 단계 2(경로 거절도 같은 형식, 설정 오류면 경로 단계 전이라 `tracking` 디렉터리 없음) → 단계 3(`OutboxError`·`SQLAlchemyError`·`OSError`만, 클래스 이름) → 단계 4~5(`Exception`, 클래스 이름). 실패 때 만들어진 것만 역순(`http.close` → `engine.dispose`)으로 놓고 정리 예외는 삼켜 경고는 `tracking disabled: <클래스>` 한 줄뿐이다.
+    기록기·전송자는 같은 `TrackingOutbox(engine)` 하나를 받고 `open_recorder`를 부르지 않는다(엔진 생성 1번 단언). 열기만으로 가짜 MLflow 요청 0(핸들러가 `pytest.fail`). 시작 전 `close()`는 `close`·`dispose` 1번씩 뒤 `True`, 재호출은 반복 없음, 해제 예외는 `tracking cleanup failed: <클래스>`로 경고하고 계속한다. 비활성 테스트의 대체 함수는 `pytest.fail`(BaseException)이라 `except Exception`에 삼켜지지 않는다. 모든 로그에 경로·URI·salt·예외 메시지 원문이 없음을 단언한다. import는 `setlister.tracking` 안(config·outbox·recorder·rest·sender)뿐이다.
+  - 남는 위험(수용, T3 인계): 계약 3절은 `__init__`에서 데몬 스레드(`SENDER_THREAD_NAME`)를 만들어만 둔다고 하나 T2는 스레드 객체를 아직 만들지 않고 `running`이 상수 `False`다. 스레드 본문·`start()`가 T3 범위이므로 T3가 `__init__` 스레드 생성·`running`(스레드 생존)·`close()` 합류 경로를 함께 채운다. `close(join_seconds=…)`는 이미 닫힌 뒤에도 인자를 먼저 검사해 `ValueError`를 낸다(계약 5절 인자 규칙과 모순 없음). 단계 3에서 계약 집합 밖 예외(예: `ValueError`)는 밖으로 나간다 — 계약 표 그대로다.
 
 ### T3 정해진 주기·상한으로 outbox를 백그라운드에서 비운다
 - 담당: Codex

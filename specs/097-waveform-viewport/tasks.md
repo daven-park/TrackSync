@@ -137,11 +137,23 @@
 - 테스트: unit — `frontend/src/lib/use-element-width.test.tsx` `it("reports the observed width or null")`
 - 수정 파일: `frontend/src/lib/use-element-width.ts` (새 파일)
 - 커밋: `feat(frontend): observe element width`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `a9f61bc`
+- 검토(Claude, 2026-12-23): 범위 `df606fa..a9f61bc` 커밋 하나·새 파일 두 개(`use-element-width.ts` +24·`use-element-width.test.tsx` +50), 트레일러 `Task: 097-T7`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과(exit 0).
+  contract 3절과 같다 — 시그니처 `useElementWidth<T extends HTMLElement>(): [ref: RefObject<T | null>, width: number | null]`, `typeof ResizeObserver === "undefined"`면 observe 없이 `null` 유지,
+  마운트 때 `observe(ref.current)`, 콜백마다 `Math.round(entry.contentRect.width)`를 상태로, 언마운트 cleanup `disconnect()`. 빈 의존성 배열(마운트 1회). ref가 붙지 않은 경우도 observe 없이 `null`(계약보다 안전한 쪽, 추가 분기).
+  테스트 이름 그대로, AC-7 값 전부(374.6 → 375, 1440 → 1440, 언마운트 `disconnect` 1번, `ResizeObserver` 없음 → `null`) + 요소 없음 경계(observe 0번·`null`). `vi.stubGlobal` + `afterEach(vi.unstubAllGlobals)`로 테스트마다 흉내/삭제 — 공통 규칙과 같다.
+  재실행(검토): `corepack pnpm@10.30.1 --dir frontend exec vitest run src/lib/use-element-width.test.tsx --pool forks --maxWorkers 1` Node 22.24.0 — 1 passed.
+  Codex 증거(`.agent-reports/097-T7.md`, gitignore 대상 확인, 검토자 재실행 아님): RED `Failed to resolve import "./use-element-width"`, GREEN 1 passed.
+  VERIFY Node v22.24.0·`corepack pnpm@10.30.1 --dir frontend` lint·typecheck 통과, `test --pool forks --maxWorkers 1` 82파일 412 passed, 커버리지 구문·분기·함수·라인 100%(보고).
+  묶음 B 완료. T8은 G1(아래) 통과로 진행 가능 — T4·T6·T7 선행 충족.
 
 ## 관문 G1 — 플레이어 공유 확인 (T8 전에, 총괄)
-- [ ] B 090이 `segment-timeline.tsx`·`SegmentTimeline` props를 바꾸지 않았다 (`git diff main...feature/result-ux-improvement -- frontend/src/components/segment-timeline.tsx` 비어 있음)
-- [ ] `currentTime`(초·`null`)·`onSeek(seconds)` 의미가 090 contract 1.4와 같다. 확인한 커밋: ______
+- [x] B 090이 `segment-timeline.tsx`·`SegmentTimeline` props를 바꾸지 않았다 (`git diff main...feature/result-ux-improvement -- frontend/src/components/segment-timeline.tsx` 비어 있음)
+- [x] `currentTime`(초·`null`)·`onSeek(seconds)` 의미가 090 contract 1.4와 같다. 확인한 커밋: B `01857a0` + T11 작업 중 diff(미커밋)
+- 기록(2026-12-23): 총괄이 B `01857a0`와 현재 T11 작업 diff로 확인한 결과를 검토자가 다시 확인했다.
+  `main...feature/result-ux-improvement`·`9d066fb..01857a0`(merge-base = `9d066fb`) 모두 `segment-timeline.tsx` diff 비어 있음, B 워크트리 `git diff HEAD -- segment-timeline.tsx`(미커밋 변경)도 비어 있음.
+  호출 쪽 `result-area.tsx`(B 작업 diff): `currentTime={currentTime}` → `currentTime={playback.time}`로만 바뀜. `Playback.time: number | null`(`lib/player.ts:5`, `INITIAL_PLAYBACK.time = null`) — 초·`null` 의미 같음.
+  `onSeek={seek}` 그대로, `seek(time: number)`는 `{ kind: "seek", seconds: time }` 명령 — 초 하나로 한 번. 플레이어 없을 때 `currentTime={null}`·`onSeek` 없음도 그대로. B 작업이 커밋·머지되면 T13 전에 같은 diff를 한 번 더 본다.
 
 ## 묶음 C — 개요·상세 상호작용 (G1 뒤)
 

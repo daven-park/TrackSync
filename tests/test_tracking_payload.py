@@ -1,4 +1,5 @@
 import ast
+import json
 import re
 from pathlib import Path
 
@@ -892,3 +893,136 @@ def test_no_accuracy_metrics_without_verified_labels() -> None:
         keys = set(record.params) | {m.key for m in record.metrics}
         assert not any(token in key for key in keys for token in forbidden)
         assert ("recognition.ranked" in keys) == (facts.recognition is not None)
+
+
+def test_payload_is_complete_and_deterministic() -> None:
+    for factory in (live_full_facts, upload_failed_facts, backfill_facts):
+        facts = factory()
+        first = payload.build_run_payload(facts)
+        second = payload.build_run_payload(facts)
+        record = first.record
+        payload.check_allowlist(first.opening_tags, record)
+        assert first.model_dump_json() == second.model_dump_json()
+        assert json.dumps(
+            record.model_dump(mode="json"), sort_keys=True, separators=(",", ":")
+        ) == json.dumps(second.record.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+        for mapping in (record.params, record.tags, first.missing):
+            assert list(mapping) == sorted(mapping)
+        keys = [metric.key for metric in record.metrics]
+        assert keys == sorted(set(keys))
+        assert all(metric.step == 0 for metric in record.metrics)
+        gaps = {k.removeprefix("missing."): v for k, v in record.tags.items() if k.startswith("missing.")}
+        assert first.missing == gaps
+        assert record.tags["tracksync.missing_count"] == str(len(gaps))
+        present = set(keys) | record.params.keys() | record.tags.keys()
+        assert len(payload.RECORD_UNITS) == 49
+        for unit in payload.RECORD_UNITS:
+            assert present.intersection(unit.keys) == (set() if unit.name in gaps else set(unit.keys))
+        if factory is live_full_facts:
+            assert gaps == {"chunks.retries": "not_measured"}
+            assert (len(record.params), len(keys), len(record.tags)) == (15, 126, 10)
+        if factory is backfill_facts:
+            assert len(gaps) == 33
+            assert set(gaps) == (set(_LIVE_PARAMS) - {"classifier.model"}) | {
+                "time.queue_seconds",
+                "time.download_seconds",
+                "time.extract_seconds",
+                "time.segmenting_seconds",
+                "time.finalize_seconds",
+                "time.wall_seconds",
+                "time.speed_x",
+                "chunks.wall",
+                "recovery.restarts",
+                "chunks.retries",
+                "resource",
+                "seg.processed_unclassified",
+                "seg.pre_merge",
+                "recognition.runtime",
+                "recognition.candidates",
+                "recognition.counts",
+                "recognition.window",
+                "recognition.load_seconds",
+                "recognition.memory_mib_after_load",
+            }
+
+
+@pytest.mark.parametrize(
+    ("case", "message"),
+    [
+        ("extra_opening", "opening tags do not match the v1 allowlist"),
+        ("missing_opening", "opening tags do not match the v1 allowlist"),
+        ("param", "param key is not in the v1 allowlist"),
+        ("tag", "tag key is not in the v1 allowlist"),
+        ("metric", "metric key is not in the v1 allowlist"),
+        ("duplicate", "metric key is not in the v1 allowlist"),
+        ("partial", "record units must be complete"),
+        ("both", "record units must be complete"),
+        ("neither", "record units must be complete"),
+        ("reason", "missing tags are malformed"),
+        ("count", "missing tags are malformed"),
+        ("long_tag", "record value exceeds 250 characters"),
+        ("long_param", "record value exceeds 250 characters"),
+    ],
+)
+def test_check_allowlist_rejects_records_outside_v1(case: str, message: str) -> None:
+    run = payload.build_run_payload(live_full_facts())
+    opening = run.opening_tags.copy()
+    record = run.record.model_copy(deep=True)
+    match case:
+        case "extra_opening":
+            opening["extra.opening"] = "PRIVATE-102"
+        case "missing_opening":
+            del opening["tracksync.env"]
+        case "param":
+            record.params["title.x"] = "PRIVATE-102"
+        case "tag":
+            record.tags["extra.tag"] = "PRIVATE-102"
+        case "metric":
+            record.metrics.append(record.metrics[0].model_copy(update={"key": "foo"}))
+        case "duplicate":
+            record.metrics.append(record.metrics[0])
+        case "partial":
+            del record.tags["recognition.failure"]
+        case "both":
+            record.tags["missing.device"] = "not_measured"
+        case "neither":
+            del record.tags["missing.chunks.retries"]
+        case "reason":
+            record.tags["missing.chunks.retries"] = "zero"
+        case "count":
+            record.tags["tracksync.missing_count"] = "2"
+        case "long_tag":
+            record.tags["eval.reason"] = "x" * 251
+        case "long_param":
+            record.params["device"] = "x" * 251
+    with pytest.raises(payload.PayloadAllowlistError) as exc:
+        payload.check_allowlist(opening, record)
+    assert str(exc.value) == message
+
+
+def test_payload_never_echoes_private_sentinels() -> None:
+    for factory in (live_full_facts, upload_failed_facts, backfill_facts):
+        run = payload.build_run_payload(factory())
+        payload.check_allowlist(run.opening_tags, run.record)
+        serialized = run.model_dump_json()
+        for sentinel in ("PRIVATE-102", "example.invalid", "@example", "http"):
+            assert sentinel not in serialized
+
+    for value in ("PRIVATE-102", "x@example.invalid", "https://example.invalid/a"):
+        for path in (
+            "classifier.models",
+            "recognition.model",
+            "context.git_sha",
+            "classifier.checkpoint_sha256",
+            "recognition.catalog_sha256",
+            "recognition.runtime.failure",
+        ):
+            data = live_full_facts().model_dump()
+            node = data
+            *parents, key = path.split(".")
+            for parent in parents:
+                node = node[parent]
+            node[key] = (value,) if key == "models" else value
+            with pytest.raises(ValidationError) as exc:
+                payload.AnalysisFacts.model_validate(data)
+            assert exc.value.errors()[0]["loc"][: len(parents) + 1] == (*parents, key)

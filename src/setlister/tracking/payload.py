@@ -1,6 +1,7 @@
 """Validated analysis facts for tracking runs."""
 
 import math
+from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from itertools import pairwise
@@ -802,6 +803,39 @@ def _runtime_tags(
     return {"recognition.runtime_status": runtime.status, "recognition.failure": runtime.failure or "none"}
 
 
+class PayloadAllowlistError(ValueError):
+    """A tracking payload violates the v1 record contract."""
+
+
+def check_allowlist(opening_tags: Mapping[str, str], record: RunRecord) -> None:
+    if opening_tags.keys() != OPENING_TAG_KEYS:
+        raise PayloadAllowlistError("opening tags do not match the v1 allowlist")
+    if not record.params.keys() <= PARAM_KEYS:
+        raise PayloadAllowlistError("param key is not in the v1 allowlist")
+    if not record.tags.keys() <= TERMINAL_TAG_KEYS:
+        raise PayloadAllowlistError("tag key is not in the v1 allowlist")
+    metric_keys = {metric.key for metric in record.metrics}
+    if not metric_keys <= METRIC_KEYS or len(metric_keys) != len(record.metrics):
+        raise PayloadAllowlistError("metric key is not in the v1 allowlist")
+
+    missing = {
+        k.removeprefix(MISSING_TAG_PREFIX): v
+        for k, v in record.tags.items()
+        if k.startswith(MISSING_TAG_PREFIX)
+    }
+    present = metric_keys | record.params.keys() | record.tags.keys()
+    for unit in RECORD_UNITS:
+        expected = 0 if unit.name in missing else len(unit.keys)
+        if len(present.intersection(unit.keys)) != expected:
+            raise PayloadAllowlistError("record units must be complete")
+    if any(reason not in MissingReason for reason in missing.values()) or record.tags.get(
+        "tracksync.missing_count"
+    ) != str(len(missing)):
+        raise PayloadAllowlistError("missing tags are malformed")
+    if any(len(value) > 250 for group in (record.params, record.tags) for value in group.values()):
+        raise PayloadAllowlistError("record value exceeds 250 characters")
+
+
 def build_run_payload(facts: AnalysisFacts) -> RunPayload:
     classifier = facts.classifier
     rec = facts.recognition
@@ -847,14 +881,17 @@ def build_run_payload(facts: AnalysisFacts) -> RunPayload:
         "tracksync.missing_count": str(len(missing)),
         **{MISSING_TAG_PREFIX + name: reason.value for name, reason in missing.items()},
     }
+    opening_tags = build_opening_tags(facts.context)
+    record = RunRecord(
+        params=params,
+        tags=dict(sorted(tags.items())),
+        metrics=[RecordMetric(key=key, value=value) for key, value in sorted(metrics.items())],
+    )
+    check_allowlist(opening_tags, record)
     return RunPayload(
-        opening_tags=build_opening_tags(facts.context),
+        opening_tags=opening_tags,
         outcome=facts.outcome,
         end_time_ms=facts.terminal_ms,
-        record=RunRecord(
-            params=params,
-            tags=dict(sorted(tags.items())),
-            metrics=[RecordMetric(key=key, value=value) for key, value in sorted(metrics.items())],
-        ),
+        record=record,
         missing=dict(sorted(missing.items())),
     )

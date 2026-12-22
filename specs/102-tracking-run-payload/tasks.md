@@ -161,17 +161,40 @@
   - `test_payload_never_echoes_private_sentinels`: 세 고정 입력 결과의 시작 태그·기록·결측 전체를 JSON으로 만든 문자열에 `PRIVATE-102`, `example.invalid`, `@example`, `http`가 없다.
     사실의 자유 문자열 자리 5개(분류기 모델, 인식 모델, Git SHA, 체크포인트·카탈로그 SHA, 실패 이름)에 `PRIVATE-102`·`x@example.invalid`·`https://example.invalid/a`를 넣으면 모두 `ValidationError`(T1과 겹쳐도 게이트로 다시 고정).
 - 커밋: feat(tracking): gate the run payload on the v1 allowlist and completeness
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`948a539`. Claude 독립 검토 통과(조건 없음): `tests/test_tracking_payload.py` 142 passed(T5까지 127 + T6 15), `payload.py` 라인·브랜치 100%(500문·164분기), 두 파일 ruff·format·mypy 통과, `Any`·`# type: ignore` 없음, 변경 파일 2개(태스크 표와 같음), 트레일러 `Task: 102-T6`·`Co-Authored-By: Codex`, `agent_scope.py --range a0af9c4..948a539` rc=0. RED(15 failed — `check_allowlist`·`PayloadAllowlistError` 미정의 → 15 passed)와 전체 VERIFY 1587 passed·100%는 Codex 보고(`.agent-reports/102-T6.md`)로 확인했고 이 검토에서 전체를 다시 돌리지 않았다)
+  - 검토 확인: `PayloadAllowlistError(ValueError)`, `check_allowlist` 문구 7개가 8절 표와 글자 그대로이고 검사 순서도 같다(시작 태그 집합 `!=` → 파라미터 ⊆ → 태그 ⊆ → 지표 ⊆·중복(`len(set) != len(list)`) → 완전성 → 결측 이유·`missing_count` → 250자). 문구에 키·값 원문이 없다.
+    완전성은 단위마다 "결측 태그 있음 → 키 0개, 없음 → 키 전부"를 `present ∩ unit.keys` 크기로 본다(2절 단위 키끼리·고정 태그와 겹치지 않으므로 충분 — 부분·동시·둘 다 없음 세 경우 모두 잡힘). 알 수 없는 `missing.<x>` 태그는 앞의 태그 허용 목록 검사가 먼저 막는다. `MissingReason` 포함 검사는 Python ≥3.12 `StrEnum` 값 검사로 맞다.
+    `build_run_payload` 끝에서 `check_allowlist(opening_tags, record)`를 잡지 않고 부르며, `params`·`tags`·`missing` 키 오름차순·지표 키 오름차순·`step=0`이 유지된다.
+    테스트: 세 고정 입력 통과, 49단위 정확히 하나, `RunPayload.missing == missing.* 태그`, `missing_count`, LIVE_FULL 결측 `{"chunks.retries": "not_measured"}`·파라미터 15·지표 126·종료 태그 10, BACKFILL 결측 33개를 9절 목록 집합(파라미터 14 + 시간 7 + 4 + seg 2 + 인식 6)으로 단언, `model_dump_json()`·정규 JSON 같음.
+    거절 13경우(메모 11 + 시작 태그 덜·251자 파라미터)는 메시지를 `==`로 단언해 원문 미포함을 고정한다. 감시 문자열 4개가 세 결과 JSON에 없고, 자유 문자열 자리 6곳 × 감시 값 3개가 해당 경로의 `ValidationError`다.
+  - 사소한 점(수용): 결정성 테스트는 같은 `facts` 객체로 두 번 빌드한다(고정 입력이 매번 새 객체라는 것은 T1이 고정했고, 빌더는 사실을 바꾸지 않으므로 결과 같음). 시작 태그 값은 250자 검사 대상이 아니다(8절 표가 파라미터·태그만 규정, 시작 태그 값은 형식으로 짧음).
 
 ### T7 가장 큰 기록이 한 묶음으로 outbox에 들어감을 확인한다
 - 담당: Codex
 - AC: AC-7
 - 테스트: integration — tests/test_tracking_payload_outbox.py::test_largest_payload_fits_one_batch, tests/test_tracking_payload_outbox.py::test_payload_enters_the_outbox_once
+- 유형: 확인 테스트 — T6까지 구현된 빌더와 099 outbox·094 `split_batch`의 조합을 확인한다. 처음부터 통과하는 것이 정상이며 보고서에 `RED N/A — 확인 테스트`를 쓴다.
+  대신 테스트가 실제로 잡는지 한 번 보인다: 요청 수 기대값을 `2`로, `CONFLICT` 기대를 `DUPLICATE`로 잠깐 바꿔 각각 실패하는 것을 확인하고 되돌린다(명령·실패 요약을 보고서에 남김, 커밋에는 원래 단언만).
 - 수정 파일: tests/test_tracking_payload_outbox.py
 - 메모:
-  - 제품 코드를 바꾸지 않는다(테스트만). 바꿔야 하면 멈추고 보고한다.
-  - `test_largest_payload_fits_one_batch`: LIVE_FULL(모든 단위 값, `chunks.retries` 제외)과, 모델을 4개·각 49자로 늘린 변형 각각 → `split_batch(record.params, {**record.tags, "tracksync.outcome": outcome.value}, [Metric(key, value, timestamp=end_time_ms, step=0) ...], run_id="r1")`가
-    **요청 1개**, 모든 파라미터·태그 값 길이 ≤ 250, 가장 긴 값이 `classifier.model`(199자).
-  - `test_payload_enters_the_outbox_once`: `tmp_path`에 `make_outbox_engine` → `ensure_outbox_schema` → `TrackingOutbox`. 분석 키 `"0123456789abcdef" * 2`, `run_name="analysis-01234567"`,
-    `RunOpening(tags=payload.opening_tags, run_kind=LIVE, start_time_ms=T0+60000)`, `TerminalEvent(outcome, end_time_ms, record)`로 세 고정 입력 각각 다른 키에 `add_terminal` → `ADDED`(099 3절 검증 통과),
-    같은 사실로 다시 빌드해 넣으면 `DUPLICATE`, 사실 하나(`tracks.suggestions_total`)를 바꿔 넣으면 `CONFLICT`. 끝에서 `engine.dispose()`.
+  - 제품 코드를 바꾸지 않는다(테스트만). 바꿔야 하면 멈추고 보고한다. 단언을 느슨하게 만들어 통과시키지 않는다 — 아래 기대값이 맞지 않으면 멈추고 보고한다.
+  - `test_largest_payload_fits_one_batch`(parametrize 2경우):
+    (a) LIVE_FULL 그대로, (b) "가장 큰" 변형 = `live_full_facts()`의 `classifier.models`를 서로 다른 49자 `ModelId` 4개(예: `f"{c * 32}@{'1' * 16}"`, `c`는 `a`·`b`·`c`·`d`)로 바꿔 `AnalysisFacts.model_validate`로 다시 만든 사실.
+    각각 → `split_batch(record.params, {**record.tags, "tracksync.outcome": outcome.value}, [Metric(key=m.key, value=m.value, timestamp=end_time_ms, step=0) for m in record.metrics], run_id="r1")`가 **요청 1개**이고 모든 파라미터·태그 값 길이 ≤ 250.
+    (b)에서만 `classifier.model` 값이 199자(4 × 49 + 3, `+`로 이은 오름차순)이고 파라미터·태그 값 중 가장 길다고 단언한다. (a)에는 199자 단언을 하지 않는다(`classifier.model=panns@1`).
+    (b)의 결측은 (a)와 같다(`{"chunks.retries": "not_measured"}`), 파라미터 15·지표 126.
+  - `test_payload_enters_the_outbox_once`: `tmp_path`에 `make_outbox_engine` → `ensure_outbox_schema` → `TrackingOutbox`. 고정 입력마다 다른 분석 키와 그 사실의 문맥을 쓴다:
+
+    | 고정 입력 | `analysis_key` | `run_kind` | `start_time_ms` |
+    |---|---|---|---|
+    | LIVE_FULL | `"0123456789abcdef" * 2` | `RunKind.LIVE` | `T0 + 60000` |
+    | UPLOAD_FAILED | `"1" * 32` | `RunKind.LIVE` | `T0 + 30000` |
+    | BACKFILL | `"2" * 32` | `RunKind.BACKFILL` | `T0 + 2592000000` |
+
+    `run_kind`·`start_time_ms`는 상수로 적지 말고 `facts.context.run_kind`·`facts.context.registered_ms`에서 가져오고, 표 값과 같은지 함께 단언한다. `run_name=f"analysis-{key[:8]}"`, `RunOpening(analysis_key, run_kind, run_name, start_time_ms, tags=payload.opening_tags)`,
+    `TerminalEvent(outcome=payload.outcome, end_time_ms=payload.end_time_ms, record=payload.record)`, `now_ms=facts.as_of_ms`로 `add_terminal` → `ADDED`(099 3절 검증 통과).
+    같은 고정 입력 함수로 사실을 **새로** 만들어 다시 빌드해 넣으면 `DUPLICATE`.
+    충돌 변형: 같은 고정 입력의 `model_dump()`에서 `tracks.suggestions_total`만 `+1` 해 `AnalysisFacts.model_validate`로 만든 사실(세 고정 입력 모두 구조 검사 통과 — `suggestions_total`에는 3절 구조 규칙이 없다)을 같은 키에 넣으면 `CONFLICT`이고,
+    그 뒤 `events(key)`의 terminal 이벤트가 정확히 1개이고 그 `terminal`이 첫 `TerminalEvent`와 같다(첫 기록 유지). 세 키 모두 `snapshot(key)`이 있고 `opening.run_kind`·`start_time_ms`가 표와 같다. 끝에서 `engine.dispose()`.
+    (설계 탐침, 커밋 안 함: 세 고정 입력 모두 `ADDED → DUPLICATE → CONFLICT`, (b) 요청 1개·`classifier.model` 199자·최대 값 199자·지표 126.)
 - 커밋: test(tracking): prove the v1 run payload fits one batch and the outbox

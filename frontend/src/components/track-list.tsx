@@ -256,9 +256,9 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
                 {formatLength(track.endTime - track.startTime)}
               </span>
             )}
-            {track.confidence !== null && 0 <= track.confidence && track.confidence <= 1 && (
-              <span className="rounded-md border border-outline-variant px-1.5 py-0.5 text-xs font-semibold tabular-nums text-tertiary">
-                가창 {Math.round(track.confidence * 100)}%
+            {track.method === "segment" && track.kind === "song" && (
+              <span className="rounded-md border border-outline-variant px-1.5 py-0.5 text-xs font-semibold text-tertiary">
+                가창 감지
               </span>
             )}
             {nowPlaying && <span className="text-sm font-semibold text-secondary">재생 중</span>}
@@ -266,7 +266,7 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
           {track.title === null ? (
             // A job to do, not a warning: the secondary token, not the error one (specs/015).
             <p className="w-fit rounded-full border border-secondary px-2 py-0.5 text-xs font-semibold break-keep text-secondary">
-              곡명 입력 필요
+              곡명 미확인
             </p>
           ) : (
             <p className="font-semibold break-words text-on-surface">{track.kind === "chapter" && "🎙️ "}{track.title}</p>

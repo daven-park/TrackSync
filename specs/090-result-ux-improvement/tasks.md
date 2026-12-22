@@ -1,7 +1,7 @@
 # 090 태스크 — 결과 UX와 반응형 개선
 
 > **status: Planned** — spec.md 미결 사항 없음(결정 D1~D8). **첫 인계 범위는 T1~T3 → T18 → T4 → T19**(작업 목록 배치·썸네일·헤더 제목 → 상단바 md~lg → 폭 e2e → 상단바 끝 정렬).
-> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca`, T5 `604c8bd`, T6 `41ceaf2` 완료(검토 근거는 spec.md "태스크별 중간 기록"). **T7은 인계 준비가 됐다**(총괄 지시 때 인계). 090 전체는 아직 닫지 않는다.
+> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca`, T5 `604c8bd`, T6 `41ceaf2`, T7 `cf758db` 완료(검토 근거는 spec.md "태스크별 중간 기록"). **T8은 인계 준비가 됐다**(총괄 지시 때 인계). 090 전체는 아직 닫지 않는다.
 > T18·T19는 숫자 번호여야 `scripts/agent_scope.py`의 `Task: 090-T<n>` 트레일러가 통과한다(T4a 같은 번호는 거부된다). 기존 번호는 그대로다.
 > T5~T17은 같은 계약으로 확정했지만 총괄이 구현 위임을 따로 지시할 때 인계한다. `recognitionEnabled` 실제 값 연결은 조율 항목(spec.md)이라 이 목록에 없다.
 
@@ -158,7 +158,7 @@
 - 수정 파일: frontend/src/components/candidate-summary.tsx
 - 메모: contract.md 4절 표 문구를 그대로 복사. `Track` 타입은 `@/lib/tracks`. 챕터는 셈에서 빠진다.
 - 커밋: `feat(frontend): add a candidate summary for the tracklist`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `cf758db`. Claude 독립 검토 통과(spec.md 중간 기록).
 
 ### T8 결과 화면 트랙 카드에 후보 안내를 제목 아래·검색 위에 놓는다
 - 담당: Codex

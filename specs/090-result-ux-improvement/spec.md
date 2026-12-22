@@ -222,3 +222,13 @@ spec-verify가 채운다. 전후 스크린샷은 `.agent-reports/090-screens/{be
   - Codex 전체 VERIFY 보고(`.agent-reports/090-T6-coverage.log`): lint·typecheck 통과, Vitest 79 files / 408 tests, 100%(1294/1183/383/1132) — T5와 같은 수치(문구만 바뀜).
   - `frontend/src`·`frontend/e2e`에 "곡명 미정"이 더 없고, "곡명 입력 필요"는 `track-list.test.tsx:162`의 부재 단언에만 남는다. AC-15 세 위치(행 배지 T5, 헤더·지금 재생 카드 T6)가 모두 충족됐다. `docs/erd.md`의 "곡명 미정 후보"는 데이터 설명이라 화면 문구 범위 밖이다.
   - T7 준비: 선행 조건 없음. `candidate-summary.tsx`는 아직 없고(새 파일), contract 4절 문구·`@/lib/tracks`의 `Track` 타입으로 바로 인계할 수 있다.
+- **T7 `cf758db`** (Claude 독립 검토, 2026-12-23, 브라우저·고정 포트·전체 게이트 없이 범위 테스트만):
+  - 코드: 새 파일 `candidate-summary.tsx` 하나. 셈 두 줄(`kind === "song" && method === "segment"`, `kind === "song" && title === null`)·둘 다 0이면 `null`·`section aria-label="후보 안내"`와 클래스·`<strong className="text-on-surface">`·식별 문구 세 갈래·`untitled > 0`일 때 입력·내보내기 두 줄이 contract 4절과 글자 단위로 같다. 반환 타입은 추론(`JSX.Element | null`)이다.
+  - 내보내기 문구는 실제 동작과 맞다: `export.ts:35` `formatComment`(댓글·TXT 공용)가 `title === null`을 빼고, `toCsv`는 `title ?? ""`로 모든 트랙을 넣는다.
+  - 범위: 커밋 파일 정확히 두 개(새 파일 `candidate-summary.tsx`, `candidate-summary.test.tsx`). `agent_scope.py --range c203c6c..HEAD` 종료 0, 트레일러 `Task: 090-T7`·`Co-Authored-By: Codex`.
+  - 테스트: AC-16 — 후보 3개(챕터·수동 입력 곡 제외)·미확인 2개 문구·네 줄 순서와 클래스, 수동 입력 곡만 미확인인 경우(0개·1개), 빈 목록과 "챕터+제목 있는 수동 곡"에서 아무것도 안 그림. AC-17 — true/false/null 세 문구, 미확인 0개면 두 줄만.
+  - RED는 Codex 보고(`.agent-reports/090-T7.md`, `./candidate-summary` 해석 실패)로 확인했다. 새 파일이라 되돌려 재현하지 않았다.
+  - 재실행(Node v22.24.0, `corepack pnpm@10.30.1`, forks·단일 워커): `candidate-summary.test.tsx` 3 passed.
+  - Codex 전체 VERIFY 보고(`.agent-reports/090-T7.md`): lint·typecheck 통과, Vitest 80 files / 411 tests, 100%(1302/1197/386/1137) — T6보다 파일 1·테스트 3 늘었다.
+  - T8 분리: `frontend/src`에서 `CandidateSummary`·`recognitionEnabled`는 새 두 파일에만 있다. `result-area.tsx`·`job-view.tsx`는 바뀌지 않았다.
+  - T8 준비: 선행 조건(T7) 충족. 넣을 자리는 `result-area.tsx:77-80` 트랙 제목 `h2` 바로 뒤·`:81` 검색 `div.relative` 앞이고, `Props`에 `recognitionEnabled?: boolean | null`(기본 `null`)을 더하면 된다. 바로 인계할 수 있다.

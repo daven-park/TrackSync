@@ -14,7 +14,7 @@
 - 세 모듈은 `setlister.api`·`setlister.ingest`·`setlister.db`·numpy·torch·mlflow를 import하지 않는다(`tests/test_architecture.py`는 이미 `tracking`을 덮는다).
 - 쓰는 의존성: SQLAlchemy Core(`sqlalchemy`), pydantic, 표준 라이브러리, 같은 패키지의 `keys`·`batch`·`rest`·`config`. **새 의존성·락파일 변경 없음.**
 - `recorder.py`는 `httpx`·`setlister.tracking.rest`·`setlister.tracking.sender`를 import하지 않는다(T7 테스트가 `ast`로 확인).
-- `outbox.py`는 `rest`에서 `FailureKind`만 import한다. HTTP를 부르지 않는다.
+- `outbox.py`는 `rest`에서 `FailureKind`·`MlflowRun`만 import한다. HTTP를 부르지 않는다.
 - 094 파일(`keys.py`·`rest.py`·`batch.py`)과 089-T1 파일(`config.py`)은 **수정하지 않는다**. 필요한 것은 공개 이름으로 import한다.
   `batch._validate_key_value` 같은 밑줄 이름은 import하지 않는다.
 - 시간은 모두 **UTC epoch 밀리초 정수**(`*_ms`)로 저장·비교한다. 시계는 호출자가 넘긴다(`now_ms` 인자, 전송자는 `clock_ms` 함수). 구현이 하나뿐인 Clock Protocol은 만들지 않는다.

@@ -106,6 +106,7 @@ Dev 배포는 "후속 연동"이다.
 - 2026-12-23 설계: 진행 사건은 `progress.chunks_done` 하나만 정의한다. 다른 진행 지표는 Y5가 정한다.
 - 2026-12-23 T1 검토: outbox 엔진·스키마(`9f23b0c`)가 계약 2절과 같다. 카운터 기본값 `'0'`(텍스트 리터럴, INTEGER 친화성으로 0)과 1 ms 미만 timeout의 `busy_timeout=0` 내림은 수용한다. 최종 spec-verify는 T8 뒤로 대기한다.
 - 2026-12-23 T2 검토: 사건 넣기·검증(`994a3b3`)이 계약 3절과 같다(멱등·순서·종료 충돌·superseded·백오프 보존·쓰기 전 거절). 시각 검사가 `run_name` 검사보다 앞서는 순서는 계약이 정하지 않아 수용한다. 최종 spec-verify는 T8 뒤로 대기한다.
+- 2026-12-23 T3 검토: 리스·펜싱(`7117860`)이 계약 4절과 같다(`BEGIN IMMEDIATE` 단일 소유, 만료 경계 `>= now`/`< now`, 결정적 순서, 7개 쓰기 펜스·롤백, `finalize`·`release` 의미). 계약 1절 import 문장을 `FailureKind`·`MlflowRun`으로 정정했다. `finalize`가 종료 순번인지 따로 확인하지 않는 점은 수용한다. 최종 spec-verify는 T8 뒤로 대기한다.
 
 ## 미결 사항
 

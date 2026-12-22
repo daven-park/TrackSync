@@ -105,7 +105,16 @@
     `mark_event_sent`를 이미 `sent`인 순번에 → `OutboxError("event is not pending")`. `release`는 남은 `pending` 사건이 있으면 `next_attempt_ms=now`, 없으면 `NULL`, `attempts=0`.
     `finalize` 뒤 행은 `finalized`, 리스·`next_attempt_ms`가 `NULL`, 종료 사건 `sent`.
 - 커밋: feat(tracking): lease outbox rows to a single sender
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`7117860`; Codex 보고: RED는 `new_owner_token`·`claim_next` 부재로 8 failed, 전체 1377 passed·100%(4986문·1016분기). Claude 독립 검토 통과: `tests/test_tracking_outbox.py` 42 passed·outbox.py 라인·브랜치 100%(301문·64분기), 경합 테스트 5회 반복 모두 통과, 변경 파일 outbox.py·test_tracking_outbox.py 2개, 트레일러 `Task: 099-T3`·`Co-Authored-By: Codex`, agent_scope `a27c8d8..7117860` rc=0. `.agent-reports/099-T3.md`는 `.gitignore`(`.agent-reports/`)로 무시된다. 전체 파이프라인·E2E는 이 검토에서 다시 돌리지 않았다)
+  - 검토 확인: `LEASE_SECONDS`·`Claim`(frozen·forbid, 필드 10개)·`new_owner_token`·9개 메서드 이름과 시그니처가 계약 4절과 같다. `claim_next`는 엔진의 `BEGIN IMMEDIATE` 트랜잭션 안에서 고르고 바꿔 두 엔진·두 스레드 경합에도 하나만 얻는다.
+    고르는 조건(`pending`·`next_attempt_ms` 비NULL·`<= now`·리스 없음 또는 `< now`)과 `(next_attempt_ms, created_ms, analysis_key)` 순서가 계약 그대로다. 펜스는 키·소유자·`lease_until_ms >= now`·`pending`이라 `lease_until_ms == now`에 보유자는 쓰고 다른 소유자는 못 얻는다.
+    7개 쓰기가 모두 펜스 `UPDATE`이고 영향 0이면 `LeaseLostError`, `engine.begin()` 롤백으로 행·사건이 그대로다. `set_run_id`는 펜스 실패를 먼저 가려 리스를 잃은 경우 `LeaseLostError`, 펜스 통과·다른 Run ID면 `OutboxError("run id is already fixed")`.
+    `mark_event_sent`·`finalize`는 행 펜스 → 사건 `pending` 순으로 확인하고, `finalize`는 사건 `sent`와 행 `finalized`·리스·예약·오류 해제를 한 트랜잭션에서 한다. `release`는 남은 `pending` 사건 유무로 `next_attempt_ms`를 `now`/`NULL`로 정한다.
+    tmp 탐침 추가 확인: 이미 `sent`인 종료 순번으로 `finalize`하면 `OutboxError`이고 행·사건이 그대로(롤백), 없는 순번 `mark_event_sent`도 같다. 만료 뒤 다른 Run ID로 `set_run_id`하면 `LeaseLostError`이고 Run ID 유지. 리스 중 `stopped`로 바뀐 행의 `renew`는 `LeaseLostError`.
+  - 문서 정정: 계약 1절이 "`outbox.py`는 `rest`에서 `FailureKind`만 import"라 4절 시그니처(`MlflowRun`)·이 태스크 메모와 어긋나 `FailureKind`·`MlflowRun`으로 고쳤다.
+  - 남는 위험(수용): `finalize`는 순번이 종료 사건인지 따로 확인하지 않는다(계약이 요구하지 않고, 전송자(T6)가 종료 사건 순번만 넘긴다). 펜스는 소유자 기준이라 같은 소유자의 이전 `Claim`으로도 쓸 수 있고, `now`가 되돌아가면 `renew`가 리스를 줄일 수 있다(호출자 시계는 단조 증가로 가정).
+    `outbox.py`가 `rest`를 import하므로 `recorder.py`는 간접으로 `httpx`를 적재한다. 계약 1절 금지는 직접 import(`ast`)만 본다.
+  - T4 준비: `_update_owned`·`_fence`가 `record_failure`·`stop`의 펜스 쓰기에 그대로 쓰이고, `release`가 `attempts=0`으로 성공 패스 초기화를 이미 한다. `FailureKind` import와 `StopReason`·백오프 상수만 더하면 된다. 막는 것은 없다.
 
 ### T4 실패를 제한된 백오프로 다시 예약하고 고칠 수 없으면 멈춘다
 - 담당: Codex

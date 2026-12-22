@@ -250,3 +250,12 @@ spec-verify가 채운다. 전후 스크린샷은 `.agent-reports/090-screens/{be
   - 재실행(Node v22.24.0, `corepack pnpm@10.30.1`, forks·단일 워커): `player.test.ts` 1 passed, `player.ts` 커버리지 100%(9/7/1/9).
   - Codex 전체 VERIFY 보고(`.agent-reports/090-T9.md`): lint·typecheck 통과, Vitest 81 files / 413 tests, 100%(1311/1205/387/1146) — T8보다 파일 1·테스트 1 늘었다. 첫 전체 실행은 대기 지시로 중단됐고 승인 뒤 처음부터 다시 돌려 통과했다고 적혀 있다.
   - T10 준비: 선행 조건(T9 타입) 충족. 같은 두 파일(`player.ts`·`player.test.ts`)에 contract 1.2 `trackPressAction` 표(다른 트랙/null → start, 같은 트랙 playing·buffering → pause, paused → resume, ended·cued·unstarted·loading → start)를 `it.each`로 더하면 된다. `activeTrackId` 계산은 T13. 바로 인계할 수 있다.
+- **T10 `000f29b`** (Claude 독립 검토, 2026-12-23, 브라우저·설치·전체 게이트 없이 범위 테스트만):
+  - 코드: `trackPressAction(trackId, activeTrackId: number | null, status: Playback["status"]): TrackPressAction` 시그니처가 contract 1.2와 같다. 본문은 `trackId !== activeTrackId → "start"`(null 포함), `playing·buffering → "pause"`, `paused → "resume"`, 나머지(`ended·cued·unstarted·loading`) → `"start"`로 1.2 표 네 줄과 그대로 대응한다. `any`·`@ts-ignore` 없음.
+  - T9 불변: `a9d3da0..HEAD`에서 `playerStatusFromYt`·타입·`INITIAL_PLAYBACK`은 한 글자도 바뀌지 않았다. 테스트 파일은 import 한 줄과 새 `it.each`만 더했고 기존 T9 테스트는 그대로다.
+  - 테스트: `it.each`의 일곱 상태(`playing·buffering·paused·ended·cued·unstarted·loading` = `Playback["status"]` 전부)마다 같은 트랙(1,1)·다른 트랙(1,2)·null(1,null) 세 조합 → 21개 조합 전부 단언(AC-7). 같은 트랙 기대값은 pause 2·resume 1·start 4, 다른/null은 모두 start. 사소한 점: 테스트 이름에 `%s`가 없어 일곱 케이스가 같은 이름으로 찍힌다(태스크가 정한 이름이라 그대로 둔다).
+  - 범위: 커밋 파일 정확히 두 개(`frontend/src/lib/player.ts`, `player.test.ts`). `agent_scope.py --range a9d3da0..HEAD` 종료 0, 트레일러 `Task: 090-T10`·`Co-Authored-By: Codex`. `.agent-reports/090-T10.md`는 `.gitignore:34`로 무시된다.
+  - RED는 Codex 보고(`trackPressAction is not a function`, 7 failed | 1 skipped)로 확인했다. 함수 추가만이라 되돌려 재현하지 않았다.
+  - 재실행(Node v22.24.0, `corepack pnpm@10.30.1`, forks·단일 워커): `player.test.ts` 8 passed(T9 1 + T10 7), `player.ts` 커버리지 100%(16/15/2/13).
+  - Codex 전체 VERIFY 보고(`.agent-reports/090-T10.md`): lint·typecheck 통과, Vitest 81 files / 420 tests, 100%(1318/1213/388/1150) — T9보다 테스트 7, 구문 7·분기 8·함수 1·라인 4 늘었고 이는 `player.ts` 증가분(7/8/1/4)과 맞는다.
+  - T11 준비: 선행 조건(T9의 `Playback`·`PlayerCommand`) 충족, T10과는 독립. 현재 `video-player.tsx`는 `seekRequest`·`onTimeUpdate` props, 호출부는 `result-area.tsx:77-78`, `youtube.ts`에 `pauseVideo` 없음 — 태스크가 적은 세 소스 그대로다. 바로 인계할 수 있다.

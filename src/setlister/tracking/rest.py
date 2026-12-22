@@ -10,6 +10,8 @@ from typing import Literal
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter, ValidationError
 
+from setlister.tracking.batch import BatchRequest, _validate_key_value
+
 
 class Operation(StrEnum):
     GET_EXPERIMENT = "get_experiment"
@@ -25,6 +27,13 @@ class FailureKind(StrEnum):
     TRANSIENT = "transient"
     PERMANENT = "permanent"
     UNKNOWN_OUTCOME = "unknown_outcome"
+
+
+class RunStatus(StrEnum):
+    RUNNING = "RUNNING"
+    FINISHED = "FINISHED"
+    FAILED = "FAILED"
+    KILLED = "KILLED"
 
 
 class TrackingTransportError(Exception):
@@ -229,6 +238,41 @@ class MlflowRestClient:
             return ResolvedRun(run=runs[0], origin="found_after_unknown", duplicate_count=len(runs) - 1)
 
         return ResolvedRun(run=run, origin="created", duplicate_count=0)
+
+    def log_batch(self, run_id: str, batch: BatchRequest) -> None:
+        self.request(
+            Operation.LOG_BATCH,
+            "POST",
+            "runs/log-batch",
+            body={
+                "run_id": run_id,
+                "params": [{"key": key, "value": value} for key, value in batch.params.items()],
+                "tags": [{"key": key, "value": value} for key, value in batch.tags.items()],
+                "metrics": [
+                    {
+                        "key": metric.key,
+                        "value": metric.value,
+                        "timestamp": metric.timestamp,
+                        "step": metric.step,
+                    }
+                    for metric in batch.metrics
+                ],
+            },
+        )
+
+    def update_run(self, run_id: str, status: RunStatus, end_time_ms: int) -> None:
+        self.request(
+            Operation.UPDATE_RUN,
+            "POST",
+            "runs/update",
+            body={"run_id": run_id, "status": status.value, "end_time": end_time_ms},
+        )
+
+    def set_tag(self, run_id: str, key: str, value: str) -> None:
+        _validate_key_value("tag", key, value)
+        self.request(
+            Operation.SET_TAG, "POST", "runs/set-tag", body={"run_id": run_id, "key": key, "value": value}
+        )
 
     def request(
         self,

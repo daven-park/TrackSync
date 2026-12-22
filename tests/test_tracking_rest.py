@@ -1,14 +1,16 @@
 import json
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 import httpx
 import pytest
 from pydantic import BaseModel, ConfigDict, JsonValue
 
+from setlister.tracking.batch import BatchLimitError, BatchRequest, Metric
 from setlister.tracking.rest import (
     FailureKind,
     MlflowRestClient,
     Operation,
+    RunStatus,
     TrackingTransportError,
     build_http_client,
 )
@@ -425,6 +427,69 @@ def test_run_is_reused_by_analysis_key(
         "artifact_uri": "mlflow-artifacts:/3/r1/artifacts",
     }
     _assert_run_requests(requests, operations)
+
+
+def test_batch_update_and_tag_requests_match_contract() -> None:
+    requests: list[httpx.Request] = []
+    responses: list[tuple[int, JsonValue]] = [(200, {}), (200, {"run_info": {"run_id": "r1"}}), (200, {})]
+    batch = BatchRequest(
+        params={"model": "synthetic"},
+        tags={"stage": "dev"},
+        metrics=[Metric(key="score", value=0.75, timestamp=1766361600000)],
+    )
+
+    with build_http_client(5.0, _mock_transport(responses, requests)) as http:
+        client = MlflowRestClient("http://mlflow:5000", http)
+        with pytest.raises(BatchLimitError, match=r"^tag value must be at most 250 characters: stage$"):
+            client.set_tag("r1", "stage", "x" * 251)
+        assert requests == []
+
+        assert client.log_batch("r1", batch) is None
+        assert client.update_run("r1", RunStatus.FINISHED, 1766361600000) is None
+        assert client.set_tag("r1", "stage", "dev") is None
+
+    assert set(RunStatus) == {"RUNNING", "FINISHED", "FAILED", "KILLED"}
+    assert [request.method for request in requests] == ["POST", "POST", "POST"]
+    assert [request.url.path for request in requests] == [
+        "/api/2.0/mlflow/runs/log-batch",
+        "/api/2.0/mlflow/runs/update",
+        "/api/2.0/mlflow/runs/set-tag",
+    ]
+    assert [json.loads(request.content) for request in requests] == [
+        {
+            "run_id": "r1",
+            "params": [{"key": "model", "value": "synthetic"}],
+            "tags": [{"key": "stage", "value": "dev"}],
+            "metrics": [{"key": "score", "value": 0.75, "timestamp": 1766361600000, "step": 0}],
+        },
+        {"run_id": "r1", "status": "FINISHED", "end_time": 1766361600000},
+        {"run_id": "r1", "key": "stage", "value": "dev"},
+    ]
+
+
+@pytest.mark.parametrize(
+    ("operation", "send"),
+    [
+        (
+            Operation.LOG_BATCH,
+            lambda client: client.log_batch("r1", BatchRequest(params={}, tags={}, metrics=[])),
+        ),
+        (Operation.UPDATE_RUN, lambda client: client.update_run("r1", RunStatus.FAILED, 1766361600000)),
+        (Operation.SET_TAG, lambda client: client.set_tag("r1", "stage", "dev")),
+    ],
+)
+def test_batch_update_and_tag_requests_classify_503_as_transient(
+    operation: Operation, send: Callable[[MlflowRestClient], None]
+) -> None:
+    requests: list[httpx.Request] = []
+    with build_http_client(5.0, _mock_transport([(503, {})], requests)) as http:
+        client = MlflowRestClient("http://mlflow:5000", http)
+        with pytest.raises(TrackingTransportError) as caught:
+            send(client)
+
+    error = caught.value
+    assert (error.operation, error.kind, error.status) == (operation, FailureKind.TRANSIENT, 503)
+    assert len(requests) == 1
 
 
 @pytest.mark.parametrize(

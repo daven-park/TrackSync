@@ -50,10 +50,10 @@ T1~T4는 모두 새 모듈 `src/setlister/pipeline/segment_audit.py` 하나와 �
   일반 파일 → 옆 파일(`-wal`·`-shm`·`-journal`, 입력·해석 경로) → 활성 DB → 고정 헤더 100바이트 `rb` 읽기 → 헤더 검사 → `mode=ro` URI(해석 경로) →
   `PRAGMA query_only = ON` → `set_authorizer`를 바꾸지 않는다. `immutable=1`을 쓰지 않는다. 거부는 `from None`. 2~4절은 만들지 않는다.
   `test_open_readonly_refuses_every_write`·`reads_allowed_columns`·`refuses_private_columns`의 입력은 기본(롤백) 저널 모드로 만든 합성 DB다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT (`adc1f07`, 독립 검토 통과 — spec.md 검증 기록)
 
 ### T2 소스별 저장 행과 측정 시점·출처를 읽는다
 

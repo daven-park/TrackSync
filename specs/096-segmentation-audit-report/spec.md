@@ -105,4 +105,14 @@ depends_on: [092]
 
 ## 검증 기록
 
-(구현 뒤 기록)
+태스크별 독립 검토(spec-verify 전). 기준 계약 `f230754`.
+
+| 태스크 | 커밋 | 독립 검토 | 결과 |
+| --- | --- | --- | --- |
+| T1 (AC-1~AC-3) | `adc1f07` | 변경 경로 2개(`src/setlister/pipeline/segment_audit.py`, `tests/test_segment_audit_readonly.py`)가 T1 허용 목록과 정확히 같고 `agent_scope --range f230754..adc1f07` 종료 0·트레일러 2개(`Task: 096-T1`, `Co-Authored-By: Codex`). `open_readonly` 순서(일반 파일 → 옆 파일 입력·해석 경로 6개 → 설정·기본 활성 DB → `rb` 100바이트 → 헤더 → `mode=ro` → `query_only` → authorizer)와 사유 문자열·`from None`·`READABLE_*`·`_authorize`가 계약 1절과 같음. 활성 DB(WAL 형식 하드 링크 포함)는 `Path.open`·`sqlite3.connect` 전에, 옆 파일 없는 WAL은 `sqlite3.connect` 전에 거부. 롤백 저널 백업 사본은 열린 동안·닫은 뒤 디렉터리 목록·SHA-256 불변. 거부 메시지에 절대 경로 없음(`unreadable`의 원인 `OSError` 경로 포함), 설정 실패 2종에서 연결 닫음 | 통과 |
+
+Claude T1 독립 재검증(HEAD `adc1f07`, `PYTHONUTF8=1 UV_OFFLINE=1`, `uv run --no-sync`, SQLite 3.49.1, `tmp_path` 합성 DB만):
+`pytest tests/test_segment_audit_readonly.py --no-cov` → `35 passed`, `ruff check .` 통과, `ruff format --check .` → `696 files already formatted`
+(`--preview`로 `contract.md` Markdown 예시도 정형), `mypy` → `93 source files` 통과. 전체 `pytest`는 다시 돌리지 않았고 Codex 보고
+(`1266 passed, 8 deselected`, `TOTAL 4583 Stmts / 936 Branch, 100%`, `segment_audit.py` 52 / 24, 100%)를 근거로 둔다.
+참고(차단 아님): 해석 경로 쪽 옆 파일(심볼릭 링크 입력) 분기는 코드에 있으나 전용 테스트는 없다. 브랜치 커버리지는 100%다.

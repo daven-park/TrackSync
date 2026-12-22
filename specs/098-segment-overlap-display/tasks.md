@@ -43,7 +43,13 @@ contract 6절 표 그대로 — T9(`waveform-detail.test.tsx` `aria-valuetext` �
 - 메모: contract 1.1절 `Interval`·`laneIntervals`. 기대값은 1.1절 표 8행 전부. `F1_SEGMENTS`는 103 contract 4절 코드 블록을 이 테스트 파일 위쪽 상수로 복사한다
   (`segments.test.ts`에서 import하지 않음). 입력 배열이 바뀌지 않았는지 `toEqual(복사본)`으로 한 번 확인.
 - 커밋: `feat(frontend): clip and merge segment lanes`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `393ee2f`
+- 검토(Claude, 2026-12-23): 범위 `78fff42..393ee2f` 커밋 하나·두 파일(`waveform.ts` +31·`waveform.test.ts` +49, 삭제 0줄), 트레일러 `Task: 098-T1`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과(exit 0).
+  `segments.ts`·`segments.test.ts` 0줄, 기존 export·`it` 블록 변경 없음(import 목록에 `laneIntervals`·`Segment` 타입 추가만). `Interval`·`laneIntervals` 시그니처가 contract 1.1절과 같고
+  본문이 자르기(`Math.max`/`Math.min`, `end > start`라 `NaN`·길이 0 제외) → 새 배열만 `start` 오름차순 정렬 → `<=` 맞닿음 합치기 순서 그대로; 합칠 때 바꾸는 객체는 새로 만든 구간뿐이라 입력 불변.
+  테스트 이름 그대로, 1.1절 표 8행 전부 `toEqual`(10–13 창 세 라벨 포함), `F1_SEGMENTS`가 103 contract 4절과 글자 그대로(D 테스트 import 없음), `structuredClone` 복사본으로 입력 불변 단언.
+  Codex 증거(`.agent-reports/098-T1.md`, gitignore 확인, 검토자 재실행 아님): RED `TypeError: laneIntervals is not a function`, GREEN 1 passed; VERIFY Node 22.24.0 lint·typecheck 통과, vitest 87파일 468건, 커버리지 4종 100%.
+  재실행(검토): `corepack pnpm@10.30.1 --dir frontend exec vitest run src/lib/waveform.test.ts --pool forks --maxWorkers 1 --coverage.enabled=false` Node 22.24.0 — 10 passed. 발견 없음, T2 진행 가능.
 
 ### T2 말풍선을 포인터 위치에 따라 왼쪽·가운데·오른쪽에 붙인다
 - 담당: Codex · AC: AC-2

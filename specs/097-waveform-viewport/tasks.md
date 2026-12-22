@@ -68,7 +68,15 @@
 - 수정 파일: `frontend/src/lib/waveform.ts`
 - 메모: `followViewStart`. 경계 포함(`start ≤ t ≤ start + 0.9 × span`이면 그대로).
 - 커밋: `feat(frontend): follow the playhead in the detail view`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `ae22f2b`
+- 검토(Claude, 2026-12-23): 범위 `90acc7b..ae22f2b` 두 파일(`waveform.ts` +8·`waveform.test.ts` +15), 트레일러 `Task: 097-T3`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과.
+  `followViewStart`가 contract 1절 식과 같다 — `time === null`이거나 `start ≤ time ≤ start + FOLLOW_EDGE × span`이면 `start`, 아니면 `clamp(time − FOLLOW_LEAD × span, 0, end − span)`. 기존 상수 `FOLLOW_LEAD`(0.1)·`FOLLOW_EDGE`(0.9) 사용, 기존 함수 변경 없음(추가만).
+  테스트 이름 그대로, AC-3 값 6개 전부 + 경계: 앞 경계 포함(940·940 → 940), 90% 경계 포함(940·1480 → 940), 직후 넘김(940·1480.1 → 1420.1), 아래 0 자름(940·10 → 0), 위 `end − span` 자름(3000·3590 → 3000).
+  재실행(검토): `corepack pnpm@10.30.1 --dir frontend exec vitest run src/lib/waveform.test.ts --pool forks --maxWorkers 1` Node 22.24.0 — 7 passed.
+  Codex 증거(`.agent-reports/097-T3.md`·`097-T3-vitest.log`, 검토자 재실행 아님): RED 1 failed·6 skipped — `waveform.test.ts:146` `TypeError: followViewStart is not a function`; GREEN 1 passed·6 skipped.
+  VERIFY Node v22.24.0·`corepack pnpm@10.30.1 --dir frontend` lint·typecheck 통과(보고), `test --pool forks --maxWorkers 1` 80파일 408 passed(323.60s),
+  커버리지 Statements 1371/1371·Branches 1210/1210·Functions 402/402·Lines 1198/1198 모두 100%(로그 확인).
+  T4 진행 가능(같은 파일에 포인터 변환·끌기 함수 추가, T3 함수에 의존 없음).
 
 ### T4 포인터 위치를 시각으로 바꾸고 보기 창을 끈 만큼 옮긴다
 - 담당: Codex · AC: AC-4

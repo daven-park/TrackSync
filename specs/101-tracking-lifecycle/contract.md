@@ -44,7 +44,11 @@ def resolve_outbox_path(environ: Mapping[str, str], *, data_root: Path) -> Path:
 3. 변수가 없거나 빈 문자열이면 `path = root.parent / DEFAULT_OUTBOX_DIRNAME / DEFAULT_OUTBOX_FILENAME`:
    - `path`가 `root` 안이면(예: `root`가 파일시스템 루트라 `root.parent == root`) → `tracking outbox path must be outside the audio data root`
    - `path.parent.mkdir(exist_ok=True)`(부모를 더 만들지 않음 — `parents=False`). `OSError`면 → `tracking outbox directory could not be created`
-   - `path`를 돌려준다.
+   - `resolved = path.resolve()`. `resolved`가 `root`와 같거나 `root` 안이면(이미 있던 `tracking` 디렉터리나 `outbox.db`가 심볼릭 링크·Windows junction으로 `root` 안을 가리킴) → `tracking outbox path must be outside the audio data root`.
+     만든 디렉터리는 지우지 않는다.
+   - `resolved`를 돌려준다(2의 변수 경로와 같이 링크를 푼 실제 경로).
+
+- 포함 판정은 두 갈래 모두 **링크를 푼 경로**(`resolve()`)로 한다. 3의 첫 어휘 검사는 디렉터리를 만들기 전에 파일시스템 루트를 거르는 용도로 남긴다.
 
 - `data_root`는 존재하지 않아도 된다(앱이 첫 작업에서 만든다). `resolve()`는 `strict=False`.
 - 반환 경로는 `remove_source_dir`(`DATA_ROOT/<id>` 삭제)와 모니터 창 삭제(`DATA_ROOT/<id>/live/…`)의 대상 밖이다.

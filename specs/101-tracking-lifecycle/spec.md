@@ -68,7 +68,7 @@ T1~T5로 끝난다. 새 모듈 `src/setlister/tracking/lifecycle.py`와 새 테�
 
 | ID | 수용 기준 (Given / When / Then) | 요구사항 | 티어 |
 |---|---|---|---|
-| AC-1 | Given `DATA_ROOT=tmp/data/sources`, When `resolve_outbox_path`를 경로 변수 없이 부르면, Then `tmp/data/tracking/outbox.db`(절대)이고 `tracking` 디렉터리가 생긴다. 경로 변수가 절대 경로면 그대로(디렉터리를 만들지 않음), 상대 경로·`DATA_ROOT` 안(기본값 포함, 예: `DATA_ROOT`가 `/`)·기본 디렉터리를 못 만듦이면 `TrackingLifecycleError`이고 고정 문구에 경로 원문이 없다. `DATA_ROOT/1`을 지워도 outbox 파일은 남는다 | R2 | integration |
+| AC-1 | Given `DATA_ROOT=tmp/data/sources`, When `resolve_outbox_path`를 경로 변수 없이 부르면, Then `tmp/data/tracking/outbox.db`(절대)이고 `tracking` 디렉터리가 생긴다. 경로 변수가 절대 경로면 그대로(디렉터리를 만들지 않음), 상대 경로·`DATA_ROOT` 안(기본값 포함, 예: `DATA_ROOT`가 `/`, 기본 `tracking`·`outbox.db`가 링크로 `DATA_ROOT` 안을 가리킴 — 판정은 `resolve()` 기준)·기본 디렉터리를 못 만듦이면 `TrackingLifecycleError`이고 고정 문구에 경로 원문이 없다. `DATA_ROOT/1`을 지워도 outbox 파일은 남는다 | R2 | integration |
 | AC-2 | Given 환경에 URI가 없음, When `open_tracking_runtime`을 부르면, Then `None`이고 `tracking` 디렉터리·outbox 파일·스레드가 없으며 `make_outbox_engine`·`build_http_client`를 부르지 않는다. Given 잘못된 URI·짧은 salt, Then `None`이고 경고가 `TrackingConfigError` 고정 문구뿐이며 URI·salt 원문이 로그에 없다 | R1 | integration |
 | AC-3 | Given 켜진 설정, When `open_tracking_runtime`을 부르면, Then 엔진은 1번만 만들어지고(기록기·전송자 공유) `runtime.recorder.analysis_finished(...)`가 `True`이며 그 행이 outbox 파일에 `pending`으로 남는다(스레드는 아직 없음). 시작 전 `close()`는 `True`이고 클라이언트 `close`·엔진 `dispose`가 1번씩이다. Given 경로 거절·스키마 준비 실패(손상 파일)·HTTP 클라이언트 생성 실패, Then `None`이고 그때까지 만든 엔진은 `dispose` 1번, 클라이언트는 `close` 1번이며 예외가 밖으로 나오지 않는다. 경고에는 클래스 이름·고정 문구만 있다 | R2, R3 | integration |
 | AC-4 | Given 종료 사건 25건이 쌓인 outbox와 주기 60초, When `start()` 뒤 첫 주기가 끝나면, Then 정확히 20건만 `FINALIZED`이고 5건은 그대로다. `close()`는 주기 대기 중인 스레드를 즉시 깨워 1초 안에 `True`를 돌려주고 스레드가 살아 있지 않다. 한 패스가 예외를 내도 다음 패스가 돈다(경고는 클래스 이름만) | R4, R5 | integration |
@@ -97,6 +97,7 @@ Dev(`deploy/compose.yaml`의 `SETLISTER_DATA_ROOT=/srv/tracksync/sources`)에서
 ## 결정 기록
 
 - 2026-12-23 총괄 배정: 101 번호, A가 `src/setlister/api/main.py` 추적 수명주기 연결 단독 소유, 기준 `cc12e79`. 설계 문서 3개만 로컬 커밋한다.
+- 2026-12-23 T1 설계 검토: 기본 경로도 `mkdir` 뒤 `resolve()`로 오디오 루트 포함을 판정하고 링크를 푼 경로를 돌려준다. 이미 있던 `tracking` 디렉터리나 `outbox.db`가 심볼릭 링크·junction으로 `DATA_ROOT` 안을 가리키면 outbox가 `remove_source_dir` 삭제 대상에 들어가기 때문이다. 회귀 테스트는 `Path.resolve`를 기본 경로에만 바꿔 이식 가능하게 한다.
 - 2026-12-23 설계: 경로는 **새 환경변수 + 기본값**으로 정한다. 089-T1 `config.py`를 다시 열지 않기 위해 경로 변수는 `lifecycle.py`가 읽는다(099 "config.py를 다시 열지 않음").
   기본값은 099 8절 후보 `$SETLISTER_DATA_ROOT/../tracking/outbox.db` 그대로이며 Dev 영속 볼륨 안이다. `DATA_ROOT` 안 경로는 오디오 정리와 섞이므로 거절한다.
   e2e(`data/e2e-sources`)와 로컬 개발(`data/sources`)은 기본값이 같은 `data/tracking/outbox.db`가 되지만, 두 환경 모두 추적을 켜지 않는 것이 기본이고 켜면 099 리스가 섞임을 막는다(행 키는 salt별로 다르다).

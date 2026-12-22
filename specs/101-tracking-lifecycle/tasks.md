@@ -40,7 +40,7 @@
 ### T1 오디오 디렉터리 밖의 outbox 경로를 정한다
 - 담당: Codex
 - AC: AC-1
-- 테스트: integration — tests/test_tracking_lifecycle.py::test_default_outbox_path_sits_beside_the_audio_root, tests/test_tracking_lifecycle.py::test_outbox_path_rejects_relative_or_audio_locations
+- 테스트: integration — tests/test_tracking_lifecycle.py::test_default_outbox_path_sits_beside_the_audio_root, tests/test_tracking_lifecycle.py::test_outbox_path_rejects_relative_or_audio_locations, tests/test_tracking_lifecycle.py::test_default_outbox_path_rejects_a_link_into_the_audio_root
 - 수정 파일: src/setlister/tracking/lifecycle.py
 - 메모:
   - contract.md 2절 그대로: `OUTBOX_PATH_ENV`, `DEFAULT_OUTBOX_DIRNAME`, `DEFAULT_OUTBOX_FILENAME`, `TrackingLifecycleError`, `resolve_outbox_path`. 3절 이후 이름은 만들지 않는다.
@@ -52,6 +52,11 @@
     `data_root=Path(tmp_path.anchor)`(파일시스템 루트)에 변수 없음 → 같은 문구(디렉터리를 만들지 않음);
     `DATA_ROOT`의 부모가 없어 `tracking`을 만들 수 없음(`tmp_path/"missing"/"sources"`) → `tracking outbox directory could not be created`.
     각 경우 메시지가 계약 문구와 정확히 같고 `str(tmp_path)`가 없으며 `__cause__`가 `None`이다.
+  - `test_default_outbox_path_rejects_a_link_into_the_audio_root`(contract 2절 3의 링크 판정, 실제 링크 없이 이식 가능하게): `data_root = tmp_path/"data"/"sources"`(만들어 둠),
+    `original = Path.resolve`를 잡고 `monkeypatch.setattr(Path, "resolve", fake)` — `fake(self, strict=False)`는 `self == tmp_path/"data"/"tracking"/"outbox.db"`(resolve한 `tmp_path` 기준)일 때만
+    `original(data_root)/"captured"/"outbox.db"`를 돌려주고 나머지는 `original(self, strict=strict)`. 변수 없음 → `tracking outbox path must be outside the audio data root`,
+    `str(tmp_path)` 없음, `__cause__ is None`. `fake`가 기본 경로로 불렸음을 확인한다(어휘 검사만으로 통과하는 구현은 RED).
+    심볼릭 링크·junction을 실제로 만들지 않는다(Windows 권한·OS 차이). 기존 두 테스트의 기대값은 바꾸지 않는다(반환값은 `resolve()` 결과이고, 링크가 없으면 같은 경로다).
 - 커밋: feat(tracking): place the tracking outbox outside the audio data root
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 

@@ -1,0 +1,162 @@
+---
+id: "090"
+title: 분석 결과 UX와 반응형 개선 (작업 목록 컨테이너 배치 · 트랙 재생/일시정지 토글 · 곡명 미확인 안내 · 가창 감지)
+status: Planned
+milestone: Post-MVP
+domains: [UI]
+prd: [FR-10, FR-11, FR-12, FR-13, FR-14, FR-20, FR-24, NFR-08, NFR-09, NFR-10]
+depends_on: ["029", "077", "078", "079", "082"]
+---
+
+# 090 분석 결과 UX와 반응형 개선
+
+> 2026-12-22 총괄 검토 결정을 반영해 준비 범위의 미결 사항을 없앴다(아래 "결정 기록"). 인터페이스 합의가 더 필요한 후속 범위는 "조율 항목"에 둔다.
+> 기준: 브랜치 `feature/result-ux-improvement`, HEAD `9d066fbbc4e8d1fcd07220c77a544a9f455d6b22`(qa 승인 기준).
+
+## 배경
+
+### 1. 작업 목록 제목이 세로로 한 글자씩 보인다 (`frontend/src/components/job-list.tsx`)
+
+`job-list.tsx:183`(열 머리)과 `:202`(행)은 **뷰포트** 기준 `md:`(≥768px)에서 고정 열
+`7rem_minmax(0,1fr)_6rem_11rem_8rem_6rem`으로 바뀐다. 고정 열 합 608px + 간격 5×16px = 688px, 행 안쪽 여백 32px을 빼면
+제목 열(`minmax(0,1fr)`)은 목록 **실제 너비 − 720px**이다. 앱 셸(`app-shell.tsx`)은 ≥768px에서 사이드바 `17.5rem`(280px)을 차지하고,
+홈·전체 기록(`app/page.tsx`, `app/jobs/page.tsx`)은 `max-w-6xl p-4 md:p-8`이다. 계산한 목록 카드 너비(스크롤바 제외, 실측은 검증에서):
+
+| 뷰포트 | 목록 카드 너비 | 지금 배치 | 제목 열 너비 |
+|---|---|---|---|
+| 320 | 288 | 세로 쌓기(<md) | — |
+| 375 | 343 | 세로 쌓기 | — |
+| 390 | 358 | 세로 쌓기 | — |
+| 768 | 424 | **표** | **0 (음수)** → 한 글자씩 |
+| 1024 | 680 | **표** | **0 (음수)** |
+| 1280 | 936 | 표 | 216 |
+| 1440 | 1088 | 표 | 368 |
+| 1920 | 1088 | 표 | 368 |
+
+즉 뷰포트가 아니라 **목록 컨테이너 너비**로 배치를 골라야 한다. 제목은 `break-words`뿐이라(`:214`) 줄 수 제한이 없고,
+`section`의 `break-keep`(`:146`) 때문에 공백 없는 긴 한글은 최소 폭 계산에서 줄을 나눌 곳이 없다.
+썸네일(`thumbnail.tsx`)은 `width`·`height`를 인라인 style로 고정해 좁은 카드형에서 비율을 유지한 채 넓힐 수 없다.
+
+### 2. 트랙을 다시 눌러도 일시정지되지 않는다 (`video-player.tsx`, `result-area.tsx`, `track-list.tsx`)
+
+- `result-area.tsx:185-189`: 트랙을 누르면 **항상** `seek(track.startTime)`. 같은 트랙을 다시 눌러도 처음으로 돌아가 재생한다.
+- `video-player.tsx:67-76`: 탐색 요청마다 `seekTo(time, true)` + `playVideo()`. 일시정지 명령이 없다.
+- `video-player.tsx:49-53`: `onStateChange`는 `PLAYING`일 때만 500ms 폴링을 켠다. 일시정지·버퍼링·종료 상태를 화면이 모르고,
+  사용자가 YouTube 안에서 직접 탐색한 뒤 일시정지하면 마지막 폴링 시각이 남는다.
+- `lib/youtube.ts:22-27, 46-49`: `YtPlayer`에 `pauseVideo`·`getPlayerState`가 없고 `PlayerState`는 `PLAYING`만 선언한다.
+- `track-list.tsx:246-249`: 재생 타일 아이콘은 재생 중이면 정지된 `AudioLines`, 아니면 `Play`. 움직임·일시정지 아이콘·접근성 이름 변화가 없다(`:228` 이름은 항상 "{이름} 재생").
+- C(파형·타임라인)도 같은 플레이어를 쓴다: `segment-timeline.tsx:19-20`의 `currentTime`·`onSeek(seconds)`, `:74-76` 클릭 이동, `:116` 마커 이동.
+  재생 위치·상태·탐색을 B와 C가 같은 계약으로 써야 오디오가 겹치지 않는다(플레이어는 결과 화면에 하나).
+
+외부 근거(YouTube IFrame Player API 참조, 2026-12-22 확인): 상태 값 `-1` unstarted, `0` ended, `1` playing, `2` paused, `3` buffering, `5` cued.
+`pauseVideo()`는 ended면 상태를 바꾸지 않는다. **`seekTo()`는 일시정지 상태에서 부르면 일시정지를 유지하고, 다른 상태에서 부르면 재생한다.**
+`playVideo()`의 최종 상태는 playing. 자동 재생이 막히면 `onAutoplayBlocked`가 온다.
+
+### 3. "곡명 입력 필요"가 121번 반복된다
+
+- `track-list.tsx:266-270`: 곡명 없는 행마다 배지 "곡명 입력 필요". Dev 분석 ID 1(관측값, 재조회 필요)은 후보 121개가 모두 곡명 없음이라 같은 배지가 121번 나온다.
+- 같은 뜻이 화면마다 다른 말이다: 헤더 "곡명 미정 N개"(`result-header.tsx:65`), 지금 재생 카드 "곡명 미정"(`now-playing-card.tsx:16`).
+- 자동 식별이 꺼져 있다는 사실(`ingest/pipeline.py:45` `LOCAL_RECOGNIZER = None`, `:160`)과 직접 입력 방법,
+  곡명 없는 트랙이 댓글·TXT에서 빠진다는 사실(`lib/export.ts:32-46`, `export-buttons.tsx:18-28`)을 화면이 알려주지 않는다.
+  CSV는 곡명 없는 트랙도 모두 넣는다(`export.ts:52-64`).
+- 자동 식별 활성화 여부를 프론트가 알 API 필드가 없다(`GET /timeline/{id}` 응답, `job-view.tsx:44-54`).
+
+### 4. "가창 14%"가 품질 점수처럼 읽힌다
+
+- `track-list.tsx:259-263`: `confidence`(구간 분류기의 노래 점수, 0~1)가 유효하면 "가창 {반올림%}". Dev 관측 최소·평균·최대 0.0734·0.1335·0.2080,
+  10~19%로 표시된 트랙 109개. 후보 기준(0.05)을 넘었다는 뜻일 뿐 정확도·신뢰도가 아니다(NFR-10, DESIGN.md 11장).
+- 현재 편집·내보내기 동작(코드 확인, 090이 바꾸지 않는다):
+  - 곡명·시각·메모 수정(PATCH)은 `method`·`confidence`를 그대로 둔다(`tracklist/service.py:131-133`). 기계 트랙이 실제로 바뀌면 정정 기록 before/after 스냅숏을 남긴다(`:149-161`).
+  - 챕터 전환만 `method=manual`, `confidence=None`(`:134-136`). 추천 곡 확정은 `confidence=None`, `method`는 `segment` 유지(`:187`).
+  - 삭제는 기계 트랙이면 정정 기록 `delete`(`:209`).
+  - 댓글 복사·TXT는 `confidence`를 쓰지 않고 곡명 없는 트랙을 뺀다(`export.ts:32-46`). CSV는 `confidence` 원값 열을 넣는다(`:61-63`).
+  - 공유 화면은 `confidence`를 null로 지워 내보낸다(`shared-view.tsx:19`).
+  - 078 spec.md 배경의 "사람이 고치면 `None`"은 위 코드와 다르다(챕터 전환·추천 확정만 None). 090 기준은 코드다.
+
+## 사용자 스토리
+
+- 스트리머로서 사이드바가 열린 노트북·태블릿 폭에서도 작업 목록 제목을 두 줄로 읽고 싶다.
+- 스트리머로서 트랙을 눌러 듣다가 같은 트랙을 다시 눌러 멈추고, 한 번 더 눌러 멈춘 자리부터 이어 듣고 싶다.
+- 스트리머로서 곡명이 빈 후보가 왜 비어 있는지, 무엇을 하면 되는지, 내보내기에 어떻게 반영되는지 한 곳에서 알고 싶다.
+- 스트리머로서 근거 없는 퍼센트 대신 "이 구간은 노래로 감지됐다"는 사실만 보고 싶다.
+
+## 요구사항
+
+- R1. **작업 목록 컨테이너 배치.** 작업 목록 카드는 자기 너비(컨테이너 쿼리)로 배치를 고른다: <24rem 세로 카드형(16:9 썸네일 전체 폭), 24rem~<64rem 행형(썸네일 112×63 + 제목, 메타데이터는 제목 아래 줄), ≥64rem 표형(열 머리 포함). (FR-10, FR-24, NFR-09)
+- R2. **제목.** 작업 목록 제목은 최대 두 줄로 자르고(공백 없는 문자열도 줄바꿈), 전체 제목은 행의 접근성 이름과 `title` 툴팁으로 얻는다. 결과 화면 헤더 제목은 자르지 않는다. (FR-10, NFR-08)
+- R3. **썸네일 비율.** 모든 배치에서 썸네일은 16:9를 유지하고 늘어나거나 찌그러지지 않는다. (FR-10)
+- R4. **재생 제어 계약.** 결과 화면의 플레이어는 하나이며, 재생 상태(`unstarted·cued·playing·paused·buffering·ended`)와 재생 위치(초)를 실제 YouTube 이벤트로 갱신해 B·C 화면에 같은 값을 준다. 시각 단위는 영상 시작 기준 초(실수)다. (FR-20)
+- R5. **트랙 토글.** 트랙을 누르면: 현재 재생 위치의 트랙이 아니면 그 시작점으로 탐색해 재생하고, 그 트랙이 재생·버퍼링 중이면 일시정지하고, 일시정지 중이면 멈춘 위치에서 이어 재생한다. (FR-20)
+- R6. **YouTube 직접 조작 동기화.** YouTube 플레이어 안에서 재생·일시정지·탐색·종료하면 트랙 표시·지금 재생 카드·타임라인 커서가 따라간다. (FR-20)
+- R7. **재생 표시.** 재생 중인 트랙 타일은 움직이는 이퀄라이저를, 마우스 호버·키보드 포커스 때는 일시정지 아이콘을, 터치(호버 없음) 환경에서는 재생 중 일시정지 아이콘을 바로 보인다. 일시정지면 재생 아이콘. 모션 감소 설정이면 이퀄라이저가 움직이지 않는다. (FR-20, NFR-08)
+- R8. **키보드·접근성.** 트랙 재생 블록은 Enter·Space로 같은 토글을 하고, 접근성 이름이 상태에 맞게 "{이름} 재생 / 일시정지 / 이어서 재생"으로 바뀐다. (NFR-08)
+- R9. **곡명 미확인 문구 통일.** 곡명 없는 트랙은 행 배지·헤더·지금 재생 카드 모두 "곡명 미확인"으로 부른다. (FR-14)
+- R10. **후보 안내.** 트랙 카드 위에 가창 후보 수·곡명 미확인 수·자동 곡명 식별 상태·직접 입력 방법·곡명 없는 트랙의 댓글/TXT 제외(CSV 포함)를 한 번 안내한다. 기존 편집·저장·삭제·추천 확정 동작은 그대로다. (FR-11, FR-12, FR-13, FR-14)
+- R11. **가창 감지.** 결과 화면 트랙 카드의 "가창 {N}%"를 퍼센트 없는 "가창 감지"로 바꾼다. 내부 `confidence` 값과 API·CSV·정정 기록은 바꾸지 않는다. 신뢰도 등급을 새로 만들지 않는다. (FR-14, NFR-10)
+- R12. **반응형·규모 검증.** 320·375·390·768·1024·1280·1440·1920px, 사이드바 표시, 긴 한글·공백 없는 제목, 후보 121개, 라이트·다크에서 가로 스크롤 없이 동작한다. (NFR-08, NFR-09)
+
+## 수용 기준
+
+| ID | 수용 기준 (Given / When / Then) | 요구사항 | 티어 |
+|---|---|---|---|
+| AC-1 | Given 작업 1건, Then 목록 카드 감싸개에 `@container`가 있고, 행·열 머리의 표 배치 클래스는 `@5xl:` 접두사만 쓰며 뷰포트 `md:grid` 클래스가 없다 | R1 | unit |
+| AC-2 | Given 행형 배치(컨테이너 ≥24rem·<64rem), Then 썸네일 오른쪽에 제목이, 제목 아래 줄에 플랫폼·상태·길이가 놓인다 | R1 | unit |
+| AC-3 | Given 공백 없는 120자 한글 제목, Then 제목 요소에 `line-clamp-2`와 `[overflow-wrap:anywhere]`가 있고 `title` 속성이 전체 제목, 행(role=link)의 접근성 이름에 전체 제목이 들어 있다 | R2 | unit |
+| AC-4 | Given `fluid` 썸네일, Then `img`는 인라인 style 없이 `aspect-video h-auto w-full object-cover`, 자리 표시 상자는 인라인 style 없이 `aspect-video w-full`이고, 기본(`fluid` 없음)은 지금과 같다 | R3 | unit |
+| AC-5 | Given 뷰포트 320·375·390·768·1024·1280·1440·1920(≥768은 사이드바 표시), 긴 제목 작업 5건, Then 문서 가로 스크롤 0px, 제목 상자 너비 ≥ 160px, 제목 높이 ≤ 두 줄, 썸네일 너비/높이 비 16:9(±1px) | R1, R2, R3, R12 | e2e |
+| AC-6 | `playerStatusFromYt(-1·0·1·2·3·5)`는 `unstarted·ended·playing·paused·buffering·cued`, 그 밖의 값은 `null` | R4 | unit |
+| AC-7 | `trackPressAction`: 다른 트랙 → `start`; 같은 트랙 + playing/buffering → `pause`; 같은 트랙 + paused → `resume`; 같은 트랙 + 그 밖 → `start` | R5 | unit |
+| AC-8 | Given 플레이어, When YouTube가 상태 이벤트를 보낸다(playing·paused·buffering·ended), Then `onPlaybackChange`가 그 상태와 그 순간 `getCurrentTime()` 초를 받고, playing·buffering 동안만 500ms(지금 `POLL_MS`)마다 시각을 다시 보낸다 | R4, R6 | unit |
+| AC-9 | Given 명령 `seek{seconds}`·`resume`·`pause`, Then 각각 `seekTo(s,true)+playVideo()`·`playVideo()`만(seekTo 없음)·`pauseVideo()`만 부르고, 같은 nonce는 한 번만, 준비 전 명령은 준비 직후 마지막 하나만 실행한다 | R4, R5 | unit |
+| AC-10 | Given 결과 화면, When 트랙 A를 누른다 → 다시 누른다 → 다시 누른다, Then `seekTo(A.start)+playVideo` → `pauseVideo` → `playVideo`(seekTo 없음)이고, 이어서 트랙 B를 누르면 `seekTo(B.start)+playVideo` | R5 | unit |
+| AC-11 | Given 트랙 A 재생 중, When YouTube 안에서 B 구간으로 탐색해 일시정지한다, Then B가 "일시정지됨"으로 표시되고, B를 누르면 seekTo 없이 이어 재생한다 | R6 | unit |
+| AC-12 | Given 타임라인 클릭(C의 `onSeek(seconds)`), Then 일시정지 상태여도 `seekTo(seconds,true)+playVideo()`로 그 시각부터 재생한다(지금 동작 유지) | R4 | unit |
+| AC-13 | Given 상태별 타일, Then playing → 이퀄라이저(`data-state="playing"`, 막대 3개 `animate-equalizer` + `motion-reduce:animate-none`)와 호버·포커스·`(hover:none)`에서 보이는 일시정지 아이콘; buffering → 멈춘 이퀄라이저; paused·그 밖 → 재생 아이콘 | R7 | unit |
+| AC-14 | Given 상태별 행, Then 재생 블록 접근성 이름은 playing/buffering "{이름} 일시정지", paused "{이름} 이어서 재생", 그 밖 "{이름} 재생"; 배지는 playing/buffering "재생 중", paused "일시정지됨"; Enter·Space가 클릭과 같은 동작 | R7, R8 | unit |
+| AC-15 | Given 곡명 없는 트랙 2개, Then 행 배지 "곡명 미확인" 2개, 헤더 "곡명 미확인 2개", 그 트랙 재생 시 지금 재생 카드 "곡명 미확인"; "곡명 입력 필요"·"곡명 미정"은 화면 어디에도 없다 | R9 | unit |
+| AC-16 | Given 가창 후보 3개(곡명 없는 2개), Then 안내에 "가창 후보 3개 · 곡명 미확인 2개", 직접 입력 안내, "곡명이 없는 트랙은 댓글 복사와 TXT에서 빠져요. CSV에는 모두 들어가요."가 보인다; 후보·미확인 모두 0이면 안내가 없다 | R10 | unit |
+| AC-17 | Given `recognitionEnabled` true / false / null, Then 각각 켜짐 문구 / 꺼짐 문구 / "자동 식별 여부 미기록" 문구(분석 당시 값이 없음) | R10 | unit |
+| AC-18 | Given `method="segment"` 후보(`confidence` 0.134), Then "가창 감지"가 보이고 "%"가 들어간 가창 문구가 없다; `method="manual"`이면 없다; 수정·삭제·추천 확정 버튼과 동작은 그대로다 | R11 | unit |
+| AC-19 | Given 실제 백엔드 + 시각 응답을 가로챈 후보 121개(곡명 없음, 긴 한글 메모 포함)와 YouTube 스텁, When 1번 후보를 클릭→클릭→클릭, 이어 Space·Enter로 2번 후보, Then 스텁 호출이 AC-10 순서이고 안내·배지·접근성 이름이 계약대로, 콘솔 에러 0 | R5, R8, R10, R11 | e2e |
+| AC-20 | Given 같은 화면, `reducedMotion: "reduce"`와 `hasTouch` 컨텍스트, Then 재생 중 이퀄라이저 막대의 계산된 `animation-name`이 `none`, 터치 컨텍스트에서 일시정지 아이콘이 포인터 없이 보인다 | R7 | e2e |
+| AC-21 | Given 결과 화면 후보 121개, 뷰포트 8종 × 라이트·다크, Then 문서 가로 스크롤 0px, 트랙 카드의 수정·삭제 버튼이 카드 안에 있다(`boundingBox` 오른쪽 ≤ 카드 오른쪽) | R12 | e2e |
+
+## 계약
+
+[contract.md](contract.md). 도메인 계약: 변경 없음(트랙·내보내기 도메인 규칙 그대로). B↔C 재생 제어는 contract.md "공유 재생 제어 계약".
+
+## 데이터 변경
+
+없음. `confidence`·`method` 저장값과 API 응답은 바꾸지 않는다.
+자동 식별 여부는 **분석 당시 실행 상태**를 A/E가 합의할 기록 스키마에서 받는다. 090은 API·DB를 편집하지 않고 `recognitionEnabled: boolean | null` 입력의 표시·테스트만 정한다. 지금은 넘겨줄 값이 없으므로 화면은 null("미기록")로 보인다.
+
+## 범위 밖
+
+- 파형·타임라인 렌더링과 확대·드래그 탐색(C, 이 계약의 소비자).
+- 가창 점수의 계산·보존·기록(A·D). CSV `confidence` 열과 API 원점수는 바꾸지 않는다(결정 D2).
+- 자동 곡명 식별·추천 저장(E). 090은 상태 문구만 보인다.
+- 플레이어 자체 컨트롤 UI, 재생 속도·반복 재생, 다음 트랙 자동 이동.
+- `onError` 처리 화면. 자동 재생 차단은 실제 YouTube 상태를 그대로 보이고 별도 안내를 하지 않는다(결정 D5).
+
+## 미결 사항
+
+없음.
+
+### 결정 기록 (2026-12-22 총괄 검토)
+
+- D1 공용 파일: B가 `frontend/src/app/globals.css`(이퀄라이저 애니메이션만), `thumbnail.tsx`, `result-header.tsx`, `now-playing-card.tsx`를 수정한다.
+- D2 CSV `confidence` 열과 API 원점수는 보존한다. 화면 표시만 "가창 감지"로 바꾼다.
+- D3 자동 식별 여부 = 분석 당시 실행 상태. 과거 값이 없으면 `null` → 화면 "자동 식별 여부 미기록". 추천 모드와 자동 확정은 의미가 달라 전역 설정을 추정해 대입하지 않는다. B는 입력 표시·테스트만, API·DB는 편집하지 않는다.
+- D4 C는 기존 `currentTime`·`onSeek(seconds)`를 재사용한다. 드래그 탐색은 포인터 이동 동안 C 내부 미리보기 위치만 움직이고, 드래그 확정 때 유효 시각으로 `onSeek` **1회**. 같은 트랙 이어 재생은 seek 없이 `playVideo()`만.
+- D5 브라우저가 자동 재생을 막으면 실제 YouTube 상태(`cued`·`unstarted` 등)를 그대로 반영하고 별도 안내를 추가하지 않는다.
+- D6 DESIGN.md 문구("가창 감지"·"곡명 미확인") 갱신은 통합 전에 설계 담당에게 모아 요청한다(090 커밋에 넣지 않는다).
+
+### 조율 항목 (090 구현을 막지 않음)
+
+- `recognitionEnabled` 실제 값의 출처: A/E가 합의할 분석 기록 스키마와 그 API 노출. 정해지면 `job-view.tsx`에서 `ResultArea`로 넘기는 연결 태스크를 090 후속(또는 E 스펙)에 추가한다.
+- C의 `playback?: Playback` prop 추가 여부(C 소유 파일, contract.md 1.5).
+- specs/README.md 현황 행 추가: 공용 문서라 총괄이 통합 때 반영한다.
+
+## 검증 기록
+
+spec-verify가 채운다. 전후 스크린샷은 `.agent-reports/090-screens/{before,after}/<폭>-<테마>-<화면>.png`(gitignore)에 남기고 경로만 기록한다.

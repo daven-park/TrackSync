@@ -1,0 +1,224 @@
+# 090 태스크 — 결과 UX와 반응형 개선
+
+> **status: Planned** — spec.md 미결 사항 없음(결정 D1~D6). **첫 인계 범위는 T1~T4**(작업 목록 배치·썸네일·헤더 제목·폭 e2e).
+> T5~T17은 같은 계약으로 확정했지만 총괄이 구현 위임을 따로 지시할 때 인계한다. `recognitionEnabled` 실제 값 연결은 조율 항목(spec.md)이라 이 목록에 없다.
+
+## 공통
+
+- 기준: 브랜치 `feature/result-ux-improvement`, 기준 HEAD `9d066fbbc4e8d1fcd07220c77a544a9f455d6b22`. 모든 경로는 저장소 루트 기준.
+- 프론트 VERIFY: `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --dir frontend test` (커버리지 라인·브랜치·함수·구문 100%).
+  e2e 태스크는 여기에 `pnpm --dir frontend exec playwright test <그 spec 파일>`을 더한다.
+- Node 22 확인(`node --version`). Windows Git Bash에서는 `$HOME/.nvm` 대신 설치된 Node 22 경로를 쓴다. 설치는 `pnpm --dir frontend install --frozen-lockfile`.
+- e2e는 8000·3000 고정 포트를 쓴다. **총괄이 직렬 실행 창을 열어 줄 때만** 돌린다. 다른 세션 서버를 끄지 않는다.
+- YouTube 스텁은 `frontend/e2e/video-player.spec.ts:21-56`의 `addInitScript` 클래스를 따라 하고, 새 e2e는 `pauseVideo()`(상태 2 보냄)를 더한다.
+- 단위 테스트의 YT 스텁은 `frontend/src/components/video-player.test.tsx`의 `stubYt()`를 따라 한다(`pauseVideo: vi.fn()` 추가).
+- 새 의존성 없음. `any`·`@ts-ignore` 금지. 문구·클래스는 contract.md에서 복사.
+
+## AC → 태스크
+
+| AC | 태스크 |
+|---|---|
+| AC-1, AC-2, AC-3 | T2 |
+| AC-4 | T1 |
+| AC-5 | T4 |
+| AC-6 | T9 |
+| AC-7 | T10 |
+| AC-8 | T11 |
+| AC-9 | T12 |
+| AC-10, AC-11, AC-12 | T13 |
+| AC-13 | T14 |
+| AC-14 | T15 |
+| AC-15 | T5(행 배지), T6(헤더·지금 재생 카드) |
+| AC-16, AC-17 | T7, T8 |
+| AC-18 | T5 |
+| AC-19, AC-20 | T16 |
+| AC-21 | T17 |
+| R2(헤더 전체 제목) | T3 |
+
+## 기존 테스트 변경 (어느 태스크에서)
+
+| 파일·위치 | 바꿀 것 | 태스크 |
+|---|---|---|
+| `frontend/src/components/job-list.test.tsx:251-276` "draws the jobs as a table…" | `md:grid-cols-[…]`·`md:grid`·`md:inline` 기대 → `@5xl:` 접두사, 카드에 `@container` | T2 |
+| `frontend/src/components/job-list.test.tsx:312-366` 썸네일 테스트 | 행 썸네일이 `fluid` 클래스(`aspect-video w-full`)로 바뀐 것 반영 | T2 |
+| `frontend/src/components/result-header.test.tsx` (제목 `line-clamp-2` 기대가 있으면) | `line-clamp-2` 없음, `[overflow-wrap:anywhere]` | T3 |
+| `frontend/src/components/track-list.test.tsx:105,108,138-153,225,236,239,251,282` | "가창 N%" → "가창 감지"(method 조건), "곡명 입력 필요" → "곡명 미확인" | T5 |
+| `frontend/src/components/result-header.test.tsx:42,114,117,125`, `job-view.test.tsx:419,427` | "곡명 미정 N개" → "곡명 미확인 N개" | T6 |
+| `frontend/src/components/now-playing-card.test.tsx:37`, `result-area.test.tsx:331` | "곡명 미정" → "곡명 미확인" | T6 |
+| `frontend/src/components/video-player.test.tsx` 전체 | props `seekRequest`·`onTimeUpdate` → `command`·`onPlaybackChange` | T11, T12 |
+| `frontend/src/components/result-area.test.tsx:285-319` (같은 트랙 두 번 클릭이 다시 seek, 일시정지 뒤 "재생 중" 유지) | 토글 계약(AC-10)과 "일시정지됨" 표시로 | T13 |
+
+---
+
+### T1 썸네일이 `fluid`이면 부모 폭을 채우고 16:9를 유지한다
+- 담당: Codex
+- AC: AC-4
+- 테스트: unit — frontend/src/components/thumbnail.test.tsx (`it("fills its box at 16:9 when fluid, for an image and a placeholder", …)`: `fluid` https 이미지 → `style` 속성 없음, `width`·`height` 속성 유지, 클래스 `aspect-video h-auto w-full rounded-md object-cover`; `fluid` 자리 표시(url null) → `style` 속성 없음, `aspect-video w-full rounded-md bg-surface-container-highest`; `fluid` 없는 기존 테스트 3개는 그대로 통과)
+- 수정 파일: frontend/src/components/thumbnail.tsx
+- 메모: contract.md 2.1 표 그대로. `fluid`일 때 `style` 속성이 없어야 한다(`not.toHaveAttribute("style")`). `width`·`height` HTML 속성은 유지하고 `h-auto`로 그 표현 힌트를 덮는다. 자리 표시는 `aria-hidden="true"` 그대로. `isHttpsUrl` 분기·`loading="lazy"`·eslint 주석 그대로. 이 태스크에서는 호출부(job-list·result-header)를 바꾸지 않는다.
+- 커밋: `feat(frontend): let a thumbnail fill its box at 16:9`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T2 작업 목록이 뷰포트가 아니라 자기 컨테이너 너비로 카드형·행형·표형을 고른다
+- 담당: Codex
+- AC: AC-1, AC-2, AC-3
+- 테스트: unit — frontend/src/components/job-list.test.tsx (`it("lays the list out by its own container width", …)`: 카드에 `@container`, 열 머리 `hidden @5xl:grid @5xl:grid-cols-[7rem_minmax(0,1fr)_6rem_11rem_8rem_6rem]`, 행 `flex flex-col @sm:flex-row @5xl:grid` + 같은 열, 결과 보기 `hidden @5xl:inline`, 열 머리·행·행 안 감싸개(썸네일 래퍼, 내용 감싸개, 메타 줄, 결과 보기)의 `className`에 `md:`로 시작하는 클래스가 없음; `it("clamps a long title to two lines and keeps the full title reachable", …)`: 공백 없는 120자 한글, `line-clamp-2`·`[overflow-wrap:anywhere]`·`title` 속성·`getByRole("link", { name: new RegExp(전체 제목) })`) + 위 "기존 테스트 변경" 표의 두 줄
+- 수정 파일: frontend/src/components/job-list.tsx
+- 메모: contract.md 2절. 썸네일은 `<Thumbnail fluid … />`를 `relative w-full shrink-0 @sm:w-28` 래퍼 안에. 행형에서 오른쪽 감싸개 `flex min-w-0 flex-1 flex-col gap-2 @5xl:contents`(지금 `md:contents` 자리), 메타 줄 `flex flex-wrap items-center gap-x-4 gap-y-1 @5xl:contents`. 문구·폴링·Enter 이동 그대로. jsdom은 컨테이너 쿼리를 계산하지 않으므로 클래스만 검증한다(실제 배치는 T4).
+- 기존 테스트 변경(같은 파일): ① "draws the jobs as a table…"(251행~) — `grid` 상수를 `@5xl:grid-cols-[7rem_minmax(0,1fr)_6rem_11rem_8rem_6rem]`로, 열 머리 기대 `hidden md:grid` → `hidden @5xl:grid`, 결과 보기 `md:inline` → `@5xl:inline`, `card`(= `rows[0].parentElement?.parentElement`)에 `@container` 추가 기대. ② "overlays the video length…"(312행~) — `img`의 `width` 112·`height` 63 속성 기대는 유지, 배지 부모 `relative shrink-0` 기대는 유지(래퍼가 `relative w-full shrink-0 @sm:w-28`), 자리 표시 `toHaveStyle({ width: "112px", height: "63px" })` → `toHaveClass("aspect-video", "w-full")`. 그 밖 테스트는 문구·동작이 그대로라 바뀌지 않아야 한다.
+- 커밋: `fix(frontend): lay out the job list by its container width`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T3 결과 헤더 제목은 자르지 않고 공백 없는 제목도 줄바꿈한다
+- 담당: Codex
+- AC: R2 (AC-5의 결과 화면 쪽은 T17에서 확인)
+- 테스트: unit — frontend/src/components/result-header.test.tsx (`it("shows the whole title, wrapping one without spaces", …)`: 공백 없는 120자 한글 제목의 h1에 `line-clamp-2` 없음, `[overflow-wrap:anywhere]` 있음, 텍스트 전체가 그대로; 기존 30행 `expect(title).toHaveClass("line-clamp-2")` → `not.toHaveClass("line-clamp-2")`)
+- 수정 파일: frontend/src/components/result-header.tsx
+- 메모: contract.md 2.2. h1의 다른 클래스(`text-xl font-bold tracking-tight break-words text-on-surface md:text-2xl`)는 그대로. 헤더 썸네일은 고정 160×90 그대로(`fluid` 아님).
+- 커밋: `fix(frontend): show the whole video title on the result header`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T4 e2e — 8개 폭에서 작업 목록 제목이 두 줄 안에 읽히고 가로 스크롤이 없다
+- 담당: Codex
+- AC: AC-5
+- 테스트: e2e — frontend/e2e/job-list-layout.spec.ts (`test("keeps job titles readable at every width", …)`)
+- 수정 파일: frontend/e2e/job-list-layout.spec.ts
+- 유형: 확인 테스트 — T1·T2 이후 통과(RED N/A). 가드 확인: 제목 최소 너비 기대를 잠시 2000으로 올려 실패를 한 번 보고 원복한다(커밋 이동·되돌리기 금지).
+- 메모:
+  - 로그인 세션은 `playwright.config.ts`의 `storageState`(global-setup)가 이미 준다. 서버는 config의 `webServer`가 띄운다(8000·3000 — 공통 절의 직렬 실행 창 규칙).
+  - API 응답 교체: `page.route((url) => url.port === "8000" && url.pathname === "/jobs", …)`로 `{ total: 5, jobs: [...] }`를 `fulfill`(프론트 `/jobs` 화면 경로와 헷갈리지 않게 포트로 거른다). 작업 모양은 `frontend/src/components/job-list.tsx:18-29` `JobSummary` 그대로, 모두 `status: "done"`(폴링 없음), `thumbnailUrl: "https://i.ytimg.com/vi/e2e/hqdefault.jpg"` 하나는 `null`. 제목: ① 공백 있는 긴 한글 문장 80자 ② 공백 없는 한글 120자 ③ 공백 없는 영문·숫자 120자 ④ `null`("제목 없음") ⑤ 짧은 제목.
+  - 썸네일 네트워크 차단: `page.route("https://i.ytimg.com/**", (r) => r.fulfill({ contentType: "image/png", body: Buffer.from(<1×1 PNG base64>, "base64") }))`.
+  - 폭 `[320, 375, 390, 768, 1024, 1280, 1440, 1920]` × 높이 900, 각 폭에서 `page.setViewportSize` → `page.goto("/")` → 목록 `getByRole("region", { name: "최근 작업" })`:
+    `document.documentElement.scrollWidth <= document.documentElement.clientWidth`; 행(`getByRole("link", { name: /#\d+/ })`)마다 제목 `<p>`의 `boundingBox().width >= 160`, 높이 ≤ `2 × parseFloat(getComputedStyle(p).lineHeight) + 1`; 이미지가 있는 행의 `img` `boundingBox` 너비/높이가 16/9 ±1px; 폭 ≥ 768이면 `getByRole("navigation", { name: "주 메뉴" })` 보임.
+  - 같은 테스트에서 `/jobs`(전체 작업 기록, `region` 이름 "전체 작업")도 1024·1440 두 폭에서 같은 검사.
+- 커밋: `test(e2e): check job list titles across widths`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T5 트랙 카드가 곡명 없는 후보를 "곡명 미확인", 분류기 후보를 "가창 감지"로 보인다
+- 담당: Codex
+- AC: AC-15(행 배지), AC-18
+- 테스트: unit — frontend/src/components/track-list.test.tsx (`it("labels a detected singing candidate without a percentage", …)`: method segment+confidence 0.134 → "가창 감지", `/가창 \d+%/` 없음, method manual → "가창 감지" 없음, chapter → 없음; `it("calls an untitled track 곡명 미확인", …)`) + "기존 테스트 변경" 표의 track-list 줄
+- 수정 파일: frontend/src/components/track-list.tsx
+- 메모: contract.md 3절 첫 줄, 5절. 배지 클래스는 지금 그대로, "가창 감지"는 `tabular-nums`를 뺀다. 수정·삭제·추천 확정 버튼과 aria 이름("제목 없음 …") 불변 — 기존 편집 테스트가 그대로 통과해야 한다.
+- 커밋: `feat(frontend): show detected singing without a score`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T6 헤더와 지금 재생 카드도 곡명 없는 트랙을 "곡명 미확인"으로 부른다
+- 담당: Codex
+- AC: AC-15
+- 테스트: unit — frontend/src/components/result-header.test.tsx (`it("counts untitled tracks as 곡명 미확인", …)`), frontend/src/components/now-playing-card.test.tsx (기존 37행 기대 변경), frontend/src/components/job-view.test.tsx (419·427행), frontend/src/components/result-area.test.tsx (331행)
+- 수정 파일: frontend/src/components/result-header.tsx, frontend/src/components/now-playing-card.tsx
+- 메모: contract.md 3절 표. 같은 낱말을 두 파일에서 바꾸는 한 동작이라 파일 2개.
+- 커밋: `feat(frontend): call untitled tracks 곡명 미확인 everywhere`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T7 후보 안내가 후보·미확인 수와 입력·내보내기 규칙을 한 번 보인다
+- 담당: Codex
+- AC: AC-16, AC-17
+- 테스트: unit — frontend/src/components/candidate-summary.test.tsx (`it("summarises candidates, untitled tracks and how export treats them", …)`, `it("says whether recognition ran, or that it was not recorded", …)` — true/false/null 세 문구(null → "자동 식별 여부 미기록"), `it("renders nothing without candidates or untitled tracks", …)`)
+- 수정 파일: frontend/src/components/candidate-summary.tsx
+- 메모: contract.md 4절 표 문구를 그대로 복사. `Track` 타입은 `@/lib/tracks`. 챕터는 셈에서 빠진다.
+- 커밋: `feat(frontend): add a candidate summary for the tracklist`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T8 결과 화면 트랙 카드에 후보 안내를 제목 아래·검색 위에 놓는다
+- 담당: Codex
+- AC: AC-16, AC-17(전달 경로)
+- 테스트: unit — frontend/src/components/result-area.test.tsx (`it("places the candidate summary between the track heading and the search box", …)`: DOM 순서, `recognitionEnabled` 미전달 시 "자동 식별 여부 미기록")
+- 수정 파일: frontend/src/components/result-area.tsx
+- 메모: contract.md 4절 마지막 줄. `ResultArea` props에 `recognitionEnabled?: boolean | null = null`. `job-view.tsx`는 바꾸지 않는다(실제 값 출처는 조율 항목).
+- 커밋: `feat(frontend): show the candidate summary above the track search`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T9 YouTube 상태 코드를 재생 상태 이름으로 바꾼다
+- 담당: Codex
+- AC: AC-6
+- 테스트: unit — frontend/src/lib/player.test.ts (`it("names every YouTube player state and ignores unknown codes", …)`)
+- 수정 파일: frontend/src/lib/player.ts
+- 메모: contract.md 1.2의 타입 전부(`PlayerStatus`, `Playback`, `INITIAL_PLAYBACK`, `PlayerCommand`, `TrackPressAction`)와 `playerStatusFromYt`만. `trackPressAction`은 T10.
+- 커밋: `feat(frontend): name youtube player states`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T10 트랙 누름이 시작·일시정지·이어 재생 중 하나로 정해진다
+- 담당: Codex
+- AC: AC-7
+- 테스트: unit — frontend/src/lib/player.test.ts (`it.each(...)("decides what pressing a track does", …)` — contract.md 1.2 표의 모든 칸)
+- 수정 파일: frontend/src/lib/player.ts
+- 메모: 순수 함수. `activeTrackId` 계산은 호출하는 쪽(T13).
+- 커밋: `feat(frontend): decide what pressing a track does`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T11 플레이어가 모든 YouTube 상태 변화와 그 시각을 알린다
+- 담당: Codex
+- AC: AC-8
+- 테스트: unit — frontend/src/components/video-player.test.tsx (`it("reports each state change with the current time and polls only while playing or buffering", …)`; 기존 "polls the current time only while playing…" 테스트를 이 계약으로 교체, 나머지 테스트는 새 props로 옮긴다)
+- 수정 파일: frontend/src/components/video-player.tsx, frontend/src/lib/youtube.ts, frontend/src/components/result-area.tsx
+- 메모: contract.md 1.4. props를 `command`·`onPlaybackChange`로 바꾸되 명령 실행 확장은 T12 — 이 태스크에서는 `command`가 `seek`일 때 지금과 같은 `seekTo(s,true)+playVideo()`만 한다. 소스 3개인 이유: props 이름이 바뀌면 호출부 `result-area.tsx`(`currentTime`→`playback.time`, `seekRequest`→`command`)도 같은 커밋에서 바뀌어야 typecheck가 통과한다. `result-area.tsx`는 호출부 이름만 바꾸고 동작은 그대로. `youtube.ts`에 `pauseVideo(): void`.
+- 커밋: `feat(frontend): report every youtube player state change`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T12 플레이어가 탐색·이어 재생·일시정지 명령을 한 번씩 실행한다
+- 담당: Codex
+- AC: AC-9
+- 테스트: unit — frontend/src/components/video-player.test.tsx (`it.each(...)("runs each command once by nonce", …)`, `it("keeps only the latest command until the player is ready", …)`)
+- 수정 파일: frontend/src/components/video-player.tsx
+- 메모: contract.md 1.3 표의 플레이어 호출 열. `seek` = `seekTo(s,true)`+`playVideo()`, `resume` = `playVideo()`만(seekTo 호출 0회), `pause` = `pauseVideo()`만.
+- 커밋: `feat(frontend): run seek, resume and pause player commands`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T13 결과 화면이 같은 트랙 재클릭을 일시정지·이어 재생으로 바꾼다
+- 담당: Codex
+- AC: AC-10, AC-11, AC-12
+- 테스트: unit — frontend/src/components/result-area.test.tsx (`it("toggles the same track between pause and resume and starts another from its start", …)`, `it("follows a seek and pause made inside the youtube player", …)`, `it("keeps seeking and playing from the timeline", …)`) + "기존 테스트 변경" 표의 result-area 줄
+- 수정 파일: frontend/src/components/result-area.tsx
+- 메모: contract.md 6.1. seek 명령 시 낙관적 `time` 갱신. `TrackList`에 `playbackStatus` 전달은 T15에서 받는 쪽이 생기므로 여기서는 넘기지 않는다.
+- 커밋: `feat(frontend): pause and resume the playing track on a second press`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T14 재생 타일이 상태에 따라 이퀄라이저·일시정지·재생 아이콘을 보인다
+- 담당: Codex
+- AC: AC-13
+- 테스트: unit — frontend/src/components/track-play-indicator.test.tsx (`it.each(["idle","playing","buffering","paused"])("draws the %s tile", …)`: `data-state`, 이퀄라이저 막대 3개 `animate-equalizer motion-reduce:animate-none`, buffering의 `[animation-play-state:paused]`, Pause 아이콘의 `group-hover:block group-focus-visible:block [@media(hover:none)]:block`), frontend/src/app/globals.test.ts (`it("defines the equalizer animation in the theme", …)`: `--animate-equalizer`와 `@keyframes equalizer`)
+- 수정 파일: frontend/src/components/track-play-indicator.tsx, frontend/src/app/globals.css
+- 메모: contract.md 6.2. 아이콘은 `lucide-react`의 `Play`·`Pause`. 색 토큰만(`no-color-literals.test.ts`).
+- 커밋: `feat(frontend): animate the playing track tile`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T15 트랙 행의 이름·배지·타일이 재생 상태를 따른다
+- 담당: Codex
+- AC: AC-14
+- 테스트: unit — frontend/src/components/track-list.test.tsx (`it.each(...)("names and badges the row for %s", …)`, `it("toggles with Enter and Space like a click", …)`), frontend/src/components/result-area.test.tsx (`it("passes the playback status to the track list", …)`)
+- 수정 파일: frontend/src/components/track-list.tsx, frontend/src/components/result-area.tsx
+- 메모: contract.md 6.3 표. 재생 블록에 `group`. `idle` 행은 지금 이름("{name} 재생") 그대로라 기존 e2e(`video-player.spec.ts:73`) 첫 클릭은 유지된다.
+- 커밋: `feat(frontend): show play, pause and resume state on track rows`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T16 e2e — 후보 121개에서 클릭·키보드 토글, 모션 감소·터치 표시
+- 담당: Codex
+- AC: AC-19, AC-20
+- 테스트: e2e — frontend/e2e/result-playback-toggle.spec.ts (`test("toggles a candidate between play, pause and resume", …)`, `test("stills the equalizer for reduced motion and shows pause on touch", …)`)
+- 수정 파일: frontend/e2e/result-playback-toggle.spec.ts
+- 메모: `finishedJob()` + `/timeline/{id}` 응답을 `page.route`로 후보 121개(`method:"segment"`, `title:null`, `confidence` 0.07~0.21, 30초 간격)와 `sourceUrl` YouTube로 바꾼다(`segment-waveform.spec.ts`와 같은 방식). 스텁 `pauseVideo`는 상태 2, `playVideo`는 상태 1을 보낸다. 모션 감소: `page.emulateMedia({ reducedMotion: "reduce" })` 후 막대 `getComputedStyle(el).animationName === "none"`. 터치: `browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })`에서 재생 중 Pause 아이콘 `toBeVisible()`. 콘솔 에러 0. **유형: 확인 테스트 — T15 이후 통과.**
+- 커밋: `test(e2e): toggle playback across 121 candidates`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T17 e2e — 결과 화면이 8개 폭·두 테마·후보 121개에서 넘치지 않는다
+- 담당: Codex
+- AC: AC-21
+- 테스트: e2e — frontend/e2e/result-layout-widths.spec.ts (`test("fits 121 candidates at every width in both themes", …)`: 폭 8종 × `colorScheme` light/dark, `scrollWidth <= clientWidth`, 첫·마지막 후보 카드의 수정·삭제 버튼 `boundingBox` 오른쪽 ≤ 카드 오른쪽, 안내 섹션 보임, 헤더 h1에 긴 공백 없는 제목이 넘치지 않음)
+- 수정 파일: frontend/e2e/result-layout-widths.spec.ts
+- 메모: T16과 같은 데이터 준비(공통 함수가 필요하면 이 파일 안에 둔다 — 공용 `finished-job.ts`는 바꾸지 않는다). **유형: 확인 테스트 — T2·T3·T5·T8 이후 통과.**
+- 커밋: `test(e2e): check the result screen across widths and themes`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+---
+
+## Claude 검증 (spec-verify, Codex 태스크 아님)
+
+- test-pipeline 전체(백엔드 변경 없음 확인 포함).
+- 실제 브라우저(Playwright, 고정 포트 직렬 창) 전후 스크린샷: 홈·전체 기록·결과 화면 × 320·375·390·768·1024·1280·1440·1920 × 라이트·다크.
+  전(before)은 `9d066fb`, 후(after)는 마지막 커밋. 경로 `.agent-reports/090-screens/{before,after}/`.
+- 키보드만으로: Tab으로 작업 행 → Enter 이동, 트랙 재생 블록 → Space 재생 → Space 일시정지 → Enter 이어 재생, 포커스 링과 일시정지 아이콘 표시.
+- 실제 YouTube 임베드(네트워크 허용 창이 있을 때만): 플레이어 안 직접 재생·일시정지·탐색·끝까지 재생 → 트랙 표시·커서 동기화. 못 하면 사유를 기록.
+- 121개에서 재생 중 500ms 갱신이 편집 폼 포커스·스크롤을 잃게 하지 않는지(편집 폼 열어 둔 채 10초 재생).
+- 계약 대조 표(codex-relay 4절 3번).

@@ -1,7 +1,7 @@
 # 090 태스크 — 결과 UX와 반응형 개선
 
 > **status: Planned** — spec.md 미결 사항 없음(결정 D1~D8). **첫 인계 범위는 T1~T3 → T18 → T4 → T19**(작업 목록 배치·썸네일·헤더 제목 → 상단바 md~lg → 폭 e2e → 상단바 끝 정렬).
-> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca`, T5 `604c8bd`, T6 `41ceaf2`, T7 `cf758db`, T8 `21da402`, T9 `a8c7392`, T10 `000f29b`, T11 `7b408f7`, T12 `5bab443`, T13 `bb65e87`, T14 `4fee434` 완료(검토 근거는 spec.md "태스크별 중간 기록"). T15는 메모 보정을 마쳐 인계 가능하다(기존 `track-list.test.tsx` 세 테스트의 허용 변경을 "기존 테스트 변경" 표에 적음 — spec.md "T15 인계 보정" 기록). 순서는 T15 → T16 그대로. 090 전체는 아직 닫지 않는다.
+> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca`, T5 `604c8bd`, T6 `41ceaf2`, T7 `cf758db`, T8 `21da402`, T9 `a8c7392`, T10 `000f29b`, T11 `7b408f7`, T12 `5bab443`, T13 `bb65e87`, T14 `4fee434`, T15 `e9a0deb` 완료(검토 근거는 spec.md "태스크별 중간 기록"). **T16은 인계 준비가 됐다**(총괄 지시 때 인계, 메모 보정 없음). 090 전체는 아직 닫지 않는다.
 > T18·T19는 숫자 번호여야 `scripts/agent_scope.py`의 `Task: 090-T<n>` 트레일러가 통과한다(T4a 같은 번호는 거부된다). 기존 번호는 그대로다.
 > T5~T17은 같은 계약으로 확정했지만 총괄이 구현 위임을 따로 지시할 때 인계한다. `recognitionEnabled` 실제 값 연결은 조율 항목(spec.md)이라 이 목록에 없다.
 
@@ -273,7 +273,7 @@
   - `track-list.test.tsx`에서 허용되는 기존 변경은 "기존 테스트 변경" 표의 T15 줄(`:187`·`:188`·`:195`·`:273`·`:286`·`:740`·`:744`)뿐이다 — `playbackStatus` 기본값이 `"loading"`(→ `idle`)이라 `nowPlayingTrackId`만 주던 세 테스트에 `playbackStatus="playing"`을 더하고, `playing` 행 이름 "… 일시정지"와 T14 타일(이퀄라이저·`Pause`)을 반영한다. `idle` 행 단언(`:172-180` 반복, `:197`·`:745` "Hype Boy 재생", `:104`·`:110`, `:696`·`:713`·`:729`)과 그 밖 단언은 한 글자도 바꾸지 않는다. 표에 없는 기존 단언이 깨지면 고치지 말고 STOPPED.
   - `track-list.tsx`에서 타일이 `TrackPlayIndicator`로 바뀌면 `AudioLines` import가 쓰이지 않으므로 지운다(`Play`도 그 파일에서 더 쓰이지 않으면 함께 지운다 — lint 통과 조건). 다른 import·`ICON` 사용은 그대로.
 - 커밋: `feat(frontend): show play, pause and resume state on track rows`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `e9a0deb`. Claude 독립 검토 통과(spec.md 중간 기록).
 
 ### T16 e2e — 후보 121개에서 클릭·키보드 토글, 모션 감소·터치 표시
 - 담당: Codex

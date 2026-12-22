@@ -6,6 +6,7 @@ import {
   aggregateBars,
   compareAggregations,
   defaultSpan,
+  describeLabels,
   detailBarCount,
   detailSpans,
   followViewStart,
@@ -22,6 +23,13 @@ import {
   TOOLTIP_ALIGN,
   tooltipAnchor,
 } from "./waveform";
+
+it("describes the labels at a moment", () => {
+  expect(describeLabels([])).toBe("미분류");
+  expect(describeLabels(["singing"])).toBe("완곡 가창");
+  expect(describeLabels(["singing", "bgm", "talk"])).toBe("완곡 가창 + BGM + 대화/소통");
+  expect(describeLabels(["talk", "singing"])).toBe("대화/소통 + 완곡 가창");
+});
 
 it("anchors a tooltip inside the waveform", () => {
   expect(tooltipAnchor(-0.1)).toEqual({ left: 0, align: "start" });

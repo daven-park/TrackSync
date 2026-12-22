@@ -1,3 +1,5 @@
+import { SEGMENT_LEGEND } from "@/lib/segments";
+
 import type { Segment } from "./segments";
 
 export type Interval = { start: number; end: number };
@@ -46,6 +48,11 @@ export const TOOLTIP_ALIGN: Record<TooltipAlign, string> = {
 };
 export const TOOLTIP =
   "pointer-events-none absolute -top-1 z-20 -translate-y-full w-max max-w-[66%] whitespace-normal break-keep rounded-md px-2 py-1 text-xs font-medium";
+
+export function describeLabels(labels: readonly Segment["label"][]): string {
+  if (labels.length === 0) return "미분류";
+  return labels.map((l) => SEGMENT_LEGEND[l].name).join(" + ");
+}
 
 export type BarMethod = "max" | "median" | "rms" | "p95";
 export type Loudness = readonly (number | null)[];

@@ -72,3 +72,17 @@ depends_on: ["082"]
 1. test-pipeline 프론트 고정 순서의 `pnpm build`와 `pnpm test:e2e`(Playwright, 고정 포트 서버 필요 — E2E 슬롯은 총괄 소유). 이 스펙은 새 e2e를 만들지 않지만 고정 순서상 기존 e2e 회귀 실행은 필요하다.
 2. 전체 vitest·커버리지·lint·typecheck를 검증 세션에서 원문 수치로 재확보(현재는 구현 측 보고).
 3. 통과 후 status `Done`, specs/README.md 현황 갱신, `docs(spec): verify 091 loudness aggregation` 커밋.
+
+**전체 프론트 파이프라인 — 2026-12-22, HEAD `2bc2f66`, Done 보류.** Node v22.24.0, pnpm 10.30.1, e2e 백엔드는 다른 워크트리의 잠긴 venv를 `UV_NO_SYNC=1`·`PYTHONPATH=src`로 빌려 이 워크트리 코드를 import(확인함).
+
+| 단계 | 결과 |
+|---|---|
+| lint · typecheck | 둘 다 exit 0 |
+| vitest `--coverage --pool forks --maxWorkers 2` | `Tests 2 failed \| 403 passed (405)`, 999.33s — 실패해 커버리지 표 미출력 |
+| 위 두 파일만 재실행 | `Tests 25 passed (25)`, 7.99s |
+| `pnpm build` (폰트 모의 없이) | exit 0 |
+| `pnpm test:e2e` | `41 passed`, `1 failed` (4.1m) |
+
+- vitest 실패 두 개는 부하 중 시간 초과다: `eslint-config.test.ts` "fails the lint on an explicit any"(30000ms), `job-list.test.tsx` "pages through all jobs"(5000ms). 091 파일이 아니다.
+- e2e 실패 `stream-monitor.spec.ts:18`은 백엔드 `src/setlister/ingest/monitor.py:123` `process.send_signal(signal.SIGINT)`가 Windows에서 `ValueError: Unsupported signal: 2`를 내서 "직접 중지"가 안 나타나는 것이다. 091은 `src/`·`frontend/e2e`를 바꾸지 않았다(`636b766..HEAD` diff 없음).
+- 남은 것: 고정 순서 전체 통과(커버리지 100% 원문 표 포함)를 부하 없는 vitest 재실행과, 이 e2e가 도는 환경(비 Windows/CI) 또는 monitor 수정 뒤의 e2e로 확보. 그 뒤 status `Done`, README 갱신, verify 커밋.

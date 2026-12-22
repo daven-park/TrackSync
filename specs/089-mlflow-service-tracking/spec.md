@@ -1,7 +1,7 @@
 ---
 id: "089"
 title: MLflow 서비스 분석 추적 (Dev 전용 서버·분석당 Run·지속 재전송·소급 등록)
-status: Planned        # 구현 검증 범위는 T1(설정 모듈). 나머지는 "후속 연동"
+status: In Progress    # T1 구현·로컬 VERIFY 완료, 전체 E2E 미실행(총괄 별도 배정). 나머지는 "후속 연동"
 milestone: Post-MVP
 domains: [ING, SEG, REC]
 prd: [FR-15, NFR-01, NFR-04, NFR-10]   # 운영 관측 FR 추가는 후속 연동 X8-Doc
@@ -155,4 +155,25 @@ MLflow 메타데이터·artifact는 앱 DB 밖 `/srv/tracksync-state/mlflow/`에
 
 ## 검증 기록
 
-spec-verify가 채운다.
+### T1 구현·독립 VERIFY (2026-12-22, spec-verify 전 중간 기록)
+
+- 구현 커밋: `141b3d4` feat(tracking): read service tracking config from the environment, `6b002fe` fix(tracking): reject empty query/fragment markers and DEL in tracking URI.
+  둘 다 `Task: 089-T1`·Codex 트레일러가 있고 `scripts/agent_scope.py --range ac1c0cb..6b002fe` 통과(rc=0).
+  변경 파일은 `src/setlister/tracking/__init__.py`, `src/setlister/tracking/config.py`, `tests/test_tracking_config.py`, `tests/test_architecture.py`(`tracking` 추가)뿐이다.
+- Claude 독립 VERIFY(HEAD `79e5615`, 094 문서 커밋 뒤 — 코드는 `6b002fe`와 동일). 기존 uv 잠금 환경, `PYTHONUTF8=1`, `uv run --no-sync`, 설치 없음.
+  원문은 `.agent-reports/089-T1-claude-verify.txt`(gitignore).
+
+```text
+ruff check .                → All checks passed!
+ruff format --check .       → 697 files already formatted
+mypy                        → Success: no issues found in 93 source files
+pytest (T1 named 4개 함수)  → 44 passed in 0.40s
+pytest -q                   → 1241 passed, 8 deselected, 8 warnings in 125.05s
+src\setlister	racking\config.py   65 Stmts 0 Miss 24 Branch 0 BrPart 100%
+TOTAL                       4422 Stmts 0 Miss 886 Branch 0 BrPart 100%
+```
+
+- 계약 대조(contract.md 2절, dbe038c 기준): 꺼짐(없음·빈 값 → `None`, 다른 변수 미검증), URI 규칙 1~7(DEL·원문 `?`·`#` 포함), 실험 접두사,
+  salt 32바이트·`repr` 비노출, timeout 유한 (0, 30], Git SHA 7~40자 소문자 hex, 오류 문구 원문·salt 비노출·`from None` — 모두 일치.
+- 미실행: 전체 E2E(고정 포트·격리 DB가 필요해 총괄이 별도 배정), 프런트엔드 파이프라인(변경 없음). 이 때문에 status는 Done이 아니라 In Progress다.
+

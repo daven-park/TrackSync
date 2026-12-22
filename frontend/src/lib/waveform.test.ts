@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { aggregateBars, compareAggregations, percentile } from "./waveform";
+import { aggregateBars, compareAggregations, normalizeRelative, percentile } from "./waveform";
 
 const V = Object.freeze([0, 100, 50, 50, 10, 20, 30, 40]);
 
@@ -69,4 +69,23 @@ it("compares the raw and bar distributions for each method", () => {
   for (const [method] of expected) {
     expect(empty[method]).toEqual({ p5: null, p50: null, p95: null });
   }
+});
+
+it("stretches bar heights between the broadcast p5 and p95", () => {
+  const values = Object.freeze([100, 50, 20, 40, null]);
+  const normalized = normalizeRelative(values, 3.5, 82.5);
+  expect(normalized).toHaveLength(5);
+  expect(normalized[0]).toEqual(100);
+  expect(normalized[1]).toBeCloseTo(58.86076, 4);
+  expect(normalized[2]).toBeCloseTo(20.88608, 4);
+  expect(normalized[3]).toBeCloseTo(46.20253, 4);
+  expect(normalized[4]).toEqual(null);
+  expect(values).toEqual([100, 50, 20, 40, null]);
+
+  const narrowValues = Object.freeze([10]);
+  const unchanged = normalizeRelative(narrowValues, 50, 50.5);
+  expect(unchanged).toEqual([10]);
+  expect(unchanged).not.toBe(narrowValues);
+
+  expect(normalizeRelative([0, 50, 50.5, 51], 50, 51)).toEqual([0, 0, 50, 100]);
 });

@@ -89,3 +89,16 @@ export function compareAggregations(
     p95: forMethod("p95"),
   };
 }
+
+export function normalizeRelative(
+  values: readonly (number | null)[],
+  lo: number,
+  hi: number,
+): (number | null)[] {
+  const range = hi - lo;
+  if (range < 1) return [...values];
+
+  return values.map((value) =>
+    value === null ? null : Math.min(1, Math.max(0, (value - lo) / range)) * 100,
+  );
+}

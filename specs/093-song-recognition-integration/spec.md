@@ -46,6 +46,7 @@ CLAUDE.md의 ML 보류(017~021) 규칙에 따라 자동 확정(AUTOFILL) 분기�
 | 파생(경량) 체크포인트 | 사용자 | 첫 구현과 분리. 원본·SHA 보존 |
 | Dev 리소스 검증·활성화 | 총괄, 사용자 | CPU 추론 시간, PANNs 동시 부하, 8GB 메모리 여유를 Dev에서 실측한 뒤에만 활성화를 검토. 그 전까지 Dev 기본 OFF |
 | AUTOFILL | 사용자 | 독립 평가·승인 전에는 서비스 경로에 넣지 않는다. 연구 실행기의 autofill은 보존 |
+| `tests/test_architecture.py` `DOMAIN_PACKAGES` 병합 | A, 총괄 | 093-T1은 `recognition`만 등록한다(총괄 승인, 이 가지에서 허용한 공유 테스트 한 줄). A 가지의 `tracking` 등록과 통합할 때 두 항목을 모두 유지한다. |
 | 정확도 평가 | A | 검증된 정답이 있는 표본만 Top-1·Top-K 계산. 사용자 확정은 정답이 아니다. 058·069는 소비된 test |
 
 미결 사항: 없음.

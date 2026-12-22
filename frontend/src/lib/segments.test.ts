@@ -20,6 +20,20 @@ const F1_SEGMENTS: Segment[] = [
   { label: "talk", startTime: 6.5, endTime: 7.5, confidence: null },
 ]; // D = 25.4
 
+const E1: Segment[] = [
+  { label: "singing", startTime: 0, endTime: 5, confidence: null },
+  { label: "talk", startTime: 5, endTime: 10, confidence: null },
+];
+const E2: Segment[] = [
+  { label: "singing", startTime: 0, endTime: 4, confidence: null },
+  { label: "singing", startTime: 1, endTime: 5, confidence: null },
+  { label: "singing", startTime: 2, endTime: 6, confidence: null },
+];
+const E3: Segment[] = [
+  { label: "singing", startTime: 0, endTime: 1, confidence: null },
+  { label: "talk", startTime: 0, endTime: 1, confidence: null },
+  { label: "bgm", startTime: 0, endTime: 1, confidence: null },
+];
 const E4: Segment[] = [
   { label: "talk", startTime: 12, endTime: 15, confidence: null },
 ];
@@ -187,4 +201,37 @@ it("returns null without a valid length and clips segments to the video", () => 
   }
   expect(clipped?.unclassifiedSeconds).toBeCloseTo(3, 9);
   expect(clipped?.multiLabelSeconds).toBeCloseTo(0, 9);
+});
+
+it("measures union, exclusive and overlapping time like the backend fixtures", () => {
+  const fixtures = [
+    { segments: F1_SEGMENTS, duration: 25.4, union: [22.4, 0, 3, 7], exclusive: [22.4, 0, 1, 0.5], unclassified: 1.5, multi: 6.5 },
+    { segments: E1, duration: 10, union: [5, 0, 0, 5], exclusive: [5, 0, 0, 5], unclassified: 0, multi: 0 },
+    { segments: E2, duration: 10, union: [6, 0, 0, 0], exclusive: [6, 0, 0, 0], unclassified: 4, multi: 0 },
+    { segments: E3, duration: 1, union: [1, 0, 1, 1], exclusive: [1, 0, 0, 0], unclassified: 0, multi: 1 },
+  ];
+  for (const { segments, duration, union, exclusive, unclassified, multi } of fixtures) {
+    const result = segmentCoverage(segments, duration);
+    if (result === null) throw new Error("Expected coverage for a valid duration");
+    expect(result.durationSeconds).toBeCloseTo(duration, 9);
+    let unionTotal = 0;
+    let exclusiveTotal = 0;
+    for (const [i, label] of EXCLUSIVE_PRIORITY.entries()) {
+      expect(result.unionSeconds[label]).toBeCloseTo(union[i], 9);
+      expect(result.exclusiveSeconds[label]).toBeCloseTo(exclusive[i], 9);
+      unionTotal += result.unionSeconds[label];
+      exclusiveTotal += result.exclusiveSeconds[label];
+    }
+    expect(result.unclassifiedSeconds).toBeCloseTo(unclassified, 9);
+    expect(result.multiLabelSeconds).toBeCloseTo(multi, 9);
+    expect(exclusiveTotal + result.unclassifiedSeconds).toBeCloseTo(duration, 9);
+    expect(unionTotal).toBeGreaterThanOrEqual(duration - result.unclassifiedSeconds - 1e-9);
+  }
+});
+
+it("gives the same coverage whatever the segment order", () => {
+  const original = segmentCoverage(F1_SEGMENTS, 25.4);
+  const shuffled = [4, 0, 6, 2, 7, 5, 3, 1].map((i) => F1_SEGMENTS[i]);
+  expect(segmentCoverage([...F1_SEGMENTS].reverse(), 25.4)).toEqual(original);
+  expect(segmentCoverage(shuffled, 25.4)).toEqual(original);
 });

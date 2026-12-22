@@ -114,6 +114,7 @@ export function segmentCoverage(segments: Segment[], durationSeconds: number | n
   const exclusiveSeconds = { ...counts };
   const unionSeconds = { ...counts };
   let coveredSeconds = 0;
+  let multiLabelSeconds = 0;
   let prev = 0;
   for (const { time, delta, label } of events) {
     if (time > prev) {
@@ -123,6 +124,7 @@ export function segmentCoverage(segments: Segment[], durationSeconds: number | n
         coveredSeconds += width;
         for (const key of active) unionSeconds[key] += width;
         exclusiveSeconds[active[0]] += width;
+        if (active.length > 1) multiLabelSeconds += width;
       }
       prev = time;
     }
@@ -134,6 +136,6 @@ export function segmentCoverage(segments: Segment[], durationSeconds: number | n
     exclusiveSeconds,
     unionSeconds,
     unclassifiedSeconds: durationSeconds - coveredSeconds,
-    multiLabelSeconds: 0,
+    multiLabelSeconds,
   };
 }

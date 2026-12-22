@@ -9,32 +9,39 @@
 
 ```python
 # src/setlister/recognition/candidates.py
-RECOGNITION_WINDOW_SECONDS = 20.0     # pipeline.py:42와 같은 값. pipeline 연결은 후속 조율
+RECOGNITION_WINDOW_SECONDS = 20.0  # pipeline.py:42와 같은 값. pipeline 연결은 후속 조율
+
 
 class RecognitionMode(StrEnum):
     OFF = "off"
     SUGGEST = "suggest"
 
-class RankedSong(BaseModel):          # model_config = ConfigDict(frozen=True, extra="forbid")
-    song: Song                        # setlister.catalog.models.Song
-    score: float                      # 순위기 내부 점수. 저장·노출하지 않는다
+
+class RankedSong(BaseModel):  # model_config = ConfigDict(frozen=True, extra="forbid")
+    song: Song  # setlister.catalog.models.Song
+    score: float  # 순위기 내부 점수. 저장·노출하지 않는다
+
 
 class SongRanker(Protocol):
     @property
-    def model(self) -> str: ...       # 예: "clews_raw@045"
-    def rank(self, audio: Path, start: float) -> list[RankedSong]: ...
+    def model(self) -> str: ...  # 예: "clews_raw@045"
+    def rank(self, audio: Path, start: float) -> list[RankedSong]:
+        ...
         # audio 파일의 start초부터 RECOGNITION_WINDOW_SECONDS를 본다. 점수 내림차순. 입력이 무효하면 [].
 
-class RecognitionPolicy(BaseModel):   # frozen, extra="forbid"
+
+class RecognitionPolicy(BaseModel):  # frozen, extra="forbid"
     mode: RecognitionMode = RecognitionMode.OFF
     top_k: int = Field(default=3, ge=1, le=5)
+
 
 class SkipReason(StrEnum):
     NO_WINDOW = "no_window"
     EMPTY = "empty"
     FAILED = "failed"
 
-class RecognitionStats(BaseModel):    # frozen, extra="forbid"
+
+class RecognitionStats(BaseModel):  # frozen, extra="forbid"
     mode: RecognitionMode
     model: str | None
     top_k: int
@@ -43,6 +50,7 @@ class RecognitionStats(BaseModel):    # frozen, extra="forbid"
     skipped: dict[SkipReason, int]
     suggestions_saved: int
     window_seconds: list[float] | None
+
 
 def recognize_candidates(
     session: Session,

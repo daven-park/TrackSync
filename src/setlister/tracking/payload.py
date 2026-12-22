@@ -482,32 +482,31 @@ def _time_metrics(facts: AnalysisFacts, missing: dict[str, MissingReason]) -> di
     )
     upload = facts.context.platform == "upload"
     if upload:
+        missing["time.download_seconds"] = MissingReason.NOT_APPLICABLE
         keys = keys[1:]
         times = times[1:]
     starts = [t for t in times if t is not None]
     created, end = facts.context.created_ms, facts.terminal_ms
     if facts.context.run_kind == RunKind.BACKFILL:
-        missing.update(dict.fromkeys(_TIME_KEYS, MissingReason.NOT_RECORDED_AT_ANALYSIS_TIME))
-        if upload:
-            missing["time.download_seconds"] = MissingReason.NOT_APPLICABLE
-    elif not starts:
-        missing.update(dict.fromkeys(_TIME_KEYS, MissingReason.NOT_MEASURED))
-    elif None in times[: len(starts)] or any(a > b for a, b in pairwise([created, *starts, end])):
-        missing.update(dict.fromkeys(_TIME_KEYS, MissingReason.INCONSISTENT))
+        for key in _TIME_KEYS:
+            missing.setdefault(key, MissingReason.NOT_RECORDED_AT_ANALYSIS_TIME)
+        return metrics
+    if duration is None:
+        missing["time.speed_x"] = MissingReason.DURATION_MISSING
+    if not starts or None in times[: len(starts)] or any(a > b for a, b in pairwise([created, *starts, end])):
+        reason = MissingReason.INCONSISTENT if starts else MissingReason.NOT_MEASURED
+        for key in _TIME_KEYS:
+            missing.setdefault(key, reason)
     else:
-        if upload:
-            missing["time.download_seconds"] = MissingReason.NOT_APPLICABLE
         metrics["time.queue_seconds"] = (starts[0] - created) / 1000
         for key, (a, b) in zip(keys, pairwise([*starts, end]), strict=False):
             metrics[key] = (b - a) / 1000
         missing.update(dict.fromkeys(keys[len(starts) :], MissingReason.NOT_REACHED))
         wall = (end - starts[0]) / 1000
         metrics["time.wall_seconds"] = wall
-        if duration is None:
-            missing["time.speed_x"] = MissingReason.DURATION_MISSING
-        elif wall == 0:
-            missing["time.speed_x"] = MissingReason.EMPTY_DENOMINATOR
-        else:
+        if wall == 0:
+            missing.setdefault("time.speed_x", MissingReason.EMPTY_DENOMINATOR)
+        elif duration is not None:
             metrics["time.speed_x"] = duration / wall
     return metrics
 
@@ -583,6 +582,161 @@ def _analysis_metrics(facts: AnalysisFacts, missing: dict[str, MissingReason]) -
     return metrics
 
 
+_TOLERANCE = 1e-6
+_POST_UNITS = ("seg.raw", "seg.range", "seg.count", *(f"seg.len.{label}" for label in SEGMENT_LABELS))
+_SEG_UNITS = (
+    *_POST_UNITS,
+    "seg.loudness_delta",
+    "seg.failed_chunk",
+    "seg.processed_unclassified",
+    "seg.pre_merge",
+)
+
+
+def _valid_stats(stats: SpanStatsFacts) -> bool:
+    lengths = (stats.p5_seconds, stats.p50_seconds, stats.p95_seconds)
+    if stats.short_count > stats.count:
+        return False
+    if not stats.count:
+        return lengths == (None, None, None)
+    values = [v for v in lengths if v is not None]
+    return len(values) == 3 and all(a <= b + _TOLERANCE for a, b in pairwise(values))
+
+
+def _range_metrics(c: CoverageFacts, duration: float | None) -> dict[str, float] | None:
+    """Return an empty range for absent duration, None for inconsistent coverage."""
+    fields = {
+        "seg_duration_s": c.duration_seconds,
+        "seg_clipped_s": c.clipped_seconds,
+        "seg_out_of_range_s": c.out_of_range_seconds,
+        "seg_covered_s": c.covered_seconds,
+        "seg_unclassified_s": c.unclassified_seconds,
+        "seg_multi_label_s": c.multi_label_seconds,
+        "seg_dup_same_s": c.same_label_duplicate_seconds,
+        "seg_dup_cross_s": c.cross_label_duplicate_seconds,
+        "seg_dup_excess_s": c.duplicate_excess_seconds,
+    }
+    for label, item in c.labels.items():
+        fields[f"seg_{label}_clipped_s"] = item.clipped
+        fields[f"seg_{label}_union_s"] = item.union
+        fields[f"seg_{label}_exclusive_s"] = item.exclusive
+    result = {k: v for k, v in fields.items() if v is not None}
+    if duration is None:
+        return None if result else {}
+    if len(result) != len(fields):
+        return None
+    unions = exclusive = 0.0
+    for label, item in c.labels.items():
+        union = result[f"seg_{label}_union_s"]
+        seconds = result[f"seg_{label}_exclusive_s"]
+        clipped = result[f"seg_{label}_clipped_s"]
+        if max(seconds - union, union - clipped, clipped - item.raw) > _TOLERANCE:
+            return None
+        unions += union
+        exclusive += seconds
+        result[f"seg_{label}_exclusive_ratio"] = seconds / duration
+    covered = result["seg_covered_s"]
+    cross = result["seg_dup_cross_s"]
+    excess = result["seg_dup_excess_s"]
+    differences = (
+        abs(result["seg_duration_s"] - duration),
+        abs(c.raw_seconds - (result["seg_clipped_s"] + result["seg_out_of_range_s"])),
+        abs(result["seg_clipped_s"] - (covered + excess)),
+        abs(excess - (result["seg_dup_same_s"] + cross)),
+        abs(unions - (covered + cross)),
+        abs(duration - (covered + result["seg_unclassified_s"])),
+        abs(exclusive - covered),
+        result["seg_multi_label_s"] - cross,
+    )
+    if max(differences) > _TOLERANCE:
+        return None
+    result["seg_duration_s"] = duration
+    return result
+
+
+def _measurement_metrics(m: SegmentMeasurement, duration: float | None) -> dict[str, float] | None:
+    c = m.coverage
+    if abs(sum(v.raw for v in c.labels.values()) - c.raw_seconds) > _TOLERANCE:
+        return None
+    if not all(_valid_stats(s) for s in m.span_statistics.values()):
+        return None
+    result = _range_metrics(c, duration)
+    if result is None:
+        return None
+    result["seg_raw_s"] = c.raw_seconds
+    result["seg_singing_short_count"] = float(m.span_statistics["singing"].short_count)
+    for label, stats in m.span_statistics.items():
+        result[f"seg_{label}_count"] = float(stats.count)
+        result[f"seg_{label}_raw_s"] = c.labels[label].raw
+    return result
+
+
+def _segment_metrics(
+    facts: AnalysisFacts, duration: float | None, missing: dict[str, MissingReason]
+) -> dict[str, float]:
+    if facts.classifier.is_stub:
+        missing.update(dict.fromkeys(_SEG_UNITS, MissingReason.CLASSIFIER_STUB))
+        return {}
+    seg = facts.segments
+    backfill = facts.context.run_kind == RunKind.BACKFILL
+    absent = MissingReason.NOT_RECORDED_AT_ANALYSIS_TIME if backfill else MissingReason.NOT_MEASURED
+    if backfill:
+        missing["seg.pre_merge"] = absent
+    if duration is None:
+        for name in (
+            "seg.range",
+            "seg.loudness_delta",
+            "seg.failed_chunk",
+            "seg.processed_unclassified",
+            "seg.pre_merge",
+        ):
+            missing.setdefault(name, MissingReason.DURATION_MISSING)
+    metrics: dict[str, float] = {}
+    post = _measurement_metrics(seg.post_merge, duration)
+    if post is None:
+        for name in _POST_UNITS:
+            missing.setdefault(name, MissingReason.INCONSISTENT)
+    else:
+        metrics.update(post)
+        for label, stats in seg.post_merge.span_statistics.items():
+            if not stats.count:
+                missing[f"seg.len.{label}"] = MissingReason.NO_VALUES
+                continue
+            lengths = (stats.p5_seconds, stats.p50_seconds, stats.p95_seconds)
+            for p, value in zip((5, 50, 95), lengths, strict=True):
+                assert value is not None
+                metrics[f"seg_{label}_p{p}_len_s"] = value
+    if duration is None:
+        return metrics
+
+    loud = seg.loudness
+    expected = math.ceil(duration)
+    delta = None if loud.actual is None else loud.actual - expected
+    if loud.expected != expected or loud.delta != delta:
+        missing["seg.loudness_delta"] = MissingReason.INCONSISTENT
+    elif loud.delta is None:
+        missing["seg.loudness_delta"] = MissingReason.NO_VALUES
+    else:
+        metrics["seg_loudness_delta"] = float(loud.delta)
+    for suffix, value in (
+        ("failed_chunk", seg.failed_chunk_seconds),
+        ("processed_unclassified", seg.processed_unclassified_seconds),
+    ):
+        if value is None:
+            missing[f"seg.{suffix}"] = absent
+        else:
+            metrics[f"seg_{suffix}_s"] = value
+    if seg.pre_merge is None or backfill:
+        missing["seg.pre_merge"] = absent
+    else:
+        pre = _measurement_metrics(seg.pre_merge, duration)
+        if pre is None:
+            missing["seg.pre_merge"] = MissingReason.INCONSISTENT
+        else:
+            metrics.update({"pre_" + key: value for key, value in pre.items()})
+    return metrics
+
+
 def build_run_payload(facts: AnalysisFacts) -> RunPayload:
     classifier = facts.classifier
     rec = facts.recognition
@@ -612,6 +766,7 @@ def build_run_payload(facts: AnalysisFacts) -> RunPayload:
         else:
             params[name] = repr(float(value)) if isinstance(value, float) else str(value)
     metrics = _analysis_metrics(facts, missing)
+    metrics.update(_segment_metrics(facts, metrics.get("media.duration_seconds"), missing))
     tags = {
         "tracksync.analysis_terminal_at": iso_ms(facts.terminal_ms),
         "tracksync.terminal_at_source": "commit"

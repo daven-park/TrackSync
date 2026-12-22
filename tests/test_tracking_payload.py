@@ -6,6 +6,7 @@ import pytest
 from pydantic import BaseModel, ValidationError
 from tracking_payload_fixtures import backfill_facts, live_full_facts, upload_failed_facts
 
+from setlister.db.models import SegmentLabel
 from setlister.tracking import payload
 from setlister.tracking.outbox import FORBIDDEN_KEY_TOKENS
 
@@ -359,8 +360,21 @@ def _assert_metrics(
     } == {"missing." + k: v for k, v in gaps.items()}
 
 
+def _assert_missing_times(facts: payload.AnalysisFacts, reason: str) -> None:
+    gaps = dict.fromkeys(_TIME, reason)
+    if facts.context.platform == "upload":
+        gaps["time.download_seconds"] = "not_applicable"
+    gaps["time.speed_x"] = "duration_missing"
+    _assert_metrics(facts, ("time.",), {}, gaps)
+
+
 def test_time_metrics_follow_stage_boundaries() -> None:
     live = live_full_facts()
+    for facts in (upload_failed_facts(), live):
+        _assert_missing_times(
+            facts.model_copy(update={"duration_seconds": None, "stages": payload.StageTimes()}),
+            "not_measured",
+        )
     prefixes = ("time.", "media.")
     media = {"media.duration_seconds": 25.4}
     _assert_metrics(live, prefixes, {**media, **_TIME}, {})
@@ -435,6 +449,12 @@ def test_time_metrics_reject_out_of_order_stages(field: str, offset: int | None)
         {"media.duration_seconds": 25.4},
         dict.fromkeys(_TIME, "inconsistent"),
     )
+    _assert_missing_times(
+        live.model_copy(update={"stages": stages, "duration_seconds": None}), "inconsistent"
+    )
+    upload = upload_failed_facts()
+    early = payload.StageTimes(extract_started_ms=upload.context.created_ms - 1)
+    _assert_missing_times(upload.model_copy(update={"stages": early}), "inconsistent")
 
 
 def test_count_and_score_metrics() -> None:
@@ -538,3 +558,207 @@ def test_resource_loudness_and_retry_missing_reasons() -> None:
         loudness,
         dict.fromkeys(("chunks.retries", "resource"), "not_recorded_at_analysis_time"),
     )
+
+
+_SEG_PREFIXES = ("seg_", "pre_seg_", "seg.")
+_POST = {"seg.raw", "seg.range", "seg.count", *(f"seg.len.{label}" for label in payload.SEGMENT_LABELS)}
+_EXTRA = {"seg.loudness_delta", "seg.failed_chunk", "seg.processed_unclassified", "seg.pre_merge"}
+
+
+def _seg_values(facts: payload.AnalysisFacts) -> dict[str, float]:
+    return {
+        m.key: m.value
+        for m in payload.build_run_payload(facts).record.metrics
+        if m.key.startswith(_SEG_PREFIXES)
+    }
+
+
+def test_seg_metrics_copy_the_092_f1_facts() -> None:
+    live = live_full_facts()
+    values = _seg_values(live)
+    assert len(values) == 85
+    pre = {k: v for k, v in values.items() if k.startswith("pre_")}
+    assert len(pre) == 35
+    for key, value in pre.items():
+        assert value == pytest.approx(values[key.removeprefix("pre_")], abs=1e-9)
+    expected = {
+        "seg_raw_s": 39.0,
+        "seg_covered_s": 23.9,
+        "seg_unclassified_s": 1.5,
+        "seg_multi_label_s": 6.5,
+        "seg_dup_same_s": 1.0,
+        "seg_dup_cross_s": 8.5,
+        "seg_dup_excess_s": 9.5,
+        "seg_out_of_range_s": 5.6,
+        "seg_duration_s": 25.4,
+        "seg_clipped_s": 33.4,
+        "seg_singing_short_count": 2.0,
+        "seg_loudness_delta": 0.0,
+        "seg_failed_chunk_s": 0.0,
+        "seg_processed_unclassified_s": 1.5,
+        "pre_seg_covered_s": 23.9,
+        "pre_seg_bgm_count": 2.0,
+    }
+    for label, raw, clipped, union, exclusive, count, p5, p50, p95 in (
+        ("singing", 27.0, 22.4, 22.4, 22.4, 2.0, 5.85, 13.5, 21.15),
+        ("humming", 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0),
+        ("bgm", 3.0, 3.0, 3.0, 1.0, 2.0, 1.05, 1.5, 1.95),
+        ("talk", 8.0, 8.0, 7.0, 0.5, 3.0, 1.1, 2.0, 4.7),
+    ):
+        expected.update(
+            {
+                f"seg_{label}_raw_s": raw,
+                f"seg_{label}_clipped_s": clipped,
+                f"seg_{label}_union_s": union,
+                f"seg_{label}_exclusive_s": exclusive,
+                f"seg_{label}_exclusive_ratio": exclusive / 25.4,
+                f"seg_{label}_count": count,
+                f"seg_{label}_p5_len_s": p5,
+                f"seg_{label}_p50_len_s": p50,
+                f"seg_{label}_p95_len_s": p95,
+            }
+        )
+    _assert_metrics(live, _SEG_PREFIXES, pre | expected, {})
+    past = {k: v for k, v in values.items() if k not in pre and k != "seg_processed_unclassified_s"}
+    _assert_metrics(
+        backfill_facts(),
+        _SEG_PREFIXES,
+        past | {"seg_failed_chunk_s": 5.0},
+        dict.fromkeys(("seg.pre_merge", "seg.processed_unclassified"), "not_recorded_at_analysis_time"),
+    )
+
+
+def test_seg_duration_missing_collapses_range_metrics() -> None:
+    failed = upload_failed_facts()
+    zeros = {
+        key: 0.0
+        for unit in payload.RECORD_UNITS
+        if unit.name in ("seg.raw", "seg.count")
+        for key in unit.keys
+    }
+    gaps = dict.fromkeys(_EXTRA | {"seg.range"}, "duration_missing")
+    _assert_metrics(
+        failed,
+        _SEG_PREFIXES,
+        zeros,
+        gaps | {f"seg.len.{label}": "no_values" for label in payload.SEGMENT_LABELS},
+    )
+    live = live_full_facts()
+    post = live.segments.post_merge
+    empty = failed.segments.post_merge.coverage
+    labels = {k: v.model_copy(update={"raw": post.coverage.labels[k].raw}) for k, v in empty.labels.items()}
+    coverage = empty.model_copy(update={"labels": labels, "raw_seconds": 39.0})
+    segments = live.segments.model_copy(update={"post_merge": post.model_copy(update={"coverage": coverage})})
+    keep = {key for unit in payload.RECORD_UNITS if unit.name in _POST - {"seg.range"} for key in unit.keys}
+    for duration in (float("nan"), 0.0):
+        _assert_metrics(
+            live.model_copy(update={"segments": segments, "duration_seconds": duration}),
+            _SEG_PREFIXES,
+            {k: v for k, v in _seg_values(live).items() if k in keep},
+            gaps,
+        )
+
+
+def test_seg_classifier_stub_marks_every_seg_unit() -> None:
+    live = live_full_facts()
+    stub = live.model_copy(update={"classifier": live.classifier.model_copy(update={"is_stub": True})})
+    _assert_metrics(stub, _SEG_PREFIXES, {}, dict.fromkeys(_POST | _EXTRA, "classifier_stub"))
+    assert payload.build_run_payload(stub).record.metrics == [
+        m for m in payload.build_run_payload(live).record.metrics if not m.key.startswith(_SEG_PREFIXES)
+    ]
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "covered",
+        "raw",
+        "clipped",
+        "duration",
+        "order",
+        "zero",
+        "short",
+        "pre",
+        "delta",
+        "expected",
+        "tolerance",
+        "absent",
+        "no_delta",
+        "partial",
+        "label",
+        "multi",
+        "negative_delta",
+    ],
+)
+def test_seg_inconsistent_measurement_marks_only_its_units(case: str) -> None:
+    live = live_full_facts()
+    seg = live.segments
+    post = seg.post_merge
+    cov = post.coverage
+    gaps = dict.fromkeys(_POST, "inconsistent")
+    values = _seg_values(live)
+    if case in ("delta", "expected", "no_delta", "partial", "negative_delta"):
+        loudness = {
+            "delta": (26, 26, 1),
+            "expected": (25, 26, 1),
+            "no_delta": (26, None, None),
+            "partial": (26, None, 0),
+            "negative_delta": (26, 25, -1),
+        }
+        expected, actual, delta = loudness[case]
+        seg = seg.model_copy(
+            update={"loudness": payload.LoudnessFacts(expected=expected, actual=actual, delta=delta)}
+        )
+        gaps = {"seg.loudness_delta": "no_values" if case == "no_delta" else "inconsistent"}
+        if case == "negative_delta":
+            gaps = {}
+            values["seg_loudness_delta"] = -1.0
+    elif case == "absent":
+        seg = seg.model_copy(
+            update={"pre_merge": None, "failed_chunk_seconds": None, "processed_unclassified_seconds": None}
+        )
+        gaps = dict.fromkeys(_EXTRA - {"seg.loudness_delta"}, "not_measured")
+    elif case in ("order", "zero", "short"):
+        stats = post.span_statistics
+        changes: dict[str, dict[str, float]] = {
+            "order": {"p50_seconds": 22.0},
+            "zero": {"count": 0, "short_count": 0},
+            "short": {"short_count": 3},
+        }
+        singing = stats["singing"].model_copy(update=changes[case])
+        seg = seg.model_copy(
+            update={"post_merge": post.model_copy(update={"span_statistics": stats | {"singing": singing}})}
+        )
+    else:
+        updates: dict[str, dict[str, float | None | dict[str, payload.LabelSecondsFacts]]] = {
+            "covered": {"covered_seconds": 23.0},
+            "raw": {"raw_seconds": 38.0},
+            "clipped": {"clipped_seconds": None},
+            "duration": {"duration_seconds": 25.0},
+            "pre": {"covered_seconds": 23.0},
+            "multi": {"multi_label_seconds": 9.0},
+            "label": {
+                "labels": cov.labels | {"talk": cov.labels["talk"].model_copy(update={"clipped": 6.0})}
+            },
+            "tolerance": {"raw_seconds": 39.0 + 1e-7},
+        }
+        changed = post.model_copy(update={"coverage": cov.model_copy(update=updates[case])})
+        seg = seg.model_copy(update={"pre_merge" if case == "pre" else "post_merge": changed})
+        if case == "pre":
+            gaps = {"seg.pre_merge": "inconsistent"}
+        if case == "tolerance":
+            gaps = {}
+            values["seg_raw_s"] = 39.0 + 1e-7
+    removed = {key for unit in payload.RECORD_UNITS if unit.name in gaps for key in unit.keys}
+    _assert_metrics(
+        live.model_copy(update={"segments": seg}),
+        _SEG_PREFIXES,
+        {k: v for k, v in values.items() if k not in removed},
+        gaps,
+    )
+
+
+def test_segment_labels_match_the_db_enum() -> None:
+    assert set(payload.SEGMENT_LABELS) == {label.value for label in SegmentLabel}
+    assert payload.SEGMENT_LABELS == ("singing", "humming", "bgm", "talk")
+    assert {f"seg_{label.value}_count" for label in SegmentLabel} <= _seg_values(live_full_facts()).keys()

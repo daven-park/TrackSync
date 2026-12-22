@@ -52,6 +52,8 @@ it("draws the whole broadcast with the detail window, cursor and markers", () =>
   const marker = screen.getByRole("button");
   expect(marker).toHaveAccessibleName("첫 곡 00:15:00");
   expect(parseFloat(marker.style.left)).toBeCloseTo(25, 3);
+  fireEvent.pointerDown(marker, point(90));
+  fireEvent.pointerUp(marker, point(90));
   fireEvent.click(marker);
   expect(onSeek).toHaveBeenCalledExactlyOnceWith(900);
 
@@ -65,4 +67,83 @@ it("draws the whole broadcast with the detail window, cursor and markers", () =>
   const available = svg.querySelectorAll("rect");
   expect(available).toHaveLength(45);
   expect(available[44]).toHaveAttribute("x", "44.15");
+});
+
+function setupPointer() {
+  vi.stubGlobal("ResizeObserver", undefined);
+  const onSeek = vi.fn();
+  const onViewChange = vi.fn();
+  const props = {
+    loudness: [], segments: [], tracks: [], end: 3600, currentTime: null,
+    view: { start: 0, span: 600 }, onViewChange,
+  };
+  const { rerender } = render(<WaveformOverview {...props} onSeek={onSeek} />);
+  const root = screen.getByTestId("waveform-overview");
+  root.getBoundingClientRect = () => new DOMRect(0, 0, 360, 48);
+  const captured = new Set<number>();
+  root.setPointerCapture = vi.fn((id) => captured.add(id));
+  root.hasPointerCapture = (id) => captured.has(id);
+  root.releasePointerCapture = vi.fn((id) => captured.delete(id));
+  return { root, detail: screen.getByTestId("overview-window"), onSeek, onViewChange, props, rerender };
+}
+
+const point = (clientX: number, pointerId = 1) => ({ clientX, pointerId });
+
+it("seeks once on a press and only pans on a window drag", () => {
+  const { root, detail, onSeek, onViewChange, props, rerender } = setupPointer();
+  fireEvent.pointerDown(root, point(180));
+  expect(onSeek).not.toHaveBeenCalled();
+  fireEvent.pointerUp(root, point(180));
+  expect(onSeek).toHaveBeenCalledExactlyOnceWith(1800);
+  expect(onViewChange).toHaveBeenCalledExactlyOnceWith(1500, true);
+  expect(root.releasePointerCapture).toHaveBeenCalledWith(1);
+
+  for (const dx of [3, 4]) {
+    fireEvent.pointerDown(root, point(180));
+    fireEvent.pointerMove(root, point(180 + dx));
+    fireEvent.pointerUp(root, point(180 + dx));
+    expect(onSeek.mock.lastCall?.[0]).toBeCloseTo((180 + dx) * 10, 3);
+  }
+  expect(onSeek).toHaveBeenCalledTimes(3);
+  vi.clearAllMocks();
+  fireEvent.pointerDown(root, point(180));
+  fireEvent.pointerMove(root, point(175));
+  fireEvent.pointerUp(root, point(180));
+  fireEvent.pointerDown(root, point(180));
+  fireEvent.pointerUp(root, point(185));
+  expect(onViewChange).not.toHaveBeenCalled();
+  expect(onSeek).not.toHaveBeenCalled();
+
+  fireEvent.pointerDown(detail, point(30));
+  fireEvent.pointerMove(root, point(66));
+  expect(onViewChange).toHaveBeenCalledExactlyOnceWith(360, false);
+  fireEvent.pointerUp(root, point(66));
+  expect(onSeek).not.toHaveBeenCalled();
+
+  rerender(<WaveformOverview {...props} />);
+  onViewChange.mockClear();
+  fireEvent.pointerDown(root, point(180));
+  fireEvent.pointerUp(root, point(180));
+  fireEvent.pointerDown(detail, point(30));
+  fireEvent.pointerMove(root, point(66));
+  fireEvent.pointerUp(root, point(66));
+  expect(onViewChange).toHaveBeenCalledExactlyOnceWith(360, false);
+  expect(onSeek).not.toHaveBeenCalled();
+});
+
+it("ignores a cancelled pointer", () => {
+  const { root, detail, onSeek, onViewChange } = setupPointer();
+  fireEvent.pointerDown(root, point(180));
+  expect(root.hasPointerCapture(1)).toBe(true);
+  fireEvent.pointerDown(root, point(90, 2));
+  fireEvent.pointerUp(root, point(90, 2));
+  fireEvent.pointerCancel(root, point(180));
+  fireEvent.pointerUp(root, point(180));
+  fireEvent.pointerDown(detail, point(30));
+  root.releasePointerCapture(1);
+  fireEvent.lostPointerCapture(root, point(30));
+  fireEvent.pointerMove(root, point(66));
+  fireEvent.pointerUp(root, point(66));
+  expect(onSeek).not.toHaveBeenCalled();
+  expect(onViewChange).not.toHaveBeenCalled();
 });

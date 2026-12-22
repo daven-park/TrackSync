@@ -203,7 +203,18 @@
 - 수정 파일: `frontend/src/components/waveform-detail.tsx` (새 파일)
 - 메모: contract 5절 트리·드래그. 키보드는 T11, 말풍선은 T12. slider 속성은 이 태스크에서 넣는다(T11은 키 처리).
 - 커밋: `feat(frontend): scrub the detail waveform before seeking`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `8412db6`
+- 검토(Claude, 2026-12-23): 범위 `5e3502c..8412db6` 커밋 하나·두 새 파일(`waveform-detail.tsx` +118·`waveform-detail.test.tsx` +88), 트레일러 `Task: 097-T10`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과(exit 0).
+  contract 5절 트리와 같다 — 루트 `relative h-24 w-full touch-pan-y select-none`(+ onSeek 있을 때 `FOCUS`·`cursor-ew-resize`), 배경 div 안 `LoudnessBars name="상세 음량 파형"`(막대 가운데 시각 `labelAt`, `playedUntil=currentTime`), 범위 안일 때만 `segment-cursor`(양 끝 포함), `preview-cursor`·미리보기 말풍선 클래스 글자 그대로, 눈금은 082 `segment-timeline.tsx:130-136`과 같은 마크업·값 `view.start + span × k/4`. 호버 상태·말풍선은 T12 몫이라 없다(맞음).
+  slider 속성: onSeek 있을 때만 `role="slider"`·`tabIndex=0`·`aria-label="재생 위치"`·`aria-valuemin=0`·`aria-valuemax=round(end)`·`aria-valuenow=round(v)`·`aria-valuetext=시각(v)`, v = `preview ?? currentTime ?? view.start`. onSeek 없으면 role·tabindex·aria-value* 모두 빠지고 down이 미리보기를 만들지 않음(테스트 확인).
+  드래그: down에서 `setPointerCapture` + `preview = timeAtX(clientX − rect.left, rect.width, view, end)`, 같은 `pointerId`의 move만 갱신, `onSeek` 0번·`onViewChange` 0번(드래그 중 보기 범위 고정). 해제는 `pointerup`·`pointercancel`·`lostpointercapture` 공용 `finish` — 활성 포인터를 먼저 비우고 캡처를 푼 뒤 `pointerup`일 때만 `onSeek` 한 번이므로 up 뒤 따라오는 `lostpointercapture`가 두 번째 처리를 하지 않는다. 다른 `pointerId`의 down·move·up은 무시(멀티터치).
+  계약 차이 → 문서 수정: 계약은 up에서 `onSeek(preview)`였으나 AC-10은 x=300 move(1500) 뒤 x=400 up에서 `onSeek(1600)`을 요구한다. 구현은 AC대로 놓은 좌표를 쓴다. AC가 기준이므로 contract 5절 드래그 문구를 "놓은 좌표의 `timeAtX`"로 고쳤다(이 검토 커밋).
+  테스트 이름 그대로(두 개), AC-10 값 전부: x=100 down → valuenow 1300·캡처, x=300 move → 미리보기 커서 50%·`aria-valuetext`/글자 "25:00"·`onSeek` 0번, x=400 up → `onSeek(1600)` 한 번·캡처 해제·미리보기·글자 사라짐; 움직임 없는 누르고 떼기 → `onSeek(1300)` 한 번; cancel·lostpointercapture(up 없이) 0번; 커서 1350 안 → 25%, 1199 밖 → 없음; 막대 600개(폭 600·span 600)·재생 전 막대 `fill-secondary`. 추가로 두 번째 포인터 무시, `currentTime` null → valuenow 1200.
+  비차단 메모: ① 마우스 오른쪽·가운데 버튼 down도 드래그를 시작한다(`event.button` 검사 없음). 계약에 규칙이 없고 T9 개요도 같으므로 결함 아님 — T15 화면 점검 때 보고 필요하면 계약에 `button === 0`을 넣는다. ② `onViewChange`는 props에만 있고 T10에서 쓰지 않는다(T11 키보드 몫, 테스트가 0번 확인).
+  재실행(검토): `corepack pnpm@10.30.1 --dir frontend exec vitest run src/components/waveform-detail.test.tsx --pool forks --maxWorkers 1` Node 22.24.0 — 2 passed.
+  Codex 증거(`.agent-reports/097-T10.md`·`097-T10-verify.log`, gitignore 대상 확인, 검토자 재실행 아님): RED 모듈 부재 → 빈 컴포넌트 2 failed, GREEN 2 passed(파일 구문 32/32·분기 31/31·함수 8/8·라인 25/25).
+  VERIFY Node v22.24.0·lint·typecheck 통과, `test --pool forks --maxWorkers 1` 84파일 417 passed, 커버리지 구문 1485/1485·분기 1300/1300·함수 429/429·라인 1288/1288 100%(로그 확인).
+  T11 진행 가능(같은 파일에 contract 5절 키보드 규칙·`keyPreview` 연결, slider 속성은 이미 있음, 관문 없음).
 
 ### T11 상세 슬라이더를 키보드로 옮기고 Enter로 이동한다
 - 담당: Codex · AC: AC-11

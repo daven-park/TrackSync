@@ -125,7 +125,7 @@ div className="flex flex-col gap-1"
 ```
 left 비율 = `(t − view.start) / view.span × 100%`.
 
-- **드래그**(onSeek 있을 때): `pointerdown` → capture, `preview = timeAtX(x, 폭, view, end)`. `pointermove`(눌린 동안) → 같은 식으로 갱신. `pointerup` → `onSeek(preview)` **한 번**, `preview = null`.
+- **드래그**(onSeek 있을 때): `pointerdown` → capture, `preview = timeAtX(x, 폭, view, end)`. `pointermove`(눌린 동안) → 같은 식으로 갱신. `pointerup` → 놓은 좌표의 `timeAtX(x, 폭, view, end)`로 `onSeek` **한 번**(마지막 move와 좌표가 다르면 놓은 좌표, AC-10 x=400 → 1600), `preview = null`.
   `pointercancel`·`lostpointercapture`(up 없이) → `preview = null`, `onSeek` 0번. 드래그 중 보기 범위는 움직이지 않는다.
 - **호버**: 누르지 않은 `pointermove` → `hover = { x: x / 폭, time: timeAtX(…) }`, `pointerleave` → `null`. onSeek 없어도 동작.
   말풍선 = `${시각(t)} · ${라벨 이름} · 음량 ${loudness[Math.floor(t)]}`. 라벨 이름 = `labelAt` 결과의 `SEGMENT_LEGEND[label].name`, 없으면 `미분류`.

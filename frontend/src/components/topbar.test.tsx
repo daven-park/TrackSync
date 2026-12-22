@@ -92,6 +92,29 @@ describe("Topbar", () => {
     expect(upgrade.parentElement).toHaveClass("flex", "items-center", "gap-2", "md:gap-3");
   });
 
+  it("keeps the action group at the end of the top bar when the server status is hidden", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ME_RESPONSE));
+    const { unmount } = render(<Topbar />);
+    const emailAndPlan = (await screen.findByText("user@example.com")).parentElement;
+    const group = screen.getByRole("link", { name: "PRO 업그레이드" }).parentElement;
+    const forbidden = /(?:^|\s)(?:ml-auto|mr-auto|me-auto|justify-\S+|overflow-\S+|truncate|whitespace-nowrap|min-w-0)(?:\s|$)/;
+    const headerClasses = "col-start-2 row-start-1 flex items-center justify-between gap-4 bg-surface px-3 pt-3 md:h-16 md:border-b md:border-outline-variant md:px-6 md:pt-0";
+
+    expect(group).toHaveClass("ms-auto", "flex", "items-center", "gap-2", "md:gap-3");
+    expect(group?.className).not.toMatch(forbidden);
+    expect(screen.getByRole("banner").className).toBe(headerClasses);
+    expect(screen.getByTestId("server-status")).toHaveClass("hidden", "lg:inline-flex");
+    expect(emailAndPlan).toHaveClass("hidden", "lg:flex");
+    unmount();
+
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 401 }));
+    render(<Topbar />);
+    const signedOutGroup = (await screen.findByRole("link", { name: "로그인" })).parentElement;
+    expect(signedOutGroup).toHaveClass("ms-auto", "flex", "items-center", "gap-2", "md:gap-3");
+    expect(signedOutGroup?.className).not.toMatch(forbidden);
+    expect(screen.getByRole("banner").className).toBe(headerClasses);
+  });
+
   it("disables prefetch on the upgrade link", async () => {
     vi.mocked(Link).mockClear();
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ME_RESPONSE));

@@ -50,7 +50,7 @@ depends_on: ["082", "091"]
 | AC-11 | 상세 슬라이더(`aria-label="재생 위치"`) 길이 1800·view `{600,600}`·`currentTime` 1000: → 2번·Shift+→ 1번 뒤 `aria-valuetext` "17:50"(1070초), Enter → `onSeek(1070)` 한 번; Escape면 0번; `currentTime` 1190에서 Shift+→(1250, 범위 밖)이면 `onViewChange(950, false)`; `onSeek` 없음이면 `slider` 역할·`tabIndex` 없음, 포인터·키보드 0번 | R4, R5 | unit |
 | AC-12 | 상세(길이 1800) 호버(누르지 않음) x가 450초 위, 원본 `loudness[450]` = 72, 그 시각 라벨 singing: 말풍선 `"07:30 · 완곡 가창 · 음량 72"`; 라벨 없으면 `"· 미분류"`; `floor(t)`가 배열 밖이면 `"· 음량"` 부분 없음; 드래그 중에는 말풍선 없음 | R6 | unit |
 | AC-13 | `SegmentTimeline` 음량 3600개·길이 3600·`ResizeObserver` 없음: 개요 막대 240·상세 막대 600, 폭 글자 "10분", 확대/축소가 `detailSpans` 따라 바뀌고 양 끝에서 disabled, "현재 위치 따라가기" `aria-pressed=true`; `currentTime` 1000 → 첫 눈금 `formatTimestamp(940,true)`, 1700 → 1640; 개요 창을 끌면 `aria-pressed=false`이고 `currentTime` 2500이어도 범위 고정; 토글을 누르면 다시 따라감; "보기 위치" 슬라이더·`{n}×` 없음; 안내 "파형을 누르거나 끌어서 놓으면 그 시각으로 이동해요" | R2, R3, R8 | unit |
-| AC-14 | 음량 없는 작업(`loudness` `null`): 082 칸 막대·1·2·4·8배·"보기 위치"·"막대를 누르면 그 시각으로 이동해요"·비율 칸이 그대로(기존 테스트 변경 없이 통과); 업로드(`onSeek` 없음)는 안내 문구 없음 | R8 | unit |
+| AC-14 | 음량 없는 작업(`loudness` `null`): 082 칸 막대·1·2·4·8배·"보기 위치"·"막대를 누르면 그 시각으로 이동해요"·비율 칸이 그대로(기존 082 테스트 통과 — 예외는 tasks.md "기존 테스트 변경"의 `zooms and pans the visible window` 한 개: 음량을 `null`로 바꾸고 rect 기대 세 줄을 칸 막대 색·위치·잘림 기대로 바꾼다); 업로드(`onSeek` 없음)는 안내 문구 없음 | R8 | unit |
 | AC-15 | 실제 프런트·백엔드, `/timeline` 가로채기(유튜브 흉내·음량 3600개): 상세를 끌어 놓고, 개요를 누르고, 마커를 누르면 `seekTo`가 정확히 세 번(놓을 때·개요·마커)이고 드래그 중에는 0번; 화면에 `audio`·`video` 요소 0개; 기존 Playwright 전체 통과 | R4, R8 | e2e |
 | AC-16 | 결과 화면(음량 있음·없음)을 라이트·다크 × 320·375·768·1440·1920px, `prefers-reduced-motion: reduce` 한 번 포함: 가로 넘침 0px, 콘솔 오류 0, 상세 막대 1px 이상 | R1, R3, R9 | 문서 (spec-verify 스크린샷) |
 

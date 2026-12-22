@@ -54,7 +54,12 @@
     timeout `0`, `31`, `nan`, `inf` → `OutboxError`이고 문구가 계약 표와 정확히 같으며 `str(tmp_path)`가 메시지에 없다. 없는 디렉터리를 만들지 않았음을 확인.
     `user_version`을 `sqlite3`로 7로 바꾼 파일 → `ensure_outbox_schema`가 `OutboxError("unsupported tracking outbox schema version")`.
 - 커밋: feat(tracking): prepare the durable tracking outbox database
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`9f23b0c`; Codex 전체 1345 passed·100%, Claude 독립 검토 통과: `tests/test_tracking_outbox.py` 10 passed·outbox.py 라인·브랜치 100%(42문·14분기), 변경 파일 outbox.py·test_tracking_outbox.py 2개, 트레일러 `Task: 099-T1`·`Co-Authored-By: Codex`, agent_scope `353fd7c..9f23b0c` rc=0. 전체 파이프라인·E2E는 이 검토에서 다시 돌리지 않았다)
+  - 검토 확인: 상수·예외 3개·두 함수 시그니처와 검사 순서·문구가 계약 2절과 같고, 오류에 경로 원문이 없다. 3절 이후 이름은 없다. import는 SQLAlchemy Core·표준 라이브러리뿐이다.
+    connect 리스너가 `isolation_level=None` 뒤 WAL·FULL·FK·busy_timeout(ms 정수)을 걸고, begin 리스너가 `BEGIN IMMEDIATE`를 연다(두 번째 엔진 0.1초 대기 후 locked로 확인). 엔진 생성만으로 파일이 생기지 않는다.
+    `ensure_outbox_schema`는 한 트랜잭션에서 버전 0·1만 받고 `create_all`(checkfirst) 뒤 `user_version=1`. 버전 7은 거절 후 버전과 빈 스키마가 그대로다.
+    tmp 탐침 추가 확인: 두 테이블의 열 이름·타입·null·PK 순서가 계약 표와 같고, events→runs FK가 실제로 강제되며 `(analysis_key, event_id)` 유일 인덱스가 있다. 버전 1 파일을 새 엔진으로 다시 준비해도 그대로 1이다.
+  - 남는 위험(수용): 카운터 기본값은 SQLite 텍스트 리터럴 `'0'`이지만 INTEGER 친화성으로 0으로 저장된다. 1 ms 미만 timeout(예: 0.0004초)은 `busy_timeout=0`으로 내려가 대기 없이 locked가 되나 계약의 "ms 정수" 그대로이고 실제 설정값은 기본 2초라 수용한다.
 
 ### T2 분석 사건을 멱등·순서대로 넣고 개인정보를 미리 거절한다
 - 담당: Codex

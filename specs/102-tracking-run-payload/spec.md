@@ -101,6 +101,7 @@ T1~T7로 끝난다. 새 모듈 `src/setlister/tracking/payload.py` 하나, 테�
   092 항등식·093 불변식 같은 교차 검사 위반은 그 단위만 `inconsistent` 결측으로 바꾸고 나머지는 기록한다. 한 값의 버그로 Run 전체를 잃지 않기 위해서다.
 - 2026-12-23 설계: 101 **G-Z5 관문은 그대로다**. 102가 끝나도 Z2는 Dev에서 종료 기록을 켜지 않는다. 102는 Run 본문만 정하며 artifact 없는 v1 Run 수용 여부는 사용자 결정으로 남는다.
 - 2026-12-23 T1 검토: 사실 모델·합성 고정 입력(`56f73f0`)이 AC-1과 `dd9440a` 계약 3절·9절과 같다(형식 4개, `bool` 거절, frozen·extra 금지로 개인정보 키 거절, 구조 검사 8문구, `RUNTIME_STATUSES`, `SEGMENT_LABELS`, `T0`·`f1_measurement()`·세 도우미, import는 `outbox`의 공개 이름뿐). 한 곳이 3절 기본 수 규칙과 다르다: `CoverageFacts.duration_seconds`가 비유한·음수를 받는다 → T2에서 `NonNegativeFloat | None`과 거절 테스트를 함께 넣는다. 문서 정정 없음. 이 조건을 붙여 T2를 시작해도 된다.
+- 2026-12-23 T2 검토: 기록 단위·허용 목록·파라미터·태그(`fcf3e27`)가 AC-2와 계약 2·4·8절(뼈대)과 같다(단위 49개·키 철자·수 15/7/58/127, 시작 태그 7개, 종료 고정 태그 7개, 파라미터 결측 우선순위 한 곳). T1 조건(`CoverageFacts.duration_seconds` 유한·`>= 0`)이 해소됐다. 문서 정정 없음. T3을 시작해도 된다.
 
 ## 미결 사항
 

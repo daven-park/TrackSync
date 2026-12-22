@@ -265,14 +265,28 @@
   기존 단위 테스트는 위 "기존 테스트 변경" T13 두 행에 적힌 줄만 바꾸고, 이 파일의 다른 082 테스트(음량 없음)는 그대로 통과해야 한다. 새 테스트 `assembles …`는 AC-13 값(음량 3600개·길이 3600)으로 따로 쓴다.
   보정 근거: f1f9de4까지 첫 행은 "기대값 그대로"였지만 `:134`·`:139`·`:140`은 `getByRole("img", { name: "음량 파형" })`의 rect를 요구해 `loudness={null}`(svg 없음)에서는 실패한다 — 그 세 줄을 082 칸 막대의 실제 색·위치·잘림 기대로 바꾸고, 진폭·색 기대는 `:286` 다시 쓰기로 옮겼다.
 - 커밋: `feat(frontend): overview and detail waveforms in the segment card`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `909226d`
+- 검토(Claude, 2026-12-23): 범위 `6e0e4ca..909226d` 커밋 하나·허용 경로 정확히 셋(`segment-timeline.tsx` +93/−37·`segment-timeline.test.tsx` +115/−34·`e2e/segment-waveform.spec.ts` +9/−5), 트레일러 `Task: 097-T13`·`Co-Authored-By: Codex`, `agent_scope.py --range 6e0e4ca..909226d` 통과(exit 0).
+  분기: `SegmentTimeline`은 `end`·빈 구간 검사 뒤 `loudness === null`이면 `SegmentBlocks`, 배열이면 `SegmentWaveforms`(`key={end}`). 머리 줄(제목·범례)과 비율 칸은 공용 `SegmentCard`로 옮겼을 뿐 마크업·클래스 그대로.
+  음량 없는 경로(AC-14, contract 6절 "한 줄도 바꾸지 않는다"): 지운 것은 `loudness`가 배열일 때만 돌던 `values`·svg 분기와 `h-20` 삼항뿐 — null일 때 결과였던 `relative w-full h-14`·칸 span·1·2·4·8배·"보기 위치"·"막대를 누르면 그 시각으로 이동해요"는 글자 그대로. 이 파일의 다른 082 테스트는 바뀌지 않고 통과.
+  새 경로(contract 6절): 상태 `view {start: 0, span: defaultSpan(end)}`·`follow true`·`lastTime`, 렌더 중 `currentTime !== lastTime`이면 갱신하고 `follow`면 `followViewStart`(effect 없음). 축소/확대는 `detailSpans` 다음/앞 폭으로 `recenterView`, 양 끝 disabled, 폭 글자 `spanLabel`(082 `{zoom}×` 클래스). onSeek 있을 때만 `BUTTON_OUTLINE_SM`·`aria-pressed={follow}`·"현재 위치 따라가기"·`LocateFixed`. `onViewChange(s, f)` → `start = s`·`follow = f`. 본문 `WaveformOverview`(tracks) → `WaveformDetail`, "보기 위치"·`{n}×` 없음, 안내 "파형을 누르거나 끌어서 놓으면 그 시각으로 이동해요"(onSeek 있을 때). 마커·커서는 T8~T12 컴포넌트 그대로 — 이 조립에서 바뀐 것 없음.
+  기존 테스트 변경(위 표 두 행): `zooms and pans …`는 ① fixture 삭제 ② `loudness={null}` ③ `:134` → svg 없음·span 1개 `bg-secondary`·`left 0%`/`width 100%` ④ `:139-140` → span 2개 `[0] bg-secondary/45` 0%·≈100/3, `[1] bg-surface-container-highest` ≈100/3·≈200/3 — 넷 외 줄 변경 없음. `draws a loudness waveform …`는 이름 그대로 본문만 ①~⑤ 값대로(개요 240·높이 20/80·색 네 구간, 상세 600·20/40·`fill-secondary`, 커서 25%/50%, 700 → 상세 80/10·[0]·[299] `fill-outline`·[300] `fill-secondary/45`·[400] `fill-surface-container-highest`, 커서 ≈700/12·≈100/6). 더한 기대 둘(onSeek 없음 → 안내·따라가기 버튼 없음)은 다시 쓴 본문 안이라 허용 범위.
+  새 테스트 `assembles …`(AC-13): 음량 3600·길이 3600·`ResizeObserver` 없음 → 개요 240·상세 600, "10분", `aria-pressed=true`·버튼/아이콘 클래스, 확대 → 첫 눈금 `00:02:30`·"5분", "보기 위치"·`×` 없음, 1분에서 확대 disabled·전체에서 축소 disabled, 10분으로 돌아와 `currentTime` 1000 → `00:15:40`(940), 1700 → `00:27:20`(1640), 개요 창 끌기(폭 360, −20px = −200초) → `aria-pressed=false`·`00:24:00`, 2500에서도 고정, 토글 → true·2520에서 `00:41:00`(2460), `onSeek` 0번. 값 손계산과 일치.
+  e2e 기대(실행 안 함, T14에서): "전체/상세 음량 파형", rect 수 = `overviewBarCount(Math.round(개요 폭))`(훅도 `Math.round(contentRect.width)`, 개요 루트에 padding·border 없음), "5분"/"10분", `segment-bar` → `waveform-detail` 다음 형제의 마지막 눈금 "07:30"(end 1200·span 300·start 150), 마커 `seekTo(300)` 그대로 — 위 표 셋째 행과 같다.
+  B 호환(최신 B `8bc07a5`): merge-base `9d066fb` 뒤 B가 바꾼 C 관련 파일은 `e2e/segment-waveform.spec.ts`(`:41` `pauseVideo()` 한 줄)와 `result-area.tsx`뿐, `segment-timeline*`·`segments.ts` 변경 없음. `2b5ae14..8bc07a5`의 `result-area.tsx` 변경은 `TrackList`의 `playbackStatus` 한 줄 — `SegmentTimeline` 호출(`currentTime={playback.time}`·`onSeek={(s) => send({kind:"seek",…})}`, 플레이어 없으면 `null`·onSeek 없음) 그대로. `git merge-tree --write-tree HEAD feature/result-ux-improvement` 충돌 없음, 병합본 e2e에 `pauseVideo()`(`:42`)와 T13 기대가 함께 남는다 — 통합 때 B 줄을 지우지 않는다.
+  비차단 메모: ① `key={end}`로 길이가 바뀌면 보기·따라가기 상태를 처음으로 되돌린다 — 계약에 없지만 `span ∈ detailSpans(end)` 불변식을 지키는 보강. ② 확대/축소는 `follow`를 건드리지 않아, 따라가는 중 확대 뒤 다음 `currentTime` 변화에서 `followViewStart`가 범위를 다시 맞출 수 있다(계약 그대로). ③ 테스트의 `getAttribute(…)!` 비null 단언은 lint 통과·금지 목록(`any`·`@ts-ignore`) 밖.
+  재실행(검토): `corepack pnpm@10.30.1 --dir frontend exec vitest run src/components/segment-timeline.test.tsx --pool forks --maxWorkers 1` Node 22.24.0 — 14 passed. 브라우저·전체 스위트는 돌리지 않았다(T14·통합 몫).
+  Codex 증거(`.agent-reports/097-T13.md`, gitignore 대상 확인, 검토자 재실행 아님): RED 1 failed("전체 음량 파형" img 없음), GREEN 1 passed·파일 14 passed. VERIFY Node v22.24.0·lint·typecheck 통과, `test --pool forks --maxWorkers 1` 84파일 421 passed, 커버리지 구문 1526/1526·분기 1334/1334·함수 438/438·라인 1327/1327 100%(보고 확인). e2e 미실행(지시대로).
+  묶음 D의 T13 완료. T14는 아래 보정대로 진행 가능 — 단, 고정 포트 E2E 슬롯 배정과 B 통합 뒤.
 
 ### T14 e2e: 끌어 놓기·개요·마커가 각각 한 번씩만 이동한다
 - 담당: Codex · AC: AC-15
 - 테스트: e2e — `frontend/e2e/segment-waveform.spec.ts` `test("scrubs, seeks from the overview and markers without extra player calls")`
 - 수정 파일: 없음(테스트만). 유형: 확인 테스트 — T13 뒤 통과. 가드: `seekTo` 기대 횟수를 4로 바꾸면 실패해야 한다.
 - 메모: 082 e2e의 `window.YT` 흉내·`/timeline` 가로채기를 그대로 쓰고 음량 3600개(`Array.from({length:3600},(_,i)=>i%100)`). `page.locator("audio, video")` 0개. **고정 포트(3000·8000) E2E 슬롯은 총괄 배정 뒤에만 실행.**
-- 커밋: `test(e2e): one seek per waveform gesture`
+- 착수 전 보정(Claude, 2026-12-23, T13 검토 때): AGENTS.md 2절 기준 `유형: 확인 테스트`로 이미 표시됨 — 처음부터 통과하면 보고서에 `RED N/A`, 대신 가드(기대 `seekTo` 횟수 3 → 4로 바꿔 실패 확인 후 되돌림)를 보고서에 적는다.
+  허용 경로는 `frontend/e2e/segment-waveform.spec.ts` 하나. 기존 `explores …` 테스트(T13 갱신본)는 바꾸지 않는다. 새 테스트의 `window.YT` 흉내는 같은 파일 안에서 기존 흉내를 공유하거나 복사하되 **B의 `pauseVideo()` 줄을 포함**하고, `/timeline` 가로채기에서 `durationSeconds` 3600·음량 3600개로 바꾼다.
+  실행 순서: B 통합(이 파일에 `pauseVideo()`가 들어간 상태) → 총괄의 고정 포트(3000·8000) 슬롯 배정 → 새 테스트 → 기존 Playwright 전체(AC-15 "기존 Playwright 전체 통과"). 슬롯 없이는 커밋만 하지 말고 멈춰 보고한다.
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
 ### T15 화면 대조 (Claude)

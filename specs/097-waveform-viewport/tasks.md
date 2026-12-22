@@ -84,7 +84,16 @@
 - 수정 파일: `frontend/src/lib/waveform.ts`
 - 메모: `timeAtX`(x를 0~폭으로 먼저 자름, 폭 ≤ 0이면 `view.start`)·`panViewStart`(폭 ≤ 0이면 `start`).
 - 커밋: `feat(frontend): map waveform pointer positions to time`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `e36b48b`
+- 검토(Claude, 2026-12-23): 범위 `137455b..e36b48b` 두 파일(`waveform.ts` +17·`waveform.test.ts` +20), 트레일러 `Task: 097-T4`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과.
+  `timeAtX`가 contract 1절 식과 같다 — 폭 ≤ 0이면 `view.start`, 아니면 x를 `0~폭`으로 먼저 자르고 `clamp(view.start + (x / 폭) × view.span, 0, end)`.
+  `panViewStart`도 같다 — 폭 ≤ 0이면 `start`, 아니면 `clamp(start + dx × end / 폭, 0, end − span)`. 시간 기준은 개요 전체 길이 `end`(개요 폭 = 방송 전체)로 맞다. 기존 함수 변경 없음(추가만).
+  테스트 이름 그대로, AC-4 값 전부 + 경계: 폭 0·음수 둘 다(`timeAtX` → 1200, `panViewStart` → 1200), 화면 폭 ≠ 시간 폭(폭 300 → x 100 → 1400), 영상 끝 자름(end 1500 → 1500), 위 `end − span` 자름(2900·100 → 3000).
+  재실행(검토): `corepack pnpm@10.30.1 --dir frontend exec vitest run src/lib/waveform.test.ts --pool forks --maxWorkers 1` Node 22.24.0 — 8 passed.
+  Codex 증거(`.agent-reports/097-T4.md`, 검토자 재실행 아님): RED `TypeError: timeAtX is not a function`; GREEN 1 passed·7 skipped.
+  VERIFY Node v22.24.0·`corepack pnpm@10.30.1 --dir frontend` lint·typecheck 통과(보고), `test --pool forks --maxWorkers 1` 80파일 409 passed,
+  커버리지 Statements 1378/1378·Branches 1214/1214·Functions 404/404·Lines 1203/1203 모두 100%(보고).
+  T5 진행 가능(같은 파일에 `keyPreview`만 추가, T4 함수에 의존 없음).
 
 ### T5 키로 미리보기 시각을 옮긴다
 - 담당: Codex · AC: AC-5

@@ -17,6 +17,7 @@
 | T13 | `frontend/src/components/segment-timeline.test.tsx` `zooms and pans the visible window`(`:112`) | 082 배율 경로(음량 `null`) 회귀로 바꾼다. 허용 변경은 아래 넷뿐: ① `:113` `const loudness = …` 삭제(null로 바꾸면 안 쓰는 fixture — lint 실패) ② `:114` `loudness={loudness}` → `loudness={null}` ③ `:134`(4× 보기 `{0, 300}`의 "음량 파형" rect 높이 20) → `screen.queryByRole("img", { name: /음량 파형/ })` 없음 + `screen.getByTestId("segment-bar").querySelectorAll("span")` 1개, `bg-secondary`, `toHaveStyle({ left: "0%", width: "100%" })` (완곡 가창 `[0, 600)`이 보기 끝 300에서 잘림) ④ `:139`·`:140`(슬라이더 900 뒤 rect 높이 80·`fill-secondary/45`) → 같은 span 목록이 2개(대화 `[600, 900)`는 끝이 보기 시작 900과 같아 빠짐): [0] `bg-secondary/45`·left `"0%"`·width ≈ 100/3, [1] `bg-surface-container-highest`·left ≈ 100/3·width ≈ 200/3 (`parseFloat` 뒤 `toBeCloseTo(x, 3)`). `currentTime={null}`이라 span에 커서 없음. 나머지 줄(1×·4×·8× 글자와 클래스, 축소 disabled·확대 disabled, 버튼 클래스·아이콘, 눈금 05:00·15:00·20:00·00:00, 슬라이더 클래스·min 0·max 900·step 15·값 900·축소 뒤 600, 1×에서 슬라이더 없음)은 한 글자도 바꾸지 않는다. 빠진 음량 진폭·색 기대는 다음 행 테스트가 새 경로에서 맡는다 |
 | T13 | `frontend/src/components/segment-timeline.test.tsx` `draws a loudness waveform coloured by segment`(`:286`) | 본문 `:287-315`(082 단일 "음량 파형" 기대·`[0, 100]` 재렌더 포함)를 새 경로 기대로 다시 쓴다(테스트 이름 그대로). 음량 있는 경로의 진폭·색 회귀는 이 테스트가 맡는다(위 행에서 빠진 높이 20/80·`fill-secondary/45`를 보기 이동 앞뒤로 옮긴 것). 입력: `segments={SEGMENTS}`(네 구간), `durationSeconds` 1200, `loudness = Array.from({ length: 1200 }, (_, i) => i < 600 ? 20 : 80)`, `currentTime` 300, `onSeek` 없음, `ResizeObserver` 흉내 없음(폭 `null` → 개요 240·상세 `min(600, span)`). 기대: ① `segment-bar`·"음량 파형" 없음 ② "전체 음량 파형" viewBox `0 0 240 100`, rect 240개, 높이 i < 120이면 20 아니면 80, 색은 `labelAt((i + 0.5) × 5)` — i < 120 `fill-secondary`, 120~179 `fill-outline`, 180~199 `fill-secondary/45`, 200~239 `fill-surface-container-highest` ③ "상세 음량 파형"(기본 폭 600, 보기 `{0, 600}`) viewBox `0 0 600 100`, rect 600개 모두 높이 20·y 40·`fill-secondary` ④ 커서 둘: `overview-cursor` left 25%, `segment-cursor` left 50% ⑤ `currentTime` 700으로 rerender → 따라가기(700 > 540)로 보기 `{600, 1200}`(`clamp(640, 0, 600)`): 상세 rect 600개 모두 높이 80·y 10, [0] `fill-outline`, [299] `fill-outline`, [300] `fill-secondary/45`, [400] `fill-surface-container-highest`; 개요 rect 높이·색 그대로; `overview-cursor` left ≈ 700/12, `segment-cursor` left ≈ 100/6. 높이·y·left는 `parseFloat` 뒤 `toBeCloseTo(x, 3)`(rms 집계 부동소수). `:287`의 1205개 fixture와 `[0, 100]` 재렌더는 삭제한다(최소 높이 2·rect 좌표·dim은 T6 `loudness-bars` 테스트가 맡음) |
 | T13 | `frontend/e2e/segment-waveform.spec.ts` `explores the loudness waveform, zoom and track markers`(`:84-90`) | "음량 파형" → "전체 음량 파형"·"상세 음량 파형", rect 240개 → `overviewBarCount(실제 폭)`, `2×`/`1×` → "5분"/"10분". `:88` 눈금 기대는 `getByTestId("segment-bar")` → `getByTestId("waveform-detail")`(새 경로에 `segment-bar` 없음), 확대 뒤 마지막 눈금 "10:00" → "07:30"(end 1200·기본 600 → 300, 중심 300 유지라 보기 `{150, 300}`). 마커 `seekTo(300)` 기대 그대로 |
+| T16 | `frontend/e2e/segment-timeline.spec.ts` `seeks the player from the segment timeline and shows the measured shares`(`:15`) | `/timeline` 가로채기 `route.fulfill` json의 `...body` 뒤에 `loudness: null` 한 줄을 더해(실제 응답의 음량 `[0, 0, 0]`을 덮음) 082 칸 막대 경로를 명시적으로 고른다. `:80` 비율 기대 뒤·`:82` 클릭 앞에 기대 둘을 더한다: `timeline.getByTestId("segment-bar")` visible, `timeline.getByRole("img", { name: /음량 파형/ })` `toHaveCount(0)`. 나머지 줄(흉내·`pauseVideo()`·`durationSeconds` 1200·네 구간·범례 네 줄·`segment-bar` 클릭·`seekTo` 570~630)은 한 글자도 바꾸지 않는다 |
 
 ## 수용 기준 → 태스크
 
@@ -27,7 +28,7 @@
 | AC-3 | T3 | AC-11 | T11 |
 | AC-4 | T4 | AC-12 | T12 |
 | AC-5 | T5 | AC-13 | T13 |
-| AC-6 | T6 | AC-14 | T13 |
+| AC-6 | T6 | AC-14 | T13, T16 |
 | AC-7 | T7 | AC-15 | T14 |
 | AC-8 | T8 | AC-16 | T15 |
 
@@ -279,6 +280,20 @@
   Codex 증거(`.agent-reports/097-T13.md`, gitignore 대상 확인, 검토자 재실행 아님): RED 1 failed("전체 음량 파형" img 없음), GREEN 1 passed·파일 14 passed. VERIFY Node v22.24.0·lint·typecheck 통과, `test --pool forks --maxWorkers 1` 84파일 421 passed, 커버리지 구문 1526/1526·분기 1334/1334·함수 438/438·라인 1327/1327 100%(보고 확인). e2e 미실행(지시대로).
   묶음 D의 T13 완료. T14는 아래 보정대로 진행 가능 — 단, 고정 포트 E2E 슬롯 배정과 B 통합 뒤.
 
+### T16 e2e: 기존 감지 구간 e2e가 음량 없음을 명시해 칸 막대 경로로 이동한다 (T14 재시도 전)
+- 담당: Codex · AC: AC-14(음량 없는 경로 회귀), AC-15의 "기존 Playwright 전체 통과" 선행
+- 테스트: e2e — `frontend/e2e/segment-timeline.spec.ts` `test("seeks the player from the segment timeline and shows the measured shares")` (기존 테스트, 이름 그대로)
+- 수정 파일: 없음(테스트만). 유형: 확인 테스트. 제품 코드·다른 e2e 파일·설정은 고치지 않는다(제품 변경 없음).
+- 배경(Claude, 2026-12-23): T14 첫 시도(`.agent-reports/097-T14.md`, 기준 `0203660`)의 전체 Playwright에서 `segment-timeline.spec.ts:82` `segment-bar` 클릭이 30초 대기 초과. 이 fixture는 `...body`로 실제 응답의 `loudness`(배열)를 그대로 넘겨 T13 뒤 `segment-timeline.tsx:30`의 파형 경로(`segment-bar` 없음)를 탄다. 이 테스트의 기대(범례·`segment-bar` 클릭·`seekTo` 570~630)는 082 칸 막대 경로 것이므로 fixture가 음량 없음을 명시해야 한다. 음량 있는 경로(non-null)는 `segment-waveform.spec.ts`(`explores …`·T14 `scrubs …`)와 단위 테스트가 맡으므로 여기로 옮기지 않는다.
+- 변경(정확히): 위 "기존 테스트 변경" T16 행 — ① `route.fulfill`의 json에서 `...body,` 뒤에 `loudness: null,` (실제 API 필드 이름 `loudness`, `job-view.tsx:68`이 `null` 허용 → `segment-timeline.tsx:30` `loudness === null` 분기) ② 비율 `toHaveText([...])` 뒤, 클릭 앞에 `await expect(timeline.getByTestId("segment-bar")).toBeVisible();` ③ `await expect(timeline.getByRole("img", { name: /음량 파형/ })).toHaveCount(0);`(전체·상세 음량 파형 둘 다 없음). 흉내 클래스·`pauseVideo()`·`durationSeconds`·구간·범례 기대·클릭·`seekTo` 기대는 그대로.
+- 확인 가드: 변경 전 실패는 T14 보고서의 `:82` 30초 대기 초과로 갈음(재실행 불필요) → 보고서에 `RED N/A(확인 테스트, 변경 전 실패는 097-T14.md)`. 변경 뒤 대상 테스트 통과 확인 후, ① `loudness: null,` 줄을 임시로 지우고 같은 대상 명령을 돌려 ③ `toHaveCount(0)` 기대에서 실패(Expected 0, Received 2)를 눈으로 확인 → ② 줄을 되돌리고(try/finally 또는 `git diff`로 원복 확인) 다시 통과. 가드 실패 로그를 보고서에 남긴다.
+- 실행(고정 포트 3000·8000 슬롯은 총괄 배정 뒤에만):
+  대상(격리) — `pnpm --dir frontend exec playwright test e2e/segment-timeline.spec.ts` 한 파일만. 보고서에 실제로 돈 테스트 수(1)를 적는다 — 파일 필터가 셸에서 빠져 전체가 돌면(T14 VERIFY 사례) 대상 실행으로 치지 않고 인자 전달을 고쳐 다시 돈다.
+  VERIFY — 공통 VERIFY(`lint && typecheck && test --pool forks --maxWorkers 2`, 커버리지 100%) + 위 대상 e2e 통과. 전체 Playwright는 이 태스크의 통과 조건이 아니다(`home.spec.ts:24` "결과 보기" hidden 실패는 B 쪽 별도 수정 몫 — T16 범위 밖, 결과에 그 한 건만 남았는지 참고로 적을 수 있다).
+- 수용: 커밋 하나, 변경 파일 정확히 `frontend/e2e/segment-timeline.spec.ts`(+3줄 안팎, 삭제 0줄), 트레일러 `Task: 097-T16`·`Co-Authored-By: Codex`, `scripts/agent_scope.py --range <base>..<head>` 통과. 격리 대상 e2e 1 passed, 가드 실패 확인·원복, 공통 VERIFY 통과·커버리지 100%.
+- 커밋: `test(e2e): pin the segment timeline e2e to the block path`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
 ### T14 e2e: 끌어 놓기·개요·마커가 각각 한 번씩만 이동한다
 - 담당: Codex · AC: AC-15
 - 테스트: e2e — `frontend/e2e/segment-waveform.spec.ts` `test("scrubs, seeks from the overview and markers without extra player calls")`
@@ -287,6 +302,7 @@
 - 착수 전 보정(Claude, 2026-12-23, T13 검토 때): AGENTS.md 2절 기준 `유형: 확인 테스트`로 이미 표시됨 — 처음부터 통과하면 보고서에 `RED N/A`, 대신 가드(기대 `seekTo` 횟수 3 → 4로 바꿔 실패 확인 후 되돌림)를 보고서에 적는다.
   허용 경로는 `frontend/e2e/segment-waveform.spec.ts` 하나. 기존 `explores …` 테스트(T13 갱신본)는 바꾸지 않는다. 새 테스트의 `window.YT` 흉내는 같은 파일 안에서 기존 흉내를 공유하거나 복사하되 **B의 `pauseVideo()` 줄을 포함**하고, `/timeline` 가로채기에서 `durationSeconds` 3600·음량 3600개로 바꾼다.
   실행 순서: B 통합(이 파일에 `pauseVideo()`가 들어간 상태) → 총괄의 고정 포트(3000·8000) 슬롯 배정 → 새 테스트 → 기존 Playwright 전체(AC-15 "기존 Playwright 전체 통과"). 슬롯 없이는 커밋만 하지 말고 멈춰 보고한다.
+- 재시도 선행(Claude, 2026-12-23): 첫 시도 STOPPED(`.agent-reports/097-T14.md`). 재시도는 **T16 커밋 뒤**에만. 보존 패치 `097-T14-repro/T14.patch`는 T16 뒤 HEAD에 `git apply --check`로 다시 확인하고 적용. VERIFY의 "기존 Playwright 전체 통과" 중 `home.spec.ts:24`(결과 보기 hidden)는 B 별도 수정 몫 — 그 수정이 들어오기 전 재시도면 그 한 건만 남는지 보고하고 멈춘다.
 - 커밋: `test(e2e): one seek per waveform gesture`
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 

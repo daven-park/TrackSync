@@ -16,5 +16,5 @@
 ## 의존성·순서
 - T1→T2→T3→T4→T5(같은 파일, 순서대로) · T6·T7(서로 독립, T1 뒤) — 관문 없음.
 - **G1**(총괄): B 090이 `segment-timeline.tsx`·props를 바꾸지 않았고 `currentTime`·`onSeek` 의미가 같음을 확인. 그 뒤 T8~T13.
-- T8→T9(T4·T6·T7 필요) · T10→T11→T12(T4·T5·T6·T7 필요) · T13(T2·T3·T9·T12 필요) · T14(T13, 고정 포트 E2E 슬롯 필요) · T15(Claude, spec-verify).
+- T8→T9(T4·T6·T7 필요) · T10→T11→T12(T4·T5·T6·T7 필요) · T13(T2·T3·T9·T12 필요) · T16(Codex, `segment-timeline.spec.ts` 음량 null 고정 — T14 재시도 선행) → T14(T13·T16, 고정 포트 E2E 슬롯 필요) · T15(Claude, spec-verify).
 - 098(D 연동)은 D `segments.ts`의 `EXCLUSIVE_PRIORITY`·`exclusiveLabelAt`·`labelsAt`·`segmentCoverage`·`percentOf` 커밋 뒤.

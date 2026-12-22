@@ -36,7 +36,15 @@
   `labelsAt([], 0)` → `[]` + `expect(EXCLUSIVE_PRIORITY).toEqual(["singing", "humming", "bgm", "talk"])`. 범위로 자르지 않는다(26.5 → `["singing", "humming"]`).
   `F1_SEGMENTS`는 contract 4절 코드 블록 그대로(이 태스크에서 만들고 T2~T4가 재사용).
 - 커밋: `feat(frontend): list the labels covering a moment by priority`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `0135288`
+- 검토(Claude, 2026-12-23): 범위 `0915d63..0135288` 커밋 하나·두 파일(`segments.ts` +8·`segments.test.ts` +31/−1), 트레일러 `Task: 103-T1`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과(exit 0).
+  `EXCLUSIVE_PRIORITY`가 contract 2절 선언과 글자 그대로(`as const satisfies readonly Segment["label"][]`), `labelsAt`가 2.1절 구현 예(`filter` + `some`, `startTime ≤ time < endTime`)와 같다 — D를 받지 않아 자르지 않는다.
+  테스트 이름 그대로, contract 4.1절 `labelsAt` 열 13개 시각 전부(26.5 → `["singing", "humming"]`, −1 → `[]`) + `labelsAt([], 0)` → `[]` + 우선순위 `toEqual`. 반열림 끝점(5·7·7.5 → 끝 제외, 0 → 시작 포함)과
+  같은 라벨 중복(14초 talk 두 구간 → 한 번)이 표 값으로 고정된다. `F1_SEGMENTS`는 contract 4절 코드 블록과 같다(T2~T4 재사용).
+  기존 export 본문·기존 `it`/`describe` 4개는 삭제·변경 줄 없음 — 유일한 −1줄은 import 목록이며 기존 이름 유지, `EXCLUSIVE_PRIORITY`·`labelsAt` 추가만(허용 범위).
+  Codex 증거(`.agent-reports/103-T1.md`·`103-T1-verify.log`, gitignore 대상 확인, 검토자 재실행 아님): RED 1 failed·5 skipped — `TypeError: labelsAt is not a function`, GREEN 1 passed·5 skipped;
+  VERIFY Node 22.24.0 lint·typecheck 통과, vitest 87파일 462건, 커버리지 구문·분기·함수·라인 100%(1581·1413·451·1372).
+  재실행(검토): `corepack pnpm@10.30.1 --dir frontend exec vitest run src/lib/segments.test.ts --pool forks --maxWorkers 1` Node 22.24.0 — 6 passed. 발견 없음, T2 진행 가능.
 
 ### T2 한 시각의 배타 라벨을 우선순위로 고른다
 - 담당: Codex · AC: AC-2

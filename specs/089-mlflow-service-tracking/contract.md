@@ -40,16 +40,22 @@ T1은 이 절의 `TrackingConfigError`·`TrackingConfig`·`load_tracking_config`
 
 **URI 규칙** (`urllib.parse.urlsplit` 기준, 하나라도 어기면 `TrackingConfigError`)
 
-1. 문자열 안에 공백·제어 문자(`str.isspace()` 또는 `ord < 0x20`)가 없다.
+1. 문자열 안에 공백·제어 문자(`str.isspace()` 또는 `ord < 0x20` 또는 `ord == 0x7f`(DEL))가 없다.
+   오류 문구: `SETLISTER_TRACKING_URI must not contain whitespace or control characters`
 2. 원문이 `http://` 또는 `https://`로 시작한다(대소문자 구분). `urlsplit`은 scheme을 소문자로 바꾸므로 원문으로 검사한다(`HTTP://…` 거절).
 3. `hostname`이 비어 있지 않다(`http://`, `http://:5000` 거절).
 4. 인라인 인증정보 금지: `username`·`password`가 모두 `None`이고 netloc에 `@`가 없다(`http://user:pw@mlflow:5000`, `http://@mlflow` 거절).
 5. 포트: netloc이 `:`로 끝나면 거절(`http://mlflow:`). `.port` 접근이 `ValueError`이면 거절(`http://mlflow:abc`, `http://mlflow:70000`).
    포트가 있으면 `1 <= port <= 65535`(`http://mlflow:0` 거절). 포트가 없으면 scheme 기본 포트로 둔다(값에 붙이지 않음).
-6. path는 `""` 또는 `"/"`만, query·fragment는 비어 있다(`http://mlflow:5000/api`, `?x=1`, `#a` 거절).
+6. path는 `""` 또는 `"/"`만이고, **원문에 `?`·`#` 문자가 하나도 없다**(빈 query·fragment 구분자도 거절).
+   `urlsplit`은 `http://mlflow:5000?`·`http://mlflow:5000#`의 query·fragment를 빈 문자열로 돌려주므로 파싱 결과가 아니라 원문으로 검사한다.
+   거절 예: `http://mlflow:5000/api`, `http://mlflow:5000?x=1`, `http://mlflow:5000#a`, `http://mlflow:5000?`, `http://mlflow:5000#`, `http://mlflow:5000/?`.
+   오류 문구: `SETLISTER_TRACKING_URI cannot have a non-root path, query, or fragment`
 7. 통과한 값은 끝 `/`를 뗀다: `http://mlflow:5000/` → `http://mlflow:5000`.
 
-허용 예: `http://mlflow:5000`, `https://mlflow.internal`, `http://127.0.0.1:15000/`.
+규칙은 1→7 순서로 검사하며 처음 어긴 규칙의 문구 하나로 거절한다.
+
+허용 예(그대로 유지): `http://mlflow:5000`, `https://mlflow.internal`, `http://127.0.0.1:15000/`(→ `http://127.0.0.1:15000`).
 
 **오류 메시지**: 어떤 환경변수의 어떤 규칙인지만 쓴다(예: `SETLISTER_TRACKING_URI must not contain credentials`).
 URI 원문·salt 값·timeout 원문을 넣지 않는다(URI에 인증정보가 섞여 있을 수 있다). 예외 체인에도 원문이 남지 않게 `from None`.

@@ -39,10 +39,16 @@ T2 이후 초안은 맨 아래 "후속 연동 태스크"에 원문 그대로 보
     추가로 `https://mlflow.internal`, `http://127.0.0.1:15000`, timeout `"30"`, git sha `"abc1234"`, 실험 `TrackSync/service-x`가 통과.
   - `test_invalid_tracking_config_is_rejected`(parametrize, 각 경우 `TrackingConfigError`): URI ` ` (공백만), `ftp://mlflow:5000`, `HTTP://mlflow:5000`,
     `http://`, `http://:5000`, `http://user:pw@mlflow:5000`, `http://@mlflow:5000`, `http://mlflow:`, `http://mlflow:abc`, `http://mlflow:0`,
-    `http://mlflow:70000`, `http://mlflow:5000/api`, `http://mlflow:5000?x=1`, `http://mlflow:5000#a`, `http://mlf low:5000`;
+    `http://mlflow:70000`, `http://mlflow:5000/api`, `http://mlflow:5000?x=1`, `http://mlflow:5000#a`, `http://mlf low:5000`,
+    회귀(2026-12-22 검토 보완) `http://mlflow:5000?`, `http://mlflow:5000#`, `"http://mlflow:5000"`(DEL 포함 호스트);
     salt 없음, salt 31바이트; 실험 `TrackSync/recognition-validation`, `TrackSync/service-`, ` TrackSync/service-x`;
     timeout `0`, `-1`, `30.5`, `nan`, `inf`, `abc`; git sha `XYZ`, `abc12`(6자), 41자 hex.
     각 경우 `str(error)`에 salt 문자열과 URI 원문(`user:pw` 포함)이 없고 `error.__cause__ is None`.
+    회귀 3건은 문구를 정확히 비교한다: `?`·`#` 두 건은 `SETLISTER_TRACKING_URI cannot have a non-root path, query, or fragment`,
+    DEL 건은 `SETLISTER_TRACKING_URI must not contain whitespace or control characters`. 세 건 모두 메시지에 URI 원문과 ``가 없다.
+  - 검토 보완(`--fix`) 범위: `src/setlister/tracking/config.py`의 URI 검사(규칙 1에 `ord == 0x7f`, 규칙 6에 원문 `?`·`#` 검사)와
+    `tests/test_tracking_config.py`의 `test_invalid_tracking_config_is_rejected` parametrize 회귀 3건·정확 문구 단언만 바꾼다.
+    `test_valid_tracking_config_is_parsed`의 정상 URI 3건은 그대로 통과해야 한다. 새 함수·새 파일·다른 규칙 변경 없음. 커밋 제목 `fix(tracking): reject empty query/fragment markers and DEL in tracking URI`.
   - 공통 정상값은 테스트 안의 dict 상수(URI `http://mlflow:5000`, salt `"x" * 32`)에서 한 키만 바꿔 만든다. 실제 환경변수·`.env`를 읽지 않는다.
   - `tests/test_architecture.py`는 `DOMAIN_PACKAGES` 튜플에 `"tracking"`만 추가한다(다른 줄 변경 금지). 새 패키지가 생기면 기존
     `test_every_domain_package_is_covered_by_the_layering_guards`가 깨지므로 이 태스크에서 함께 고친다(A 소유로 배정됨).

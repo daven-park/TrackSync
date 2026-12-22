@@ -1,7 +1,7 @@
 # 090 태스크 — 결과 UX와 반응형 개선
 
 > **status: Planned** — spec.md 미결 사항 없음(결정 D1~D8). **첫 인계 범위는 T1~T3 → T18 → T4 → T19**(작업 목록 배치·썸네일·헤더 제목 → 상단바 md~lg → 폭 e2e → 상단바 끝 정렬).
-> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca`, T5 `604c8bd`, T6 `41ceaf2`, T7 `cf758db`, T8 `21da402`, T9 `a8c7392`, T10 `000f29b`, T11 `7b408f7`, T12 `5bab443`, T13 `bb65e87`, T14 `4fee434`, T15 `e9a0deb` 완료(검토 근거는 spec.md "태스크별 중간 기록"). **T16은 인계 준비가 됐다**(총괄 지시 때 인계, 메모 보정 없음). 090 전체는 아직 닫지 않는다.
+> T1 `c40f42c`, T2 `cb8efa8`, T3 `8fbf45e`, T18 `c479b32`, T4 `49c8608`, T19 `b3236ca`, T5 `604c8bd`, T6 `41ceaf2`, T7 `cf758db`, T8 `21da402`, T9 `a8c7392`, T10 `000f29b`, T11 `7b408f7`, T12 `5bab443`, T13 `bb65e87`, T14 `4fee434`, T15 `e9a0deb`, T16 `0a55bde`, T17 `b4acf53` 완료(검토 근거는 spec.md "태스크별 중간 기록"). **Codex 태스크는 모두 끝났고 남은 것은 아래 "Claude 검증(spec-verify)"이다**(총괄의 고정 포트 직렬 창에서). 090 전체는 아직 닫지 않는다.
 > T18·T19는 숫자 번호여야 `scripts/agent_scope.py`의 `Task: 090-T<n>` 트레일러가 통과한다(T4a 같은 번호는 거부된다). 기존 번호는 그대로다.
 > T5~T17은 같은 계약으로 확정했지만 총괄이 구현 위임을 따로 지시할 때 인계한다. `recognitionEnabled` 실제 값 연결은 조율 항목(spec.md)이라 이 목록에 없다.
 
@@ -282,7 +282,7 @@
 - 수정 파일: frontend/e2e/result-playback-toggle.spec.ts
 - 메모: `finishedJob()` + `/timeline/{id}` 응답을 `page.route`로 후보 121개(`method:"segment"`, `title:null`, `confidence` 0.07~0.21, 30초 간격)와 `sourceUrl` YouTube로 바꾼다(`segment-waveform.spec.ts`와 같은 방식). 스텁 `pauseVideo`는 상태 2, `playVideo`는 상태 1을 보낸다. 모션 감소: `page.emulateMedia({ reducedMotion: "reduce" })` 후 막대 `getComputedStyle(el).animationName === "none"`. 터치: `browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })`에서 재생 중 Pause 아이콘 `toBeVisible()`. 콘솔 에러 0. **유형: 확인 테스트 — T15 이후 통과.**
 - 커밋: `test(e2e): toggle playback across 121 candidates`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `0a55bde`. RED N/A(확인 테스트). Claude 독립 검토 통과(spec.md 중간 기록).
 
 ### T17 e2e — 결과 화면이 8개 폭·두 테마·후보 121개에서 넘치지 않는다
 - 담당: Codex
@@ -291,7 +291,7 @@
 - 수정 파일: frontend/e2e/result-layout-widths.spec.ts
 - 메모: T16과 같은 데이터 준비(공통 함수가 필요하면 이 파일 안에 둔다 — 공용 `finished-job.ts`는 바꾸지 않는다). **유형: 확인 테스트 — T2·T3·T5·T8 이후 통과.**
 - 커밋: `test(e2e): check the result screen across widths and themes`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `b4acf53`. RED N/A(확인 테스트). Claude 독립 검토 통과(spec.md 중간 기록).
 
 ---
 

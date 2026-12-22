@@ -59,7 +59,7 @@ export function ResultHeader({
             <span className="text-on-surface-variant">분석 완료 {formatDateTime(finishedAt)}</span>
           )}
         </div>
-        <h1 className="line-clamp-2 text-xl font-bold tracking-tight break-words text-on-surface md:text-2xl">{title ?? "제목 없음"}</h1>
+        <h1 className="text-xl font-bold tracking-tight break-words [overflow-wrap:anywhere] text-on-surface md:text-2xl">{title ?? "제목 없음"}</h1>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm tabular-nums text-on-surface-variant">
           <span className="inline-flex items-center gap-1.5"><ListMusic aria-hidden="true" className={ICON} />총 {trackCount}곡</span>
           {untitledCount > 0 && <span className="text-on-surface-variant">곡명 미정 {untitledCount}개</span>}

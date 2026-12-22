@@ -22,12 +22,13 @@ describe("ResultHeader", () => {
     const image = screen.getByRole("img", { name: "영상 썸네일" });
     expect(image).toHaveAttribute("width", "160");
     expect(image).toHaveAttribute("height", "90");
+    expect(image).toHaveStyle({ width: "160px", height: "90px" });
     expect(image.parentElement).toHaveClass("relative", "shrink-0");
     const badge = screen.getByText("01:02:05");
     expect(badge.parentElement).toBe(image.parentElement);
     expect(badge).toHaveClass("absolute", "right-1", "bottom-1", "rounded", "px-1", "font-mono", "text-xs", "tabular-nums", "bg-surface-container-lowest/90", "text-on-surface");
     const title = screen.getByRole("heading", { name: "노래 방송" });
-    expect(title).toHaveClass("line-clamp-2");
+    expect(title).not.toHaveClass("line-clamp-2");
     const meta = title.previousElementSibling;
     for (const text of ["YouTube", "채널", "완료", "분석 완료 2026.10.10 12:05"]) {
       expect(meta).toContainElement(screen.getByText(text));
@@ -71,6 +72,30 @@ describe("ResultHeader", () => {
     expect(screen.queryByText("YouTube")).not.toBeInTheDocument();
     expect(screen.queryByText("파일")).not.toBeInTheDocument();
     expect(screen.queryByText(/분$/)).not.toBeInTheDocument();
+  });
+
+  it("shows the whole title, wrapping one without spaces", () => {
+    const title = "가".repeat(120);
+    render(
+      <ResultHeader
+        title={title}
+        platform={null}
+        thumbnailUrl={null}
+        channelName={null}
+        durationSeconds={null}
+        status="done"
+        finishedAt={null}
+        trackCount={0}
+        untitledCount={0}
+        singingSeconds={0}
+        commentText=""
+      />,
+    );
+
+    const heading = screen.getByRole("heading", { level: 1, name: title });
+    expect(heading).not.toHaveClass("line-clamp-2");
+    expect(heading).toHaveClass("[overflow-wrap:anywhere]");
+    expect(heading.textContent).toBe(title);
   });
 
   it("styles the copy button as a small outline button inside a card", () => {

@@ -62,7 +62,8 @@ Artifact·재시도 대기·상태 저장·수명주기·배포·데이터 연�
     `error.__cause__ is None`. `error_code`가 `"bad code!"`이면 `error_code is None`이고 메시지 끝에 코드가 없다.
   - `build_http_client`는 `follow_redirects is False`와 타임아웃 값을 확인한다(같은 테스트 안 단언 1~2줄).
 - 커밋: feat(tracking): classify MLflow REST outcomes
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`f9a0bd8`; Codex 전체 1290 passed·100%, Claude 독립 검토 통과: 범위 테스트 44 passed·rest.py 라인·브랜치 100%, ruff·mypy(패키지) 통과, agent_scope `8177452..f9a0bd8` rc=0, 모의 전송 추가 확인(ConnectTimeout↔WriteTimeout·ProxyError, 301, 2xx 빈 본문·모델 불일치, 오류 코드 필터) 계약 3절과 일치)
+  - T3 인계: `request`는 오류가 아닌 404 `RESOURCE_DOES_NOT_EXIST`·400 `RESOURCE_ALREADY_EXISTS`도 `TrackingTransportError(PERMANENT)`로 던지고 `status`·`error_code`를 보존한다. T3는 이를 잡아 (상태, 코드)가 정확히 맞을 때만 처리하고 나머지는 다시 던진다. 반환형이 `JsonValue | BaseModel`이라 모델 결과는 `isinstance`로 좁힌다.
 
 ### T3 서비스 실험을 이름으로 찾고 없을 때만 만든다
 - 담당: Codex

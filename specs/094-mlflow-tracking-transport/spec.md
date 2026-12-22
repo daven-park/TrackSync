@@ -56,7 +56,7 @@ MLflow 서버와 주고받는 코드는 아직 없다. 089 계약 2절 끝(익�
 |---|---|---|---|
 | AC-1 | Given 같은 salt·id·시각(naive는 UTC로 간주, aware는 UTC로 변환), When 키를 만들면, Then 32자 소문자 hex로 같고 salt·id·시각 하나만 달라도 다르다. naive와 같은 순간의 `+09:00` aware 시각은 같은 키다 | R1 | unit |
 | AC-2 | Given salt 32바이트 미만 또는 id가 0 이하·`bool`, When 키를 만들면, Then `AnalysisKeyError`이고 메시지가 계약 문구와 같으며 salt·id 원문이 없다 | R1 | unit |
-| AC-3 | Given 모의 전송이 연결 실패·응답 시간 초과·408·429·500·503·400·404·302·깨진 JSON을 돌려줌, When 멱등 작업과 생성 작업을 부르면, Then 계약 4절 표대로 분류되고 메시지는 계약 4절 형식이며 URI·본문·salt가 없다 | R2 | unit |
+| AC-3 | Given 모의 전송이 연결 실패·응답 시간 초과·408·429·500·503·400·404·302·깨진 JSON을 돌려줌, When 멱등 작업과 생성 작업을 부르면, Then 계약 3절 표대로 분류되고 메시지는 계약 2절 형식이며 URI·본문·salt가 없다 | R2 | unit |
 | AC-4 | Given 이름 조회가 404 `RESOURCE_DOES_NOT_EXIST`, When 실험을 얻으면, Then 생성을 한 번 부르고 id를 돌려준다. 생성이 `RESOURCE_ALREADY_EXISTS`면 다시 조회해 그 id를 쓴다 | R3 | unit |
 | AC-5 | Given 조회 결과가 삭제된 실험이거나 이름이 `TrackSync/service-`로 시작하지 않음, When 실험을 얻으면, Then 요청 없이 또는 조회 뒤 `PERMANENT`이고 생성·복원 요청을 보내지 않는다 | R3 | unit |
 | AC-6 | Given 같은 키 Run이 0개·1개·2개, When Run을 얻으면, Then 0개면 생성 1회(키 태그 포함), 1개면 생성 0회, 2개면 시작 시각이 이른 Run과 중복 수 1을 돌려준다 | R4 | unit |

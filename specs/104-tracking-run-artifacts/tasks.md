@@ -64,7 +64,13 @@
     LIVE_FULL의 `metrics["time.speed_x"]`가 `25.4 / 210`과 `==`.
   - `test_config_json_records_value_source_and_missing`(세 입력): 15개 키가 102 파라미터 단위 이름과 같고, 출처 표대로. LIVE_FULL 15개 모두 값(`db` 1·`runtime` 6·`code_constant` 8), UPLOAD_FAILED·BACKFILL은 contract 10절 기대값. 결측 키는 `value null`·`source "missing"`·`missing`=payload 이유.
 - 커밋: feat(tracking): write summary and config artifacts from the run payload
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`58952f5`. Claude 독립 검토 통과(조건 없음): `tests/test_tracking_artifacts.py` 78 passed(`--no-cov`), `artifacts.py` 라인·분기 100%(82문·16분기, 이 파일 단위), 두 파일 ruff·format·mypy 통과, `Any`·`# type: ignore` 없음, 변경 파일 2개(태스크 표와 같음), 트레일러 `Task: 104-T2`·`Co-Authored-By: Codex`, `agent_scope.py --range 89bd75f..58952f5` rc=0. RED 7 failed(AttributeError) → GREEN 7 passed와 전체 VERIFY 1668 passed·100%(TOTAL 5949문·1286분기)는 Codex 보고(`.agent-reports/104-T2.md`)로 확인했고 이 검토에서 전체를 다시 돌리지 않았다)
+  - 검토 확인: `canonical_json`이 계약 5절 인자(`ensure_ascii`·`allow_nan=False`·`sort_keys`·`indent=2`·`(",", ": ")`) + `
+` + ASCII 인코딩과 글자 그대로 같고, 테스트가 정확한 바이트(`한`, 끝 줄바꿈)·키 순서 무관·NaN 거절·`0.1 + 0.2` 왕복 `==`을 단언한다.
+    `summary.json` 최상위 키 14개가 계약과 같고 모든 값이 `payload`·`record`에서 그대로 옮겨진다(반올림·재계산 없음, `build_run_payload`는 테스트가 102 것을 직접 부름). 세 입력 모두 JSON 왕복 dict `==`(지표 float 정확히 같음, LIVE `time.speed_x == 25.4 / 210`).
+    `config.json` 15개 키가 102 `_PARAM_NAMES`와 같고 출처가 계약 표(`db` 1·`runtime` 6·`code_constant` 8, 결측 우선)와 같으며, 테스트는 출처를 구현과 독립된 집합으로 다시 세고 결측 이유를 `payload.missing`과 대조한다. UPLOAD_FAILED(`classifier.model` `no_values`·인식 4개 `not_measured`·나머지 10개 값)와 BACKFILL(`classifier.model`만 `db`, 14개 `not_recorded_at_analysis_time`)이 10절 기대값과 같다.
+    출력은 102 payload 값과 고정 문자열뿐이라 새 원문 필드가 생기지 않고 `ensure_ascii`로 ASCII다. import는 표준 `json`·`collections.abc`·pydantic `JsonValue`와 1절 허용 이름(`SCHEMA_VERSION`·`MissingReason`·`RunPayload`)뿐이다.
+  - 사소한 점(수용): 15개 키 집합을 테스트가 리터럴로 적는다(102 비공개 `_PARAM_NAMES`와 같음을 검토에서 대조). `artifact_missing` 키를 `ARTIFACT_PARTS`로 검사하지 않는 것은 T2 계약 밖이며 T7 묶음 검사에서 다룬다.
 
 ### T3 구간·트랙 표와 표 부분의 결측 판정을 만든다
 - 담당: Codex

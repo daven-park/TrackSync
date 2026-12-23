@@ -1,3 +1,4 @@
+import ast
 import json
 from pathlib import Path
 
@@ -11,7 +12,8 @@ from tracking_artifact_fixtures import (
 )
 from tracking_spool_fixtures import make_v1_outbox, opening_and_terminal, outbox_at, seed_v1_rows
 
-from setlister.tracking.outbox import StopReason
+from setlister.tracking.outbox import EventState, RunIdentity, RunKind, StopReason
+from setlister.tracking.outbox_inspect import OutboxInspection, SpoolSummary, StoppedRow
 from setlister.tracking.rest import FailureKind, MlflowRun
 from setlister.tracking.spool import encode_artifact_facts
 
@@ -19,6 +21,7 @@ __all__ = [
     "BACKFILL_KEY",
     "CLAIM_OWNER",
     "FINALIZED_KEY",
+    "INSPECT_MODULE_IMPORTS",
     "LIVE_KEY",
     "ODD_KEY",
     "PATH_TOKEN",
@@ -29,7 +32,9 @@ __all__ = [
     "backfill_artifacts",
     "block_network",
     "closed_outbox",
+    "expected_inspection",
     "fingerprint",
+    "inspect_module_imports",
     "live_full_artifacts",
     "make_v1_outbox",
     "opening_and_terminal",
@@ -103,3 +108,128 @@ def closed_outbox(tmp_path: Path, name: str = SPECIAL_NAME) -> Path:
     assert not (tmp_path / f"{name}-wal").exists()
     assert not (tmp_path / f"{name}-shm").exists()
     return path
+
+
+INSPECT_MODULE_IMPORTS: frozenset[str] = frozenset(
+    {
+        "re",
+        "sqlite3",
+        "pathlib.Path",
+        "urllib.parse.quote",
+        "enum.StrEnum",
+        "typing.Annotated",
+        "typing.Literal",
+        "pydantic.AfterValidator",
+        "pydantic.BaseModel",
+        "pydantic.ConfigDict",
+        "pydantic.Field",
+        "pydantic.StrictBool",
+        "pydantic.StrictInt",
+        "pydantic.model_validator",
+        "setlister.tracking.artifacts.canonical_json",
+        "setlister.tracking.outbox.EventState",
+        "setlister.tracking.outbox.RowState",
+        "setlister.tracking.outbox.RunIdentity",
+        "setlister.tracking.outbox.RunKind",
+        "setlister.tracking.outbox.StopReason",
+    }
+)
+
+
+def inspect_module_imports() -> frozenset[str]:
+    path = Path(__file__).parents[1] / "src/setlister/tracking/outbox_inspect.py"
+    imports: set[str] = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            imports.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            imports.update(f"{node.module}.{alias.name}" for alias in node.names)
+    return frozenset(imports)
+
+
+def expected_inspection() -> OutboxInspection:
+    absent = SpoolSummary(present=False, size_bytes=None, artifact_schema_version=None)
+    return OutboxInspection(
+        schema_version=2,
+        limit=100,
+        truncated=False,
+        rows_by_state={"pending": 1, "stopped": 4, "finalized": 1, "unrecognized": 0},
+        stopped_by_reason={
+            "permanent": 1,
+            "attempts_exhausted": 1,
+            "artifacts_corrupt": 1,
+            "unrecognized": 1,
+            "payload_invalid": 0,
+            "create_unconfirmed_limit": 0,
+            "artifacts_absent": 0,
+            "artifacts_unsupported_version": 0,
+        },
+        stopped_spool_count=2,
+        stopped_spool_bytes=8291,
+        stopped=(
+            StoppedRow(
+                analysis_key=UPLOAD_KEY,
+                run_kind=RunKind.LIVE,
+                stop_reason=StopReason.ATTEMPTS_EXHAUSTED,
+                identity=RunIdentity.UNRESOLVED,
+                run_id_present=False,
+                attempts=48,
+                create_attempts=0,
+                duplicate_count=0,
+                last_error="unexpected RuntimeError",
+                created_ms=2000,
+                updated_ms=3000,
+                pending_events=0,
+                terminal_event="absent",
+                spool=absent,
+            ),
+            StoppedRow(
+                analysis_key=LIVE_KEY,
+                run_kind=RunKind.LIVE,
+                stop_reason=StopReason.PERMANENT,
+                identity=RunIdentity.RESOLVED,
+                run_id_present=True,
+                attempts=1,
+                create_attempts=0,
+                duplicate_count=0,
+                last_error="MLflow log_batch failed: permanent (HTTP 403)",
+                created_ms=1000,
+                updated_ms=4000,
+                pending_events=1,
+                terminal_event=EventState.PENDING,
+                spool=SpoolSummary(present=True, size_bytes=4857, artifact_schema_version="1"),
+            ),
+            StoppedRow(
+                analysis_key=BACKFILL_KEY,
+                run_kind=RunKind.BACKFILL,
+                stop_reason=StopReason.ARTIFACTS_CORRUPT,
+                identity=RunIdentity.UNRESOLVED,
+                run_id_present=False,
+                attempts=0,
+                create_attempts=0,
+                duplicate_count=0,
+                last_error="artifacts_corrupt",
+                created_ms=2500,
+                updated_ms=5000,
+                pending_events=1,
+                terminal_event=EventState.PENDING,
+                spool=SpoolSummary(present=True, size_bytes=3434, artifact_schema_version="1"),
+            ),
+            StoppedRow(
+                analysis_key=ODD_KEY,
+                run_kind="unrecognized",
+                stop_reason="unrecognized",
+                identity="unrecognized",
+                run_id_present=False,
+                attempts=0,
+                create_attempts=0,
+                duplicate_count=0,
+                last_error="unrecognized",
+                created_ms=2600,
+                updated_ms=5000,
+                pending_events=0,
+                terminal_event="absent",
+                spool=absent,
+            ),
+        ),
+    )

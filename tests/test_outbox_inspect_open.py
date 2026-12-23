@@ -6,7 +6,13 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from outbox_inspect_fixtures import LIVE_KEY, closed_outbox, fingerprint, make_v1_outbox
+from outbox_inspect_fixtures import (
+    INSPECT_MODULE_IMPORTS,
+    LIVE_KEY,
+    closed_outbox,
+    fingerprint,
+    make_v1_outbox,
+)
 from sqlalchemy.exc import OperationalError
 
 from setlister.tracking.outbox import TrackingOutbox, ensure_outbox_schema, make_outbox_engine
@@ -135,7 +141,7 @@ def test_open_module_imports_and_dependency_direction() -> None:
         if isinstance(node, ast.ImportFrom)
         for alias in node.names
     )
-    assert imports == {"re", "sqlite3", "pathlib.Path", "urllib.parse.quote"}
+    assert imports == INSPECT_MODULE_IMPORTS
     names = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
     names.update(node.attr for node in ast.walk(tree) if isinstance(node, ast.Attribute))
     assert names.isdisjoint(

@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { silentWav } from "./silent-wav";
 
 test("shows the new home and opens a job from its row", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
   const name = `home-${Date.now()}.wav`;
   await page.goto("/");
 
@@ -21,7 +22,24 @@ test("shows the new home and opens a job from its row", async ({ page }) => {
 
   await page.goto("/");
   const row = page.getByRole("region", { name: "최근 작업" }).getByRole("link").filter({ hasText: name });
-  await expect(row.getByText("결과 보기 →")).toBeVisible();
+  const cue = row.getByText("결과 보기 →");
+  const containerWidth = () => row.evaluate((el) => {
+    const card = el.parentElement?.parentElement;
+    if (!card?.classList.contains("@container")) throw new Error("job list card is not the @container");
+    return card.clientWidth;
+  });
+
+  await expect(row).toBeVisible();
+  const narrow = await containerWidth();
+  expect(narrow).toBeGreaterThanOrEqual(384);
+  expect(narrow).toBeLessThan(1024);
+  await expect(cue).toHaveCount(1);
+  await expect(cue).toBeHidden();
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect.poll(containerWidth).toBeGreaterThanOrEqual(1024);
+  await expect(row).toBeVisible();
+  await expect(cue).toBeVisible();
   await row.click();
   await expect(page).toHaveURL(resultUrl);
 });

@@ -43,6 +43,7 @@ test("shows a youtube player and seeks it when a track row is clicked", async ({
           this.currentTime = seconds;
           window.__ytCalls.push({ method: "seekTo", seconds, allowSeekAhead });
         }
+        pauseVideo() { this.options.events.onStateChange?.({ data: 2 }); }
         playVideo() {
           window.__ytCalls.push({ method: "playVideo" });
           this.options.events.onStateChange?.({ data: 1 });

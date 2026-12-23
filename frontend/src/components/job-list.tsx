@@ -177,10 +177,10 @@ export function JobList({ variant = "recent" }: { variant?: "recent" | "all" }):
               </Link>}
             </div>
           </div>
-          <div className={`${CARD} overflow-hidden`}>
+          <div className={`${CARD} @container overflow-hidden`}>
             <div
               aria-hidden="true"
-              className="hidden md:grid md:grid-cols-[7rem_minmax(0,1fr)_6rem_11rem_8rem_6rem] md:gap-4 border-b border-outline-variant bg-surface-container-low px-4 py-2 text-xs font-semibold text-on-surface-variant"
+              className="hidden @5xl:grid @5xl:grid-cols-[7rem_minmax(0,1fr)_6rem_11rem_8rem_6rem] @5xl:gap-4 border-b border-outline-variant bg-surface-container-low px-4 py-2 text-xs font-semibold text-on-surface-variant"
             >
               <span />
               <span>영상 정보</span>
@@ -199,22 +199,27 @@ export function JobList({ variant = "recent" }: { variant?: "recent" | "all" }):
                   onKeyDown={(event) => {
                     if (event.key === "Enter") router.push(`/jobs/${job.jobId}`);
                   }}
-                  className="flex cursor-pointer items-start gap-3 p-4 hover:bg-surface-container-low focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-secondary md:items-center md:grid md:grid-cols-[7rem_minmax(0,1fr)_6rem_11rem_8rem_6rem] md:gap-4"
+                  className="flex flex-col cursor-pointer gap-3 p-4 hover:bg-surface-container-low focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-secondary @sm:flex-row @sm:items-start @5xl:grid @5xl:grid-cols-[7rem_minmax(0,1fr)_6rem_11rem_8rem_6rem] @5xl:items-center @5xl:gap-4"
                 >
-                  <div className="relative shrink-0">
-                    <Thumbnail url={job.thumbnailUrl} alt="" width={112} height={63} />
+                  <div className="relative w-full shrink-0 @sm:w-28">
+                    <Thumbnail fluid url={job.thumbnailUrl} alt="" width={112} height={63} />
                     {job.durationSeconds !== null && (
                       <span className="absolute right-1 bottom-1 rounded px-1 font-mono text-xs tabular-nums bg-surface-container-lowest/90 text-on-surface">
                         {formatTimestamp(job.durationSeconds, job.durationSeconds >= 3600)}
                       </span>
                     )}
                   </div>
-                  <div className="flex min-w-0 flex-1 flex-col gap-2 md:contents">
+                  <div className="flex min-w-0 flex-1 flex-col gap-2 @5xl:contents">
                     <div className="min-w-0">
-                      <p className="font-semibold break-words text-on-surface">{job.title ?? "제목 없음"}</p>
+                      <p
+                        className="line-clamp-2 font-semibold [overflow-wrap:anywhere] text-on-surface"
+                        title={job.title ?? "제목 없음"}
+                      >
+                        {job.title ?? "제목 없음"}
+                      </p>
                       <p className="text-sm text-on-surface-variant">{formatDateTime(job.createdAt)} · <span className="font-mono">#{job.jobId}</span></p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 md:contents">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 @5xl:contents">
                       <div>
                         {job.platform && <PlatformBadge platform={job.platform} />}
                       </div>
@@ -229,7 +234,7 @@ export function JobList({ variant = "recent" }: { variant?: "recent" | "all" }):
                       </div>
                     </div>
                   </div>
-                  <span aria-hidden="true" className="hidden md:inline text-sm font-semibold text-secondary">결과 보기 →</span>
+                  <span aria-hidden="true" className="hidden @5xl:inline text-sm font-semibold text-secondary">결과 보기 →</span>
                 </div>
               ))}
             </div>

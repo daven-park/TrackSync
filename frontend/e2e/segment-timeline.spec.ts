@@ -38,6 +38,7 @@ test("seeks the player from the segment timeline and shows the measured shares",
           this.currentTime = seconds;
           window.__ytCalls.push({ method: "seekTo", seconds, allowSeekAhead });
         }
+        pauseVideo() { this.options.events.onStateChange?.({ data: 2 }); }
         playVideo() {
           window.__ytCalls.push({ method: "playVideo" });
           this.options.events.onStateChange?.({ data: 1 });
@@ -59,6 +60,7 @@ test("seeks the player from the segment timeline and shows the measured shares",
       if (!isRecord(body)) throw new Error("Expected a timeline object");
       await route.fulfill({ response: real, json: {
         ...body,
+        loudness: null,
         platform: "youtube",
         sourceUrl: "https://www.youtube.com/watch?v=stubbed",
         durationSeconds: 1200,
@@ -78,6 +80,8 @@ test("seeks the player from the segment timeline and shows the measured shares",
   await expect(timeline.locator("dl > div")).toHaveText([
     /완곡 가창\s*50%/, /짧은 허밍\/후렴\s*8%/, /대화\/소통\s*25%/, /BGM\s*17%/,
   ]);
+  await expect(timeline.getByTestId("segment-bar")).toBeVisible();
+  await expect(timeline.getByRole("img", { name: /음량 파형/ })).toHaveCount(0);
   await timeline.getByTestId("segment-bar").click();
   await expect.poll(() => page.evaluate(() => window.__ytCalls.some((call) => call.method === "seekTo"))).toBe(true);
   const seek = await page.evaluate(() => window.__ytCalls.find((call) => call.method === "seekTo"));

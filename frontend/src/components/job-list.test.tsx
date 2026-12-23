@@ -248,16 +248,53 @@ describe("JobList", () => {
     expect(finished.getByText("4시간 12분")).toBeInTheDocument();
   });
 
+  it("lays the list out by its own container width", async () => {
+    const title = "작업 목록 배치 확인";
+    respondWith({ total: 1, jobs: [job({ title })] });
+    render(<JobList />);
+
+    const row = await screen.findByRole("link", { name: new RegExp(title) });
+    const card = row.parentElement?.parentElement;
+    const header = screen.getByText("영상 정보").parentElement;
+    const thumbnail = row.firstElementChild;
+    const content = within(row).getByText(title).parentElement?.parentElement;
+    const metadata = content?.lastElementChild;
+    const cue = within(row).getByText("결과 보기 →");
+    const grid = "@5xl:grid-cols-[7rem_minmax(0,1fr)_6rem_11rem_8rem_6rem]";
+
+    expect(card).toHaveClass("@container");
+    expect(header).toHaveClass("hidden", "@5xl:grid", grid);
+    expect(row).toHaveClass("flex", "flex-col", "@sm:flex-row", "@sm:items-start", "@5xl:grid", grid);
+    expect(thumbnail).toHaveClass("relative", "w-full", "shrink-0", "@sm:w-28");
+    expect(content).toHaveClass("flex", "min-w-0", "flex-1", "flex-col", "gap-2", "@5xl:contents");
+    expect(metadata).toHaveClass("flex", "flex-wrap", "items-center", "gap-x-4", "gap-y-1", "@5xl:contents");
+    expect(cue).toHaveClass("hidden", "@5xl:inline");
+    for (const element of [header, row, thumbnail, content, metadata, cue]) {
+      expect(element?.className).not.toMatch(/(?:^|\s)md:/);
+    }
+  });
+
+  it("clamps a long title to two lines and keeps the full title reachable", async () => {
+    const title = "가".repeat(120);
+    respondWith({ total: 1, jobs: [job({ title })] });
+    render(<JobList />);
+
+    const titleElement = await screen.findByText(title);
+    expect(titleElement).toHaveClass("line-clamp-2", "[overflow-wrap:anywhere]");
+    expect(titleElement).toHaveAttribute("title", title);
+    expect(screen.getByRole("link", { name: new RegExp(title) })).toContainElement(titleElement);
+  });
+
   it("draws the jobs as a table with column heads and a result cue", async () => {
     respondWith({ total: 2, jobs: [job({ jobId: 2 }), job({ jobId: 1 })] });
     render(<JobList />);
     const total = await screen.findByText("총 2건");
     expect(total).toHaveClass("rounded-full", "border", "border-outline-variant", "px-2.5", "py-0.5", "text-sm");
 
-    const grid = "md:grid-cols-[7rem_minmax(0,1fr)_6rem_11rem_8rem_6rem]";
+    const grid = "@5xl:grid-cols-[7rem_minmax(0,1fr)_6rem_11rem_8rem_6rem]";
     const header = screen.getByText("영상 정보").closest('[aria-hidden="true"]');
     expect(header).not.toBeNull();
-    expect(header).toHaveClass("hidden", "md:grid", grid);
+    expect(header).toHaveClass("hidden", "@5xl:grid", grid);
     for (const text of ["영상 정보", "플랫폼", "분석 상태", "길이 / 걸린 시간"]) {
       expect(screen.getByText(text).closest('[aria-hidden="true"]')).toBe(header);
     }
@@ -266,10 +303,10 @@ describe("JobList", () => {
       expect(row).toHaveClass(grid);
       const cue = within(row).getByText("결과 보기 →");
       expect(cue).toHaveAttribute("aria-hidden", "true");
-      expect(cue).toHaveClass("hidden", "md:inline", "text-secondary");
+      expect(cue).toHaveClass("hidden", "@5xl:inline", "text-secondary");
     }
     const card = rows[0].parentElement?.parentElement;
-    expect(card).toHaveClass(...CARD.split(" "), "overflow-hidden");
+    expect(card).toHaveClass(...CARD.split(" "), "overflow-hidden", "@container");
     const note = screen.getByText("00:14:32 아티스트 - 곡명").closest("p");
     expect(note?.parentElement).toBe(card);
     expect(note).toHaveClass("border-t", "border-outline-variant", "bg-surface-container-low");
@@ -340,7 +377,7 @@ describe("JobList", () => {
       const placeholderBadge = within(row).getByText(time);
       expect(placeholderBadge).toHaveClass("font-mono");
       expect(placeholderBadge.parentElement).toHaveClass("relative");
-      expect(placeholderBadge.previousElementSibling).toHaveStyle({ width: "112px", height: "63px" });
+      expect(placeholderBadge.previousElementSibling).toHaveClass("aspect-video", "w-full");
       expect(row.querySelector("img")).not.toBeInTheDocument();
     }
   });

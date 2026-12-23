@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { Segment } from "@/lib/segments";
 import type { Track } from "@/lib/tracks";
+import { TOOLTIP } from "@/lib/waveform";
 import { SegmentTimeline } from "./segment-timeline";
 import { BUTTON_OUTLINE_SM, CARD, FOCUS, ICON } from "./ui";
 
@@ -30,6 +31,25 @@ it("keeps the zoom icons small and the markers light", () => {
   for (const oldClass of ["top-0", "rounded-b-sm", "h-3", "w-3"]) expect(marker).not.toHaveClass(oldClass);
 });
 
+it("stacks overlapping blocks by priority and lists their labels", () => {
+  const segments: Segment[] = [
+    { startTime: 0, endTime: 600, label: "talk", confidence: null },
+    { startTime: 300, endTime: 900, label: "singing", confidence: null },
+  ];
+  render(<SegmentTimeline segments={segments} durationSeconds={1200} currentTime={450} loudness={null} />);
+  const bar = screen.getByTestId("segment-bar");
+  const blocks = bar.querySelectorAll<HTMLSpanElement>("span.border-r");
+  expect(blocks).toHaveLength(2);
+  expect(blocks[0]).toHaveClass("bg-outline");
+  expect(blocks[1]).toHaveClass("bg-secondary");
+  expect(blocks[0].style.zIndex).toBe("1");
+  expect(blocks[1].style.zIndex).toBe("4");
+  expect(screen.getByTestId("segment-cursor")).toHaveClass("z-[5]");
+  vi.spyOn(bar, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 400, 40));
+  fireEvent.mouseMove(bar, { clientX: 150 });
+  expect(screen.getByText("07:30 · 완곡 가창 + 대화/소통")).toBeInTheDocument();
+});
+
 it("shows a time and label tooltip on hover", () => {
   const segments = [SEGMENTS[0]];
   const { rerender } = render(<SegmentTimeline segments={segments} durationSeconds={1200} currentTime={null} />);
@@ -40,17 +60,20 @@ it("shows a time and label tooltip on hover", () => {
   const tooltip = screen.getByText("05:00 · 완곡 가창");
   expect(tooltip).toHaveAttribute("aria-hidden", "true");
   expect(tooltip.parentElement).toBe(bar);
-  expect(tooltip).toHaveClass("pointer-events-none", "absolute", "-top-1", "z-20", "-translate-x-1/2", "-translate-y-full", "rounded-md", "bg-surface-container-highest", "px-2", "py-1", "text-xs", "font-medium", "whitespace-nowrap", "text-on-surface");
+  expect(tooltip).toHaveClass(`${TOOLTIP} translate-x-0 bg-surface-container-highest text-on-surface`, { exact: true });
   expect(tooltip.style.left).toBe("25%");
   fireEvent.mouseMove(bar, { clientX: 300 });
-  expect(screen.getByText("15:00 · 분류 안 됨")).toBe(tooltip);
+  expect(screen.getByText("15:00 · 미분류")).toBe(tooltip);
+  expect(tooltip).toHaveClass("-translate-x-full");
   expect(tooltip.style.left).toBe("75%");
   fireEvent.mouseMove(bar, { clientX: -10 });
   expect(tooltip).toHaveTextContent("00:00 · 완곡 가창");
-  expect(tooltip.style.left).toBe("5%");
+  expect(tooltip).toHaveClass("translate-x-0");
+  expect(tooltip.style.left).toBe("0%");
   fireEvent.mouseMove(bar, { clientX: 410 });
-  expect(tooltip).toHaveTextContent("20:00 · 분류 안 됨");
-  expect(tooltip.style.left).toBe("95%");
+  expect(tooltip).toHaveTextContent("20:00 · 미분류");
+  expect(tooltip).toHaveClass("-translate-x-full");
+  expect(tooltip.style.left).toBe("100%");
   fireEvent.mouseLeave(bar);
   expect(tooltip).not.toBeInTheDocument();
 
@@ -59,11 +82,13 @@ it("shows a time and label tooltip on hover", () => {
   fireEvent.change(screen.getByRole("slider", { name: "보기 위치" }), { target: { value: "600" } });
   rect.mockReturnValue(new DOMRect(100, 0, 400, 40));
   fireEvent.mouseMove(bar, { clientX: 300 });
-  expect(screen.getByText("12:30 · 분류 안 됨").style.left).toBe("50%");
+  const centered = screen.getByText("12:30 · 미분류");
+  expect(centered).toHaveClass("-translate-x-1/2");
+  expect(centered.style.left).toBe("50%");
   fireEvent.mouseLeave(bar);
   rerender(<SegmentTimeline segments={segments} durationSeconds={7200} currentTime={null} />);
   fireEvent.mouseMove(bar, { clientX: 300 });
-  expect(screen.getByText("00:25:00 · 분류 안 됨")).toBeInTheDocument();
+  expect(screen.getByText("00:25:00 · 미분류")).toBeInTheDocument();
 });
 
 it("marks titled tracks and seeks from a marker", () => {
@@ -110,8 +135,7 @@ it("marks titled tracks and seeks from a marker", () => {
 });
 
 it("zooms and pans the visible window", () => {
-  const loudness = Array.from({ length: 1200 }, (_, i) => i < 600 ? 20 : 80);
-  render(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} currentTime={null} loudness={loudness} />);
+  render(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} currentTime={null} loudness={null} />);
   const zoomIn = screen.getByRole("button", { name: "확대" });
   const zoomOut = screen.getByRole("button", { name: "축소" });
   expect(zoomOut).toBeDisabled();
@@ -131,13 +155,23 @@ it("zooms and pans the visible window", () => {
   expect(slider).toHaveAttribute("min", "0");
   expect(slider).toHaveAttribute("max", "900");
   expect(slider).toHaveAttribute("step", "15");
-  expect(screen.getByRole("img", { name: "음량 파형" }).querySelector("rect")).toHaveAttribute("height", "20");
+  expect(screen.queryByRole("img", { name: /음량 파형/ })).not.toBeInTheDocument();
+  const blocks = screen.getByTestId("segment-bar").querySelectorAll("span");
+  expect(blocks).toHaveLength(1);
+  expect(blocks[0]).toHaveClass("bg-secondary");
+  expect(blocks[0]).toHaveStyle({ left: "0%", width: "100%" });
   fireEvent.change(slider, { target: { value: "900" } });
   expect(ticks?.firstElementChild).toHaveTextContent("15:00");
   expect(ticks?.lastElementChild).toHaveTextContent("20:00");
   expect(slider).toHaveValue("900");
-  expect(screen.getByRole("img", { name: "음량 파형" }).querySelector("rect")).toHaveAttribute("height", "80");
-  expect(screen.getByRole("img", { name: "음량 파형" }).querySelector("rect")).toHaveClass("fill-secondary/45");
+  const panned = screen.getByTestId("segment-bar").querySelectorAll("span");
+  expect(panned).toHaveLength(2);
+  expect(panned[0]).toHaveClass("bg-secondary/45");
+  expect(panned[0].style.left).toBe("0%");
+  expect(parseFloat(panned[0].style.width)).toBeCloseTo(100 / 3, 3);
+  expect(panned[1]).toHaveClass("bg-surface-container-highest");
+  expect(parseFloat(panned[1].style.left)).toBeCloseTo(100 / 3, 3);
+  expect(parseFloat(panned[1].style.width)).toBeCloseTo(200 / 3, 3);
   fireEvent.click(zoomOut);
   expect(slider).toHaveValue("600");
   fireEvent.click(zoomOut);
@@ -206,15 +240,49 @@ it("shows the measured shares", () => {
     expect(cell.querySelector('dt span[aria-hidden="true"]')).toHaveClass("size-2", "shrink-0", "rounded-full", colors[index]);
     expect(cell.querySelector("dd")).toHaveClass("text-lg", "font-semibold", "tabular-nums", "text-on-surface");
   });
-  const hint = screen.getByText("분류된 시간 기준");
+  const hint = screen.getByText("영상 길이 기준");
   expect(hint).toHaveClass("text-xs", "text-on-surface-variant");
   expect(hint.parentElement).toHaveClass("flex", "flex-col", "gap-2");
   expect(hint.previousElementSibling).toBe(shares);
 
   rerender(<SegmentTimeline segments={SEGMENTS} durationSeconds={2400} currentTime={null} />);
-  expect(cells.map((cell) => cell.textContent?.replace(/\s/g, ""))).toEqual([
-    "완곡가창50%", "짧은허밍/후렴8%", "대화/소통25%", "BGM17%",
+  expect(Array.from(container.querySelectorAll("dl > div")).map((cell) => cell.textContent?.replace(/\s/g, ""))).toEqual([
+    "완곡가창25%", "짧은허밍/후렴4%", "대화/소통13%", "BGM8%", "미분류50%",
   ]);
+});
+
+it("shows shares of the video length with unclassified time", () => {
+  const F1_SEGMENTS: Segment[] = [
+    { label: "singing", startTime: 0, endTime: 5, confidence: null },
+    { label: "singing", startTime: 8, endTime: 30, confidence: null },
+    { label: "talk", startTime: 10, endTime: 15, confidence: null },
+    { label: "bgm", startTime: 12, endTime: 14, confidence: null },
+    { label: "talk", startTime: 14, endTime: 16, confidence: null },
+    { label: "humming", startTime: 26, endTime: 27, confidence: null },
+    { label: "bgm", startTime: 6, endTime: 7, confidence: null },
+    { label: "talk", startTime: 6.5, endTime: 7.5, confidence: null },
+  ]; // D = 25.4
+  const almostFull: Segment[] = [{ ...SEGMENTS[0], endTime: 3599.9 }];
+  const { container, rerender } = render(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} currentTime={null} />);
+  for (const [segments, durationSeconds, expected] of [
+    [SEGMENTS, 1200, ["완곡가창50%", "짧은허밍/후렴8%", "대화/소통25%", "BGM17%"]],
+    [SEGMENTS, 2400, ["완곡가창25%", "짧은허밍/후렴4%", "대화/소통13%", "BGM8%", "미분류50%"]],
+    [F1_SEGMENTS, 25.4, ["완곡가창88%", "짧은허밍/후렴0%", "대화/소통2%", "BGM4%", "미분류6%"]],
+    [almostFull, 3600, ["완곡가창100%", "짧은허밍/후렴0%", "대화/소통0%", "BGM0%", "미분류0%"]],
+    [SEGMENTS, null, ["완곡가창—", "짧은허밍/후렴—", "대화/소통—", "BGM—"]],
+  ] as const) {
+    rerender(<SegmentTimeline segments={segments} durationSeconds={durationSeconds} currentTime={null} />);
+    const grid = container.querySelector("dl");
+    const cells = Array.from(container.querySelectorAll("dl > div"));
+    expect(cells.map((cell) => cell.textContent.replace(/\s/g, ""))).toEqual(expected);
+    expect(grid).toHaveClass("grid", "grid-cols-2", "gap-2", expected.length === 5 ? "sm:grid-cols-5" : "sm:grid-cols-4");
+    expect(grid?.nextElementSibling?.textContent).toBe(
+      durationSeconds === null ? "영상 길이를 몰라 비율을 계산하지 않았어요" : "영상 길이 기준",
+    );
+    if (expected.length === 5) {
+      expect(cells[4].querySelector('dt span[aria-hidden="true"]')).toHaveClass("size-2", "shrink-0", "rounded-full", "bg-outline-variant");
+    }
+  }
 });
 
 it("marks the current position", () => {
@@ -284,35 +352,51 @@ it("draws one coloured block per segment", () => {
 });
 
 it("draws a loudness waveform coloured by segment", () => {
-  const loudness = Array.from({ length: 1205 }, (_, i) => i === 1204 ? 100 : i % 2 === 0 ? 0 : 80);
-  const segments = [SEGMENTS[0]];
-  const { rerender } = render(<SegmentTimeline segments={segments} durationSeconds={1200} currentTime={300} loudness={loudness} />);
-  const bar = screen.getByTestId("segment-bar");
-  const svg = screen.getByRole("img", { name: "음량 파형" });
-  expect(bar).toHaveClass("relative", "w-full", "h-20");
-  expect(bar).not.toHaveAttribute("aria-hidden");
-  expect(svg.parentElement).not.toHaveAttribute("aria-hidden");
-  expect(svg.parentElement).toBe(bar.firstElementChild);
-  expect(svg).toHaveAttribute("viewBox", "0 0 240 100");
-  expect(svg).toHaveAttribute("preserveAspectRatio", "none");
-  expect(svg).toHaveClass("absolute", "inset-0", "h-full", "w-full");
-  const rects = Array.from(svg.querySelectorAll("rect"));
-  expect(rects).toHaveLength(240);
-  rects.forEach((rect, i) => {
-    expect(rect).toHaveClass(i < 120 ? "fill-secondary" : "fill-outline-variant");
-    expect(rect).toHaveAttribute("x", String(i + 0.15));
-    expect(rect).toHaveAttribute("width", "0.7");
-    expect(rect).toHaveAttribute("height", "80");
-    expect(rect).toHaveAttribute("y", "10");
-  });
-  expect(screen.getByTestId("segment-cursor").style.left).toBe("25%");
-  rerender(<SegmentTimeline segments={segments} durationSeconds={1200} currentTime={null} loudness={[0, 100]} />);
-  const small = screen.getByRole("img", { name: "음량 파형" });
-  expect(small).toHaveAttribute("viewBox", "0 0 2 100");
-  expect(small.querySelectorAll("rect")[0]).toHaveAttribute("height", "2");
-  expect(small.querySelectorAll("rect")[0]).toHaveAttribute("y", "49");
-  expect(small.querySelectorAll("rect")[1]).toHaveAttribute("height", "100");
-  expect(small.querySelectorAll("rect")[1]).toHaveAttribute("y", "0");
+  const loudness = Array.from({ length: 1200 }, (_, i) => i < 600 ? 20 : 80);
+  const props = { segments: SEGMENTS, durationSeconds: 1200, loudness };
+  const { rerender } = render(<SegmentTimeline {...props} currentTime={300} />);
+  expect(screen.queryByTestId("segment-bar")).not.toBeInTheDocument();
+  expect(screen.queryByRole("img", { name: "음량 파형" })).not.toBeInTheDocument();
+  expect(screen.queryByText(/이동해요/)).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "현재 위치 따라가기" })).not.toBeInTheDocument();
+
+  function checkOverview() {
+    const overview = screen.getByRole("img", { name: "전체 음량 파형" });
+    expect(overview).toHaveAttribute("viewBox", "0 0 240 100");
+    const bars = overview.querySelectorAll("rect");
+    expect(bars).toHaveLength(240);
+    bars.forEach((bar, i) => {
+      expect(parseFloat(bar.getAttribute("height")!)).toBeCloseTo(i < 120 ? 20 : 80, 3);
+      expect(bar).toHaveClass(i < 120 ? "fill-secondary" : i < 180 ? "fill-outline" : i < 200 ? "fill-secondary/45" : "fill-surface-container-highest");
+    });
+  }
+
+  function checkDetail(height: number, y: number) {
+    const detail = screen.getByRole("img", { name: "상세 음량 파형" });
+    expect(detail).toHaveAttribute("viewBox", "0 0 600 100");
+    const bars = detail.querySelectorAll("rect");
+    expect(bars).toHaveLength(600);
+    bars.forEach((bar) => {
+      expect(parseFloat(bar.getAttribute("height")!)).toBeCloseTo(height, 3);
+      expect(parseFloat(bar.getAttribute("y")!)).toBeCloseTo(y, 3);
+    });
+    return bars;
+  }
+
+  checkOverview();
+  checkDetail(20, 40).forEach((bar) => expect(bar).toHaveClass("fill-secondary"));
+  expect(parseFloat(screen.getByTestId("overview-cursor").style.left)).toBeCloseTo(25, 3);
+  expect(parseFloat(screen.getByTestId("segment-cursor").style.left)).toBeCloseTo(50, 3);
+
+  rerender(<SegmentTimeline {...props} currentTime={700} />);
+  checkOverview();
+  const bars = checkDetail(80, 10);
+  expect(bars[0]).toHaveClass("fill-outline");
+  expect(bars[299]).toHaveClass("fill-outline");
+  expect(bars[300]).toHaveClass("fill-secondary/45");
+  expect(bars[400]).toHaveClass("fill-surface-container-highest");
+  expect(parseFloat(screen.getByTestId("overview-cursor").style.left)).toBeCloseTo(700 / 12, 3);
+  expect(parseFloat(screen.getByTestId("segment-cursor").style.left)).toBeCloseTo(100 / 6, 3);
 });
 
 it("polishes the block bar without loudness", () => {
@@ -369,4 +453,99 @@ it("shows the legend and five ticks, or nothing without segments", () => {
     rerender(<SegmentTimeline segments={SEGMENTS} durationSeconds={durationSeconds} currentTime={null} />);
     expect(container).toBeEmptyDOMElement();
   }
+});
+
+it("shows segment lanes and the unclassified legend with loudness", ({ onTestFinished }) => {
+  vi.stubGlobal("ResizeObserver", undefined);
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const props = { segments: SEGMENTS, durationSeconds: 3600, loudness: Array.from({ length: 3600 }, () => 50), onSeek: vi.fn() };
+  const { rerender } = render(<SegmentTimeline {...props} currentTime={null} />);
+  const lanes = screen.getByTestId("segment-lanes");
+  expect(lanes.previousElementSibling).toBe(screen.getByTestId("waveform-overview"));
+  expect(lanes.nextElementSibling).toBe(screen.getByTestId("waveform-detail").parentElement);
+
+  function checkLanes(expected: ([number, number] | null)[]) {
+    const rows = Array.from(screen.getByTestId("segment-lanes").querySelectorAll("[data-lane]"));
+    expect(rows.map(row => row.getAttribute("data-lane"))).toEqual(["singing", "humming", "bgm", "talk"]);
+    rows.forEach((row, i) => {
+      const spans = row.querySelectorAll("span");
+      const interval = expected[i];
+      expect(spans).toHaveLength(interval ? 1 : 0);
+      if (interval) {
+        expect(parseFloat(spans[0].style.left)).toBeCloseTo(interval[0], 3);
+        expect(parseFloat(spans[0].style.width)).toBeCloseTo(interval[1], 3);
+      }
+    });
+  }
+
+  const legend = () => within(screen.getByRole("list", { name: "범례" })).getAllByRole("listitem");
+  const labels = ["완곡 가창", "짧은 허밍/후렴", "대화/소통", "BGM"];
+  const colors = ["bg-secondary", "bg-secondary/45", "bg-outline", "bg-surface-container-highest", "bg-outline-variant"];
+  const items = legend();
+  expect(items.map(item => item.textContent)).toEqual([...labels, "미분류"]);
+  items.forEach((item, i) => {
+    expect(item.querySelector("span")).toHaveClass("size-2.5", "shrink-0", "rounded-full", colors[i]);
+  });
+  checkLanes([[0, 100], null, null, null]);
+  rerender(<SegmentTimeline {...props} currentTime={1000} />);
+  checkLanes([null, [0, 10], [10, 33.333], null]);
+  rerender(<SegmentTimeline {...props} currentTime={1000} loudness={null} />);
+  expect(legend().map(item => item.textContent)).toEqual(labels);
+  expect(screen.queryByTestId("segment-lanes")).not.toBeInTheDocument();
+});
+
+it("assembles overview and detail waveforms with spans and following", () => {
+  const props = { segments: SEGMENTS, durationSeconds: 3600, loudness: Array.from({ length: 3600 }, () => 50), onSeek: vi.fn() };
+  const { rerender } = render(<SegmentTimeline {...props} currentTime={null} />);
+  expect(screen.getByRole("img", { name: "전체 음량 파형" }).querySelectorAll("rect")).toHaveLength(240);
+  expect(screen.getByRole("img", { name: "상세 음량 파형" }).querySelectorAll("rect")).toHaveLength(600);
+  expect(screen.getByText("파형을 누르거나 끌어서 놓으면 그 시각으로 이동해요")).toBeInTheDocument();
+  const follow = screen.getByRole("button", { name: "현재 위치 따라가기" });
+  expect(follow).toHaveAttribute("aria-pressed", "true");
+  expect(follow).toHaveClass(...BUTTON_OUTLINE_SM.split(" "));
+  expect(follow.querySelector("svg")).toHaveClass("lucide-locate-fixed", ...ICON.split(" "));
+  const zoomIn = screen.getByRole("button", { name: "확대" });
+  const zoomOut = screen.getByRole("button", { name: "축소" });
+  expect(screen.getByText("10분")).toHaveClass("text-xs", "tabular-nums", "text-on-surface-variant");
+  const firstTick = () => screen.getByTestId("waveform-detail").nextElementSibling?.firstElementChild;
+  fireEvent.click(zoomIn);
+  expect(firstTick()).toHaveTextContent("00:02:30");
+  expect(screen.getByText("5분")).toBeInTheDocument();
+  expect(screen.queryByRole("slider", { name: "보기 위치" })).not.toBeInTheDocument();
+  expect(screen.queryByText(/\d+×/)).not.toBeInTheDocument();
+  for (const label of ["2분", "1분"]) {
+    fireEvent.click(zoomIn);
+    expect(screen.getByText(label)).toBeInTheDocument();
+  }
+  expect(zoomIn).toBeDisabled();
+  for (const label of ["2분", "5분", "10분", "30분", "전체"]) {
+    fireEvent.click(zoomOut);
+    expect(screen.getByText(label)).toBeInTheDocument();
+  }
+  expect(zoomOut).toBeDisabled();
+  fireEvent.click(zoomIn);
+  fireEvent.click(zoomIn);
+  rerender(<SegmentTimeline {...props} currentTime={1000} />);
+  expect(firstTick()).toHaveTextContent("00:15:40");
+  rerender(<SegmentTimeline {...props} currentTime={1700} />);
+  expect(firstTick()).toHaveTextContent("00:27:20");
+
+  const overview = screen.getByTestId("waveform-overview");
+  overview.getBoundingClientRect = () => new DOMRect(0, 0, 360, 48);
+  const captured = new Set<number>();
+  overview.setPointerCapture = (id) => { captured.add(id); };
+  overview.hasPointerCapture = (id) => captured.has(id);
+  overview.releasePointerCapture = (id) => { captured.delete(id); };
+  fireEvent.pointerDown(screen.getByTestId("overview-window"), { pointerId: 1, clientX: 180 });
+  fireEvent.pointerMove(overview, { pointerId: 1, clientX: 160 });
+  fireEvent.pointerUp(overview, { pointerId: 1, clientX: 160 });
+  expect(follow).toHaveAttribute("aria-pressed", "false");
+  expect(firstTick()).toHaveTextContent("00:24:00");
+  rerender(<SegmentTimeline {...props} currentTime={2500} />);
+  expect(firstTick()).toHaveTextContent("00:24:00");
+  fireEvent.click(follow);
+  expect(follow).toHaveAttribute("aria-pressed", "true");
+  rerender(<SegmentTimeline {...props} currentTime={2520} />);
+  expect(firstTick()).toHaveTextContent("00:41:00");
+  expect(props.onSeek).not.toHaveBeenCalled();
 });

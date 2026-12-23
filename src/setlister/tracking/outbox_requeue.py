@@ -196,3 +196,70 @@ def read_requeue_guard(db: sqlite3.Connection, analysis_key: str) -> tuple[RowGu
         "(SELECT count(*) FROM tracking_outbox_events), (SELECT count(*) FROM tracking_outbox_artifacts)"
     ).fetchone()
     return guard, TableCounts(runs=runs, events=events, artifacts=artifacts)
+
+
+BACKUP_FILE_MODE = 0o600
+BACKUP_SIDECAR_SUFFIXES = ("-journal", "-wal", "-shm")
+
+
+def backup_name(analysis_key: str, now_ms: int) -> str:
+    return f"tracking-outbox-requeue-{analysis_key}-{now_ms}.sqlite3"
+
+
+def stop_on_busy(status: int, remaining: int, pagecount: int) -> None:
+    if status in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+        raise sqlite3.OperationalError("backup source is busy")
+
+
+def _copy_backup(source: Path, partial: Path) -> None:
+    src = sqlite3.connect(source.as_uri() + "?mode=ro", uri=True, timeout=REQUEUE_BUSY_TIMEOUT_SECONDS)
+    try:
+        dst = sqlite3.connect(outbox_read_write_uri(partial), uri=True)
+        try:
+            src.backup(dst, progress=stop_on_busy)
+            if dst.execute("PRAGMA journal_mode=DELETE").fetchone() != ("delete",):
+                raise RequeueRefused(RequeueRefusal.BACKUP_FAILED)
+        finally:
+            dst.close()
+    finally:
+        src.close()
+
+
+def _verify_backup(partial: Path, guard: RowGuard, counts: TableCounts) -> None:
+    db = sqlite3.connect(partial.as_uri() + "?mode=ro", uri=True)
+    try:
+        if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+            raise RequeueRefused(RequeueRefusal.BACKUP_FAILED)
+        if db.execute("PRAGMA journal_mode").fetchone() != ("delete",):
+            raise RequeueRefused(RequeueRefusal.BACKUP_FAILED)
+        db.execute("BEGIN")
+        try:
+            if read_requeue_guard(db, guard.analysis_key) != (guard, counts):
+                raise RequeueRefused(RequeueRefusal.BACKUP_FAILED)
+        finally:
+            db.execute("ROLLBACK")
+    finally:
+        db.close()
+
+
+def write_verified_backup(source: Path, guard: RowGuard, counts: TableCounts, *, now_ms: int) -> str:
+    final = source.parent / backup_name(guard.analysis_key, now_ms)
+    partial = Path(f"{final}.partial")
+    try:
+        for base in (final, partial):
+            for suffix in ("", *BACKUP_SIDECAR_SUFFIXES):
+                candidate = Path(f"{base}{suffix}")
+                if candidate.exists() or candidate.is_symlink():
+                    raise RequeueRefused(RequeueRefusal.BACKUP_FAILED)
+        partial.touch(mode=BACKUP_FILE_MODE, exist_ok=False)
+    except OSError as exc:
+        raise RequeueRefused(RequeueRefusal.BACKUP_FAILED) from exc
+
+    try:
+        _copy_backup(source, partial)
+        _verify_backup(partial, guard, counts)
+        final.hardlink_to(partial)
+        partial.unlink()
+    except (OSError, sqlite3.Error, RequeueRefused) as exc:
+        raise RequeueRefused(RequeueRefusal.BACKUP_FAILED, backup_name=partial.name) from exc
+    return final.name

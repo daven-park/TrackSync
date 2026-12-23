@@ -6,13 +6,16 @@ import pytest
 from backfill_fixtures import (
     BACKFILL_KEY,
     LIVE_KEY,
+    REGISTERED_MS,
     T0,
     UPLOAD_KEY,
     backfill_facts,
     live_facts,
     memory_db,
+    seed_s0,
     seed_s1,
     seed_s2,
+    snapshot_with_segments,
     upload_live_facts,
 )
 from pydantic import ValidationError
@@ -21,9 +24,16 @@ from setlister.pipeline import backfill_plan
 from setlister.pipeline.analysis_snapshot import (
     AnalysisSnapshot,
     read_analysis_snapshot,
+    snapshot_analysis_facts,
     snapshot_artifact_facts,
 )
-from setlister.pipeline.backfill_plan import ArtifactStatus, assemble_run
+from setlister.pipeline.backfill_plan import (
+    ArtifactStatus,
+    BackfillRefusal,
+    BackfillRefused,
+    assemble_run,
+    backfill_analysis_facts,
+)
 from setlister.tracking.artifacts import ArtifactFacts, ArtifactPrivacyError, build_artifact_bundle
 from setlister.tracking.outbox import RunKind
 from setlister.tracking.payload import AnalysisFacts, build_run_payload
@@ -143,11 +153,15 @@ def test_plan_module_imports_and_dependency_direction() -> None:
         "pydantic.ConfigDict",
         "pydantic.ValidationError",
         "setlister.pipeline.analysis_snapshot.AnalysisSnapshot",
+        "setlister.pipeline.analysis_snapshot.UnmergedSegmentsError",
+        "setlister.pipeline.analysis_snapshot.epoch_ms",
+        "setlister.pipeline.analysis_snapshot.snapshot_analysis_facts",
         "setlister.pipeline.analysis_snapshot.snapshot_artifact_facts",
         "setlister.tracking.artifacts.ArtifactBundle",
         "setlister.tracking.artifacts.ArtifactFacts",
         "setlister.tracking.artifacts.ArtifactPrivacyError",
         "setlister.tracking.artifacts.build_artifact_bundle",
+        "setlister.tracking.outbox.RunKind",
         "setlister.tracking.outbox.RunOpening",
         "setlister.tracking.outbox.TerminalEvent",
         "setlister.tracking.payload.AnalysisFacts",
@@ -157,3 +171,87 @@ def test_plan_module_imports_and_dependency_direction() -> None:
     for directory in ("api", "ingest", "db", "tracking", "segmentation", "recognition"):
         for source in (root / directory).rglob("*.py"):
             assert not any(name.startswith("setlister.pipeline.backfill") for name in imports(source)), source
+
+
+def test_backfill_plan_marks_unrecorded_measurements(s1: AnalysisSnapshot) -> None:
+    plan = backfill_plan.backfill_plan(s1, analysis_key=BACKFILL_KEY, registered_ms=REGISTERED_MS)
+    assert len(plan.missing) == 32
+    assert set(plan.missing.values()) == {"not_recorded_at_analysis_time"}
+    record = plan.terminal.record
+    assert len(record.metrics) == 66
+    assert record.metrics == build_run_payload(live_facts(s1)).record.metrics
+    tags = plan.opening.tags
+    assert tags["tracksync.git_sha"] == "unknown"
+    assert tags["tracksync.run_kind"] == "backfill"
+    assert tags["tracksync.registered_at"] == "2026-01-31T00:00:00.000+00:00"
+    assert tags["tracksync.analysis_created_at"] == "2026-01-01T00:00:00.000+00:00"
+    assert record.tags["tracksync.analysis_terminal_at"] == "2026-01-01T00:04:30.000+00:00"
+    assert record.tags["tracksync.terminal_at_source"] == "sources.updated_at"
+    assert record.tags["tracks.as_of"] == tags["tracksync.registered_at"]
+    assert plan.opening.start_time_ms == T0
+    assert plan.terminal.end_time_ms == T0 + 270000
+
+
+def _assert_refused(
+    snapshot: AnalysisSnapshot, reason: BackfillRefusal, registered_ms: int = REGISTERED_MS
+) -> None:
+    with pytest.raises(BackfillRefused) as exc:
+        backfill_plan.backfill_plan(snapshot, analysis_key=BACKFILL_KEY, registered_ms=registered_ms)
+    assert exc.value.reason == reason
+    assert str(exc.value) == reason.value
+    assert exc.value.__suppress_context__
+
+
+def test_empty_segments_are_classifier_undetermined() -> None:
+    with memory_db() as (_, session, uid):
+        for seed in (seed_s2, seed_s0):
+            snapshot = read_analysis_snapshot(session, seed(session, uid))
+            assert snapshot is not None
+            _assert_refused(snapshot, BackfillRefusal.CLASSIFIER_UNDETERMINED)
+            _assert_refused(snapshot, BackfillRefusal.CLASSIFIER_UNDETERMINED, T0)
+
+
+def test_unmerged_and_invalid_rows_are_refused(s1: AnalysisSnapshot, monkeypatch: pytest.MonkeyPatch) -> None:
+    for indices in ((0,), (0, None)):
+        snapshot = snapshot_with_segments([(index, "panns@1") for index in indices])
+        _assert_refused(snapshot, BackfillRefusal.UNMERGED_SEGMENTS)
+        _assert_refused(snapshot.model_copy(update={"segments": ()}), BackfillRefusal.UNMERGED_SEGMENTS, T0)
+    invalid = snapshot_with_segments([(None, "PANNs@1.0")])
+    _assert_refused(invalid, BackfillRefusal.INVALID_STORED_DATA)
+    _assert_refused(invalid, BackfillRefusal.CLOCK_BEFORE_TERMINAL, T0)
+    excessive = snapshot_with_segments([(None, f"{letter}@1") for letter in "abcde"])
+    _assert_refused(excessive, BackfillRefusal.INVALID_STORED_DATA)
+    with pytest.raises(ValueError, match="analysis key"):
+        backfill_plan.backfill_plan(s1, analysis_key="ABC", registered_ms=REGISTERED_MS)
+
+    def fail_validation(facts: AnalysisFacts) -> None:
+        raise ValidationError.from_exception_data("payload", [])
+
+    monkeypatch.setattr(backfill_plan, "build_run_payload", fail_validation)
+    _assert_refused(s1, BackfillRefusal.INVALID_STORED_DATA)
+
+
+def test_clock_before_terminal_is_refused(s1: AnalysisSnapshot) -> None:
+    _assert_refused(s1, BackfillRefusal.CLOCK_BEFORE_TERMINAL, T0 + 269999)
+    plan = backfill_plan.backfill_plan(s1, analysis_key=BACKFILL_KEY, registered_ms=T0 + 270000)
+    assert plan.terminal.end_time_ms == T0 + 270000
+
+
+def test_policy_never_claims_stub_or_a_current_git_sha(s1: AnalysisSnapshot) -> None:
+    facts = backfill_analysis_facts(s1, registered_ms=REGISTERED_MS)
+    assert facts.classifier.is_stub is False
+    assert facts.context.git_sha is None
+    assert build_run_payload(backfill_facts(s1)).opening_tags["tracksync.git_sha"] == "0123abc"
+    stub = snapshot_analysis_facts(
+        s1,
+        run_kind=RunKind.BACKFILL,
+        git_sha=None,
+        registered_ms=REGISTERED_MS,
+        terminal_ms=T0 + 270000,
+        as_of_ms=REGISTERED_MS,
+        classifier_is_stub=True,
+        resource_supported=False,
+    )
+    payload = build_run_payload(stub)
+    assert len(payload.record.metrics) == 16
+    assert list(payload.missing.values()).count("classifier_stub") == 11

@@ -3,14 +3,20 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from setlister.pipeline.analysis_snapshot import AnalysisSnapshot, snapshot_artifact_facts
+from setlister.pipeline.analysis_snapshot import (
+    AnalysisSnapshot,
+    UnmergedSegmentsError,
+    epoch_ms,
+    snapshot_analysis_facts,
+    snapshot_artifact_facts,
+)
 from setlister.tracking.artifacts import (
     ArtifactBundle,
     ArtifactFacts,
     ArtifactPrivacyError,
     build_artifact_bundle,
 )
-from setlister.tracking.outbox import RunOpening, TerminalEvent
+from setlister.tracking.outbox import RunKind, RunOpening, TerminalEvent
 from setlister.tracking.payload import AnalysisFacts, MissingReason, build_run_payload
 
 
@@ -70,3 +76,55 @@ def assemble_run(
         artifacts=artifacts,
         bundle=bundle,
     )
+
+
+class BackfillRefusal(StrEnum):
+    USAGE = "usage"
+    REGISTRATION_NOT_ENABLED = "registration_not_enabled"
+    TRACKING_DISABLED = "tracking_disabled"
+    TRACKING_CONFIG_INVALID = "tracking_config_invalid"
+    DATABASE_UNAVAILABLE = "database_unavailable"
+    NOT_TERMINAL = "not_terminal"  # 없는 id 포함 (110 read_analysis_snapshot이 None)
+    INVALID_STORED_DATA = "invalid_stored_data"
+    UNMERGED_SEGMENTS = "unmerged_segments"
+    CLASSIFIER_UNDETERMINED = "classifier_undetermined"
+    CLOCK_BEFORE_TERMINAL = "clock_before_terminal"
+
+
+class BackfillRefused(Exception):
+    def __init__(self, reason: BackfillRefusal) -> None:
+        super().__init__(reason.value)
+        self.reason = reason
+
+
+def backfill_analysis_facts(snapshot: AnalysisSnapshot, *, registered_ms: int) -> AnalysisFacts:
+    if snapshot.segment_stage in ("pre_merge", "mixed"):
+        raise BackfillRefused(BackfillRefusal.UNMERGED_SEGMENTS) from None
+    if not snapshot.segments:
+        raise BackfillRefused(BackfillRefusal.CLASSIFIER_UNDETERMINED) from None
+    terminal_ms = epoch_ms(snapshot.updated_at)
+    if registered_ms < terminal_ms:
+        raise BackfillRefused(BackfillRefusal.CLOCK_BEFORE_TERMINAL) from None
+    try:
+        return snapshot_analysis_facts(
+            snapshot,
+            run_kind=RunKind.BACKFILL,
+            git_sha=None,
+            registered_ms=registered_ms,
+            terminal_ms=terminal_ms,
+            as_of_ms=registered_ms,
+            classifier_is_stub=False,
+            resource_supported=False,
+        )
+    except (ValidationError, UnmergedSegmentsError):
+        raise BackfillRefused(BackfillRefusal.INVALID_STORED_DATA) from None
+
+
+def backfill_plan(snapshot: AnalysisSnapshot, *, analysis_key: str, registered_ms: int) -> RunPlan:
+    facts = backfill_analysis_facts(snapshot, registered_ms=registered_ms)
+    try:
+        return assemble_run(
+            snapshot, facts, analysis_key=analysis_key, start_time_ms=facts.context.created_ms
+        )
+    except ValidationError:
+        raise BackfillRefused(BackfillRefusal.INVALID_STORED_DATA) from None

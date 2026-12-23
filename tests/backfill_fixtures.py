@@ -34,7 +34,8 @@ from tracking_artifact_fixtures import LIVE_KEY as LIVE_KEY
 from tracking_artifact_fixtures import UPLOAD_KEY as UPLOAD_KEY
 from tracking_payload_fixtures import T0 as T0
 
-from setlister.db.models import SourceStatus
+from setlister.db.models import SegmentLabel, SegmentRecord, SourceStatus
+from setlister.pipeline.analysis_snapshot import AnalysisSnapshot, read_analysis_snapshot
 
 SALT = "SYNTHETIC-SALT-" + "x" * 32
 REGISTERED_MS = T0 + 2592000000
@@ -44,3 +45,23 @@ def seed_s0(session: Session, user_id: int) -> int:
     sid = add_source(session, user_id, SourceStatus.DONE, None, None)
     session.commit()
     return sid
+
+
+def snapshot_with_segments(rows: list[tuple[int | None, str]]) -> AnalysisSnapshot:
+    with memory_db() as (_, session, uid):
+        sid = add_source(session, uid, SourceStatus.DONE, None, None)
+        for index, model in rows:
+            session.add(
+                SegmentRecord(
+                    source_id=sid,
+                    chunk_index=index,
+                    start_time=0.0,
+                    end_time=1.0,
+                    label=SegmentLabel.TALK,
+                    model=model,
+                )
+            )
+        session.commit()
+        snapshot = read_analysis_snapshot(session, sid)
+        assert snapshot is not None
+        return snapshot

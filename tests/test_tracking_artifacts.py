@@ -9,6 +9,7 @@ from pydantic import BaseModel, ValidationError
 from tracking_artifact_fixtures import (
     BACKFILL_KEY,
     LIVE_KEY,
+    LOUDNESS_26,
     T0,
     UPLOAD_KEY,
     backfill_artifacts,
@@ -344,3 +345,97 @@ def test_table_parts_become_inconsistent_on_mismatch(change: str, part: str | No
     else:
         assert artifacts.render_segments_csv(changed, missing) == _SEGMENT_HEADER
         assert "tracks.csv" not in missing
+
+
+def test_loudness_json_values_and_missing() -> None:
+    live = live_full_artifacts()
+    empty = live.model_copy(
+        update={"loudness": (), "analysis": live.analysis.model_copy(update={"loudness_values": 0})}
+    )
+    for facts, values in ((live, list(LOUDNESS_26)), (empty, []), (upload_failed_artifacts(), None)):
+        payload = build_run_payload(facts.analysis)
+        missing = artifacts.decide_artifact_missing(facts, payload)
+        if values is None:
+            assert missing["loudness.json"] == payload.missing["loudness.values"] == MissingReason.NO_VALUES
+        else:
+            assert "loudness.json" not in missing
+        assert json.loads(artifacts.render_loudness_json(facts, missing)) == {
+            "artifact_schema_version": "1",
+            "unit": "0-100 per second",
+            "values": values,
+            "missing_reason": "no_values" if values is None else None,
+        }
+
+
+def test_score_histogram_json_uses_092_bins() -> None:
+    edges = [
+        0.05,
+        0.10,
+        0.15,
+        0.20,
+        0.25,
+        0.30,
+        0.35,
+        0.40,
+        0.45,
+        0.50,
+        0.55,
+        0.60,
+        0.65,
+        0.70,
+        0.75,
+        0.80,
+        0.85,
+        0.90,
+        0.95,
+    ]
+    backfill = backfill_artifacts()
+    absent = backfill.model_copy(update={"singing_score_histogram": None})
+    for facts, counts, unscored, reason in (
+        (live_full_artifacts(), [int(i in (8, 18)) for i in range(20)], 0, None),
+        (backfill, [int(i == 8) for i in range(20)], 1, None),
+        (upload_failed_artifacts(), None, None, MissingReason.NOT_MEASURED),
+        (absent, None, None, MissingReason.NOT_RECORDED_AT_ANALYSIS_TIME),
+    ):
+        missing = artifacts.decide_artifact_missing(facts, build_run_payload(facts.analysis))
+        assert missing.get("seg_singing_score_hist.json") == reason
+        assert json.loads(artifacts.render_score_histogram_json(facts, missing)) == {
+            "artifact_schema_version": "1",
+            "counts": counts,
+            "edges": pytest.approx(edges, abs=1e-9),
+            "input": "tracks.candidate_scores",
+            "missing": unscored,
+            "missing_reason": reason,
+            "unit": "singing classification score (not probability)",
+        }
+
+
+@pytest.mark.parametrize(
+    "change", ["short", "no_length", "no_values", "missing_zero", "sum_three", "balanced"]
+)
+def test_loudness_and_histogram_parts_become_inconsistent(change: str) -> None:
+    facts = backfill_artifacts()
+    histogram = facts.singing_score_histogram
+    assert histogram is not None
+    changes = {
+        "short": {"loudness": LOUDNESS_26[:-1]},
+        "no_length": {"analysis": facts.analysis.model_copy(update={"loudness_values": None})},
+        "no_values": {"loudness": None},
+        "missing_zero": {"singing_score_histogram": histogram.model_copy(update={"missing": 0})},
+        "balanced": {
+            "singing_score_histogram": histogram.model_copy(update={"counts": (2,) + (0,) * 19, "missing": 0})
+        },
+        "sum_three": {"singing_score_histogram": histogram.model_copy(update={"counts": (3,) + (0,) * 19})},
+    }
+    changed = facts.model_copy(update=changes[change])
+    missing = artifacts.decide_artifact_missing(changed, build_run_payload(changed.analysis))
+    if change in ("short", "no_length", "no_values"):
+        assert missing["loudness.json"] == MissingReason.INCONSISTENT
+        data = json.loads(artifacts.render_loudness_json(changed, missing))
+        assert data["values"] is None
+    else:
+        assert missing["seg_singing_score_hist.json"] == MissingReason.INCONSISTENT
+        data = json.loads(artifacts.render_score_histogram_json(changed, missing))
+        assert data["counts"] is None
+        assert data["missing"] is None
+    assert data["missing_reason"] == "inconsistent"

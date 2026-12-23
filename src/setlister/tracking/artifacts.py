@@ -9,6 +9,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, StrictBool, StrictInt, model_validator
 
+from setlister.tracking.outbox import RunKind
 from setlister.tracking.payload import (
     SCHEMA_VERSION,
     SEGMENT_LABELS,
@@ -215,6 +216,35 @@ def render_config_json(payload: RunPayload) -> bytes:
     return canonical_json({"artifact_schema_version": ARTIFACT_SCHEMA_VERSION, "params": params})
 
 
+def render_loudness_json(facts: ArtifactFacts, artifact_missing: Mapping[str, MissingReason]) -> bytes:
+    reason = artifact_missing.get("loudness.json")
+    values = facts.loudness if reason is None else None
+    return canonical_json(
+        {
+            "artifact_schema_version": ARTIFACT_SCHEMA_VERSION,
+            "missing_reason": reason,
+            "unit": LOUDNESS_UNIT,
+            "values": list(values) if values is not None else None,
+        }
+    )
+
+
+def render_score_histogram_json(facts: ArtifactFacts, artifact_missing: Mapping[str, MissingReason]) -> bytes:
+    reason = artifact_missing.get("seg_singing_score_hist.json")
+    histogram = facts.singing_score_histogram if reason is None else None
+    return canonical_json(
+        {
+            "artifact_schema_version": ARTIFACT_SCHEMA_VERSION,
+            "counts": list(histogram.counts) if histogram is not None else None,
+            "edges": list(SCORE_BIN_EDGES),
+            "input": "tracks.candidate_scores",
+            "missing": histogram.missing if histogram is not None else None,
+            "missing_reason": reason,
+            "unit": "singing classification score (not probability)",
+        }
+    )
+
+
 def _score_key(score: float | None) -> tuple[bool, float]:
     return score is None, score or 0.0
 
@@ -240,6 +270,24 @@ def decide_artifact_missing(facts: ArtifactFacts, payload: RunPayload) -> dict[s
         or sorted(scores, key=_score_key) != sorted(tracks.candidate_scores, key=_score_key)
     ):
         missing["tracks.csv"] = MissingReason.INCONSISTENT
+
+    length = facts.analysis.loudness_values
+    if facts.loudness is None and length is None:
+        missing["loudness.json"] = payload.missing["loudness.values"]
+    elif facts.loudness is None or len(facts.loudness) != length:
+        missing["loudness.json"] = MissingReason.INCONSISTENT
+
+    histogram = facts.singing_score_histogram
+    if histogram is None:
+        missing["seg_singing_score_hist.json"] = (
+            MissingReason.NOT_RECORDED_AT_ANALYSIS_TIME
+            if facts.analysis.context.run_kind == RunKind.BACKFILL
+            else MissingReason.NOT_MEASURED
+        )
+    elif sum(histogram.counts) + histogram.missing != len(
+        tracks.candidate_scores
+    ) or histogram.missing != tracks.candidate_scores.count(None):
+        missing["seg_singing_score_hist.json"] = MissingReason.INCONSISTENT
     return dict(sorted(missing.items()))
 
 

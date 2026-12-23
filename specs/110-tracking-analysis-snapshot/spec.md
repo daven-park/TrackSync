@@ -1,7 +1,7 @@
 ---
 id: "110"
 title: 저장된 분석 결과 스냅샷 (ORM → 102 AnalysisFacts·104 ArtifactFacts)
-status: Planned        # 2026-12-23 설계. 기록 활성화·Z2 배선은 범위 밖
+status: Done           # 2026-12-23 검증. 기록 활성화·Z2 배선은 범위 밖
 milestone: Post-MVP
 domains: [ING, SEG, REC]
 prd: [FR-15, NFR-04, NFR-10]   # 운영 관측 FR 추가는 089 X8-Doc
@@ -121,3 +121,35 @@ T1~T3으로 끝난다. 바꾸는 제품 파일은 새 모듈 `src/setlister/pipe
 ## 미결 사항
 
 없음(110 범위). B2(호출 위치)·B5(stub 정책)·B8(C2)은 다음 단계 총괄·사용자 결정이며 T1~T3을 막지 않는다. T1부터 순서대로 시작한다.
+
+## 검증 기록
+
+- 2026-12-23, Claude spec-verify(총괄 배정 단독 계산 슬롯). 커밋 범위 `3375ac9..b1d51b6`(구현 `7fe18bc`·`5a1048f`·`5f470e2`, 설계 `3375ac9`는 `86ef1be` 위).
+  환경: `.venv/Scripts`를 PATH 앞에, `PYTHONUTF8=1 UV_OFFLINE=1 uv run --no-sync`. 설치·네트워크·`.env`·실제 데이터·Dev·포트·E2E 없음, 합성 in-memory 입력만.
+- 백엔드 공통 VERIFY(원문): `ruff check .` All checks passed!, `ruff format --check .` 801 files already formatted, `mypy` Success: no issues found in 113 source files,
+  `pytest -q` **2263 passed, 13 deselected**(`-m 'not e2e'`), 8 warnings(서드파티·기존 경고, 110 무관), TOTAL 7383문·1652분기 **100%**("Required test coverage of 100% reached").
+  e2e는 배정 조건(E2E 금지)에 따라 돌리지 않았다. 110은 API·UI·DB 스키마를 건드리지 않고 부르는 곳이 없으므로 e2e 대상 경로가 없다.
+- 수용 기준(`pytest -v` 이름 대조, 110 테스트 33개 모두 통과, 실패·누락 0):
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | `test_analysis_snapshot.py::test_s1_snapshot_matches_the_stored_rows`, `::test_reading_twice_gives_the_same_snapshot_and_ignores_other_analyses`, `::test_read_is_select_only_and_never_names_private_columns`, `::test_non_terminal_or_missing_source_is_none_after_one_select`(6), `::test_empty_and_upload_snapshots` | 10 passed |
+| AC-2 | `::test_segment_stage_follows_096`(4), `::test_corrupt_rows_raise_without_echoing_input`(6) | 10 passed |
+| AC-3 | `test_analysis_snapshot_facts.py::test_live_s1_payload_marks_unstored_measurements_not_measured`, `::test_backfill_s1_payload_has_the_same_values_and_backfill_reasons`, `::test_upload_failure_payload_missing_reasons`, `::test_unmerged_segments_are_refused`(2), `::test_structural_violations_raise_validation_error`, `::test_epoch_ms_reads_naive_as_utc_and_drops_sub_milliseconds` | 8 passed |
+| AC-4 | `test_analysis_snapshot_artifacts.py::test_artifact_missing_parts_follow_104`, `::test_rows_and_histogram_come_from_the_snapshot`, `::test_bundle_carries_no_private_text`, `::test_out_of_range_loudness_blocks_only_the_artifact`, `::test_invalid_analysis_key_is_refused` | 5 passed |
+| AC-5 | `test_analysis_snapshot.py::test_module_imports_and_dependency_direction`(계약 1절과 `==`), `tests/test_architecture.py` | 1 + 12 passed |
+
+- 계약 대조: `analysis_snapshot.py`가 contract 1~5절 본문·시그니처·docstring과 같다. 읽기 SELECT 5개 순서(소스 → 청크 → 구간 → 트랙+추천 개수 한 SELECT → 음량)·열 목록이 2절과 같고, 원문 열은 `tracks.title IS NOT NULL`로만 나온다.
+  사실 조립은 4절 표와 한 줄씩 같다(`StageTimes()`, 분류기 설정·`wall_seconds`·`recovery_restarts`·`resource`·`recognition` None, `segment_facts(pre_merge=None)`). artifact는 5절대로 같은 스냅샷에서 만들고 다시 조립하지 않는다.
+  계약에 없는 `session.no_autoflush`는 "flush 금지"를 강화하는 쪽이라 수용(T1 검토). 모듈에 `Any`·`# type: ignore`·`model_construct`·로그·시계·환경 변수·`add`/`flush`/`commit`/`rollback` 없음, 새 Protocol 없음, 새 pydantic 모델은 `AnalysisSnapshot` 하나.
+  `86ef1be..HEAD`에서 `tracking/`·`ingest/`·`api/`·`db/`·`segmentation/`·`recognition/`·`scripts/`·`docs/`·`test_architecture.py`·`conftest.py`·기존 도우미 세 개·`pyproject.toml`·`uv.lock`·`specs/README.md` 무변경(`git diff --quiet`).
+- 선행 호환(같은 슬롯, `--no-cov`): 096 `test_segment_audit*` 92 passed, 102·104·105·106 `test_tracking_*` 697 passed, 108 `test_segment_facts*` 84 passed, 109 `test_recognition_facts*` 41 passed, `test_architecture.py` 12 passed.
+  (109 검증 기록의 `test_architecture.py` 13 passed는 현재 수집 12개와 다르다. 이 파일은 `000b150` 뒤 변경이 없으므로 109 기록의 숫자 오기로 보며 110과 무관하다.)
+- 가림·결측·읽기 전용: S1·S2 스냅샷 JSON, Run 페이로드 세 개, artifact 번들 11개 파일 모두 합성 `SECRET` 없음. 캡처 SQL은 모두 SELECT이고 금지 토큰 0건, 읽기 뒤 세션 `new`·`dirty`·`deleted` 빔. 저장되지 않은 측정은 실시간 `not_measured`·소급 `not_recorded_at_analysis_time`(S1 32개, S2 44개)이고 지표는 두 경우 같다.
+- 추가 탐침(추적 테스트 아님, `.agent-reports/` git 무시, 제품 미수정, 합성 행만): `.agent-reports/110-verify-probe/test_probe_110_verify.py` 6개 + T3 검토 탐침 `.agent-reports/110-T3-probe` 4개 = **10 passed**.
+  (1) T2 집계 빈칸 — S1에 `embedding` 곡(추천 2)과 추천 있는 비후보 `manual` 곡(추천 1)을 더한 스냅샷의 트랙 사실이 계약 4절대로 `candidates 2`·`auto_titled 1`·`with_suggestions 3`·`suggestions_total 6`·`candidate_scores (0.42, 0.9)`(실시간·소급 같음).
+  (2) T2 검토에서 추적 테스트를 살아남은 변이체 세 개(`auto_titled=0`, 추천을 후보만 세기, 점수를 모든 트랙에서 세기)를 메모리 복사본에 적용하면 세 개 모두 위 값과 달라진다 — 탐침은 잡지만 **추적 테스트에는 아직 없다**(다음에 테스트를 손볼 때 옮길 후보, 계약 변경 없음).
+  (3) `finalize_source` 앞 실패(청크만 있고 구간 없음)는 `empty`로 예외 없이 Run 사실을 만든다. (4) 같은 DB를 두 번 읽으면 스냅샷·페이로드 `==`(재조정 `DUPLICATE` 전제).
+- 미활성 확인: `src/`에서 `analysis_snapshot`을 import·호출하는 곳은 모듈 밖 0건(grep). 기록은 켜지 않았고 앱 배선·`artifact_uploads=True`·인식 활성화 없음, 101 G-Z5는 닫힌 채다. B1~B8은 "범위 밖" 표 그대로 총괄·사용자 결정으로 남는다.
+- 화면: UI 도메인 없음, 브라우저 확인 대상 아님.
+- `specs/README.md` 현황 갱신은 배정 조건(공유 문서 금지)에 따라 하지 않았다. 통합 시 총괄이 110을 Done으로 올린다.

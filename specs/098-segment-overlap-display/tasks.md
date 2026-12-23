@@ -359,7 +359,18 @@ contract 6절 표 그대로 — T9(`waveform-detail.test.tsx` `aria-valuetext` �
   ④ 창(`detail`) x 30 `"touch"` 누름 → `advanceTimersByTime(LONG_PRESS_MS)` → x 66 이동 → `onViewChange` 정확히 `(360, false)` 한 번, 놓은 뒤 `onSeek` 0번(지금과 같음), `vi.getTimerCount()` 0(창 누름은 타이머 없음).
   RED 예상: ①에서 `onSeek(1800)` 호출로 실패.
 - 커밋: `fix(frontend): keep a touch long press on the overview from seeking`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `5ac95d5`
+- 검토(Claude, 2026-12-23): 범위 `208c791..5ac95d5` 커밋 하나·파일 둘(`waveform-overview.tsx`, `waveform-overview.test.tsx` 새 `it` 하나 + import 한 줄), 트레일러 `Task: 098-T17`·`Co-Authored-By: Codex`,
+  `agent_scope.py --range 208c791..HEAD` exit 0. 기존 테스트 본문 0줄 삭제, `waveform.ts`·상세·`segments*`·백엔드·락파일 0줄.
+  contract 3.3 대조: T16 상수 `LONG_PRESS_MS`·`TAP_SLOP_PX` import, 리터럴 `4` 두 곳(`onPointerMove`·`finish`) → `TAP_SLOP_PX`(값 불변); `Gesture` 타입에 `held`·`timer`;
+  타이머는 `"touch"`·`"pen"`이고 창 밖 누름(`start === null`)일 때만, gesture 객체 `held`만 바꾸고 `setState` 없음; 이미 gesture가 있으면 `pointerdown`이 먼저 돌아가 고아 타이머 없음;
+  `finish`(up·cancel·lostcapture)에서 ref 비움 뒤 늘 `clearTimeout`·캡처 해제, 이동 안 함 조건에 `|| active.held`. 창 끌기·마커·`onViewChange(…, true)` 그대로.
+  테스트(가짜 타이머, `setupPointer()` 하나, `finally`에서 `useRealTimers`): ① touch·pen 각각 x 180 누름 500ms → x 182(허용 폭 안) 놓음 0번·캡처 해제·타이머 0 ② 같은 루프에서 499ms → `onSeek(1800)`·`onViewChange(1500, true)` 한 번(길게 누른 뒤 짧은 탭 초기화도 겸함)
+  ③ 마우스 타이머 0개·500ms 뒤 1800 한 번 ④ 창 x 30 touch → 타이머 0·500ms 뒤 x 66 끌기 `(360, false)` 한 번·`onSeek` 0번 ⑤ cancel·lostcapture 각각 타이머 1 → 0·캡처 해제·0번.
+  Codex 증거: `098-T17-RED.log` 원출력(touch 500ms에서 `onSeek(1820)` 1회 — x 182 놓음이라 메모의 1800과 다름, 실패 이유는 예상대로), `attempt1.log`(첫 구현 뒤 ④의 `onViewChange` 기록을 ⑤ 전에 비우지 않은 테스트 쪽 실수 — 제품 코드 무관, `mockClear` 추가로 해결),
+  `GREEN.log` 1 passed; `lint.log`·`typecheck.log` 오류 없음, `test.log` 88파일 483건(T16 482 + 1)·커버리지 4종 100%(구문 1676·분기 1480·함수 474·줄 1452). 검토자 재실행: 대상 파일 7 passed(`.agent-reports/098-T17-review/focused.log`).
+  비차단 관찰: 길게 누르는 중 `pointermove` ≤ 4px를 거친 경우는 따로 없음(놓는 좌표 2px 차이로 `finish`의 허용 폭만 봄 — `onPointerMove`의 `moved` 경로는 097 기존 테스트가 덮음). `pointerType` 빈 문자열은 코드상 타이머 없음(시험 없음, 마우스와 같은 경로).
+  이로써 AC-15(상세·개요) 단위 완료. 차단 사항 없음 → T18은 계획대로 총괄의 **G2**(고정 포트 E2E 슬롯) 배정 뒤에만 진행.
 
 ### T18 브라우저에서 터치 탭·길게 누르기·느린 끌기를 확인한다
 - 담당: Codex · AC: AC-16 · 선행: T17, 고정 포트 E2E 슬롯(G1과 같은 방식 — 총괄 배정 없으면 멈춤)

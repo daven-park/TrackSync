@@ -6,10 +6,10 @@
 
 ## 공통
 
-- **시작 조건: 미충족.** spec.md "결정" D1~D11이 총괄 승인되면 spec `status`를 `Planned`로 바꾸고(Claude) T1부터 순서대로 시작한다. 권고와 다르게 승인되면 contract.md를 먼저 고친다.
-  106 C2(멈춘 행 폐기 방침)는 시작 조건이 아니다. 114는 C2를 추정하지 않는다.
+- **시작 조건: 충족.** spec.md "결정" D1~D11·K1~K7이 2026-12-23 권고 그대로 총괄 승인됐다(`57405e5` 기준, 오프라인 조회 한정, spec `status: Planned`). T1부터 순서대로 시작한다.
+  106 C2(멈춘 행 폐기 방침)는 시작 조건이 아니고 사용자 결정 대기다. 114는 C2를 추정하지 않는다. 활성화·삭제·`requeue`·전송자·실제 데이터·네트워크·Dev는 승인 범위 밖이다.
 - **구현은 Codex**(codex-relay), 태스크 하나씩. 값·이름·문구·시그니처·SQL 열 목록은 [contract.md](contract.md) 1~6절에서 **그대로 복사**한다.
-- 기준: `c0c5cc4`(113 Done) 위 114 설계 커밋.
+- 기준: `c0c5cc4`(113 Done) 위 114 설계 `57405e5`와 그 승인 기록 커밋.
 - **수정 파일이 아닌 것**: 새 파일 밖의 `src/setlister/tracking/*`(`outbox.py`·`spool.py`·`sender.py`·`lifecycle.py`·`rest.py`·`artifacts.py` 포함), `src/setlister/pipeline/*`(113 `backfill.py` 포함), `api/*`·`ingest/*`·`db/*`·`segmentation/*`·`recognition/*`, `scripts/*`,
   기존 테스트와 도우미(`tests/tracking_spool_fixtures.py`·`tests/tracking_artifact_fixtures.py`·`tests/backfill_fixtures.py`는 import만), `tests/test_architecture.py`, `tests/conftest.py`, `pyproject.toml`·`uv.lock`·`deploy/`·`docs/`·`specs/`. 바꿔야 할 것 같으면 멈추고 보고한다.
 - **기존 테스트 보존**: 매 태스크 GREEN 뒤 `pytest --no-cov -q tests/test_architecture.py tests/test_tracking_outbox.py tests/test_tracking_spool_outbox.py tests/test_tracking_upload_outbox.py tests/test_tracking_lifecycle.py tests/test_backfill_read_only.py`를 고치지 않은 채 통과시킨다.

@@ -1,7 +1,7 @@
 ---
 id: "114"
 title: 멈춘 outbox 행 읽기 전용 조회 CLI (이유·스풀 유무·크기, 쓰기·이동·네트워크 없음)
-status: Draft          # 2026-12-23 설계(Claude). D1~D11 총괄 승인 전에는 T1을 시작하지 않는다
+status: Planned        # 2026-12-23 설계(Claude)·D1~D11 총괄 승인(`57405e5` 권고 그대로, 오프라인 조회 한정)
 milestone: Post-MVP
 domains: [ING]
 prd: [NFR-04, NFR-10]   # 운영 관측 FR 추가는 089 X8-Doc
@@ -92,7 +92,7 @@ T1~T4로 끝난다. 바꾸는 제품 파일은 새 모듈 하나다.
 - AC-4 (R5, R6, R7). CLI가 계약 5절 종료 코드표대로 끝나고, 성공·거절 모두 stdout에 JSON 하나·stderr 빔이다. 소켓을 막아도 성공하고, 실행 뒤 본 파일 지문이 같으며 작업 폴더가 빈 채다.
   `SETLISTER_TRACKING_OUTBOX_PATH`가 다른 outbox를 가리켜도 `--outbox`만 읽는다. 바꾸는 옵션·`--help`·URL 형식·범위 밖 `--limit`는 64이고 파일을 열지 않는다. 새 모듈 import가 계약 1절 집합과 같다(`ast`).
 
-## 결정 (총괄 승인 대기 — 아래 "권고"가 이 설계의 기본값)
+## 결정 (2026-12-23 총괄 승인 — `57405e5` 권고 그대로, 오프라인 조회 한정)
 
 | ID | 질문 | 권고(이 설계의 기본값) | 대안 | 영향 태스크 |
 |---|---|---|---|---|
@@ -108,7 +108,7 @@ T1~T4로 끝난다. 바꾸는 제품 파일은 새 모듈 하나다.
 | D10 | 종료 코드 | **0 성공(멈춘 행 0개 포함), 4 `invalid_stored_data`, 5 `unsupported_schema`, 6 `outbox_unavailable`(열기 실패·잠김·읽기 중 SQLite 오류), 64 `usage`**. 시계·환경 없음(출력이 같은 파일에 대해 결정적) | 멈춘 행이 있으면 0 아닌 코드 — 감시 스크립트용은 FO-3에서 | T4 |
 | D11 | 읽기 트랜잭션 | **연결 하나에 `BEGIN`(deferred) 하나, 대기 2초, 끝에 `ROLLBACK`** | 트랜잭션 없음 — 합계와 목록이 서로 다른 순간을 볼 수 있음 | T3 |
 
-## 계약 충돌 (선행 문서는 고치지 않음 — 총괄이 정리)
+## 계약 충돌 (선행 문서는 고치지 않음 — 총괄이 정리. 아래 114 처리는 오프라인 조회에 한해 총괄 승인됨)
 
 | ID | 충돌 | 근거 | 114의 처리(제안) |
 |---|---|---|---|
@@ -137,10 +137,20 @@ T1~T4로 끝난다. 바꾸는 제품 파일은 새 모듈 하나다.
 - 2026-12-23 설계(Claude, 이 스펙): 조회는 `sqlite3` 읽기 전용 연결 하나, 트랜잭션 하나, 모듈 하나. 새 pydantic 모델은 `SpoolSummary`·`StoppedRow`·`OutboxInspection` 셋, 새 Protocol·추상 클래스 없음.
 - 2026-12-23 설계: 출력은 104 `canonical_json`을 그대로 쓴다. 시계를 읽지 않아 같은 파일은 같은 바이트를 낸다. 거절 이유는 열거형 하나(`InspectRefusal`)와 종료 코드표 하나, 예외 문구·입력값은 출력하지 않는다.
 - 2026-12-23 설계: 이 스펙은 106 C2를 결정하지 않는다. 조회는 C2의 어느 선택(보존·폐기·끝내기)에서도 같은 모양으로 쓰인다.
+- 2026-12-23 총괄 승인(`57405e5` 기준): D1~D11을 권고 그대로, K1~K7은 위 표의 114 처리대로 승인. **오프라인 조회에만 해당한다.** 지켜야 할 것:
+  - D1·D3: `sqlite3`만 쓰는 모듈 하나. 명시한 파일 경로(`--outbox`)만 받아 내부에서 퍼센트 이스케이프한 `mode=ro` URI로 연다. 환경 변수·`resolve_outbox_path` 없음.
+  - D2·D11: 읽기는 `sqlite3` 읽기 전용 연결 하나의 `BEGIN`(deferred) 스냅샷 하나, 끝에 `ROLLBACK`. `immutable`·`nolock` 없음. 닫힌 WAL 파일의 `-shm`·`-wal` 보조 파일은 문서화된 부작용이다.
+  - D4: 이전·스키마 생성 없음(`ensure_outbox_schema`·제품 엔진 없음). `user_version` 1·2만 읽는다.
+  - D5·D7: 스풀 본문을 읽지 않고 저장 열 `size_bytes`만 보고한다.
+  - D6: `last_error`는 엄격한 허용 형식만 통과하고 나머지(Windows 경로 회귀 `C:\Users\…` 포함)는 `unrecognized`다.
+  - D8·D9: 목록은 `--limit`(1..1000)로 묶고, 합계는 전체 행 기준으로 목록과 같은 스냅샷에서 일관되게 낸다. 잘못된 저장값은 보고서 전체를 거절한다.
+  - D10: 종료 코드표 그대로, 시계·환경 없음.
+  - 이 승인은 **106 C2 승인이 아니다**(C2는 사용자 결정 대기). 활성화·삭제·`requeue`·전송자·실제 데이터·`.env`·네트워크·Dev 실행은 승인되지 않았다(FO-1~FO-7).
 
 ## 미결 사항
 
-- D1~D11의 총괄 승인. 승인 전에는 `status: Draft`이고 T1을 시작하지 않는다. 권고와 다르게 정하면 계약·태스크를 먼저 고친다.
-- 106 C2(멈춘 행 폐기 방침)는 사용자 결정으로 남는다 — 114의 시작 조건이 아니다.
-- T1 착수 확인(2026-12-23, `c0c5cc4`): 계약이 쓰는 099 `OUTBOX_METADATA`·`OUTBOX_SCHEMA_VERSION`·`RowState`·`StopReason`·`RunIdentity`·`RunKind`·`EventKind`·`EventState`, 094 `rest.Operation`·`FailureKind`, 099 `sender.UNCONFIRMED_ERROR`(테스트만),
-  104 `canonical_json`, 도우미 `tracking_spool_fixtures.outbox_at`·`make_v1_outbox`·`seed_v1_rows`·`opening_and_terminal`, `tracking_artifact_fixtures.live_full_artifacts`·`backfill_artifacts`·`LIVE_KEY`·`UPLOAD_KEY`·`BACKFILL_KEY`, `backfill_fixtures.SECRET`·`PATH_TOKEN`·`SPECIAL_NAME`·`fingerprint`·`block_network`가 모두 있다. 선행 변경 없이 시작할 수 있다.
+- 114 안의 미결 없음(D1~D11·K1~K7 2026-12-23 승인). 106 C2(멈춘 행 폐기 방침)는 사용자 결정으로 남지만 114의 시작 조건이 아니다. FO-5·FO-7 공유 문서 정리는 총괄 몫.
+- T1 착수 확인(2026-12-23, `57405e5` — `c0c5cc4` 뒤 제품 변경 없음): 계약이 쓰는 099 `OUTBOX_METADATA`·`OUTBOX_SCHEMA_VERSION`·`RowState`·`StopReason`·`RunIdentity`·`RunKind`·`EventKind`·`EventState`, 094 `rest.Operation`·`FailureKind`·`MlflowRun`, 099 `sender.UNCONFIRMED_ERROR`(테스트만),
+  104 `canonical_json`(bytes), 105 `spool.encode_artifact_facts`, 도우미 `tracking_spool_fixtures.outbox_at`·`make_v1_outbox`·`seed_v1_rows`·`opening_and_terminal`, `tracking_artifact_fixtures.live_full_artifacts`·`backfill_artifacts`·`LIVE_KEY`·`UPLOAD_KEY`·`BACKFILL_KEY`, `backfill_fixtures.SECRET`·`PATH_TOKEN`·`SPECIAL_NAME`·`fingerprint`·`block_network`가 모두 있다.
+  scratchpad probe(`p114t1/seed.py`, 합성 임시 파일만)로 6.1 시드를 `SPECIAL_NAME` 경로에 그대로 만들어 2절 규칙으로 열었다: 상태·이유·식별·시도·`updated_ms` 순서와 스풀 4857·3434 B·`"1"`이 6.1과 같고, `INSERT`·`PRAGMA journal_mode=DELETE`가 `OperationalError`, 닫은 뒤 본 파일 지문이 같고 새 항목은 `-shm`(32768 B)·`-wal`(0 B)뿐이다.
+  계약 보충 두 가지(6.1): `claim_next`의 리스 소유자는 32자 소문자 hex여야 하므로 `CLAIM_OWNER = "9" * 32`를 쓴다, `BACKFILL_KEY`의 시도는 0이다. `fingerprint(path)`는 파일 경로를 받아 그 폴더 전체를 본다. 선행 변경 없이 T1을 시작할 수 있다.

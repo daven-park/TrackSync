@@ -1,6 +1,6 @@
 # 114 계약
 
-1~6절은 spec "결정" D1~D11 **권고 기준 초안**이다. 총괄 승인 뒤 확정되며 T1~T4의 기준이 된다. 승인 내용이 권고와 다르면 이 문서를 먼저 고친다. 7절은 선행 계약과의 관계다.
+1~6절은 spec "결정" D1~D11 권고 그대로 **2026-12-23 총괄 승인으로 확정**됐다(`57405e5` 기준, 오프라인 조회 한정). T1~T4의 기준이며 바꿀 때는 이 문서를 먼저 고친다. 7절은 선행 계약과의 관계다.
 값·이름·문구·시그니처·SQL 열 목록은 구현에서 그대로 복사한다. 여기 적지 않은 089·094·099·101·102·104·105·106·113 계약은 **바뀌지 않는다**.
 
 ## 1. 모듈 배치와 의존 규칙
@@ -271,14 +271,14 @@ if __name__ == "__main__":
 
 - 다시 내보내기(import만, 원본 수정 금지): `tracking_spool_fixtures`의 `outbox_at`·`make_v1_outbox`·`seed_v1_rows`·`opening_and_terminal`, `tracking_artifact_fixtures`의 `live_full_artifacts`·`backfill_artifacts`·`LIVE_KEY`·`UPLOAD_KEY`·`BACKFILL_KEY`,
   `backfill_fixtures`의 `SECRET`·`PATH_TOKEN`·`SPECIAL_NAME`·`fingerprint`·`block_network`.
-- `PENDING_KEY = "c" * 32`, `FINALIZED_KEY = "d" * 32`, `ODD_KEY = "e" * 32`.
+- `PENDING_KEY = "c" * 32`, `FINALIZED_KEY = "d" * 32`, `ODD_KEY = "e" * 32`, `CLAIM_OWNER = "9" * 32`(099 `claim_next`는 32자 소문자 hex 소유자만 받는다. 아래 표의 `claim_next(now_ms=…)`는 모두 `claim_next(CLAIM_OWNER, now_ms=…)`).
 - `seed_inspection_outbox(path: Path) -> None` — 제품 API(`outbox_at` → `TrackingOutbox`)로 만들고 닫는다. 아래 표 그대로(시각은 `now_ms`):
 
 | 키 | 만드는 방법 | 결과 상태 |
 |---|---|---|
 | `LIVE_KEY` | `live_full_artifacts()` 사실로 `add_terminal(…, now_ms=1000, artifact_spool=encode_artifact_facts(…))` → `claim_next(now_ms=1001)` → `set_run_id(MlflowRun(run_id="f"*32, start_time=1, artifact_uri=f"mlflow-artifacts:/1/{SECRET}/artifacts"), duplicate_count=0, now_ms=1002)` → `record_failure(PERMANENT, "MLflow log_batch failed: permanent (HTTP 403)", now_ms=4000)` | `stopped/permanent`, `resolved`, 시도 1, 대기 사건 1, 종료 `pending`, 스풀 4857 B·`"1"` |
 | `UPLOAD_KEY` | `register(opening_and_terminal(live_full_artifacts(), UPLOAD_KEY)[0], now_ms=2000)` → SQL `attempts=47` → `claim_next(now_ms=2001)` → `record_failure(TRANSIENT, "unexpected RuntimeError", now_ms=3000)` | `stopped/attempts_exhausted`, `unresolved`, 시도 48, 대기 0, 종료 `absent`, 스풀 없음 |
-| `BACKFILL_KEY` | `backfill_artifacts()` 사실로 스풀 포함 `add_terminal(now_ms=2500)` → `claim_next(now_ms=2501)` → `stop(ARTIFACTS_CORRUPT, "artifacts_corrupt", now_ms=5000)` | `stopped/artifacts_corrupt`, 스풀 3434 B·`"1"` |
+| `BACKFILL_KEY` | `backfill_artifacts()` 사실로 스풀 포함 `add_terminal(now_ms=2500)` → `claim_next(now_ms=2501)` → `stop(ARTIFACTS_CORRUPT, "artifacts_corrupt", now_ms=5000)` | `stopped/artifacts_corrupt`, `unresolved`, 시도 0, 스풀 3434 B·`"1"` |
 | `ODD_KEY` | `register(opening_and_terminal(live_full_artifacts(), ODD_KEY)[0], now_ms=2600)`(`PENDING_KEY`·`FINALIZED_KEY`도 같은 방식) 뒤 SQL: `state='stopped'`, `stop_reason='future_reason'`, `run_kind='future'`, `identity='odd'`, `last_error=f"C:\\Users\\{SECRET}\\{PATH_TOKEN}.db"`, `updated_ms=5000` | 모두 `unrecognized`, 스풀 없음 |
 | `PENDING_KEY` | `register(now_ms=2700)` | `pending`(목록 밖) |
 | `FINALIZED_KEY` | `register(now_ms=2800)` 뒤 SQL `state='finalized'` | `finalized`(목록 밖) |

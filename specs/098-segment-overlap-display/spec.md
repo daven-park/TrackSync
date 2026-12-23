@@ -1,7 +1,7 @@
 ---
 id: "098"
 title: 겹친 구간 표시 — 배타 색·분류 띠·겹친 라벨 말풍선·미분류·영상 길이 기준 비율 (C/D 화면 연동)
-status: Planned
+status: Done
 milestone: Post-MVP
 domains: [UI, SEG]
 prd: [FR-14, FR-20, FR-26, NFR-08, NFR-10]
@@ -93,3 +93,66 @@ depends_on: ["082", "090", "097", "103"]
 2. 미분류 칸 표시 기준 = `unclassifiedSeconds > 1e-9`(103 6절 부동소수 잔여 제외), 반올림 0%여도 보임 — 숨기면 "다 분류됐다"로 읽혀 정직하지 않다.
 3. 082 경로는 범례를 바꾸지 않고 쌓임 순서만 우선순위로 — 097 R8 "082 경로 그대로"를 최소한으로 깨는 방법. 신뢰도 투명도가 있으면 아래 색이 비칠 수 있고, 정확한 라벨은 말풍선이 준다.
 4. 말풍선 문구 "분류 안 됨" → "미분류" 통일(범례·비율 칸과 같은 말).
+
+## 검증 기록
+
+**spec-verify 2026-12-23 (Claude, T15 포함) — 통과(아래 "확인 못 함" 1항목 명시).** 커밋 범위 `78fff42..4b3c975`(첫 구현 T1 `393ee2f`의 부모 ~ T14 검토 기록), 화면 대조 기준 `e3e7528`.
+원문 로그·스크린샷·측정값은 `.agent-reports/098-T15/`(gitignore), 스크립트는 `.agent-reports/098-T15-prep/`(RUNBOOK·`t15.spec.ts`·`synthetic.ts`).
+
+격리 환경: 워크트리 `4b3c975` 깨끗한 상태, Node 22.24.0, `corepack pnpm@10.30.1` 오프라인. 백엔드는 WSL 새 디렉터리에 단계마다 `git archive 4b3c975`(`get-tar-commit-id` 일치, tar sha256 동일)
+— `e3e7528..4b3c975`에서 `src`·`tests`·`pyproject.toml`·`uv.lock`·`package.json`·락파일 0줄이라 기준·이후 빌드에 같은 백엔드. 098-T14의 `.venv`를 복사(`uv.lock`·`pyproject.toml` `cmp` 일치, editable 경로를 새 `src`로, `setlister.__file__` 확인).
+단계마다 새 `e2e.db`, 합성 입력만, 실 YouTube·외부 네트워크 없음(외부 요청 0건 기록). 실행 전후 Windows·WSL 3000/8000/8099 리스너 없음, `data/e2e-mail` 비어 있음(전후 동일).
+`frontend/e2e/.auth/user.json`은 e2e globalSetup이 실행마다 새로 쓰는 시험용 세션이라 내용이 바뀌었다(실행 전 바이트를 따로 보관하지 않아 그대로 되돌리지 못함, 다음 e2e 실행이 다시 씀).
+
+**테스트 파이프라인 — 프런트엔드(고정 순서)**
+- `pnpm lint` exit 0 · `pnpm typecheck` exit 0
+- `pnpm test --pool forks --maxWorkers 1` — Test Files 88 passed (88), Tests 481 passed (481). 커버리지 Statements 100% (1659/1659), Branches 100% (1462/1462), Functions 100% (472/472), Lines 100% (1438/1438).
+- `pnpm build` exit 0 (워크트리, Turbopack)
+- Playwright 전체 — `Running 49 tests using 1 worker`, 49 passed (3.6m). `segment-overlap.spec.ts` #29·#30 포함.
+- 백엔드: 이 범위 변경 0파일이라 미실행(API·DB 변경 없음). 백엔드 런타임은 위 Playwright 49건에서 실제 서버로 확인.
+
+**수용 기준 대조** (단위 테스트는 위 481건 실행에 포함, 이름은 `git grep`으로 파일 위치 확인)
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | `waveform.test.ts` clips and merges one label's segments into lane intervals | 통과 |
+| AC-2 | `waveform.test.ts` anchors a tooltip inside the waveform | 통과 |
+| AC-3 | `waveform.test.ts` describes the labels at a moment | 통과 |
+| AC-4 | `segment-lanes.test.tsx` draws one lane per present label in priority order | 통과 |
+| AC-5 | `waveform-overview.test.tsx` colours bars by the exclusive label and memoises them · labels a short overview at the centres of the bars it draws · `waveform-detail.test.tsx` colours bars by the exclusive label and memoises them | 통과 |
+| AC-6 | `waveform-overview.test.tsx` ignores secondary mouse buttons · `waveform-detail.test.tsx` ignores secondary mouse buttons and keeps touch drags | 통과 |
+| AC-7 | `waveform-detail.test.tsx` lists overlapping labels in the hover tooltip | 통과 |
+| AC-8 | `waveform-detail.test.tsx` names the labels at the preview for touch and keyboard | 통과 |
+| AC-9 | `segment-timeline.test.tsx` shows segment lanes and the unclassified legend with loudness | 통과 |
+| AC-10 | `segment-timeline.test.tsx` shows shares of the video length with unclassified time · shows the measured shares | 통과 |
+| AC-11 | `segment-timeline.test.tsx` stacks overlapping blocks by priority and lists their labels · shows a time and label tooltip on hover | 통과 |
+| AC-12 | e2e `segment-overlap.spec.ts` shows overlapping segments, unclassified time and seeks with the primary button · shows dashes without a video length | 통과 |
+| AC-13 | T15 화면 대조(아래) | 통과 — 길게 누르기 1항목 확인 못 함 |
+| AC-14 | T15 비용·회귀(아래) | 통과 |
+
+**계약 대조** — 7절 변경 파일: `git diff --stat e3e7528..4b3c975` 11파일 전부 7절 표 안(+756 −54). `segments.ts`·`segments.test.ts`·`loudness-bars.tsx`·`result-area.tsx`·`ui.ts`·`globals.css`·백엔드·`package.json`·락파일·기존 e2e 0줄.
+`scripts/agent_scope.py --range e3e7528..4b3c975` exit 0. 컴포넌트(`frontend/src/components`)의 `labelAt`·`segmentShares` 0건 — 남은 곳은 `segments.ts` 정의와 `segments.test.ts`뿐(D 소유).
+3.2절 상세(`useMemo` 키·`values.length` 분모·`start` 포함·주 버튼 규칙·`[-webkit-touch-callout:none]`·말풍선 앵커), 4.2절 비율 칸(1e-9·열 클래스·문구), 2절 띠(`aria-hidden`·우선순위 줄)는 코드와 일치. 5절 문구는 화면에서 그대로 보임.
+
+**화면 대조(T15, AC-13)** — production 빌드 쌍(기준 `e3e7528`·이후 `4b3c975`, 각 `git archive` + 같은 `node_modules`; Turbopack이 바깥을 가리키는 `node_modules` 연결을 거부해 쌍 둘 다 `next build --webpack`으로 같은 번들러).
+업로드 작업 + `/timeline` 가로채기, 입력 3종: contract 8절 고정(D 1200), 같은 구간·길이 `null`, 합성 Dev 규모(시드 98015, 구간 863·음량 21,846개·D 21,845.4, 라벨 합 24,295초, 같은 라벨 겹침 119·다른 라벨 겹침 271·끝 넘김 2, sha256 `e739db91…`).
+폭 320·375·390·768·1024·1280·1440·1920 × 라이트·다크 = 16조합 × 3입력 × 2빌드 = 96 측정, 스크린샷(전체·카드·말풍선)은 `098-T15/{before,after}/shots`, 쌍 표 `098-T15/pairs.md`.
+- 가로 넘침: 이후 48조합 전부 문서 0px, 카드 안 요소 중 화면 밖 0개, 콘솔 오류 0건(기준도 0px).
+- 말풍선 경계(x = 2%·50%·98%): 이후 144건 전부 카드 안(기준은 96건이 카드 밖 — 양 끝 `whitespace-nowrap`·가운데 고정). 320px에서 2~3줄로 줄바꿈, 375px 이상 대부분 2줄.
+- 비율 칸: 고정 입력 50·4·4·13·미분류 29%(기준은 구간 합 분모라 50·4·33·13%), 결측 "—" 네 칸과 결측 문구, 합성 67·2·20·8·미분류 3% = 103 `segmentCoverage` 계산값. 열 `sm:grid-cols-5`/결측 `-4`.
+- 범례·비율 칸 줄 수와 카드 높이(고정 입력 라이트, 기준 → 이후): 320 590→703, 375·390 550→683, 768 504→563, 1024 520→583, 1280 464→523, 1440·1920 428→507px.
+  이후 범례 줄 수 320~390·1024px 2줄, 768·1280px 이상 1줄; 비율 칸 320~390px 3줄(5칸 2열), 768px 이상 1줄. 라이트·다크 높이 차이 없음.
+- 분류 띠: 줄 순서 singing·humming·bgm·talk(구간 있는 라벨만), 높이 4px(sm 6px). 최대로 축소하면 BGM 띠 span 보임(고정 1개, 합성 106개).
+  BGM 띠는 보이지만 옅다 — 카드 바탕 대비 라이트 1.48:1·다크 2.01:1, 막대에서 BGM과 미분류 색 대비 라이트 1.16:1(비차단 관찰, 띠는 장식이고 라벨은 말풍선·값 글자가 준다).
+- 키보드(1440·375): Tab 13번에 슬라이더, ←/→ 미리보기 말풍선 = `aria-valuetext` "03:40 · 완곡 가창", 화살표 중 `seekTo` 0번, Enter 뒤 1.5초 기다려도 정확히 1번.
+- 마우스(1440·375, 각 동작 뒤 1.5초 기다린 수로 늦은 중복 확인): 상세 오른쪽 누르기 미리보기 0·`seekTo` 0번, 개요 오른쪽 0번, 가운데 버튼 0번, 앱이 `contextmenu`를 막지 않음;
+  상세 왼쪽 클릭 정확히 1번, 끌기 중 0번·놓은 뒤 1번(말풍선 "08:00 · 완곡 가창 + 대화/소통"), 개요 창 밖 누르기 1번. 기준 빌드는 오른쪽 2번·가운데 1번 이동(R8 결함 재현).
+- 터치 흉내(375, CDP): 끌기 중 말풍선 "06:57 · 완곡 가창 + 대화/소통"·`seekTo` 0번, 놓은 뒤 1번, 가로 스크롤 0, 상세에 `[-webkit-touch-callout:none]`.
+  **확인 못 함 — 길게 누르기 0번:** 흉내 900ms 누름(원시 touch 이벤트와 `Input.synthesizeTapGesture` 둘 다)은 `pointerdown`·`pointerup`만 생기고 `contextmenu`·`pointercancel`이 없어, 앱이 R8대로 "놓을 때 한 번 이동"으로 처리해 1번 이동했다(기준 빌드도 1번).
+  실제 기기의 길게 누르기 메뉴가 `pointercancel`을 내는지는 이 환경에서 확인할 수 없다. contract에는 길게 누르기를 이동과 구분하는 규칙이 없고(3.2절은 메뉴를 줄이는 클래스만), R8 "터치 = 놓을 때 한 번"과 맞는 동작이라 결함으로 보지 않았다 — 0번을 보장하려면 별도 스펙에서 누름 시간 규칙을 정해야 한다.
+
+**비용·회귀(AC-14)** — 합성 입력, 1440 라이트, 재생 흉내(시계가 흐르는 YouTube 흉내, 500ms 폴링) 30초: 폴링 60번, 긴 작업(>50ms) **0건**(쉬는 10초도 0건),
+폴링 → 화면 커밋(MutationObserver) p50 2.2ms·p95 8.9ms·최대 10.4ms, CDP TaskDuration +459ms·ScriptDuration +184ms/30초. 기준 빌드: 긴 작업 0건, p50 3.1·p95 12.1·최대 22.4ms.
+막대 라벨 계산이 긴 작업 원인이 아니므로 D에 칸 목록 export를 요청하지 않는다(R9 메모로 충분). 전체 게이트는 위 파이프라인, 범위 diff는 위 계약 대조.
+
+**남은 것(098 밖)** — D: `labelAt`·`segmentShares` 삭제(HANDOFF "D로 넘기는 것"). 길게 누르기 이동 규칙이 필요하면 별도 스펙. `specs/README.md` 현황 행은 총괄.

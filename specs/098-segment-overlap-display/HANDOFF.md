@@ -31,5 +31,9 @@ contract 6절 — `segment-timeline.test.tsx` 2개(T12 비율·문구, T13 말�
 
 ## D로 넘기는 것 (098 밖)
 
+- **요청(2026-12-23, T15 확인 뒤):** `4b3c975` 기준 `frontend/src/components`의 `labelAt`·`segmentShares` 사용 0건(`git grep` 확인), 남은 곳은 `segments.ts` 정의와 `segments.test.ts` 기존 블록뿐이다.
+  D 승인 뒤 D 스펙에서 두 함수와 그 테스트 블록을 삭제해 달라(커버리지 100% 유지). 칸 목록 export는 요청하지 않는다 — T15 비용 측정에서 긴 작업 0건.
+- 098 밖 후속 후보(결정 필요): 터치 길게 누르기를 이동과 구분하는 규칙(지금은 R8대로 놓을 때 1번 이동), 라이트 모드 BGM·미분류 색 대비(디자인 토큰, 공용).
+
 - T13 뒤 컴포넌트의 `labelAt`·`segmentShares` import가 0건이 된다. 삭제(와 `segments.test.ts`의 해당 기존 블록 정리)는 D 승인 뒤 D 스펙에서.
 - T15 비용 측정에서 막대 라벨 계산이 긴 작업(>50ms)의 원인이면 칸 목록 export(`exclusiveLabelAt` 일괄)를 D에 요청한다. 지금은 `useMemo`로 충분하다고 본다.

@@ -304,4 +304,8 @@ contract 6절 표 그대로 — T9(`waveform-detail.test.tsx` `aria-valuetext` �
 - 메모: contract 9절 행렬·측정. 기준 빌드 `e3e7528`과 T14 뒤 빌드를 같은 입력으로 찍어 `.agent-reports/098-T15/`에 쌍으로 둔다(gitignore). 합성 Dev 규모 입력은 고정 시드 스크립트로
   `.agent-reports/098-T15-prep/`에 만든다(실데이터·Dev 접속 없음). 전체 test-pipeline(프런트) 실행, AC-14 diff 검토(`segments.ts`·백엔드 0줄, `agent_scope.py --range`),
   `labelAt`·`segmentShares` 컴포넌트 import 0건 확인 뒤 HANDOFF에 D 삭제 요청을 적는다. 결과는 spec.md "검증 기록".
-- [ ] 화면 대조  - [ ] 비용 측정  - [ ] spec-verify
+- [x] 화면 대조  - [x] 비용 측정  - [x] spec-verify — 2026-12-23, spec.md "검증 기록"
+- 결과(Claude): 프런트 파이프라인 lint·typecheck 0, vitest 88파일 481건·커버리지 4종 100%, build 0, Playwright 49 passed. 화면 쌍 96측정(8폭 × 라이트·다크 × 입력 3 × 빌드 2, `next build --webpack` 쌍):
+  이후 가로 넘침 0px·말풍선 144/144 카드 안·콘솔 오류 0. 상호작용은 각 동작 뒤 1.5초 기다린 수로 늦은 중복까지 확인(T14 비차단 관찰 해소): Enter·왼쪽 클릭·끌기·개요 각 1번, 오른쪽·가운데 0번.
+  비용 30초 긴 작업 0건, 커밋 p95 8.9ms → D 칸 목록 export 요청 안 함. AC-14 범위 diff 7절 안, `agent_scope.py --range` 통과, 컴포넌트 `labelAt`·`segmentShares` 0건 → HANDOFF에 D 삭제 요청.
+  확인 못 함: 터치 길게 누르기 0번 — 흉내는 `pointercancel`이 없어 R8대로 놓을 때 1번 이동(기준도 같음), contract에 길게 누르기 규칙 없음. 비차단 관찰: 라이트 BGM 띠·막대 대비가 낮다(카드 대비 1.48:1, BGM↔미분류 1.16:1).

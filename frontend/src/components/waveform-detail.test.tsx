@@ -76,6 +76,37 @@ function setup() {
   return { root, props, rerender, onSeek };
 }
 
+it("ignores secondary mouse buttons and keeps touch drags", () => {
+  const { root, props, rerender, onSeek } = setup();
+  const capture = vi.spyOn(root, "setPointerCapture");
+  for (const button of [2, 1]) {
+    const mouse = { pointerType: "mouse", button };
+    fireEvent.pointerDown(root, { ...point(100), ...mouse });
+    expect(screen.queryByTestId("preview-cursor")).toBeNull();
+    fireEvent.pointerMove(root, { ...point(300), ...mouse });
+    expect(screen.queryByTestId("preview-cursor")).toBeNull();
+    fireEvent.pointerUp(root, { ...point(400), ...mouse });
+    expect(capture).not.toHaveBeenCalled();
+    expect(onSeek).not.toHaveBeenCalled();
+    expect(props.onViewChange).not.toHaveBeenCalled();
+  }
+  expect(fireEvent.contextMenu(root)).toBe(true);
+  expect(root).toHaveClass("[-webkit-touch-callout:none]");
+
+  for (const pointerType of ["touch", "mouse"]) {
+    onSeek.mockClear();
+    const primary = { pointerType, button: 0 };
+    fireEvent.pointerDown(root, { ...point(100), ...primary });
+    fireEvent.pointerMove(root, { ...point(300), ...primary });
+    expect(onSeek).not.toHaveBeenCalled();
+    fireEvent.pointerUp(root, { ...point(400), ...primary });
+    expect(onSeek).toHaveBeenCalledExactlyOnceWith(1600);
+  }
+
+  rerender(<WaveformDetail {...props} currentTime={1350} />);
+  expect(screen.getByTestId("waveform-detail")).toHaveClass("[-webkit-touch-callout:none]");
+});
+
 it("previews while dragging and seeks once on release", () => {
   const { root, props, rerender, onSeek } = setup();
   expect(screen.getByRole("slider", { name: "재생 위치" })).toBe(root);

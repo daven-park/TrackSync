@@ -63,7 +63,7 @@ export function WaveformDetail({ loudness, segments, end, currentTime, view, onV
       <div
         ref={ref}
         data-testid="waveform-detail"
-        className={`relative h-24 w-full touch-pan-y select-none${onSeek ? ` ${FOCUS} cursor-ew-resize` : ""}`}
+        className={`relative h-24 w-full touch-pan-y select-none [-webkit-touch-callout:none]${onSeek ? ` ${FOCUS} cursor-ew-resize` : ""}`}
         {...(onSeek && {
           role: "slider",
           tabIndex: 0,
@@ -91,6 +91,7 @@ export function WaveformDetail({ loudness, segments, end, currentTime, view, onV
         })}
         onPointerDown={(event) => {
           setHover(null);
+          if (event.pointerType === "mouse" && event.button !== 0) return;
           if (!onSeek || pointer.current !== null) return;
           event.currentTarget.setPointerCapture(event.pointerId);
           pointer.current = event.pointerId;

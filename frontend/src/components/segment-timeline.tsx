@@ -2,10 +2,10 @@
 
 import { useMemo, useState, type JSX, type ReactNode } from "react";
 import { AudioWaveform, LocateFixed, ZoomIn, ZoomOut } from "lucide-react";
-import { labelAt, percentOf, SEGMENT_LEGEND, segmentCoverage, timelineEnd, type Segment } from "@/lib/segments";
+import { EXCLUSIVE_PRIORITY, labelsAt, percentOf, SEGMENT_LEGEND, segmentCoverage, timelineEnd, type Segment } from "@/lib/segments";
 import { formatTimestamp } from "@/lib/timecode";
 import type { Track } from "@/lib/tracks";
-import { defaultSpan, detailSpans, followViewStart, recenterView, spanLabel } from "@/lib/waveform";
+import { defaultSpan, describeLabels, detailSpans, followViewStart, recenterView, spanLabel, TOOLTIP, TOOLTIP_ALIGN, tooltipAnchor } from "@/lib/waveform";
 import { SegmentLanes } from "./segment-lanes";
 import { WaveformDetail } from "./waveform-detail";
 import { WaveformOverview } from "./waveform-overview";
@@ -87,7 +87,7 @@ function SegmentBlocks({ segments, tracks, end, durationSeconds, currentTime, on
   const viewStart = Math.min(end - span, Math.max(0, position));
   const pct = (time: number) => `${((time - viewStart) / span) * 100}%`;
   const cursorTime = currentTime === null ? null : Math.min(end, Math.max(0, currentTime));
-  const hoverLabel = hover === null ? null : labelAt(segments, hover.time);
+  const anchor = hover && tooltipAnchor(hover.x);
 
   function changeZoom(next: Zoom) {
     setPosition(Math.min(end - end / next, viewStart));
@@ -127,6 +127,7 @@ function SegmentBlocks({ segments, tracks, end, durationSeconds, currentTime, on
                 style={{
                   left: pct(Math.max(viewStart, segment.startTime)),
                   width: `${(Math.max(0, Math.min(viewStart + span, segment.endTime) - Math.max(viewStart, segment.startTime)) / span) * 100}%`,
+                  zIndex: EXCLUSIVE_PRIORITY.length - EXCLUSIVE_PRIORITY.indexOf(segment.label),
                   opacity: segment.confidence === null ? 1 : 0.45 + 0.55 * segment.confidence,
                 }}
               />
@@ -135,7 +136,7 @@ function SegmentBlocks({ segments, tracks, end, durationSeconds, currentTime, on
               <span
                 data-testid="segment-cursor"
                 aria-hidden="true"
-                className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-on-surface"
+                className="absolute inset-y-0 z-[5] w-0.5 -translate-x-1/2 bg-on-surface"
                 style={{ left: pct(cursorTime) }}
               />
             )}
@@ -151,13 +152,13 @@ function SegmentBlocks({ segments, tracks, end, durationSeconds, currentTime, on
               disabled={!onSeek}
             />
           ))}
-          {hover !== null && (
+          {hover && anchor && (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -top-1 z-20 -translate-x-1/2 -translate-y-full rounded-md bg-surface-container-highest px-2 py-1 text-xs font-medium whitespace-nowrap text-on-surface"
-              style={{ left: `${Math.min(95, Math.max(5, hover.x * 100))}%` }}
+              className={`${TOOLTIP} ${TOOLTIP_ALIGN[anchor.align]} bg-surface-container-highest text-on-surface`}
+              style={{ left: `${anchor.left}%` }}
             >
-              {formatTimestamp(hover.time, useHours)} · {hoverLabel === null ? "분류 안 됨" : SEGMENT_LEGEND[hoverLabel].name}
+              {formatTimestamp(hover.time, useHours)} · {describeLabels(labelsAt(segments, hover.time))}
             </div>
           )}
         </div>

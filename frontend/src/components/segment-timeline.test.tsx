@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { Segment } from "@/lib/segments";
 import type { Track } from "@/lib/tracks";
+import { TOOLTIP } from "@/lib/waveform";
 import { SegmentTimeline } from "./segment-timeline";
 import { BUTTON_OUTLINE_SM, CARD, FOCUS, ICON } from "./ui";
 
@@ -30,6 +31,25 @@ it("keeps the zoom icons small and the markers light", () => {
   for (const oldClass of ["top-0", "rounded-b-sm", "h-3", "w-3"]) expect(marker).not.toHaveClass(oldClass);
 });
 
+it("stacks overlapping blocks by priority and lists their labels", () => {
+  const segments: Segment[] = [
+    { startTime: 0, endTime: 600, label: "talk", confidence: null },
+    { startTime: 300, endTime: 900, label: "singing", confidence: null },
+  ];
+  render(<SegmentTimeline segments={segments} durationSeconds={1200} currentTime={450} loudness={null} />);
+  const bar = screen.getByTestId("segment-bar");
+  const blocks = bar.querySelectorAll<HTMLSpanElement>("span.border-r");
+  expect(blocks).toHaveLength(2);
+  expect(blocks[0]).toHaveClass("bg-outline");
+  expect(blocks[1]).toHaveClass("bg-secondary");
+  expect(blocks[0].style.zIndex).toBe("1");
+  expect(blocks[1].style.zIndex).toBe("4");
+  expect(screen.getByTestId("segment-cursor")).toHaveClass("z-[5]");
+  vi.spyOn(bar, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 400, 40));
+  fireEvent.mouseMove(bar, { clientX: 150 });
+  expect(screen.getByText("07:30 · 완곡 가창 + 대화/소통")).toBeInTheDocument();
+});
+
 it("shows a time and label tooltip on hover", () => {
   const segments = [SEGMENTS[0]];
   const { rerender } = render(<SegmentTimeline segments={segments} durationSeconds={1200} currentTime={null} />);
@@ -40,17 +60,20 @@ it("shows a time and label tooltip on hover", () => {
   const tooltip = screen.getByText("05:00 · 완곡 가창");
   expect(tooltip).toHaveAttribute("aria-hidden", "true");
   expect(tooltip.parentElement).toBe(bar);
-  expect(tooltip).toHaveClass("pointer-events-none", "absolute", "-top-1", "z-20", "-translate-x-1/2", "-translate-y-full", "rounded-md", "bg-surface-container-highest", "px-2", "py-1", "text-xs", "font-medium", "whitespace-nowrap", "text-on-surface");
+  expect(tooltip).toHaveClass(`${TOOLTIP} translate-x-0 bg-surface-container-highest text-on-surface`, { exact: true });
   expect(tooltip.style.left).toBe("25%");
   fireEvent.mouseMove(bar, { clientX: 300 });
-  expect(screen.getByText("15:00 · 분류 안 됨")).toBe(tooltip);
+  expect(screen.getByText("15:00 · 미분류")).toBe(tooltip);
+  expect(tooltip).toHaveClass("-translate-x-full");
   expect(tooltip.style.left).toBe("75%");
   fireEvent.mouseMove(bar, { clientX: -10 });
   expect(tooltip).toHaveTextContent("00:00 · 완곡 가창");
-  expect(tooltip.style.left).toBe("5%");
+  expect(tooltip).toHaveClass("translate-x-0");
+  expect(tooltip.style.left).toBe("0%");
   fireEvent.mouseMove(bar, { clientX: 410 });
-  expect(tooltip).toHaveTextContent("20:00 · 분류 안 됨");
-  expect(tooltip.style.left).toBe("95%");
+  expect(tooltip).toHaveTextContent("20:00 · 미분류");
+  expect(tooltip).toHaveClass("-translate-x-full");
+  expect(tooltip.style.left).toBe("100%");
   fireEvent.mouseLeave(bar);
   expect(tooltip).not.toBeInTheDocument();
 
@@ -59,11 +82,13 @@ it("shows a time and label tooltip on hover", () => {
   fireEvent.change(screen.getByRole("slider", { name: "보기 위치" }), { target: { value: "600" } });
   rect.mockReturnValue(new DOMRect(100, 0, 400, 40));
   fireEvent.mouseMove(bar, { clientX: 300 });
-  expect(screen.getByText("12:30 · 분류 안 됨").style.left).toBe("50%");
+  const centered = screen.getByText("12:30 · 미분류");
+  expect(centered).toHaveClass("-translate-x-1/2");
+  expect(centered.style.left).toBe("50%");
   fireEvent.mouseLeave(bar);
   rerender(<SegmentTimeline segments={segments} durationSeconds={7200} currentTime={null} />);
   fireEvent.mouseMove(bar, { clientX: 300 });
-  expect(screen.getByText("00:25:00 · 분류 안 됨")).toBeInTheDocument();
+  expect(screen.getByText("00:25:00 · 미분류")).toBeInTheDocument();
 });
 
 it("marks titled tracks and seeks from a marker", () => {

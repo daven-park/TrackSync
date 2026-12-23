@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import sqlite3
-from contextlib import closing
+from contextlib import closing, contextmanager
 from pathlib import Path
+from unittest.mock import patch
 
 import httpx
+import pytest
 from analysis_hooks_fixtures import (
     MONO as MONO,
 )
@@ -17,6 +19,7 @@ from analysis_hooks_fixtures import (
 from analysis_hooks_fixtures import (
     UP_HOOK_WALL as UP_HOOK_WALL,
 )
+from analysis_hooks_fixtures import UP_WALL as UP_WALL
 from analysis_hooks_fixtures import (
     YT_HOOK_WALL as YT_HOOK_WALL,
 )
@@ -47,16 +50,30 @@ from analysis_hooks_fixtures import (
 from analysis_hooks_fixtures import (
     two_chunk_processor as two_chunk_processor,
 )
+from sqlalchemy.orm import sessionmaker
 from tracking_upload_fixtures import EXPERIMENT as EXPERIMENT
 from tracking_upload_fixtures import ArtifactMlflow as ArtifactMlflow
 from tracking_upload_fixtures import FakeClock as FakeClock
 
+from setlister.db.models import Platform, SourceRecord, SourceStatus
 from setlister.ingest import pipeline
+from setlister.pipeline.analysis_snapshot import read_analysis_snapshot
+from setlister.pipeline.backfill_plan import assemble_run
+from setlister.pipeline.live_facts import live_analysis_facts
 from setlister.pipeline.live_tracking import LiveTracking
 from setlister.tracking.config import TrackingConfig
+from setlister.tracking.keys import analysis_key
 from setlister.tracking.lifecycle import TrackingRuntime, open_tracking_runtime
+from setlister.tracking.outbox import TrackingOutbox, make_outbox_engine
 
 LIVE_TRACKING_IMPORTS = {
+    "setlister.ingest.pipeline.AnalysisHooks",
+    "setlister.ingest.pipeline.AnalysisTiming",
+    "setlister.pipeline.analysis_snapshot.read_analysis_snapshot",
+    "setlister.pipeline.live_facts.IncompleteTimingError",
+    "setlister.pipeline.live_facts.live_analysis_facts",
+    "setlister.pipeline.backfill_plan.assemble_run",
+    "setlister.tracking.keys.analysis_key",
     "__future__.annotations",
     "collections.abc.Callable",
     "datetime.UTC",
@@ -122,3 +139,82 @@ def measured_upload(lt_hooks, session, sid, wall=UP_HOOK_WALL, processor=two_chu
     timer = pipeline.AnalysisTimer(wall_ms=ticking(*wall), monotonic_ns=ticking(*MONO), hooks=lt_hooks)
     pipeline.process_upload_job(session, sid, SECRET, processor=processor, timer=timer)
     return timer
+
+
+@contextmanager
+def isolated_pipeline(monkeypatch, tmp_path):
+    monkeypatch.setattr(pipeline, "DATA_ROOT", tmp_path / "sources")
+    monkeypatch.setattr(pipeline, "CHUNK_EXECUTOR_FACTORY", InlineExecutor)
+    monkeypatch.setattr(pipeline, "ANALYSIS_HOOKS", None)
+    with (
+        patch.object(pipeline, "extract_and_chunk", return_value=chunk_plan(tmp_path)),
+        patch.object(pipeline, "download_youtube_audio", return_value=tmp_path / SECRET),
+        patch("setlister.ingest.orchestrator.as_completed", iter),
+    ):
+        yield
+    assert not pipeline._ACTIVITY._active
+
+
+@contextmanager
+def runtime_at(tmp_path):
+    fake = ArtifactMlflow()
+    runtime = open_runtime(tmp_path, fake)
+    try:
+        yield runtime
+    finally:
+        runtime.close()
+    assert not fake.requests
+
+
+@contextmanager
+def reopened(path):
+    engine = make_outbox_engine(path)
+    try:
+        yield TrackingOutbox(engine)
+    finally:
+        engine.dispose()
+
+
+def live(engine, runtime, clock=None):
+    return LiveTracking(
+        CONFIG,
+        runtime=lambda: runtime,
+        session_factory=sessionmaker(engine),
+        clock_ms=clock or FakeClock().ms,
+    )
+
+
+def finished_plan(runtime, case="done", wall=UP_HOOK_WALL, barrier=None):
+    youtube = case == "download"
+    failed = youtube or case == "extract"
+    with pipeline_db() as (engine, session, user):
+        if barrier is not None and case == "partial":
+            add_queued_source(session, user, Platform.UPLOAD)
+        sid = add_queued_source(session, user, Platform.YOUTUBE if youtube else Platform.UPLOAD)
+        hooks = live(engine, runtime).hooks()
+        if barrier is not None:
+            barrier.wait()
+        if failed:
+            wall = (T0 + 60000, T0 + 65000) if youtube else (T0 + 30000, T0 + 31000)
+            timer = pipeline.AnalysisTimer(wall_ms=ticking(*wall), monotonic_ns=ticking(*MONO), hooks=hooks)
+            process = pipeline.process_youtube_job if youtube else pipeline.process_upload_job
+            target = "download_youtube_audio" if youtube else "extract_and_chunk"
+            error = RuntimeError(SECRET)
+            with patch.object(pipeline, target, side_effect=error), pytest.raises(RuntimeError) as caught:
+                process(session, sid, SECRET, processor=two_chunk_processor, timer=timer)
+            assert caught.value is error
+            assert session.get(SourceRecord, sid).status == SourceStatus.FAILED
+        else:
+            processor = failing_second_processor if case == "partial" else two_chunk_processor
+            timer = measured_upload(hooks, session, sid, wall, processor)
+            assert session.get(SourceRecord, sid).status.value == case
+        timing = timer.timing()
+        with sessionmaker(engine)() as fresh:
+            snapshot = read_analysis_snapshot(fresh, sid)
+        assert snapshot is not None
+        start = wall[-1] if isinstance(wall[0], Exception) else wall[0]
+        facts = live_analysis_facts(
+            snapshot, timing, git_sha=CONFIG.git_sha, registered_ms=start, as_of_ms=FakeClock().ms()
+        )
+        key = analysis_key(CONFIG.salt, sid, snapshot.created_at)
+        return key, assemble_run(snapshot, facts, analysis_key=key, start_time_ms=start)

@@ -10,7 +10,7 @@
 | `src/setlister/ingest/pipeline.py` (배정) | `AnalysisHooks`·콜백 타입·`ANALYSIS_HOOKS`·`fresh_analysis_timer`, `AnalysisTimer(hooks=…)`, `run_youtube_job`·`run_upload_job` 배선 | T1 |
 | 같은 파일 | `_cleaned`·`_finish`, `process_*_job` 바깥 `finally`, `finalize_source` 삭제 뒤 표시 | T2 |
 | 같은 파일 | 첫 단계 `started`, `_TimedExecutor` 완료 수, `_chunks_committed` → `progress` | T3 |
-| `src/setlister/ingest/monitor.py` (배정) | `run_monitor`가 측정기를 만들어 `finish_monitor(..., timer=…)`로 넘김 | T4 |
+| `src/setlister/ingest/monitor.py` (배정) | `run_monitor`가 훅이 있을 때 측정기 팩토리를 `finish_monitor(..., timer_factory=…)`로 넘기고, `finish_monitor`가 녹화 검사 통과 뒤에만 측정기를 만들어 `process_upload_job(..., timer=…)`로 넘김 | T4 |
 | `src/setlister/ingest/pipeline.py` | `_pre_merge` SELECT를 측정기 잠금 밖으로 | T5 |
 | `tests/analysis_hooks_fixtures.py` (새 도우미) | 8.1절 | T1(만듦), T2~T5(덧붙임) |
 | `tests/test_analysis_hooks.py` (새, `pytest.mark.unit`) | 2·3절 | T1 |
@@ -19,7 +19,7 @@
 | `tests/test_analysis_hooks_monitor.py` (새, unit) | 3.2절, 8.4절 | T4 |
 | `tests/test_analysis_hooks_isolation.py` (새, unit) | 6·7절, 8.5절 | T5 |
 
-- `ingest/pipeline.py`에 더하는 import는 `from dataclasses import dataclass` 하나다. `monitor.py`는 새 import가 없다(기존 `from setlister.ingest import pipeline`으로 `pipeline.AnalysisTimer`·`pipeline.fresh_analysis_timer`를 쓴다).
+- `ingest/pipeline.py`에 더하는 import는 `from dataclasses import dataclass` 하나다. `monitor.py`는 새 import가 없다(기존 `from setlister.ingest import pipeline`으로 `pipeline.ANALYSIS_HOOKS`·`pipeline.AnalysisTimer`·`pipeline.fresh_analysis_timer`를, 기존 `from collections.abc import Callable`을 쓴다).
   **두 파일 모두 `setlister.pipeline`·`setlister.tracking`·`setlister.api`·`resource`·`inspect`를 import하지 않고 `os.environ`을 새로 읽지 않는다.** 기존 import는 그대로다.
 - **등록 없음**: `src/`·`scripts/`에서 `ANALYSIS_HOOKS`에 대입하는 곳은 `pipeline.py`의 정의 한 줄(`ANALYSIS_HOOKS: AnalysisHooks | None = None`)뿐이다. T5 테스트가 `ast`로 확인한다.
 - **측정기 있는 `finalize_source`**: `src/`에서 `finalize_source(...)`에 `timer=` 키워드를 넘기는 곳은 `pipeline.py`의 `_extract_chunks_and_finish` 한 곳뿐이다(spec FU-3). T5 테스트가 `ast`로 확인한다.
@@ -77,6 +77,8 @@ def run_youtube_job(source_id: int, url: str, *, processor: ChunkProcessor = stu
 
 ### 3.2 `run_monitor`·`finish_monitor` (T4)
 
+> 정정(T4 전, spec AC-4 우선): 첫 판의 "`run_monitor`가 측정기를 먼저 만듦(eager)"은 녹화가 없을 때도 측정기를 만들어 AC-4와 어긋났다. 측정기는 **`finish_monitor`의 정상 녹화 분기에서만, 팩토리로 늦게** 만든다.
+
 ```python
 def finish_monitor(
     session: Session,
@@ -85,22 +87,42 @@ def finish_monitor(
     reason: MonitorStopReason,
     processor: ChunkProcessor,
     *,
-    timer: pipeline.AnalysisTimer | None = None,
+    timer_factory: Callable[[], pipeline.AnalysisTimer | None] | None = None,
 ) -> None
 ```
 
-- `finish_monitor`: 녹화가 없거나 비어 바로 `FAILED`로 끝나는 분기는 `timer`를 쓰지 않는다(분석 없음, 콜백 없음). 녹화가 있으면 `timer is None`일 때 지금과 똑같이 `pipeline.process_upload_job(session, source.id, recording, processor=processor)`, 아니면 `…, processor=processor, timer=timer)`.
-- `run_monitor`: 마지막 줄 `finish_monitor(session, source, monitor, reason, processor)`를 아래로 바꾼다. 측정기는 녹화가 끝난 **뒤** 만든다.
+- `finish_monitor` 본문은 지금 그대로 두고 정상 분기의 `process_upload_job` 호출만 바꾼다. 녹화 검사는 **지금의 한 줄**(`if not recording.exists() or recording.stat().st_size == 0:`)을 그대로 한 번만 쓴다 — 팩토리를 위해 `exists()`·`stat()`를 다시 부르거나 검사를 앞으로 옮기지 않는다.
+- 없음·0바이트 분기(`FAILED` → `notify_job_finished` → 커밋 → `remove_source_dir` → `return`)는 `timer_factory`를 **읽지도 부르지도 않는다**. 측정기·콜백 0, 동작·SQL·로그 무변경.
+- 정상 분기: `source.status = QUEUED` → `session.commit()`(그대로) 다음, 기존 `try` **앞**에서 측정기를 만들고 `try` 안 호출을 고른다.
 
 ```python
-        timer = pipeline.fresh_analysis_timer()
+    source.status = SourceStatus.QUEUED
+    session.commit()
+    timer = None if timer_factory is None else timer_factory()
+    try:
         if timer is None:
-            finish_monitor(session, source, monitor, reason, processor)
+            pipeline.process_upload_job(session, source.id, recording, processor=processor)
         else:
-            finish_monitor(session, source, monitor, reason, processor, timer=timer)
+            pipeline.process_upload_job(session, source.id, recording, processor=processor, timer=timer)
+    except Exception:
+        logger.exception("Could not analyse the recording for source %s", source.id)
 ```
 
-- `recover_monitors`·`recover_monitors_on_startup`·`check_window`는 바꾸지 않는다(복구, spec Q3). `resume.py`는 열지 않는다.
+- `timer_factory`가 `None`이면(기본, 훅 없음, 복구) 호출 인자가 지금과 같다(키워드 `processor` 하나). 팩토리가 `None`을 돌려줘도(훅이 그 사이 꺼짐) 같다.
+- 팩토리는 `try` 밖에서 부른다. 넘기는 팩토리는 `pipeline.fresh_analysis_timer`뿐이고 전역 한 번 읽기 + 대입만 하는 `AnalysisTimer.__init__`라 실패하지 않는다. 팩토리 예외를 잡는 새 경로는 만들지 않는다(커버리지용 분기 없음).
+- `run_monitor`: 마지막 줄 `finish_monitor(session, source, monitor, reason, processor)`를 아래로 바꾼다. 측정기를 만들지 않고 **훅이 있을 때 팩토리만** 넘긴다.
+
+```python
+        if pipeline.ANALYSIS_HOOKS is None:
+            finish_monitor(session, source, monitor, reason, processor)
+        else:
+            finish_monitor(session, source, monitor, reason, processor, timer_factory=pipeline.fresh_analysis_timer)
+```
+
+- 훅 확인은 "팩토리를 넘길지"만 정한다. 실제 훅 객체는 `fresh_analysis_timer()`가 측정기를 만들 때 **한 번** 읽어 그 분석 내내 쓴다(spec R2). 둘 사이에 훅이 꺼지면 측정기 없이 지금처럼 돈다.
+- 줄이 110자를 넘으면 `ruff format`이 나누는 대로 둔다(문구·인자 동일).
+
+- `recover_monitors`·`recover_monitors_on_startup`·`check_window`는 바꾸지 않는다(복구, spec Q3). `recover_monitors_on_startup`은 `finish_monitor`를 위치 인자 5개로 부르므로 `timer_factory`가 `None` → 녹화가 정상이어도 측정기 0. `resume.py`는 열지 않는다.
 
 ## 4. 콜백 시점 (T2·T3)
 
@@ -229,10 +251,11 @@ def finish_monitor(
 | 훅 없음, `run_youtube_job`·`run_upload_job` | `process_*_job` 목의 `call_args.kwargs == {"processor": p}`, `AnalysisTimer`를 `Mock(side_effect=AssertionError)`로 바꿔도 통과 |
 | 훅 있음 | 목의 `kwargs["timer"]`가 `AnalysisTimer`, 호출마다 다른 객체, 실제 실행(`run_upload_job`, in-memory)에서 콜백 셋 |
 | 진입 뒤 교체 | 첫 분석의 `started` 콜백 안에서 `ANALYSIS_HOOKS = B` → 그 분석의 `progress`·`finished`는 A, B 0번 |
-| 훅 없음, `run_monitor`(가짜 `popen`, 즉시 종료) | `finish_monitor` 목의 `call_args.kwargs == {}`(위치 인자 5개) |
-| 훅 있음, `run_monitor` | `finish_monitor` 목의 `kwargs["timer"]`가 `AnalysisTimer`. `finish_monitor`를 직접 부르면 `process_upload_job` 목이 `timer=` 그 측정기를 받음, 실제 실행에서 콜백 셋 |
-| 녹화 없음(빈 파일·없음) + 측정기 | 콜백 0, `failed`, 기존 동작 |
-| 훅 있음, `recover_monitors_on_startup`·`resume.reprocess_sources` | `AnalysisTimer`가 만들어지지 않고(`Mock(side_effect=AssertionError)`) 콜백 0, `process_upload_job` 목 kwargs에 `timer` 없음 |
+| 훅 없음, `run_monitor`(가짜 `popen`, 즉시 종료) | `finish_monitor` 목의 `call_args.kwargs == {}`(위치 인자 5개), `pipeline.fresh_analysis_timer`·`AnalysisTimer`를 `Mock(side_effect=AssertionError)`로 바꿔도 통과 |
+| 훅 있음, `run_monitor` | `finish_monitor` 목의 `call_args.kwargs == {"timer_factory": pipeline.fresh_analysis_timer}`(위치 인자 5개 그대로), `run_monitor` 안에서 `AnalysisTimer`가 만들어지지 않음(`Mock(side_effect=AssertionError)`) |
+| `finish_monitor` 직접, 정상 녹화(0바이트 아님) + 팩토리 | 팩토리 1번, `process_upload_job` 목 kwargs가 `{"processor": p, "timer": 팩토리가 준 측정기}`. 팩토리가 `None`을 주면 `{"processor": p}`. 실제 실행(`run_monitor` 훅 있음, in-memory)에서 콜백 `started → progress → finished` |
+| `finish_monitor` 직접, 녹화 없음·0바이트(parametrize) + 훅 설치 + 팩토리 `Mock(side_effect=AssertionError)` | 팩토리 0번, 콜백 0, `process_upload_job` 미호출, `failed`·알림 1건·폴더 없음(기존 `test_finish_monitor_fails_and_notifies_when_there_is_no_recorded_audio`와 같은 결과). `run_monitor`로 끝까지 돌려도(녹화 파일 안 씀) 같음 |
+| 훅 있음, `recover_monitors_on_startup`(정상 녹화 파일 있음)·`resume.reprocess_sources` | `pipeline.fresh_analysis_timer`·`AnalysisTimer`가 불리지 않고(`Mock(side_effect=AssertionError)`) 콜백 0, `process_upload_job` 목 kwargs에 `timer` 없음, `finish_monitor` kwargs에 `timer_factory` 없음 |
 
 ### 8.5 격리·동시성·구조 (T5)
 

@@ -88,12 +88,15 @@
 - 담당: Codex
 - AC: AC-4
 - 시작 조건: T3 커밋
-- 테스트: unit — tests/test_analysis_hooks_monitor.py::test_no_hooks_keeps_the_monitor_calls_unchanged, tests/test_analysis_hooks_monitor.py::test_recording_end_hands_a_timer_to_the_upload_job, tests/test_analysis_hooks_monitor.py::test_recorded_analysis_runs_every_callback, tests/test_analysis_hooks_monitor.py::test_missing_recording_has_no_callbacks, tests/test_analysis_hooks_monitor.py::test_recovery_paths_never_time_an_analysis
+- 테스트: unit — tests/test_analysis_hooks_monitor.py::test_no_hooks_keeps_the_monitor_calls_unchanged, tests/test_analysis_hooks_monitor.py::test_recording_end_hands_a_timer_factory_to_finish_monitor, tests/test_analysis_hooks_monitor.py::test_finished_recording_builds_the_timer_for_the_upload_job, tests/test_analysis_hooks_monitor.py::test_recorded_analysis_runs_every_callback, tests/test_analysis_hooks_monitor.py::test_missing_recording_has_no_callbacks, tests/test_analysis_hooks_monitor.py::test_recovery_paths_never_time_an_analysis
 - 수정 파일: src/setlister/ingest/monitor.py, tests/analysis_hooks_fixtures.py, tests/test_analysis_hooks_monitor.py
 - 메모:
-  - contract 3.2절. `monitor.py`는 새 import 없음(`pipeline.AnalysisTimer`·`pipeline.fresh_analysis_timer`). `pipeline.py`는 이 태스크에서 바꾸지 않는다.
-  - 8.4절 `run_monitor`·`finish_monitor`·녹화 없음·복구 행. `run_monitor`는 `tests/test_monitor.py`의 가짜 `popen`(즉시 종료, `poll()`이 0)·`sleep`·`clock` 방식을 도우미에 따로 둔다(그 파일 import 금지).
-  - `test_recovery_paths_never_time_an_analysis`: 훅 설치 뒤 `recover_monitors_on_startup`(스레드 `join`)·`resume.reprocess_sources`(업로드 재시도·남은 청크 두 경로) — `AnalysisTimer`를 `Mock(side_effect=AssertionError)`로 바꿔 통과, 콜백 0, `process_upload_job` 목 kwargs에 `timer` 없음.
+  - contract 3.2절(정정판, spec AC-4 우선). **측정기는 늦게(lazy) 만든다**: `run_monitor`는 `pipeline.ANALYSIS_HOOKS is None`이면 지금 그대로 위치 인자 5개, 아니면 `timer_factory=pipeline.fresh_analysis_timer`만 더 넘긴다(측정기를 만들지 않음). `finish_monitor`는 키워드 `timer_factory: Callable[[], pipeline.AnalysisTimer | None] | None = None`을 받고, **기존 녹화 검사 한 줄 뒤** 정상 분기의 `session.commit()` 다음·`try` 앞에서만 `timer = None if timer_factory is None else timer_factory()`, `try` 안에서 `timer is None`이면 지금 호출, 아니면 `…, timer=timer)`. 녹화 검사를 다시 하거나 옮기지 않는다(`exists()`·`stat()` 추가 호출 금지). 없음·0바이트 분기는 팩토리를 건드리지 않는다.
+  - `monitor.py`는 새 import 없음(기존 `pipeline`·`Callable`). `pipeline.py`는 이 태스크에서 바꾸지 않는다. `recover_monitors*`·`check_window`·`resume.py` 무변경.
+  - 8.4절 `run_monitor`·`finish_monitor` 직접(정상·팩토리 `None`)·녹화 없음/0바이트·복구 행. `run_monitor`는 `tests/test_monitor.py`의 가짜 `popen`(즉시 종료, `poll()`이 0)·`sleep`·`clock` 방식을 도우미에 따로 둔다(그 파일 import 금지).
+  - `test_missing_recording_has_no_callbacks`: 없음·0바이트 parametrize, 훅 설치, 팩토리 `Mock(side_effect=AssertionError)`를 `finish_monitor`에 직접 넘겨 팩토리 0번·콜백 0·`failed`·알림 1건·폴더 없음. `run_monitor`(훅 있음, 녹화 안 씀)도 같은 결과.
+  - `test_recovery_paths_never_time_an_analysis`: 훅 설치 뒤 `recover_monitors_on_startup`(**정상 녹화 파일을 둔 상태**, 스레드 `join`)·`resume.reprocess_sources`(업로드 재시도·남은 청크 두 경로) — `pipeline.fresh_analysis_timer`·`AnalysisTimer`를 `Mock(side_effect=AssertionError)`로 바꿔 통과, 콜백 0, `process_upload_job` 목 kwargs에 `timer` 없음.
+  - 커버리지: `finish_monitor`의 `timer_factory is None`/아님, 팩토리 반환 `None`/측정기, `run_monitor`의 훅 있음/없음 네 분기를 위 테스트가 모두 지난다.
   - 기존 `tests/test_monitor.py`·`tests/test_resume.py`·`tests/test_startup_recovery.py` 무수정 통과.
 - 커밋: feat(analysis-hooks): time a finished recording as a fresh analysis
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

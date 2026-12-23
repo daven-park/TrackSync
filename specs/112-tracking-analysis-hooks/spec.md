@@ -61,7 +61,7 @@ T1~T5로 끝난다. 바꾸는 제품 파일은 `src/setlister/ingest/pipeline.py
 ## 요구사항
 
 - R1 (꺼짐 기본, 101 G-Z5). `pipeline.ANALYSIS_HOOKS: AnalysisHooks | None = None`. `None`이면 측정기를 만들지 않고, 진입점의 호출 형태·SQL·DB·로그·예외가 111과 같다. 제품 코드와 `scripts/`는 이 값을 대입하지 않는다(구조 테스트).
-- R2 (새 분석만, 111 R6). 측정기는 새 분석 진입점 셋에서만 만든다: `run_youtube_job`·`run_upload_job`(진입 때), `run_monitor`(녹화가 끝나 `finish_monitor`를 부르기 직전). `resume.reprocess_sources`·`recover_monitors_on_startup`은 훅이 있어도 측정기·콜백이 없다(코드 무변경).
+- R2 (새 분석만, 111 R6). 측정기는 새 분석 진입점 셋에서만 만든다: `run_youtube_job`·`run_upload_job`(진입 때), `run_monitor`(녹화가 끝난 뒤 `finish_monitor`가 **기존 녹화 파일 검사를 통과했을 때만**, `run_monitor`가 넘긴 팩토리로 늦게). 녹화가 없거나 0바이트라 바로 `FAILED`인 경우·`resume.reprocess_sources`·`recover_monitors_on_startup`은 훅이 있어도 측정기 생성(팩토리 호출)·콜백이 0번이다(복구 코드 무변경, 복구는 녹화가 정상이어도 만들지 않음).
   훅은 진입 때 **한 번 읽어** 그 분석 내내 같은 객체를 쓴다(중간에 바꿔도 진행 중 분석은 그대로).
 - R3 (`started`, 099 9절 3). 분석의 **첫 단계 커밋 직후**(YouTube `DOWNLOADING`, 업로드·녹화 `EXTRACTING_AUDIO`) 한 번, 그 단계의 측정 시각과 함께 부른다. 그 시각을 재지 못했으면 부르지 않는다. 뒤 단계에서 다시 부르지 않는다.
 - R4 (`progress`, 099 9절 3·관찰 5). `process_chunks`가 청크 결과를 커밋하고 돌아온 직후 한 번, 결과가 예외가 아닌 청크 수(`DONE` 수와 같음)와 측정기 시계 시각을 넘긴다. 추가 SQL이 없다. 셀 수 없으면(측정기 팩토리 실패·콜백 등록 실패·시계 실패) 부르지 않는다.
@@ -79,7 +79,7 @@ T1~T5로 끝난다. 바꾸는 제품 파일은 `src/setlister/ingest/pipeline.py
 - AC-2 (R5, R6). 계약 6.2절 표대로 정상·부분·다운로드 실패·추출 실패·마무리 실패·종료 뒤 삭제 실패(O6)에서 `finished`가 한 번, 커밋된 종료 상태와 지워진 오디오 폴더를 본 뒤(그 순간 새 세션 상태·`DATA_ROOT/<id>` 없음·장부 빔) 불리고, 넘긴 측정이 `timer.timing()`과 같다. 두 번 다 삭제가 실패하면 부르지 않는다.
   콜백 예외·`timing()` `ValidationError`는 분석을 바꾸지 않고 경고 1건이다. 예외 전파 타입이 훅 없는 측정 실행과 같다.
 - AC-3 (R3, R4, R6). `started`는 첫 단계 커밋 상태를 본 뒤 그 단계 시각으로 한 번, `progress`는 청크 커밋 뒤 `DONE` 수(2 또는 1)와 시계 값으로 한 번이고 순서는 `started → progress → finished`다. 첫 단계 시계 실패면 `started` 없음, 추출 실패면 `progress` 없음. 훅 있는 실행의 SQL이 훅 없는 측정 실행과 같다.
-- AC-4 (R2). `run_monitor`의 녹화 종료는 측정기를 `finish_monitor` → `process_upload_job`에 넘기고 콜백 셋이 불린다. 녹화가 없어 바로 `FAILED`인 경우·`recover_monitors_on_startup`·`resume.reprocess_sources`는 훅이 있어도 측정기를 만들지 않고 콜백이 0번이다. 기존 `tests/test_monitor.py`·`test_resume.py`가 그대로 통과한다.
+- AC-4 (R2). `run_monitor`의 녹화 종료는 `finish_monitor`에 측정기 팩토리를 넘기고, 녹화가 정상(있고 0바이트 아님)이면 `finish_monitor`가 그 팩토리로 만든 측정기를 `process_upload_job`에 넘겨 콜백 셋이 불린다. 녹화가 없거나 0바이트라 바로 `FAILED`인 경우는 훅이 있어도 팩토리 호출·측정기 생성·콜백이 0번이고 `FAILED`·알림·폴더 삭제가 지금과 같다. `recover_monitors_on_startup`·`resume.reprocess_sources`는 녹화·오디오가 정상이어도 측정기를 만들지 않고 콜백이 0번이다. 기존 `tests/test_monitor.py`·`test_resume.py`가 그대로 통과한다.
 - AC-5 (R7, R8, R9, R10). 두 분석을 동시에 돌리면 각 콜백이 자기 source id·측정만 받는다. 콜백 안에서 `timer.timing()`·장부 진입이 제한 시간 안에 끝난다(잠금 없음). 병합 전 SELECT 도중 다른 스레드의 장부 진입이 끝난다. 콜백 인자 타입이 계약대로이고 `SECRET`이 없다.
   import 집합·`ANALYSIS_HOOKS` 대입 없음·측정기 있는 `finalize_source` 호출 위치가 계약 1절과 같다.
 
@@ -111,7 +111,8 @@ T1~T5로 끝난다. 바꾸는 제품 파일은 `src/setlister/ingest/pipeline.py
 - 2026-12-23 설계: `finished`는 `process_*_job`의 바깥 `finally`에서 **장부를 떠난 뒤** 부른다. 오디오 삭제 성공은 `_cleaned()` 표시로 알린다. 그래서 정상·실패·O6 모두 한 자리에서 한 번, 마지막 삭제가 실패하면 표시가 없어 부르지 않는다.
 - 2026-12-23 설계: `started` 시각은 측정기가 잰 첫 단계 시각을 그대로 넘긴다(새 시계 호출 없음). 그래서 F1의 `registered_ms`·`RunOpening.start_time_ms`가 `finished`의 `timing()`에서 다시 얻는 값과 같다(102 `registered_ms` = `analysis_started` 시각, 같은 여는 사건이 `DUPLICATE`).
 - 2026-12-23 설계: `progress`의 완료 수는 `_TimedExecutor` 완료 콜백에서 센다(추가 SQL 0). 이를 위해 111 `_TimedExecutor`는 시작 시계가 실패해도 완료 콜백을 붙인다(그 청크 시간은 지금처럼 비움). 111 측정값은 바뀌지 않는다.
-- 2026-12-23 설계: 녹화(`run_monitor`)는 새 분석이다(111 O8). 측정기는 녹화가 끝난 뒤 만든다. `recover_monitors_on_startup`의 녹화 마무리는 재시작 뒤라 복구로 본다(측정기 없음, 111 R6 "한 프로세스가 처음부터 끝까지"의 보수적 해석).
+- 2026-12-23 설계: 녹화(`run_monitor`)는 새 분석이다(111 O8). 측정기는 녹화가 끝난 뒤 만든다.
+- 2026-12-23 설계 정정(T4 전, AC-4 우선): 계약 3.2절 첫 판은 `run_monitor`가 `finish_monitor` 앞에서 측정기를 바로 만들어(eager) 8.4절 "녹화 없음 + 측정기 → 콜백 0"과 AC-4 "녹화 없으면 측정기를 만들지 않음"이 어긋났다. AC-4를 따른다 — `run_monitor`는 훅이 있을 때 팩토리(`pipeline.fresh_analysis_timer`)만 넘기고, `finish_monitor`가 기존 한 번의 녹화 검사(`exists()`·`stat()`) **뒤** 정상 분기에서만 부른다. 녹화 검사를 두 번 하지 않아 검사 사이 경쟁이 없다. `recover_monitors_on_startup`의 녹화 마무리는 재시작 뒤라 복구로 본다(측정기 없음, 111 R6 "한 프로세스가 처음부터 끝까지"의 보수적 해석).
 - 2026-12-23 설계: `api/main.py`·런처는 112에서 바꾸지 않는다. 등록 없이 콜백 자리만 테스트로 증명한다(총괄 지시 "No production registration or actual record emission yet").
 - 2026-12-23 총괄 확정: Q1(구현 파일 `pipeline.py`·`monitor.py`, `main.py`·런처 설계만), Q2(`chunks_done` = `DONE`만, 실패 제외), Q3(녹화 복구 = 복구, 측정기 없음) 승인. 아래 "총괄 확정 결정" 표.
 
@@ -119,7 +120,7 @@ T1~T5로 끝난다. 바꾸는 제품 파일은 `src/setlister/ingest/pipeline.py
 
 - O9. 훅이 켜지면 측정기 시계 호출 순서에 `progress` 한 번이 끼어든다(구간 단계 뒤·마무리 앞). 111 측정값의 의미는 같다.
 - O10. 콜백은 작업 스레드에서 동기로 돈다. F1 구현이 느리면(outbox SQLite 쓰기) `started`·`progress`는 분석을, `finished`는 `BackgroundTasks` 스레드 반환을 늦춘다. 오디오 삭제는 `finished` 앞이라 늦어지지 않는다.
-- O11. `monitor`의 "녹화 없음 → 바로 `FAILED`"와 API 단계의 실패(크기 검사 등)는 분석이 시작되지 않아 콜백이 없다. Run이 필요하면 F4 재조정이 다룬다.
+- O11. `monitor`의 "녹화 없음·0바이트 → 바로 `FAILED`"(측정기도 만들지 않음)와 API 단계의 실패(크기 검사 등)는 분석이 시작되지 않아 콜백이 없다. Run이 필요하면 F4 재조정이 다룬다.
 
 ## 미결 사항
 

@@ -58,7 +58,8 @@
 - 메모:
   - contract 4.1절 `CHUNK_SECONDS`·`CHUNK_OVERLAP_SECONDS`·`_PRODUCTION_CHUNK_EXECUTOR_FACTORY`·`_TimedExecutor`·`_chunk_settings`·`_executor_factory`. `orchestrator.py`는 고치지 않는다.
   - `_TimedExecutor.submit`은 `def submit[**P, T](self, fn: Callable[P, T], /, *args: P.args, **kwargs: P.kwargs) -> Future[T]`. 측정 실패는 그 청크 값만 비운다.
-  - `test_chunk_settings_are_the_values_passed`: `extract_and_chunk` 목의 `call_args.kwargs == {"chunk_seconds": 600, "overlap_seconds": 15}`, 그 값이 `setlister.ingest.ffmpeg.extract_and_chunk.__defaults__`와 같음, 측정 `600.0`·`15.0`. 추출 실패 시 `None`.
+  - `test_chunk_settings_are_the_values_passed`(두 호출 형태 모두, parametrize 가능): 측정기 있음 → 목의 `call_args == call(audio_path, chunks_dir, chunk_seconds=600, overlap_seconds=15)`, `(CHUNK_SECONDS, CHUNK_OVERLAP_SECONDS) == setlister.ingest.ffmpeg.extract_and_chunk.__defaults__ == (600, 15)`, 측정 `600.0`·`15.0`. 추출 실패 시 `None`(`_chunk_settings`는 정상 반환 뒤에만). 측정기 없음 → `call_args == call(audio_path, chunks_dir)`, `call_args.kwargs == {}`.
+  - 설계 수정(2026-12-23, 1차 STOPPED 해소): 측정기 없는 호출은 **위치 인자 두 개 그대로**다(contract 4.1). 기존 `tests/test_resume.py:135`를 포함한 회귀 136건은 고치지 않고 그대로 통과해야 한다. 수정 파일 목록은 위 세 개 그대로다(`tests/test_resume.py` 등 기존 테스트 수정 금지).
   - `test_concurrent_analyses_do_not_mix`: 엔진 둘·스레드 둘·`ThreadPoolExecutor`, 7.2절 격리 행. `Barrier` 시간 제한(예 5초)을 둬 교착 시 실패한다.
 - 커밋: feat(analysis-timing): time each chunk from submission to result
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

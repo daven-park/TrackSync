@@ -61,7 +61,7 @@ T1~T5로 끝난다. 바꾸는 제품 파일은 `src/setlister/ingest/pipeline.py
   종료 커밋이 두 번이면(종료 뒤 오디오 삭제 실패 → `FAILED` 재커밋, 기존 동작) 마지막 커밋 시각이다. 업로드는 다운로드 시각이 없다.
 - R2 (102 5절 `chunks.wall`). 청크마다 메인 프로세스에서 **제출 → 결과 수신**(풀 대기 포함)을 단조 시계(`time.monotonic_ns`) 차이로 재서 초(float)로 남긴다. 순서는 제출 순서(= `chunk_index`).
   제출한 청크 모두의 결과가 와야 값이고, 하나라도 빠지면 `None`이다. `orchestrator.py`는 고치지 않는다(팩토리 감싸기).
-- R3 (089 3절 "실행 시 코드 상수"). **실제로 적용된** 설정만 남긴다: 청크 길이·겹침은 `extract_and_chunk`에 넘긴 값(청크를 만든 뒤), 작업자 수는 운영 풀 팩토리일 때만, PANNs 임계값·평활은 분류기가 `panns_classifier`이고 `SEGMENTING`에 들어간 뒤, 병합 간격·최소 후보 길이는 `finalize_source`에 들어간 뒤.
+- R3 (089 3절 "실행 시 코드 상수"). **실제로 적용된** 설정만 남긴다: 청크 길이·겹침은 측정기가 있는 실행에서 `extract_and_chunk`에 키워드로 넘긴 값(호출이 성공해 청크를 만든 뒤. 측정기 없는 실행은 지금처럼 위치 인자 두 개로 부르고 기본값을 쓴다), 작업자 수는 운영 풀 팩토리일 때만, PANNs 임계값·평활은 분류기가 `panns_classifier`이고 `SEGMENTING`에 들어간 뒤, 병합 간격·최소 후보 길이는 `finalize_source`에 들어간 뒤.
   체크포인트 SHA·장치는 남기지 않는다(결측, 범위 밖 F4).
 - R4 (089 9절 `pre_merge`). 측정기가 있으면 `finalize_source`가 병합하기 **전에** 그 분석의 구간 행(병합 입력과 같은 집합)을 열 단위 SELECT로 읽어 `SegmentSpan`으로 남긴다. 측정기가 없으면 추가 SELECT가 없다.
 - R5 (102 5절 `resource`, 정확성 우선). 읽기 함수(`ChildUsageReader`)를 받은 측정기만 시작·종료 때 자식 자원을 읽는다. CPU 초는 차이, 최대 RSS는 창 안에서 **커졌을 때만** 끝 값(MiB)이고, 아니면 자원 전체가 `None`이다.
@@ -79,7 +79,7 @@ T1~T5로 끝난다. 바꾸는 제품 파일은 `src/setlister/ingest/pipeline.py
 
 - AC-1 (R1, R6, R7). 가짜 시계로 YouTube·업로드 정상 종료, 다운로드 실패, 추출 실패, `finalize_source` 실패, 종료 뒤 오디오 삭제 실패를 돌린 측정이 계약 7.2절과 같다. 측정기 없는 실행은 기존과 같은 DB·SQL 수·예외다.
   시계가 예외를 내도 분석 상태·오디오 삭제·예외 전파가 측정기 없는 실행과 같고, 해당 시각만 `None`이다.
-- AC-2 (R2, R3, R8). 청크 시간이 제출 순서로 단조 시계 차이(초)이고, 실패 청크도 시간이 있으며, 한 청크라도 결과가 없으면 `None`이다. 청크 길이·겹침은 `ffmpeg.extract_and_chunk` 기본값과 같은 상수를 실제로 넘긴다. 작업자 수는 운영 팩토리일 때만 2다. 분류기 이름·stub 여부가 7.2절과 같다.
+- AC-2 (R2, R3, R8). 청크 시간이 제출 순서로 단조 시계 차이(초)이고, 실패 청크도 시간이 있으며, 한 청크라도 결과가 없으면 `None`이다. 측정기가 있으면 청크 길이·겹침은 `ffmpeg.extract_and_chunk` 기본값과 같은 상수(600·15)를 키워드로 실제로 넘기고, 호출이 성공한 뒤에만 남는다(추출 실패면 `None`). 측정기가 없으면 호출은 지금과 똑같이 `extract_and_chunk(audio_path, source_dir / "chunks")`(위치 인자 두 개, 키워드 없음)이다. 두 호출 형태 모두 테스트한다. 작업자 수는 운영 팩토리일 때만 2다. 분류기 이름·stub 여부가 7.2절과 같다.
   두 분석을 동시에 돌려도 측정이 섞이지 않는다.
 - AC-3 (R4, R7). 병합 전 구간이 병합 입력 행과 같고(`(start_time, id)` 순), SELECT 하나가 추가되며 금지 열이 없다. 측정기 없는 `finalize_source`의 SQL은 그대로다. SELECT 실패·손상 행은 `pre_merge=None`이고 분석은 그대로 끝난다.
 - AC-4 (R5, R8). 7.4절 표대로 CPU 차이·RSS 증가·겹침·읽기 실패·지원 안 함이 판정된다(값 또는 `None`, 둘이 함께).
@@ -105,7 +105,8 @@ T1~T5로 끝난다. 바꾸는 제품 파일은 `src/setlister/ingest/pipeline.py
   110 B1 메모는 `snapshot_analysis_facts`에 선택 인자를 더하는 안이었지만, 그러면 110 AC-5의 정확한 import 집합 테스트를 고쳐야 하므로 **110 모듈은 그대로 두고** 바깥에서 다시 검증해 채운다.
 - 2026-12-23 설계: 측정기 인자는 `process_youtube_job`·`process_upload_job`·`finalize_source`의 키워드 `timer: AnalysisTimer | None = None`이다. 기본 `None`이면 동작·SQL이 지금과 같다. `run_*_job`은 111에서 바꾸지 않는다.
 - 2026-12-23 설계: 청크 시간은 팩토리 감싸기로 잰다(`orchestrator.py` 무변경). 결과 수신 시각은 future 완료 콜백 시각이다. 제출 순서 = `chunk_index` 순서(`process_chunks`가 받은 목록 순서로 제출).
-- 2026-12-23 설계: 청크 설정은 `pipeline.py`에 `CHUNK_SECONDS = 600`·`CHUNK_OVERLAP_SECONDS = 15`를 두고 `extract_and_chunk`에 **명시적으로** 넘긴다(기본값과 같아 동작 불변, 측정값 = 넘긴 값). 기본값 반사(`inspect`)는 쓰지 않는다.
+- 2026-12-23 설계: 청크 설정은 `pipeline.py`에 `CHUNK_SECONDS = 600`·`CHUNK_OVERLAP_SECONDS = 15`를 두고 측정기가 있을 때만 `extract_and_chunk`에 **키워드로 명시해** 넘긴다(기본값과 같아 동작 불변, 측정값 = 넘긴 값). 기본값 반사(`inspect`)는 쓰지 않는다.
+- 2026-12-23 T2 재설계(T2 STOPPED 해소): 처음 계약은 측정기 유무와 무관하게 키워드로 부르게 했지만, 기존 `tests/test_resume.py:135` `test_recovery_retries_published_upload`(3건)가 위치 인자 두 개만 기대한다. 기존 테스트를 보존하고 측정기 없는 동작을 정확히 유지하려고 **측정기 없는 호출은 위치 인자 두 개 그대로**, 측정기 있는 호출만 키워드를 넘긴다. 두 형태는 값이 같아 청크·DB·SQL이 같다(AC-1 SQL 동등 유지).
 - 2026-12-23 설계: 자원은 "틀린 값보다 결측"이다. 최대 RSS가 커지지 않았거나 겹침이 있으면 자원 전체를 비운다. 실제 읽기 함수는 F2 관문 뒤 런처가 넣는다(제품 코드에 플랫폼 분기 없음, Windows 개발·Linux CI 모두 커버리지 100%).
 - 2026-12-23 설계: 체크포인트 SHA·장치는 결측으로 둔다. 메인 프로세스가 지금 경로의 파일을 해시하면 작업자가 읽은 바이트라는 보장이 없고, 장치는 `panns.py` 안의 문자열이라 복사하면 어긋날 수 있다(O2와 같은 "쓰는 것에서 검증한 값만" 원칙).
 - 2026-12-23 설계: 병합 전 구간은 측정 묶음에 `SegmentSpan` 그대로 두고, 집계는 조립 때 108 `segment_facts(pre_merge=…)`가 한다(측정기는 계산하지 않음).

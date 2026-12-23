@@ -117,7 +117,7 @@ def _extract_chunks_and_finish(session, source, audio_path, processor, timer: An
 | `process_*_job`: `_get_source_or_raise` 뒤, `try` 앞 | `timer._begin(source_id, processor)` — source id, 분류기 이름·stub 여부(실패할 수 없는 값만), T4 시작 자원 |
 | `process_youtube_job`: `DOWNLOADING` `commit()` 직후 | `_stage("download")` |
 | `_extract_chunks_and_finish`: `EXTRACTING_AUDIO` `commit()` 직후 | `_stage("extract")` |
-| 같은 함수: `extract_and_chunk` 반환 직후 | `_chunk_settings(CHUNK_SECONDS, CHUNK_OVERLAP_SECONDS)`(T2) |
+| 같은 함수: `extract_and_chunk(..., chunk_seconds=CHUNK_SECONDS, overlap_seconds=CHUNK_OVERLAP_SECONDS)` 정상 반환 직후(측정기 있을 때의 호출 형태, 4.1절) | `_chunk_settings(CHUNK_SECONDS, CHUNK_OVERLAP_SECONDS)`(T2) |
 | 같은 함수: `SEGMENTING` `commit()` 직후 | `_stage("segmenting")` |
 | 같은 함수: `process_chunks(...)` | `executor_factory=CHUNK_EXECUTOR_FACTORY if timer is None else timer._executor_factory(CHUNK_EXECUTOR_FACTORY)`(T2), 이어서 `finalize_source(session, source, timer=timer)` |
 | `finalize_source`: 첫 줄 | `_stage("finalize")`, 이어서 `_pre_merge(session, source.id)`(T3) — 둘 다 `merge_stored_segments` **앞** |
@@ -135,8 +135,10 @@ CHUNK_SECONDS = 600  # ffmpeg.extract_and_chunk 기본값과 같음(T2 테스트
 CHUNK_OVERLAP_SECONDS = 15
 ```
 
-- `_extract_chunks_and_finish`는 `extract_and_chunk(audio_path, source_dir / "chunks", chunk_seconds=CHUNK_SECONDS, overlap_seconds=CHUNK_OVERLAP_SECONDS)`로 부른다(측정기 유무 무관, 값이 기본값과 같아 동작 불변).
-  `_chunk_settings`는 `float(seconds)`·`float(overlap)`을 남긴다.
+- `_extract_chunks_and_finish`의 호출 형태는 측정기 유무로 나뉜다(기존 `tests/test_resume.py:135` 단언 보존).
+  - `timer is None`: 지금과 **똑같이** `extract_and_chunk(audio_path, source_dir / "chunks")` — 위치 인자 두 개, 키워드 없음. 상수를 넘기지 않는다.
+  - `timer is not None`: `extract_and_chunk(audio_path, source_dir / "chunks", chunk_seconds=CHUNK_SECONDS, overlap_seconds=CHUNK_OVERLAP_SECONDS)` — 위치 두 개 + 키워드 두 개. 값이 `ffmpeg.extract_and_chunk` 기본값 `(600, 15)`과 같아 청크·DB·SQL이 측정기 없는 실행과 같다.
+  - 호출이 정상 반환한 **뒤에만** `timer._chunk_settings(CHUNK_SECONDS, CHUNK_OVERLAP_SECONDS)`를 부른다. 예외면 부르지 않아 청크 설정은 `None`이다. `_chunk_settings`는 `float(seconds)`·`float(overlap)`을 남긴다.
 - `_executor_factory(factory)`: `factory is _PRODUCTION_CHUNK_EXECUTOR_FACTORY`(모듈 로드 때 `CHUNK_EXECUTOR_FACTORY`를 담아 둔 상수)이면 `chunk_workers = MAX_CHUNK_WORKERS`, 아니면 `None`. 반환값은 `lambda: _TimedExecutor(factory(), self)`. 실패하면 `factory`를 그대로 돌려준다.
 - `_TimedExecutor(Executor)`: `submit`은 단조 시각을 읽고 → 안쪽 `submit` → 성공하면 제출 번호(0부터)를 매기고 `add_done_callback`으로 완료 때 단조 시각을 읽어 `(끝 − 시작) / 1e9`를 그 번호에 둔다. 예외로 끝난 청크도 시간이 있다.
   `shutdown(wait, *, cancel_futures)`은 안쪽에 넘긴다. 측정 실패(시계 예외)는 그 청크 값만 비우고 제출·결과는 그대로다.
@@ -277,7 +279,7 @@ def live_analysis_facts(
 | 측정기 없음 | 캡처 SQL·상태·행이 측정기 있는 실행과 같다(T1·T2. T3부터는 측정기 쪽에 SELECT 1개 추가) |
 | 분류기 | `two_chunk_processor` → `classifier == "analysis_timing_fixtures.two_chunk_processor"`(테스트는 110과 같이 `from analysis_timing_fixtures import …`로 가져온다), `is_stub False`. `stub_processor` → `"setlister.ingest.orchestrator.stub_processor"`, `True`. `Mock()` → `None`, `False` |
 | 청크(T2, `MONO`) | `chunk_wall_seconds == (12.5, 30.0)`, `failing_second_processor`도 `(12.5, 30.0)`(상태 `partial`). 단조 시계 4번째가 예외 → `None`, 상태 `done` |
-| 청크 설정(T2) | 청크 생성 뒤 `600.0`·`15.0`, `extract_and_chunk` 호출 키워드가 `chunk_seconds=600, overlap_seconds=15`, 값이 `ffmpeg.extract_and_chunk.__defaults__`와 같음. 작업자: 팩토리 교체 → `None`, `_PRODUCTION_CHUNK_EXECUTOR_FACTORY`도 같은 `InlineExecutor`로 바꾸면 `2` |
+| 청크 설정(T2) | 측정기 있음: 청크 생성 뒤 `600.0`·`15.0`, `extract_and_chunk` 목의 `call_args == call(audio_path, chunks_dir, chunk_seconds=600, overlap_seconds=15)`, `(CHUNK_SECONDS, CHUNK_OVERLAP_SECONDS) == ffmpeg.extract_and_chunk.__defaults__ == (600, 15)`. 추출 실패(`RuntimeError`) → 청크 설정 `None`. 측정기 없음: `call_args == call(audio_path, chunks_dir)`, `call_args.kwargs == {}`. 작업자: 팩토리 교체 → `None`, `_PRODUCTION_CHUNK_EXECUTOR_FACTORY`도 같은 `InlineExecutor`로 바꾸면 `2` |
 | 격리(T2) | 엔진 두 개·스레드 두 개로 두 분석을 동시에(`threading.Barrier`로 구간 단계에서 맞춤) 돌리면 각 측정의 청크 시간 개수 = 자기 청크 수, 단계 시각이 자기 시계 값 |
 
 ### 7.3 Run 사실 기대값 (T5, `build_run_payload` 결과)

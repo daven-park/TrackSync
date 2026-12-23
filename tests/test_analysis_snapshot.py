@@ -235,7 +235,7 @@ def _imports(path: Path) -> set[str]:
 
 def test_module_imports_and_dependency_direction() -> None:
     path = Path(adapter.__file__)
-    assert _imports(path) <= {
+    assert _imports(path) == {
         "datetime",
         "typing",
         "pydantic",

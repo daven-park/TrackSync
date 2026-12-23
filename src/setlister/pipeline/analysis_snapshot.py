@@ -18,8 +18,9 @@ from setlister.db.models import (
 )
 from setlister.pipeline.segment_audit import ChunkRow, Stage
 from setlister.pipeline.segment_facts import segment_facts
+from setlister.segmentation.coverage import score_histogram
 from setlister.segmentation.spans import SegmentSpan
-from setlister.tracking.artifacts import TrackRow
+from setlister.tracking.artifacts import ArtifactFacts, ScoreHistogramFacts, SegmentRow, TrackRow
 from setlister.tracking.outbox import Outcome, RunKind
 from setlister.tracking.payload import (
     AnalysisFacts,
@@ -232,4 +233,28 @@ def snapshot_analysis_facts(
             loudness_length=loudness_length,
         ),
         recognition=None,
+    )
+
+
+def snapshot_artifact_facts(
+    snapshot: AnalysisSnapshot, analysis: AnalysisFacts, *, analysis_key: str
+) -> ArtifactFacts:
+    return ArtifactFacts(
+        analysis=analysis,
+        analysis_key=analysis_key,
+        segments=tuple(
+            SegmentRow(
+                start_seconds=s.start,
+                end_seconds=s.end,
+                label=s.label.value,
+                confidence=s.confidence,
+                model=s.model,
+            )
+            for s in snapshot.segments
+        ),
+        tracks=snapshot.tracks,
+        loudness=snapshot.loudness,
+        singing_score_histogram=ScoreHistogramFacts.model_validate(
+            score_histogram(analysis.tracks.candidate_scores).model_dump(mode="json")
+        ),
     )

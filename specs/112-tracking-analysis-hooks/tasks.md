@@ -6,7 +6,7 @@
 
 ## 공통
 
-- **시작 조건**: spec.md "미결 사항" Q1~Q3 총괄 확인. 확인 전에는 T1을 넘기지 않는다. 사용자 결정(C2)은 112를 막지 않는다.
+- **시작 조건**: 충족. spec.md "총괄 확정 결정" Q1~Q3이 2026-12-23 승인됐다. **미결 사항 없음 — T1부터 순서대로 시작한다.** 사용자 결정(C2)은 112를 막지 않고, 112는 C2를 추정하지 않으며 G-Z5·활성화는 꺼진 채다.
 - **구현은 Codex**(codex-relay), 태스크 하나씩. 값·이름·문구·시그니처는 [contract.md](contract.md) 1~8절에서 **그대로 복사**한다. 5절(F1·F4 연결)·9절은 범위가 아니다.
 - 기준: `d1dd503`(111 Done) 위 112 설계 커밋. spec.md "결정 기록"(훅은 dataclass 값, 측정기가 훅을 들고 감, `finished`는 장부를 떠난 뒤, `started` 시각 = 첫 단계 측정, 완료 수는 완료 콜백, 녹화 종료는 새 분석·녹화 복구는 복구, `api/main.py`·런처 무변경)을 따른다.
 - **수정 파일이 아닌 것**: `pipeline.py`·`monitor.py` 밖의 `src/setlister/ingest/*`(`orchestrator.py`·`resume.py`·`ffmpeg.py`·`retry.py`·`live.py`), `src/setlister/api/*`(`main.py`·`routers/*`)·`db/*`·`tracking/*`·`pipeline/*`·`segmentation/*`·`recognition/*`, `scripts/*`,

@@ -1,7 +1,7 @@
 ---
 id: "112"
 title: 새 분석 훅 자리 (opt-in 측정기 생성·시작·진행·종료 콜백 인계, 기본 꺼짐 — 등록·기록 없음)
-status: Planned        # 2026-12-23 설계. 훅 등록(런처)·기록기 호출·재조정·활성화는 범위 밖
+status: Planned        # 2026-12-23 설계, Q1~Q3 총괄 확정. 훅 등록(런처)·기록기 호출·재조정·활성화는 범위 밖
 milestone: Post-MVP
 domains: [ING]
 prd: [FR-15, NFR-04, NFR-10]
@@ -113,6 +113,7 @@ T1~T5로 끝난다. 바꾸는 제품 파일은 `src/setlister/ingest/pipeline.py
 - 2026-12-23 설계: `progress`의 완료 수는 `_TimedExecutor` 완료 콜백에서 센다(추가 SQL 0). 이를 위해 111 `_TimedExecutor`는 시작 시계가 실패해도 완료 콜백을 붙인다(그 청크 시간은 지금처럼 비움). 111 측정값은 바뀌지 않는다.
 - 2026-12-23 설계: 녹화(`run_monitor`)는 새 분석이다(111 O8). 측정기는 녹화가 끝난 뒤 만든다. `recover_monitors_on_startup`의 녹화 마무리는 재시작 뒤라 복구로 본다(측정기 없음, 111 R6 "한 프로세스가 처음부터 끝까지"의 보수적 해석).
 - 2026-12-23 설계: `api/main.py`·런처는 112에서 바꾸지 않는다. 등록 없이 콜백 자리만 테스트로 증명한다(총괄 지시 "No production registration or actual record emission yet").
+- 2026-12-23 총괄 확정: Q1(구현 파일 `pipeline.py`·`monitor.py`, `main.py`·런처 설계만), Q2(`chunks_done` = `DONE`만, 실패 제외), Q3(녹화 복구 = 복구, 측정기 없음) 승인. 아래 "총괄 확정 결정" 표.
 
 ## 관찰 (바꾸지 않음, 총괄 참고)
 
@@ -122,10 +123,16 @@ T1~T5로 끝난다. 바꾸는 제품 파일은 `src/setlister/ingest/pipeline.py
 
 ## 미결 사항
 
-설계 안에서 정한 것(위 결정 기록)은 총괄 확인을 받으면 그대로 간다. **T1~T5를 막는 사용자 결정은 없다.** 총괄 확인 요청:
+없음(112 범위). Q1~Q3은 총괄이 2026-12-23 승인했다(아래 "총괄 확정 결정"). **T1~T5를 막는 결정은 없다 — T1부터 순서대로 시작한다.**
 
-- Q1 범위: 구현 파일에 `ingest/monitor.py`를 포함한다(진입점 셋 중 하나, 배정 범위 안). `api/main.py`·런처는 설계만.
-- Q2 `progress`의 `chunks_done` = 결과가 예외가 아닌 청크 수(`DONE`). 실패 청크까지 세는 안(= 항상 전체 수)은 정보가 없어 택하지 않았다.
-- Q3 `recover_monitors_on_startup` 녹화 마무리를 복구로 본다(측정기 없음).
+C2(멈춘 행 폐기 방침)는 **사용자 결정**으로 계속 열려 있고 112가 아니라 F3·G-Z5를 막는다. 112는 C2를 추정하지 않는다.
 
-C2(멈춘 행 폐기 방침)는 **사용자 결정**으로 계속 열려 있고 112가 아니라 F3·G-Z5를 막는다.
+## 총괄 확정 결정 (2026-12-23, T1 전)
+
+| # | 질문 | 확정 | 112에서의 의미 |
+|---|---|---|---|
+| Q1 | 구현 범위 | **승인.** `src/setlister/ingest/pipeline.py`·`ingest/monitor.py`를 A에게 112 태스크 범위 안에서만 배정. `api/main.py`·런처는 **설계만** | tasks.md 수정 파일 그대로(T1~T3·T5 `pipeline.py`, T4 `monitor.py`). `api/*`·`scripts/*` 무변경 |
+| Q2 | `progress`의 `chunks_done` | **승인.** 결과가 예외가 아닌 `DONE` 청크 수만 센다(089·099 정의). 실패 청크는 세지 않는다 | contract 4.2절 그대로(완료 콜백의 `future.exception() is None`) |
+| Q3 | `recover_monitors_on_startup` 녹화 마무리 | **승인.** `resume`과 같은 복구 — 새 측정기 없음 | contract 3.2절 그대로(`recover_monitors*` 무변경), 8.4절 복구 행 |
+
+- G-Z5·실제 활성화(훅 등록·기록기 호출·`artifact_uploads=True`)는 계속 꺼져 있다. 이 승인은 그 어느 것도 열지 않는다.

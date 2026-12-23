@@ -2,6 +2,7 @@
 
 import csv
 import hashlib
+import html
 import io
 import json
 from collections.abc import Mapping
@@ -458,3 +459,72 @@ def render_distributions_svg(facts: ArtifactFacts, artifact_missing: Mapping[str
         assert wall
         body.extend(_bars(tuple(sorted(wall)), 210, 1000 / len(wall) * 0.9, "#3182ce"))
     return _svg("distributions", 1000, 220, body)
+
+
+def _html_table(rows: Mapping[str, str]) -> str:
+    if not rows:
+        return "<p>none</p>"
+    lines = [
+        f"<tr><th>{html.escape(key, quote=True)}</th><td>{html.escape(value, quote=True)}</td></tr>"
+        for key, value in rows.items()
+    ]
+    return "\n".join(["<table>", *lines, "</table>"])
+
+
+def render_report_html(
+    analysis_key: str,
+    payload: RunPayload,
+    artifact_missing: Mapping[str, MissingReason],
+    svgs: Mapping[str, bytes],
+) -> bytes:
+    record = payload.record
+    key8 = html.escape(analysis_key[:8], quote=True)
+    run = {
+        "run_kind": payload.opening_tags["tracksync.run_kind"],
+        "outcome": payload.outcome.value,
+        "schema_version": SCHEMA_VERSION,
+        "artifact_schema_version": ARTIFACT_SCHEMA_VERSION,
+        "terminal_at": record.tags["tracksync.analysis_terminal_at"],
+        "as_of": record.tags["tracks.as_of"],
+    }
+    metrics = {m.key: repr(m.value) for m in sorted(record.metrics, key=lambda m: m.key)}
+    missing = {k: v.value for k, v in sorted(payload.missing.items())}
+    parts = {k: v.value for k, v in sorted(artifact_missing.items())}
+
+    def inline(path: str) -> str:
+        return svgs[path].decode("ascii").removesuffix("\n")
+
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>TrackSync analysis {key8}</title>
+<style>body{{font-family:sans-serif;margin:16px}}\
+table{{border-collapse:collapse;margin-bottom:12px}}\
+th,td{{border:1px solid #999;padding:2px 6px;text-align:left}}</style>
+</head>
+<body>
+<h1>TrackSync analysis {key8}</h1>
+<h2>Run</h2>
+{_html_table(run)}
+<h2>Parameters</h2>
+{_html_table(dict(sorted(record.params.items())))}
+<h2>Metrics</h2>
+{_html_table(metrics)}
+<h2>Missing in run</h2>
+{_html_table(missing)}
+<h2>Missing in artifacts</h2>
+{_html_table(parts)}
+<h2>Waveform</h2>
+{inline("plots/waveform.svg")}
+<h2>Label timeline</h2>
+{inline("plots/label_timeline.svg")}
+<h2>Distributions</h2>
+{inline("plots/distributions.svg")}
+<p>Singing score is a classification score. It is not a probability,\
+ a singing-time ratio or song-name accuracy.\
+ Accuracy metrics are not evaluable without verified labels.</p>
+</body>
+</html>
+""".encode("ascii")

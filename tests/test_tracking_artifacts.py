@@ -1,7 +1,9 @@
 import ast
 import hashlib
+import html
 import inspect
 import json
+import re
 from typing import get_args
 
 import pytest
@@ -578,3 +580,82 @@ def test_svg_parts_follow_missing_reasons() -> None:
         _WALL_TITLE,
         '<text x="8" y="160">missing: not_recorded_at_analysis_time</text>',
     ]
+
+
+def _report(facts: artifacts.ArtifactFacts) -> tuple[bytes, dict[str, bytes]]:
+    payload = build_run_payload(facts.analysis)
+    missing = _missing(facts)
+    svgs = {
+        "plots/waveform.svg": artifacts.render_waveform_svg(facts, missing),
+        "plots/label_timeline.svg": artifacts.render_label_timeline_svg(facts, missing),
+        "plots/distributions.svg": artifacts.render_distributions_svg(facts, missing),
+    }
+    return artifacts.render_report_html(facts.analysis_key, payload, missing, svgs), svgs
+
+
+@pytest.mark.parametrize("facts", [live_full_artifacts(), upload_failed_artifacts(), backfill_artifacts()])
+def test_report_html_skeleton(facts: artifacts.ArtifactFacts) -> None:
+    data, _ = _report(facts)
+    report = data.decode("ascii")
+    key8 = facts.analysis_key[:8]
+    assert report.startswith(f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>TrackSync analysis {key8}</title>
+<style>body{{font-family:sans-serif;margin:16px}}\
+table{{border-collapse:collapse;margin-bottom:12px}}\
+th,td{{border:1px solid #999;padding:2px 6px;text-align:left}}</style>
+</head>
+<body>
+<h1>TrackSync analysis {key8}</h1>
+""")
+    assert report.endswith("""\
+<p>Singing score is a classification score. It is not a probability,\
+ a singing-time ratio or song-name accuracy.\
+ Accuracy metrics are not evaluable without verified labels.</p>
+</body>
+</html>
+""")
+    stripped = report.replace(' xmlns="http://www.w3.org/2000/svg"', "").lower()
+    for forbidden in ("<script", "href=", "src=", "://", "<img"):
+        assert forbidden not in stripped
+
+
+@pytest.mark.parametrize("facts", [live_full_artifacts(), upload_failed_artifacts(), backfill_artifacts()])
+def test_report_html_tables_match_the_summary(facts: artifacts.ArtifactFacts) -> None:
+    data, _ = _report(facts)
+    payload = build_run_payload(facts.analysis)
+    summary = json.loads(artifacts.render_summary_json(facts.analysis_key, payload, _missing(facts)))
+    run = {k: summary[k] for k in ("run_kind", "outcome", "schema_version", "artifact_schema_version")}
+    run["terminal_at"] = summary["tags"]["tracksync.analysis_terminal_at"]
+    run["as_of"] = summary["as_of"]
+    tables = {
+        "Run": run,
+        "Parameters": summary["params"],
+        "Metrics": {k: repr(v) for k, v in summary["metrics"].items()},
+        "Missing in run": summary["missing"],
+        "Missing in artifacts": summary["artifact_missing"],
+    }
+    sections = data.decode("ascii").split("<h2>")
+    for section, (title, expected) in zip(sections[1:6], tables.items(), strict=True):
+        heading, *lines = section.splitlines()
+        assert heading == f"{title}</h2>"
+        if not expected:
+            assert lines == ["<p>none</p>"]
+            continue
+        assert lines[0] == "<table>" and lines[-1] == "</table>"
+        rows = []
+        for line in lines[1:-1]:
+            match = re.fullmatch(r"<tr><th>(.*)</th><td>(.*)</td></tr>", line)
+            assert match
+            rows.append((html.unescape(match[1]), html.unescape(match[2])))
+        assert rows == list(expected.items())
+
+
+@pytest.mark.parametrize("facts", [live_full_artifacts(), upload_failed_artifacts(), backfill_artifacts()])
+def test_report_html_inlines_the_svg_files(facts: artifacts.ArtifactFacts) -> None:
+    data, svgs = _report(facts)
+    for title, svg in zip(("Waveform", "Label timeline", "Distributions"), svgs.values(), strict=True):
+        assert f"<h2>{title}</h2>\n".encode("ascii") + svg.removesuffix(b"\n") in data

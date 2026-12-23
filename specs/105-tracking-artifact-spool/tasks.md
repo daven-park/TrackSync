@@ -1,0 +1,136 @@
+# 105 태스크
+
+이 스펙의 태스크는 T1~T6이다. 제품 파일은 `src/setlister/tracking/outbox.py`·`src/setlister/tracking/spool.py`(새)·`src/setlister/tracking/recorder.py`만,
+테스트는 `tests/tracking_spool_fixtures.py`(새)·`tests/test_tracking_spool.py`(새, unit)·`tests/test_tracking_spool_outbox.py`(새, integration)와 `tests/test_tracking_outbox.py`의 두 줄(T1)만 바꾼다.
+업로드·전송자 연결·파이프라인 연결·Dev는 spec.md "후속 연동"이다. **G-Z5는 닫힌 채로 남는다.**
+
+## 공통
+
+- **구현은 Codex**(codex-relay), 태스크 하나씩. 값·이름·문구·시그니처는 [contract.md](contract.md) 1~8절에서 **그대로 복사**한다. 9절은 범위가 아니다.
+- 기준: `f53329c`(104 Done). 미결 Q1(스키마 2)·Q2(나중 사실 붙이지 않음) 기본값으로 구현한다 — 총괄이 바꾸면 해당 태스크 시작 전에 계약을 먼저 고친다.
+- **수정 파일이 아닌 것**: `sender.py`·`lifecycle.py`·`payload.py`·`artifacts.py`·`rest.py`·`batch.py`·`keys.py`·`config.py`, 앱 파일(`pipeline.py`·`resume.py`·`orchestrator.py`·`api/main.py`·`db/models.py`),
+  102·104 도우미(`tests/tracking_payload_fixtures.py`·`tests/tracking_artifact_fixtures.py` — import만), 099·101·102·104의 다른 테스트, `tests/test_architecture.py`, `tests/conftest.py`, 의존성·락파일·배포 설정·`docs/`·`specs/`.
+  바꿔야 할 것 같으면 멈추고 보고한다.
+- 099 기존 테스트는 T1의 두 줄 말고는 **고치지 않고 그대로 통과**해야 한다(`add_terminal`·`analysis_finished`의 새 인자는 키워드 전용 선택 인자라 기존 호출이 그대로 동작).
+- 테스트 티어: `tmp_path`에 outbox 파일을 만드는 테스트는 `tests/test_tracking_spool_outbox.py`(`pytestmark = pytest.mark.integration`), 파일·DB 없는 테스트는 `tests/test_tracking_spool.py`(`pytestmark = pytest.mark.unit`).
+  공통 입력은 `tests/tracking_spool_fixtures.py`에서만 가져온다(테스트 파일 사이 import 금지). 엔진은 `try`/`finally`로 `dispose()`한다.
+- 실패 주입은 도우미 `fail_on`(SQLite 트리거)만 쓴다. 제품 코드에 테스트용 훅·플래그를 넣지 않는다. 시간은 `now_ms` 정수 인자만 쓴다(시계·`sleep` 금지).
+- 네트워크·실제 MLflow·`data/`·`.env`·실제 DB·고정 포트·e2e를 쓰지 않는다. 합성 사실(104·102 도우미)만 쓴다.
+- 백엔드 VERIFY: `PYTHONUTF8=1 UV_OFFLINE=1 uv run --no-sync ruff check . && uv run --no-sync ruff format --check . && uv run --no-sync mypy && uv run --no-sync pytest -q`(라인·브랜치 100%).
+  설치·`uv sync`·락파일 변경 금지.
+- `Any`·맨 컬렉션·`# type: ignore` 금지. 오류·로그 단언은 계약 문구를 복사한다. 키·본문·값 원문이 오류·로그에 없음을 단언할 때는 `str(exc)`·`caplog.text`에 대해 `not in`으로 본다.
+- C 드라이브 여유 공간이 500 MB 미만이면 AGENTS.md 5절대로 멈추고 보고한다(T4의 최대 크기 사실은 메모리에서만 만든다).
+
+| 수용 기준 | 태스크 |
+| --- | --- |
+| AC-1 | T1 |
+| AC-2 | T1 |
+| AC-3 | T2 |
+| AC-4 | T2 |
+| AC-5 | T3 |
+| AC-6 | T4 |
+| AC-7 | T5 |
+| AC-8 | T6 |
+
+## 태스크
+
+### T1 outbox 스키마 2가 스풀 테이블을 더하고 v1 파일을 행 그대로 올린다
+- 담당: Codex
+- AC: AC-1, AC-2
+- 테스트: integration — tests/test_tracking_spool_outbox.py::test_outbox_schema_v2_adds_the_artifact_spool_table, tests/test_tracking_spool_outbox.py::test_outbox_schema_migrates_v1_rows_unchanged, tests/test_tracking_outbox.py
+- 수정 파일: src/setlister/tracking/outbox.py, tests/tracking_spool_fixtures.py, tests/test_tracking_spool_outbox.py, tests/test_tracking_outbox.py
+- 메모:
+  - contract 2절: `OUTBOX_SCHEMA_VERSION = 2`, `_ARTIFACTS` 테이블(열 6개·PK·FK), `ensure_outbox_schema` 허용 버전 `0·1·2`. 3절 이후(`add_terminal` 인자·`finalize` 삭제)는 T2부터 — 이 태스크에서 `_ARTIFACTS`를 쓰는 코드는 없다.
+  - `tests/test_tracking_outbox.py`: 스키마 테스트의 `user_version == 1` → `== 2`, 테이블 집합에 `"tracking_outbox_artifacts"` 추가. **이 두 줄 말고는 바꾸지 않는다.** (먼저 이 두 줄을 바꿔 RED를 본다.)
+  - 도우미(contract 8절): `opening_and_terminal`, `outbox_at`, `make_v1_outbox`, `seed_v1_rows`, `table_dump`. (`fail_on`은 T2, `max_size_artifacts`는 T4.)
+  - `test_outbox_schema_v2_adds_the_artifact_spool_table`: 새 파일에 `ensure_outbox_schema` 두 번 → `user_version` 2, `sqlite_master` 테이블 집합이 정확히 세 개,
+    `PRAGMA table_info(tracking_outbox_artifacts)`의 열 이름·순서·`notnull`·PK가 계약 표대로, `PRAGMA foreign_key_list`가 `tracking_outbox_runs.analysis_key`를 가리킨다.
+  - `test_outbox_schema_migrates_v1_rows_unchanged`: `make_v1_outbox` 파일에 `seed_v1_rows`로(도우미 안에서 `TrackingOutbox`로) — LIVE 사실 키 A `register`·`add_progress(1)`·`add_terminal`(스풀 인자 없음, 이 태스크엔 아직 인자가 없다), 키 B `register` 뒤 `claim_next`·`stop(PERMANENT, "x")`,
+    키 C `add_terminal` 뒤 원시 SQL로 runs `state='finalized'`·events `state='sent'`(T3 뒤 `finalize`는 스풀 테이블을 지우므로 v1 파일에서 쓸 수 없다 — 그래서 원시 SQL).
+    `table_dump` 두 테이블 → `ensure_outbox_schema` → `user_version` 2, 두 덤프가 이전과 `==`, 스풀 테이블 행 0. 한 번 더 불러도 같다. (`artifact_spool` 읽기 단언은 T2 테스트가 같은 파일 모양으로 더한다.)
+  - 099 `user_version=7` 거절 테스트는 고치지 않고 통과해야 한다.
+- 커밋: feat(tracking): add the artifact spool table in outbox schema v2
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T2 첫 종료 사건과 같은 트랜잭션에서만 스풀을 넣고 원본을 지킨다
+- 담당: Codex
+- AC: AC-3, AC-4
+- 테스트: integration — tests/test_tracking_spool_outbox.py::test_add_terminal_stores_the_spool_atomically, tests/test_tracking_spool_outbox.py::test_add_terminal_rejects_malformed_spool_documents, tests/test_tracking_spool_outbox.py::test_add_terminal_rolls_back_when_the_spool_insert_fails, tests/test_tracking_spool_outbox.py::test_repeated_terminals_preserve_the_original_spool, tests/test_tracking_spool_outbox.py::test_migrated_v1_terminals_have_no_spool
+- 수정 파일: src/setlister/tracking/outbox.py, tests/tracking_spool_fixtures.py, tests/test_tracking_spool_outbox.py
+- 메모:
+  - contract 3절: `ARTIFACT_SPOOL_MAX_BYTES`, `ArtifactSpool`, `SpooledArtifacts`, `add_terminal(..., artifact_spool=None)`, 문서 검사 3개(순서·문구), `artifact_spool(key)`. 도우미 `fail_on` 추가.
+  - 문서 본문은 아직 `spool.py`가 없으므로 테스트가 직접 만든 ASCII 문자열(예 `'{"x":1}'`)을 쓴다. outbox는 본문을 해석하지 않는다.
+  - `test_add_terminal_stores_the_spool_atomically`: 등록된 키와 등록 안 된 키 각각 `add_terminal(..., now_ms=T, artifact_spool=문서)` → `ADDED`, 종료 사건 1개, `artifact_spool(key)`가 버전·본문·`sha256`(`hashlib`로 기대값 계산)·`size_bytes`·`created_ms=T`.
+    인자 없이 넣은 키는 `artifact_spool` `None`. 없는 키 `None`.
+  - `test_add_terminal_rejects_malformed_spool_documents`(parametrize): 버전 `"0"`·`"v1"`·`""`·`"123456789"`, 본문 `""`·`"é"`·`"a\nb"`·`"a\tb"`, `"a" * (ARTIFACT_SPOOL_MAX_BYTES + 1)` → 계약 문구의 `OutboxPayloadError`, 그 뒤 runs·events·스풀 `table_dump`가 호출 전과 같다.
+    경계: 버전 `"1"`·`"12345678"`, 본문 정확히 한도 길이는 `ADDED`.
+  - `test_add_terminal_rolls_back_when_the_spool_insert_fails`: `fail_on(engine, "tracking_outbox_artifacts", "INSERT")` → 등록 안 된 키에 스풀과 함께 `add_terminal` → `SQLAlchemyError`, 세 테이블 어디에도 그 키가 없다(등록까지 되돌려짐).
+    미리 `register`한 키는 runs 행이 호출 전 덤프 그대로이고 종료 사건·스풀이 없다. 같은 엔진에서 스풀 없이 `add_terminal`은 `ADDED`(트리거는 스풀 삽입만 막음).
+  - `test_repeated_terminals_preserve_the_original_spool`: 스풀 S1과 함께 종료 → (같은 종료 + S2) `DUPLICATE`, (같은 종료 + 없음) `DUPLICATE`, (다른 `end_time_ms` 종료 + S3) `CONFLICT` — 매번 종료 사건 본문·`artifact_spool`(본문·`sha256`·`created_ms`)이 처음과 같다.
+    스풀 없이 종료된 다른 키에 (같은 종료 + S1) → `DUPLICATE`이고 여전히 `None`.
+  - `test_migrated_v1_terminals_have_no_spool`: `make_v1_outbox` + `seed_v1_rows` → 이전 → 키 A·B·C 모두 `artifact_spool` `None`, 키 A에 (같은 종료 + 문서) → `DUPLICATE`, 여전히 `None`(spec Q2).
+- 커밋: feat(tracking): spool artifact facts with the first terminal event
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T3 finalize와 같은 트랜잭션에서만 스풀을 지운다
+- 담당: Codex
+- AC: AC-5
+- 테스트: integration — tests/test_tracking_spool_outbox.py::test_spool_survives_retries_stops_and_requeue, tests/test_tracking_spool_outbox.py::test_finalize_deletes_the_spool, tests/test_tracking_spool_outbox.py::test_finalize_keeps_the_spool_when_it_cannot_commit
+- 수정 파일: src/setlister/tracking/outbox.py, tests/test_tracking_spool_outbox.py
+- 메모:
+  - contract 4절: `finalize` 끝에 `_ARTIFACTS` 삭제 한 줄. 다른 메서드는 바꾸지 않는다.
+  - 리스 잡기는 099 API 그대로: `claim_next(new_owner_token(), now_ms=…)`, `set_run_id(claim, MlflowRun(run_id="r1", start_time=…, artifact_uri="mlflow-artifacts:/1/r1/artifacts"), duplicate_count=0, now_ms=…)`. 종료 사건 `seq`는 `pending_events(claim)`에서 얻는다.
+  - `test_spool_survives_retries_stops_and_requeue`: 스풀과 함께 종료된 키 → `claim_next`·`renew`·`record_failure(TRANSIENT, "boom")`(백오프 시각 뒤 다시 잡기) 2번·`release`·`stop(PERMANENT, "x")`·`requeue`를 거치며 매 단계 `artifact_spool`이 처음과 `==`.
+  - `test_finalize_deletes_the_spool`: 잡고 `set_run_id` 뒤 `finalize(claim, seq)` → 행 `finalized`, 사건 `sent`, `artifact_spool` `None`. 다시 같은 종료 + 문서 `add_terminal` → `DUPLICATE`이고 여전히 `None`(재조정이 사본을 되살리지 않음).
+    모든 테스트 끝에 "runs `state='finalized'`인 키 ∩ 스풀 키 = ∅"을 원시 SQL로 단언하는 도우미 단언을 둔다.
+  - `test_finalize_keeps_the_spool_when_it_cannot_commit`: (1) 리스 만료 시각 뒤 `finalize` → `LeaseLostError`, 사건 `pending`·스풀 그대로. (2) `fail_on(engine, "tracking_outbox_artifacts", "DELETE")` 뒤 유효한 리스로 `finalize` → `SQLAlchemyError`, 행 `pending`, 사건 `pending`, 스풀 그대로.
+- 커밋: feat(tracking): drop spooled artifact facts when the run is finalized
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T4 종료 기록과 맞는 사실만 압축 정규 JSON 스풀 문서로 만든다
+- 담당: Codex
+- AC: AC-6
+- 테스트: unit — tests/test_tracking_spool.py::test_encode_artifact_facts_is_canonical_ascii, tests/test_tracking_spool.py::test_encode_rejects_facts_that_do_not_match_the_terminal, tests/test_tracking_spool.py::test_encode_runs_the_artifact_privacy_check, tests/test_tracking_spool.py::test_encode_enforces_the_size_limit, tests/test_tracking_spool.py::test_spool_module_imports_only_allowed_modules
+- 수정 파일: src/setlister/tracking/spool.py, tests/tracking_spool_fixtures.py, tests/test_tracking_spool.py
+- 메모:
+  - contract 5절: `SPOOL_PRIVACY_PATH`, `ArtifactSpoolError`, `ArtifactSpoolVersionError`(정의만, 쓰는 곳은 T5), `encode_artifact_facts`(순서 1~6). 도우미 `max_size_artifacts` 추가.
+  - `test_encode_artifact_facts_is_canonical_ascii`(세 사실 parametrize): 버전 `"1"`, 본문 = 계약 3번 `json.dumps` 식과 같음, `"\n"`·`" "` 없음, ASCII, 두 번 같음, `ArtifactFacts.model_validate_json(본문) == 사실`.
+  - `test_encode_rejects_facts_that_do_not_match_the_terminal`(parametrize): 시작의 키(다른 32자 hex)·`run_kind`·태그 하나 값, 종료의 `outcome`·`end_time_ms + 1`·`record`(지표 하나 값 바꿈) 각각 → `ArtifactSpoolError`, 문구 정확히 `artifact facts do not match the terminal record`.
+  - `test_encode_runs_the_artifact_privacy_check`: `monkeypatch.setattr("setlister.tracking.spool.check_artifact_privacy", 기록 함수)` → 한 번, 파일 하나, `path == SPOOL_PRIVACY_PATH`, `data == 본문.encode("ascii")`, `sha256` 맞음.
+    기록 함수가 `ArtifactPrivacyError("artifact contains a url")`를 던지게 하면 그대로 올라온다. (유효한 `ArtifactFacts`는 원문을 담을 수 없어 실제 위반 입력을 만들 수 없으므로 호출 계약으로 확인한다.)
+  - `test_encode_enforces_the_size_limit`: `max_size_artifacts()`(+ 그 사실로 만든 시작·종료) → 성공이고 `len(본문) <= ARTIFACT_SPOOL_MAX_BYTES`. `monkeypatch.setattr("setlister.tracking.spool.ARTIFACT_SPOOL_MAX_BYTES", len(LIVE 본문) - 1)` → `artifact facts exceed the spool size limit`, 정확히 `len`이면 성공.
+  - `test_spool_module_imports_only_allowed_modules`: `ast`로 `spool.py`의 `setlister.*` import가 contract 1절 세 모듈의 허용 이름뿐임을 확인한다.
+- 커밋: feat(tracking): encode artifact facts as a canonical spool document
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T5 재시작 뒤 스풀에서 같은 artifact 묶음을 다시 만든다
+- 담당: Codex
+- AC: AC-7
+- 테스트: unit — tests/test_tracking_spool.py::test_decode_artifact_facts_rules; integration — tests/test_tracking_spool_outbox.py::test_bundle_regenerates_after_restart_and_retries, tests/test_tracking_spool_outbox.py::test_load_reports_absent_unsupported_and_corrupt
+- 수정 파일: src/setlister/tracking/spool.py, tests/test_tracking_spool.py, tests/test_tracking_spool_outbox.py
+- 메모:
+  - contract 6절: `SpoolStatus`, `SpoolRead`, `decode_artifact_facts`(규칙 1~4 순서·문구), `load_artifact_bundle`.
+  - `test_decode_artifact_facts_rules`(unit, `SpooledArtifacts`를 직접 만든다): 정상 → 사실 `==`. 버전 `"2"` → `ArtifactSpoolVersionError`(그리고 `ArtifactSpoolError`의 하위). `sha256` 한 글자 변경 → checksum 문구. 본문 `"{}"`·`"[1]"`(체크섬은 맞게) → invalid 문구이고 `str(exc)`에 `"input"`·`"validation error"` 없음. 다른 키 → key 문구.
+    규칙 순서: 버전도 다르고 체크섬도 틀리면 버전 예외.
+  - `test_bundle_regenerates_after_restart_and_retries`(세 사실 parametrize): `outbox_at` → `encode_artifact_facts` → `add_terminal(..., artifact_spool=…)` → `engine.dispose()` → **새 엔진** `outbox_at(같은 경로)` → 잡고 `record_failure(TRANSIENT)` 2번(백오프 뒤) →
+    `load_artifact_bundle` → `READY`, `bundle == build_artifact_bundle(원래 사실)`. 행 순서를 뒤집은 사실(104 방식 `model_copy`)로 넣은 경우도 같은 묶음. 테스트는 outbox 경로 말고 다른 파일·디렉터리를 만들지 않는다.
+  - `test_load_reports_absent_unsupported_and_corrupt`: 스풀 없이 종료 → `ABSENT`. 정상 스풀 → `finalize` 뒤 `ABSENT`. `ArtifactSpool(artifact_schema_version="2", body=정상 본문)` → `UNSUPPORTED_VERSION`이고 `artifact_spool` 그대로.
+    원시 SQL로 `sha256` 변경 → `CORRUPT`. `ArtifactSpool("1", "not json")` → `CORRUPT`. 키 A 사실의 문서를 키 B 종료와 함께 → `CORRUPT`. 모두 `bundle is None`, 예외 없음.
+- 커밋: feat(tracking): rebuild the artifact bundle from the spool
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T6 기록기가 종료 기록과 함께 사실을 스풀하고 실패는 낮춘다
+- 담당: Codex
+- AC: AC-8
+- 테스트: integration — tests/test_tracking_spool_outbox.py::test_recorder_spools_artifacts_under_its_own_key, tests/test_tracking_spool_outbox.py::test_recorder_skips_only_the_spool_on_mismatch, tests/test_tracking_spool_outbox.py::test_recorder_without_artifacts_matches_099
+- 수정 파일: src/setlister/tracking/recorder.py, tests/test_tracking_spool_outbox.py
+- 메모:
+  - contract 7절: `analysis_finished(..., artifacts: ArtifactFacts | None = None)`, 안쪽 `try`, 로그 이름 `"analysis_finished artifacts"`. `tests/test_tracking_recorder.py`는 수정 파일이 아니며 **고치지 않고** 통과해야 한다(import 금지 `ast` 검사 포함).
+  - 기록기 입력: salt `b"q" * 32`, `source_id`·`created_at` 임의 합성 값, `tags`·`outcome`·`record` = `opening_and_terminal(사실)`의 값, `ended_at = datetime(1970, 1, 1, tzinfo=UTC) + timedelta(milliseconds=payload.end_time_ms)`(부동소수 없이), `run_kind` = 사실의 `run_kind`.
+  - `test_recorder_spools_artifacts_under_its_own_key`(세 사실): `True`. 키 `k = analysis_key(salt, source_id, created_at)` ≠ 사실의 키, `artifact_spool(k)`가 있고 `decode_artifact_facts(…, analysis_key=k).analysis_key == k`, `load_artifact_bundle(outbox, k)` `READY`. 사실의 원래 키로는 `None`.
+    같은 호출을 한 번 더 → `True`, 스풀 그대로(`created_ms` 포함).
+  - `test_recorder_skips_only_the_spool_on_mismatch`: `ended_at`을 1 ms 늦춘 호출 → `True`, 종료 사건 1개, 스풀 `None`, 경고 정확히 1줄 `tracking recorder analysis_finished artifacts skipped: ArtifactSpoolError`, `caplog.text`에 키·`source_id`·본문 조각 없음.
+    `encode_artifact_facts`를 `RuntimeError`로 바꾼(monkeypatch `setlister.tracking.recorder.encode_artifact_facts`) 호출도 `True`·종료만·`... skipped: RuntimeError`.
+  - `test_recorder_without_artifacts_matches_099`: `artifacts` 없이 → `True`, 스풀 `None`, 로그 없음. `fail_on(engine, "tracking_outbox_artifacts", "INSERT")` 뒤 `artifacts`와 함께 → `False`, 경고 `tracking recorder analysis_finished skipped: IntegrityError`, 종료 사건 없음(원자성 — 재조정이 다시 부른다).
+- 커밋: feat(tracking): let the recorder spool artifact facts with the terminal record
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

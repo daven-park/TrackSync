@@ -1,6 +1,7 @@
 # 113 계약
 
 1~6절은 **확정**이다 — spec "결정" D1~D8이 2026-12-23 총괄 승인됐다(offline dry-run 한정). T1~T5의 기준이다. 7절은 선행 계약과의 관계다.
+2026-12-23 정정 F1(T5 검토 `2415802` 뒤 총괄 승인): 5절 `--source-id` 범위(`1..9223372036854775807`)와 6.5절 두 행. 그 밖의 값은 그대로다.
 값·이름·문구·시그니처는 구현에서 그대로 복사한다. 여기 적지 않은 089·094·099·101·102·104·105·106·108·109·110·111·112 계약은 **바뀌지 않는다**.
 
 ## 1. 모듈 배치와 의존 규칙
@@ -211,12 +212,13 @@ def main(
 ) -> int: ...
 ```
 
-인자: `--source-id`(정수 ≥ 1), `--database`(경로, `sqlite:`·`file:`로 시작하거나 `://`를 담으면 사용법 오류), `--dry-run`(플래그). `add_help=False`, `allow_abbrev=False`.
+인자: `--source-id`(정수, **`1 ≤ n ≤ 9223372036854775807`**(= 2^63−1, SQLite INTEGER 최대) 양끝 포함 — 범위 밖은 사용법 오류, F1), `--database`(경로, `sqlite:`·`file:`로 시작하거나 `://`를 담으면 사용법 오류), `--dry-run`(플래그). `add_help=False`, `allow_abbrev=False`.
 파서는 `ArgumentParser`를 상속해 `error()`가 `BackfillRefused(USAGE)`를 내게 한다(종료 코드 2·stderr 출력 없음). 모르는 인자·`--help`·중복 없는 필수 누락 모두 `USAGE`.
 
 `main` 규칙(순서대로, 각 단계의 거절은 `render_refusal` 한 번 쓰고 표의 코드로 반환):
 
-1. 인자 해석. `argv`가 `None`이면 `sys.argv[1:]`.
+1. 인자 해석. `argv`가 `None`이면 `sys.argv[1:]`. `--source-id` 범위 검사(위 `1..9223372036854775807`)도 이 단계다 — 범위 밖은 `USAGE`(64)이고 환경·설정·DB·시계를 건드리지 않는다(stdout은 `render_refusal(USAGE)` 하나, stderr 빔).
+   (F1: 범위 밖 값을 DB까지 보내면 SQLite 바인딩이 `OverflowError`를 내 종료 코드 1·stderr traceback이 된다. 6단계에서 잡지 않고 여기서 막는다.)
 2. `--dry-run`이 없으면 `REGISTRATION_NOT_ENABLED` — **환경·DB·시계를 건드리기 전**. dry-run으로 바꿔 계속하지 않는다.
 3. `config = load_tracking_config(environ)`. `None` → `TRACKING_DISABLED`, `TrackingConfigError` → `TRACKING_CONFIG_INVALID`. (salt만 쓴다. URI·실험·timeout·`git_sha`는 쓰지 않는다 — D5.)
 4. `engine = open_read_only(Path(database))`. `DatabaseUnavailableError` → `DATABASE_UNAVAILABLE`.
@@ -312,6 +314,8 @@ TRACKING_ENV = {
 | `now_ms=lambda: T0+269999` | 8 | `clock_before_terminal` |
 | `--dry-run` 없음, 없는 DB 경로, `environ=RaisingEnviron()`, `now_ms`가 부르면 실패 | 10 | `registration_not_enabled`, 경로 생기지 않음 |
 | `--source-id 0` · `x` · 누락 · `--database sqlite:///a.db` · `--database file:a.db` · `--help` · `--bogus` · `--source` | 64 | `usage`, stderr 빔 |
+| `--source-id 9223372036854775808`(2^63, F1) + `--dry-run`, `environ=RaisingEnviron()`, `open_read_only`·`now_ms`가 부르면 실패, 없는 DB 경로 | 64 | `usage`(출력 == `render_refusal(USAGE)`), stderr 빔, 경로 생기지 않음 — 환경·DB·시계 전 |
+| `--source-id 9223372036854775807`(최대, F1) + `--dry-run`, S1 DB | 2 | `not_terminal`(범위 안이라 DB까지 가고 행이 없음), stderr 빔 |
 | 인자 기본값(`environ`·`now_ms`·`stdout` 생략, `monkeypatch.setenv`·`capsys`) | 0 | S1 성공(기본값 경로 커버) |
 | 의존 | — | `backfill.py` import 집합 == 1절(`ast`) |
 

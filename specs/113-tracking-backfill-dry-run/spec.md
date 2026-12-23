@@ -81,7 +81,7 @@ outbox·REST·업로더·기록기를 import하지 않으며, 앱 DB·outbox·`a
 - R7 (094, D2). `analysis_key`는 089 2절 설정의 salt로 094 `analysis_key(salt, source_id, created_at)`다. 추적 설정이 없으면 `tracking_disabled`, 잘못되면 `tracking_config_invalid`(둘 다 7)다. salt·URI는 출력에 없다.
 - R8 (NFR-04, 출력). 성공 출력은 계약 3.3절의 정확한 JSON 하나(정렬 키, ASCII)다: Run 열기·종료 기록 전부, 결측 목록, artifact 경로·형식·크기·sha256, 시각 넷. artifact 내용·`source_id`·DB 경로·salt·예외 문구는 없다. 거절 출력도 이유 코드만 있는 JSON 하나다.
 - R9 (no network, no writes). 새 모듈은 계약 1절 import만 쓴다(`httpx`·`socket`·`urllib.request`·`setlister.tracking.{rest,sender,uploader,lifecycle,recorder,spool,batch}`·`setlister.ingest`·`setlister.api`·`logging` 금지). 실행 뒤 DB 파일 바이트·mtime·폴더 목록이 그대로다.
-- R10 (거절은 거절). `--dry-run`이 없으면 DB·환경 변수를 읽기 전에 `registration_not_enabled`(10)다. 사용법 오류는 64다(argparse의 2와 분리).
+- R10 (거절은 거절). `--dry-run`이 없으면 DB·환경 변수를 읽기 전에 `registration_not_enabled`(10)다. 사용법 오류는 64다(argparse의 2와 분리). `--source-id`는 `1..9223372036854775807`(SQLite INTEGER, 양끝 포함)이고 범위 밖은 환경·DB·시계 전에 64다(F1).
 
 ## 수용 기준
 
@@ -133,6 +133,7 @@ outbox·REST·업로더·기록기를 import하지 않으며, 앱 DB·outbox·`a
 
 ## 결정 기록
 
+- 2026-12-23 정정 F1(T5 검토 `2415802` → 총괄 승인): `--source-id 2^63`이 SELECT 바인딩 `OverflowError`로 종료 코드 1·stderr traceback이 됐다(AC-5 위반, 쓰기·노출 없음). `--source-id`를 `1..9223372036854775807`로 정하고 범위 밖은 1단계 `USAGE`(64)로 막는다(계약 5절·6.5절). 6단계에서 `OverflowError`를 `NOT_TERMINAL`로 바꾸는 대안은 DB를 연 뒤라 택하지 않았다. 수정은 T5 `--fix`(새 태스크 없음).
 - 2026-12-23 설계(Claude, 이 스펙): 조립(`backfill_plan`)과 입출력(`backfill`)을 나눈다. 조립은 run_kind를 받지 않고 사실에서 읽어 FB-1·FB-4가 그대로 쓴다. 새 pydantic 모델은 `RunPlan` 하나, 새 Protocol·추상 클래스 없음.
 - 2026-12-23 설계: 출력은 `canonical_json`(104, 정렬 키·ASCII·`allow_nan=False`)을 그대로 쓴다. 시각 넷은 페이로드 태그 값을 옮길 뿐 다시 계산하지 않는다.
 - 2026-12-23 설계: 거절 이유는 열거형 하나(`BackfillRefusal`)와 종료 코드표 하나다. 예외 문구·입력값을 출력하지 않는다(경로·SQL 오류에 사용자 경로가 섞일 수 있음).

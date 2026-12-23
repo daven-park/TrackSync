@@ -99,7 +99,7 @@
 ### T5 CLI는 dry-run만 실행하고 그 밖의 실행은 손대기 전에 거절한다
 - 담당: Codex
 - AC: AC-5
-- 테스트: integration — tests/test_backfill_cli.py::test_dry_run_prints_the_plan_and_changes_nothing, tests/test_backfill_cli.py::test_refusals_map_to_exit_codes, tests/test_backfill_cli.py::test_without_dry_run_nothing_is_read, tests/test_backfill_cli.py::test_usage_errors_exit_64_without_stderr, tests/test_backfill_cli.py::test_defaults_read_the_process_environment, tests/test_backfill_cli.py::test_cli_module_imports_and_dependency_direction
+- 테스트: integration — tests/test_backfill_cli.py::test_dry_run_prints_the_plan_and_changes_nothing, tests/test_backfill_cli.py::test_refusals_map_to_exit_codes, tests/test_backfill_cli.py::test_without_dry_run_nothing_is_read, tests/test_backfill_cli.py::test_usage_errors_exit_64_without_stderr, tests/test_backfill_cli.py::test_defaults_read_the_process_environment, tests/test_backfill_cli.py::test_cli_module_imports_and_dependency_direction, tests/test_backfill_cli.py::test_source_id_beyond_sqlite_integer_is_usage
 - 수정 파일: src/setlister/pipeline/backfill.py, tests/backfill_fixtures.py, tests/test_backfill_cli.py
 - 메모:
   - contract 5절 `EXIT_CODES`·`main`·사용법 파서(`error()` 재정의, `add_help=False`, `allow_abbrev=False`). 단계 순서를 바꾸지 않는다 — 특히 2(`--dry-run` 없음)는 환경·DB·시계보다 앞.
@@ -114,6 +114,15 @@
     탐침(저장소 밖 임시 테스트, 제품 미수정, 임시 파일 DB 합성 행만, 4 passed·1 failed): (1) 실제 프로세스(`runpy`로 `__main__`, 소켓 `connect`·`create_connection`·`getaddrinfo` 차단을 import **전에** 설치, `SETLISTER_*` 없는 환경, 임시 cwd)에서 0·10·6·7·64가 종료 코드 그대로·stdout JSON 하나·stderr 빔, S1 `git_sha=unknown`·salt·임시 경로 이름 없음, DB `fingerprint` 같음, cwd 빈 채, 없는 DB 미생성 — 간접 import(`outbox`→`rest`→`httpx`·`ssl`, `db.models`→`db.database`)가 있어도 네트워크·`data/` 없음. (2) 거절 2·3과 성공 0 모두 `engine.dispose` 정확히 한 번. (3) `--source-id=1`·`--database=…` 형식·`--dry-run` 중복은 0, 남는 위치 인자는 64, `-1`은 64.
     (4) **실패 F1**: `--source-id 9223372036854775808`(2^63 이상)이면 `read_analysis_snapshot`의 SELECT 바인딩에서 `OverflowError: Python int too large to convert to SQLite INTEGER`가 잡히지 않고 전파된다(`SQLAlchemyError`가 아님). 실제 프로세스는 종료 코드 1·stdout 빔·stderr traceback — AC-5 "성공·거절 모두 stdout에 JSON 하나·stderr 빔"과 계약 5절 표 밖 코드. `2^63-1`은 `not_terminal`(2)로 정상. 쓰기·네트워크·개인정보 노출은 없다(traceback은 코드 경로만, DB 경로·salt 없음).
   - 권고 수정(T5a, 설계 결정 필요 — 계약 5절 한 줄): `--source-id`를 `1 ≤ n ≤ 2^63-1`(SQLite INTEGER)로 정하고 범위 밖은 1단계 `USAGE`(64, 환경·DB 전). 6.5절 64 행에 `2^63` 추가. 대안(6단계에서 `OverflowError`를 `NOT_TERMINAL`로)은 DB를 연 뒤라 덜 이르다. 그 밖 결함 없음 — 이 한 줄과 테스트 한 경우로 끝난다.
+  - **총괄 결정(2026-12-23, `2415802` 뒤): F1 권고 승인, 수정은 T5a가 아니라 이 T5의 `--fix`다.** 계약 5절 인자·1단계와 6.5절 두 행, spec R10·결정 기록을 이 커밋에서 고쳤다. 위 검토 기록은 그대로 둔다.
+  - **F1 수정 지시(Codex `scripts/codex_task.sh 113 T5 --fix …`)** — 같은 태스크 안에서 **새 커밋 하나**(되돌리기·amend 없음), 트레일러 `Task: 113-T5`·`Co-Authored-By: Codex`, 파일은 위 `수정 파일` 셋 안(`src/setlister/pipeline/backfill.py`·`tests/test_backfill_cli.py`, 필요하면 `tests/backfill_fixtures.py`). 문서·`specs/`는 고치지 않는다.
+    - 커밋 제목(그대로): `fix(backfill): refuse source ids beyond the sqlite integer range as usage`
+    - RED 먼저: `tests/test_backfill_cli.py::test_source_id_beyond_sqlite_integer_is_usage`(새 테스트, 기존 테스트는 고치지 않음, 모듈 autouse `block_network`·`chdir`·stderr 빔 그대로). 두 경우를 parametrize하거나 한 함수에서 확인한다:
+      (a) `--source-id 9223372036854775808 --database <tmp>/missing.db --dry-run`, `environ=RaisingEnviron()`, `open_read_only`·`now_ms`를 부르면 `AssertionError`로 바꾼 상태 → 반환 64, stdout == `render_refusal(BackfillRefusal.USAGE).decode("ascii")`, stderr 빔, `missing.db` 생기지 않음. 지금 코드에서는 범위 검사를 지나 3단계 `RaisingEnviron` 접근에서 `AssertionError`로 RED여야 한다 — RED 출력을 로그에 남긴다.
+      (b) `--source-id 9223372036854775807 --database <S1 SPECIAL_NAME DB> --dry-run`, `environ=TRACKING_ENV` → 반환 2, `{"reason": "not_terminal", …}`, stderr 빔(최대값은 범위 안 — 지금도 GREEN인 경계 고정).
+    - GREEN: `backfill.py` 1단계 인자 검사(지금 `source_id < 1 or …` 줄)에 `source_id > 9223372036854775807` 조건을 더해 같은 `BackfillRefused(USAGE)`를 낸다. 상한은 모듈 상수 하나로 둬도 되지만 공개 이름(`__all__`·계약 표)은 늘리지 않는다. 6단계 예외 처리(`OverflowError` 포획)는 더하지 않는다. import 집합은 계약 1절 그대로(새 import 없음).
+    - VERIFY: 위 공통 백엔드 VERIFY 전체(라인·브랜치 100% — 새 조건의 두 갈래가 (a)·기존 성공 케이스로 덮임), 기존 테스트 보존 목록 통과, `.agent-reports/113-T5.md` 다시 쓰기.
+  - [ ] FIX RED  - [ ] FIX GREEN  - [ ] FIX VERIFY  - [ ] FIX COMMIT
 
 ## 검증 (spec-verify, Claude)
 

@@ -288,6 +288,19 @@ def decide_artifact_missing(facts: ArtifactFacts, payload: RunPayload) -> dict[s
         tracks.candidate_scores
     ) or histogram.missing != tracks.candidate_scores.count(None):
         missing["seg_singing_score_hist.json"] = MissingReason.INCONSISTENT
+
+    if "loudness.json" in missing:
+        missing["plots/waveform.svg"] = missing["loudness.json"]
+    elif facts.loudness == ():
+        missing["plots/waveform.svg"] = MissingReason.NO_VALUES
+    if payload.missing.get("media.duration_seconds") == MissingReason.DURATION_MISSING:
+        missing["plots/label_timeline.svg"] = MissingReason.DURATION_MISSING
+    elif "segments.csv" in missing:
+        missing["plots/label_timeline.svg"] = missing["segments.csv"]
+    if "seg_singing_score_hist.json" in missing:
+        missing["plots/distributions.svg#singing_score"] = missing["seg_singing_score_hist.json"]
+    if "chunks.wall" in payload.missing:
+        missing["plots/distributions.svg#chunk_wall"] = payload.missing["chunks.wall"]
     return dict(sorted(missing.items()))
 
 
@@ -297,21 +310,25 @@ def prediction_key(analysis_key: str, start_seconds: float, end_seconds: float |
     return hashlib.sha256(value.encode("ascii")).hexdigest()[:16]
 
 
+def _sorted_segments(facts: ArtifactFacts) -> list[SegmentRow]:
+    return sorted(
+        facts.segments,
+        key=lambda r: (
+            r.start_seconds,
+            r.end_seconds,
+            SEGMENT_LABELS.index(r.label),
+            *_score_key(r.confidence),
+            r.model,
+        ),
+    )
+
+
 def render_segments_csv(facts: ArtifactFacts, artifact_missing: Mapping[str, MissingReason]) -> bytes:
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
     writer.writerow(("start_seconds", "end_seconds", "label", "confidence", "model"))
     if "segments.csv" not in artifact_missing:
-        for row in sorted(
-            facts.segments,
-            key=lambda r: (
-                r.start_seconds,
-                r.end_seconds,
-                SEGMENT_LABELS.index(r.label),
-                *_score_key(r.confidence),
-                r.model,
-            ),
-        ):
+        for row in _sorted_segments(facts):
             writer.writerow((row.start_seconds, row.end_seconds, row.label, row.confidence, row.model))
     return buf.getvalue().encode("ascii")
 
@@ -358,3 +375,86 @@ def render_tracks_csv(facts: ArtifactFacts, artifact_missing: Mapping[str, Missi
                 )
             )
     return buf.getvalue().encode("ascii")
+
+
+def _svg(name: str, width: int, height: int, body: list[str]) -> bytes:
+    opening = (
+        f'<svg {SVG_NAMESPACE_ATTR} viewBox="0 0 {width} {height}" '
+        f'width="{width}" height="{height}" role="img" aria-label="{name}">'
+    )
+    return "\n".join([opening, *body, "</svg>", ""]).encode("ascii")
+
+
+def _missing_text(y: int, reason: MissingReason) -> str:
+    return f'<text x="8" y="{y}">missing: {reason.value}</text>'
+
+
+def render_waveform_svg(facts: ArtifactFacts, artifact_missing: Mapping[str, MissingReason]) -> bytes:
+    if reason := artifact_missing.get("plots/waveform.svg"):
+        return _svg("waveform", 1000, 40, [_missing_text(24, reason)])
+    values = facts.loudness
+    assert values
+    n = len(values)
+    columns = min(n, MAX_WAVEFORM_COLUMNS)
+    lines = [
+        f'<svg {SVG_NAMESPACE_ATTR} viewBox="0 0 {columns} 100" width="1000" height="120" '
+        'role="img" aria-label="waveform" preserveAspectRatio="none">'
+    ]
+    for i in range(columns):
+        band = sorted(values[i * n // columns : (i + 1) * n // columns])
+        low, median, high = band[0], band[(len(band) - 1) // 2], band[-1]
+        lines.append(f'<rect x="{i}" y="{100 - high}" width="1" height="{high - low}" fill="#9aa5b1"/>')
+        lines.append(f'<rect x="{i}" y="{100 - median}" width="1" height="1" fill="#1f2933"/>')
+    return "\n".join([*lines, "</svg>", ""]).encode("ascii")
+
+
+def render_label_timeline_svg(facts: ArtifactFacts, artifact_missing: Mapping[str, MissingReason]) -> bytes:
+    if reason := artifact_missing.get("plots/label_timeline.svg"):
+        return _svg("label timeline", 1000, 40, [_missing_text(24, reason)])
+    duration = facts.analysis.duration_seconds
+    assert duration is not None
+    rows = _sorted_segments(facts)
+    body = []
+    for r, label in enumerate(SEGMENT_LABELS):
+        body.append(f'<text x="0" y="{r * 20 + 13}">{label}</text>')
+        for row in rows:
+            if row.label != label or row.start_seconds >= duration:
+                continue
+            x0 = row.start_seconds / duration * 1000
+            x1 = min(row.end_seconds, duration) / duration * 1000
+            body.append(
+                f'<rect x="{100 + x0:.3f}" y="{r * 20 + 2}" width="{x1 - x0:.3f}" '
+                f'height="16" fill="{LABEL_COLORS[label]}"/>'
+            )
+    return _svg("label timeline", 1100, 80, body)
+
+
+def _bars(values: tuple[float, ...], baseline: int, width: float, color: str) -> list[str]:
+    step = 1000 / len(values)
+    peak = max(values)
+    lines = []
+    for i, value in enumerate(values):
+        h = value / peak * 80 if peak else 0.0
+        lines.append(
+            f'<rect x="{i * step:.3f}" y="{baseline - h:.3f}" width="{width:.3f}" '
+            f'height="{h:.3f}" fill="{color}"/>'
+        )
+    return lines
+
+
+def render_distributions_svg(facts: ArtifactFacts, artifact_missing: Mapping[str, MissingReason]) -> bytes:
+    body = ['<text x="0" y="12">singing classification score (not probability)</text>']
+    if reason := artifact_missing.get("plots/distributions.svg#singing_score"):
+        body.append(_missing_text(50, reason))
+    else:
+        histogram = facts.singing_score_histogram
+        assert histogram is not None
+        body.extend(_bars(histogram.counts, 100, 48, "#2f855a"))
+    body.append('<text x="0" y="122">chunk wall seconds (submit to result)</text>')
+    if reason := artifact_missing.get("plots/distributions.svg#chunk_wall"):
+        body.append(_missing_text(160, reason))
+    else:
+        wall = facts.analysis.chunks.wall_seconds
+        assert wall
+        body.extend(_bars(tuple(sorted(wall)), 210, 1000 / len(wall) * 0.9, "#3182ce"))
+    return _svg("distributions", 1000, 220, body)

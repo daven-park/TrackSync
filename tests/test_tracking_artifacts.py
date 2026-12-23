@@ -439,3 +439,142 @@ def test_loudness_and_histogram_parts_become_inconsistent(change: str) -> None:
         assert data["counts"] is None
         assert data["missing"] is None
     assert data["missing_reason"] == "inconsistent"
+
+
+def _svg_body(data: bytes, name: str, width: int, height: int) -> list[str]:
+    lines = data.decode("ascii").splitlines()
+    assert data.endswith(b"\n") and b"\r" not in data
+    assert lines[0] == (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
+        f'width="{width}" height="{height}" role="img" aria-label="{name}">'
+    )
+    assert lines[-1] == "</svg>"
+    return lines[1:-1]
+
+
+@pytest.mark.parametrize("n", [1, 26, 2000, 2001, 5000])
+def test_waveform_svg_bands(n: int) -> None:
+    values = (37,) if n == 1 else tuple(i * 7 % 101 for i in range(n))
+    facts = live_full_artifacts().model_copy(update={"loudness": values})
+    data = artifacts.render_waveform_svg(facts, {})
+    lines = data.decode("ascii").splitlines()
+    cols = min(n, 2000)
+    assert data.endswith(b"\n") and b"\r" not in data
+    assert lines[0] == (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {cols} 100" '
+        'width="1000" height="120" role="img" aria-label="waveform" preserveAspectRatio="none">'
+    )
+    assert lines[-1] == "</svg>"
+    assert len(lines) == 2 * cols + 2
+    for i in range(cols):
+        lo, hi = i * n // cols, (i + 1) * n // cols
+        band = values[lo:hi]
+        height = max(band) - min(band)
+        median = sorted(band)[(hi - lo - 1) // 2]
+        assert lines[2 * i + 1 : 2 * i + 3] == [
+            f'<rect x="{i}" y="{100 - max(band)}" width="1" height="{height}" fill="#9aa5b1"/>',
+            f'<rect x="{i}" y="{100 - median}" width="1" height="1" fill="#1f2933"/>',
+        ]
+
+
+def test_label_timeline_svg_clips_to_duration() -> None:
+    live = live_full_artifacts()
+    labels = [f'<text x="0" y="{20 * r + 13}">{label}</text>' for r, label in enumerate(SEGMENT_LABELS)]
+    data = artifacts.render_label_timeline_svg(live, {})
+    assert _svg_body(data, "label timeline", 1100, 80) == [
+        labels[0],
+        '<rect x="100.000" y="2" width="196.850" height="16" fill="#2f855a"/>',
+        '<rect x="414.961" y="2" width="685.039" height="16" fill="#2f855a"/>',
+        labels[1],
+        labels[2],
+        '<rect x="336.220" y="42" width="39.370" height="16" fill="#d69e2e"/>',
+        '<rect x="572.441" y="42" width="78.740" height="16" fill="#d69e2e"/>',
+        labels[3],
+        '<rect x="355.906" y="62" width="39.370" height="16" fill="#3182ce"/>',
+        '<rect x="493.701" y="62" width="196.850" height="16" fill="#3182ce"/>',
+        '<rect x="651.181" y="62" width="78.740" height="16" fill="#3182ce"/>',
+    ]
+    empty = live.model_copy(update={"segments": ()})
+    assert _svg_body(artifacts.render_label_timeline_svg(empty, {}), "label timeline", 1100, 80) == labels
+
+
+_SCORE_TITLE = '<text x="0" y="12">singing classification score (not probability)</text>'
+_WALL_TITLE = '<text x="0" y="122">chunk wall seconds (submit to result)</text>'
+
+
+def test_distributions_svg_panels() -> None:
+    live = live_full_artifacts()
+    histogram = live.singing_score_histogram
+    assert histogram is not None
+    chunks = live.analysis.chunks.model_copy(update={"wall_seconds": (0.0,)})
+    zero = live.model_copy(
+        update={
+            "analysis": live.analysis.model_copy(update={"chunks": chunks}),
+            "singing_score_histogram": histogram.model_copy(update={"counts": (0,) * 20}),
+        }
+    )
+    for facts in (live, zero):
+        body = _svg_body(artifacts.render_distributions_svg(facts, {}), "distributions", 1000, 220)
+        assert body[0] == _SCORE_TITLE
+        for i in range(20):
+            h = 80 if facts is live and i in (8, 18) else 0
+            assert body[i + 1] == (
+                f'<rect x="{i * 50}.000" y="{100 - h}.000" width="48.000" height="{h}.000" fill="#2f855a"/>'
+            )
+        assert body[21] == _WALL_TITLE
+        if facts is live:
+            assert body[22:] == [
+                '<rect x="0.000" y="162.000" width="450.000" height="48.000" fill="#3182ce"/>',
+                '<rect x="500.000" y="130.000" width="450.000" height="80.000" fill="#3182ce"/>',
+            ]
+        else:
+            assert body[22:] == [
+                '<rect x="0.000" y="210.000" width="900.000" height="0.000" fill="#3182ce"/>'
+            ]
+
+
+def _missing(facts: artifacts.ArtifactFacts) -> dict[str, MissingReason]:
+    return artifacts.decide_artifact_missing(facts, build_run_payload(facts.analysis))
+
+
+def test_svg_parts_follow_missing_reasons() -> None:
+    live = live_full_artifacts()
+    failed = upload_failed_artifacts()
+    backfill = backfill_artifacts()
+    assert _missing(live) == {}
+    missing = _missing(failed)
+    assert missing == {
+        "loudness.json": MissingReason.NO_VALUES,
+        "plots/distributions.svg#chunk_wall": MissingReason.NO_VALUES,
+        "plots/distributions.svg#singing_score": MissingReason.NOT_MEASURED,
+        "plots/label_timeline.svg": MissingReason.DURATION_MISSING,
+        "plots/waveform.svg": MissingReason.NO_VALUES,
+        "seg_singing_score_hist.json": MissingReason.NOT_MEASURED,
+    }
+    assert list(missing) == sorted(missing)
+    assert _missing(backfill) == {
+        "plots/distributions.svg#chunk_wall": MissingReason.NOT_RECORDED_AT_ANALYSIS_TIME,
+    }
+    empty = live.model_copy(
+        update={"loudness": (), "analysis": live.analysis.model_copy(update={"loudness_values": 0})}
+    )
+    for facts in (empty, failed):
+        assert _svg_body(artifacts.render_waveform_svg(facts, _missing(facts)), "waveform", 1000, 40) == [
+            '<text x="8" y="24">missing: no_values</text>'
+        ]
+    dropped = live.model_copy(update={"segments": live.segments[1:]})
+    for facts, reason in ((failed, "duration_missing"), (dropped, "inconsistent")):
+        data = artifacts.render_label_timeline_svg(facts, _missing(facts))
+        assert _svg_body(data, "label timeline", 1000, 40) == [f'<text x="8" y="24">missing: {reason}</text>']
+    data = artifacts.render_distributions_svg(failed, missing)
+    assert _svg_body(data, "distributions", 1000, 220) == [
+        _SCORE_TITLE,
+        '<text x="8" y="50">missing: not_measured</text>',
+        _WALL_TITLE,
+        '<text x="8" y="160">missing: no_values</text>',
+    ]
+    data = artifacts.render_distributions_svg(backfill, _missing(backfill))
+    assert _svg_body(data, "distributions", 1000, 220)[21:] == [
+        _WALL_TITLE,
+        '<text x="8" y="160">missing: not_recorded_at_analysis_time</text>',
+    ]

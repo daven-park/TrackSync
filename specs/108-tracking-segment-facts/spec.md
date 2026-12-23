@@ -99,6 +99,7 @@ T1~T4로 끝난다. 바꾸는 제품 파일은 `src/setlister/pipeline/segment_a
 - 2026-12-23 T3 검토: 실패 청크·처리된 미분류 시간과 `SegmentFacts` 조립(`8f03301`)이 AC-4와 계약 3.2·4.1·4.2·4.6절과 같다(F = 096 공유 `failed_only_intervals`, 덮이지 않은 F만 빼고 0에서 자름, 원래 미분류 보존, 결측 `None` 대 빈 `()`·`0.0` 구분, post 092 한 번 호출). 합성 탐침(무작위 2만 입력 0.1초 격자 무차별 계산 일치·음수 0건) 통과. 문서 정정 없음. T4를 시작해도 된다.
 - 2026-12-23 T4 착수 전 정정(총괄 확인, `ba8d06c`): AC-6의 "회귀 입력을 넣으면 `seg.*` 결측이 없고"는 102 `payload.py`(빈 라벨 `count == 0` → `seg.len.<label>` `no_values`, 702–705행)와 T4 메모(결측이 정확히 singing·humming `no_values` 둘)에 어긋났다. 회귀 입력은 bgm·talk만 있어 singing·humming 결측은 102 기존 의미대로 나와야 한다.
   102 의미와 T4 요구를 그대로 두고 AC-6만 T4 메모와 같게 고쳤다(정확히 그 두 `no_values`, `inconsistent` 없음, `seg_dup_same_s`·`pre_seg_dup_same_s` 모두 `0.0`). LIVE_FULL 대조 문장은 그대로다. 108 계약·태스크에 같은 모순 문구는 없었다. 제품·테스트 변경 없음. T4를 다시 시작해도 된다.
+- 2026-12-23 T4 검토: 102 빌더 확인 테스트(`b3f2c65`, 테스트만)가 AC-6과 같다(LIVE_FULL `seg_`·`pre_seg_` 키 집합·값 `abs 1e-9`·결측 `chunks.retries` 하나 동일, 회귀 입력 `seg_dup_same_s`·`pre_seg_dup_same_s` `0.0`·`seg.` 결측 singing·humming `no_values` 둘). 정규화를 끈 반례가 `ValidationError`로 실패함을 Codex 임시 복사본과 검토 탐침 양쪽에서 확인했다. 제품·문서 정정 없음. T1~T4 완료, spec-verify를 시작해도 된다.
 
 ## 미결 사항
 

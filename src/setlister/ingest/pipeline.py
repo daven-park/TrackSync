@@ -131,6 +131,8 @@ class AnalysisTimer:
         hooks: AnalysisHooks | None = None,
     ) -> None:
         self._hooks = hooks
+        self._audio_removed = False
+        self._finished = False
         self._lock = threading.Lock()
         self._wall_ms = wall_ms
         self._monotonic_ns = monotonic_ns
@@ -210,6 +212,24 @@ class AnalysisTimer:
 
     def _stage(self, name: Literal["download", "extract", "segmenting", "finalize"]) -> None:
         self._record_time(name)
+
+    def _cleaned(self) -> None:
+        with self._lock:
+            self._audio_removed = True
+
+    def _finish(self) -> None:
+        with self._lock:
+            hooks = self._hooks
+            source_id = self._source_id
+            if hooks is None or source_id is None or not self._audio_removed or self._finished:
+                return
+            self._finished = True
+
+        try:
+            timing = self.timing()
+            hooks.finished(source_id, timing)
+        except Exception:
+            logger.warning("Analysis hook skipped %s for source %s", "finished", source_id)
 
     def _terminal(self) -> None:
         self._record_time("terminal")
@@ -516,6 +536,8 @@ def finalize_source(session: Session, source: SourceRecord, *, timer: AnalysisTi
         if timer is not None:
             timer._terminal()
         remove_source_dir(source.id)
+        if timer is not None:
+            timer._cleaned()
     finally:
         if token is not None:
             _ACTIVITY.leave(token)
@@ -566,9 +588,13 @@ def process_youtube_job(
             if timer is not None:
                 timer._terminal()
             remove_source_dir(source_id)
+            if timer is not None:
+                timer._cleaned()
             raise
     finally:
         _ACTIVITY.leave(token)
+        if timer is not None:
+            timer._finish()
 
 
 def run_youtube_job(source_id: int, url: str, *, processor: ChunkProcessor = stub_processor) -> None:
@@ -610,9 +636,13 @@ def process_upload_job(
             if timer is not None:
                 timer._terminal()
             remove_source_dir(source_id)
+            if timer is not None:
+                timer._cleaned()
             raise
     finally:
         _ACTIVITY.leave(token)
+        if timer is not None:
+            timer._finish()
 
 
 def run_upload_job(

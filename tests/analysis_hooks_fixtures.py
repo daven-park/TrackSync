@@ -7,6 +7,8 @@ from analysis_snapshot_fixtures import capture_sql as capture_sql
 from analysis_timing_fixtures import MONO as MONO
 from analysis_timing_fixtures import SECRET as SECRET
 from analysis_timing_fixtures import T0 as T0
+from analysis_timing_fixtures import UP_WALL as UP_WALL
+from analysis_timing_fixtures import YT_WALL as YT_WALL
 from analysis_timing_fixtures import InlineExecutor as InlineExecutor
 from analysis_timing_fixtures import add_queued_source as add_queued_source
 from analysis_timing_fixtures import chunk_plan as chunk_plan

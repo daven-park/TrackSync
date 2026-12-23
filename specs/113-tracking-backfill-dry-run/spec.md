@@ -1,7 +1,7 @@
 ---
 id: "113"
 title: 소급 등록 dry-run (읽기 전용 앱 DB → 재사용 가능한 Run·artifact 조립 → 개인정보 없는 JSON, 쓰기·네트워크 없음)
-status: Planned        # 2026-12-23 설계, 같은 날 D1~D8 총괄 승인(offline dry-run 한정). T1부터
+status: Done           # 2026-12-23 설계·D1~D8 총괄 승인(offline dry-run 한정)·T1~T5 구현·spec-verify 통과
 milestone: Post-MVP
 domains: [ING, SEG, REC]
 prd: [FR-15, NFR-04, NFR-10]   # 운영 관측 FR 추가는 089 X8-Doc
@@ -152,3 +152,28 @@ outbox·REST·업로더·기록기를 import하지 않으며, 앱 DB·outbox·`a
 
 - 113 안의 미결 없음(D1~D8·C1~C6 2026-12-23 승인). 089 7절·3절 문서 정리는 총괄 몫(공유 문서), 실제 등록은 106 C2·G-Z5 결정 뒤 FB-1.
 - T1 착수 확인(2026-12-23, `79ac9de`): contract 2절이 쓰는 110 `AnalysisSnapshot`·`snapshot_artifact_facts(…, analysis_key=)`, 104 `ArtifactBundle`·`ArtifactFacts`·`ArtifactPrivacyError`·`build_artifact_bundle`, 099 `RunKind.BACKFILL`·`RunOpening`·`TerminalEvent`, 102 `AnalysisFacts`·`MissingReason`·`build_run_payload`(`RunPayload.opening_tags`·`outcome`·`end_time_ms`·`record`·`missing`), 105 `encode_artifact_facts(facts, *, opening, terminal)`, 도우미 110 `seed_s1`·`seed_s2`·`live_facts`·`backfill_facts`·`upload_live_facts`·`SECRET`·`CREATED`·`UPDATED`, 104 `LIVE_KEY`·`UPLOAD_KEY`·`BACKFILL_KEY`, 102 `T0`가 모두 있다. T1은 선행 변경 없이 시작할 수 있다.
+
+## 검증 기록
+
+- 2026-12-23 spec-verify(Claude, 총괄 배정 독점 계산). 커밋 범위 `c0bef62..9470806`(구현 `cccf3ee`·`e941f76`·`396912e`·`5cb00f3`·`07ea193`·`82da513`). 합성 입력만, `.venv/Scripts`를 PATH 앞에 두고 `PYTHONUTF8=1 UV_OFFLINE=1 uv run --no-sync`. 설치·모델·실제 OS 자원 수집·네트워크·`.env`·실제 데이터·Dev·포트·E2E·push 없음.
+- 백엔드 VERIFY 원문(`.agent-reports/113-verify-*.log`): `ruff check .` "All checks passed!", `ruff format --check .` "829 files already formatted", `mypy` "Success: no issues found in 116 source files", `pytest -q` **2417 passed, 13 deselected**(e2e 마커, 이 배정 범위 밖), 8 warnings(서드파티 deprecation·librosa, 113 무관) — "Required test coverage of 100% reached", TOTAL 7887문·0 누락·1748분기·0 부분, `backfill.py` 95문·12분기 100%, `backfill_plan.py` 78문·8분기 100%.
+- 기존 테스트 보존 목록(`test_architecture.py`·`test_analysis_snapshot*.py`·`test_live_facts.py`·`test_tracking_*.py`, `--no-cov`): **755 passed**. 113 세 테스트 파일 `-v`: **66 passed**(실패·건너뜀 0; tasks.md 목록 28개 이름 65건 + 보조 1건).
+- 프론트엔드: 113은 백엔드만 바꾼다(`922600a..HEAD`에 `frontend/` 변경 0건) — 실행 대상 아님. 화면 확인: UI 도메인 없음(해당 없음).
+
+| AC | 테스트 (tasks.md, `-v` 실행 목록에서 확인) | 결과 |
+|---|---|---|
+| AC-1 | `test_backfill_plan.py::test_assemble_run_matches_the_payload_and_bundle`(3)·`test_assembled_run_passes_the_spool_consistency_check`(3)·`test_artifact_failures_keep_the_run`(2)·`test_invalid_analysis_key_is_refused`(3)·`test_plan_module_imports_and_dependency_direction` (+ 목록 밖 보조 `test_invalid_model_is_refused_before_assembly` — 6.2절 `PANNs@1.0`) | 12(+1) passed |
+| AC-2 | `test_backfill_plan_marks_unrecorded_measurements`·`test_empty_segments_are_classifier_undetermined`·`test_unmerged_and_invalid_rows_are_refused`·`test_clock_before_terminal_is_refused`·`test_policy_never_claims_stub_or_a_current_git_sha` | 5 passed |
+| AC-3 | `test_dry_run_report_has_exactly_the_contract_keys`·`test_dry_run_report_lists_artifact_paths_and_sizes`·`test_dry_run_report_carries_no_private_text`·`test_report_without_artifacts`·`test_refusal_report_is_the_reason_only`(10) | 14 passed |
+| AC-4 | `test_backfill_read_only.py::test_read_only_uri_escapes_the_path`·`test_special_path_reads_without_writing`·`test_unescaped_uri_counterexample_creates_a_file`·`test_wal_reader_sees_only_committed_rows_and_changes_no_bytes`·`test_one_session_reads_one_snapshot`(2)·`test_unavailable_databases_are_not_created` | 7 passed |
+| AC-5 | `test_backfill_cli.py::test_dry_run_prints_the_plan_and_changes_nothing`·`test_refusals_map_to_exit_codes`(11)·`test_without_dry_run_nothing_is_read`·`test_usage_errors_exit_64_without_stderr`(10)·`test_defaults_read_the_process_environment`·`test_cli_module_imports_and_dependency_direction`·`test_source_id_beyond_sqlite_integer_is_usage`(2) | 27 passed |
+
+- 계약 대조(contract 1~5절 ↔ 코드, 통과): 1절 import 집합은 두 모듈의 `ast` 테스트가 `==`로 고정(통과), 금지 import(`httpx`·`socket`·`logging`·`setlister.api`·`ingest`·`db.database`·`tracking.{rest,sender,uploader,lifecycle,recorder,spool,batch}`) 제품 코드에 없음(`socket`은 테스트 도우미 `block_network`에만). 4절 `read_only_uri`·`open_read_only` 규칙 1~5와 오류 문구 하나, 5절 `EXIT_CODES` 표·`main` 단계 1~9(F1 범위 `1..9223372036854775807`가 1단계, `--dry-run` 없음 10이 환경·DB·시계 전, 세션이 `read_analysis_snapshot` 직후 닫히고 키·조립·렌더링은 그 밖, 4~9 `finally: engine.dispose()`)가 문구 그대로다.
+  D1~D8: D1 0행 거절(AC-2), D2 설정 salt 필수·출력 없음(AC-3·AC-5), D3 `--database` 파일 경로만(`sqlite:`·`file:`·`://` 64), D4 `immutable`·`nolock` 없음, D5 `git_sha=unknown`, D6 시각(AC-2), D7 짧은 읽기 트랜잭션(AC-4·AC-5), D8 `setlister.pipeline` — 모두 코드·테스트와 일치. CONTRIBUTING 3.1: diff에 `Any`·맨 컬렉션·`# type: ignore`·`model_construct`·새 `pragma: no cover` 없음, 새 pydantic 모델은 `RunPlan` 하나, 새 Protocol·추상 없음.
+- 범위 확인: `922600a..HEAD`의 113 스펙 폴더 밖 변경은 새 여섯 파일(`backfill.py`·`backfill_plan.py`·`backfill_fixtures.py`·`test_backfill_{plan,read_only,cli}.py`)뿐이고, "수정 파일이 아닌 것"(`tracking/*`·`ingest`·`api`·`db`·`segmentation`·`recognition`·`scripts`·`docs/`·`specs/README.md`·`pyproject.toml`·`uv.lock`·`test_architecture.py`·`conftest.py`·기존 도우미·`analysis_snapshot.py`·`live_facts.py`)은 `git diff --quiet` rc=0. `src/`에서 두 새 모듈을 부르는 곳 0곳, `pyproject` 진입점 없음 — **등록·활성화 없음**.
+- 합성 서브프로세스 CLI 스모크(추적 테스트 아님, scratchpad `p113/smoke_cli.py`, `.agent-reports/113-verify-smoke.log`, **22/22**): 새 임시 폴더에 합성 S1·S2 delete 모드 DB(`SPECIAL_NAME` 특수 문자 경로), 빈 임시 cwd, `SETLISTER_*` 없는 기본 환경에서 `python -m setlister.pipeline.backfill`을 실제 자식 프로세스로 실행(그대로 11경우 + 소켓 `connect`·`connect_ex`·`create_connection`·`getaddrinfo`를 import 전에 막은 `runpy` 11경우).
+  S1 0 `ready`(`git_sha=unknown`·`run_kind=backfill`·artifact 11개), S2 3, 없는 id·`2^63-1` 2, `--dry-run` 없음(없는 DB) 10, 없는 DB 6, 추적 환경 없음 7, `2^63`·`0`·`sqlite:///…`·`--help` 64. 모든 경우 stdout JSON 문서 하나(정렬 키·`indent=2`·ASCII), stderr 빔, 거절 키 셋 `{report_schema, status, reason}`, `SECRET`·salt·`PATH_TOKEN`·임시 경로·`missing.db`·추적 URI·`"source_id"` 없음, DB `fingerprint` 같음, cwd 빈 채(`data/` 없음), 없는 DB 미생성, 네트워크 시도 없음.
+- 추가 탐침(`.agent-reports/113-verify-probe-salt.log`): 같은 S1·같은 시계에서 salt 둘의 artifact 경로·크기는 같고 sha256·Run 태그(키)는 다르다 — 크기가 salt에 의존하지 않는다.
+- 관찰(결함 아님, 고치지 않음): Windows 텍스트 모드 stdout이 `\n`을 `\r\n`으로 바꿔 자식 프로세스 출력 바이트는 CRLF다(계약 5절 9단계가 `str`을 텍스트 stdout에 쓰게 정함). `\r\n`을 `\n`으로 되돌리면 `canonical_json` 바이트와 같다. 운영 대상(Linux 컨테이너)에서는 변환이 없다. 바이트 그대로가 필요해지면 FB-1에서 `sys.stdout.buffer` 사용을 계약으로 정한다.
+- 결과: test-pipeline 백엔드 전 단계 통과(E2E·프론트 범위 밖), AC-1~5 모두 실행된 테스트로 통과, 계약 1~5절·D1~D8과 코드 일치 → **Done**. `specs/README.md` 현황 갱신은 총괄 몫(공유 문서).
+- 후속 의존(범위 밖 표 그대로): FB-1 실제 등록은 **G-Z5(106 C2 사용자 결정)**·총괄 배정 뒤, FB-2 중복 검사·FB-3 멱등은 FB-1 뒤, FB-4 Z2-Live 재사용은 112 F1·F2 배정과 G-Z5 뒤, FB-5 102 v2는 총괄 결정, FB-6 분석 1 대조는 Dev 허용·G-Z6 뒤. 089 7절·3절 문서 정리(C1~C4)는 총괄 몫.

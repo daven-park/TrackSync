@@ -136,3 +136,6 @@
 - 위 백엔드 VERIFY 원문, AC-1~AC-5 ↔ 테스트 이름 대조, contract 1~5절 ↔ 코드 대조, `922600a..HEAD`에서 "수정 파일이 아닌 것" 무변경(`git diff --quiet`).
 - 추가 탐침(추적 테스트 아님, `.agent-reports/`): (1) 소스 트리 전체에서 두 새 모듈을 부르는 곳이 CLI 밖 0건, (2) `--dry-run` 없는 실행이 어떤 경로로도 등록·쓰기로 이어지지 않음, (3) S1 출력의 artifact 크기가 서로 다른 salt 둘에서 같음.
 - `specs/README.md` 현황 갱신은 총괄 몫(공유 문서).
+- [x] **통과(2026-12-23, Claude)** — 상세는 spec.md "검증 기록". `c0bef62..9470806`, `ruff check`·`ruff format --check`(829)·`mypy`(116) 통과, `pytest -q` 2417 passed·13 deselected(e2e)·라인·브랜치 100%(7887문·1748분기), 보존 목록 755 passed, 113 `-v` 66 passed(AC-1~5 목록 이름 전부 PASSED).
+  계약 1~5절·D1~D8 ↔ 코드 일치, "수정 파일이 아닌 것" `git diff --quiet` rc=0. 탐침 (1) 두 새 모듈 호출처 CLI 밖 0곳·진입점 없음, (2) `--dry-run` 없음은 1·2단계에서 10/64로 끝나 환경·DB·시계에 닿지 않음(테스트 + 서브프로세스 스모크), (3) salt 둘에서 artifact 크기 같음·sha256 다름.
+  합성 서브프로세스 CLI 스모크 22/22(소켓 차단 포함, stdout JSON 하나·stderr 빔·DB 지문·cwd 불변). 관찰: Windows 텍스트 stdout CRLF 변환(결함 아님, spec 검증 기록). status `Done`.

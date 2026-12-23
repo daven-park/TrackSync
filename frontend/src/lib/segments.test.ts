@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  downsampleMax, EXCLUSIVE_PRIORITY, exclusiveLabelAt, isLoudness, isSegmentList, labelAt, labelsAt, percentOf, SEGMENT_FILL, SEGMENT_LEGEND,
-  segmentCoverage, segmentShares, timelineEnd, UNCLASSIFIED_FILL, type Segment,
+  downsampleMax, EXCLUSIVE_PRIORITY, exclusiveLabelAt, isLoudness, isSegmentList, labelsAt, percentOf, SEGMENT_FILL, SEGMENT_LEGEND,
+  segmentCoverage, timelineEnd, UNCLASSIFIED_FILL, type Segment,
 } from "./segments";
 
 function segment(overrides: Partial<Segment> = {}): Segment {
@@ -62,23 +62,13 @@ it("checks, downsamples and labels", () => {
   expect(downsampleMax(short, 3)).toBe(short);
   expect(downsampleMax(short, 2)).toBe(short);
   expect(downsampleMax([], 3)).toEqual([]);
-  expect(labelAt(SEGMENTS, 0)).toBe("singing");
-  expect(labelAt(SEGMENTS, 599.9)).toBe("singing");
-  expect(labelAt(SEGMENTS, 600)).toBe("talk");
-  expect(labelAt(SEGMENTS, 900)).toBe("humming");
-  expect(labelAt(SEGMENTS, 1000)).toBe("bgm");
-  expect(labelAt(SEGMENTS, 1200)).toBeNull();
-  expect(labelAt(SEGMENTS, -1)).toBeNull();
-  expect(labelAt([], 0)).toBeNull();
-  expect(labelAt([segment({ startTime: 10, endTime: 20 })], 5)).toBeNull();
-  expect(labelAt([segment({ startTime: 0, endTime: 10 }), segment({ startTime: 0, endTime: 10, label: "talk" })], 5)).toBe("singing");
   expect(SEGMENT_FILL).toEqual({
     singing: "fill-secondary", humming: "fill-secondary/45", talk: "fill-outline", bgm: "fill-surface-container-highest",
   });
   expect(UNCLASSIFIED_FILL).toBe("fill-outline-variant");
 });
 
-it("computes label shares of the classified time", () => {
+it("keeps one legend name and color per label", () => {
   expect(SEGMENT_LEGEND).toEqual({
     singing: { name: "완곡 가창", color: "bg-secondary" },
     humming: { name: "짧은 허밍/후렴", color: "bg-secondary/45" },
@@ -90,14 +80,6 @@ it("computes label shares of the classified time", () => {
   const colors = Object.values(SEGMENT_LEGEND).map(({ color }) => color);
   expect(new Set(colors).size).toBe(4);
   for (const color of colors) expect(color).not.toContain("primary-container");
-  expect(segmentShares(SEGMENTS)).toEqual({ singing: 50, humming: 8, talk: 25, bgm: 17 });
-  expect(segmentShares([])).toEqual({ singing: 0, humming: 0, talk: 0, bgm: 0 });
-  expect(segmentShares([segment({ startTime: 10, endTime: 10 })])).toEqual({ singing: 0, humming: 0, talk: 0, bgm: 0 });
-  expect(segmentShares([
-    segment({ startTime: 10, endTime: 20, label: "singing" }),
-    segment({ startTime: 100, endTime: 110, label: "talk" }),
-    segment({ startTime: 200, endTime: 220, label: "singing" }),
-  ])).toEqual({ singing: 75, humming: 0, talk: 25, bgm: 0 });
 });
 
 it("finds the timeline end", () => {
@@ -174,7 +156,6 @@ it("picks the highest-priority label at a moment", () => {
     segment({ startTime: 0, endTime: 10, label: "singing" }),
   ];
   expect(exclusiveLabelAt(talkFirst, 5)).toBe("singing");
-  expect(labelAt(talkFirst, 5)).toBe("talk");
 });
 
 it("returns null without a valid length and clips segments to the video", () => {

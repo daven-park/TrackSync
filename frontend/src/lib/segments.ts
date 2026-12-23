@@ -35,27 +35,6 @@ export function downsampleMax(values: number[], bars: number): number[] {
   )));
 }
 
-export function labelAt(segments: Segment[], time: number): Segment["label"] | null {
-  return segments.find((segment) => segment.startTime <= time && time < segment.endTime)?.label ?? null;
-}
-
-export type SegmentShares = Record<Segment["label"], number>;
-
-export function segmentShares(segments: Segment[]): SegmentShares {
-  const shares: SegmentShares = { singing: 0, humming: 0, talk: 0, bgm: 0 };
-  let total = 0;
-  for (const segment of segments) {
-    const duration = segment.endTime - segment.startTime;
-    shares[segment.label] += duration;
-    total += duration;
-  }
-  if (total === 0) return shares;
-  for (const label of SEGMENT_LABELS) {
-    shares[label] = Math.round((shares[label] / total) * 100);
-  }
-  return shares;
-}
-
 export function timelineEnd(segments: Segment[], durationSeconds: number | null): number {
   return durationSeconds ?? Math.max(0, ...segments.map((segment) => segment.endTime));
 }

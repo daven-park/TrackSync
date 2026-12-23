@@ -1,7 +1,7 @@
 ---
 id: "108"
 title: 구간 집계 사실 어댑터 (092·096 → 102 SegmentFacts, 실패 청크·처리된 미분류 시간)
-status: Planned        # 2026-12-23 설계, 총괄 결정 D1~D3 반영. T1~T4 미구현
+status: Done           # 2026-12-23 spec-verify 통과 (b7b910d..d2c0e46). 기록 활성화·Z2는 범위 밖
 milestone: Post-MVP
 domains: [SEG, ING]
 prd: [FR-15, NFR-04, NFR-10]   # 운영 관측 FR 추가는 089 X8-Doc
@@ -100,6 +100,32 @@ T1~T4로 끝난다. 바꾸는 제품 파일은 `src/setlister/pipeline/segment_a
 - 2026-12-23 T4 착수 전 정정(총괄 확인, `ba8d06c`): AC-6의 "회귀 입력을 넣으면 `seg.*` 결측이 없고"는 102 `payload.py`(빈 라벨 `count == 0` → `seg.len.<label>` `no_values`, 702–705행)와 T4 메모(결측이 정확히 singing·humming `no_values` 둘)에 어긋났다. 회귀 입력은 bgm·talk만 있어 singing·humming 결측은 102 기존 의미대로 나와야 한다.
   102 의미와 T4 요구를 그대로 두고 AC-6만 T4 메모와 같게 고쳤다(정확히 그 두 `no_values`, `inconsistent` 없음, `seg_dup_same_s`·`pre_seg_dup_same_s` 모두 `0.0`). LIVE_FULL 대조 문장은 그대로다. 108 계약·태스크에 같은 모순 문구는 없었다. 제품·테스트 변경 없음. T4를 다시 시작해도 된다.
 - 2026-12-23 T4 검토: 102 빌더 확인 테스트(`b3f2c65`, 테스트만)가 AC-6과 같다(LIVE_FULL `seg_`·`pre_seg_` 키 집합·값 `abs 1e-9`·결측 `chunks.retries` 하나 동일, 회귀 입력 `seg_dup_same_s`·`pre_seg_dup_same_s` `0.0`·`seg.` 결측 singing·humming `no_values` 둘). 정규화를 끈 반례가 `ValidationError`로 실패함을 Codex 임시 복사본과 검토 탐침 양쪽에서 확인했다. 제품·문서 정정 없음. T1~T4 완료, spec-verify를 시작해도 된다.
+
+## 검증 기록
+
+- 2026-12-23 spec-verify (Claude, 통합 브랜치 `integration/backend-tracking`, 독점 계산 슬롯).
+  커밋 범위 `b7b910d..d2c0e46`(첫 구현 `a6e51bd`의 부모 = 108 설계 커밋). 합성 입력만, `PYTHONUTF8=1 UV_OFFLINE=1 uv run --no-sync`, `.venv/Scripts` PATH 앞. 설치·네트워크·`.env`·`data/`·Dev·포트·e2e 없음.
+- 백엔드 VERIFY(공통 순서): `ruff check .` All checks passed · `ruff format --check .` 767 files already formatted · `mypy` Success: no issues found in 107 source files ·
+  `pytest -q` **2104 passed, 8 deselected**(108.83s), TOTAL 6824문·1542분기 0 누락, `Required test coverage of 100% reached`. 프론트엔드는 이 스펙이 건드리지 않아 실행하지 않았다. e2e는 과제 조건상 실행하지 않았다(108은 unit만, UI·API·DB 변경 없음).
+- 108 테스트 세 파일 `--no-cov -v` 105 passed(실패 0), 096 `test_segment_audit_report`·`_rows`·`_cli`·`_readonly` + 102 `test_tracking_payload*` `--no-cov` 216 passed(무수정 회귀).
+
+| AC | 테스트 (실행 확인, `-v`) | 결과 |
+|---|---|---|
+| AC-1 | `test_segment_audit_intervals.py::test_failed_only_intervals_match_the_hand_table`(12) · `::test_failed_only_intervals_are_missing_without_chunks_bounds_or_duration`(8) · `::test_window_coverages_reuse_segment_coverage_per_window` + 096 네 파일 무수정 통과, `_failed_only_seconds`·`product` 없음(grep) | 통과 |
+| AC-2 | `test_segment_facts.py::test_f1_measurement_matches_the_102_hand_values` · `::test_loudness_keeps_its_signed_delta` | 통과 |
+| AC-3 | `test_segment_facts.py::test_subtraction_residues_become_zero_only_inside_the_tolerance`(56) · `::test_regression_residue_no_longer_fails_validation` | 통과 |
+| AC-4 | `test_segment_facts.py::test_failed_and_processed_unclassified_match_the_hand_table`(11) · `::test_missing_chunks_bounds_or_duration_leave_both_values_missing`(8) · `::test_segment_facts_assembles_post_pre_and_loudness`(2) · `::test_processed_unclassified_scales_with_failed_windows` | 통과 |
+| AC-5 | `test_segment_facts.py::test_adapter_imports_and_dependency_direction` + grep: `tracking/`·`segmentation/`에 `setlister.pipeline` import 0건 | 통과 |
+| AC-6 | `test_segment_facts_payload.py::test_adapter_facts_reproduce_the_live_full_segment_metrics` · `::test_regression_residue_records_a_zero_duplicate_metric` | 통과 |
+
+- 계약 대조: `segment_facts.py` import가 계약 1절 목록과 정확히 같다(`collections.abc.Sequence`, `math.fsum·isfinite`, `segment_audit` 네 이름, `segmentation.coverage` 네 이름, `spans.SegmentSpan`, `tracking.payload` 다섯 모델). `RESIDUE_TOLERANCE = 1e-6`·`_SUBTRACTED_FIELDS` 다섯 개·순서가 2절과 같고,
+  공개 함수 `coverage_facts`·`measurement_facts`·`loudness_facts`·`processed_unclassified_seconds`·`segment_facts`와 `segment_audit.failed_only_intervals`·`failed_only_seconds`·`window_coverages`가 3절 시그니처대로 있다.
+  `8d9e50c..HEAD`에서 `segmentation/`·`tracking/`·`api/`·`db/`·`pipeline.py`·096 테스트 네 파일·102·096 도우미·`test_architecture.py`·`conftest.py`·`docs/`·`specs/README.md`·`pyproject.toml`·`uv.lock` 변경 0건. 제품·테스트 diff는 태스크 표의 6개 파일뿐이다.
+  추가 줄에 `Any`·`# type: ignore`·`sleep` 없음, 새 pydantic 모델·Protocol 없음.
+- 096·102 호환: 096 `audit_source`가 공유 함수를 쓰고 기존 테스트가 무수정 통과(T1 탐침: 리포트 JSON 동일, `failed_only_seconds` `abs 1e-9`). 102 결측 의미는 그대로(AC-6 LIVE_FULL `missing` 동일, 회귀 입력 `seg.len.singing`·`seg.len.humming` `no_values`만, `inconsistent` 없음). 허용 오차는 어댑터 `[-1e-6, 0)` 다섯 필드만, 102 `_TOLERANCE` 미사용.
+- **기록 비활성 확인**: `src/`에서 `segment_facts`·`failed_only_intervals`·`window_coverages`를 부르는 곳은 `pipeline/segment_facts.py`·`pipeline/segment_audit.py` 자신뿐이다(grep). Z2-Pipeline 호출·종료 기록·101 G-Z5 해제 없음.
+- 화면 확인: 해당 없음(UI 도메인 없음).
+- `specs/README.md` 현황·"다음 차례"는 과제 조건(공유 문서 수정 금지)에 따라 바꾸지 않았다 — 통합 쪽에서 108 Done 반영이 남는다.
 
 ## 미결 사항
 

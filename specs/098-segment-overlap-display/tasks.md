@@ -200,7 +200,17 @@ contract 6절 표 그대로 — T9(`waveform-detail.test.tsx` `aria-valuetext` �
 - 메모: contract 3.2절 마지막 두 줄. 기대: `{pointerType: "mouse", button: 2}`·`button: 1` down/move/up → `onSeek` 0번·`preview-cursor` 없음·캡처 없음; `{pointerType: "touch", button: 0}` down→move→up → `onSeek` 정확히 1번;
   `fireEvent.contextMenu(root)` → `true`; 루트 클래스에 `[-webkit-touch-callout:none]`(onSeek 없는 재렌더에서도).
 - 커밋: `fix(frontend): scrub the detail with the primary button only`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `8d29609`
+- 검토(Claude, 2026-12-23): 범위 `367da6e..8d29609` 커밋 하나·두 파일(`waveform-detail.tsx` +2/−1·`waveform-detail.test.tsx` +31, 삭제 0줄), 트레일러 `Task: 098-T10`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과(exit 0).
+  구현이 contract 3.2절 마지막 두 줄 그대로: `onPointerDown`에서 `setHover(null)` 다음·`onSeek`/캡처 검사 앞에 `pointerType === "mouse" && button !== 0`이면 반환 — 캡처·`pointer.current`·미리보기가 시작되지 않아
+  뒤따르는 move/up/cancel/lost-capture는 `pointer.current === null`이라 `onSeek`·미리보기 없이 지나간다(T6 개요 가드와 같은 식). 루트 클래스 `[-webkit-touch-callout:none]`가 `select-none` 바로 뒤·onSeek 조건 밖, `onContextMenu`·`preventDefault` 0건.
+  T7 `useMemo`·T8 호버 말풍선·T9 미리보기 말풍선·`aria-valuetext`·키 처리 0줄 변경, 기존 `it` 본문 0줄 변경.
+  테스트 대조: 마우스 `button` 2·1 각각 down/move/up → `preview-cursor` 없음(down·move 뒤)·`setPointerCapture` 0번·`onSeek`·`onViewChange` 0번; `fireEvent.contextMenu(root)` → `true`(기본 동작 안 막음);
+  `touch`·마우스 `button` 0 down x 100 → move x 300(`onSeek` 0번) → up x 400 → `onSeek` 정확히 1번(1600초) 각각; `onSeek` 없이 재렌더(`props`에 `onSeek` 없음) 뒤에도 루트에 `[-webkit-touch-callout:none]`.
+  비차단 관찰: jsdom `pointermove`의 `buttons`가 0이라 보조 버튼 이동 중 호버 말풍선이 생기는 경로를 테스트가 지나가지만, 실제 브라우저는 `buttons` 2·4라 호버도 생기지 않는다 — 기대 범위 밖, 실제 확인은 T14(오른쪽 클릭 `seekTo` 0개)·T15 몫.
+  검토자 재실행: `waveform-detail.test.tsx`·`waveform-overview.test.tsx`·`waveform.test.ts` 27 passed(Node 22.24.0, 커버리지 끔). Codex 증거(`.agent-reports/098-T10.md`, gitignore 확인, 전체는 재실행 아님): RED 1 failed(오른쪽 버튼 down 뒤 `preview-cursor` 생김), GREEN 1 passed; VERIFY lint·typecheck 통과, vitest 88파일 478건, 커버리지 4종 100%(구문 1657·분기 1451·함수 471·줄 1437).
+  범위 메모: 실제 기기 길게 누르기 메뉴·네이티브 오른쪽 클릭 메뉴 확인은 spec-verify 몫. 이로써 AC-6(개요 T6·상세 T10) 단위 범위 완료.
+  차단 사항 없음 → T11 진행 가능.
 
 ### T11 음량 경로에 분류 띠와 미분류 범례를 더한다
 - 담당: Codex · AC: AC-9

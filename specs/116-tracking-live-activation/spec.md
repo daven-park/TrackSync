@@ -1,0 +1,114 @@
+---
+id: "116"
+title: 새 분석 실시간 MLflow 기록 (112 F1·F2·F3 한 묶음 — 훅 구현·등록·artifact 스풀·업로더를 한 변경으로 켬, 기본 꺼짐)
+status: Draft          # 2026-12-24 설계(Claude). D1~D6 총괄 확정 대기. T1·T2는 켜지 않는 태스크, T3(활성화)은 106 C2 사용자 결정 전 blocked
+milestone: Post-MVP
+domains: [ING]
+prd: [FR-15, NFR-04, NFR-10]
+depends_on: ["089", "099", "101", "102", "104", "105", "106", "108", "109", "110", "111", "112", "113"]
+---
+
+# 116 새 분석 실시간 MLflow 기록 (Z2-Live, 112 F1·F2·F3 = 106 C3)
+
+> 작성 기준: 통합 브랜치 `integration/backend-tracking`, HEAD `bbfc990`(115 Done).
+> 총괄 배정: 설계 범위로 `src/setlister/pipeline/live_tracking.py`(새)·앱 런처(`scripts/live_tracking.py`, 새)·`src/setlister/api/main.py`를 연다. 이 문서 단계에서는 `specs/116-*` 밖을 바꾸지 않았다.
+> **112 F1(훅 구현)·F2(등록)·F3(106 C3 — `artifacts=`와 `artifact_uploads=True`)을 한 스펙에서 함께** 다룬다. 106 C3대로 등록·artifact 스풀·업로더는 **한 커밋(T3)에서만** 켠다. 반쯤 켜진 상태(훅만, 업로더만)는 어떤 커밋에도 없다.
+> 106 후속 조건: **C1 통과**, **C2(멈춘 행 폐기·"artifact 없이 끝내기" 방침) 사용자 결정 미결 → T3 blocked**, C3 = 이 스펙 T3, C4(Dev 1 GiB·배포)는 별도 Dev 관문.
+> 정의 출처: 089 3·6·7절, 099 6·9절, 101 3·7절(G-Z5), 102 5·10절, 104 9·11절, 105 6·9절·F1, 106 spec 후속 조건·Z2-Pipeline 행, 108·109 어댑터, 110 B2~B4, 111 5절·`live_analysis_facts`, 112 contract 2~5절·F1~F7, 113 R6·FB-4(`assemble_run` 재사용), 114·115(멈춘 행 조회·requeue, C2 아님).
+> 실제 코드: `ingest/pipeline.py`(`AnalysisHooks`·`ANALYSIS_HOOKS`·`fresh_analysis_timer`·`AnalysisTiming`), `ingest/monitor.py`, `api/main.py`, `tracking/{lifecycle,recorder,uploader,sender,outbox,spool,config,keys,payload}.py`, `pipeline/{analysis_snapshot,live_facts,backfill_plan}.py`, `scripts/local_recognition.py`, `deploy/backend.Dockerfile`, `tests/test_architecture.py`·`test_analysis_hooks_isolation.py`·`test_tracking_lifespan.py`·`test_tracking_upload_outbox.py`.
+
+## 배경
+
+112로 새 분석이 `started`·`progress`·`finished`를 알리는 자리가 생겼고, 110·111·113으로 종료된 분석을 102 페이로드·104 artifact 묶음으로 만드는 순수 함수(`read_analysis_snapshot` → `live_analysis_facts` → `assemble_run`)가 있다.
+105·106으로 종료 사건과 같은 트랜잭션에 artifact 스풀을 남기고(`OutboxRecorder.analysis_finished(..., artifacts=)`), 전송자가 업로더(`SpoolArtifactUploader`)로 올린 뒤 `finalize`한다.
+**그러나 이 셋을 잇는 코드가 없다.** 훅 구현이 없고, `ANALYSIS_HOOKS`는 `None`이며, `api/main.py`는 `artifact_uploads`를 넘기지 않아(기본 `False`) 업로더가 없다.
+116은 (1) 잇는 코드를 켜지 않은 채 만들고 증명한 뒤(T1·T2), (2) 등록·업로더를 한 변경으로 켠다(T3, C2 뒤).
+
+### 실제 코드 대조 (읽기 + 합성 probe, 제품 미수정)
+
+저장소 밖 `scratchpad/p116/probe.py`·`probe2.py`(112·111 테스트 도우미, in-memory SQLite, 가짜 시계, 합성 값만)와 코드 읽기로 확인했다.
+
+1. **등록 위치는 런처뿐이다.** `api/*`는 `setlister.pipeline`을 import할 수 없고(`test_architecture.py:182`), `pipeline/*`는 `setlister.api`를 import할 수 없다(`:65`). 그래서 `app.state.tracking`을 읽는 getter와 `uvicorn.run`은 둘 다 import할 수 있는 `scripts/` 런처에 둔다(`local_recognition.py`의 `LOCAL_RECOGNIZER` 선례, 112 F2).
+   운영 이미지(`deploy/backend.Dockerfile`)는 `uvicorn setlister.api.main:app`을 바로 띄우고 `scripts/`를 넣지 않는다 → **런처가 있어도 Dev·운영은 그대로 꺼져 있다.** Dev에서 켜려면 CMD·이미지 변경이 필요하고 그것은 C4 관문 몫이다.
+2. **`api/main.py`는 `setlister.ingest.pipeline`을 이미 import한다**(`pipeline.DATA_ROOT`). 그래서 lifespan이 `pipeline.ANALYSIS_HOOKS is not None`을 읽어 업로더 여부를 정할 수 있다 — 등록 한 줄이 훅과 업로더를 함께 켠다(D1).
+3. **실시간 기록 한 건은 `assemble_run` 그대로 통과한다**(probe). 훅 있는 합성 업로드(정상·부분)의 `finished` 측정 + 새 세션 110 스냅샷 → `live_analysis_facts(registered_ms=started_ms)` → `assemble_run(start_time_ms=started_ms)`이 `artifact_status=ready`, 파일 11개(`manifest.json` 마지막), 105 `encode_artifact_facts` 일치 검사 통과.
+   `started` 때 `build_opening_tags(RunContext(LIVE, platform, git_sha, created_ms, registered_ms=started_ms))`가 `plan.opening.tags`와 **같다**(112 4.1절 — `started_ms`가 `timing()`의 첫 단계 시각과 같음).
+4. **추출 실패 분석도 기록할 수 있다**(probe2). `classifier_is_stub`은 `process_*_job` 진입(`_begin`)에서 정해져 실패 분석에도 있고, `terminal_ms`도 있다 → `live_analysis_facts` 성공(`failed`, `segment_stage=empty`). `IncompleteTimingError`는 종료 시계 실패 같은 측정 결함에서만 난다.
+5. **기록기는 `TrackingRuntime.recorder`뿐이고 소금·`git_sha`는 노출하지 않는다.** `assemble_run`은 32자 키가 필요하고 `RunContext.git_sha`가 필요하므로, 훅은 lifespan과 같은 환경에서 읽은 `TrackingConfig`를 받는다. 기록기는 받은 `artifacts`의 키를 자기 소금으로 다시 넣고(`model_copy`), 여는 사건을 `tags`·`started_at`에서 다시 만든다 → 키가 달라도 스풀 일치 검사는 기록기 기준으로 맞는다.
+6. **닫힌 런타임에도 엔진은 다시 연결된다.** `TrackingRuntime.close()`는 `engine.dispose()`만 하고, SQLAlchemy는 그 뒤 쓰기를 새 연결로 받는다. 그래서 훅은 `runtime.closed`를 보고 스스로 건너뛴다(112 F2 "`None`·닫힘이면 건너뜀"). 확인과 쓰기 사이에 닫혀도 쓰기는 outbox에 오래 남을 뿐(다음 시작 때 전송) 잃거나 깨지지 않는다.
+7. **업로더가 켜진 전송자는 스풀 없는 종료 행을 `artifacts_absent`로 멈춘다**(106 AC-7, `uploader.py`). 실시간 기록이 스풀 없이 끝나는 경우는 `assemble_run`의 `invalid_input`·`privacy_refused`와 기록기의 스풀 인코딩 실패다. 그 멈춘 행의 폐기·"artifact 없이 끝내기"가 **106 C2**다 — 그래서 T3이 C2 뒤다.
+8. **`finished`가 안 불린 분석은 열린 Run으로 남는다.** 송신기는 등록 행에서 Run을 만들고(`_identify`) 종료 사건이 와야 닫는다. 마지막 오디오 삭제 실패(112 R5)·훅 예외·종료와 훅 사이 프로세스 종료·닫힌 런타임이면 MLflow Run이 `RUNNING`으로 남는다. 닫는 것은 112 F4 재조정 몫이다(D4).
+9. **훅을 바꾸지 않는 기존 테스트 셋이 활성화를 막고 있다**: `test_analysis_hooks_isolation.py::test_hooks_are_never_registered_and_imports_stay_inside_ingest`(대입 한 곳), `test_tracking_upload_outbox.py::test_app_lifespan_keeps_artifact_uploads_off`(키워드 없음), `test_tracking_lifespan.py` `enabled` fixture의 `capture(environ, *, data_root)`(새 키워드에 `TypeError`).
+   T1·T2는 이 셋을 고치지 않고 통과해야 하고(켜지 않음의 증거), T3만 이 셋을 고친다.
+
+## 범위와 완료 조건
+
+T1~T3. **T1·T2는 켜지 않는다**: 새 모듈 `src/setlister/pipeline/live_tracking.py`와 새 테스트만 바꾸고, `src/`·`scripts/` 어디에서도 그 모듈을 import하지 않으며 `ANALYSIS_HOOKS`에 대입하지 않는다. 기존 테스트가 고치지 않은 채 통과한다.
+**T3이 켠다(blocked: 106 C2)**: 같은 모듈에 `install_live_tracking`, `api/main.py` 한 줄, 새 런처 `scripts/live_tracking.py`, 위 관찰 9의 세 테스트 갱신을 **한 커밋**으로 한다.
+합성 입력만으로 RED → GREEN → VERIFY(라인·브랜치 100%)가 완료 조건이다. 실제 MLflow·Dev·포트·실제 데이터·모델·네트워크 없음(가짜 `httpx.MockTransport`).
+
+바꾸지 않는 것: `src/setlister/tracking/*`·`ingest/*`·`db/*`·`segmentation/*`·`recognition/*`, `pipeline/*` 중 새 모듈 밖(`analysis_snapshot.py`·`live_facts.py`·`backfill_plan.py`·108·109 어댑터), `api/*` 중 `main.py` 밖(T3에서도 `main.py` 한 줄뿐), `scripts/*` 중 새 런처 밖, `deploy/`, 의존성·락파일·DB 스키마, `docs/`·`specs/README.md`·선행 스펙 문서, 관찰 9 밖의 기존 테스트·도우미.
+
+## 사용자 스토리
+
+- 운영자로서 런처로 띄운 서버에서 새 분석 하나가 MLflow Run 하나(시작·진행·종료 지표·artifact 묶음)로 남길 원한다.
+- 운영자로서 런처 없이 띄운 서버(지금 Dev·운영 이미지)가 지금과 한 글자도 다르지 않길 원한다.
+- 사용자로서 기록 쪽 실패(MLflow 장애, outbox 잠김, 사실 검증 실패)가 분석 결과·오디오 삭제·응답·종료를 바꾸지 않길 원한다.
+- 운영자로서 훅만 켜져 artifact 없이 `finalized`된 Run이나, 업로더만 켜져 스풀 없이 멈춘 행이 생기지 않길 원한다.
+
+## 요구사항
+
+- R1 (켜지 않는 구현, T1·T2). `live_tracking.LiveTracking(config, *, runtime, session_factory, clock_ms).hooks()`가 112 `AnalysisHooks`를 돌려준다. 이 모듈은 T1·T2에서 어디에도 등록·import되지 않는다(구조 테스트). 기존 테스트 무수정.
+- R2 (`started`, 112 F1·102 5절). 런타임이 있고 닫히지 않았으면 새 세션으로 `sources.created_at`·`platform` 한 행을 읽어 `build_opening_tags(RunContext(LIVE, platform, config.git_sha, created_ms, registered_ms=started_ms))`로 `recorder.analysis_started(..., started_at=started_ms)`를 부른다.
+- R3 (`progress`). 같은 조건에서 `created_at`만 읽어 `recorder.analysis_progress(..., chunks_done, at=at_ms)`. 분석당 한 번(112 K1).
+- R4 (`finished`, 112 F1·F3·113 FB-4). 같은 조건에서 새 세션으로 110 스냅샷 → `as_of_ms = clock_ms()` → 111 `live_analysis_facts(registered_ms=R)` → 113 `assemble_run(start_time_ms=R)` → `recorder.analysis_finished(..., tags=plan.opening.tags, outcome·ended_at·record=plan.terminal, artifacts=plan.artifacts)`.
+  `R`은 `timing`의 첫 단계 시각(`download_started_ms`, 없으면 `extract_started_ms`), 둘 다 없으면 `terminal_ms`(D3). 종료 사건과 스풀은 105대로 **한 outbox 트랜잭션**이다(오래 남는 인계).
+- R5 (꺼짐·닫힘). `runtime()`이 `None`이거나 `closed`면 세 콜백 모두 DB·outbox·시계를 건드리지 않고 돌아온다. 로그 없음(099 9절 2).
+- R6 (실패 격리, NFR-04). 훅은 자기 예외를 잡지 않는다 — 112 R6가 `Exception`을 잡아 `Analysis hook skipped <step> for source <id>` 한 줄로 끝낸다(D6). 기록기 반환값은 무시한다. 분석 상태·커밋·SQL(분석 세션)·오디오 삭제·예외 전파·반환이 훅 없는 측정 실행과 같다.
+- R7 (상태 없음·동시성). `LiveTracking`은 생성 뒤 바뀌는 상태가 없다(캐시·잠금 없음). 콜백마다 세션을 열고 닫는다. 두 분석의 콜백이 동시에 돌아도 각자 자기 키의 행만 쓴다(outbox `BEGIN IMMEDIATE`·busy timeout, 099).
+- R8 (가림, NFR-10). 읽는 열은 `sources.created_at`·`platform`과 110 스냅샷 열뿐(제목·URL·채널·메모 없음). 로그는 112 문구뿐. outbox 파일·로그·MLflow 요청에 원본 경로·제목·URL·source id가 없다.
+- R9 (한 변경 활성화, 106 C3, T3). `install_live_tracking(environ, *, runtime)`이 설정이 유효할 때만 `ingest.pipeline.ANALYSIS_HOOKS`에 대입하고, `api/main.py` lifespan은 `artifact_uploads=pipeline.ANALYSIS_HOOKS is not None`으로 연다. 그래서 훅 ⇔ 업로더가 한 값에서 나온다(D1). 런처는 설정이 없거나 틀리면 서버를 띄우지 않는다(D5).
+- R10 (기본 꺼짐, 101 G-Z5). 런처 없이 띄우면(`uvicorn setlister.api.main:app`, Dev 이미지, 기존 테스트) `ANALYSIS_HOOKS is None` → `artifact_uploads=False`, 측정기·콜백 0, 지금과 같다.
+- R11 (의존 방향). `live_tracking.py`는 `setlister.api`를 import하지 않는다. `api`·`ingest`·`db`·`tracking`·`segmentation`·`recognition`은 `live_tracking`을 import하지 않는다. T3의 등록은 `live_tracking.py` 한 곳, getter·`uvicorn.run`은 런처 한 곳.
+
+## 수용 기준
+
+- AC-1 (R1, R2, R3, R5, R8 — T1). 합성 업로드·YouTube를 훅 있는 측정기로 돌리면(테스트가 `LiveTracking(...).hooks()`를 측정기에 직접 넘김, 등록 없음) outbox에 그 키의 행 하나가 `start_time_ms=started_ms`·계약 4.1절 태그로 등록되고 진행 사건 하나(`chunks_done` 2 또는 1)가 남는다.
+  런타임 `None`·닫힘이면 outbox 파일이 생기지 않고(또는 바뀌지 않고) 앱 DB SELECT가 0이다. 원본 경로·제목 `SECRET`이 outbox 바이트에 없다. `src/`·`scripts/`에 `live_tracking` importer·`ANALYSIS_HOOKS` 대입이 없고 관찰 9의 세 테스트가 무수정 통과한다.
+- AC-2 (R4, R6 — T2). 정상·부분·추출 실패·다운로드 실패 분석의 `finished` 뒤 outbox에 종료 사건과 스풀이 함께 있고, 파일을 다시 연 `load_artifact_bundle`이 `ready`이며 그 파일들이 같은 입력의 `assemble_run(...).bundle`과 바이트 단위로 같다. 여는 사건 태그 == `started` 때 등록한 태그(등록 `DUPLICATE`).
+  `started`가 없던 분석(첫 단계 시계 실패)은 `start_time_ms = terminal_ms`로 한 번에 등록된다. `timing()` 결함(`IncompleteTimingError`)·스냅샷 읽기 예외·기록기 실패에서 분석 결과·DB·오디오 삭제·예외 전파가 같고 경고는 112 문구 1건뿐이다.
+  artifact가 `invalid_input`이면 스풀 없는 종료 사건이 남는다(D2, 이 행은 업로더 아래 `artifacts_absent`로 멈출 행 — T2에서는 업로더를 켜지 않고 상태만 확인).
+- AC-3 (R4, R7 — T2). AC-2의 outbox를 `OutboxSender(upload_artifacts=SpoolArtifactUploader(...))`·가짜 MLflow(`ArtifactMlflow`)로 비우면 Run 하나가 `FINISHED`/`FAILED`로 닫히고 업로드 순서가 `manifest.json` 마지막, 저장 바이트 == 묶음, 스풀 삭제, 행 `finalized`. 두 분석을 동시에(`Barrier`) 돌리면 키 둘·각자 사건만.
+  분석 도중 런타임을 닫으면 그 뒤 콜백은 쓰지 않는다(열린 Run은 D4 그대로 남음을 확인).
+- AC-4 (R9, R10, R11 — T3, **blocked: 106 C2**). `install_live_tracking`이 유효 설정에서만 훅을 넣고(없음·틀림이면 `False`·대입 없음, 이미 있으면 거절), lifespan이 그때만 `artifact_uploads=True`로 연다. 훅 없는 기본 앱은 `artifact_uploads=False`.
+  `TestClient(main.app)` 안에서 합성 업로드 하나가 가짜 MLflow에 묶음까지 올라가 `finalized`된다. 런처는 설정 없이 띄우면 `uvicorn.run`을 부르지 않고 종료 코드 2. 구조 테스트가 대입 두 곳(정의·`install_live_tracking`)·main 표현식을 고정한다.
+
+## 범위 밖 (다음 경계)
+
+| 경계 | 내용 | 막는 것 |
+|---|---|---|
+| 106 C2 | 멈춘 행(`artifacts_*`·`permanent`) 폐기·"artifact 없이 끝내기"·Run `FAILED`/`KILLED` 방침 | **사용자 결정** — T3을 막음 |
+| 106 C4·G-Z6 | Dev 이미지 CMD를 런처로(또는 같은 등록을 하는 진입점), Dev 1 GiB 정상 상태, 운영 outbox 실행 | 별도 Dev 관문 |
+| 112 F4 재조정 | lifespan `recover_on_startup` 뒤 최근 종료 분석의 `analysis_finished`를 측정 없이 다시 부름 — 관찰 8의 열린 Run을 닫음 | 기간·`run_kind` 결정 |
+| 112 F5 자원 | 실제 `ChildUsageReader` | 111 C1·C2 |
+| 112 F6 인식 | 093·095·109 배선(`recognition=None` 그대로) | 인식 활성화 금지 |
+| 112 F7 청크별 진행 | `process_chunks` 청크별 커밋 | `orchestrator.py` 배정 |
+| 113 FB-1 | 소급 `--register` | G-Z5·C2 |
+| FU-A | `TrackingRuntime`이 설정(소금·`git_sha`)을 노출해 훅이 환경을 다시 읽지 않게 | `tracking/*` 배정(관찰 5, D1 대안) |
+
+## 결정 기록 (설계 권고 — 총괄 확정 대기, 계약 7절 표)
+
+- D1 활성화 스위치: **lifespan이 `artifact_uploads=pipeline.ANALYSIS_HOOKS is not None`.** 등록 한 줄이 둘을 켜므로 반쪽 상태가 구조상 없다. 대안 (a) 런처가 `main`의 새 모듈 변수도 따로 켬 — 두 대입이라 빠뜨리면 반쪽, (b) 새 환경 변수 — 런처 없이도 업로더만 켜질 수 있음.
+- D2 스풀 없는 종료: **종료 사건은 기록하고 스풀은 없이 둔다**(→ 업로더 아래 `artifacts_absent` 멈춤, 증거 보존, 114로 보이고 처리는 C2). 대안: 종료를 건너뜀 — Run이 영원히 열림(관찰 8), 측정 손실.
+- D3 등록 시각: **첫 단계 시각, 없으면 `terminal_ms`.** `as_of_ms`로 두면 MLflow 시작이 끝보다 늦다.
+- D4 열린 Run: **116은 닫지 않는다**(F4 몫). T2 테스트가 그 상태를 확인만 한다.
+- D5 런처: **`scripts/live_tracking.py`, 로컬 opt-in, 설정 없으면 시작 거절(종료 코드 2), 127.0.0.1 기본.** Dev는 C4.
+- D6 예외: **훅 안에서 잡지 않고 112 R6 한 곳에서** — 경고 문구·`BaseException` 규칙이 하나다.
+
+## 미결 사항
+
+| # | 질문 | 누가 | 막는 것 |
+|---|---|---|---|
+| Q1 | D1~D6 승인 | 총괄 | T1(D3·D5 제외 무관하나 한 번에 확정 권고) |
+| Q2 | **106 C2** 방침 | **사용자** | **T3** — 결정 전 T3은 시작하지 않는다(추정·대체 구현 없음) |
+| Q3 | 112 isolation 테스트 이름 `..._never_registered_...`를 T3에서 바꿀지(권고: `test_hooks_are_registered_only_by_live_tracking_and_imports_stay_inside_ingest`) | 총괄 | T3 |

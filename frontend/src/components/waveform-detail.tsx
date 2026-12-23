@@ -1,8 +1,11 @@
 import { useMemo, useRef, useState, type PointerEvent } from "react";
-import { exclusiveLabelAt, labelAt, SEGMENT_LEGEND, type Segment } from "@/lib/segments";
+import { exclusiveLabelAt, labelsAt, type Segment } from "@/lib/segments";
 import { formatTimestamp } from "@/lib/timecode";
 import { useElementWidth } from "@/lib/use-element-width";
-import { aggregateBars, detailBarCount, DISPLAY_METHOD, keyPreview, timeAtX, type View } from "@/lib/waveform";
+import {
+  aggregateBars, describeLabels, detailBarCount, DISPLAY_METHOD, keyPreview, timeAtX,
+  TOOLTIP, TOOLTIP_ALIGN, tooltipAnchor, type View,
+} from "@/lib/waveform";
 import { LoudnessBars } from "./loudness-bars";
 import { FOCUS } from "./ui";
 
@@ -20,7 +23,8 @@ export function WaveformDetail({ loudness, segments, end, currentTime, view, onV
   const [ref, width] = useElementWidth<HTMLDivElement>();
   const [preview, setPreview] = useState<number | null>(null);
   const [hover, setHover] = useState<{ x: number; time: number } | null>(null);
-  const hoverLabel = hover && labelAt(segments, hover.time);
+  const describe = (t: number) => describeLabels(labelsAt(segments, t));
+  const anchor = hover && tooltipAnchor(hover.x);
   const sample = hover && loudness[Math.floor(hover.time)];
   const pointer = useRef<number | null>(null);
   const { start, span } = view;
@@ -139,13 +143,13 @@ export function WaveformDetail({ loudness, segments, end, currentTime, view, onV
             {formatTimestamp(preview, useHours)}
           </div>
         )}
-        {preview === null && hover !== null && (
+        {preview === null && hover && anchor && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-1 z-20 -translate-x-1/2 -translate-y-full rounded-md bg-surface-container-highest px-2 py-1 text-xs font-medium whitespace-nowrap text-on-surface"
-            style={{ left: `${Math.min(95, Math.max(5, hover.x * 100))}%` }}
+            className={`${TOOLTIP} ${TOOLTIP_ALIGN[anchor.align]} bg-surface-container-highest text-on-surface`}
+            style={{ left: `${anchor.left}%` }}
           >
-            {formatTimestamp(hover.time, useHours)} · {hoverLabel === null ? "미분류" : SEGMENT_LEGEND[hoverLabel].name}
+            {formatTimestamp(hover.time, useHours)} · {describe(hover.time)}
             {sample !== undefined && ` · 음량 ${sample}`}
           </div>
         )}

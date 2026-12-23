@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { exclusiveLabelAt } from "@/lib/segments";
+import { TOOLTIP } from "@/lib/waveform";
 import { WaveformDetail } from "./waveform-detail";
 
 vi.mock("@/lib/segments", async (importOriginal) => {
@@ -190,6 +191,27 @@ it("is read only without a player", () => {
   expect(screen.queryByTestId("preview-cursor")).toBeNull();
   expect(props.onViewChange).not.toHaveBeenCalled();
   expect(onSeek).not.toHaveBeenCalled();
+});
+
+it("lists overlapping labels in the hover tooltip", () => {
+  const { root, props, rerender, onSeek } = setup();
+  const segments = [
+    { startTime: 1200, endTime: 1500, label: "singing" as const, confidence: null },
+    { startTime: 1300, endTime: 1400, label: "talk" as const, confidence: null },
+  ];
+  rerender(<WaveformDetail {...props} segments={segments} currentTime={null} onSeek={onSeek} />);
+
+  for (const [x, text, left, align] of [
+    [150, "22:30 · 완곡 가창 + 대화/소통 · 음량 60", 25, "translate-x-0"],
+    [300, "25:00 · 미분류 · 음량 60", 50, "-translate-x-1/2"],
+    [590, "29:50 · 미분류 · 음량 60", 98.333, "-translate-x-full"],
+  ] as const) {
+    fireEvent.pointerMove(root, point(x));
+    const tooltip = screen.getByText(text);
+    expect(tooltip.textContent).toBe(text);
+    expect(parseFloat(tooltip.style.left)).toBeCloseTo(left, 3);
+    expect(tooltip).toHaveClass(TOOLTIP, align, "bg-surface-container-highest", "text-on-surface");
+  }
 });
 
 it("shows the time, label and raw loudness on hover", () => {

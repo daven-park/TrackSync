@@ -125,6 +125,7 @@ G-Z5를 여는 조건은 계약 9절과 아래 "후속 조건" C1~C3(로컬 MLfl
 - 2026-12-23 설계: D·E 정의는 업로드에서 바꾸지 않는다. 히스토그램·비율·평가 상태(정답 없으면 평가 불가)는 104 렌더러가 만든 바이트 그대로 간다.
 - 2026-12-23 T1 검토: 신뢰 프록시 업로드(`4dae6f7`)가 AC-1·AC-2와 계약 2·7절과 같다(규칙 1~4 순서로 `fullmatch`, 실패는 요청 없이 `upload_artifact`·`PERMANENT`·상태·오류 코드 없음, 기준 URI + `api/2.0/mlflow-artifacts/artifacts/<exp>/<rid>/artifacts/<path>`로만 `PUT`, 본문 그대로·`Content-Type: application/octet-stream`·질의 없음, 분류는 멱등 열·2xx 본문 미해석, `request()`는 `_send` 공유 뒤에도 094 77건 무수정 통과). 합성 탐침 8건 통과. 문서 정정 없음. T2를 시작해도 된다.
 - 2026-12-23 T2 검토: 훅 리스 갱신·멈춤 이유(`95e47e1`)가 AC-3과 계약 1·3·7절과 같다(`StopReason` 셋 추가뿐, 콜백은 DB 펜스로 갱신하고 잃으면 `LeaseLostError` → `LEASE_LOST`, `ArtifactsUnavailableError` → `stop`·경고 로그·`STOPPED`·종료 사건 `pending`·스풀·`attempts` 보존·`requeue` 복구, 훅 없는 경로 불변, 099 테스트는 시그니처 두 곳과 import만). 합성 탐침 5건 통과. 문서 정정 없음. T3를 시작해도 된다.
+- 2026-12-23 T3 검토: 스풀 묶음 업로더(`505a0fa`)가 AC-4~AC-9와 계약 1·4·7절과 같다(요청 전 세 상태 멈춤, 앞 열 개 묶음 순서 + `manifest.json` 마지막, `PUT`마다 직전 `renew()`, 첫 실패에서 끊고 예외 그대로, 스풀 읽기만·로그 없음, 재시도·재시작·`requeue`에 같은 바이트, 신뢰 경로 밖 `artifact_uri`는 `stopped/permanent`, 실패 문구·로그에 식별자 없음, import 여덟 이름뿐, `spool.py`·`recorder.py` 무변경). 합성 탐침 4건 통과. 문서 정정 없음. T4를 시작해도 된다.
 
 ## 총괄 확정 결정 (2026-12-23, T1 전)
 

@@ -1,5 +1,5 @@
-import { useRef, useState, type PointerEvent } from "react";
-import { labelAt, SEGMENT_LEGEND, type Segment } from "@/lib/segments";
+import { useMemo, useRef, useState, type PointerEvent } from "react";
+import { exclusiveLabelAt, labelAt, SEGMENT_LEGEND, type Segment } from "@/lib/segments";
 import { formatTimestamp } from "@/lib/timecode";
 import { useElementWidth } from "@/lib/use-element-width";
 import { aggregateBars, detailBarCount, DISPLAY_METHOD, keyPreview, timeAtX, type View } from "@/lib/waveform";
@@ -25,8 +25,13 @@ export function WaveformDetail({ loudness, segments, end, currentTime, view, onV
   const pointer = useRef<number | null>(null);
   const { start, span } = view;
   const bars = detailBarCount(span, width);
-  const values = aggregateBars(loudness, start, start + span, bars, DISPLAY_METHOD);
-  const labels = values.map((_, i) => labelAt(segments, start + ((i + 0.5) / bars) * span));
+  const { values, labels } = useMemo(() => {
+    const values = aggregateBars(loudness, start, start + span, bars, DISPLAY_METHOD);
+    return {
+      values,
+      labels: values.map((_, i) => exclusiveLabelAt(segments, start + ((i + 0.5) / values.length) * span)),
+    };
+  }, [loudness, segments, start, span, bars]);
   const pct = (time: number) => `${((time - start) / span) * 100}%`;
   const useHours = end >= 3600;
   const value = preview ?? currentTime ?? start;

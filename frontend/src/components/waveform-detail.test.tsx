@@ -1,9 +1,58 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { exclusiveLabelAt } from "@/lib/segments";
 import { WaveformDetail } from "./waveform-detail";
+
+vi.mock("@/lib/segments", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/segments")>();
+  return { ...actual, exclusiveLabelAt: vi.fn(actual.exclusiveLabelAt) };
+});
+
+beforeEach(() => {
+  vi.mocked(exclusiveLabelAt).mockClear();
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+it("colours bars by the exclusive label and memoises them", () => {
+  vi.stubGlobal("ResizeObserver", undefined);
+  const props = {
+    loudness: Array.from({ length: 100 }, () => 60),
+    segments: [
+      { startTime: 0, endTime: 100, label: "talk" as const, confidence: null },
+      { startTime: 50, endTime: 100, label: "singing" as const, confidence: null },
+    ],
+    end: 100,
+    onViewChange: vi.fn(),
+  };
+  const detail = (start: number, span: number, currentTime: number) => (
+    <WaveformDetail {...props} view={{ start, span }} currentTime={currentTime} />
+  );
+  const bars = () => screen.getByRole("img", { name: "상세 음량 파형" }).querySelectorAll("rect");
+  const { rerender } = render(detail(0, 100, 30));
+  const full = bars();
+  expect(full).toHaveLength(100);
+  expect(full[49]).toHaveClass("fill-outline");
+  expect(full[50]).toHaveClass("fill-secondary");
+  expect(exclusiveLabelAt).toHaveBeenCalledTimes(100);
+
+  rerender(detail(0, 100, 31));
+  expect(exclusiveLabelAt).toHaveBeenCalledTimes(100);
+
+  rerender(detail(0, 50, 31));
+  const firstHalf = bars();
+  expect(firstHalf).toHaveLength(50);
+  firstHalf.forEach((bar) => expect(bar).toHaveClass("fill-outline"));
+  expect(exclusiveLabelAt).toHaveBeenCalledTimes(150);
+
+  rerender(detail(25, 50, 31));
+  const shifted = bars();
+  expect(shifted).toHaveLength(50);
+  expect(shifted[24]).toHaveClass("fill-outline");
+  expect(shifted[25]).toHaveClass("fill-secondary");
+  expect(exclusiveLabelAt).toHaveBeenCalledTimes(200);
 });
 
 const point = (clientX: number, pointerId = 1) => ({ clientX, pointerId });

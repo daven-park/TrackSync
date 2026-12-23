@@ -1,12 +1,12 @@
-# 117 태스크 (Draft — D1~D6 총괄 확정 뒤 T1 시작)
+# 117 태스크 (Planned — D1~D6 총괄 확정, T1 시작 가능)
 
 이 스펙의 태스크는 T1 하나다. 파일 하나(`deploy/compose.mlflow.yaml`)와 그 정적 검사 테스트 하나만 만든다. 기록 활성화·백엔드 연결·Dev 배포·Docker 실행은 없다.
 
 ## 공통
 
-- **시작 조건**: spec Q1(D1~D6) 총괄 확정. 116 T3·106 C2·C4와 **무관**하다(켜는 것이 없음).
+- **시작 조건**: spec Q1(D1~D6) 총괄 확정 — **충족**(2026-12-24, `373fc0c` 권고 그대로). 116 T3·106 C2·C4와 **무관**하다(켜는 것이 없음).
 - 구현은 Codex(codex-relay). 오버레이는 [contract.md](contract.md) 2절을 **문자 그대로** 복사하고, 테스트 단언·상수 이름은 3절 표 그대로 쓴다.
-- 기준: HEAD `5cdd724` 위 117 설계 커밋과 그 확정 커밋.
+- 기준: 117 설계 커밋 `373fc0c`와 그 위의 확정 커밋(이 문서를 바꾼 커밋).
 - **범위(AGENTS·`scripts/agent_scope.py`)**: 아래 `테스트:`·`수정 파일:` 줄의 경로만 커밋할 수 있다.
 - **수정 파일이 아닌 것**: `deploy/compose.yaml`·`deploy/Caddyfile`·`deploy/*.Dockerfile`·`deploy/README.md`, `src/`·`scripts/`·기존 테스트·`tests/conftest.py`, `pyproject.toml`·`uv.lock`, `docs/`·`specs/`. 바꿔야 할 것 같으면 멈추고 보고한다.
 - **금지**: Docker·`docker compose` 실행, 네트워크, 포트, `.env` 읽기·생성, 실제 데이터, 설치·`uv sync`, 의존성 추가. 테스트는 `subprocess`·`os.environ`·`setlister`를 쓰지 않는다.

@@ -1,7 +1,7 @@
 ---
 id: "117"
 title: Dev 전용 MLflow Compose 오버레이 (089 8절 — 고정 이미지·loopback·명시 Host/Origin, 백엔드 연결·활성화 없음)
-status: Draft          # 2026-12-24 설계(Claude). D1~D6 총괄 확정 대기. 확정 뒤 T1 시작 가능(116 T3·106 C2와 무관)
+status: Planned        # 2026-12-24 총괄 확정(D1~D6, 373fc0c 설계 그대로). T1 시작 가능(116 T3·106 C2와 무관). V1·V2는 총괄
 milestone: Post-MVP
 domains: [ING]
 prd: [NFR-04]
@@ -10,7 +10,8 @@ depends_on: ["089", "094", "101", "106"]
 
 # 117 Dev 전용 MLflow Compose 오버레이 (089 X7-Deploy, 후속-T15)
 
-> 작성 기준: 통합 브랜치 `integration/backend-tracking`, HEAD `5cdd724`(116 T2 검토 기록). 총괄 배정: 089 11절 소유권 A, 인계 `A-117-design.md`.
+> 작성 기준: 통합 브랜치 `integration/backend-tracking`, HEAD `5cdd724`(116 T2 검토 기록). 설계 커밋 `373fc0c`. 총괄 배정: 089 11절 소유권 A, 인계 `A-117-design.md`.
+> **확정(2026-12-24, 총괄)**: D1~D6을 `373fc0c` 권고 그대로 승인했다 — MLflow 서비스만(백엔드 블록 없음), Y1 인덱스 digest, 엄격한 Host·Origin 허용 목록, 1 GiB 유지(Dev 미입증), `yaml.safe_load` 정적 테스트, V1·V2는 총괄. T1의 미결 설계 항목은 **없다**.
 > **이 스펙은 파일 하나(`deploy/compose.mlflow.yaml`)와 그 정적 검사 테스트 하나만 만든다.** 기록을 켜지 않고(116 T3·106 C2와 무관), Dev에 배포하지 않으며, 백엔드 설정을 바꾸지 않는다.
 > 정의 출처: 089 contract 8절(오버레이 초안)·spec R2·AC-16·tasks 후속-T15, 094 Y1(`Y1-local.md` — 이미지 digest·프록시 업로드), 106 contract 9절 L1·spec C1~C4(`L1-local.md` — 1 GiB 메모리), 101 contract G-Z6, 116 spec 범위 밖 표(106 C4·G-Z6).
 > 실제 파일: `deploy/compose.yaml`(기준, 무수정), `deploy/Caddyfile`(무수정), `src/setlister/api/main.py:47`(`open_tracking_runtime(os.environ, ...)`), `src/setlister/tracking/config.py`(089 2절 URI 규칙), `uv.lock`(`pyyaml` 6.0.3 — `uvicorn[standard]`·`pre-commit`의 전이 의존성).
@@ -74,7 +75,7 @@ T1 하나. 새 파일 `deploy/compose.mlflow.yaml`(계약 2절 문자 그대로)
 | 089 8절 주석 | 이 스펙 계약 6절이 8절 초안을 대체함을 089에 적기 | 통합 단계(총괄) |
 | Dev 배포·1 GiB 정상 상태 | Dev VM 기동·`docker stats`·OOM·재시작·동시 분석(089 AC-17) | 106 C4·G-Z6·총괄 |
 
-## 결정 기록 (설계 권고 — 총괄 확정 대기)
+## 결정 기록 (2026-12-24 총괄 확정 — `373fc0c` 권고 그대로)
 
 - D1 백엔드 블록: **오버레이에 넣지 않는다.** 넣으면 오버레이 사용 = 기록 런타임 시작 + 소금 요구가 되어 "활성화·비밀 없음"과 116·106 관문을 건너뛴다. 대안: 089 초안 그대로 — 활성화 관문 우회.
 - D2 이미지: **Y1 인덱스 digest `sha256:fd627a92…`** (멀티 아키텍처 인덱스 — VM 아키텍처에 맞는 매니페스트를 고름). 대안: amd64 매니페스트 `sha256:1cd5c0d0…` — VM이 amd64가 아니면 실패.
@@ -85,6 +86,8 @@ T1 하나. 새 파일 `deploy/compose.mlflow.yaml`(계약 2절 문자 그대로)
 
 ## 미결 사항
 
+T1의 미결 설계 항목: **없음**. V1(계약 4절)·V2(계약 5절)는 117 태스크가 아니라 총괄 확인이다.
+
 | # | 질문 | 누가 | 막는 것 |
 |---|---|---|---|
-| Q1 | D1~D6 확정 | 총괄 | T1 시작 |
+| Q1 | D1~D6 확정 | 총괄 | **확정**(2026-12-24, `373fc0c` 권고 그대로) |

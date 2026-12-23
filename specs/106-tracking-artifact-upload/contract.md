@@ -1,6 +1,6 @@
 # 106 계약
 
-1~7절은 T1~T4의 기준이다(T2~T4는 spec 미결 Q1 확인 뒤). 8절은 선행 계약과의 관계, 9절은 로컬 MLflow 관문 L1과 G-Z5 조건 기록이다.
+1~7절은 **확정**이며 T1~T4의 기준이다(spec "총괄 확정 결정" Q1·Q2, 2026-12-23). 8절은 선행 계약과의 관계, 9절은 로컬 MLflow 관문 L1과 G-Z5 조건 기록이다.
 값·이름·문구·시그니처는 구현에서 그대로 복사한다. 여기 적지 않은 089·094·099·101·102·104·105 계약은 **바뀌지 않는다**.
 
 ## 1. 모듈 배치와 의존 규칙
@@ -181,7 +181,7 @@ def open_tracking_runtime(
 | MLflow 장애·`PUT` 중간 실패 | 그 예외로 099 재시도, 다음 패스는 `log_batch`부터 다시, `PUT` 11개 모두 다시(같은 바이트) | 매니페스트 없는 반쪽 묶음이 잠시 보인다 — 매니페스트 유무로 구분 |
 | 앱 재시작 | 스풀에서 같은 묶음 재생성(105 R5) → 같은 바이트 | — |
 | 리스 만료(느린 업로드) | `PUT`마다 갱신. 잃으면 `LEASE_LOST`, outbox 쓰기는 펜스가 막음 | 단계별 타임아웃이라 큰 본문 하나가 120초를 넘길 이론상 위험 — 겹쳐도 같은 경로·같은 바이트라 결과 같음. L1에서 시간 측정 |
-| 스풀 없음·모르는 버전·손상 | 요청 없이 이유별 멈춤, 증거 보존, `requeue`로 재시도 | 멈춘 Run은 MLflow에서 파라미터·지표만 있는 `RUNNING`(`tracksync.finalized` 없음). 정리 방침은 미결 Q2·Z6 |
+| 스풀 없음·모르는 버전·손상 | 요청 없이 이유별 멈춤, 증거 보존, `requeue`로 재시도 | 멈춘 Run은 MLflow에서 파라미터·지표만 있는 `RUNNING`(`tracksync.finalized` 없음). 자동 끝내기·삭제 없음(확정 Q2). 폐기 방침은 Z6 사용자 결정(spec 후속 조건 C2) |
 | `artifact_uri`가 프록시 모양이 아님 | 요청 없이 `stopped/permanent` | 직접 저장소 모드 MLflow는 v1 미지원(설정 오류). 고친 뒤 `requeue` |
 | 서버가 `PUT`을 처리하고 응답 전 끊김 | `TRANSIENT` 재시도 → 같은 바이트 덮어쓰기 | 없음(멱등) |
 | 큰 묶음(413 등) | `PERMANENT` 멈춤, 스풀 보존 | 업로드 상한·서버 설정은 L1·G-Z6 |
@@ -253,5 +253,5 @@ def bundle_files(facts: ArtifactFacts) -> dict[str, bytes]: ...  # T3: {path: da
   (5) 파일별 GET `Content-Type` 기록(판정 아님), (6) `max_size_artifacts()`(105) 묶음의 `PUT` 시간·`docker stats` 정상 상태 메모리, (7) 413 등 서버 상한 유무. 보고는 `L1-local.md`.
 - L1 통과는 G-Z5를 열지 않는다.
 
-**G-Z5를 여는 조건**(모두 참일 때 총괄이 연다): 106 `Done` · L1 통과 · spec 미결 Q2 결정 · Z2가 `analysis_finished(..., artifacts=...)`와 `api/main.py`의 `artifact_uploads=True`를 **한 변경**으로 켜고 그 테스트 통과 · Dev는 G-Z6 절차(총괄 배포).
+**G-Z5를 여는 조건**(모두 참일 때 총괄이 연다): 106 `Done` · L1 통과(spec C1) · 멈춘 행 폐기 방침 사용자 결정(spec C2, Z6) · Z2가 `analysis_finished(..., artifacts=...)`와 `api/main.py`의 `artifact_uploads=True`를 **한 변경**으로 켜고 그 테스트 통과 · Dev는 G-Z6 절차(총괄 배포).
 둘 중 하나만 켜면 안 된다 — 업로더만 켜면 모든 Run이 `artifacts_absent`로 멈추고, `artifacts=`만 넘기면 `finalize`가 스풀을 올리지 않고 지운다(105 계약 9절).

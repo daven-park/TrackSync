@@ -1,7 +1,7 @@
 ---
 id: "106"
 title: MLflow artifact 업로드 v1 (스풀 → 신뢰 프록시 PUT, 매니페스트 마지막, 필수 artifact 없으면 복구 가능한 멈춤)
-status: Planned        # 2026-12-23 설계. T1은 바로 시작 가능, T2~T4는 총괄 확인 Q1 뒤(미결 사항)
+status: Planned        # 2026-12-23 설계, 같은 날 총괄 Q1·Q2 확정. 미결 없음, T1부터 시작
 milestone: Post-MVP
 domains: [ING, SEG, REC]
 prd: [FR-15, NFR-04, NFR-10]   # 운영 관측 FR 추가는 089 X8-Doc
@@ -43,7 +43,7 @@ T1~T4로 끝난다. 바꾸는 제품 파일은 `src/setlister/tracking/rest.py`(
 outbox 스키마(`OUTBOX_SCHEMA_VERSION = 2` 그대로 — `stop_reason`은 이미 `String(32)` 자유 문자열), 102·104·105 도우미, `tests/test_architecture.py`, `tests/conftest.py`, 의존성·락파일·배포 설정·`docs/`·`specs/README.md`, 다른 스펙 문서.
 
 **106이 끝나도 101 G-Z5는 열리지 않는다.** `api/main.py`는 `artifact_uploads`를 넘기지 않고(기본 `False` → 훅 없음, 101과 같은 동작), 앱 어디에서도 `artifacts=`를 넘기지 않는다(Z2 미연결).
-G-Z5를 여는 조건은 계약 9절(로컬 MLflow 관문 L1 통과 + 미결 Q2 결정 + Z2·`main.py`를 한 변경으로 켬)이다.
+G-Z5를 여는 조건은 계약 9절과 아래 "후속 조건" C1~C3(로컬 MLflow 관문 L1 통과 + Z6 폐기 방침 사용자 결정 + Z2·`main.py`를 한 변경으로 켬)이다.
 
 ## 사용자 스토리
 
@@ -95,7 +95,7 @@ G-Z5를 여는 조건은 계약 9절(로컬 MLflow 관문 L1 통과 + 미결 Q2 
 - **파이프라인 연결(Z2)**: ORM → `ArtifactFacts`, `analysis_finished(artifacts=...)`, `api/main.py`의 `artifact_uploads=True`. G-Z5 전 Dev 비활성.
 - **로컬 MLflow 관문(L1)**: 실제 MLflow 컨테이너로 106 업로더를 확인하는 단계(계약 9절). 총괄 승인 뒤 별도 실행 — 106 태스크가 아니다.
 - **Dev**: 배포·Compose·실제 MLflow·실제 데이터·소급 등록·메모리 1 GiB 정상 상태 확인(G-Z6).
-- `artifacts_absent`·`artifacts_corrupt` 행의 운영 정리(조회·폐기·"artifact 없이 끝내기") CLI(Z6, 미결 Q2·105 F3). `MlflowRun` 상태를 `FAILED`·`KILLED`로 바꾸는 처리.
+- `artifacts_absent`·`artifacts_corrupt` 행의 운영 정리(조회·폐기·"artifact 없이 끝내기") CLI(Z6, 후속 조건 C2·105 F3). `MlflowRun` 상태를 `FAILED`·`KILLED`로 바꾸는 처리.
 - 업로드 바이트 상한·청크 업로드·병렬 업로드. MLflow 다운로드·검증 GET(L1에서만).
 
 ## 결정 기록
@@ -113,23 +113,38 @@ G-Z5를 여는 조건은 계약 9절(로컬 MLflow 관문 L1 통과 + 미결 Q2 
   그때 다른 소유자가 같은 경로에 **같은 바이트**를 덮어쓰므로 결과가 같고(R4), outbox 쓰기는 펜스가 막는다. L1에서 최대 묶음 크기의 실제 시간을 잰다.
 - 2026-12-23 설계: **필수 artifact 없음(105 F1)** — 훅이 새 예외 `ArtifactsUnavailableError(reason: StopReason)`를 던지고 전송자가 `stop(claim, reason, reason.value)`로 멈춘다.
   대안 (a) `TrackingTransportError(PERMANENT)`: `stopped/permanent`와 HTTP 4xx가 섞여 원인이 안 보인다. (b) 그 밖의 예외: 48번 헛재시도 뒤 `attempts_exhausted`. (c) artifact 없이 `finalize`: F1이 금지. 셋 다 버린다.
-  멈춤은 099 `stop` 그대로라 스풀·사건·`run_id`를 지우지 않고(105 4절), 099 `requeue`가 다시 `pending`으로 돌린다. `unsupported_version`은 디코더를 배포한 뒤 `requeue`로 풀린다(105 6절 호환 규칙). `corrupt`·`absent`의 운영 정리는 미결 Q2.
+  멈춤은 099 `stop` 그대로라 스풀·사건·`run_id`를 지우지 않고(105 4절), 099 `requeue`가 다시 `pending`으로 돌린다. `unsupported_version`은 디코더를 배포한 뒤 `requeue`로 풀린다(105 6절 호환 규칙). `corrupt`·`absent`의 운영 정리는 Z6(확정 Q2, 후속 조건 C2).
 - 2026-12-23 설계: 스풀 상태 확인을 **`PUT` 전에** 한다(요청 0개). 전송자 순서상 종료 `log-batch`는 이미 보냈으므로 멈춘 Run은 MLflow에서 파라미터·지표가 있는 `RUNNING`이고 `tracksync.finalized` 태그가 없다.
   099 6절 순서(종료 `log-batch` → 훅 → `update_run`)는 바꾸지 않는다 — `log-batch`는 멱등이고, 순서를 바꾸면 099 재전송 표가 다시 열린다. 조회 쪽은 "`tracksync.finalized=true`만 끝난 Run"으로 읽는다.
 - 2026-12-23 설계: 수명주기 인자는 `upload_artifacts: ArtifactUpload | None`(쓰는 곳 없음, 101 3절)을 **`artifact_uploads: bool = False`**로 바꾼다. 업로더는 수명주기가 만든 같은 `TrackingOutbox`·`MlflowRestClient`가 있어야 만들 수 있어 바깥에서 넘길 수 없다.
   `api/main.py`는 이 인자를 넘기지 않는다 → G-Z5 닫힘. 켜는 것은 Z2와 한 변경(계약 9절).
 - 2026-12-23 설계: 개인정보 — 업로드 바이트는 `build_artifact_bundle`이 104 출력 검사(ASCII·URL·이메일·능동 콘텐츠·CSV 수식)를 통과시킨 묶음 그대로다. 업로더는 로그를 남기지 않고, 오류는 094 고정 문구(작업·종류·상태·오류 코드)뿐이며,
   전송자의 멈춤 로그·`last_error`는 `StopReason` 값뿐이다. URL 경로에는 실험 id·run id·고정 파일 이름만 들어간다(분석 키 없음 — 키는 매니페스트·`summary.json` 안에 이미 Run 태그와 같은 익명 값으로 있다).
+- 2026-12-23 총괄 확정(T1 전): Q1 (a)·(b)·(c) 제안대로 승인(다른 트리 안 수명주기 훅 호출자 없음 확인), 업로드 기본 꺼짐·훅 없는 동작 보존·파이프라인 연결 없음. Q2 멈춘 행 보존, 자동 끝내기·삭제 없음, 폐기 방침은 Z6 사용자 결정으로 이관(G-Z5 전 필요), 면제 없음.
+  계약·태스크 내용은 바뀌지 않고 시작 조건·참조만 맞췄다. 미결 사항 없음.
 - 2026-12-23 설계: D·E 정의는 업로드에서 바꾸지 않는다. 히스토그램·비율·평가 상태(정답 없으면 평가 불가)는 104 렌더러가 만든 바이트 그대로 간다.
+
+## 총괄 확정 결정 (2026-12-23, T1 전)
+
+설계 때 열어 둔 Q1·Q2를 총괄이 아래처럼 확정했다. 구현은 이 표를 따른다.
+
+| # | 질문 | 확정 | 106에서의 의미 |
+|---|---|---|---|
+| Q1 | 선행 계약 세 곳을 106이 대체해도 되나 — (a) 099 6절 `ArtifactUpload`에 세 번째 인자 `renew` 추가(기존 훅 테스트 두 곳 시그니처 수정), (b) 099 5절 `StopReason`에 `artifacts_absent`·`artifacts_unsupported_version`·`artifacts_corrupt` 추가와 전송자의 `ArtifactsUnavailableError` 처리, (c) 101 3절 `upload_artifacts` → `artifact_uploads: bool` | **(a)·(b)·(c) 모두 제안대로 승인** | 계약 3·5·8절 그대로. 트리 안에서 `open_tracking_runtime(..., upload_artifacts=...)`를 넘기는 곳은 없다(총괄 확인, `api/main.py`는 인자 없이 호출 — 설계 때 `grep`으로도 같음). 업로드는 **기본 꺼짐**(`artifact_uploads=False`), 훅 없을 때의 099·101 동작(artifact 없이 `finalized`)은 그대로, 파이프라인 연결 없음. 선행 문서 주석은 통합 단계(후속 F2) |
+| Q2 | `artifacts_absent`·`artifacts_unsupported_version`·`artifacts_corrupt`로 멈춘 행을 어떻게 다루나 | **멈춘 행을 보존한다. 자동 `finalize`·자동 성공·자동 삭제 없음.** 운영 폐기·"artifact 없이 끝내기" 방침은 Z6로 옮기고 **사용자 결정이 G-Z5를 열기 전에 필요**하다. 면제(waiver) 없음 | 106은 099 `stop`으로 멈추고 행·사건·스풀을 남기며 099 `requeue`만 복구 경로로 둔다(계약 3·4절). 폐기·끝내기 코드는 만들지 않는다 |
 
 ## 미결 사항
 
-T1은 아래와 무관하게 시작할 수 있다(`rest.py`만, 선행 계약 변경 없음). T2~T4는 Q1 확인 뒤 시작한다. Q2는 106 완료 조건이 아니라 **G-Z5를 여는 조건**이다.
+없음. T1~T4는 위 확정 결정과 계약 1~7절만으로 구현할 수 있다. 남은 결정(Z6 폐기 방침)은 106 구현이 아니라 G-Z5를 여는 조건이다(계약 9절, 아래 후속 조건).
 
-| # | 질문 | 추천안 | 막는 것 |
+## 후속 조건 (106 구현과 분리)
+
+| # | 조건 | 결정·실행 주체 | 막는 것 |
 |---|---|---|---|
-| Q1 | 선행 계약 세 곳을 106이 대체해도 되나 — (a) 099 6절 `ArtifactUpload`에 세 번째 인자 `renew` 추가(기존 훅 테스트 두 곳 시그니처 수정), (b) 099 5절 `StopReason`에 `artifacts_absent`·`artifacts_unsupported_version`·`artifacts_corrupt` 추가와 전송자의 `ArtifactsUnavailableError` 처리, (c) 101 3절 `upload_artifacts` → `artifact_uploads: bool` | 셋 다 대체(계약 8절 표). 선행 문서 주석은 105 F2처럼 통합 단계 | T2~T4 |
-| Q2 | `artifacts_absent`·`artifacts_corrupt`로 멈춘 행을 운영에서 어떻게 끝내나 — (a) 멈춘 채 보존(`requeue`만), (b) 운영자 명시 명령으로 "artifact 없음" 태그를 남기고 `FAILED`로 끝내기, (c) 기한 뒤 폐기 | **(a)로 106을 끝내고 (b)·(c)는 Z6에서 사용자 승인으로 결정**. 자동 성공·자동 끝내기는 하지 않는다(105 F1) | G-Z5 열기(Z2가 켜진 뒤 생길 수 있는 `absent` 처리 방침) |
+| C1 | 로컬 MLflow 관문 L1 통과(계약 9절) | 총괄 승인 뒤 실행 | G-Z5 |
+| C2 | 멈춘 행(`artifacts_*`·`permanent`)의 운영 폐기·"artifact 없이 끝내기" 방침(Q2에서 Z6로 이관) | **사용자 결정**, Z6-Ops 설계 | G-Z5 |
+| C3 | Z2 `analysis_finished(..., artifacts=...)`와 `api/main.py` `artifact_uploads=True`를 한 변경으로 켬 | 총괄 배정 | G-Z5 |
+| C4 | Dev 배포·1 GiB 정상 상태(G-Z6) | 총괄 | Dev 활성화 |
 
 ## 후속 과제 (106 완료 조건 아님)
 
@@ -137,7 +152,7 @@ T1은 아래와 무관하게 시작할 수 있다(`rest.py`만, 선행 계약 �
 |---|---|---|
 | F1 | 로컬 MLflow 관문 L1(계약 9절) 실행·보고 | 총괄 승인 뒤, 106 Done 다음 |
 | F2 | 099 contract 5·6절, 101 contract 3·7절에 "106이 대체" 주석 반영 | 총괄, 통합 단계(105 F2와 함께) |
-| F3 | 멈춘 행 조회·정리 CLI(이유·스풀 크기 표시, 미결 Q2) | Z6-Ops, 사용자·총괄 |
+| F3 | 멈춘 행 조회·정리 CLI(이유·스풀 크기 표시, 후속 조건 C2의 사용자 결정 뒤) | Z6-Ops, 사용자·총괄 |
 | F4 | Dev 메모리 1 GiB 정상 상태·업로드 시간 확인(Y1 한계) | G-Z6, 총괄 |
 | F5 | `specs/README.md` 현황 표에 106 행 추가 | 총괄(공용 문서) |
 
@@ -146,6 +161,6 @@ T1은 아래와 무관하게 시작할 수 있다(`rest.py`만, 선행 계약 �
 | ID | 106이 남기는 것 | 순서·관문 |
 |---|---|---|
 | L1-Local | `SpoolArtifactUploader`, `MlflowRestClient.upload_artifact` | 계약 9절 절차. 통과해야 G-Z5 후보 |
-| Z2-Pipeline | `open_tracking_runtime(..., artifact_uploads=True)` + `analysis_finished(..., artifacts=...)` | **두 가지를 한 변경으로** 켠다(하나만 켜면 스풀 없는 멈춤 또는 artifact 없는 `finalized`). L1·Q2 뒤 |
-| Z6-Ops | `StopReason.ARTIFACTS_*`, `requeue`, `artifact_spool(key)` | 멈춘 행 조회에 이유·스풀 크기 표시, 정리(Q2) |
+| Z2-Pipeline | `open_tracking_runtime(..., artifact_uploads=True)` + `analysis_finished(..., artifacts=...)` | **두 가지를 한 변경으로** 켠다(하나만 켜면 스풀 없는 멈춤 또는 artifact 없는 `finalized`). 후속 조건 C1·C2 뒤 |
+| Z6-Ops | `StopReason.ARTIFACTS_*`, `requeue`, `artifact_spool(key)` | 멈춘 행 조회에 이유·스풀 크기 표시, 폐기 방침(후속 조건 C2 — 사용자 결정) |
 | G-Z5 | — | 계약 9절 조건이 모두 참일 때 총괄이 연다. 106으로는 열리지 않는다 |

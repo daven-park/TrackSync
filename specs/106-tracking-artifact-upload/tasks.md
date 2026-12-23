@@ -7,7 +7,8 @@
 ## 공통
 
 - **구현은 Codex**(codex-relay), 태스크 하나씩. 값·이름·문구·시그니처는 [contract.md](contract.md) 1~7절에서 **그대로 복사**한다. 8·9절은 범위가 아니다.
-- 기준: `3658142`(105 Done) 위 106 설계 커밋. **T1은 바로 시작한다. T2~T4는 spec 미결 Q1(선행 계약 세 곳 대체) 총괄 확인 뒤 시작한다.** Q2는 G-Z5 조건이라 태스크를 막지 않는다.
+- 기준: `3658142`(105 Done) 위 106 설계 커밋. spec.md "총괄 확정 결정" Q1(선행 계약 세 곳 대체 승인, 업로드 기본 꺼짐·훅 없는 동작 보존·파이프라인 연결 없음)·Q2(멈춘 행 보존, 자동 끝내기·삭제 없음, 폐기 방침은 Z6)를 따른다. **미결 사항 없음 — T1부터 순서대로 시작한다.**
+  spec "후속 조건" C1~C4는 G-Z5·Dev 조건이며 태스크 범위가 아니다. 폐기·끝내기 코드를 만들지 않는다.
 - **수정 파일이 아닌 것**: `spool.py`·`recorder.py`·`payload.py`·`artifacts.py`·`batch.py`·`keys.py`·`config.py`, outbox 스키마·테이블, 앱 파일(`pipeline.py`·`resume.py`·`orchestrator.py`·`api/main.py`·`db/models.py`),
   102·104·105 도우미(`tests/tracking_payload_fixtures.py`·`tests/tracking_artifact_fixtures.py`·`tests/tracking_spool_fixtures.py` — import만), 094·099·101·104·105의 다른 테스트, `tests/test_architecture.py`, `tests/conftest.py`,
   의존성·락파일·배포 설정·`docs/`·`specs/`. 바꿔야 할 것 같으면 멈추고 보고한다.
@@ -61,7 +62,7 @@
 ### T2 전송자가 훅에 리스 갱신을 넘기고 artifact 입력이 없으면 이유를 남겨 멈춘다
 - 담당: Codex
 - AC: AC-3
-- 시작 조건: spec 미결 Q1 총괄 확인
+- 시작 조건: T1 커밋(Q1 확정됨)
 - 테스트: integration — tests/test_tracking_upload_outbox.py::test_hook_renewal_keeps_the_lease_across_a_slow_upload, tests/test_tracking_upload_outbox.py::test_unavailable_artifacts_stop_the_row_with_their_reason, tests/test_tracking_upload_outbox.py::test_lost_lease_inside_the_hook_ends_the_pass, tests/test_tracking_sender.py
 - 수정 파일: src/setlister/tracking/outbox.py, src/setlister/tracking/sender.py, tests/tracking_upload_fixtures.py, tests/test_tracking_upload_outbox.py, tests/test_tracking_sender.py
 - 메모:

@@ -1,7 +1,7 @@
 ---
 id: "112"
 title: 새 분석 훅 자리 (opt-in 측정기 생성·시작·진행·종료 콜백 인계, 기본 꺼짐 — 등록·기록 없음)
-status: Planned        # 2026-12-23 설계, Q1~Q3 총괄 확정. 훅 등록(런처)·기록기 호출·재조정·활성화는 범위 밖
+status: Done           # 2026-12-23 검증. 훅 등록(런처)·기록기 호출·재조정·활성화는 범위 밖(F1~F7), 101 G-Z5 닫힘
 milestone: Post-MVP
 domains: [ING]
 prd: [FR-15, NFR-04, NFR-10]
@@ -137,3 +137,38 @@ C2(멈춘 행 폐기 방침)는 **사용자 결정**으로 계속 열려 있고 
 | Q3 | `recover_monitors_on_startup` 녹화 마무리 | **승인.** `resume`과 같은 복구 — 새 측정기 없음 | contract 3.2절 그대로(`recover_monitors*` 무변경), 8.4절 복구 행 |
 
 - G-Z5·실제 활성화(훅 등록·기록기 호출·`artifact_uploads=True`)는 계속 꺼져 있다. 이 승인은 그 어느 것도 열지 않는다.
+
+## 검증 기록
+
+- 날짜: 2026-12-23 (Claude spec-verify, 통합 브랜치 `integration/backend-tracking`, 총괄이 준 독점 compute 슬롯).
+- 커밋 범위: `809f1b9..5e37953` (구현 `e176605`·`1180c02`·`7a87891`·`19d55fa`·`0583088`, 각 태스크 검토 기록 커밋 포함). 제품 변경은 `src/setlister/ingest/pipeline.py`·`monitor.py` 둘뿐, 테스트는 새 파일 6개뿐(`git diff --name-only d1dd503..HEAD` — 그 밖은 이 스펙 문서 셋).
+- 환경: `.venv/Scripts`를 PATH 앞, `PYTHONUTF8=1 UV_OFFLINE=1 uv run --no-sync`. 설치·`uv sync`·모델·네트워크·`.env`·실제 데이터·Dev·포트·e2e·실제 OS 자원 수집 없음, 합성 입력만. 백엔드만 해당(UI 도메인 없음 → 화면 확인 해당 없음).
+- 공통 VERIFY(원문):
+  - `ruff check .` → `All checks passed!`
+  - `ruff format --check .` → `820 files already formatted`
+  - `mypy` → `Success: no issues found in 114 source files`
+  - `pytest -q` → `2351 passed, 13 deselected, 8 warnings in 93.06s`, `Required test coverage of 100% reached. Total coverage: 100.00%` — TOTAL 7714문 0누락·1728분기 0부분, `ingest/pipeline.py` 420문·82분기 100%, `ingest/monitor.py` 124문·28분기 100%.
+- 필수 회귀(tasks.md 공통 16개 파일, `--no-cov`, 무수정): `208 passed`.
+- 112 테스트(`pytest --no-cov -v tests/test_analysis_hooks*.py`): `40 passed`.
+
+| AC | 테스트 (모두 `-v`에서 PASSED) | 결과 |
+|---|---|---|
+| AC-1 | `test_analysis_hooks.py::test_no_hooks_keeps_entry_calls_unchanged[youtube/upload]`, `::test_installed_hooks_give_each_fresh_job_its_own_timer[youtube/upload]`, `::test_fresh_timer_reads_the_hooks_once`, `test_analysis_hooks_finished.py::test_hooks_swapped_mid_job_keep_the_first` | 통과 |
+| AC-2 | `test_analysis_hooks_finished.py::test_finished_follows_terminal_commit_and_cleanup[done/partial]`, `::test_failures_finish_once_before_the_error_propagates[download/extract/merge]`, `::test_failed_cleanup_after_terminal_finishes_with_the_recommit`, `::test_failed_final_cleanup_sends_nothing`, `::test_finished_failure_leaves_the_job_unchanged`, `::test_invalid_timing_skips_finished`, `::test_timer_without_hooks_sends_nothing` | 통과 |
+| AC-3 | `test_analysis_hooks_progress.py::test_started_once_after_the_first_stage_commit[True/False]`, `::test_progress_after_the_chunk_commit_counts_done_chunks`, `::test_unmeasured_start_or_progress_is_skipped[0-extract/2-progress]`, `::test_chunk_count_survives_a_failed_chunk_clock`, `::test_callback_failures_do_not_stop_the_next`, `::test_hooked_run_issues_the_same_sql`, `::test_failed_future_inspection_does_not_lose_chunk_time` | 통과 |
+| AC-4 | `test_analysis_hooks_monitor.py::test_no_hooks_keeps_the_monitor_calls_unchanged`, `::test_recording_end_hands_a_timer_factory_to_finish_monitor`, `::test_finished_recording_builds_the_timer_for_the_upload_job[True/False]`, `::test_recorded_analysis_runs_every_callback`, `::test_missing_recording_has_no_callbacks[4종]`, `::test_recovery_paths_never_time_an_analysis` + 기존 `test_monitor.py`·`test_resume.py`·`test_startup_recovery.py` 무수정 | 통과 |
+| AC-5 | `test_analysis_hooks_isolation.py::test_pre_merge_read_does_not_hold_the_timer_lock`, `::test_callbacks_run_without_pipeline_locks`, `::test_concurrent_analyses_get_only_their_own_callbacks`, `::test_callbacks_carry_no_private_values`, `::test_hooks_are_never_registered_and_imports_stay_inside_ingest` | 통과 |
+
+- 계약 대조(`git diff d1dd503..HEAD -- src`를 contract 1~7절과 한 줄씩 비교): 일치.
+  - 2절 콜백 타입 셋·`AnalysisHooks`(`frozen`·`slots`·`kw_only`)·`ANALYSIS_HOOKS = None`·`fresh_analysis_timer`(전역 한 번 읽기, 시계·자원 인자 없음), `AnalysisTimer(hooks=…)` 마지막 키워드. 3.1절 `run_*_job` 분기(훅 없으면 `processor` 키워드 하나).
+  - 3.2절 **정정판(lazy)**: `run_monitor`는 훅이 있을 때 `timer_factory=pipeline.fresh_analysis_timer`만 넘기고 측정기를 만들지 않음. `finish_monitor`는 기존 녹화 검사 한 줄 그대로(추가 `exists()`·`stat()` 없음), 없음·0바이트 분기는 팩토리 미접근, 정상 분기 `QUEUED` 커밋 다음·`try` 앞에서만 팩토리 호출. `recover_monitors*`·`check_window`·`resume.py` 무변경 → 복구는 측정기 0(111 호환).
+  - 4절 콜백 순서: `started`는 `_stage` 첫 호출(첫 단계 `commit()` 직후 자리)에서 `_record_time` 반환값으로(새 시계 없음), `progress`는 `process_chunks` 정상 반환 직후·`finalize_source` 앞, `finished`는 `process_*_job` 바깥 `finally`의 `_ACTIVITY.leave` 다음 → `started → progress → finished`. `_cleaned`는 `remove_source_dir` 정상 반환 직후 두 자리만, 마지막 삭제 실패면 미발송.
+  - 6절 실패 격리: 콜백·`timing()`은 `except Exception` + `"Analysis hook skipped %s for source %s"`(`exc_info` 없음), `BaseException` 미포착, 시계 실패는 111 문구 `"progress"`. 7절 `_pre_merge` 코드 그대로(SELECT는 잠금 밖) — 잠금 격리, 잠금 순서 장부 → 측정기 유지.
+  - 1절 구조: `src/`·`scripts/`의 `ANALYSIS_HOOKS` 대입은 `pipeline.py:325` 정의 한 줄뿐(**활성화 없음**, `git grep` 확인), 측정기 있는 `finalize_source`는 `_extract_chunks_and_finish` 한 곳, 두 파일 import에 `setlister.pipeline`·`tracking`·`api`·`resource`·`inspect` 없음, 새 import는 `dataclasses.dataclass` 하나, 의존성·락파일·스키마 무변경.
+  - CONTRIBUTING 3.1: diff의 추가 줄에 `Any`·`# type: ignore`·`# pragma: no cover`·`model_construct`·Protocol 없음. 새 dataclass는 `AnalysisHooks` 하나.
+  - 가림: 콜백 인자는 `int`·`AnalysisTiming`뿐, 경고 문구는 단계 이름과 source id만(`SECRET` 없음, AC-5 테스트).
+  - 동시성: 두 분석 동시(`Barrier`) 각자 자기 `sid`·측정만, 콜백 안 `timing()`·장부 진입 `join(5)` 안 완료(AC-5 테스트, T3·T5 검토 탐침으로도 확인).
+- 수용한 사소한 차이(동작 무관): `_finish`의 `source_id is None` 조건(타입 좁히기, T2 검토), 계약 docstring·주석 줄바꿈(110자, 문구 동일), 팩토리 예외는 `try` 밖 전파(계약 3.2절 그대로, 실제 팩토리는 실패 경로 없음).
+- 화면 확인: 해당 없음(UI 도메인 없음).
+- `specs/README.md` 현황·"다음 차례"는 이 작업 범위(공유 문서 수정 금지)에 따라 바꾸지 않았다 — 총괄이 갱신한다.
+- 남은 것(112 밖): F1 훅 구현(`setlister/pipeline/live_tracking.py`)과 F2 런처 등록은 **한 스펙에서 함께**, F3은 106 C2 사용자 결정 뒤. **112 Done이어도 기록은 꺼져 있고 101 G-Z5는 닫혀 있다.**

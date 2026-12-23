@@ -146,6 +146,9 @@ T1~T4로 끝난다. 바꾸는 제품 파일은 새 모듈 하나다.
   - D8·D9: 목록은 `--limit`(1..1000)로 묶고, 합계는 전체 행 기준으로 목록과 같은 스냅샷에서 일관되게 낸다. 잘못된 저장값은 보고서 전체를 거절한다.
   - D10: 종료 코드표 그대로, 시계·환경 없음.
   - 이 승인은 **106 C2 승인이 아니다**(C2는 사용자 결정 대기). 활성화·삭제·`requeue`·전송자·실제 데이터·`.env`·네트워크·Dev 실행은 승인되지 않았다(FO-1~FO-7).
+- 2026-12-23 설계 정정(총괄 승인, T2 STOPPED 편집 전 — T1 `fb4a487`·검토 기록 `ffc496f`는 그대로): T1 테스트가 모듈 import 집합을 T1 시점 4개와 `==`로 고정해, T2가 늘리는 import(`pydantic` 등)를 T2 수정 파일 밖 테스트가 막았다.
+  정확한 비교와 쓰지 않는 이름 검사는 유지하고, 단계별 정확한 집합(T1 4·T2 20·T3 22·T4 27)을 contract 1절 표로 정했다. 집합은 도우미 상수 `INSPECT_MODULE_IMPORTS` 한 곳에 두고 각 태스크가 그 상수만 바꾼다.
+  T2만 `test_outbox_inspect_open.py`의 집합 줄과 import 목록 두 곳을 상수로 바꾼다(T2 수정 파일에 추가). T3·T4는 앞 태스크 테스트 파일을 고치지 않아 `agent_scope.py` 범위가 각 태스크 목록 그대로 맞는다. 제품 동작·AC·D1~D11은 바뀌지 않는다.
 
 ## 미결 사항
 
@@ -154,3 +157,5 @@ T1~T4로 끝난다. 바꾸는 제품 파일은 새 모듈 하나다.
   104 `canonical_json`(bytes), 105 `spool.encode_artifact_facts`, 도우미 `tracking_spool_fixtures.outbox_at`·`make_v1_outbox`·`seed_v1_rows`·`opening_and_terminal`, `tracking_artifact_fixtures.live_full_artifacts`·`backfill_artifacts`·`LIVE_KEY`·`UPLOAD_KEY`·`BACKFILL_KEY`, `backfill_fixtures.SECRET`·`PATH_TOKEN`·`SPECIAL_NAME`·`fingerprint`·`block_network`가 모두 있다.
   scratchpad probe(`p114t1/seed.py`, 합성 임시 파일만)로 6.1 시드를 `SPECIAL_NAME` 경로에 그대로 만들어 2절 규칙으로 열었다: 상태·이유·식별·시도·`updated_ms` 순서와 스풀 4857·3434 B·`"1"`이 6.1과 같고, `INSERT`·`PRAGMA journal_mode=DELETE`가 `OperationalError`, 닫은 뒤 본 파일 지문이 같고 새 항목은 `-shm`(32768 B)·`-wal`(0 B)뿐이다.
   계약 보충 두 가지(6.1): `claim_next`의 리스 소유자는 32자 소문자 hex여야 하므로 `CLAIM_OWNER = "9" * 32`를 쓴다, `BACKFILL_KEY`의 시도는 0이다. `fingerprint(path)`는 파일 경로를 받아 그 폴더 전체를 본다. 선행 변경 없이 T1을 시작할 수 있다.
+- T2 재착수 확인(2026-12-23, `ffc496f` 위 정정): scratchpad probe(합성, DB·파일 없음)로 `StopReason` 7개·`rest.Operation` 8개·`FailureKind` 3개가 `LAST_ERROR_PATTERN` 원문과 같고 `UNCONFIRMED_ERROR == "run creation unconfirmed"`, `OUTBOX_SCHEMA_VERSION == 2`임을 확인했다.
+  `strict` 모델은 `"3"`·`3.0`·`True`·`-1`·끝 줄바꿈 키·열거 값 문자열을 거절하고 열거 멤버·`"unrecognized"`를 받으며, `canonical_json`은 정렬·들여쓰기 2·끝 `\n` bytes를 낸다. 단계별 import 표의 각 이름은 그 단계 계약 코드에서 쓰인다(F401 없음). `agent_scope.allowed_paths`는 `- 수정 파일:` 줄의 경로만 모으므로 T2 목록에 더한 `tests/test_outbox_inspect_open.py`가 허용되고, T3·T4는 앞 태스크 테스트 파일이 목록에 없어 막힌다. T2를 시작할 수 있다.

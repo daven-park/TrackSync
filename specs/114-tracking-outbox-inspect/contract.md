@@ -22,7 +22,21 @@
   `pydantic`(`AfterValidator`·`BaseModel`·`ConfigDict`·`Field`·`StrictBool`·`StrictInt`·`ValidationError`·`model_validator`),
   `setlister.tracking.artifacts`(`canonical_json`),
   `setlister.tracking.outbox`(`OUTBOX_SCHEMA_VERSION`·`EventState`·`RowState`·`RunIdentity`·`RunKind`·`StopReason`).
-  T1~T3 시점에는 이 집합의 부분집합이다(각 태스크 테스트가 그 시점 집합과 `==`). 구현에 필요 없는 이름은 빼도 되지만 그때는 이 절을 먼저 고친다(Claude 검토).
+  T1~T3 시점에는 이 집합의 부분집합이다. 구현에 필요 없는 이름은 빼도 되지만 그때는 이 절을 먼저 고친다(Claude 검토).
+- **단계별 정확한 import 집합**(2026-12-23 정정 — T2 STOPPED, 아래 "단계별 검사 방식"). 이름은 테스트의 `ast` 표기(`import x` → `"x"`, `from m import n` → `"m.n"`)다. 각 단계는 앞 단계를 그대로 포함한다.
+
+  | 단계 | 집합(앞 단계에 더하는 것) | 크기 |
+  |---|---|---|
+  | T1 | `"re"`, `"sqlite3"`, `"pathlib.Path"`, `"urllib.parse.quote"` | 4 |
+  | T2 | + `"enum.StrEnum"`, `"typing.Annotated"`, `"typing.Literal"`, `"pydantic.AfterValidator"`, `"pydantic.BaseModel"`, `"pydantic.ConfigDict"`, `"pydantic.Field"`, `"pydantic.StrictBool"`, `"pydantic.StrictInt"`, `"pydantic.model_validator"`, `"setlister.tracking.artifacts.canonical_json"`, `"setlister.tracking.outbox.EventState"`, `"setlister.tracking.outbox.RowState"`, `"setlister.tracking.outbox.RunIdentity"`, `"setlister.tracking.outbox.RunKind"`, `"setlister.tracking.outbox.StopReason"` | 20 |
+  | T3 | + `"pydantic.ValidationError"`, `"setlister.tracking.outbox.OUTBOX_SCHEMA_VERSION"` | 22 |
+  | T4 | + `"argparse"`, `"sys"`, `"collections.abc.Sequence"`, `"typing.NoReturn"`, `"typing.TextIO"` (= 위 최종 집합) | 27 |
+
+  - `from __future__ import annotations`(`"__future__.annotations"`)·`typing.Self`는 어느 단계에도 없다. `model_validator(mode="after")` 메서드의 반환 주석은 따옴표 클래스 이름(`-> "SpoolSummary"`)으로 쓴다.
+  - 어떤 단계에서 표에 없는 이름이 꼭 필요하거나 표의 이름이 그 단계에 쓰이지 않으면(ruff `F401`) 표를 고치지 말고 멈추고 보고한다(Claude가 이 표를 먼저 고친다).
+- **단계별 검사 방식**: 정확한 집합은 도우미 상수 `INSPECT_MODULE_IMPORTS`(6.1) **한 곳**에 문자 그대로 적고, 모든 import 테스트가 `==`로 비교한다. T2·T3·T4는 각자 이 상수를 자기 단계의 집합으로 바꾼다(도우미 파일은 매 태스크 수정 파일이다).
+  T1 테스트(`test_outbox_inspect_open.py::test_open_module_imports_and_dependency_direction`)는 T2에서 **딱 두 곳만** 바뀐다: `from outbox_inspect_fixtures import LIVE_KEY, …` 한 문장에 `INSPECT_MODULE_IMPORTS`를 더하고(ruff isort 순서·format 줄바꿈은 따름), `assert imports == {"re", "sqlite3", "pathlib.Path", "urllib.parse.quote"}` 한 줄을 `assert imports == INSPECT_MODULE_IMPORTS`로 바꾼다.
+  집합 계산·쓰지 않는 이름 검사·`immutable`/`nolock` 원문 검사·역방향 import 검사는 그대로 둔다. 그 뒤 T3·T4는 `test_outbox_inspect_open.py`·`test_outbox_inspect_report.py`를 고치지 않는다(상수만 바뀌므로 필요 없다).
 - **그 밖은 import하지 않는다.** 특히 `os`(환경 없음), `time`·`datetime`(시계 없음), `json`(출력은 `canonical_json`만), `logging`, `httpx`·`socket`·`urllib.request`·`http`, `sqlalchemy`,
   `setlister.tracking`의 `rest`·`sender`·`uploader`·`lifecycle`·`recorder`·`spool`·`batch`·`config`·`keys`·`payload`, `setlister.pipeline`·`api`·`ingest`·`db`.
 - **쓰지 않는 이름**(모듈 `ast`에 `Name`·`Attribute`로 나타나지 않음): `make_outbox_engine`, `ensure_outbox_schema`, `TrackingOutbox`, `resolve_outbox_path`, `OUTBOX_METADATA`, `immutable`, `nolock`.
@@ -289,6 +303,9 @@ if __name__ == "__main__":
 - `closed_outbox(tmp_path, name=SPECIAL_NAME) -> Path`: `tmp_path / name`에 위 시드 후 엔진을 닫은 파일(WAL, 보조 파일 없음 확인).
 - `inject_on(db, prefix, action)`: `db.set_trace_callback`으로 `sql.lstrip().startswith(prefix)`인 **첫** 문장에서 `action()`을 한 번 부른다(spec 관찰 5: 두 번째 문장에 끼움).
 - `traced(db) -> list[str]`: 실행된 SQL 문장 목록을 모으는 추적 콜백.
+- (T2가 더함, 2026-12-23 정정) `INSPECT_MODULE_IMPORTS: frozenset[str]` — 1절 "단계별 정확한 import 집합" 표의 **현재 단계** 집합을 `frozenset({...})` 문자 그대로(합집합 계산 없이) 적은 상수. T2는 20개, T3은 22개, T4는 27개로 바꾼다. `__all__`에 더한다.
+- (T2가 더함) `inspect_module_imports() -> frozenset[str]`: `Path(__file__).parents[1] / "src/setlister/tracking/outbox_inspect.py"`를 `ast`로 읽어 T1 테스트와 같은 규칙(`ast.Import` → `alias.name`, `ast.ImportFrom` → `f"{node.module}.{alias.name}"`)으로 모은 집합. T2·T3·T4의 import 테스트가 `inspect_module_imports() == INSPECT_MODULE_IMPORTS`로 쓴다.
+  소스 파일을 읽는 것은 `tests/test_architecture.py`(unit)와 같으므로 T2 unit 테스트의 "DB·파일 없음"(데이터 파일을 만들거나 읽지 않음)에 어긋나지 않는다.
 
 ### 6.2 열기 (T1, integration)
 
@@ -299,7 +316,7 @@ if __name__ == "__main__":
 | 없는 경로, `tmp_path` 폴더, 아무 바이트 파일 | `OutboxUnavailableError`, `str(exc) == "tracking outbox is unavailable"`, 경로 문자열 없음, 폴더 목록 그대로(새 파일 없음) |
 | 반례: `sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)`로 `SELECT … FROM tracking_outbox_runs` | `sqlite3.OperationalError`, 폴더에 `#` 앞까지의 이름(`sp ace `로 시작)인 새 파일이 생김 — 이스케이프가 필요한 이유 고정 |
 | 반례: 제품 엔진 | (a) 없는 경로에 `make_outbox_engine` + 연결 한 번 → 파일 생김. (b) `closed_outbox`를 `journal_mode=DELETE`로 바꾼 사본에 `TrackingOutbox(make_outbox_engine(p)).snapshot(LIVE_KEY)` → 본 파일 sha256 바뀜. (c) v1 파일에 `ensure_outbox_schema` → `user_version` 2·스풀 표 생김. (d) 다른 연결이 `BEGIN IMMEDIATE`를 잡은 동안 `make_outbox_engine(p, busy_timeout_seconds=0.2)`의 `snapshot` → `OperationalError`, 같은 순간 `open_outbox_read_only` 읽기는 성공 |
-| 의존 | 모듈 import 집합 == T1 시점 부분집합(`re`·`sqlite3`·`pathlib.Path`·`urllib.parse.quote`), 1절 "쓰지 않는 이름" 없음, `src/setlister/**` 어디도 이 모듈을 import하지 않음(`ast`) |
+| 의존 | 모듈 import 집합 == T1 시점 집합(`re`·`sqlite3`·`pathlib.Path`·`urllib.parse.quote` — T1 커밋 `fb4a487`의 문자 그대로. T2부터는 같은 줄이 `== INSPECT_MODULE_IMPORTS`, 1절 "단계별 검사 방식"), 1절 "쓰지 않는 이름" 없음, `src/setlister/**` 어디도 이 모듈을 import하지 않음(`ast`) |
 
 ### 6.3 보고서 (T2, unit — DB·파일 없음)
 
@@ -311,9 +328,11 @@ if __name__ == "__main__":
 | `known_value` | 각 열거형의 모든 값 → 그 멤버, `None`·`3`·`"Permanent"`·`" permanent"`·`"future_reason"` → `"unrecognized"` |
 | 모델 거절(parametrize) | 키 `"A"*32`·`"0"*31`·`"0"*32+"\n"`·`SECRET`, 정수 `-1`·`"3"`·`3.0`·`True`, `SpoolSummary(present=True, size_bytes=None, …)`·`(present=False, size_bytes=1, …)`·버전 `"01"`, `last_error="C:\\x"`, 합계 키 누락·추가, `sum(이유) != stopped`, `truncated` 불일치 → `ValidationError` |
 | `render_inspection`(6.1 기대값으로 직접 만든 모델) | `json.loads` 키 셋이 3절과 정확히 같음, `render_inspection(x) == render_inspection(x)`이고 `canonical_json(json.loads(출력)) == 출력`, ASCII·끝 `\n`, `SECRET`·`PATH_TOKEN`·`mlflow`·`opening_tags`·`artifact_uri`·`sha256` 없음 |
-| 멈춘 행 0개 모델 | `stopped == []`, `truncated is False`, 합계 0 채움 |
+| 멈춘 행 0개 모델 | 모델 `stopped == ()`(필드가 `tuple`), 렌더링한 JSON의 `stopped == []`, `truncated is False`, 합계 0 채움 |
 | `render_refusal(r)`(모든 r) | `json.loads == {"reason": r.value, "report_schema": "1", "status": "refused"}` |
-| 의존 | import 집합 == T2 시점 부분집합 |
+| 의존 | `inspect_module_imports() == INSPECT_MODULE_IMPORTS`(T2 집합 20개, 1절 표). 같은 태스크에서 `test_outbox_inspect_open.py`의 집합 줄을 상수로 바꾼다(1절 "단계별 검사 방식") |
+
+- 모델은 `strict`이므로 테스트·`expected_inspection()`은 열거 필드에 **열거 멤버**(`RunKind.LIVE` 등) 또는 `"unrecognized"`/`"absent"`를 넣는다. 값 문자열(`"live"`)은 `ValidationError`다(2026-12-23 scratchpad probe로 확인).
 
 ### 6.4 스냅샷 읽기 (T3, integration)
 
@@ -329,7 +348,7 @@ if __name__ == "__main__":
 | 일관성: `inject_on(db, "SELECT r.analysis_key", 다른 연결로 BACKFILL_KEY를 pending으로 커밋)` | 결과는 끼우기 전과 같음(멈춘 행 4, 목록 4). 같은 연결로 다시 읽으면 3 |
 | 쓰는 쪽 열림: 다른 연결 `BEGIN IMMEDIATE` + `UPDATE`(커밋 안 함) 중 읽기 | 성공, 커밋 안 된 변경 안 보임, 대기 없이 끝남(`timeout` 2초 안) |
 | 읽은 SQL(`traced`) | 모든 문장이 `BEGIN`·`ROLLBACK`·`PRAGMA user_version`·`PRAGMA table_info(`·`SELECT`로 시작하고, `opening_tags`·`run_name`·`artifact_uri`·`lease_owner`·`body`·`sha256`·`event_id` 문자열이 어느 문장에도 없음. `run_id`는 `run_id IS NOT NULL`로만 나타남 |
-| 의존 | import 집합 == T3 시점 부분집합 |
+| 의존 | `inspect_module_imports() == INSPECT_MODULE_IMPORTS`(T3이 상수를 22개 집합으로 바꿈). T1·T2 테스트 파일은 고치지 않는다 |
 
 ### 6.5 CLI (T4, integration)
 
@@ -344,7 +363,7 @@ if __name__ == "__main__":
 | 읽기 중 SQLite 오류(`read_outbox_inspection`을 `sqlite3.OperationalError`를 내는 함수로 monkeypatch) | 6 | `outbox_unavailable`, 연결 닫힘 |
 | 사용법(parametrize): 인자 없음, `--outbox` 값 없음, `--outbox ""`, `sqlite:///x.db`, `file:x.db`, `http://x/y`, `--limit 0`, `--limit 1001`, `--limit x`, `--requeue LIVE_KEY`, `--delete`, `--finalize`, `--help`, `--out` 축약 | 64 | `usage`, stderr 빔, `open_outbox_read_only`가 불리지 않음(monkeypatch로 실패하게 해 둠) |
 | 기본값(`argv=None`·`stdout=None`, `monkeypatch.setattr(sys, "argv", …)`·`capsys`) | 0 | 성공(기본값 경로 커버) |
-| 의존 | — | 모듈 import 집합 == 1절(`ast`, `==`), 쓰지 않는 이름·`immutable`·`nolock` 원문 없음, `src/setlister/**` 역방향 import 0건, `pyproject.toml`에 `outbox_inspect` 없음 |
+| 의존 | — | `inspect_module_imports() == INSPECT_MODULE_IMPORTS`이고 T4가 바꾼 상수가 1절 최종 집합 27개와 문자 그대로 같음(`ast`, `==`. T1·T2·T3 테스트 파일은 고치지 않는다), 쓰지 않는 이름·`immutable`·`nolock` 원문 없음, `src/setlister/**` 역방향 import 0건, `pyproject.toml`에 `outbox_inspect` 없음 |
 
 ## 7. 선행 계약과의 관계
 

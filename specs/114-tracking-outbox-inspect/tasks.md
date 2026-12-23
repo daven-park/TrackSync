@@ -2,6 +2,7 @@
 
 이 스펙의 태스크는 T1~T4이다. 제품 파일은 새 모듈 `src/setlister/tracking/outbox_inspect.py` 하나만,
 테스트는 `tests/outbox_inspect_fixtures.py`(새)·`tests/test_outbox_inspect_open.py`(새, integration)·`tests/test_outbox_inspect_report.py`(새, unit)·`tests/test_outbox_inspect_read.py`(새, integration)·`tests/test_outbox_inspect_cli.py`(새, integration)만 바꾼다.
+T1이 만든 `test_outbox_inspect_open.py`는 T2에서 import 집합 줄 하나와 그 import 목록만 다시 바뀐다(contract 1절 "단계별 검사 방식", 2026-12-23 정정). 그 밖의 태스크는 앞 태스크의 테스트 파일을 고치지 않는다.
 요청 단위 `requeue`·폐기·정리·보존 기한·Dev·문서 정리는 spec.md "범위 밖" FO-1~FO-7이다. **114는 outbox를 바꾸지 않고, 환경·시계·네트워크를 읽지 않는다.**
 
 ## 공통
@@ -52,9 +53,15 @@
 - 담당: Codex
 - AC: AC-2
 - 테스트: unit — tests/test_outbox_inspect_report.py::test_known_error_formats_pass_through, tests/test_outbox_inspect_report.py::test_other_errors_are_unrecognized, tests/test_outbox_inspect_report.py::test_error_allowlist_matches_the_writers, tests/test_outbox_inspect_report.py::test_unknown_enum_values_are_unrecognized, tests/test_outbox_inspect_report.py::test_models_refuse_unprintable_values, tests/test_outbox_inspect_report.py::test_report_has_exactly_the_contract_keys, tests/test_outbox_inspect_report.py::test_report_carries_no_private_text, tests/test_outbox_inspect_report.py::test_empty_report, tests/test_outbox_inspect_report.py::test_refusal_report_is_the_reason_only, tests/test_outbox_inspect_report.py::test_report_module_imports
-- 수정 파일: src/setlister/tracking/outbox_inspect.py, tests/outbox_inspect_fixtures.py, tests/test_outbox_inspect_report.py
+- 수정 파일: src/setlister/tracking/outbox_inspect.py, tests/outbox_inspect_fixtures.py, tests/test_outbox_inspect_report.py, tests/test_outbox_inspect_open.py
 - 메모:
+  - **2026-12-23 정정(첫 시도 STOPPED, 편집 전)**: T1 테스트 `test_outbox_inspect_open.py`의 `assert imports == {T1 집합 4개}`가 모듈 전체를 정확히 비교해, T2가 contract 3절에 필요한 `pydantic` 등을 import하면 깨지는데 그 파일이 T2 수정 파일 밖이었다. 설계를 고쳤다(contract 1절 "단계별 정확한 import 집합"·"단계별 검사 방식", 6.1·6.3):
+    - 도우미에 `INSPECT_MODULE_IMPORTS`(T2 집합 20개, `frozenset({...})` 문자 그대로)와 `inspect_module_imports()`를 더하고 `__all__`에 넣는다.
+    - `tests/test_outbox_inspect_open.py`는 **두 곳만** 바꾼다: `from outbox_inspect_fixtures import LIVE_KEY, …` 한 문장에 `INSPECT_MODULE_IMPORTS` 추가(ruff isort 순서·format 줄바꿈은 따름), `assert imports == {"re", "sqlite3", "pathlib.Path", "urllib.parse.quote"}` → `assert imports == INSPECT_MODULE_IMPORTS`. 같은 파일의 다른 줄(집합 계산·쓰지 않는 이름·`immutable`/`nolock`·역방향 import·다른 테스트 5개)은 고치지 않는다. 검토는 `git diff fb4a487 -- tests/test_outbox_inspect_open.py`가 이 두 곳뿐인지 본다.
+    - `test_report_module_imports`는 `inspect_module_imports() == INSPECT_MODULE_IMPORTS`. 제품 모듈이 T2 집합 밖 이름을 꼭 써야 하거나 표의 이름이 안 쓰이면(ruff `F401`) 표를 고치지 말고 멈추고 보고한다. `from __future__`·`typing.Self` 없음(검사기 반환 주석은 따옴표 클래스 이름).
+  - RED: 새 이름 없음 → `ImportError`(상수를 먼저 T2 집합으로 바꾸면 T1 import 테스트도 RED — 기대값). GREEN 뒤 `test_outbox_inspect_open.py` 6개도 통과해야 한다.
   - contract 3절 상수·`InspectRefusal`·`InspectRefused`·`known_value`(PEP 695)·`classify_last_error`·모델 셋·모델 검사 표·`render_inspection`·`render_refusal`. 6.3절 표 전부.
+  - 모델은 `strict`라 열거 필드에는 멤버(`RunKind.LIVE`)를 넣는다. 값 문자열(`"live"`)은 거절된다(6.3 아래 메모). 0행 모델은 `stopped == ()`, JSON은 `[]`.
   - 허용 목록 일치 테스트만 `setlister.tracking.rest`(`Operation`·`FailureKind`)·`setlister.tracking.sender`(`UNCONFIRMED_ERROR`)를 import한다. 제품 모듈은 import하지 않는다.
   - unit이므로 DB·파일을 쓰지 않는다. 6.1 기대값(순서·합계·행 값)을 모델로 직접 만드는 도우미 `expected_inspection()`을 fixtures에 더한다(T3가 실제 읽기 결과와 `==`로 비교).
   - D5·D6·D9가 권고와 다르게 승인되면 멈추고 보고한다.
@@ -71,6 +78,7 @@
   - 도우미: `inject_on`·`traced`(contract 6.1). 끼우기는 **두 번째 문장**(`SELECT r.analysis_key`)에서 한다(spec 관찰 5).
   - 변조 입력은 `tmp_path` 파일에 별도 연결로 SQL을 써서 만든다. INTEGER 친화성 때문에 `'3'`은 변조가 아니다(spec 관찰 8) — 표의 값(`'abc'`·`-1`·`1.5`)을 쓴다.
   - `sqlite3.Error`는 이 함수에서 잡지 않는다(T4가 바꿈).
+  - import 집합: 도우미 `INSPECT_MODULE_IMPORTS`를 contract 1절 T3 집합 22개(T2 + `"pydantic.ValidationError"`·`"setlister.tracking.outbox.OUTBOX_SCHEMA_VERSION"`)로 바꾸고 `test_read_module_imports`는 `inspect_module_imports() == INSPECT_MODULE_IMPORTS`. `test_outbox_inspect_open.py`·`test_outbox_inspect_report.py`는 고치지 않는다(수정 파일 밖). 다른 이름이 필요하면 멈추고 보고한다.
 - 커밋: feat(tracking): read stopped outbox rows in one read-only snapshot
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
@@ -83,7 +91,7 @@
   - contract 5절 `EXIT_CODES`·`main` 단계 1~4·`__main__`. 6.5절 표 전부. 모든 경우 stdout JSON 하나·stderr 빔(`capsys`).
   - 성공 테스트는 `block_network`, 빈 작업 폴더(`monkeypatch.chdir`), 다른 outbox를 가리키는 `SETLISTER_TRACKING_OUTBOX_PATH`·합성 `SETLISTER_TRACKING_SALT`를 둔 채 실행해 환경을 읽지 않음을 보인다.
   - 사용법 경우는 `open_outbox_read_only`를 부르면 실패하도록 monkeypatch해 "파일을 열기 전" 거절을 확인한다.
-  - import 집합은 contract 1절과 `==`(최종). `pyproject.toml`·`src/` 다른 곳에 등록하지 않는다(활성화 없음).
+  - import 집합은 contract 1절과 `==`(최종): 도우미 `INSPECT_MODULE_IMPORTS`를 27개 최종 집합(T3 + `"argparse"`·`"sys"`·`"collections.abc.Sequence"`·`"typing.NoReturn"`·`"typing.TextIO"`)으로 바꾸고 `inspect_module_imports() == INSPECT_MODULE_IMPORTS`. 앞 태스크 테스트 파일 셋은 고치지 않는다. `pyproject.toml`·`src/` 다른 곳에 등록하지 않는다(활성화 없음).
 - 커밋: feat(tracking): add the read-only stopped outbox inspection command
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 

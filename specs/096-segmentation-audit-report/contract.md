@@ -177,6 +177,15 @@ class SourceAudit(BaseModel):              # frozen
     missing: tuple[str, ...]               # 사유 코드, 오름차순
 
 def audit_source(rows: SourceRows) -> SourceAudit
+
+# 공유 공개 함수 (108 총괄 D2·D3, 2026-12-23 추가. 096 값 정의는 그대로)
+def failed_only_intervals(
+    chunks: Sequence[ChunkRow], duration_seconds: float | None   # D는 segment_coverage가 검증한 값
+) -> tuple[tuple[float, float], ...] | None                   # 서로소·시작 순·길이 양수. 청크 없음·시각 결측·D None → None
+def failed_only_seconds(intervals: Sequence[tuple[float, float]]) -> float   # 길이 합, () → 0.0
+def window_coverages(
+    spans: Sequence[SegmentSpan], windows: Sequence[tuple[float, float]]
+) -> tuple[SegmentCoverage, ...]                               # 창마다 자르고 당긴 구간의 segment_coverage
 ```
 
 계산(092 함수 재사용, spans = `[s.span for s in rows.segments]`, D = `rows.duration_seconds`):
@@ -188,7 +197,8 @@ def audit_source(rows: SourceRows) -> SourceAudit
   `failed_only_seconds`와 `Attribution` 네 값이 모두 None). 모든 청크 쌍 i<j의 교집합 `[max(s), min(e))` 중 길이가 양수인 것을 `[0, D)`로 자르고,
   합집합으로 합쳐(맞닿으면 합침) 시작 순으로 낸다. `overlap_seconds` = 창 길이 합.
 - `failed_only_seconds` = |(`failed` 청크 범위의 합집합) − (`done` 청크 범위의 합집합)| ∩ `[0, D)`. 다른 상태 청크는 무시한다.
-- **창 안·밖 겹침**: 창 `[a, b)`마다 그 창과 겹치는 구간을 `[a, b)`로 자르고 `a`만큼 당긴 `SegmentSpan` 목록으로 `segment_coverage(…, b − a)`를 부른다.
+  `ChunkEvidence.failed_only_seconds`는 `failed_only_intervals` → `failed_only_seconds`로 계산하고, 108 어댑터도 같은 함수를 쓴다([108 contract](../108-tracking-segment-facts/contract.md) 3.1절).
+- **창 안·밖 겹침**: 창 `[a, b)`마다 그 창과 겹치는 구간을 `[a, b)`로 자르고 `a`만큼 당긴 `SegmentSpan` 목록으로 `segment_coverage(…, b − a)`를 부른다. 이 창별 계산이 `window_coverages`다.
   `*_inside_overlap_seconds` = 창별 `cross_label_duplicate_seconds`(또는 `same_label_duplicate_seconds`)의 합. `*_outside_*` = coverage 전체 값 − inside.
   창이 없으면(빈 튜플) inside 0.0, outside = 전체 값.
 - **해석(리포트 소비자용, 코드는 숫자만 낸다)**: 한 청크 안의 구간은 겹치지 않으므로(`frames.py:12`) 병합 전 행의 다른 라벨 겹침은 창 안에서만 생긴다.

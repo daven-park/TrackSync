@@ -1,7 +1,7 @@
 ---
 id: "115"
 title: 멈춘 outbox 행 하나를 백업 뒤 다시 대기열로 (오프라인 requeue CLI, 삭제·finalize·네트워크 없음)
-status: Planned        # 2026-12-23 총괄 승인(D1~D12·K1~K8 권고대로, 106 C2 결정 아님) + 승인 전 probe 11~15 반영(Claude). T1부터 시작 가능
+status: Done           # 2026-12-24 spec-verify 통과(Claude). 설계·D1~D12·K1~K8 총괄 승인 2026-12-23(격리 구현, 106 C2 결정 아님, 운영 실행 G-Z6)
 milestone: Post-MVP
 domains: [ING]
 prd: [NFR-04, NFR-10]
@@ -182,6 +182,33 @@ T1~T5로 끝난다. 바꾸는 제품 파일은 새 모듈 하나다.
 
 - 2026-12-23 총괄 승인: D1~D12·K1~K8 권고 그대로, 격리 구현용. K8은 **스풀 없는 허용 `permanent` 행의 requeue만**이며 106 C2 결정을 뜻하지 않는다. 실제 실행 없음(G-Z6).
 - 2026-12-23 Planned 전 확인(Claude): 관찰 11~15 probe, 명확화 E1~E8, 계약 1절 단계별 import 표·6절 추가 행, tasks 시작 조건. 새 사용자 결정·새 거절 코드·새 인자 없음.
+
+## 검증 기록 (2026-12-24, Claude spec-verify)
+
+- 커밋 범위: `f0cc281..6251e1d`(첫 구현 `67c642a`의 부모 ~ T5 검토 기록). 구현 커밋 `67c642a`(T1)·`8066f25`(T2)·`7f5dd71`(T3)·`75193fd`(T4)·`047d422`(T5), 각 태스크는 Claude 독립 검토 통과(결함 0건, tasks.md). 검증 시 작업 트리 깨끗함, 제품·테스트 변경 없음.
+- `git diff --stat fd28878..HEAD`: 10개 파일 — 115 스펙 폴더 3개, `src/setlister/tracking/outbox_requeue.py`, `tests/outbox_requeue_fixtures.py`, `tests/test_outbox_requeue_{open,policy,backup,apply,cli}.py`뿐. "수정 파일이 아닌 것"(`outbox.py`·`outbox_inspect.py`·`sender.py`·`lifecycle.py`·`pyproject.toml`·`uv.lock`·`docs/`·`deploy/`·기존 테스트) 변경 0건, 진입점 등록 없음(`pyproject.toml`에 `outbox_requeue` 없음).
+- 백엔드 VERIFY 한 번(`.venv/Scripts` PATH 앞, `PYTHONUTF8=1 UV_OFFLINE=1 uv run --no-sync`, 설치·sync 없음, 합성 `tmp_path` 파일만): `ruff check .` All checks passed · `ruff format --check .` 848 files already formatted · `mypy` Success: no issues found in 118 source files ·
+  `pytest -q` **2699 passed, 2 skipped, 13 deselected**, 8 warnings(191.92s), Required test coverage of 100% reached — TOTAL 8341문 0 누락·1870분기 0 부분, `src/setlister/tracking/outbox_requeue.py` 240문·58분기 100%. rc=0.
+  - Windows 건너뜀 2건(예상된 것): `test_outbox_requeue_backup.py::test_backup_is_owner_only_on_posix`("POSIX permissions", E3), `test_outbox_requeue_open.py::test_aliased_outboxes_are_refused`의 심볼릭 링크 경우("symlinks unavailable", 하드 링크 경우 2개는 통과, 링크 분기 커버리지는 monkeypatch). 경고 8건은 기존 서드파티 폐기 경고·`test_chroma`이며 115와 무관.
+  - 13 deselected는 기본 마커 선택으로 빠진 e2e이고, E2E·프론트엔드는 이 스펙이 건드리지 않아(백엔드 오프라인 CLI 모듈 하나, UI 없음) 총괄 지시대로 실행하지 않았다. 기존 보존 목록은 이 전체 실행에 포함되어 통과했다.
+- 이름 대조(같은 실행의 `--junitxml`): tasks.md `테스트:` 줄의 이름 37개가 모두 실행 목록에 있고 실패 0, 115 테스트 다섯 파일 170건. 건너뜀은 위 두 건뿐. T3 추가 `test_partial_created_after_preflight_is_preserved`, T5 추가 `test_cli_usage_errors_touch_nothing`도 실행·통과.
+
+| AC | 테스트(실행된 경우 수) | 결과 |
+|---|---|---|
+| AC-1 | `test_outbox_requeue_open.py`: `test_usage_errors_touch_nothing`(21)·`test_read_write_uri_escapes_the_path`·`test_unavailable_outboxes_are_not_created`·`test_aliased_outboxes_are_refused`(2 + 1 skip)·`test_open_keeps_the_file_and_its_journal_mode`(2)·`test_locked_outbox_open_is_bounded`·`test_module_imports_and_dependency_direction`; CLI 경로 `test_outbox_requeue_cli.py::test_cli_usage_errors_touch_nothing` | 통과(심볼릭 링크 1건 Windows skip) |
+| AC-2 | `test_outbox_requeue_policy.py`: `test_allowed_rows_return_their_guard`(2)·`test_reason_identity_spool_matrix`(42)·`test_unknown_and_missing_rows_are_refused`(7)·`test_inconsistent_stored_values_are_refused`(6)·`test_unsupported_schemas_are_refused`(4)·`test_refusals_write_nothing` | 통과 |
+| AC-3 | `test_outbox_requeue_backup.py`: `test_backup_includes_wal_commits_and_is_one_file`·`test_file_copy_counterexample_misses_wal`·`test_existing_names_are_never_overwritten`(8)·`test_backup_errors_keep_the_outbox`·`test_incomplete_backups_fail_verification`(6)·`test_link_failure_leaves_no_final_name`·`test_backup_name_carries_no_path`·`test_stale_sidecars_are_removed_by_sqlite_counterexample`(2)·`test_locked_source_fails_closed_in_bounded_time`·`test_stop_on_busy_statuses`·`test_backup_is_owner_only_on_posix`(skip) | 통과(POSIX 권한 1건 Windows skip) |
+| AC-4 | `test_outbox_requeue_apply.py`: `test_requeue_matches_the_tracking_outbox_twin`(2)·`test_backup_keeps_the_stopped_row`·`test_changes_after_backup_are_stale`(6)·`test_other_rows_may_change`·`test_busy_writer_and_blocked_commit_change_nothing`(2)·`test_set_clause_matches_the_outbox_requeue`·`test_commit_outcome_and_close_in_finally` | 통과 |
+| AC-5 | `test_outbox_requeue_cli.py`: `test_cli_requeues_and_reports_without_paths`·`test_second_run_is_refused_without_a_new_backup`·`test_refusals_map_to_exit_codes`(13)·`test_cli_ignores_the_tracking_environment`·`test_defaults_use_process_argv_stdout_and_clock`·`test_cli_module_imports_and_dependency_direction` | 통과 |
+
+- 결정 대조(코드 `outbox_requeue.py` ↔ 위 테스트·T1~T5 검토 기록):
+  D1 새 모듈 하나·`sqlite3`만(SQLAlchemy·`outbox_inspect`·`setlister.api` import 0건), 진입점 없음 · D2 세 인자 각 한 번·반복 거절·`--confirm` 없으면 64(`test_usage_errors_touch_nothing` 21) · D3 `is_symlink()` 거절·`resolve(strict=True)`·`st_nlink != 1` 거절·`mode=rw` 이스케이프 URI · D4 `user_version == 2`·`REQUIRED_COLUMNS` 확인 · D5 별도 `mode=ro` 연결 `src.backup(dst, progress=…)`(pages 기본 -1) → `journal_mode=DELETE` → `mode=ro` 재검증(`BEGIN`/`ROLLBACK`) ·
+  D6 백업은 `BEGIN IMMEDIATE` 앞, 잠금 안은 재확인·`UPDATE`·`COMMIT` · D7 `permanent`·`attempts_exhausted`만(42 조합) · D8 `identity` `resolved`·`unresolved`만·스풀 행 거절 · D9 같은 폴더 `tracking-outbox-requeue-<key>-<now_ms>.sqlite3`·`.partial` → `hardlink_to` → 해제 · D10 조건부 `UPDATE`의 `WHERE`에 `state`·`stop_reason`·`identity`·`attempts`·`create_attempts`·`updated_ms` · D11 `EXIT_CODES` 표(13 거절 + 성공) · D12 `time.time_ns() // 1_000_000`, 주입 가능한 `clock_ms`, 환경 변수 읽기 0건.
+  E1 `stop_on_busy`가 `SQLITE_BUSY`·`SQLITE_LOCKED`에서 던짐(`test_stop_on_busy_statuses`) · E2 열기 잠금 `outbox_unavailable`(`test_locked_outbox_open_is_bounded`) · E3 `partial.touch(mode=…, exist_ok=False)`, 권한 단언 POSIX만 · E4 신뢰 폴더 가정(코드 분기 없음, 문서 가정) · E5 미리 있는 이름·보조 파일 거절(`test_existing_names_are_never_overwritten` 8·`test_partial_created_after_preflight_is_preserved`) · E6 `in_transaction`이면 `ROLLBACK`, `close()`는 `finally`(`test_commit_outcome_and_close_in_finally`) · E7 import 24개(1~15행 실제 이름 = 도우미 상수, 테스트 통과) · E8 `StopReason(...)`·`RunIdentity(...)` 변환(188·189행). 모두 일치.
+- CONTRIBUTING 3.1: 새 모듈에 `Any`·`# type: ignore`·`setlister.api` import 0건, 컬렉션은 매개 변수화(`dict[str, frozenset[str]]` 등), 새 Protocol·추상 클래스 없음, 새 pydantic 모델은 `RequeueArgs`·`RowGuard`·`TableCounts` 셋(결정 기록대로).
+- 화면 확인: 해당 없음(UI 없음).
+- 비차단 관찰: 1) T3 관찰 1~4·T4 관찰 1~5(상대 경로 `as_uri` `ValueError`는 호출자가 절대 경로만 넘김, 링크 뒤 `.partial` 해제 실패 시 검증된 최종 이름이 남는 미정 경우, 처리기 안 `ROLLBACK` 실패는 날 예외, 모든 `OperationalError` → `OUTBOX_BUSY`, 트리거 `ABORT` → `OUTBOX_UNAVAILABLE`)는 그대로이며 계약 보충 후보다. 2) POSIX 권한·심볼릭 링크 경우는 이 Windows에서 실행되지 않았으므로 POSIX에서 한 번 돌려 보면 좋다. 3) 이 검증에서 실제 outbox·DB·`data/`·`.env`·네트워크·포트·E2E·설치는 쓰지 않았다.
+- 남은 것(115 밖): 운영 outbox 실행·`deploy/README.md` 안내는 G-Z6(FO-6), `specs/README.md` 현황과 099·114·106 표의 115 링크·K1~K8 반영은 총괄(FO-7), FO-1~FO-5 후속.
 
 ## 미결 사항
 

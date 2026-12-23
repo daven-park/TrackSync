@@ -113,3 +113,44 @@ test("shows dashes without a video length", async ({ page }) => {
   await expect(timeline.locator("dd").filter({ hasText: /^—$/ })).toHaveCount(4);
   await expect(timeline.getByText("영상 길이를 몰라 비율을 계산하지 않았어요", { exact: true })).toBeVisible();
 });
+
+test.describe("touch gestures", () => {
+  test.use({ viewport: { width: 375, height: 800 }, hasTouch: true, isMobile: true });
+
+  test("tells a touch long press from a tap and a drag", async ({ page }) => {
+    const timeline = await showOverlap(page, 1200);
+    const cdp = await page.context().newCDPSession(page);
+    const seekCount = () => page.evaluate(() =>
+      window.__ytCalls.filter((call) => call.method === "seekTo").length
+    );
+
+    async function gesture(target: "detail" | "overview", start: number, hold: number, end?: number) {
+      const waveform = timeline.getByTestId(`waveform-${target}`);
+      await waveform.scrollIntoViewIfNeeded();
+      const box = await waveform.boundingBox();
+      if (!box) throw new Error(`Missing ${target} waveform`);
+      const at = (fraction: number) => [{
+        x: box.x + box.width * fraction, y: box.y + box.height / 2, id: 1,
+      }];
+      const before = await seekCount();
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(start) });
+      if (hold) await page.waitForTimeout(hold);
+      if (end !== undefined) {
+        for (let i = 1; i <= 10; i += 1) {
+          await cdp.send("Input.dispatchTouchEvent", {
+            type: "touchMove", touchPoints: at(start + (end - start) * i / 10),
+          });
+        }
+      }
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await page.waitForTimeout(1500);
+      return (await seekCount()) - before;
+    }
+
+    expect(await gesture("detail", 0.5, 0)).toBe(1);
+    expect(await gesture("detail", 0.5, 900)).toBe(0);
+    expect(await gesture("overview", 0.05, 900)).toBe(0);
+    expect(await gesture("detail", 0.2, 700, 0.6)).toBe(1);
+    expect(await page.evaluate(() => window.scrollX)).toBe(0);
+  });
+});

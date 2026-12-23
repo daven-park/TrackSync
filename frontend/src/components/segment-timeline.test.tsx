@@ -396,6 +396,45 @@ it("shows the legend and five ticks, or nothing without segments", () => {
   }
 });
 
+it("shows segment lanes and the unclassified legend with loudness", ({ onTestFinished }) => {
+  vi.stubGlobal("ResizeObserver", undefined);
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const props = { segments: SEGMENTS, durationSeconds: 3600, loudness: Array.from({ length: 3600 }, () => 50), onSeek: vi.fn() };
+  const { rerender } = render(<SegmentTimeline {...props} currentTime={null} />);
+  const lanes = screen.getByTestId("segment-lanes");
+  expect(lanes.previousElementSibling).toBe(screen.getByTestId("waveform-overview"));
+  expect(lanes.nextElementSibling).toBe(screen.getByTestId("waveform-detail").parentElement);
+
+  function checkLanes(expected: ([number, number] | null)[]) {
+    const rows = Array.from(screen.getByTestId("segment-lanes").querySelectorAll("[data-lane]"));
+    expect(rows.map(row => row.getAttribute("data-lane"))).toEqual(["singing", "humming", "bgm", "talk"]);
+    rows.forEach((row, i) => {
+      const spans = row.querySelectorAll("span");
+      const interval = expected[i];
+      expect(spans).toHaveLength(interval ? 1 : 0);
+      if (interval) {
+        expect(parseFloat(spans[0].style.left)).toBeCloseTo(interval[0], 3);
+        expect(parseFloat(spans[0].style.width)).toBeCloseTo(interval[1], 3);
+      }
+    });
+  }
+
+  const legend = () => within(screen.getByRole("list", { name: "범례" })).getAllByRole("listitem");
+  const labels = ["완곡 가창", "짧은 허밍/후렴", "대화/소통", "BGM"];
+  const colors = ["bg-secondary", "bg-secondary/45", "bg-outline", "bg-surface-container-highest", "bg-outline-variant"];
+  const items = legend();
+  expect(items.map(item => item.textContent)).toEqual([...labels, "미분류"]);
+  items.forEach((item, i) => {
+    expect(item.querySelector("span")).toHaveClass("size-2.5", "shrink-0", "rounded-full", colors[i]);
+  });
+  checkLanes([[0, 100], null, null, null]);
+  rerender(<SegmentTimeline {...props} currentTime={1000} />);
+  checkLanes([null, [0, 10], [10, 33.333], null]);
+  rerender(<SegmentTimeline {...props} currentTime={1000} loudness={null} />);
+  expect(legend().map(item => item.textContent)).toEqual(labels);
+  expect(screen.queryByTestId("segment-lanes")).not.toBeInTheDocument();
+});
+
 it("assembles overview and detail waveforms with spans and following", () => {
   const props = { segments: SEGMENTS, durationSeconds: 3600, loudness: Array.from({ length: 3600 }, () => 50), onSeek: vi.fn() };
   const { rerender } = render(<SegmentTimeline {...props} currentTime={null} />);

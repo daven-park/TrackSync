@@ -6,6 +6,7 @@ import { labelAt, SEGMENT_LEGEND, segmentShares, timelineEnd, type Segment } fro
 import { formatTimestamp } from "@/lib/timecode";
 import type { Track } from "@/lib/tracks";
 import { defaultSpan, detailSpans, followViewStart, recenterView, spanLabel } from "@/lib/waveform";
+import { SegmentLanes } from "./segment-lanes";
 import { WaveformDetail } from "./waveform-detail";
 import { WaveformOverview } from "./waveform-overview";
 import { BUTTON_OUTLINE_SM, CARD, FOCUS, ICON } from "./ui";
@@ -26,13 +27,13 @@ type Props = {
 export function SegmentTimeline({ segments, durationSeconds, currentTime, onSeek, loudness = null, tracks = [] }: Props): JSX.Element | null {
   const end = timelineEnd(segments, durationSeconds);
   if (segments.length === 0 || end <= 0) return null;
-  const props = { segments, tracks, end, currentTime, onSeek };
+  const props = { segments, tracks, end, durationSeconds, currentTime, onSeek };
   return loudness === null
     ? <SegmentBlocks {...props} />
     : <SegmentWaveforms key={end} {...props} loudness={loudness} />;
 }
 
-type TimelineProps = Pick<Props, "segments" | "currentTime" | "onSeek"> & { tracks: Track[]; end: number };
+type TimelineProps = Pick<Props, "segments" | "durationSeconds" | "currentTime" | "onSeek"> & { tracks: Track[]; end: number };
 
 function SegmentWaveforms({ segments, tracks, end, currentTime, onSeek, loudness }: TimelineProps & { loudness: number[] }) {
   const [view, setView] = useState(() => ({ start: 0, span: defaultSpan(end) }));
@@ -68,8 +69,9 @@ function SegmentWaveforms({ segments, tracks, end, currentTime, onSeek, loudness
   );
   const waveform = { loudness, segments, end, currentTime, view, onViewChange, onSeek };
   return (
-    <SegmentCard segments={segments} controls={controls}>
+    <SegmentCard segments={segments} controls={controls} unclassifiedLegend>
       <WaveformOverview {...waveform} tracks={tracks} />
+      <SegmentLanes segments={segments} from={view.start} to={view.start + view.span} />
       <WaveformDetail {...waveform} />
       {onSeek && <p className="text-sm text-on-surface-variant">파형을 누르거나 끌어서 놓으면 그 시각으로 이동해요</p>}
     </SegmentCard>
@@ -173,7 +175,12 @@ function SegmentBlocks({ segments, tracks, end, currentTime, onSeek }: TimelineP
   );
 }
 
-function SegmentCard({ segments, controls, children }: { segments: Segment[]; controls: ReactNode; children: ReactNode }) {
+function SegmentCard({ segments, controls, children, unclassifiedLegend }: {
+  segments: Segment[];
+  controls: ReactNode;
+  children: ReactNode;
+  unclassifiedLegend?: boolean;
+}) {
   const shares = segmentShares(segments);
   return (
     <section aria-label="감지 구간" className={`${CARD} flex flex-col gap-4 p-4 md:p-6`}>
@@ -189,6 +196,12 @@ function SegmentCard({ segments, controls, children }: { segments: Segment[]; co
               {name}
             </li>
           ))}
+          {unclassifiedLegend && (
+            <li className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-outline-variant" />
+              미분류
+            </li>
+          )}
         </ul>
         {controls}
       </div>

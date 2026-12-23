@@ -219,7 +219,17 @@ contract 6절 표 그대로 — T9(`waveform-detail.test.tsx` `aria-valuetext` �
 - 메모: contract 4절 첫 줄(`durationSeconds` 전달)·4.1절. 기대: `segment-lanes`가 `waveform-overview` 다음·`waveform-detail` 앞 형제 순서, 4.1절 표 두 상태, 범례 5개 마지막 "미분류"·점 클래스;
   같은 테스트에서 `loudness={null}` 재렌더 → 범례 4개·`segment-lanes` 없음. 비율 칸은 이 태스크에서 바꾸지 않는다(T12).
 - 커밋: `feat(frontend): show segment lanes under the overview`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `df0efc9`
+- 검토(Claude, 2026-12-23): 범위 `7509eac..df0efc9` 커밋 하나·두 파일(`segment-timeline.tsx` +17/−4·`segment-timeline.test.tsx` +39, 기존 `it` 본문 0줄 변경), 트레일러 `Task: 098-T11`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과(exit 0).
+  contract 4절 첫 줄: `TimelineProps`에 `durationSeconds`를 더하고 공통 `props`로 `SegmentWaveforms`·`SegmentBlocks` 두 경로에 넘긴다(외부 `Props` 불변, 아직 쓰는 곳 없음 — T12 몫). 4.1절: 본문 순서 `WaveformOverview` → `SegmentLanes(from=view.start, to=view.start+view.span)` → `WaveformDetail` → 안내 p,
+  `SegmentCard`에 `unclassifiedLegend`(음량 경로만) → 범례 맨 뒤 `li` "미분류"·점 `size-2.5 shrink-0 rounded-full bg-outline-variant`(다른 항목과 같은 클래스). 칸 막대 경로는 범례 4개 그대로.
+  T4 비차단 관찰(`to === from`) 해소: `SegmentTimeline`이 `end <= 0`이면 `null`을 돌려주므로 `end > 0`; `view.span`은 `defaultSpan(end)`(600 또는 `end`)·`detailSpans(end)` 원소(`DETAIL_SPANS` 중 `< end` 양수 + `end`)뿐이라 언제나 양수 → `to − from = view.span > 0`.
+  비율 칸 불변: `SegmentCard`는 여전히 `segmentShares`·`dl`·문구 0줄 변경(T12 몫). `labelAt`·`segmentShares` import 그대로(T12·T13에서 제거).
+  테스트 대조: `segment-lanes`의 앞 형제 `waveform-overview`, 뒤 형제 `waveform-detail`의 부모(상세 루트 래퍼); 처음(보기 0–600) `data-lane` singing·humming·bgm·talk, singing (0, 100)만; `currentTime` 1000 → 따라가기 `1000 − 0.1×600` = 940 → 보기 940–1540에서 humming (0, 10)·bgm (10, 33.333)만 — 4.1절 표 두 상태 그대로.
+  범례 5개 글자·점 클래스, `loudness={null}` 재렌더 → 범례 4개·`segment-lanes` 없음.
+  검토자 재실행: `segment-timeline.test.tsx`·`segment-lanes.test.tsx`·`waveform.test.ts` 28 passed(Node 22.24.0, 커버리지 끔). Codex 증거(`.agent-reports/098-T11.md`, gitignore 확인, 전체는 재실행 아님): RED 1 failed(`segment-lanes` 없음), GREEN 1 passed; VERIFY lint·typecheck 통과, vitest 88파일 479건, 커버리지 4종 100%(구문 1657·분기 1453·함수 471·줄 1437).
+  범위 메모: 실제 화면 높이·색 대조는 T15 몫. 이로써 AC-9 단위 범위 완료.
+  차단 사항 없음 → T12 진행 가능.
 
 ### T12 비율 칸을 영상 길이 기준 배타 시간과 미분류로 보이고 길이가 없으면 대시를 보인다
 - 담당: Codex · AC: AC-10

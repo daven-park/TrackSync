@@ -105,7 +105,12 @@ def main(
         args = parser.parse_args(argv)
         source_id: int = args.source_id
         database: str = args.database
-        if source_id < 1 or database.startswith(("sqlite:", "file:")) or "://" in database:
+        if (
+            source_id < 1
+            or source_id > 9223372036854775807
+            or database.startswith(("sqlite:", "file:"))
+            or "://" in database
+        ):
             raise BackfillRefused(BackfillRefusal.USAGE)
         if not args.dry_run:
             raise BackfillRefused(BackfillRefusal.REGISTRATION_NOT_ENABLED)

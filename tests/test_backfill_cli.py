@@ -184,6 +184,30 @@ def test_usage_errors_exit_64_without_stderr(argv: list[str]) -> None:
     assert_refused(buf, "usage")
 
 
+@pytest.mark.parametrize("sid", [9223372036854775808, 9223372036854775807])
+def test_source_id_beyond_sqlite_integer_is_usage(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sid: int
+) -> None:
+    from setlister.pipeline import backfill
+    from setlister.pipeline.backfill_plan import BackfillRefusal, render_refusal
+
+    buf = StringIO()
+    if sid == 9223372036854775808:
+        path = tmp_path / "db" / "missing.db"
+        blocked = Mock(side_effect=AssertionError("unexpected DB or clock access"))
+        monkeypatch.setattr(backfill, "open_read_only", blocked)
+        assert backfill.main(args(path, sid), environ=RaisingEnviron(), now_ms=blocked, stdout=buf) == 64
+        assert buf.getvalue() == render_refusal(BackfillRefusal.USAGE).decode("ascii")
+        assert not path.exists()
+    else:
+        path = file_db(tmp_path / "db")
+        assert (
+            backfill.main(args(path, sid), environ=TRACKING_ENV, now_ms=lambda: REGISTERED_MS, stdout=buf)
+            == 2
+        )
+        assert_refused(buf, "not_terminal")
+
+
 def test_defaults_read_the_process_environment(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

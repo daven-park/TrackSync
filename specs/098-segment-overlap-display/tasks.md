@@ -258,12 +258,29 @@ contract 6절 표 그대로 — T9(`waveform-detail.test.tsx` `aria-valuetext` �
 - 메모: contract 4.3절. 새 테스트: `[talk 0–600, singing 300–900]`·길이 1200·`loudness={null}` — 칸 span 두 개의 `style.zIndex` "1"·"4"(DOM 순서 그대로), 커서 `z-[5]`, x 150/400(450초) →
   "07:30 · 완곡 가창 + 대화/소통". `labelAt` import 제거 — 이 태스크 뒤 `grep -rn "labelAt\|segmentShares" frontend/src/components` 0건을 보고에 적는다.
 - 커밋: `feat(frontend): stack overlapping segment blocks by priority`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `e146863`
+- 검토(Claude, 2026-12-23): 범위 `15b4a4d..e146863` 커밋 하나·두 파일(`segment-timeline.tsx` +9/−8·`segment-timeline.test.tsx` +32/−7), 트레일러 `Task: 098-T13`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과(exit 0).
+  `segments.ts`·`segments.test.ts`·B 파일·e2e·백엔드 0줄. import에서 `labelAt` 제거·`EXCLUSIVE_PRIORITY`·`labelsAt`·`describeLabels`·`TOOLTIP`·`TOOLTIP_ALIGN`·`tooltipAnchor` 추가.
+  contract 4.3절 그대로: 구간 span `style.zIndex = EXCLUSIVE_PRIORITY.length − indexOf(label)`(singing 4·humming 3·bgm 2·talk 1, `Segment["label"]`이 네 라벨뿐이라 −1 없음), DOM 순서·left·width·opacity·클래스 불변;
+  `segment-cursor`에 `z-[5]`(구간 위, 마커 `z-10`·말풍선 `TOOLTIP`의 `z-20` 아래 그대로); 말풍선 `${TOOLTIP} ${TOOLTIP_ALIGN[anchor.align]} bg-surface-container-highest text-on-surface`·left `anchor.left%` — 3.2절 상세 호버와 글자 그대로,
+  글자 `시각 · describeLabels(labelsAt(segments, hover.time))`로 겹친 라벨 전부(우선순위 순), "분류 안 됨" 0건. 클릭은 `onClick` 그대로.
+  테스트 대조: 새 `it` 이름 그대로 — `[talk 0–600, singing 300–900]`·길이 1200·`loudness={null}`(칸 막대 경로 명시), span 2개 DOM 순서(talk `bg-outline` → singing `bg-secondary`) `zIndex` "1"·"4", 커서 `z-[5]`, x 150/400 → "07:30 · 완곡 가창 + 대화/소통".
+  기존 `shows a time and label tooltip on hover`는 6절 표 행 그대로 — "미분류" 4곳, 클래스 `exact` 목록, left 25%(start)·75%(end `-translate-x-full`)·−10 → 0%(start)·410 → 100%(end)·확대 뒤 50%(center). 그 밖 기존 `it` 0줄.
+  `grep -rn "labelAt\|segmentShares" frontend/src/components` 0건(검토자 재확인) — T15의 D 삭제 요청 전제 충족.
+  검토자 재실행: `segment-timeline.test.tsx`·`waveform.test.ts`·`segments.test.ts` 40 passed(Node 22.24.0, 커버리지 끔). Codex 증거(`.agent-reports/098-T13.md`·`-red`/`-green2`/`-lint-2`/`-typecheck-2`/`-test-2.log`, gitignore 확인, 전체는 재실행 아님):
+  RED 2 failed(`zIndex` 빈 값·옛 중앙 고정 클래스), GREEN 2 passed; VERIFY lint·typecheck·test 모두 exit 0, vitest 88파일 481건(T12 480 + 1), 커버리지 4종 100%(구문 1659·분기 1462·함수 472·줄 1438 — 분기 −1은 옛 `labelAt === null` 삼항 제거).
+  비차단 관찰: `{hover && anchor && …}`의 `anchor`는 `hover`가 있으면 언제나 객체라 둘째 조건은 타입 좁히기용 — 동작 차이 없음. 실제 화면 겹침 쌓임·말풍선 경계는 T14·T15 몫. 이로써 AC-11 단위 범위 완료.
+  차단 사항 없음 → T14는 G1(고정 포트 E2E 슬롯) 배정 뒤 진행 가능.
 
 ### T14 겹친 구간 결과 화면을 브라우저에서 끝까지 확인한다
 - 담당: Codex · AC: AC-12 · 선행: G1
 - 테스트: e2e — `frontend/e2e/segment-overlap.spec.ts` `test("shows overlapping segments, unclassified time and seeks with the primary button")`, `test("shows dashes without a video length")`
-- 수정 파일: `frontend/e2e/segment-overlap.spec.ts`
+- 수정 파일: `frontend/e2e/segment-overlap.spec.ts`(새 테스트 파일만, 제품 코드 0줄)
+- 유형: 확인 테스트 — T1~T13이 이미 만든 동작을 브라우저에서 확인하므로 처음부터 통과할 수 있다(AGENTS.md 2절). 처음부터 통과하면 보고서에 `RED N/A — 확인 테스트`.
+  처음 실행에서 실패하면 제품 코드·기대를 고치지 않고 실패 원문과 함께 멈춰 보고한다(구현 결함 또는 계약 오류 — Claude가 판단).
+- 확인 가드(097-T16·T14 방식): 두 테스트가 통과한 뒤 기대를 하나씩 임시로 바꿔 같은 대상 명령으로 실패를 눈으로 확인하고 되돌린다 —
+  ① 첫 테스트의 오른쪽 클릭 뒤 `seekTo` 기대 0 → 1(실패: Received 0) ② 둘째 테스트의 결측 칸 "—" 기대 개수 4 → 3(실패). 되돌린 뒤 `git diff`로 원복을 확인하고 다시 통과시킨다.
+  가드 실패 로그 두 개를 보고서에 남긴다. 가드는 커밋에 들어가지 않으며, 커밋된 기대는 contract 8절·AC-12 값 그대로(완화 없음).
 - 메모: contract 8절 입력·기대. `segment-waveform.spec.ts`의 준비 코드(완료 작업·가로채기·YouTube 흉내)를 이 파일 안에 복사한다(공용 헬퍼 새로 만들지 않음, 기존 e2e 0줄).
   오른쪽 클릭 `click({ button: "right" })` 뒤 `__ytCalls`의 `seekTo` 0개, 왼쪽 클릭 뒤 정확히 1개. 320×800에서 `document.documentElement.scrollWidth − clientWidth ≤ 0`.
   VERIFY에 대상 `pnpm --dir frontend exec playwright test e2e/segment-overlap.spec.ts`(실제로 돈 테스트 수 2를 보고) 뒤 전체 `pnpm --dir frontend test:e2e`(배정된 포트, 기존 e2e 전부)를 더한다.

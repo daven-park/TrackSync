@@ -4,10 +4,18 @@ import { formatTimestamp } from "@/lib/timecode";
 import { useElementWidth } from "@/lib/use-element-width";
 import {
   aggregateBars, describeLabels, detailBarCount, DISPLAY_METHOD, keyPreview, timeAtX,
-  TOOLTIP, TOOLTIP_ALIGN, tooltipAnchor, type View,
+  LONG_PRESS_MS, TAP_SLOP_PX, TOOLTIP, TOOLTIP_ALIGN, tooltipAnchor, type View,
 } from "@/lib/waveform";
 import { LoudnessBars } from "./loudness-bars";
 import { FOCUS } from "./ui";
+
+type ActivePointer = {
+  id: number;
+  x: number;
+  moved: boolean;
+  held: boolean;
+  timer: ReturnType<typeof setTimeout> | null;
+};
 
 type Props = {
   loudness: number[];
@@ -26,7 +34,7 @@ export function WaveformDetail({ loudness, segments, end, currentTime, view, onV
   const describe = (t: number) => describeLabels(labelsAt(segments, t));
   const anchor = hover && tooltipAnchor(hover.x);
   const sample = hover && loudness[Math.floor(hover.time)];
-  const pointer = useRef<number | null>(null);
+  const pointer = useRef<ActivePointer | null>(null);
   const { start, span } = view;
   const bars = detailBarCount(span, width);
   const { values, labels } = useMemo(() => {
@@ -50,12 +58,16 @@ export function WaveformDetail({ loudness, segments, end, currentTime, view, onV
   }
 
   function finish(event: PointerEvent<HTMLDivElement>) {
-    if (pointer.current !== event.pointerId) return;
+    const active = pointer.current;
+    if (active?.id !== event.pointerId) return;
     pointer.current = null;
+    if (active.timer !== null) clearTimeout(active.timer);
     setPreview(null);
     const root = event.currentTarget;
     if (root.hasPointerCapture(event.pointerId)) root.releasePointerCapture(event.pointerId);
-    if (event.type === "pointerup") onSeek?.(pointerTime(event));
+    if (event.type === "pointerup" && !(active.held && !active.moved)) {
+      onSeek?.(pointerTime(event));
+    }
   }
 
   return (
@@ -94,11 +106,19 @@ export function WaveformDetail({ loudness, segments, end, currentTime, view, onV
           if (event.pointerType === "mouse" && event.button !== 0) return;
           if (!onSeek || pointer.current !== null) return;
           event.currentTarget.setPointerCapture(event.pointerId);
-          pointer.current = event.pointerId;
+          const active: ActivePointer = {
+            id: event.pointerId, x: event.clientX, moved: false, held: false, timer: null,
+          };
+          if (event.pointerType === "touch" || event.pointerType === "pen") {
+            active.timer = setTimeout(() => { active.held = true; }, LONG_PRESS_MS);
+          }
+          pointer.current = active;
           setPreview(pointerTime(event));
         }}
         onPointerMove={(event) => {
-          if (pointer.current === event.pointerId) {
+          const active = pointer.current;
+          if (active?.id === event.pointerId) {
+            active.moved ||= Math.abs(event.clientX - active.x) > TAP_SLOP_PX;
             setPreview(pointerTime(event));
           } else if (pointer.current === null && event.buttons === 0) {
             const { left, width } = event.currentTarget.getBoundingClientRect();

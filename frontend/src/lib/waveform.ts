@@ -68,6 +68,8 @@ export const FOLLOW_LEAD = 0.1;
 export const FOLLOW_EDGE = 0.9;
 export const KEY_STEP = 5;
 export const KEY_STEP_LARGE = 60;
+export const LONG_PRESS_MS = 500;
+export const TAP_SLOP_PX = 4;
 
 export type View = { start: number; span: number };
 

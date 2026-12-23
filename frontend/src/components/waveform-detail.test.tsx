@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { exclusiveLabelAt } from "@/lib/segments";
-import { TOOLTIP } from "@/lib/waveform";
+import { LONG_PRESS_MS, TOOLTIP } from "@/lib/waveform";
 import { WaveformDetail } from "./waveform-detail";
 
 vi.mock("@/lib/segments", async (importOriginal) => {
@@ -308,4 +308,79 @@ it("shows the time, label and raw loudness on hover", () => {
   fireEvent.pointerLeave(root);
   expect(root).not.toHaveTextContent("미분류");
   expect(onSeek).not.toHaveBeenCalled();
+});
+
+it("keeps a touch long press from seeking", () => {
+  vi.useFakeTimers();
+  try {
+    const { root, props, onSeek } = setup();
+    const down = (pointerType = "touch") =>
+      fireEvent.pointerDown(root, { ...point(100), pointerType, button: 0 });
+    function checkFinish(seconds?: number) {
+      if (seconds === undefined) {
+        expect(onSeek).not.toHaveBeenCalled();
+      } else {
+        expect(onSeek).toHaveBeenCalledTimes(1);
+        expect(onSeek.mock.calls[0][0]).toBeCloseTo(seconds, 3);
+      }
+      expect(props.onViewChange).not.toHaveBeenCalled();
+      expect(screen.queryByTestId("preview-cursor")).toBeNull();
+      expect(root.hasPointerCapture(1)).toBe(false);
+      expect(vi.getTimerCount()).toBe(0);
+      onSeek.mockClear();
+    }
+
+    for (const pointerType of ["touch", "pen"]) {
+      down(pointerType);
+      vi.advanceTimersByTime(LONG_PRESS_MS);
+      expect(screen.getByTestId("preview-cursor")).toBeInTheDocument();
+      expect(root).toHaveAttribute("aria-valuetext", "21:40 · 미분류");
+      fireEvent.pointerMove(root, point(103));
+      fireEvent.pointerUp(root, point(103));
+      checkFinish();
+    }
+
+    down();
+    vi.advanceTimersByTime(LONG_PRESS_MS - 1);
+    fireEvent.pointerUp(root, point(100));
+    checkFinish(1300);
+
+    down();
+    vi.advanceTimersByTime(LONG_PRESS_MS + 200);
+    fireEvent.pointerMove(root, point(300));
+    fireEvent.pointerUp(root, point(400));
+    checkFinish(1600);
+
+    down();
+    fireEvent.pointerMove(root, point(105));
+    fireEvent.pointerMove(root, point(100));
+    vi.advanceTimersByTime(LONG_PRESS_MS);
+    fireEvent.pointerUp(root, point(100));
+    checkFinish(1300);
+
+    down("mouse");
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(LONG_PRESS_MS);
+    fireEvent.pointerUp(root, point(100));
+    checkFinish(1300);
+
+    down();
+    vi.advanceTimersByTime(LONG_PRESS_MS);
+    fireEvent.pointerMove(root, point(104));
+    fireEvent.pointerUp(root, point(104));
+    checkFinish();
+    down();
+    fireEvent.pointerUp(root, point(100));
+    checkFinish(1300);
+
+    down();
+    fireEvent.pointerCancel(root, point(100));
+    checkFinish();
+    down("pen");
+    root.releasePointerCapture(1);
+    fireEvent.lostPointerCapture(root, point(100));
+    checkFinish();
+  } finally {
+    vi.useRealTimers();
+  }
 });

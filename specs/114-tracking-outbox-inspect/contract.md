@@ -270,7 +270,8 @@ if __name__ == "__main__":
 `main` 규칙(순서대로; 각 단계의 거절은 `render_refusal(reason).decode("ascii")`를 출력에 한 번 쓰고 표의 코드를 돌려준다):
 
 1. 출력은 `stdout`이 `None`이면 `sys.stdout`. 인자 해석은 `error`가 `InspectRefused(USAGE)`를 던지는 `argparse.ArgumentParser` 하위 클래스(`add_help=False`, `allow_abbrev=False`)로:
-   `--outbox`(필수 문자열), `--limit`(`type=int`, 기본 `INSPECT_DEFAULT_LIMIT`). `argv`가 `None`이면 `sys.argv[1:]`.
+   `--outbox`(필수 문자열, `action="append"`), `--limit`(`type=int`, 기본 `INSPECT_DEFAULT_LIMIT`). `argv`가 `None`이면 `sys.argv[1:]`.
+   `--outbox`가 두 번 이상 나오면(같은 경로든 다른 경로든) `USAGE`다 — argparse 기본(마지막 값 채택)을 쓰지 않아 "명시한 outbox 하나만"을 지킨다(2026-12-23 spec-verify 정정, `b730248` 구현 그대로·제품 변경 없음).
    `limit`이 `1..INSPECT_MAX_LIMIT` 밖이거나, `outbox`가 빈 문자열이거나 `sqlite:`·`file:`로 시작하거나 `://`를 담으면 `USAGE`. 모르는 옵션(`--requeue`·`--delete`·`--finalize`·`--help` 등)도 `USAGE`. 파일을 건드리기 전이다.
 2. `db = open_outbox_read_only(Path(outbox))`. `OutboxUnavailableError` → `OUTBOX_UNAVAILABLE`.
 3. `try: inspection = read_outbox_inspection(db, limit=limit)`, `sqlite3.Error` → `OUTBOX_UNAVAILABLE`(`from None`), `InspectRefused`는 그 이유대로. `finally: db.close()`.
@@ -362,6 +363,7 @@ if __name__ == "__main__":
 | 키 변조 파일 | 4 | `invalid_stored_data` |
 | 읽기 중 SQLite 오류(`read_outbox_inspection`을 `sqlite3.OperationalError`를 내는 함수로 monkeypatch) | 6 | `outbox_unavailable`, 연결 닫힘 |
 | 사용법(parametrize): 인자 없음, `--outbox` 값 없음, `--outbox ""`, `sqlite:///x.db`, `file:x.db`, `http://x/y`, `--limit 0`, `--limit 1001`, `--limit x`, `--requeue LIVE_KEY`, `--delete`, `--finalize`, `--help`, `--out` 축약 | 64 | `usage`, stderr 빔, `open_outbox_read_only`가 불리지 않음(monkeypatch로 실패하게 해 둠) |
+| `--outbox` 반복: 같은 경로 두 번, 다른 경로 두 번(2026-12-23 spec-verify 정정) | 64 | `usage`, stderr 빔, 파일을 열지 않음. **커밋된 테스트 없음** — `b730248` 구현 동작을 문서화한 항목이며 spec-verify가 격리된 합성 서브프로세스 탐침으로 확인해 검증 기록에 따로 남긴다(AC-4 목록 밖, 회귀 테스트 추가는 후속 선택) |
 | 기본값(`argv=None`·`stdout=None`, `monkeypatch.setattr(sys, "argv", …)`·`capsys`) | 0 | 성공(기본값 경로 커버) |
 | 의존 | — | `inspect_module_imports() == INSPECT_MODULE_IMPORTS`이고 T4가 바꾼 상수가 1절 최종 집합 27개와 문자 그대로 같음(`ast`, `==`. T1·T2·T3 테스트 파일은 고치지 않는다), 쓰지 않는 이름·`immutable`·`nolock` 원문 없음, `src/setlister/**` 역방향 import 0건, `pyproject.toml`에 `outbox_inspect` 없음 |
 

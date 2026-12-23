@@ -1,7 +1,7 @@
 ---
 id: "114"
 title: 멈춘 outbox 행 읽기 전용 조회 CLI (이유·스풀 유무·크기, 쓰기·이동·네트워크 없음)
-status: Planned        # 2026-12-23 설계(Claude)·D1~D11 총괄 승인(`57405e5` 권고 그대로, 오프라인 조회 한정)
+status: Done           # 2026-12-23 spec-verify 통과(Claude). 설계·D1~D11 총괄 승인 `57405e5`(오프라인 조회 한정)
 milestone: Post-MVP
 domains: [ING]
 prd: [NFR-04, NFR-10]   # 운영 관측 FR 추가는 089 X8-Doc
@@ -149,6 +149,32 @@ T1~T4로 끝난다. 바꾸는 제품 파일은 새 모듈 하나다.
 - 2026-12-23 설계 정정(총괄 승인, T2 STOPPED 편집 전 — T1 `fb4a487`·검토 기록 `ffc496f`는 그대로): T1 테스트가 모듈 import 집합을 T1 시점 4개와 `==`로 고정해, T2가 늘리는 import(`pydantic` 등)를 T2 수정 파일 밖 테스트가 막았다.
   정확한 비교와 쓰지 않는 이름 검사는 유지하고, 단계별 정확한 집합(T1 4·T2 20·T3 22·T4 27)을 contract 1절 표로 정했다. 집합은 도우미 상수 `INSPECT_MODULE_IMPORTS` 한 곳에 두고 각 태스크가 그 상수만 바꾼다.
   T2만 `test_outbox_inspect_open.py`의 집합 줄과 import 목록 두 곳을 상수로 바꾼다(T2 수정 파일에 추가). T3·T4는 앞 태스크 테스트 파일을 고치지 않아 `agent_scope.py` 범위가 각 태스크 목록 그대로 맞는다. 제품 동작·AC·D1~D11은 바뀌지 않는다.
+
+## 검증 기록 (2026-12-23, Claude spec-verify)
+
+- 커밋 범위: `5a1b9c9..d425f38`(첫 구현 `fb4a487`의 부모 ~ T4 검토 기록). 구현 커밋 `fb4a487`(T1)·`38ec26f`(T2)·`cbb9fc8`(T3)·`b730248`(T4). 검증 시 작업 트리 깨끗함, 제품·테스트 변경 없음.
+- **첫 단계 문서 정정(총괄 승인)**: contract 5절 1단계에 "`--outbox`가 두 번 이상이면(같은·다른 경로) `USAGE`, 열기 전"을, 6.5 표에 그 항목을 적었다. `b730248`의 `action="append"`·`len(args.outbox) != 1` 동작을 문서화한 것이며 제품은 바꾸지 않았다. 커밋된 테스트는 없고(6.5 표에 명시) 아래 탐침 A로 확인했다.
+- 백엔드 게이트(`.venv/Scripts` PATH 앞, `PYTHONUTF8=1 UV_OFFLINE=1 uv run --no-sync`, 설치·sync 없음): `ruff check .` All checks passed · `ruff format --check .` 838 files already formatted · `mypy` Success: no issues found in 117 source files ·
+  `pytest -q` **2531 passed, 13 deselected**, 8 warnings(143.77s), Required test coverage of 100% reached — TOTAL 8101문 0 누락·1812분기 0 부분, `src/setlister/tracking/outbox_inspect.py` 214문·64분기 100%. 보존 회귀 목록(`test_architecture`·`test_tracking_outbox`·`test_tracking_spool_outbox`·`test_tracking_upload_outbox`·`test_tracking_lifecycle`·`test_backfill_read_only`) `--no-cov` 179 passed.
+  E2E·프론트엔드는 이 스펙이 건드리지 않아(백엔드 CLI 모듈 하나, UI 없음) 총괄 지시대로 실행하지 않았다.
+- 114 테스트 넷 `pytest --no-cov -v`: **114 passed**. tasks.md에 적힌 테스트 이름 35개 + T3 추가 테스트 1개가 모두 실행 목록에 있고 PASSED(실패·건너뜀 0).
+
+| AC | 테스트(실행된 경우 수) | 결과 |
+|---|---|---|
+| AC-1 | `test_outbox_inspect_open.py`: `test_read_only_uri_escapes_the_path`·`test_closed_wal_outbox_reads_without_changing_the_main_file`·`test_unavailable_outboxes_are_not_created`·`test_unescaped_uri_counterexample_creates_a_file`·`test_product_engine_counterexamples_write`·`test_open_module_imports_and_dependency_direction` (6) | 통과 |
+| AC-2 | `test_outbox_inspect_report.py`: `test_known_error_formats_pass_through`(14)·`test_other_errors_are_unrecognized`(11)·`test_error_allowlist_matches_the_writers`·`test_unknown_enum_values_are_unrecognized`(5)·`test_models_refuse_unprintable_values`(21)·`test_report_has_exactly_the_contract_keys`·`test_report_carries_no_private_text`·`test_empty_report`·`test_refusal_report_is_the_reason_only`(4)·`test_report_module_imports` (60) | 통과 |
+| AC-3 | `test_outbox_inspect_read.py`: `test_reads_stopped_rows_with_reason_and_spool`·`test_limit_truncates_but_totals_cover_all_rows`·`test_invalid_limit_reads_nothing`(4)·`test_v1_outbox_has_no_spool_and_is_not_migrated`·`test_unsupported_schemas_are_refused`(4)·`test_invalid_stored_values_are_refused`(5)·`test_stored_spool_columns_are_reported_as_stored`·`test_one_transaction_reads_one_snapshot`·`test_open_writer_does_not_block_the_read`·`test_read_selects_only_contract_columns`·`test_read_module_imports` + T3 추가 `test_schema_refusal_survives_an_already_rolled_back_transaction`(규칙 2 `finally` 분기, tasks.md T3 문서 정정) (22) | 통과 |
+| AC-4 | `test_outbox_inspect_cli.py`: `test_cli_prints_the_report_and_changes_nothing`·`test_cli_output_is_deterministic`·`test_cli_limit_truncates`·`test_refusals_map_to_exit_codes`(6)·`test_sqlite_errors_while_reading_are_unavailable`·`test_usage_errors_exit_64_without_opening`(14)·`test_defaults_use_process_argv_and_stdout`·`test_cli_module_imports_and_dependency_direction` (26) | 통과 |
+
+- 계약 대조(contract 1~5절 ↔ `outbox_inspect.py` 전체 읽음): 1절 import 27개 == 도우미 상수 == 실제(테스트), 쓰지 않는 이름·`immutable`/`nolock`·`os`/`environ`/`print`/`stderr`/`logging`/시계 원문 0건, `src/`·`pyproject.toml` 역방향 참조 0건. 2절 URI·열기 순서·오류 문구 하나, 3절 상수·모델 셋·검사·렌더링, 4절 규칙 1~11·SQL 열·필터·정렬·v1 상수 열, 5절 `EXIT_CODES`·파서(`add_help=False`·`allow_abbrev=False`·`error` → `USAGE`)·1~4단계 — 위 정정 뒤 모두 일치.
+  D1~D11은 T1~T4 검토 기록과 이 대조로 코드에 반영됨을 확인했다(D1 모듈 하나·`sqlite3`만, D2 보조 파일만, D3 `--outbox`만·환경 없음, D4 버전 1·2·이전 없음, D5 허용 필드, D6 `last_error` 허용 형식, D7 `size_bytes` 열, D8 limit 100·1..1000·정렬·전체 합계, D9 보고서 전체 거절, D10 종료 코드표, D11 `BEGIN`/`ROLLBACK` 하나).
+  CONTRIBUTING 3.1: `Any`·맨 컬렉션·`# type: ignore`·`model_construct`·새 `pragma` 0건, 새 Protocol·추상 클래스 없음, 문자열 상태는 `StrEnum`·`Literal`. `git diff --quiet c0c5cc4..HEAD`(114 스펙 폴더·새 모듈·도우미·114 테스트 넷 제외) rc=0 — "수정 파일이 아닌 것" 변경 없음, 활성화(진입점·등록) 없음.
+- 탐침(커밋된 테스트와 별개, 저장소 밖 scratchpad `v114/probe_cli.py`·`audit_run.py`·로그 `probe_cli.log`·`probe_cli_result.json`; 합성 `closed_outbox` 두 개(`SPECIAL_NAME`·`plain.db`)를 임시 폴더에만, 빈 작업 폴더, `SETLISTER_TRACKING_OUTBOX_PATH`=다른 빈 파일·salt=`SECRET`, 실제 데이터·네트워크·포트 없음). 각 경우를 `python -m setlister.tracking.outbox_inspect` 별도 프로세스와 감사 훅 래퍼(소켓 생성 차단, `sqlite3.connect`·`socket.*`·`subprocess.*`·임시 폴더 `open` 기록) 두 방식으로 돌렸다.
+  - **A. `--outbox` 반복**: 같은 경로 두 번, 다른 두 outbox, `--outbox=A --outbox=B`, 없는 두 경로, 사이에 `--limit 1`이 낀 경우 — 10회 모두 종료 64, stdout JSON 하나 `{"reason":"usage","report_schema":"1","status":"refused"}`, stderr 0 B, `sqlite3.connect` 0건, 두 outbox 폴더 지문(보조 파일 포함) 그대로, 없는 경로 파일 안 생김, 작업 폴더 빈 채.
+  - B. 스모크: 특수 경로 성공 0(두 프로세스 출력 바이트 같음, 프로세스 내 `render_inspection`과 `\r\n` 변환만 다름 — 5절 메모), `sqlite3.connect`는 퍼센트 이스케이프 `…?mode=ro` URI 하나, 처음 연 뒤 새 항목은 D2 `-shm`(32768)·`-wal`(0)뿐, 본 파일 그대로, 출력에 `SECRET`·`PATH_TOKEN`·`\` 없음. `--limit 1` 0, 없는 경로 6, `file:x.db` 64(연결 0건).
+  - 관찰(결함 아님): 감사 훅이 모든 실행에서 `socket.gethostname` 1건을 본다. import 시 `setlister.tracking.outbox` → SQLAlchemy `util/compat.py`의 `platform.machine()` → `platform.uname()`이 부르는 로컬 호출이고 소켓을 만들지 않는다(래퍼가 소켓 생성을 막아도 성공). spec 관찰 10의 전이 import 구조와 같다. T4 검토 탐침의 "`socket.*` 0건"은 import 뒤에 건 훅 기준이었다.
+- 화면 확인: 해당 없음(UI 없음).
+- 남은 것(114 밖): `--outbox` 반복 회귀 테스트 추가는 후속 선택. T3 관찰 1(SUM 오버플로 → 6)·버전 정규식 중복은 정리 후보(계약 변경 먼저). FO-1~FO-7, `specs/README.md` 현황 반영(FO-7)은 총괄.
 
 ## 미결 사항
 

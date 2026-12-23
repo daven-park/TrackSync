@@ -111,4 +111,5 @@ T1이 만든 `test_outbox_inspect_open.py`는 T2에서 import 집합 줄 하나�
 ## 완료 뒤 (Claude)
 
 - spec-verify: test-pipeline 백엔드 1~7, AC-1~4 ↔ 실행 목록, contract 1~5절 ↔ 코드, `c0c5cc4..HEAD`에서 "수정 파일이 아닌 것" `git diff --quiet`, 합성 서브프로세스 스모크(`python -m setlister.tracking.outbox_inspect`, 소켓 차단, 특수 경로, 빈 작업 폴더).
+- **완료(2026-12-23)**: spec.md "검증 기록" — 게이트 통과(2531 passed·100%), AC-1~4 실행 확인(114 passed, T3 추가 테스트 포함), 계약 일치(5절·6.5 `--outbox` 반복 `USAGE` 정정 포함), 탐침 통과, status `Done`.
 - 총괄 보고: FO-1(요청 단위 `requeue`) 설계 착수 가능 여부, FO-2는 106 C2 사용자 결정 대기, FO-5·FO-7은 총괄 공유 문서.

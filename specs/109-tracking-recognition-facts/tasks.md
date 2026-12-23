@@ -79,7 +79,8 @@
 - 수정 파일: tests/recognition_facts_fixtures.py, tests/test_recognition_facts_payload.py
 - 메모:
   - 확인 테스트다. **제품 코드를 바꾸지 않는다**. 실패하면 고치지 말고 멈추고 보고한다. RED 대신 반례 재현을 보고한다:
-    작업 사본에서 `recognition_facts`의 OFF 분기를 잠시 지워 OFF 통계가 `model_dump` 경로로 가게 하면 OFF 줄들이 `ValidationError`(`recognition off must not carry suggest results`)로 실패함을 확인하고 되돌린다(커밋하지 않음).
+    작업 사본에서 `recognition_facts`의 OFF 분기를 잠시 지워 OFF 통계가 `model_dump` 경로로 가게 하면 OFF 아홉 줄이 모두 `ValidationError`(`recognition skipped must have no_window, empty, failed`)로 실패하고 나머지 여섯 줄은 통과함을 확인하고 되돌린다(커밋하지 않음).
+    OFF 도우미의 `skipped={}`가 102 `payload.py`의 `skipped` 키 검사에서 먼저 거절되므로 뒤의 OFF 규칙(`recognition off must not carry suggest results`)에는 닿지 않는다. 어느 쪽이든 OFF 분기가 없으면 OFF 통계가 102 검증을 통과하지 못한다는 반례다.
     설계 시 probe(제품 미수정)로 4.4절 표 전체를 확인했다.
   - 비교 도우미(이 테스트 파일 안): `build_run_payload(live_full_facts().model_copy(update={"recognition": facts}))`에서 `recognition.`로 시작하는 지표·파라미터·태그, 파라미터 `catalog`, `missing`의 `recognition.`·`catalog` 키를 뽑는다.
   - `test_adapter_facts_reproduce_the_live_full_recognition_record`: contract 4.4절 "LIVE_FULL 재현" — 원래 LIVE_FULL과 뽑은 값이 모두 `==`, 전체 `missing == {"chunks.retries": "not_measured"}`.

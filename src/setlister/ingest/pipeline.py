@@ -12,7 +12,7 @@ import shutil
 import threading
 import time
 from collections.abc import Callable
-from concurrent.futures import Executor, ProcessPoolExecutor
+from concurrent.futures import Executor, Future, ProcessPoolExecutor
 from contextlib import suppress
 from functools import partial
 from pathlib import Path
@@ -100,11 +100,23 @@ class AnalysisTimer:
         self._classifier: str | None = None
         self._classifier_is_stub: bool | None = None
         self._times: dict[str, int] = {}
+        self._chunk_seconds: float | None = None
+        self._chunk_overlap_seconds: float | None = None
+        self._chunk_workers: int | None = None
+        self._submitted: int | None = None
+        self._walls: dict[int, float] = {}
         self._resource_supported = resource_supported
 
     def timing(self) -> AnalysisTiming:
         with self._lock:
+            walls = None
+            if self._submitted == len(self._walls):
+                walls = tuple(self._walls[i] for i in range(len(self._walls)))
             return AnalysisTiming(
+                chunk_seconds=self._chunk_seconds,
+                chunk_overlap_seconds=self._chunk_overlap_seconds,
+                chunk_workers=self._chunk_workers,
+                chunk_wall_seconds=walls,
                 download_started_ms=self._times.get("download"),
                 extract_started_ms=self._times.get("extract"),
                 segmenting_started_ms=self._times.get("segmenting"),
@@ -141,6 +153,63 @@ class AnalysisTimer:
                 self._times.pop(step, None)
                 logger.warning("Analysis timing skipped %s for source %s", step, self._source_id)
 
+    def _chunk_settings(self, seconds: int, overlap: int) -> None:
+        with self._lock:
+            try:
+                self._chunk_seconds, self._chunk_overlap_seconds = float(seconds), float(overlap)
+            except Exception:
+                logger.warning("Analysis timing skipped %s for source %s", "chunk_settings", self._source_id)
+
+    def _executor_factory(self, factory: Callable[[], Executor]) -> Callable[[], Executor]:
+        with self._lock:
+            try:
+                self._chunk_workers = (
+                    MAX_CHUNK_WORKERS if factory is _PRODUCTION_CHUNK_EXECUTOR_FACTORY else None
+                )
+                self._submitted = 0
+                return lambda: _TimedExecutor(factory(), self)
+            except Exception:
+                logger.warning("Analysis timing skipped %s for source %s", "executor", self._source_id)
+                return factory
+
+
+class _TimedExecutor(Executor):
+    def __init__(self, inner: Executor, timer: AnalysisTimer) -> None:
+        self._inner = inner
+        self._timer = timer
+
+    def submit[**P, T](self, fn: Callable[P, T], /, *args: P.args, **kwargs: P.kwargs) -> Future[T]:
+        timer = self._timer
+        try:
+            start = timer._monotonic_ns()
+        except Exception:
+            start = None
+            logger.warning("Analysis timing skipped %s for source %s", "chunk_wall", timer._source_id)
+
+        future = self._inner.submit(fn, *args, **kwargs)
+        with timer._lock:
+            index = timer._submitted or 0
+            timer._submitted = index + 1
+        if start is None:
+            return future
+
+        def finished(_: Future[T]) -> None:
+            try:
+                seconds = (timer._monotonic_ns() - start) / 1e9
+                with timer._lock:
+                    timer._walls[index] = seconds
+            except Exception:
+                logger.warning("Analysis timing skipped %s for source %s", "chunk_wall", timer._source_id)
+
+        try:
+            future.add_done_callback(finished)
+        except Exception:
+            logger.warning("Analysis timing skipped %s for source %s", "chunk_wall", timer._source_id)
+        return future
+
+    def shutdown(self, wait: bool = True, *, cancel_futures: bool = False) -> None:
+        self._inner.shutdown(wait, cancel_futures=cancel_futures)
+
 
 def data_root() -> Path:
     """Overridable so the e2e backend keeps its audio out of the dev `data/sources` (specs/009)."""
@@ -160,6 +229,9 @@ def published_upload_path(source_id: int) -> Path:
 # Two workers: each one loads torch and the 330 MB PANNs checkpoint (specs/018 R6).
 MAX_CHUNK_WORKERS = 2
 CHUNK_EXECUTOR_FACTORY: Callable[[], Executor] = partial(ProcessPoolExecutor, max_workers=MAX_CHUNK_WORKERS)
+_PRODUCTION_CHUNK_EXECUTOR_FACTORY = CHUNK_EXECUTOR_FACTORY
+CHUNK_SECONDS = 600
+CHUNK_OVERLAP_SECONDS = 15
 
 
 def _get_source_or_raise(session: Session, source_id: int) -> SourceRecord:
@@ -188,7 +260,16 @@ def _extract_chunks_and_finish(
     if timer is not None:
         timer._stage("extract")
 
-    chunks = extract_and_chunk(audio_path, source_dir / "chunks")
+    if timer is None:
+        chunks = extract_and_chunk(audio_path, source_dir / "chunks")
+    else:
+        chunks = extract_and_chunk(
+            audio_path,
+            source_dir / "chunks",
+            chunk_seconds=CHUNK_SECONDS,
+            overlap_seconds=CHUNK_OVERLAP_SECONDS,
+        )
+        timer._chunk_settings(CHUNK_SECONDS, CHUNK_OVERLAP_SECONDS)
 
     records = [
         ChunkRecord(
@@ -212,7 +293,14 @@ def _extract_chunks_and_finish(
     if timer is not None:
         timer._stage("segmenting")
 
-    process_chunks(session, records, processor=processor, executor_factory=CHUNK_EXECUTOR_FACTORY)
+    process_chunks(
+        session,
+        records,
+        processor=processor,
+        executor_factory=CHUNK_EXECUTOR_FACTORY
+        if timer is None
+        else timer._executor_factory(CHUNK_EXECUTOR_FACTORY),
+    )
     finalize_source(session, source, timer=timer)
 
 

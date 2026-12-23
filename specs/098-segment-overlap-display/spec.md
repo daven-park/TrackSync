@@ -1,7 +1,7 @@
 ---
 id: "098"
 title: 겹친 구간 표시 — 배타 색·분류 띠·겹친 라벨 말풍선·미분류·영상 길이 기준 비율 (C/D 화면 연동)
-status: Done
+status: In Progress
 milestone: Post-MVP
 domains: [UI, SEG]
 prd: [FR-14, FR-20, FR-26, NFR-08, NFR-10]
@@ -48,7 +48,9 @@ depends_on: ["082", "090", "097", "103"]
   구간 길이 합 같은 다른 분모로 대신하지 않는다. 띠·막대 색은 그대로 그린다. (NFR-10)
 - R7. **범례 미분류.** 음량 경로 범례 맨 뒤에 "미분류"(점 `bg-outline-variant`)를 둔다. 082 칸 막대 경로는 미분류가 빈 바탕이라 범례를 바꾸지 않는다. (FR-14)
 - R8. **주 버튼만 이동.** 개요·상세에서 `pointerType === "mouse"`이고 `button !== 0`인 `pointerdown`은 무시한다(이동·창 끌기·미리보기 0번). 브라우저 메뉴(`contextmenu`)는 막지 않는다.
-  터치·펜은 그대로다(097 R9 `touch-pan-y`, 터치 끌기 = 놓을 때 한 번 이동). 상세에 `[-webkit-touch-callout:none]`을 더해 길게 누르기 말풍선 메뉴를 줄인다. (FR-20, NFR-08)
+  터치·펜은 097 R9 `touch-pan-y`이고, **짧은 탭과 끌기는 놓을 때 한 번 이동, 길게 누르기는 0번 이동**이다 — 길게 누르기 = `pointerType`이 `"touch"`·`"pen"`이고
+  누른 뒤 `LONG_PRESS_MS`(500ms) 이상 지났으며 그동안 누른 x에서 `TAP_SLOP_PX`(4px) 넘게 움직인 적이 없는 누름(contract 3.3절). 움직인 뒤에는 오래 걸려도(느린 끌기) 끌기다.
+  상세는 누르는 동안 미리보기 말풍선을 그대로 보여 주고(라벨 확인), 놓으면 지운다. 마우스·키보드 동작은 바뀌지 않는다. 상세에 `[-webkit-touch-callout:none]`을 더해 길게 누르기 말풍선 메뉴를 줄인다. (FR-20, NFR-08)
 - R9. **렌더 비용.** 막대 라벨은 `useMemo`로 (구간, 막대 수, 범위)가 바뀔 때만 다시 계산한다 — 재생 폴링(500ms)으로 `currentTime`만 바뀌면 `exclusiveLabelAt`를 다시 부르지 않는다.
   띠 구간과 `segmentCoverage`도 같은 방식으로 메모한다. 칸 목록 캐시 export는 만들지 않는다(필요하면 화면 점검 뒤 D에 요청). (NFR-10)
 - R10. **보존.** 막대 높이 = 원본 음량(`aggregateBars`, 절대 척도), 말풍선 음량 = 원본 1초 값. 플레이어는 B의 하나뿐이며 한 동작에 `onSeek` 최대 한 번(097 R4).
@@ -72,6 +74,8 @@ depends_on: ["082", "090", "097", "103"]
 | AC-12 | E2E(합성 겹침 고정 입력, 실 YouTube·네트워크 없음): 비율 칸 50·4·4·13·미분류 29%와 "영상 길이 기준", 띠 4줄, 상세 겹친 시각 호버 "완곡 가창 + 대화/소통", 오른쪽 클릭 `seekTo` 0번 뒤 왼쪽 클릭 정확히 1번; 길이 `null` 응답이면 "—" 네 칸과 결측 문구; 320px에서 문서 가로 넘침 0px | R1~R8, R10 | e2e |
 | AC-13 | 화면 대조(Claude): 320·375·390·768·1024·1280·1440·1920 × 라이트·다크, 기준 `e3e7528`과 이후의 스크린샷 쌍; 가로 넘침 0px, 양 끝·가운데 말풍선이 카드 안, 범례·비율 칸 줄 수와 카드 높이 변화 기록, BGM 띠 식별 가능, 키보드(Tab·←/→·Enter 한 번)·터치 흉내(끌기 말풍선 라벨, 길게 누르기 이동 0번) | R2~R8 | 화면 |
 | AC-14 | 비용·회귀(Claude): 합성 863구간·21,846초 음량으로 재생 흉내 30초 동안 긴 작업(>50ms) 수와 `currentTime` 리렌더 시간 기록; 전체 게이트(lint·typecheck·vitest 커버리지 100%·build·Playwright 전체) 통과; 범위 diff가 contract 7절 파일뿐이고 `segments.ts`·`segments.test.ts`·백엔드 0줄; 컴포넌트에서 `labelAt`·`segmentShares` import 0건 | R9, R10 | 전체 + 검토 |
+| AC-15 | 가짜 타이머(`vi.useFakeTimers`)로: 상세·개요에서 `pointerType` `"touch"`·`"pen"` 누름을 `LONG_PRESS_MS`만큼 흘리고 4px 이내에서 놓으면 `onSeek`·`onViewChange` 0번(상세는 누르는 동안 미리보기 보임·놓으면 없음, 캡처 해제); `LONG_PRESS_MS − 1`에서 놓으면 지금처럼 한 번 이동; 오래 누른 뒤 4px 넘게 움직인 느린 끌기(상세)는 놓을 때 한 번; 4px 넘게 움직였다 제자리로 돌아온 누름(상세)도 끌기로 한 번; 마우스 주 버튼은 오래 눌러도 한 번; 개요 창 길게 누른 뒤 끌기는 지금처럼 이동만; 놓은 뒤 남은 타이머 0개 | R8, R10 | unit |
+| AC-16 | E2E(합성 겹침 고정 입력, 터치 문맥 375px, CDP 터치): 상세 짧은 탭 `seekTo` 정확히 1번, 상세·개요 900ms 길게 누르기 각 0번(1.5초 기다린 뒤), 상세 700ms 누른 뒤 끌기 정확히 1번 | R8 | e2e |
 
 ## 계약
 
@@ -96,7 +100,12 @@ depends_on: ["082", "090", "097", "103"]
 
 ## 검증 기록
 
-**spec-verify 2026-12-23 (Claude, T15 포함) — 통과(아래 "확인 못 함" 1항목 명시).** 커밋 범위 `78fff42..4b3c975`(첫 구현 T1 `393ee2f`의 부모 ~ T14 검토 기록), 화면 대조 기준 `e3e7528`.
+**재개 (2026-12-23, 설계 정정)** — 아래 첫 spec-verify의 "통과"는 **철회한다.** AC-13과 contract 9절 마지막 줄은 터치 흉내 "길게 누르기 이동 0번"을 요구하는데 T15 측정은 1번이었다
+(기준 빌드도 1번). 기준과 같다는 것은 AC를 면제하지 않으며, R8 "터치 = 놓을 때 한 번"과 AC-13의 충돌은 결함을 받아들일 근거가 아니라 스펙 모호함이었다. 해소: R8에 길게 누르기 규칙을 더하고(contract 3.3절),
+AC-15(단위)·AC-16(E2E)을 더해 T16~T18(Codex)로 구현하고 T19(Claude)가 AC-13 터치 항목·영향 측정·전체 게이트를 다시 본다. 그때까지 상태 In Progress, AC-13은 미충족이다.
+그 밖 AC-1~12·14 결과와 아래 기록은 `4b3c975` 기준 사실로 유지하고, T19가 고친 빌드에서 게이트·회귀를 다시 확인한다.
+
+**spec-verify 2026-12-23 (Claude, T15 포함) — 철회됨(위 "재개"). 당시 판정: 통과(아래 "확인 못 함" 1항목 명시).** 커밋 범위 `78fff42..4b3c975`(첫 구현 T1 `393ee2f`의 부모 ~ T14 검토 기록), 화면 대조 기준 `e3e7528`.
 원문 로그·스크린샷·측정값은 `.agent-reports/098-T15/`(gitignore), 스크립트는 `.agent-reports/098-T15-prep/`(RUNBOOK·`t15.spec.ts`·`synthetic.ts`).
 
 격리 환경: 워크트리 `4b3c975` 깨끗한 상태, Node 22.24.0, `corepack pnpm@10.30.1` 오프라인. 백엔드는 WSL 새 디렉터리에 단계마다 `git archive 4b3c975`(`get-tar-commit-id` 일치, tar sha256 동일)
@@ -127,7 +136,7 @@ depends_on: ["082", "090", "097", "103"]
 | AC-10 | `segment-timeline.test.tsx` shows shares of the video length with unclassified time · shows the measured shares | 통과 |
 | AC-11 | `segment-timeline.test.tsx` stacks overlapping blocks by priority and lists their labels · shows a time and label tooltip on hover | 통과 |
 | AC-12 | e2e `segment-overlap.spec.ts` shows overlapping segments, unclassified time and seeks with the primary button · shows dashes without a video length | 통과 |
-| AC-13 | T15 화면 대조(아래) | 통과 — 길게 누르기 1항목 확인 못 함 |
+| AC-13 | T15 화면 대조(아래) | **미충족** — 길게 누르기 0번이 아니라 1번(재개, T16~T19) |
 | AC-14 | T15 비용·회귀(아래) | 통과 |
 
 **계약 대조** — 7절 변경 파일: `git diff --stat e3e7528..4b3c975` 11파일 전부 7절 표 안(+756 −54). `segments.ts`·`segments.test.ts`·`loudness-bars.tsx`·`result-area.tsx`·`ui.ts`·`globals.css`·백엔드·`package.json`·락파일·기존 e2e 0줄.
@@ -150,9 +159,10 @@ depends_on: ["082", "090", "097", "103"]
 - 터치 흉내(375, CDP): 끌기 중 말풍선 "06:57 · 완곡 가창 + 대화/소통"·`seekTo` 0번, 놓은 뒤 1번, 가로 스크롤 0, 상세에 `[-webkit-touch-callout:none]`.
   **확인 못 함 — 길게 누르기 0번:** 흉내 900ms 누름(원시 touch 이벤트와 `Input.synthesizeTapGesture` 둘 다)은 `pointerdown`·`pointerup`만 생기고 `contextmenu`·`pointercancel`이 없어, 앱이 R8대로 "놓을 때 한 번 이동"으로 처리해 1번 이동했다(기준 빌드도 1번).
   실제 기기의 길게 누르기 메뉴가 `pointercancel`을 내는지는 이 환경에서 확인할 수 없다. contract에는 길게 누르기를 이동과 구분하는 규칙이 없고(3.2절은 메뉴를 줄이는 클래스만), R8 "터치 = 놓을 때 한 번"과 맞는 동작이라 결함으로 보지 않았다 — 0번을 보장하려면 별도 스펙에서 누름 시간 규칙을 정해야 한다.
+  → **정정(재개):** 이 판단은 틀렸다. AC-13이 0번을 요구하므로 미충족이며, 규칙은 별도 스펙이 아니라 이 스펙 contract 3.3절·T16~T19에서 정한다.
 
 **비용·회귀(AC-14)** — 합성 입력, 1440 라이트, 재생 흉내(시계가 흐르는 YouTube 흉내, 500ms 폴링) 30초: 폴링 60번, 긴 작업(>50ms) **0건**(쉬는 10초도 0건),
 폴링 → 화면 커밋(MutationObserver) p50 2.2ms·p95 8.9ms·최대 10.4ms, CDP TaskDuration +459ms·ScriptDuration +184ms/30초. 기준 빌드: 긴 작업 0건, p50 3.1·p95 12.1·최대 22.4ms.
 막대 라벨 계산이 긴 작업 원인이 아니므로 D에 칸 목록 export를 요청하지 않는다(R9 메모로 충분). 전체 게이트는 위 파이프라인, 범위 diff는 위 계약 대조.
 
-**남은 것(098 밖)** — D: `labelAt`·`segmentShares` 삭제(HANDOFF "D로 넘기는 것"). 길게 누르기 이동 규칙이 필요하면 별도 스펙. `specs/README.md` 현황 행은 총괄.
+**남은 것** — 098 안: T16~T19(길게 누르기, 재개). 098 밖 D: `labelAt`·`segmentShares` 삭제(HANDOFF "D로 넘기는 것"). `specs/README.md` 현황 행은 총괄.

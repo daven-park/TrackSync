@@ -115,6 +115,26 @@ F1·`from` 0·`to` 25.4 기대(left·width, `parseFloat` 뒤 `toBeCloseTo(x, 3)`
 - `onPointerDown`: `setHover(null)` 다음, 캡처 전에 `if (event.pointerType === "mouse" && event.button !== 0) return;`.
 - 루트 className에 `[-webkit-touch-callout:none]`를 `select-none` 바로 뒤에 더한다(onSeek 유무와 무관). `contextmenu` 핸들러는 두지 않는다.
 
+### 3.3 터치·펜 길게 누르기 (T16·T17, 재개 — spec R8·AC-13·AC-15)
+
+- `frontend/src/lib/waveform.ts`에 상수 두 개를 export한다: `export const LONG_PRESS_MS = 500;` `export const TAP_SLOP_PX = 4;`
+  (`TAP_SLOP_PX`는 개요가 이미 쓰는 4px 탭 허용 폭 — 097 4절 — 에 이름을 붙인 것, 값 그대로).
+- **판정**: 누름이 길게 누르기 ⇔ `pointerdown.pointerType`이 `"touch"` 또는 `"pen"` ∧ 누른 뒤 `LONG_PRESS_MS`가 지남(아래 타이머가 돎) ∧ 누른 뒤 한 번도
+  `|clientX − 누른 clientX| > TAP_SLOP_PX`인 `pointermove`가 없었음(`moved`는 한 번 참이 되면 놓을 때까지 참 — 제자리로 돌아와도 끌기).
+  마우스와 `pointerType`이 빈 문자열인 이벤트는 타이머를 두지 않는다(마우스 동작·기존 테스트 불변).
+- **시간 재기 = 타이머**: 누를 때 `setTimeout(() => { active.held = true; }, LONG_PRESS_MS)`, 타이머 id를 gesture 객체에 둔다. `finish`(up·cancel·lostcapture)에서 늘 `clearTimeout`.
+  타이머는 gesture 객체 필드만 바꾸고 `setState`를 하지 않는다 — 언마운트 뒤 남아도 버려진 객체만 바꿔 경고·누수 없음(`useEffect` 정리 없음).
+  `event.timeStamp`를 쓰지 않는 이유: jsdom·CDP에서 결정적으로 정하기 어렵고, 타이머는 `vi.useFakeTimers`(저장소 관례, `copy-button.test.tsx` 등)로 정확히 경계를 시험할 수 있다.
+  동기 `fireEvent` 연속은 타이머가 끼어들 수 없어 기존 터치 테스트(타이머 안 흘림)는 그대로 짧은 탭이다.
+- **상세(`waveform-detail.tsx`, T16)**: `pointer` ref(`number | null`)를 `useRef<{ id: number; x: number; moved: boolean; held: boolean; timer: ReturnType<typeof setTimeout> | null } | null>(null)`로 바꾼다
+  (`x` = 누른 `clientX`). 기존 `pointer.current === …` 비교는 `?.id`로. `onPointerMove`에서 같은 포인터면 `moved ||= |Δx| > TAP_SLOP_PX` 뒤 미리보기 갱신(지금 그대로 — 누르는 동안 미리보기 말풍선이 보여 라벨을 확인할 수 있다).
+  `finish`: 지금 순서(ref 비움·미리보기 지움·캡처 해제) + `clearTimeout`, 이동 조건을 `event.type === "pointerup" && !(active.held && !active.moved)`로.
+- **개요(`waveform-overview.tsx`, T17)**: gesture 객체에 `held: boolean`·`timer` 필드. 타이머는 touch·pen이고 **창 밖 누름**(`start === null`)일 때만(창 끌기는 원래 이동하지 않음).
+  `onPointerMove`·`finish`의 리터럴 `4` 두 곳을 `TAP_SLOP_PX`로. `finish`: `clearTimeout` 뒤, 이동 안 함 조건에 `|| active.held`를 더한다. 그 밖(창 끌기·마커·`onViewChange(…, true)`) 그대로.
+- 근거(500ms): iOS `UILongPressGestureRecognizer` 기본 0.5초, Chromium·Android가 오래 써 온 길게 누르기 기본 500ms와 같은 관례값. 보통 탭은 수백 ms보다 훨씬 짧아 짧은 탭을 잘못 막을 위험이 낮다.
+  플랫폼이 더 일찍 메뉴를 띄워 `pointercancel`을 내면 기존 `finish`가 이미 0번이다. 값은 상수 하나라 바꾸려면 이 절과 테스트 경계만 고친다.
+- 접근성: 길게 누르기는 "이동 없이 그 시각의 라벨 보기"가 된다. 키보드(←/→ 미리보기·Enter)와 마우스는 바뀌지 않는다.
+
 ## 4. 조립 — `segment-timeline.tsx`
 
 - import: `labelAt`·`segmentShares` 제거, `EXCLUSIVE_PRIORITY`·`labelsAt`·`percentOf`·`segmentCoverage` 추가. `TimelineProps`에 `durationSeconds: number | null`을 더해 두 경로에 넘긴다(외부 props 불변).
@@ -196,7 +216,9 @@ p = coverage === null ? "영상 길이를 몰라 비율을 계산하지 않았�
 | `frontend/src/components/waveform-overview.tsx`·`.test.tsx` | T5·T6 |
 | `frontend/src/components/waveform-detail.tsx`·`.test.tsx` | T7~T10 |
 | `frontend/src/components/segment-timeline.tsx`·`.test.tsx` | T11~T13 |
-| `frontend/e2e/segment-overlap.spec.ts`(새) | T14 |
+| `frontend/e2e/segment-overlap.spec.ts`(새) | T14·T18 |
+| (재개) `waveform.ts`(상수 두 개만)·`waveform-detail.tsx`·`waveform-detail.test.tsx` | T16 |
+| (재개) `waveform-overview.tsx`·`waveform-overview.test.tsx` | T17 |
 
 그 밖(`segments.ts`·`segments.test.ts`·`loudness-bars.tsx`·`result-area.tsx`·`ui.ts`·`globals.css`·백엔드·`package.json`·락파일·기존 e2e)은 0줄.
 
@@ -226,3 +248,5 @@ segments: [
 - 잰다: 문서 가로 넘침(px), "감지 구간" 카드 높이 전후 차이, 범례·비율 칸 줄 수, 말풍선 경계(x = 2%·50%·98%)가 카드 안인지, BGM 띠 식별.
 - 비용: 재생 흉내 30초(`currentTime` 500ms 갱신) 동안 `PerformanceObserver("longtask")` 수와 리렌더 커밋 시간. 긴 작업이 라벨 계산 때문이면 D에 칸 목록 export를 요청(098 밖).
 - 상호작용: Tab → 슬라이더 → ←/→ 미리보기 말풍선 라벨 → Enter `seekTo` 1번; 마우스 오른쪽 `seekTo` 0번; 터치 흉내 끌기 말풍선 라벨·놓으면 1번, 길게 누르기 0번.
+- 재개(T19): 고친 빌드에서 터치 흉내 375px 전부(끌기·짧은 탭 1번·상세 길게 누르기 원시 터치 900ms와 `Input.synthesizeTapGesture` 900ms 각 0번·개요 길게 누르기 0번·700ms 누른 뒤 끌기 1번·누르는 동안 말풍선 라벨),
+  마우스(1440·375)·키보드 행을 다시 잰다(각 1.5초 기다린 수). 렌더·레이아웃 경로는 바뀌지 않으므로(gesture ref만) 폭 행렬·비용 측정은 다시 하지 않고, 바뀌었으면 그때 다시 잰다.

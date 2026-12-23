@@ -1,4 +1,13 @@
-# 098 인계 — C (2026-12-23, 설계 확정·Planned)
+# 098 인계 — C (2026-12-23, 재개·In Progress)
+
+## 재개 (2026-12-23) — 지금 할 일
+
+- T15가 터치 길게 누르기 1번 이동을 "확인 못 함·결함 아님"으로 넘겼지만 AC-13·contract 9절은 **0번**을 요구한다 → spec-verify 통과 철회, 상태 In Progress.
+- 정정 설계: spec R8(길게 누르기 = 터치·펜, 500ms 이상, 4px 넘게 움직인 적 없음 → 0번; 짧은 탭·끌기·느린 끌기 1번), AC-15·16 추가, contract 3.3절, tasks T16~T19.
+- **첫 태스크 — T16 (Codex)**: 상세 길게 누르기. 테스트 `waveform-detail.test.tsx` `it("keeps a touch long press from seeking")`(가짜 타이머),
+  수정 `waveform.ts`(`LONG_PRESS_MS`·`TAP_SLOP_PX` export만)·`waveform-detail.tsx`. 커밋 `fix(frontend): keep a touch long press on the detail from seeking` + `Task: 098-T16`.
+- 순서: T16 → T17(개요) → **G2**(고정 포트 E2E 슬롯) → T18(e2e) → T19(Claude 재측정·전체 게이트·spec-verify). G2 없으면 T17 뒤 멈춘다.
+- 소유 범위는 아래 원래 표 그대로(C 파일만, D·B·백엔드 0줄). 기존 테스트 0줄 변경.
 
 - 워크트리 `C:/Users/user/orca/workspaces/TrackSync/frontend-integration`, 브랜치 `integration/frontend-waveform`, 기준 HEAD `e3e7528`(103 Done).
 - 근거: 원 위임서(`../qa/.orca/drops/TrackSync-Orca-Handoff.md`) B·C·D절, 103 contract 6절·HANDOFF, 097 contract 7절·검증 기록 비차단 관찰, 090 contract 1·7절,
@@ -33,7 +42,7 @@ contract 6절 — `segment-timeline.test.tsx` 2개(T12 비율·문구, T13 말�
 
 - **요청(2026-12-23, T15 확인 뒤):** `4b3c975` 기준 `frontend/src/components`의 `labelAt`·`segmentShares` 사용 0건(`git grep` 확인), 남은 곳은 `segments.ts` 정의와 `segments.test.ts` 기존 블록뿐이다.
   D 승인 뒤 D 스펙에서 두 함수와 그 테스트 블록을 삭제해 달라(커버리지 100% 유지). 칸 목록 export는 요청하지 않는다 — T15 비용 측정에서 긴 작업 0건.
-- 098 밖 후속 후보(결정 필요): 터치 길게 누르기를 이동과 구분하는 규칙(지금은 R8대로 놓을 때 1번 이동), 라이트 모드 BGM·미분류 색 대비(디자인 토큰, 공용).
+- 098 밖 후속 후보(결정 필요): ~~터치 길게 누르기 규칙~~(재개로 098 안 T16~T19), 라이트 모드 BGM·미분류 색 대비(디자인 토큰, 공용).
 
 - T13 뒤 컴포넌트의 `labelAt`·`segmentShares` import가 0건이 된다. 삭제(와 `segments.test.ts`의 해당 기존 블록 정리)는 D 승인 뒤 D 스펙에서.
 - T15 비용 측정에서 막대 라벨 계산이 긴 작업(>50ms)의 원인이면 칸 목록 export(`exclusiveLabelAt` 일괄)를 D에 요청한다. 지금은 `useMemo`로 충분하다고 본다.

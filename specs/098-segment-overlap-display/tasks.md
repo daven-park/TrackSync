@@ -26,14 +26,16 @@ contract 6절 표 그대로 — T9(`waveform-detail.test.tsx` `aria-valuetext` �
 | AC-3 | T3 | AC-10 | T12 |
 | AC-4 | T4 | AC-11 | T13 |
 | AC-5 | T5, T7 | AC-12 | T14 |
-| AC-6 | T6, T10 | AC-13 | T15 |
-| AC-7 | T8 | AC-14 | T15 |
+| AC-6 | T6, T10 | AC-13 | T15, **T19**(재개) |
+| AC-7 | T8 | AC-14 | T15, T19 |
+| AC-15 | T16, T17 | AC-16 | T18 |
 
 ## 순서·관문
 
 - T1 → T2 → T3(같은 파일) → T4(T1) · T5 → T6(같은 파일, T1 뒤 아무 때) · T7 → T8(T2·T3) → T9 → T10(같은 파일) · T11(T4) → T12 → T13(T2·T3, 같은 파일).
   모두 한 워크트리에서 번호 순서대로 넘긴다(병렬 없음).
 - **G1**(총괄): T14 앞에 고정 포트 E2E 슬롯 배정. 없으면 T14·T15 브라우저 부분만 멈추고 T1~T13은 진행.
+- 재개: T16 → T17 → **G2**(총괄: 고정 포트 E2E 슬롯) → T18 → T19. G2가 없으면 T17까지 진행하고 멈춘다.
 - 098 완료 뒤 **D로 넘김**(이 스펙 태스크 아님): `labelAt`·`segmentShares` 삭제 — 컴포넌트 import 0건을 T15가 확인한 뒤 D 승인으로 D 스펙에서.
 
 ### T1 한 라벨의 구간을 보기 범위로 잘라 합친다
@@ -309,3 +311,68 @@ contract 6절 표 그대로 — T9(`waveform-detail.test.tsx` `aria-valuetext` �
   이후 가로 넘침 0px·말풍선 144/144 카드 안·콘솔 오류 0. 상호작용은 각 동작 뒤 1.5초 기다린 수로 늦은 중복까지 확인(T14 비차단 관찰 해소): Enter·왼쪽 클릭·끌기·개요 각 1번, 오른쪽·가운데 0번.
   비용 30초 긴 작업 0건, 커밋 p95 8.9ms → D 칸 목록 export 요청 안 함. AC-14 범위 diff 7절 안, `agent_scope.py --range` 통과, 컴포넌트 `labelAt`·`segmentShares` 0건 → HANDOFF에 D 삭제 요청.
   확인 못 함: 터치 길게 누르기 0번 — 흉내는 `pointercancel`이 없어 R8대로 놓을 때 1번 이동(기준도 같음), contract에 길게 누르기 규칙 없음. 비차단 관찰: 라이트 BGM 띠·막대 대비가 낮다(카드 대비 1.48:1, BGM↔미분류 1.16:1).
+- **정정(재개, 2026-12-23):** 길게 누르기 1번은 "확인 못 함"이 아니라 **AC-13 미충족**이다(AC-13·contract 9절 = 0번, 기준과 같아도 면제 아님). spec-verify 통과 철회, 상태 In Progress. → T16~T19.
+
+## 재개 — 터치·펜 길게 누르기 (T16~T19)
+
+공통(위 공통 규칙 그대로 + 아래)
+- 규칙 원본: contract 3.3절, spec R8·AC-15·AC-16. 값·이름은 그대로 복사(`LONG_PRESS_MS` 500, `TAP_SLOP_PX` 4).
+- 시간은 **가짜 타이머만**: 새 단위 테스트는 `vi.useFakeTimers()`로 시작하고 `vi.advanceTimersByTime(...)`으로 흘리며 끝에 `vi.useRealTimers()`(같은 파일 `afterEach`에 더해도 됨).
+  실시간 대기(`await` 지연)·`event.timeStamp` 조작 금지.
+- **기존 테스트 0줄 변경**(contract 6절 표에 새 행 없음). 기존 터치·펜 테스트(`ignores secondary mouse buttons and keeps touch drags`, `names the labels at the preview for touch and keyboard`,
+  개요 `ignores secondary mouse buttons`·`seeks once on a press…`·`ignores a cancelled pointer`)가 깨지면 구현을 고치거나 멈춘다 — 기대를 고치지 않는다.
+- 상세 setup 좌표: 폭 600·보기 1200–1800이라 x → `1200 + x`초(x 100 → 1300). 개요 `setupPointer`: x 180 → `onSeek(1800)`·`onViewChange(1500, true)`.
+
+### T16 상세에서 터치·펜 길게 누르기는 이동하지 않는다
+- 담당: Codex · AC: AC-15(상세 절반)
+- 테스트: unit — `frontend/src/components/waveform-detail.test.tsx` `it("keeps a touch long press from seeking")`
+- 수정 파일: `frontend/src/lib/waveform.ts`(상수 두 개 export만), `frontend/src/components/waveform-detail.tsx`
+- 메모: contract 3.3절 "상세". 테스트 순서(같은 `setup()` 하나, 가짜 타이머):
+  ① `"touch"`·`"pen"` 각각: x 100 누름 → `advanceTimersByTime(LONG_PRESS_MS)` → `preview-cursor` 있음·`aria-valuetext` "21:40 · 미분류"(누르는 동안 미리보기) → x 103 이동(3px) → x 103 놓음 →
+  `onSeek`·`onViewChange` 0번, `preview-cursor` 없음, `root.hasPointerCapture(1)` false, `vi.getTimerCount()` 0.
+  ② 경계: `"touch"` x 100 누름 → `advanceTimersByTime(LONG_PRESS_MS − 1)` → 놓음 → `onSeek` 정확히 한 번 1300.
+  ③ 느린 끌기: `"touch"` x 100 누름 → `advanceTimersByTime(LONG_PRESS_MS + 200)` → x 300 이동 → x 400 놓음 → 한 번 1600.
+  ④ 갔다 돌아옴: `"touch"` x 100 누름 → x 105 이동(5px > 4) → x 100 이동 → `advanceTimersByTime(LONG_PRESS_MS)` → x 100 놓음 → 한 번 1300.
+  ⑤ 마우스 주 버튼: `{ pointerType: "mouse", button: 0 }` x 100 누름 → `advanceTimersByTime(LONG_PRESS_MS)` → 놓음 → 한 번 1300.
+  ⑥ 길게 누른 뒤 다음 짧은 탭(`"touch"`, 타이머 안 흘림)은 한 번 이동(상태 초기화). 각 단계 사이 `onSeek.mockClear()`.
+  RED 예상: ①에서 `onSeek` 1번 호출로 실패(지금은 길이와 무관하게 놓으면 이동).
+- 커밋: `fix(frontend): keep a touch long press on the detail from seeking`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T17 개요에서 터치·펜 길게 누르기는 이동하지 않는다
+- 담당: Codex · AC: AC-15(개요 절반) · 선행: T16(상수)
+- 테스트: unit — `frontend/src/components/waveform-overview.test.tsx` `it("keeps a touch long press from seeking")`
+- 수정 파일: `frontend/src/components/waveform-overview.tsx`
+- 메모: contract 3.3절 "개요"(리터럴 `4` 두 곳 → `TAP_SLOP_PX`, 값 불변). 테스트(가짜 타이머, `setupPointer()` 하나):
+  ① `"touch"`·`"pen"` 각각 창 밖 x 180 누름 → `advanceTimersByTime(LONG_PRESS_MS)` → x 182 놓음 → `onSeek`·`onViewChange` 0번, 캡처 해제, `vi.getTimerCount()` 0.
+  ② 경계 `LONG_PRESS_MS − 1` → x 180 놓음 → `onSeek(1800)`·`onViewChange(1500, true)` 각 한 번.
+  ③ 마우스 주 버튼 `LONG_PRESS_MS` 누른 뒤 놓음 → 한 번 1800.
+  ④ 창(`detail`) x 30 `"touch"` 누름 → `advanceTimersByTime(LONG_PRESS_MS)` → x 66 이동 → `onViewChange` 정확히 `(360, false)` 한 번, 놓은 뒤 `onSeek` 0번(지금과 같음), `vi.getTimerCount()` 0(창 누름은 타이머 없음).
+  RED 예상: ①에서 `onSeek(1800)` 호출로 실패.
+- 커밋: `fix(frontend): keep a touch long press on the overview from seeking`
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T18 브라우저에서 터치 탭·길게 누르기·느린 끌기를 확인한다
+- 담당: Codex · AC: AC-16 · 선행: T17, 고정 포트 E2E 슬롯(G1과 같은 방식 — 총괄 배정 없으면 멈춤)
+- 테스트: e2e — `frontend/e2e/segment-overlap.spec.ts` `test("tells a touch long press from a tap and a drag")`(098 새 파일에 테스트 하나 추가, 기존 두 테스트 0줄)
+- 수정 파일: `frontend/e2e/segment-overlap.spec.ts`(제품 코드 0줄)
+- 유형: 확인 테스트(T16·T17 뒤라 처음부터 통과 가능 → `RED N/A — 확인 테스트`). 처음 실행에서 실패하면 기대·제품 코드를 고치지 않고 원문과 멈춘다.
+- 메모: 같은 파일의 `showOverlap(page, 1200)` 재사용. 375×800·`hasTouch: true`·`isMobile: true` 문맥은 `test.use({ viewport: { width: 375, height: 800 }, hasTouch: true, isMobile: true })`를 이 테스트만 감싼
+  `test.describe` 안에 둔다. 터치는 `page.context().newCDPSession(page)`의 `Input.dispatchTouchEvent`(touchStart/touchMove/touchEnd, 요소 `boundingBox` 좌표).
+  각 동작 뒤 `page.waitForTimeout(1500)`으로 늦은 중복을 기다리고 `__ytCalls`의 `seekTo` 개수 차이를 단언한다(브라우저 쪽은 실시간 — 결정적 경계는 T16·T17 단위가 맡고, 여기는 문턱 500ms 양쪽 400ms 넘는 여유):
+  상세 x 50% 짧은 탭(touchStart 바로 touchEnd) **정확히 1**; 상세 x 50% `waitForTimeout(900)` 길게 누르기 **0**; 개요 창 밖(x 5%) 900ms 길게 누르기 **0**;
+  상세 x 20% 누름 → 700ms → x 20%→60% touchMove 10번 → touchEnd **정확히 1**. 끝에 `scrollX` 0.
+  확인 가드(커밋 안 함): 상세 길게 누르기 기대 0 → 1로 바꿔 실패(Received 0)를 보고 되돌린다; 로그와 원복 `git diff` 보고.
+  VERIFY: 대상 `playwright test e2e/segment-overlap.spec.ts`(실제 3개) 뒤 전체 `test:e2e`(기존 49 + 1 = 50).
+- 커밋: `test(frontend): cover touch long press end to end`
+- [ ] RED(N/A 예상)  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T19 재검증 — AC-13 터치 항목·영향 측정·전체 게이트·spec-verify
+- 담당: Claude · AC: AC-13, AC-14(재확인), AC-15·AC-16 대조 · 선행: T18
+- 메모: T15와 같은 격리 방식(`git archive`, 새 `e2e.db`, 합성 입력만, 실 YouTube·네트워크·Dev 없음, 실행 전후 포트 리스너 0).
+  ① 고정 빌드에서 T15 `t15.spec.ts` 터치 블록을 contract 9절 "재개(T19)" 항목으로 넓혀 다시 잰다 — 상세 원시 터치 900ms·`synthesizeTapGesture` 900ms 길게 누르기 **각 0번**, 개요 길게 누르기 0번,
+  짧은 탭 1번, 끌기 1번(끌기 중 0번), 700ms 뒤 끌기 1번, 누르는 동안 말풍선 라벨. 마우스(1440·375)·키보드 행 재측정(값이 T15와 같아야 함).
+  ② test-pipeline 프런트 전체(lint·typecheck·vitest 커버리지 100%·build·Playwright 전체 50).
+  ③ 범위: `git diff 4b3c975..HEAD` 제품·테스트 파일이 contract 7절 재개 행 안, `segments.ts`·`segments.test.ts`·B 파일·백엔드·락파일 0줄, `agent_scope.py --range` exit 0.
+  ④ spec.md 검증 기록에 재검증 결과, AC-13 행 갱신, 통과면 상태 Done. 0번이 안 나오면 Done으로 두지 않고 원인과 함께 보고.
+- [ ] 터치·마우스·키보드 재측정  - [ ] 전체 게이트  - [ ] spec-verify

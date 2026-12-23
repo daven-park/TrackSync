@@ -279,7 +279,7 @@ TRACKING_ENV = {
 | S1, `registered_ms=T0+269999` / `T0+270000` | `CLOCK_BEFORE_TERMINAL` / 성공(같은 시각은 허용) |
 | 반례(문서 고정): S1 `classifier_is_stub=True` 직접 호출 | 지표 16개·`classifier_stub` 11개 — 정책이 `True`를 쓰지 않음을 T2가 `backfill_analysis_facts(...).classifier.is_stub is False`로 확인 |
 | 반례: S1 `git_sha="0123abc"` 직접 호출 | `tracksync.git_sha == "0123abc"` — 정책은 `None`(T2) |
-| `render_dry_run`(S1 소급 계획) | 최상위 키 == 3.3절 11개, `json.loads` 왕복이 같은 바이트, `artifacts` 11개 경로 순서 == 104 `ARTIFACT_FILES`, `bytes`·`sha256` == bundle, `SECRET`·`"source_id"`·`data` 키 없음 |
+| `render_dry_run`(S1 소급 계획) | 최상위 키 == 3.3절 10개, `json.loads` 왕복이 같은 바이트, `artifacts` 11개 경로 순서 == 104 `ARTIFACT_FILES`, `bytes`·`sha256` == bundle, `SECRET`·`"source_id"`·`data` 키 없음 |
 | `render_dry_run`(음량 101 계획) | `artifact_status == "invalid_input"`, `artifacts == []`, `artifact_missing == {}` |
 | `render_refusal(r)` (모든 r, parametrize) | `json.loads == {"reason": r.value, "report_schema": "1", "status": "refused"}` |
 

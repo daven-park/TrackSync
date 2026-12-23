@@ -219,8 +219,12 @@ class OutboxRecorder:
 104 도우미(`live_full_artifacts`·`upload_failed_artifacts`·`backfill_artifacts`·`LIVE_KEY`·`UPLOAD_KEY`·`BACKFILL_KEY`)와 102 `build_run_payload`를 import만 한다. 합성 값만, 매번 새 객체.
 
 ```python
-def opening_and_terminal(facts: ArtifactFacts, key: str | None = None) -> tuple[RunOpening, TerminalEvent]: ...
-def outbox_at(path: Path) -> tuple[Engine, TrackingOutbox]: ...  # make_outbox_engine → ensure_outbox_schema → TrackingOutbox
+def opening_and_terminal(
+    facts: ArtifactFacts, key: str | None = None
+) -> tuple[RunOpening, TerminalEvent]: ...
+def outbox_at(
+    path: Path,
+) -> tuple[Engine, TrackingOutbox]: ...  # make_outbox_engine → ensure_outbox_schema → TrackingOutbox
 def make_v1_outbox(path: Path) -> Engine: ...  # 아래 규칙
 def fail_on(engine: Engine, table: str, action: Literal["INSERT", "DELETE"]) -> None: ...  # 아래 규칙
 def seed_v1_rows(engine: Engine) -> tuple[str, str, str]: ...  # (pending 키, stopped 키, finalized 키)

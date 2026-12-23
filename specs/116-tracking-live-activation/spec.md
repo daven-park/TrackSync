@@ -1,7 +1,7 @@
 ---
 id: "116"
 title: 새 분석 실시간 MLflow 기록 (112 F1·F2·F3 한 묶음 — 훅 구현·등록·artifact 스풀·업로더를 한 변경으로 켬, 기본 꺼짐)
-status: Draft          # 2026-12-24 설계(Claude). D1~D6 총괄 확정 대기. T1·T2는 켜지 않는 태스크, T3(활성화)은 106 C2 사용자 결정 전 blocked
+status: Planned        # 2026-12-24 총괄 확정(D1~D6·Q3, 007ebc6 설계 그대로). T1·T2 시작 가능(켜지 않음). T3(활성화)은 106 C2 사용자 결정 전 blocked
 milestone: Post-MVP
 domains: [ING]
 prd: [FR-15, NFR-04, NFR-10]
@@ -10,7 +10,9 @@ depends_on: ["089", "099", "101", "102", "104", "105", "106", "108", "109", "110
 
 # 116 새 분석 실시간 MLflow 기록 (Z2-Live, 112 F1·F2·F3 = 106 C3)
 
-> 작성 기준: 통합 브랜치 `integration/backend-tracking`, HEAD `bbfc990`(115 Done).
+> 작성 기준: 통합 브랜치 `integration/backend-tracking`, HEAD `bbfc990`(115 Done). 설계 커밋 `007ebc6`.
+> **확정(2026-12-24, 총괄)**: D1~D6을 `007ebc6` 권고 그대로, Q3 이름 변경(단일 설치 지점·import 경계 단언 유지)을 승인했다. T1·T2의 미결 설계 항목은 **없다**.
+> 남은 것은 Q2(106 C2) **사용자 결정** 하나이고, 그것은 **T3에만 걸린 외부 활성화 선행 조건**이다 — 결정 내용을 추정하거나 대체 구현을 넣지 않는다.
 > 총괄 배정: 설계 범위로 `src/setlister/pipeline/live_tracking.py`(새)·앱 런처(`scripts/live_tracking.py`, 새)·`src/setlister/api/main.py`를 연다. 이 문서 단계에서는 `specs/116-*` 밖을 바꾸지 않았다.
 > **112 F1(훅 구현)·F2(등록)·F3(106 C3 — `artifacts=`와 `artifact_uploads=True`)을 한 스펙에서 함께** 다룬다. 106 C3대로 등록·artifact 스풀·업로더는 **한 커밋(T3)에서만** 켠다. 반쯤 켜진 상태(훅만, 업로더만)는 어떤 커밋에도 없다.
 > 106 후속 조건: **C1 통과**, **C2(멈춘 행 폐기·"artifact 없이 끝내기" 방침) 사용자 결정 미결 → T3 blocked**, C3 = 이 스펙 T3, C4(Dev 1 GiB·배포)는 별도 Dev 관문.
@@ -89,26 +91,29 @@ T1~T3. **T1·T2는 켜지 않는다**: 새 모듈 `src/setlister/pipeline/live_t
 |---|---|---|
 | 106 C2 | 멈춘 행(`artifacts_*`·`permanent`) 폐기·"artifact 없이 끝내기"·Run `FAILED`/`KILLED` 방침 | **사용자 결정** — T3을 막음 |
 | 106 C4·G-Z6 | Dev 이미지 CMD를 런처로(또는 같은 등록을 하는 진입점), Dev 1 GiB 정상 상태, 운영 outbox 실행 | 별도 Dev 관문 |
-| 112 F4 재조정 | lifespan `recover_on_startup` 뒤 최근 종료 분석의 `analysis_finished`를 측정 없이 다시 부름 — 관찰 8의 열린 Run을 닫음 | 기간·`run_kind` 결정 |
+| 112 F4 재조정 | lifespan `recover_on_startup` 뒤 최근 종료 분석의 `analysis_finished`를 측정 없이 다시 부름 — 관찰 8의 열린 Run을 닫음. **재시작 복구 요구사항은 116으로 완료되지 않는다**(D4는 미룬 것) | 기간·`run_kind` 결정 |
 | 112 F5 자원 | 실제 `ChildUsageReader` | 111 C1·C2 |
 | 112 F6 인식 | 093·095·109 배선(`recognition=None` 그대로) | 인식 활성화 금지 |
 | 112 F7 청크별 진행 | `process_chunks` 청크별 커밋 | `orchestrator.py` 배정 |
 | 113 FB-1 | 소급 `--register` | G-Z5·C2 |
 | FU-A | `TrackingRuntime`이 설정(소금·`git_sha`)을 노출해 훅이 환경을 다시 읽지 않게 | `tracking/*` 배정(관찰 5, D1 대안) |
 
-## 결정 기록 (설계 권고 — 총괄 확정 대기, 계약 7절 표)
+## 결정 기록 (2026-12-24 총괄 확정 — `007ebc6` 권고 그대로, 계약 7절 표)
 
 - D1 활성화 스위치: **lifespan이 `artifact_uploads=pipeline.ANALYSIS_HOOKS is not None`.** 등록 한 줄이 둘을 켜므로 반쪽 상태가 구조상 없다. 대안 (a) 런처가 `main`의 새 모듈 변수도 따로 켬 — 두 대입이라 빠뜨리면 반쪽, (b) 새 환경 변수 — 런처 없이도 업로더만 켜질 수 있음.
 - D2 스풀 없는 종료: **종료 사건은 기록하고 스풀은 없이 둔다**(→ 업로더 아래 `artifacts_absent` 멈춤, 증거 보존, 114로 보이고 처리는 C2). 대안: 종료를 건너뜀 — Run이 영원히 열림(관찰 8), 측정 손실.
 - D3 등록 시각: **첫 단계 시각, 없으면 `terminal_ms`.** `as_of_ms`로 두면 MLflow 시작이 끝보다 늦다.
-- D4 열린 Run: **116은 닫지 않는다**(F4 몫). T2 테스트가 그 상태를 확인만 한다.
+- D4 열린 Run: **116은 닫지 않는다 — 복구를 112 F4로 미룬 것이지, 재시작 뒤 열린 Run을 닫아야 한다는 요구사항을 채운 것이 아니다.** T2 테스트는 그 상태(여는 행 + 진행만)를 확인만 하고, 116 Done은 그 요구사항의 완료를 뜻하지 않는다.
 - D5 런처: **`scripts/live_tracking.py`, 로컬 opt-in, 설정 없으면 시작 거절(종료 코드 2), 127.0.0.1 기본.** Dev는 C4.
 - D6 예외: **훅 안에서 잡지 않고 112 R6 한 곳에서** — 경고 문구·`BaseException` 규칙이 하나다.
+- Q3 isolation 테스트 이름(T3): **`test_hooks_are_registered_only_by_live_tracking_and_imports_stay_inside_ingest`로 바꾼다.** 단언은 넓히지 않는다 — 정의 한 줄 + 설치 지점 **정확히 하나**(`live_tracking.py`의 `install_live_tracking` 안), `ingest/pipeline.py`·`monitor.py`의 import 금지 집합·`finalize_source(timer=)` 한 곳 그대로(계약 6.3).
 
 ## 미결 사항
 
+T1·T2의 미결 설계 항목: **없음**.
+
 | # | 질문 | 누가 | 막는 것 |
 |---|---|---|---|
-| Q1 | D1~D6 승인 | 총괄 | T1(D3·D5 제외 무관하나 한 번에 확정 권고) |
-| Q2 | **106 C2** 방침 | **사용자** | **T3** — 결정 전 T3은 시작하지 않는다(추정·대체 구현 없음) |
-| Q3 | 112 isolation 테스트 이름 `..._never_registered_...`를 T3에서 바꿀지(권고: `test_hooks_are_registered_only_by_live_tracking_and_imports_stay_inside_ingest`) | 총괄 | T3 |
+| Q1 | D1~D6 승인 | 총괄 | **확정**(2026-12-24, `007ebc6` 권고 그대로) |
+| Q2 | **106 C2** 방침 | **사용자** | **T3만**(외부 활성화 선행 조건). T1·T2는 막지 않는다. 결정 전 T3은 시작하지 않는다(추정·대체 구현 없음). 결정이 T3 범위를 바꾸면 이 문서·계약을 먼저 고친다 |
+| Q3 | 112 isolation 테스트 이름 | 총괄 | **확정** — 위 결정 기록 Q3 |

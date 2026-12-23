@@ -1,6 +1,7 @@
 # 116 계약
 
-1~6절은 T1~T3의 기준이다(총괄이 7절 D1~D6을 확정하면 **확정**). 값·이름·문구·시그니처는 구현에서 그대로 복사한다.
+1~6절은 T1~T3의 기준이다. **확정**(2026-12-24 총괄 — 7절 D1~D6·Q3을 `007ebc6` 권고 그대로). 값·이름·문구·시그니처는 구현에서 그대로 복사한다.
+4절(T3)은 확정됐지만 **106 C2 사용자 결정 전에는 구현하지 않는다**(T3에만 걸린 외부 활성화 선행 조건). T1·T2에 남은 미결 설계 항목은 없다.
 여기 적지 않은 089·099·101·102·104·105·106·108~113 계약은 **바뀌지 않는다.** 112 계약은 5절(F1·F2·F3 설계)을 이 문서가 구체화하고, 1절 구조 단언 하나를 T3이 바꾼다(6.3절).
 
 ## 1. 모듈 배치와 의존 규칙
@@ -54,7 +55,7 @@ type RuntimeGetter = Callable[[], TrackingRuntime | None]
 type SessionFactory = Callable[[], Session]
 
 
-class AnalysisNotTerminalError(ValueError):
+class AnalysisNotTerminalError(ValueError):  # T2
     """The finished hook found no terminal analysis to record."""
 
 
@@ -72,7 +73,7 @@ class LiveTracking:
         clock_ms: Callable[[], int] = wall_clock_ms,
     ) -> None: ...
 
-    def hooks(self) -> AnalysisHooks:
+    def hooks(self) -> AnalysisHooks:  # T2
         return AnalysisHooks(started=self.started, progress=self.progress, finished=self.finished)
 
     def _recorder(self) -> OutboxRecorder | None:
@@ -244,9 +245,27 @@ if __name__ == "__main__":
 합성 값만. 실제 앱 DB·`data/`·실제 outbox·`.env`·네트워크·서브프로세스·실제 ffmpeg·PANNs·`ProcessPoolExecutor`·`time.sleep` 없음. outbox는 `tmp_path/"tracking"/"outbox.db"`(파일, 099 엔진 그대로), 앱 DB는 112 `pipeline_db()`(in-memory) — `session_factory`는 같은 엔진의 `sessionmaker`.
 각 파일은 112 8절 autouse fixture(`DATA_ROOT` → `tmp_path/"sources"`, `CHUNK_EXECUTOR_FACTORY` → `InlineExecutor`, `ANALYSIS_HOOKS` → `None`, `extract_and_chunk` 패치)를 그대로 둔다. MLflow는 `tracking_upload_fixtures.ArtifactMlflow` + `httpx.MockTransport`.
 
+### 5.0 테스트 import 범위 (단계별)
+
+| 태스크 | `setlister.pipeline.live_tracking`에서 | 그 밖의 `src` | 금지 |
+|---|---|---|---|
+| T1 | `LiveTracking`·`_at` | `tracking.lifecycle`(`open_tracking_runtime` — `artifact_uploads` 없이, `TrackingRuntime`)·`tracking.recorder._milliseconds`·`tracking.keys`·`tracking.payload`·`tracking.outbox`·`ingest.pipeline`·`db.*`·`pipeline.analysis_snapshot` | `finished`·`hooks()` 참조, `setlister.api`, `scripts`, `install_live_tracking` |
+| T2 | + `AnalysisNotTerminalError` | + `pipeline.backfill_plan`·`pipeline.live_facts`·`tracking.sender`·`tracking.uploader`·`tracking.rest`·`tracking.spool`·`tracking.artifacts` | `setlister.api`, `scripts`, `install_live_tracking`, `open_tracking_runtime(artifact_uploads=True)` |
+| T3 | + `install_live_tracking` | + `setlister.api.main`, `scripts/live_tracking.py`(`syspath_prepend`) | — |
+
+- 새 테스트 파일이 import할 수 있는 테스트 모듈은 `live_tracking_fixtures` 하나다. `live_tracking_fixtures`는 기존 도우미 `analysis_hooks_fixtures`·`analysis_timing_fixtures`·`analysis_snapshot_fixtures`·`tracking_upload_fixtures`만 import한다(그들이 다시 import하는 도우미는 그대로). `test_*` 모듈·`conftest.py`에서 import하지 않는다 — 112 `measured`·YouTube 다운로드 패치는 도우미에 같은 꼴로 새로 쓴다. 기존 도우미는 고치지 않는다.
+- 단계마다 바뀌는 구조 기대값은 도우미 상수 셋이다. 테스트 파일은 상수와 비교만 하고, 상수만 태스크마다 바꾼다.
+
+| 상수 | T1 | T2 | T3 |
+|---|---|---|---|
+| `LIVE_TRACKING_IMPORTS` | 1절 표 T1 열 | + T2 열 | + T3 열 |
+| `LIVE_TRACKING_IMPORTERS` (`src/`·`scripts/` 상대 경로) | 빈 집합 | 빈 집합 | `{"scripts/live_tracking.py"}` |
+| `HOOK_ASSIGNMENTS` (경로, 줄 텍스트) | 정의 `ANALYSIS_HOOKS: AnalysisHooks \| None = None` 한 줄 | 같음 | + `src/setlister/pipeline/live_tracking.py`의 `install_live_tracking` 안 한 줄 |
+
 ### 5.1 도우미 (`tests/live_tracking_fixtures.py`)
 
-- 112 `analysis_hooks_fixtures`의 `T0`·`SECRET`·`UP_HOOK_WALL`·`YT_HOOK_WALL`·`MONO`·`ticking`·`pipeline_db`·`add_queued_source`·`two_chunk_processor`·`failing_second_processor`·`chunk_plan`·`InlineExecutor`·`RecordedHooks`·`capture_sql`, 106 `tracking_upload_fixtures`의 `ArtifactMlflow`·`EXPERIMENT`를 다시 내보낸다(import만).
+- 112 `analysis_hooks_fixtures`의 `T0`·`SECRET`·`UP_HOOK_WALL`·`YT_HOOK_WALL`·`MONO`·`ticking`·`pipeline_db`·`add_queued_source`·`two_chunk_processor`·`failing_second_processor`·`chunk_plan`·`InlineExecutor`·`RecordedHooks`·`capture_sql`, 106 `tracking_upload_fixtures`의 `ArtifactMlflow`·`EXPERIMENT`·`FakeClock`를 다시 내보낸다(import만).
+- 5.0절 상수 셋(`LIVE_TRACKING_IMPORTS`·`LIVE_TRACKING_IMPORTERS`·`HOOK_ASSIGNMENTS`).
 - `CONFIG = TrackingConfig("http://mlflow:5000", EXPERIMENT, b"s" * 32, 5.0, "0123abc")`.
 - `open_runtime(tmp_path, fake) -> TrackingRuntime`: `open_tracking_runtime({"SETLISTER_TRACKING_URI": …, "SETLISTER_TRACKING_SALT": "s"*32, "SETLISTER_GIT_SHA": "0123abc", "SETLISTER_TRACKING_OUTBOX_PATH": str(tmp_path/"tracking"/"outbox.db")}, data_root=tmp_path/"sources", transport=httpx.MockTransport(fake), join_seconds=0.2)` — **`start()`하지 않는다**(전송은 테스트가 `drain`으로).
 - `live_hooks_without_finished(lt, recorded) -> AnalysisHooks`(T1): `started=lt.started`, `progress=lt.progress`, `finished=recorded`의 기록 콜백.
@@ -266,7 +285,7 @@ if __name__ == "__main__":
 | outbox 쓰기 실패(`TrackingOutbox.register`·`add_progress`를 `OutboxError` 내게 monkeypatch) | 기록기 경고 `tracking recorder analysis_started skipped: OutboxError`·`… analysis_progress …` 각 1건, 112 경고 0, 분석 `done`·SQL·오디오 삭제 같음 |
 | `_at` | `0`·`T0`·`2**41`에서 `setlister.tracking.recorder._milliseconds(_at(ms)) == ms` |
 | 가림 | outbox 바이트·`caplog.text`에 `SECRET`·원본 경로(`str(tmp_path)`)가 없음 |
-| 구조 | 1절 import 표 T1 열 == `ast` 집합, `src/`·`scripts/` importer 0, 역방향 0, `ANALYSIS_HOOKS` 대입은 정의 한 줄, 112 isolation·`test_tracking_upload_outbox.py`·`test_tracking_lifespan.py` 무수정 |
+| 구조 | `ast` import 집합 == `LIVE_TRACKING_IMPORTS`, `src/`·`scripts/` importer == `LIVE_TRACKING_IMPORTERS`, 역방향 0, `ANALYSIS_HOOKS` 대입 == `HOOK_ASSIGNMENTS`(5.0절 — T1 값: 열 T1·빈 집합·정의 한 줄), 112 isolation·`test_tracking_upload_outbox.py`·`test_tracking_lifespan.py` 무수정 |
 
 ### 5.3 `finished` (T2)
 
@@ -306,7 +325,7 @@ if __name__ == "__main__":
 | 끝까지: 유효 환경 + `install_live_tracking(env, runtime=lambda: main.app.state.tracking)` + `TestClient(main.app)`(가짜 MLflow transport를 넣는 캡처) 안에서 `run_upload_job` 하나(in-memory `SessionLocal`) → 런타임 전송 | 행 `finalized`, 묶음 업로드, `manifest.json` 마지막 |
 | 런처 `main([])`, 설정 없음 | `SystemExit(2)`, `uvicorn.run` 미호출(monkeypatch), 훅 `None` |
 | 런처, 유효 설정 | `uvicorn.run(app, host="127.0.0.1", port=8000, workers=1)` 한 번, 그 전에 훅 설치 |
-| 구조 | `ANALYSIS_HOOKS` 대입 = 정의 한 줄 + `install_live_tracking` 한 줄, `main.py`의 `open_tracking_runtime` 키워드 `artifact_uploads`의 `ast.unparse` == `"pipeline.ANALYSIS_HOOKS is not None"`, `live_tracking` importer는 `scripts/live_tracking.py` 하나 |
+| 구조 | 5.0절 상수 T3 값으로 T1 구조 테스트가 무수정 통과. `ANALYSIS_HOOKS` 대입 = 정의 한 줄 + `install_live_tracking` 한 줄, `main.py`의 `open_tracking_runtime` 키워드 `artifact_uploads`의 `ast.unparse` == `"pipeline.ANALYSIS_HOOKS is not None"`, `live_tracking` importer는 `scripts/live_tracking.py` 하나 |
 
 ## 6. 실패·가림 표와 기존 테스트 변경
 
@@ -331,20 +350,23 @@ if __name__ == "__main__":
 
 | 파일 | 지금 | T3 뒤 |
 |---|---|---|
-| `test_analysis_hooks_isolation.py` | `test_hooks_are_never_registered_and_imports_stay_inside_ingest`: 대입 한 곳(정의) | 이름 `test_hooks_are_registered_only_by_live_tracking_and_imports_stay_inside_ingest`(Q3), 대입 두 곳 = 정의 + `pipeline/live_tracking.py`의 `install_live_tracking` 안. 나머지 단언(`finalize_source(timer=)` 한 곳, ingest import) 그대로 |
+| `test_analysis_hooks_isolation.py` | `test_hooks_are_never_registered_and_imports_stay_inside_ingest`: 대입 한 곳(정의) | 이름 `test_hooks_are_registered_only_by_live_tracking_and_imports_stay_inside_ingest`(Q3 확정), 대입 정확히 두 곳 = 정의 한 줄 + 설치 지점 **하나**(`pipeline/live_tracking.py`의 `install_live_tracking` 안, 다른 함수·파일이면 실패). 나머지 단언(`finalize_source(timer=)` 한 곳, `ingest/pipeline.py`·`monitor.py`의 import 금지 집합) 글자 그대로 |
 | `test_tracking_upload_outbox.py` | `test_app_lifespan_keeps_artifact_uploads_off`: 키워드 없음 | `test_app_lifespan_ties_artifact_uploads_to_the_hooks`: 키워드 하나, `ast.unparse` == `"pipeline.ANALYSIS_HOOKS is not None"` |
 | `test_tracking_lifespan.py` | `enabled` fixture `capture(environ, *, data_root)` | `capture(environ, *, data_root, artifact_uploads)` + `assert artifact_uploads is False`, 나머지 그대로 |
 
-## 7. 결정 (총괄 확정 대기)
+## 7. 결정 (2026-12-24 총괄 확정 — 권고 그대로)
 
 | # | 결정 | 권고 | 대안·이유 | 태스크 |
 |---|---|---|---|---|
 | D1 | 활성화 스위치 | lifespan `artifact_uploads=pipeline.ANALYSIS_HOOKS is not None` | (a) 런처가 두 값을 따로 — 빠뜨리면 반쪽 (b) 환경 변수 — 런처 없이 업로더만 켜짐 | T3 |
 | D2 | 스풀 없는 종료 | 기록(멈춤 행, C2가 처리) | 건너뜀 — 영원히 열린 Run | T2 |
 | D3 | 등록 시각 | 첫 단계, 없으면 `terminal_ms` | `as_of_ms` — 시작이 끝보다 늦음 | T2 |
-| D4 | 열린 Run | 116 범위 밖(F4) | 116에서 `FAILED`로 닫기 — C2·F4와 겹침 | T2 |
+| D4 | 열린 Run | 116 범위 밖 — 복구를 F4로 **미룸**(재시작 복구 요구사항의 완료 아님) | 116에서 `FAILED`로 닫기 — C2·F4와 겹침 | T2 |
 | D5 | 런처 | `scripts/live_tracking.py`, 설정 없으면 종료 코드 2 | `src/` 진입점 — 구조 규칙상 `api`·`pipeline` 둘 다 불가 | T3 |
 | D6 | 예외 | 112 R6 한 곳 | 훅 안에서 다시 잡기 — 경고 중복 | T1·T2 |
+| Q3 | isolation 테스트 이름 | `test_hooks_are_registered_only_by_live_tracking_and_imports_stay_inside_ingest`, 단일 설치 지점·import 경계 단언 유지 | 이름 유지 — 단언과 이름이 어긋남 | T3 |
+
+- **미결**: 106 C2(Q2) 사용자 결정 하나 — T3에만 걸린 외부 활성화 선행 조건. T1·T2에는 미결 항목이 없다.
 
 ## 8. 선행 계약과의 관계
 

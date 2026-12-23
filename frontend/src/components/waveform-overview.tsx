@@ -1,5 +1,5 @@
-import { useRef, type PointerEvent } from "react";
-import { labelAt, type Segment } from "@/lib/segments";
+import { useMemo, useRef, type PointerEvent } from "react";
+import { exclusiveLabelAt, type Segment } from "@/lib/segments";
 import { formatTimestamp } from "@/lib/timecode";
 import type { Track } from "@/lib/tracks";
 import { useElementWidth } from "@/lib/use-element-width";
@@ -21,8 +21,13 @@ type Props = {
 export function WaveformOverview({ loudness, segments, tracks, end, currentTime, view, onViewChange, onSeek }: Props) {
   const [ref, width] = useElementWidth<HTMLDivElement>();
   const bars = overviewBarCount(width);
-  const values = aggregateBars(loudness, 0, end, bars, DISPLAY_METHOD);
-  const labels = values.map((_, i) => labelAt(segments, ((i + 0.5) / bars) * end));
+  const { values, labels } = useMemo(() => {
+    const values = aggregateBars(loudness, 0, end, bars, DISPLAY_METHOD);
+    return {
+      values,
+      labels: values.map((_, i) => exclusiveLabelAt(segments, ((i + 0.5) / values.length) * end)),
+    };
+  }, [loudness, segments, end, bars]);
   const pct = (time: number) => `${(time / end) * 100}%`;
   const useHours = end >= 3600;
 

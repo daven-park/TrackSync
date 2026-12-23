@@ -1,7 +1,17 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { exclusiveLabelAt } from "@/lib/segments";
 import type { Track } from "@/lib/tracks";
 import { WaveformOverview } from "./waveform-overview";
+
+vi.mock("@/lib/segments", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/segments")>();
+  return { ...actual, exclusiveLabelAt: vi.fn(actual.exclusiveLabelAt) };
+});
+
+beforeEach(() => {
+  vi.mocked(exclusiveLabelAt).mockClear();
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -67,6 +77,49 @@ it("draws the whole broadcast with the detail window, cursor and markers", () =>
   const available = svg.querySelectorAll("rect");
   expect(available).toHaveLength(45);
   expect(available[44]).toHaveAttribute("x", "44.15");
+});
+
+function renderOverview(end: number) {
+  vi.stubGlobal("ResizeObserver", undefined);
+  const props = {
+    loudness: Array.from({ length: end }, () => 50),
+    segments: [
+      { startTime: 0, endTime: end, label: "talk" as const, confidence: null },
+      { startTime: end / 2, endTime: end, label: "singing" as const, confidence: null },
+    ],
+    tracks: [],
+    end,
+    view: { start: 0, span: end },
+    onViewChange: vi.fn(),
+  };
+  const { rerender } = render(<WaveformOverview {...props} currentTime={0} />);
+  const bars = screen.getByRole("img", { name: "전체 음량 파형" }).querySelectorAll("rect");
+  return { bars, props, rerender };
+}
+
+it("colours bars by the exclusive label and memoises them", () => {
+  const { bars, props, rerender } = renderOverview(240);
+  expect(bars).toHaveLength(240);
+  expect(bars[0]).toHaveClass("fill-outline");
+  expect(bars[119]).toHaveClass("fill-outline");
+  expect(bars[120]).toHaveClass("fill-secondary");
+  expect(bars[239]).toHaveClass("fill-secondary");
+  expect(exclusiveLabelAt).toHaveBeenCalledTimes(240);
+
+  rerender(<WaveformOverview {...props} currentTime={30} />);
+  expect(exclusiveLabelAt).toHaveBeenCalledTimes(240);
+  rerender(<WaveformOverview {...props} currentTime={30} segments={[...props.segments]} />);
+  expect(exclusiveLabelAt).toHaveBeenCalledTimes(480);
+});
+
+it("labels a short overview at the centres of the bars it draws", () => {
+  const { bars } = renderOverview(100);
+  expect(bars).toHaveLength(100);
+  expect(bars[0]).toHaveClass("fill-outline");
+  expect(bars[49]).toHaveClass("fill-outline");
+  expect(bars[50]).toHaveClass("fill-secondary");
+  expect(bars[99]).toHaveClass("fill-secondary");
+  expect(exclusiveLabelAt).toHaveBeenCalledTimes(100);
 });
 
 function setupPointer() {

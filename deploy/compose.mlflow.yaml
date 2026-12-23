@@ -1,0 +1,43 @@
+# Dev only: docker compose -p tracksync-dev -f deploy/compose.yaml -f deploy/compose.mlflow.yaml ...
+# MLflow stays on VM loopback (IAP SSH tunnel to 127.0.0.1:15000). The backend is not wired here (spec 117 D1).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.18.2@sha256:fd627a926b12cc242fa12617b5709dfe3b272a842b85ede1d7117a3edd4ee5e7
+    command:
+      - mlflow
+      - server
+      - --host=0.0.0.0
+      - --port=5000
+      - --workers=1
+      - --backend-store-uri=sqlite:////mlflow/mlflow.db
+      - --artifacts-destination=/mlflow/artifacts
+      - --serve-artifacts
+      - --allowed-hosts=mlflow:5000,127.0.0.1:5000,localhost:15000,127.0.0.1:15000
+      - --cors-allowed-origins=http://localhost:15000,http://127.0.0.1:15000
+    environment:
+      MLFLOW_DISABLE_TELEMETRY: "true"
+    ports:
+      - "127.0.0.1:15000:5000"
+    volumes:
+      - type: bind
+        source: ${TRACKSYNC_STATE_DIR:?set TRACKSYNC_STATE_DIR}/mlflow
+        target: /mlflow
+        bind:
+          create_host_path: false
+    mem_limit: 1g
+    cpus: 1.0
+    pids_limit: 256
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/version', timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 30s
+    restart: unless-stopped
+    logging: *logging

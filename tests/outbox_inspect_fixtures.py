@@ -1,5 +1,7 @@
 import ast
 import json
+import sqlite3
+from collections.abc import Callable
 from pathlib import Path
 
 from backfill_fixtures import PATH_TOKEN, SECRET, SPECIAL_NAME, block_network, fingerprint
@@ -34,6 +36,7 @@ __all__ = [
     "closed_outbox",
     "expected_inspection",
     "fingerprint",
+    "inject_on",
     "inspect_module_imports",
     "live_full_artifacts",
     "make_v1_outbox",
@@ -41,6 +44,7 @@ __all__ = [
     "outbox_at",
     "seed_inspection_outbox",
     "seed_v1_rows",
+    "traced",
 ]
 
 PENDING_KEY = "c" * 32
@@ -126,6 +130,8 @@ INSPECT_MODULE_IMPORTS: frozenset[str] = frozenset(
         "pydantic.StrictBool",
         "pydantic.StrictInt",
         "pydantic.model_validator",
+        "pydantic.ValidationError",
+        "setlister.tracking.outbox.OUTBOX_SCHEMA_VERSION",
         "setlister.tracking.artifacts.canonical_json",
         "setlister.tracking.outbox.EventState",
         "setlister.tracking.outbox.RowState",
@@ -233,3 +239,21 @@ def expected_inspection() -> OutboxInspection:
             ),
         ),
     )
+
+
+def inject_on(db: sqlite3.Connection, prefix: str, action: Callable[[], None]) -> None:
+    fired = False
+
+    def trace(sql: str) -> None:
+        nonlocal fired
+        if not fired and sql.lstrip().startswith(prefix):
+            fired = True
+            action()
+
+    db.set_trace_callback(trace)
+
+
+def traced(db: sqlite3.Connection) -> list[str]:
+    statements: list[str] = []
+    db.set_trace_callback(statements.append)
+    return statements

@@ -5,10 +5,26 @@ from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import quote
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StrictBool, StrictInt, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictBool,
+    StrictInt,
+    ValidationError,
+    model_validator,
+)
 
 from setlister.tracking.artifacts import canonical_json
-from setlister.tracking.outbox import EventState, RowState, RunIdentity, RunKind, StopReason
+from setlister.tracking.outbox import (
+    OUTBOX_SCHEMA_VERSION,
+    EventState,
+    RowState,
+    RunIdentity,
+    RunKind,
+    StopReason,
+)
 
 INSPECT_BUSY_TIMEOUT_SECONDS = 2.0
 
@@ -182,3 +198,149 @@ def render_refusal(reason: InspectRefusal) -> bytes:
     return canonical_json(
         {"reason": reason.value, "report_schema": INSPECT_REPORT_SCHEMA, "status": "refused"}
     )
+
+
+INSPECT_DEFAULT_LIMIT = 100
+INSPECT_MAX_LIMIT = 1000
+SUPPORTED_SCHEMA_VERSIONS = (1, OUTBOX_SCHEMA_VERSION)  # (1, 2)
+READ_COLUMNS: dict[str, frozenset[str]] = {
+    "tracking_outbox_runs": frozenset(
+        {
+            "analysis_key",
+            "run_kind",
+            "state",
+            "stop_reason",
+            "identity",
+            "run_id",
+            "attempts",
+            "create_attempts",
+            "duplicate_count",
+            "last_error",
+            "created_ms",
+            "updated_ms",
+        }
+    ),
+    "tracking_outbox_events": frozenset({"analysis_key", "seq", "kind", "state"}),
+    "tracking_outbox_artifacts": frozenset({"analysis_key", "artifact_schema_version", "size_bytes"}),
+}
+
+
+def _stopped_rows(db: sqlite3.Connection, version: int, limit: int) -> tuple[StoppedRow, ...]:
+    spool_columns = "0, NULL, NULL"
+    join = ""
+    if version == OUTBOX_SCHEMA_VERSION:
+        spool_columns = "a.analysis_key IS NOT NULL, a.size_bytes, a.artifact_schema_version"
+        join = "LEFT JOIN tracking_outbox_artifacts a ON a.analysis_key = r.analysis_key"
+    sql = f"""
+   SELECT r.analysis_key, r.run_kind, r.stop_reason, r.identity, r.run_id IS NOT NULL,
+          r.attempts, r.create_attempts, r.duplicate_count, r.last_error, r.created_ms, r.updated_ms,
+          (SELECT count(*) FROM tracking_outbox_events e
+            WHERE e.analysis_key = r.analysis_key AND e.state = 'pending'),
+          (SELECT e.state FROM tracking_outbox_events e
+            WHERE e.analysis_key = r.analysis_key AND e.kind = 'terminal' ORDER BY e.seq LIMIT 1),
+          {spool_columns}
+   FROM tracking_outbox_runs r
+   {join}
+   WHERE r.state = 'stopped'
+   ORDER BY r.updated_ms, r.analysis_key
+   LIMIT ?
+    """
+    rows: list[StoppedRow] = []
+    for (
+        key,
+        kind,
+        reason,
+        identity,
+        has_run,
+        attempts,
+        creates,
+        duplicates,
+        error,
+        created,
+        updated,
+        pending,
+        terminal,
+        has_spool,
+        size,
+        artifact_version,
+    ) in db.execute(sql, (limit,)):
+        if has_spool == 1:
+            if not isinstance(artifact_version, str) or not re.fullmatch(
+                r"[1-9][0-9]{0,7}", artifact_version
+            ):
+                artifact_version = INVALID_VERSION
+            spool = SpoolSummary(present=True, size_bytes=size, artifact_schema_version=artifact_version)
+        else:
+            spool = SpoolSummary(present=False, size_bytes=None, artifact_schema_version=None)
+        rows.append(
+            StoppedRow(
+                analysis_key=key,
+                run_kind=known_value(kind, RunKind),
+                stop_reason=known_value(reason, StopReason),
+                identity=known_value(identity, RunIdentity),
+                run_id_present=has_run == 1,
+                attempts=attempts,
+                create_attempts=creates,
+                duplicate_count=duplicates,
+                last_error=classify_last_error(error),
+                created_ms=created,
+                updated_ms=updated,
+                pending_events=pending,
+                terminal_event="absent" if terminal is None else known_value(terminal, EventState),
+                spool=spool,
+            )
+        )
+    return tuple(rows)
+
+
+def read_outbox_inspection(db: sqlite3.Connection, *, limit: int) -> OutboxInspection:
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= INSPECT_MAX_LIMIT:
+        raise ValueError("inspection limit must be within 1..1000")
+    db.execute("BEGIN")
+    try:
+        version = db.execute("PRAGMA user_version").fetchone()[0]
+        if version not in SUPPORTED_SCHEMA_VERSIONS:
+            raise InspectRefused(InspectRefusal.UNSUPPORTED_SCHEMA)
+        for table, required in READ_COLUMNS.items():
+            if version == 1 and table == "tracking_outbox_artifacts":
+                continue
+            columns = {row[1] for row in db.execute(f"PRAGMA table_info({table})")}
+            if not required <= columns:
+                raise InspectRefused(InspectRefusal.UNSUPPORTED_SCHEMA)
+
+        states = dict.fromkeys([s.value for s in RowState] + [UNRECOGNIZED], 0)
+        for state, count in db.execute("SELECT state, count(*) FROM tracking_outbox_runs GROUP BY state"):
+            states[known_value(state, RowState)] += count
+        reasons = dict.fromkeys([r.value for r in StopReason] + [UNRECOGNIZED], 0)
+        for reason, count in db.execute(
+            "SELECT stop_reason, count(*) FROM tracking_outbox_runs "
+            "WHERE state = 'stopped' GROUP BY stop_reason"
+        ):
+            reasons[known_value(reason, StopReason)] += count
+
+        spool_count, spool_bytes = 0, 0
+        if version == OUTBOX_SCHEMA_VERSION:
+            spool_count, spool_bytes = db.execute(
+                "SELECT count(a.analysis_key), coalesce(sum(a.size_bytes), 0) FROM tracking_outbox_runs r "
+                "JOIN tracking_outbox_artifacts a ON a.analysis_key = r.analysis_key "
+                "WHERE r.state = 'stopped'"
+            ).fetchone()
+            if not isinstance(spool_count, int) or not isinstance(spool_bytes, int):
+                raise InspectRefused(InspectRefusal.INVALID_STORED_DATA)
+
+        rows = _stopped_rows(db, version, limit)
+        return OutboxInspection(
+            schema_version=version,
+            limit=limit,
+            truncated=states["stopped"] > len(rows),
+            rows_by_state=states,
+            stopped_by_reason=reasons,
+            stopped_spool_count=spool_count,
+            stopped_spool_bytes=spool_bytes,
+            stopped=rows,
+        )
+    except ValidationError:
+        raise InspectRefused(InspectRefusal.INVALID_STORED_DATA) from None
+    finally:
+        if db.in_transaction:
+            db.execute("ROLLBACK")

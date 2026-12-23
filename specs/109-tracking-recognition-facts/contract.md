@@ -48,7 +48,9 @@ def recognition_facts(
     if stats.mode is RecognitionMode.OFF:
         return RecognitionFacts(mode="off", candidates=stats.candidates, runtime=runtime_fact)
     data = stats.model_dump(mode="json")
-    return RecognitionFacts.model_validate({**data, "catalog_sha256": catalog_sha256, "runtime": runtime_fact})
+    return RecognitionFacts.model_validate(
+        {**data, "catalog_sha256": catalog_sha256, "runtime": runtime_fact}
+    )
 ```
 
 줄 나눔은 `ruff format`을 따른다(마지막 `return`은 110자를 넘어 괄호 안으로 접힌다). 설계 시 이 본문을 저장소 밖 임시 파일로 `mypy --strict`(통과)·`ruff check`(줄 길이만)로 확인했다.

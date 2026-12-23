@@ -280,12 +280,13 @@ class AnalysisTimer:
             return value
 
     def _pre_merge(self, session: Session, source_id: int) -> None:
+        try:
+            spans = _read_pre_merge(session, source_id)
+        except Exception:
+            spans = None
+            logger.warning("Analysis timing skipped %s for source %s", "pre_merge", source_id)
         with self._lock:
-            try:
-                self._pre_merge_spans = _read_pre_merge(session, source_id)
-            except Exception:
-                self._pre_merge_spans = None
-                logger.warning("Analysis timing skipped %s for source %s", "pre_merge", source_id)
+            self._pre_merge_spans = spans
 
     def _chunk_settings(self, seconds: int, overlap: int) -> None:
         with self._lock:

@@ -160,7 +160,18 @@ contract 6절 표 그대로 — T9(`waveform-detail.test.tsx` `aria-valuetext` �
   left 25·`translate-x-0`·`TOOLTIP` 클래스 전부·`bg-surface-container-highest`·`text-on-surface`; x 300 → "25:00 · 미분류 · 음량 60"·left 50·`-translate-x-1/2`; x 590 → left 98.333·`-translate-x-full`.
   기존 `shows the time, label and raw loudness on hover`는 그대로 통과해야 한다(6절).
 - 커밋: `feat(frontend): list overlapping labels in the detail tooltip`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `a494764`
+- 검토(Claude, 2026-12-23): 범위 `e05a05d..a494764` 커밋 하나·파일 두 개(`waveform-detail.tsx` +11/−7·`waveform-detail.test.tsx` +22, 지운 줄 0), 트레일러 `Task: 098-T8`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과(exit 0).
+  구현이 contract 3.2절 호버 그대로: `labelAt`·`SEGMENT_LEGEND` import 제거, `describe = (t) => describeLabels(labelsAt(segments, t))`, `anchor = tooltipAnchor(hover.x)`,
+  className `${TOOLTIP} ${TOOLTIP_ALIGN[anchor.align]} bg-surface-container-highest text-on-surface`·`left ${anchor.left}%`(옛 5~95 clamp·`whitespace-nowrap` 제거), 글자 `시각 · describe · 음량`(음량은 원시 `loudness[floor(t)]` 그대로).
+  미리보기 말풍선·`aria-valuetext`·포인터·키 0줄 변경(T9·T10 몫), T7 `useMemo` 0줄 변경. 겹침 순서는 `labelsAt`의 `EXCLUSIVE_PRIORITY` 순(singing → talk).
+  테스트 대조: `setup()` 뒤 구간 `[singing 1200–1500, talk 1300–1400]`·`currentTime null`·보기 `{1200,600}`·음량 1800개 60 → x 150 "22:30 · 완곡 가창 + 대화/소통 · 음량 60"·left 25·`translate-x-0`;
+  x 300 "25:00 · 미분류 · 음량 60"·left 50·`-translate-x-1/2`; x 590 "29:50 · 미분류 · 음량 60"·left 98.333·`-translate-x-full`; 세 좌표 모두 `TOOLTIP` 클래스 전부·`bg-surface-container-highest`·`text-on-surface`.
+  기존 `shows the time, label and raw loudness on hover` 본문 0줄 변경·통과(0.25 → left 25, "07:30 · 완곡 가창 · 음량 72"·"07:32 · 미분류 · 음량 0" 그대로).
+  비차단 관찰: 렌더 조건 `hover && anchor`의 `anchor`는 `hover`와 동치라 군더더기(타입 좁히기용) — 동작·커버리지 영향 없음, 그대로 둔다.
+  검토자 재실행: `waveform-detail.test.tsx` 7 passed(Node 22.24.0, 커버리지 끔). Codex 증거(`.agent-reports/098-T8.md`, gitignore 확인, 전체는 재실행 아님): RED 1 failed(x 150 글자 없음), GREEN 1 passed; VERIFY lint·typecheck 통과, vitest 88파일 476건, 커버리지 4종 100%.
+  범위 메모: 실제 브라우저 말풍선 넘침 확인은 spec-verify 몫.
+  차단 사항 없음 → T9 진행 가능.
 
 ### T9 상세 미리보기 말풍선과 값 글자에 미리보기 위치의 라벨을 붙인다
 - 담당: Codex · AC: AC-8

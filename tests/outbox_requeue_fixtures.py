@@ -59,6 +59,13 @@ REQUEUE_MODULE_IMPORTS = frozenset(
         "pydantic.AfterValidator",
         "pydantic.BaseModel",
         "pydantic.ConfigDict",
+        "pydantic.Field",
+        "pydantic.StrictInt",
+        "pydantic.ValidationError",
+        "setlister.tracking.outbox.OUTBOX_SCHEMA_VERSION",
+        "setlister.tracking.outbox.RowState",
+        "setlister.tracking.outbox.RunIdentity",
+        "setlister.tracking.outbox.StopReason",
     }
 )
 

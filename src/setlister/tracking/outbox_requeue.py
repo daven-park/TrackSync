@@ -7,7 +7,9 @@ from pathlib import Path
 from typing import Annotated, NoReturn
 from urllib.parse import quote
 
-from pydantic import AfterValidator, BaseModel, ConfigDict
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StrictInt, ValidationError
+
+from setlister.tracking.outbox import OUTBOX_SCHEMA_VERSION, RowState, RunIdentity, StopReason
 
 REQUEUE_BUSY_TIMEOUT_SECONDS = 2.0
 ANALYSIS_KEY_PATTERN = re.compile(r"[0-9a-f]{32}")
@@ -104,3 +106,93 @@ def open_outbox_read_write(path: Path) -> sqlite3.Connection:
         if db is not None:
             db.close()
         raise RequeueRefused(RequeueRefusal.OUTBOX_UNAVAILABLE) from None
+
+
+NonNegativeInt = Annotated[StrictInt, Field(ge=0)]
+REQUEUE_SCHEMA_VERSION = OUTBOX_SCHEMA_VERSION  # 2
+REQUIRED_COLUMNS: dict[str, frozenset[str]] = {
+    "tracking_outbox_runs": frozenset(
+        {
+            "analysis_key",
+            "state",
+            "stop_reason",
+            "identity",
+            "run_id",
+            "attempts",
+            "create_attempts",
+            "last_error",
+            "next_attempt_ms",
+            "lease_owner",
+            "lease_until_ms",
+            "updated_ms",
+        }
+    ),
+    "tracking_outbox_events": frozenset({"analysis_key"}),
+    "tracking_outbox_artifacts": frozenset({"analysis_key"}),
+}
+REQUEUE_ALLOWED_REASONS = frozenset({StopReason.PERMANENT, StopReason.ATTEMPTS_EXHAUSTED})
+REQUEUE_ALLOWED_IDENTITIES = frozenset({RunIdentity.RESOLVED, RunIdentity.UNRESOLVED})
+
+
+class RowGuard(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+    analysis_key: AnalysisKey
+    stop_reason: StopReason
+    identity: RunIdentity
+    attempts: NonNegativeInt
+    create_attempts: NonNegativeInt
+    updated_ms: NonNegativeInt
+
+
+class TableCounts(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+    runs: NonNegativeInt
+    events: NonNegativeInt
+    artifacts: NonNegativeInt
+
+
+def read_requeue_guard(db: sqlite3.Connection, analysis_key: str) -> tuple[RowGuard, TableCounts]:
+    if db.execute("PRAGMA user_version").fetchone()[0] != REQUEUE_SCHEMA_VERSION:
+        raise RequeueRefused(RequeueRefusal.UNSUPPORTED_SCHEMA)
+    for table, required in REQUIRED_COLUMNS.items():
+        columns = {column[1] for column in db.execute(f"PRAGMA table_info({table})")}
+        if not required.issubset(columns):
+            raise RequeueRefused(RequeueRefusal.UNSUPPORTED_SCHEMA)
+
+    row = db.execute(
+        "SELECT state, stop_reason, identity, run_id IS NOT NULL, attempts, create_attempts, updated_ms, "
+        "(SELECT count(*) FROM tracking_outbox_artifacts a WHERE a.analysis_key = r.analysis_key) "
+        "FROM tracking_outbox_runs r WHERE r.analysis_key = ?",
+        (analysis_key,),
+    ).fetchone()
+    if row is None:
+        raise RequeueRefused(RequeueRefusal.NOT_FOUND)
+    state, stop_reason, identity, has_run_id, attempts, create_attempts, updated_ms, spool_count = row
+    if state != RowState.STOPPED:
+        raise RequeueRefused(RequeueRefusal.NOT_STOPPED)
+    if stop_reason not in REQUEUE_ALLOWED_REASONS:
+        raise RequeueRefused(RequeueRefusal.REASON_NOT_ALLOWED)
+    if identity not in REQUEUE_ALLOWED_IDENTITIES:
+        raise RequeueRefused(RequeueRefusal.IDENTITY_UNCONFIRMED)
+    if spool_count > 0:
+        raise RequeueRefused(RequeueRefusal.SPOOL_PRESENT)
+    if (identity == RunIdentity.RESOLVED) != bool(has_run_id):
+        raise RequeueRefused(RequeueRefusal.INVALID_STORED_DATA)
+
+    try:
+        guard = RowGuard(
+            analysis_key=analysis_key,
+            stop_reason=StopReason(stop_reason),
+            identity=RunIdentity(identity),
+            attempts=attempts,
+            create_attempts=create_attempts,
+            updated_ms=updated_ms,
+        )
+    except ValidationError:
+        raise RequeueRefused(RequeueRefusal.INVALID_STORED_DATA) from None
+
+    runs, events, artifacts = db.execute(
+        "SELECT (SELECT count(*) FROM tracking_outbox_runs), "
+        "(SELECT count(*) FROM tracking_outbox_events), (SELECT count(*) FROM tracking_outbox_artifacts)"
+    ).fetchone()
+    return guard, TableCounts(runs=runs, events=events, artifacts=artifacts)

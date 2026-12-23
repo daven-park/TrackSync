@@ -124,7 +124,15 @@ contract 6절 표 그대로 — T9(`waveform-detail.test.tsx` `aria-valuetext` �
 - 메모: contract 3.1절 한 줄. 기대: 바깥·창 위에서 `{pointerType: "mouse", button: 2}`·`button: 1`로 down/move/up → `onSeek`·`onViewChange` 0번, `hasPointerCapture` false;
   같은 좌표 `{pointerType: "mouse", button: 0}`·`{pointerType: "touch", button: 0}` 누르기 → 각각 `onSeek` 정확히 1번(097 동작 유지); `fireEvent.contextMenu(root)` → `true`(막지 않음).
 - 커밋: `fix(frontend): seek the overview with the primary button only`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `c130a5a`
+- 검토(Claude, 2026-12-23): 범위 `d5f7c26..c130a5a` 커밋 하나·파일 두 개(`waveform-overview.tsx` +1·`waveform-overview.test.tsx` +25, 지운 줄 0), 트레일러 `Task: 098-T6`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과(exit 0).
+  구현이 contract 3.1절 한 줄 그대로: `onPointerDown` 맨 앞(`gesture.current` 확인·`setPointerCapture`·gesture 생성보다 먼저) `if (event.pointerType === "mouse" && event.button !== 0) return;` — 캡처·gesture가 없으니 뒤 move/up/cancel/lostcapture는 `active?.id` 검사에서 빠진다.
+  `onContextMenu`·`preventDefault` 없음(네이티브 메뉴 유지), 터치·펜은 `button`과 무관하게 097 경로. T5 `useMemo`·라벨·막대·창·커서·마커·`finish` 0줄 변경, 기존 테스트 5개 본문 0줄 변경.
+  테스트 대조: `button` 2·1 × 바깥(180px 제자리)·창(30→66px, 36px라 gesture가 생기면 `onViewChange` 팬이 불려 깨짐) → 각 down 직후 `hasPointerCapture(1)` false, `onSeek`·`onViewChange` 0번; `fireEvent.contextMenu(root)` `true`;
+  마우스 `button` 0·터치 `button` 0 누르기 → 각각 `onSeek` 정확히 1번(1800초 = 180/360×3600). 가드를 빼면 첫 우클릭 down에서 캡처 true로 깨진다(Codex RED와 일치).
+  검토자 재실행: `waveform-overview.test.tsx` 6 passed(Node 22.24.0, 커버리지 끔 — T5 두 테스트 포함 회귀 없음). Codex 증거(`.agent-reports/098-T6.md`, gitignore 확인, 전체는 재실행 아님): RED 1 failed(우클릭 뒤 캡처 true), GREEN 1 passed; VERIFY lint·typecheck 통과, vitest 88파일 474건, 커버리지 4종 100%.
+  범위 메모: AC-6의 상세 쪽(버튼 가드·`[-webkit-touch-callout:none]`)은 T10 몫, 실제 브라우저 확인은 spec-verify 몫.
+  차단 사항 없음 → T7 진행 가능.
 
 ### T7 상세 막대를 배타 라벨로 칠하고 재생 시각만 바뀌면 다시 계산하지 않는다
 - 담당: Codex · AC: AC-5

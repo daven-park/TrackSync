@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type JSX, type ReactNode } from "react";
+import { useMemo, useState, type JSX, type ReactNode } from "react";
 import { AudioWaveform, LocateFixed, ZoomIn, ZoomOut } from "lucide-react";
-import { labelAt, SEGMENT_LEGEND, segmentShares, timelineEnd, type Segment } from "@/lib/segments";
+import { labelAt, percentOf, SEGMENT_LEGEND, segmentCoverage, timelineEnd, type Segment } from "@/lib/segments";
 import { formatTimestamp } from "@/lib/timecode";
 import type { Track } from "@/lib/tracks";
 import { defaultSpan, detailSpans, followViewStart, recenterView, spanLabel } from "@/lib/waveform";
@@ -35,7 +35,7 @@ export function SegmentTimeline({ segments, durationSeconds, currentTime, onSeek
 
 type TimelineProps = Pick<Props, "segments" | "durationSeconds" | "currentTime" | "onSeek"> & { tracks: Track[]; end: number };
 
-function SegmentWaveforms({ segments, tracks, end, currentTime, onSeek, loudness }: TimelineProps & { loudness: number[] }) {
+function SegmentWaveforms({ segments, tracks, end, durationSeconds, currentTime, onSeek, loudness }: TimelineProps & { loudness: number[] }) {
   const [view, setView] = useState(() => ({ start: 0, span: defaultSpan(end) }));
   const [follow, setFollow] = useState(true);
   const [lastTime, setLastTime] = useState(currentTime);
@@ -69,7 +69,7 @@ function SegmentWaveforms({ segments, tracks, end, currentTime, onSeek, loudness
   );
   const waveform = { loudness, segments, end, currentTime, view, onViewChange, onSeek };
   return (
-    <SegmentCard segments={segments} controls={controls} unclassifiedLegend>
+    <SegmentCard segments={segments} durationSeconds={durationSeconds} controls={controls} unclassifiedLegend>
       <WaveformOverview {...waveform} tracks={tracks} />
       <SegmentLanes segments={segments} from={view.start} to={view.start + view.span} />
       <WaveformDetail {...waveform} />
@@ -78,7 +78,7 @@ function SegmentWaveforms({ segments, tracks, end, currentTime, onSeek, loudness
   );
 }
 
-function SegmentBlocks({ segments, tracks, end, currentTime, onSeek }: TimelineProps) {
+function SegmentBlocks({ segments, tracks, end, durationSeconds, currentTime, onSeek }: TimelineProps) {
   const [zoom, setZoom] = useState<Zoom>(1);
   const [position, setPosition] = useState(0);
   const [hover, setHover] = useState<{ x: number; time: number } | null>(null);
@@ -102,7 +102,7 @@ function SegmentBlocks({ segments, tracks, end, currentTime, onSeek }: TimelineP
     </div>
   );
   return (
-    <SegmentCard segments={segments} controls={controls}>
+    <SegmentCard segments={segments} durationSeconds={durationSeconds} controls={controls} unclassifiedLegend={false}>
       <div className="flex flex-col gap-1">
         <div
           data-testid="segment-bar"
@@ -175,13 +175,15 @@ function SegmentBlocks({ segments, tracks, end, currentTime, onSeek }: TimelineP
   );
 }
 
-function SegmentCard({ segments, controls, children, unclassifiedLegend }: {
+function SegmentCard({ segments, durationSeconds, controls, children, unclassifiedLegend }: {
   segments: Segment[];
+  durationSeconds: number | null;
   controls: ReactNode;
   children: ReactNode;
-  unclassifiedLegend?: boolean;
+  unclassifiedLegend: boolean;
 }) {
-  const shares = segmentShares(segments);
+  const coverage = useMemo(() => segmentCoverage(segments, durationSeconds), [segments, durationSeconds]);
+  const unclassified = coverage !== null && coverage.unclassifiedSeconds > 1e-9;
   return (
     <section aria-label="감지 구간" className={`${CARD} flex flex-col gap-4 p-4 md:p-6`}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -207,18 +209,33 @@ function SegmentCard({ segments, controls, children, unclassifiedLegend }: {
       </div>
       {children}
       <div className="flex flex-col gap-2">
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <dl className={`grid grid-cols-2 gap-2 ${unclassified ? "sm:grid-cols-5" : "sm:grid-cols-4"}`}>
           {(["singing", "humming", "talk", "bgm"] as const).map((label) => (
             <div key={label} className="rounded-lg border border-outline-variant p-3">
               <dt className="flex items-center gap-1.5 text-xs text-on-surface-variant">
                 <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${SEGMENT_LEGEND[label].color}`} />
                 {SEGMENT_LEGEND[label].name}
               </dt>
-              <dd className="text-lg font-semibold tabular-nums text-on-surface">{shares[label]}%</dd>
+              <dd className="text-lg font-semibold tabular-nums text-on-surface">
+                {coverage === null ? "—" : `${percentOf(coverage.exclusiveSeconds[label], coverage.durationSeconds)}%`}
+              </dd>
             </div>
           ))}
+          {unclassified && (
+            <div className="rounded-lg border border-outline-variant p-3">
+              <dt className="flex items-center gap-1.5 text-xs text-on-surface-variant">
+                <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-outline-variant" />
+                미분류
+              </dt>
+              <dd className="text-lg font-semibold tabular-nums text-on-surface">
+                {percentOf(coverage.unclassifiedSeconds, coverage.durationSeconds)}%
+              </dd>
+            </div>
+          )}
         </dl>
-        <p className="text-xs text-on-surface-variant">분류된 시간 기준</p>
+        <p className="text-xs text-on-surface-variant">
+          {coverage === null ? "영상 길이를 몰라 비율을 계산하지 않았어요" : "영상 길이 기준"}
+        </p>
       </div>
     </section>
   );

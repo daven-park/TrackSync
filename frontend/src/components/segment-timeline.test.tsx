@@ -215,15 +215,49 @@ it("shows the measured shares", () => {
     expect(cell.querySelector('dt span[aria-hidden="true"]')).toHaveClass("size-2", "shrink-0", "rounded-full", colors[index]);
     expect(cell.querySelector("dd")).toHaveClass("text-lg", "font-semibold", "tabular-nums", "text-on-surface");
   });
-  const hint = screen.getByText("분류된 시간 기준");
+  const hint = screen.getByText("영상 길이 기준");
   expect(hint).toHaveClass("text-xs", "text-on-surface-variant");
   expect(hint.parentElement).toHaveClass("flex", "flex-col", "gap-2");
   expect(hint.previousElementSibling).toBe(shares);
 
   rerender(<SegmentTimeline segments={SEGMENTS} durationSeconds={2400} currentTime={null} />);
-  expect(cells.map((cell) => cell.textContent?.replace(/\s/g, ""))).toEqual([
-    "완곡가창50%", "짧은허밍/후렴8%", "대화/소통25%", "BGM17%",
+  expect(Array.from(container.querySelectorAll("dl > div")).map((cell) => cell.textContent?.replace(/\s/g, ""))).toEqual([
+    "완곡가창25%", "짧은허밍/후렴4%", "대화/소통13%", "BGM8%", "미분류50%",
   ]);
+});
+
+it("shows shares of the video length with unclassified time", () => {
+  const F1_SEGMENTS: Segment[] = [
+    { label: "singing", startTime: 0, endTime: 5, confidence: null },
+    { label: "singing", startTime: 8, endTime: 30, confidence: null },
+    { label: "talk", startTime: 10, endTime: 15, confidence: null },
+    { label: "bgm", startTime: 12, endTime: 14, confidence: null },
+    { label: "talk", startTime: 14, endTime: 16, confidence: null },
+    { label: "humming", startTime: 26, endTime: 27, confidence: null },
+    { label: "bgm", startTime: 6, endTime: 7, confidence: null },
+    { label: "talk", startTime: 6.5, endTime: 7.5, confidence: null },
+  ]; // D = 25.4
+  const almostFull: Segment[] = [{ ...SEGMENTS[0], endTime: 3599.9 }];
+  const { container, rerender } = render(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} currentTime={null} />);
+  for (const [segments, durationSeconds, expected] of [
+    [SEGMENTS, 1200, ["완곡가창50%", "짧은허밍/후렴8%", "대화/소통25%", "BGM17%"]],
+    [SEGMENTS, 2400, ["완곡가창25%", "짧은허밍/후렴4%", "대화/소통13%", "BGM8%", "미분류50%"]],
+    [F1_SEGMENTS, 25.4, ["완곡가창88%", "짧은허밍/후렴0%", "대화/소통2%", "BGM4%", "미분류6%"]],
+    [almostFull, 3600, ["완곡가창100%", "짧은허밍/후렴0%", "대화/소통0%", "BGM0%", "미분류0%"]],
+    [SEGMENTS, null, ["완곡가창—", "짧은허밍/후렴—", "대화/소통—", "BGM—"]],
+  ] as const) {
+    rerender(<SegmentTimeline segments={segments} durationSeconds={durationSeconds} currentTime={null} />);
+    const grid = container.querySelector("dl");
+    const cells = Array.from(container.querySelectorAll("dl > div"));
+    expect(cells.map((cell) => cell.textContent.replace(/\s/g, ""))).toEqual(expected);
+    expect(grid).toHaveClass("grid", "grid-cols-2", "gap-2", expected.length === 5 ? "sm:grid-cols-5" : "sm:grid-cols-4");
+    expect(grid?.nextElementSibling?.textContent).toBe(
+      durationSeconds === null ? "영상 길이를 몰라 비율을 계산하지 않았어요" : "영상 길이 기준",
+    );
+    if (expected.length === 5) {
+      expect(cells[4].querySelector('dt span[aria-hidden="true"]')).toHaveClass("size-2", "shrink-0", "rounded-full", "bg-outline-variant");
+    }
+  }
 });
 
 it("marks the current position", () => {

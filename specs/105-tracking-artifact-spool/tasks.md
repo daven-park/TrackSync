@@ -7,7 +7,7 @@
 ## 공통
 
 - **구현은 Codex**(codex-relay), 태스크 하나씩. 값·이름·문구·시그니처는 [contract.md](contract.md) 1~8절에서 **그대로 복사**한다. 9절은 범위가 아니다.
-- 기준: `f53329c`(104 Done). 미결 Q1(스키마 2)·Q2(나중 사실 붙이지 않음) 기본값으로 구현한다 — 총괄이 바꾸면 해당 태스크 시작 전에 계약을 먼저 고친다.
+- 기준: `f53329c`(104 Done) 위 105 설계 커밋. spec.md "총괄 확정 결정" Q1(스키마 v2)·Q2(소급 사실 없음)·Q3(업로드 처리는 Z5-Upload, G-Z5 면제·자동 성공 없음)·Q4(선행 스펙 문서 수정 없음)·Q5(`stopped` 스풀은 `finalized`까지 보존)를 따른다. 미결 사항 없음.
 - **수정 파일이 아닌 것**: `sender.py`·`lifecycle.py`·`payload.py`·`artifacts.py`·`rest.py`·`batch.py`·`keys.py`·`config.py`, 앱 파일(`pipeline.py`·`resume.py`·`orchestrator.py`·`api/main.py`·`db/models.py`),
   102·104 도우미(`tests/tracking_payload_fixtures.py`·`tests/tracking_artifact_fixtures.py` — import만), 099·101·102·104의 다른 테스트, `tests/test_architecture.py`, `tests/conftest.py`, 의존성·락파일·배포 설정·`docs/`·`specs/`.
   바꿔야 할 것 같으면 멈추고 보고한다.
@@ -68,7 +68,7 @@
     미리 `register`한 키는 runs 행이 호출 전 덤프 그대로이고 종료 사건·스풀이 없다. 같은 엔진에서 스풀 없이 `add_terminal`은 `ADDED`(트리거는 스풀 삽입만 막음).
   - `test_repeated_terminals_preserve_the_original_spool`: 스풀 S1과 함께 종료 → (같은 종료 + S2) `DUPLICATE`, (같은 종료 + 없음) `DUPLICATE`, (다른 `end_time_ms` 종료 + S3) `CONFLICT` — 매번 종료 사건 본문·`artifact_spool`(본문·`sha256`·`created_ms`)이 처음과 같다.
     스풀 없이 종료된 다른 키에 (같은 종료 + S1) → `DUPLICATE`이고 여전히 `None`.
-  - `test_migrated_v1_terminals_have_no_spool`: `make_v1_outbox` + `seed_v1_rows` → 이전 → 키 A·B·C 모두 `artifact_spool` `None`, 키 A에 (같은 종료 + 문서) → `DUPLICATE`, 여전히 `None`(spec Q2).
+  - `test_migrated_v1_terminals_have_no_spool`: `make_v1_outbox` + `seed_v1_rows` → 이전 → 키 A·B·C 모두 `artifact_spool` `None`, 키 A에 (같은 종료 + 문서) → `DUPLICATE`, 여전히 `None`(spec 결정 Q2).
 - 커밋: feat(tracking): spool artifact facts with the first terminal event
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
@@ -80,7 +80,7 @@
 - 메모:
   - contract 4절: `finalize` 끝에 `_ARTIFACTS` 삭제 한 줄. 다른 메서드는 바꾸지 않는다.
   - 리스 잡기는 099 API 그대로: `claim_next(new_owner_token(), now_ms=…)`, `set_run_id(claim, MlflowRun(run_id="r1", start_time=…, artifact_uri="mlflow-artifacts:/1/r1/artifacts"), duplicate_count=0, now_ms=…)`. 종료 사건 `seq`는 `pending_events(claim)`에서 얻는다.
-  - `test_spool_survives_retries_stops_and_requeue`: 스풀과 함께 종료된 키 → `claim_next`·`renew`·`record_failure(TRANSIENT, "boom")`(백오프 시각 뒤 다시 잡기) 2번·`release`·`stop(PERMANENT, "x")`·`requeue`를 거치며 매 단계 `artifact_spool`이 처음과 `==`.
+  - `test_spool_survives_retries_stops_and_requeue`: 스풀과 함께 종료된 키 → `claim_next`·`renew`·`record_failure(TRANSIENT, "boom")`(백오프 시각 뒤 다시 잡기) 2번·`release`·`stop(PERMANENT, "x")`·`requeue`를 거치며 매 단계 `artifact_spool`이 처음과 `==`(spec 결정 Q5: `stopped`도 `finalized`까지 보존).
   - `test_finalize_deletes_the_spool`: 잡고 `set_run_id` 뒤 `finalize(claim, seq)` → 행 `finalized`, 사건 `sent`, `artifact_spool` `None`. 다시 같은 종료 + 문서 `add_terminal` → `DUPLICATE`이고 여전히 `None`(재조정이 사본을 되살리지 않음).
     모든 테스트 끝에 "runs `state='finalized'`인 키 ∩ 스풀 키 = ∅"을 원시 SQL로 단언하는 도우미 단언을 둔다.
   - `test_finalize_keeps_the_spool_when_it_cannot_commit`: (1) 리스 만료 시각 뒤 `finalize` → `LeaseLostError`, 사건 `pending`·스풀 그대로. (2) `fail_on(engine, "tracking_outbox_artifacts", "DELETE")` 뒤 유효한 리스로 `finalize` → `SQLAlchemyError`, 행 `pending`, 사건 `pending`, 스풀 그대로.

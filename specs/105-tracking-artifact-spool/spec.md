@@ -1,7 +1,7 @@
 ---
 id: "105"
 title: MLflow artifact 사실 스풀 v1 (종료 기록과 같은 트랜잭션, 재시작·재시도 재생성, finalized 뒤 삭제)
-status: Ready          # 2026-12-23 설계. 아래 "미결 사항"의 결정은 기본값을 적용해 T1을 막지 않는다
+status: Ready          # 2026-12-23 설계, 같은 날 총괄이 Q1~Q5 확정. 미결 사항 없음
 milestone: Post-MVP
 domains: [ING, SEG, REC]
 prd: [FR-15, NFR-04, NFR-10]   # 운영 관측 FR 추가는 089 X8-Doc
@@ -89,10 +89,10 @@ T1~T6으로 끝난다. 바꾸는 제품 파일은 `src/setlister/tracking/outbox
 
 ## 범위 밖
 
-- **업로드(Z5-Upload)**: `ArtifactUpload` 구현, PUT·헤더·응답 분류, `absent`/`unsupported_version`/`corrupt`를 Run에 어떻게 남길지(미결 Q3), 전송자·수명주기 연결.
+- **업로드(Z5-Upload)**: `ArtifactUpload` 구현, PUT·헤더·응답 분류, `absent`/`unsupported_version`/`corrupt`를 Run에 어떻게 남길지(후속 F1), 전송자·수명주기 연결.
 - **파이프라인 연결(Z2)**: ORM → `ArtifactFacts`, `analysis_finished(artifacts=...)` 호출, 시작 시 재조정. G-Z5 전 Dev 비활성.
 - **Dev**: 배포·Compose·실제 MLflow·실제 데이터·소급 등록. outbox를 앱 DB로 옮기기(Z3).
-- 멈춘 행의 스풀 보존 기한·운영 정리 CLI(Z6), 24시간 초과 분석(Z5-Limits).
+- 멈춘 행의 배포 스풀 보존 기한·운영 정리 CLI(Z6, 후속 F3), 24시간 초과 분석(Z5-Limits).
 
 ## 결정 기록
 
@@ -101,12 +101,12 @@ T1~T6으로 끝난다. 바꾸는 제품 파일은 `src/setlister/tracking/outbox
 - 2026-12-23 설계: `outbox.py`는 `artifacts.py`를 import할 수 없다(`artifacts.py`가 `outbox.RunKind`를 import — 순환). 그래서 outbox는 스풀을 **불투명한 ASCII 문서**(버전 + 본문)로만 다루고 형식·크기만 검사한다.
   사실 ↔ 문서 변환·종료 기록 대조·출력 검사·재생성은 새 모듈 `spool.py`가 맡는다. 구현이 하나뿐인 Protocol은 만들지 않는다.
 - 2026-12-23 설계: 스풀은 **첫 종료 사건과 함께만** 들어간다. 종료가 이미 있으면(`DUPLICATE`·`CONFLICT`) 스풀은 건드리지 않는다 — (1) 첫 종료 Run 값과 같은 순간의 사실만 artifact가 된다(099 `CONFLICT` 원칙),
-  (2) `finalized` 뒤 재조정 호출이 스풀을 다시 넣어 영영 지워지지 않는 사본을 만들 수 없다, (3) v1 파일의 기존 종료 행에 나중 사실을 붙이지 않는다(추정해 채우지 않음). 대가: v1에서 넘어온 종료 행은 영구히 스풀이 없다(Q2).
+  (2) `finalized` 뒤 재조정 호출이 스풀을 다시 넣어 영영 지워지지 않는 사본을 만들 수 없다, (3) v1 파일의 기존 종료 행에 나중 사실을 붙이지 않는다(추정해 채우지 않음). 대가: v1에서 넘어온 종료 행은 영구히 스풀이 없다(결정 Q2).
 - 2026-12-23 설계: 기록기가 **키를 묶는다**. Z2는 salt를 모르므로 `ArtifactFacts.analysis_key`를 정할 수 없다. 기록기는 자신이 만든 salt 키로 `model_copy(update={"analysis_key": key})` 한 뒤(키는 094 `analysis_key` 출력이라 형식이 맞다) 인코딩한다.
   `spool.py`는 문서의 키 = 시작의 키를 다시 확인한다.
 - 2026-12-23 설계: 스풀 대조 기준은 102 `build_run_payload(facts.analysis)`다. 시작 태그·outcome·`end_time_ms`·`RunRecord`가 기록기가 넣는 종료와 다르면 artifact `summary.json`이 Run 값과 어긋나므로(104 R3) 스풀을 넣지 않는다.
   종료 기록 자체는 막지 않는다(Run 본문이 artifact보다 중요, 102·104의 "한 부분 버그로 전체를 잃지 않는다" 원칙).
-- 2026-12-23 설계: outbox 스키마를 **2로 올린다**(Q1 기본값). 099 `ensure_outbox_schema`의 "모르는 버전 거절" 규칙을 그대로 따르면 스풀을 아는 코드와 모르는 코드가 구분된다.
+- 2026-12-23 설계: outbox 스키마를 **2로 올린다**(결정 Q1). 099 `ensure_outbox_schema`의 "모르는 버전 거절" 규칙을 그대로 따르면 스풀을 아는 코드와 모르는 코드가 구분된다.
   되돌림(v1 코드로 내림) 시 v1 코드는 v2 파일을 거절 → `open_recorder`가 `None`(추적 꺼짐, 분석·오디오 삭제 영향 없음) → 다시 올리면 행이 그대로 이어진다. 그 사이 종료 기록은 099 9절 4 재조정이 메운다.
   마이그레이션은 `CREATE TABLE`과 `PRAGMA user_version`이 한 트랜잭션이라(SQLite는 둘 다 트랜잭션 안에서 되돌린다) 반쯤 올라간 파일이 없다.
 - 2026-12-23 설계: 크기 한도 `ARTIFACT_SPOOL_MAX_BYTES = 8 MiB`. 104 상한을 가장 긴 값(구간 행 ≈ 220 B × 20,000, 트랙 ≈ 150 B × 5,000, 음량 4 B × 86,400, 102 사실 수 KB)으로 채우면 4,924,227바이트(설계 탐침, 합성 사실·메모리만)라 여유가 있다. AC-6이 실제로 채워 확인한다. 같은 탐침에서 세 합성 사실의 압축 본문(4,857·2,211·3,434바이트)이 104 출력 검사를 통과하고, JSON 왕복 사실·묶음·본문이 모두 같았다.
@@ -118,25 +118,40 @@ T1~T6으로 끝난다. 바꾸는 제품 파일은 `src/setlister/tracking/outbox
 - 2026-12-23 설계: 개인정보 — `ArtifactFacts`에는 원문 필드가 없고(104 R1), 인코딩이 104 출력 검사 1~4번(ASCII·URL·이메일·능동 콘텐츠)을 본문에 다시 적용하며, outbox가 ASCII·크기를 한 번 더 막는다. 스풀은 `finalize`에서 지워진다.
   SQLite `secure_delete`는 켜지 않는다(내용이 익명 사실뿐, 099 엔진 PRAGMA 불변). WAL·빈 페이지에 지워진 본문이 잠시 남을 수 있음을 남는 위험으로 적는다.
 - 2026-12-23 설계: 101 **G-Z5는 그대로 닫혀 있다**. 105는 업로더를 넘기지 않으며, 업로더 없이 `artifacts=`를 넘기면 `finalize`가 스풀을 올리지 않은 채 지우므로 Z2는 Z5-Upload 전까지 `artifacts=`를 넘기지 않는다.
+- 2026-12-23 총괄 확정(T1 전): Q1 스키마 v2, Q2 소급 사실 없음, Q3 Z5-Upload로 미룸(G-Z5 면제·필수 artifact 없는 자동 성공 승인 없음), Q4 105 대체 표만 쓰고 선행 스펙 주석은 통합 단계, Q5 오프라인 단계에서 `stopped` 스풀은 `finalized`까지 보존(배포 보존·정리는 Z6). 계약·태스크 내용은 바뀌지 않고 참조만 맞췄다. 미결 사항 없음.
+
+## 총괄 확정 결정 (2026-12-23, T1 전)
+
+설계 때 열어 둔 Q1~Q5를 총괄이 아래처럼 확정했다. 구현은 이 표를 따른다.
+
+| # | 질문 | 확정 | 105에서의 의미 |
+|---|---|---|---|
+| Q1 | outbox 스키마 버전을 올리나 | **v2로 올린다** | 계약 2절 그대로(`OUTBOX_SCHEMA_VERSION = 2`, 허용 `0·1·2`). 대안(1 유지)은 버린다 |
+| Q2 | v1에서 넘어온 종료 행(스풀 없음)에 나중 사실을 붙이나 | **소급 사실 없음** | 계약 3절 2 그대로 — 종료가 이미 있으면 스풀을 넣지 않는다. 그 Run은 읽기에서 `absent` |
+| Q3 | 읽기가 `absent`/`unsupported_version`/`corrupt`일 때 업로드는 | **Z5-Upload로 미룬다.** G-Z5 면제 없음, 필수 artifact가 없을 때 자동 성공 처리 **승인 없음** | 105는 상태를 돌려주기만 한다(계약 6절). 그 상태로 Run을 `finalized`로 끝낼지·artifact 없는 Run을 허용할지는 105가 정하지 않는다 |
+| Q4 | 099·101 계약 문서에 105 변경을 반영하나 | **105의 대체 표(계약 9절)만 쓴다.** 선행 스펙 문서 주석은 통합 단계로 미룬다 | 105 태스크는 `specs/` 밖·다른 스펙 문서를 고치지 않는다 |
+| Q5 | `stopped` 행의 스풀 보존 | **이 오프라인 단계에서는 `finalized`까지 보존** | 계약 4절 그대로 — `stop`·`record_failure`·`requeue`는 스풀을 지우지 않고 `finalize`만 지운다. 배포 보존 기한·정리는 Z6 |
 
 ## 미결 사항
 
-T1~T6은 아래 기본값으로 구현할 수 있다(차단 없음). 기본값을 바꾸려면 해당 태스크 **시작 전에** 정한다.
+없음. T1~T6은 위 확정 결정과 계약 1~8절만으로 구현할 수 있다.
 
-| # | 질문 | 기본값(적용됨) / 대안 | 결정 주체 / 시점 |
-|---|---|---|---|
-| Q1 | outbox 스키마 버전을 올리나 | **2로 올림**: 모르는 코드가 v2 파일을 거절해 추적만 꺼진다. 대안: 1 유지(테이블만 추가) — 내림이 조용히 되지만 v1 코드가 `finalize`에서 스풀을 지우지 않아 고아 사본이 남는다 | 총괄. T1 전 |
-| Q2 | v1 파일에 이미 있는 종료 행(스풀 없음)에 나중 사실을 붙이나 | **붙이지 않음**: 그 Run은 Z5-Upload에서 `absent`로 처리. 대안: 스풀 없는 종료에 한해 다음 `add_terminal`이 스풀을 채움 — 그 순간의 DB가 종료 시점과 다를 수 있다. 현재 Dev에서 Z2가 꺼져 있어 실제 v1 종료 행은 없을 것으로 본다(Dev 재확인은 총괄) | 총괄. T2 전 |
-| Q3 | 업로드가 `absent`/`unsupported_version`/`corrupt`를 만나면 | 105 범위 아님. Z5-Upload 추천: artifact 없이 Run 본문을 끝내고(`finalize`) 경고 로그(클래스·상태 이름만). Run 태그로 남기려면 102 허용 목록 변경이라 스키마 2 | Z5-Upload 설계 |
-| Q4 | 099 contract 2·3·8절과 101 contract 7절에 105의 변경(스키마 2, `add_terminal` 선택 인자, G-Z5 조건 추가)을 주석으로 반영하나 | 이 작업은 `specs/105-*`만 쓰도록 지시돼 다른 스펙 문서를 고치지 않았다. **105 contract가 그 절들을 대체**한다고 적어 두었다. 추천: 105 spec-verify 때 099·101 문서에 "105가 대체" 한 줄씩 | 총괄(공용·선행 스펙 문서) |
-| Q5 | `stopped` 행의 스풀 보존 기한 | **무기한**(`requeue` 뒤 `finalize`에서 지워짐). 행 수 × 최대 8 MiB가 상한. 정리 CLI·기한은 Z6 | 사용자·총괄. Z6 |
+## 후속 과제 (105 완료 조건 아님)
+
+| # | 과제 | 담당 / 시점 |
+|---|---|---|
+| F1 | Z5-Upload가 `absent`·`unsupported_version`·`corrupt`를 어떻게 처리할지. 필수 artifact 없이 Run을 끝내거나 자동 성공으로 보는 처리는 승인되지 않았다 — 별도 결정 없이는 G-Z5를 열지 않는다 | Z5-Upload 설계 → 사용자·총괄 결정 |
+| F2 | 099 contract 2·3·4·7절, 101 contract 7절에 "105가 대체" 주석 반영 | 총괄, 통합 단계 |
+| F3 | 배포 환경의 `stopped` 행 스풀 보존 기한·정리 CLI(행 수 × 최대 8 MiB) | Z6-Ops, 사용자·총괄 |
+| F4 | Dev outbox에 v1 종료 행이 실제로 없는지 확인(Z2가 꺼져 있어 없을 것으로 봄) | 총괄, Dev 조율 때 |
+| F5 | `specs/README.md` 현황 표에 105 행 추가 | 총괄(공용 문서) |
 
 ## 후속 연동 (이 스펙 밖)
 
 | ID | 105가 남기는 것 | 순서·관문 |
 |---|---|---|
-| Z5-Upload | `load_artifact_bundle(outbox, key) -> SpoolRead`(`ready` 묶음 / 세 상태) | `ArtifactUpload` 훅 안에서 부른다 → `ready`면 104 11절 순서로 PUT(같은 경로 덮어쓰기, `manifest.json` 마지막), 그 밖은 Q3. 실패는 `TrackingTransportError`. 094 Y1 로컬 확인 완료(Y1-local.md), Dev 1 GiB는 G-Z6 |
+| Z5-Upload | `load_artifact_bundle(outbox, key) -> SpoolRead`(`ready` 묶음 / 세 상태) | `ArtifactUpload` 훅 안에서 부른다 → `ready`면 104 11절 순서로 PUT(같은 경로 덮어쓰기, `manifest.json` 마지막), 그 밖은 후속 F1(G-Z5 면제·자동 성공 승인 없음). 실패는 `TrackingTransportError`. 094 Y1 로컬 확인 완료(Y1-local.md), Dev 1 GiB는 G-Z6 |
 | Z2-Pipeline | `OutboxRecorder.analysis_finished(..., artifacts=ArtifactFacts)` | 102 사실과 같은 시점에 행을 읽어 사실을 만들고 넘긴다. **Z5-Upload가 훅을 넘긴 뒤에만**(계약 9절). G-Z5 전 Dev 비활성 |
 | Z3-AppDB | `tracking_outbox_artifacts`도 `OUTBOX_METADATA` 소속 | 앱 DB로 옮기면 세 테이블이 함께 간다 |
-| Z6-Ops | `TrackingOutbox.artifact_spool(key)` | 멈춘 행 조회 CLI가 스풀 유무·크기를 함께 보여준다. 기한·정리(Q5) |
+| Z6-Ops | `TrackingOutbox.artifact_spool(key)` | 멈춘 행 조회 CLI가 스풀 유무·크기를 함께 보여준다. 기한·정리(결정 Q5, 후속 F3) |
 | G-Z5 | — | Z5-Upload를 로컬 MLflow로 확인한 뒤 연다(104 D3). 105로는 열리지 않는다 |

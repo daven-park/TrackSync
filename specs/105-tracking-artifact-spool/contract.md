@@ -50,7 +50,7 @@ OUTBOX_SCHEMA_VERSION = 2  # 099의 1에서 올림
 `PRAGMA user_version`이 `0`·`1`·`2`가 아니면 `OutboxError("unsupported tracking outbox schema version")`(문구 불변, 파일 불변) →
 `OUTBOX_METADATA.create_all(conn)`(있는 테이블은 건너뜀 — v1 파일이면 스풀 테이블만 생김) → `PRAGMA user_version=2`. 몇 번 불러도 같다.
 
-- **v1 → v2 이전**: 기존 행·사건은 읽지도 바꾸지도 않는다. 이전된 종료 행에는 스풀이 없다(`artifact_spool(key) is None`, spec Q2).
+- **v1 → v2 이전**: 기존 행·사건은 읽지도 바꾸지도 않는다. 이전된 종료 행에는 스풀이 없다(`artifact_spool(key) is None`, spec 결정 Q2).
 - SQLite는 `CREATE TABLE`과 `PRAGMA user_version`을 트랜잭션 안에서 되돌리므로 반쯤 이전된 파일은 없다.
 - **되돌림**: v1 코드(099)는 `user_version=2`를 거절 → `open_recorder`가 경고 뒤 `None`(101 lifespan은 추적 꺼짐으로 계속). 다시 v2로 올리면 그대로 이어진다.
 
@@ -252,10 +252,10 @@ def max_size_artifacts() -> ArtifactFacts: ...  # T4
 | 101 7절 G-Z5 | 조건 추가: **Z2는 Z5-Upload가 훅을 넘기기 전까지 `artifacts=`를 넘기지 않는다**(업로더 없으면 `finalize`가 스풀을 올리지 않고 지운다) | `upload_artifacts=None`, G-Z5 닫힘 |
 | 104 11절 Z5-Spool | 이 스펙으로 완료 | `ArtifactFacts`·묶음·출력 검사 |
 
-이 표가 099 contract 2·3·4·7절과 101 contract 7절의 해당 부분을 **대체**한다(그 문서들의 주석 반영은 spec Q4).
+이 표가 099 contract 2·3·4·7절과 101 contract 7절의 해당 부분을 **대체**한다(그 문서들의 주석 반영은 통합 단계, spec 결정 Q4·후속 F2).
 
 | 후속 | 쓰는 105 인터페이스 | 규칙 |
 |---|---|---|
-| Z5-Upload | `load_artifact_bundle(outbox, key)` → `SpoolRead` | 훅 `(key, MlflowRun)` 안에서 부른다. `ready` → 104 11절 순서 PUT. 나머지 → spec Q3. 실패는 `TrackingTransportError` |
+| Z5-Upload | `load_artifact_bundle(outbox, key)` → `SpoolRead` | 훅 `(key, MlflowRun)` 안에서 부른다. `ready` → 104 11절 순서 PUT. 나머지 → spec 후속 F1(G-Z5 면제·필수 artifact 없는 자동 성공은 승인되지 않음). 실패는 `TrackingTransportError` |
 | Z2-Pipeline | `analysis_finished(..., artifacts=...)` | 위 G-Z5 조건. 예외는 기록기가 낮춘다 |
-| Z6-Ops | `artifact_spool(key)` | 멈춘 행 스풀 크기 조회·정리(spec Q5) |
+| Z6-Ops | `artifact_spool(key)` | 멈춘 행 스풀 크기 조회·정리(spec 결정 Q5·후속 F3) |

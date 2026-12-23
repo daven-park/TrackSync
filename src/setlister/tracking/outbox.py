@@ -699,6 +699,7 @@ class TrackingOutbox:
                 lease_until_ms=None,
                 last_error=None,
             )
+            conn.execute(_ARTIFACTS.delete().where(_ARTIFACTS.c.analysis_key == claim.analysis_key))
 
     def release(self, claim: Claim, *, now_ms: int) -> None:
         with self._engine.begin() as conn:

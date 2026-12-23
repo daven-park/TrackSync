@@ -16,6 +16,7 @@ from tracking_spool_fixtures import (
 
 from setlister.tracking import outbox as ob
 from setlister.tracking.outbox import ensure_outbox_schema, make_outbox_engine
+from setlister.tracking.rest import FailureKind, MlflowRun
 
 pytestmark = pytest.mark.integration
 
@@ -207,5 +208,114 @@ def test_migrated_v1_terminals_have_no_spool(tmp_path: Path) -> None:
         result = box.add_terminal(*opening_and_terminal(live_full_artifacts()), now_ms=20, artifact_spool=doc)
         assert result == ob.EnqueueResult.DUPLICATE
         assert box.artifact_spool(keys[0]) is None
+    finally:
+        engine.dispose()
+
+
+def _assert_no_finalized_spools(engine: Engine) -> None:
+    with engine.connect() as conn:
+        assert (
+            conn.exec_driver_sql(
+                "SELECT analysis_key FROM tracking_outbox_runs WHERE state = 'finalized' "
+                "INTERSECT SELECT analysis_key FROM tracking_outbox_artifacts"
+            ).first()
+            is None
+        )
+
+
+def _claim(box: ob.TrackingOutbox, now_ms: int) -> ob.Claim:
+    claim = box.claim_next(ob.new_owner_token(), now_ms=now_ms)
+    assert claim is not None
+    return claim
+
+
+def test_spool_survives_retries_stops_and_requeue(tmp_path: Path) -> None:
+    engine, box = outbox_at(tmp_path / "outbox.db")
+    try:
+        opening, terminal = opening_and_terminal(live_full_artifacts())
+        key = opening.analysis_key
+        doc = ob.ArtifactSpool(artifact_schema_version="1", body='{"x":1}')
+        box.add_terminal(opening, terminal, now_ms=1, artifact_spool=doc)
+        original = box.artifact_spool(key)
+        assert original is not None
+        now = 2
+        claim = _claim(box, now)
+        assert box.artifact_spool(key) == original
+        claim = box.renew(claim, now_ms=now + 1)
+        assert box.artifact_spool(key) == original
+        for attempt in (1, 2):
+            now += 2
+            assert box.record_failure(claim, FailureKind.TRANSIENT, "boom", now_ms=now) == ob.RowState.PENDING
+            assert box.artifact_spool(key) == original
+            now += ob.backoff_seconds(attempt) * 1000 + 1
+            claim = _claim(box, now)
+            assert box.artifact_spool(key) == original
+        box.release(claim, now_ms=now + 1)
+        assert box.artifact_spool(key) == original
+        claim = _claim(box, now + 2)
+        assert box.artifact_spool(key) == original
+        box.stop(claim, ob.StopReason.PERMANENT, "x", now_ms=now + 3)
+        assert box.artifact_spool(key) == original
+        assert box.requeue(key, now_ms=now + 4)
+        assert box.artifact_spool(key) == original
+        _assert_no_finalized_spools(engine)
+    finally:
+        engine.dispose()
+
+
+def _resolve_run(box: ob.TrackingOutbox) -> ob.Claim:
+    run = MlflowRun(run_id="r1", start_time=1, artifact_uri="mlflow-artifacts:/1/r1/artifacts")
+    return box.set_run_id(_claim(box, 2), run, duplicate_count=0, now_ms=3)
+
+
+def test_finalize_deletes_the_spool(tmp_path: Path) -> None:
+    engine, box = outbox_at(tmp_path / "outbox.db")
+    try:
+        opening, terminal = opening_and_terminal(live_full_artifacts())
+        key = opening.analysis_key
+        doc = ob.ArtifactSpool(artifact_schema_version="1", body='{"x":1}')
+        box.add_terminal(opening, terminal, now_ms=1, artifact_spool=doc)
+        claim = _resolve_run(box)
+        assert box.artifact_spool(key) is not None
+        (event,) = box.pending_events(claim)
+        box.finalize(claim, event.seq, now_ms=4)
+        row = box.snapshot(key)
+        assert row is not None and row.state == ob.RowState.FINALIZED
+        assert box.events(key)[0].state == ob.EventState.SENT
+        assert box.artifact_spool(key) is None
+        assert box.add_terminal(opening, terminal, now_ms=5, artifact_spool=doc) == ob.EnqueueResult.DUPLICATE
+        assert box.artifact_spool(key) is None
+        _assert_no_finalized_spools(engine)
+    finally:
+        engine.dispose()
+
+
+def test_finalize_keeps_the_spool_when_it_cannot_commit(tmp_path: Path) -> None:
+    engine, box = outbox_at(tmp_path / "outbox.db")
+    try:
+        opening, terminal = opening_and_terminal(live_full_artifacts())
+        key = opening.analysis_key
+        doc = ob.ArtifactSpool(artifact_schema_version="1", body='{"x":1}')
+        box.add_terminal(opening, terminal, now_ms=1, artifact_spool=doc)
+        original = box.artifact_spool(key)
+        assert original is not None
+        claim = _resolve_run(box)
+        (event,) = box.pending_events(claim)
+        assert event.state == ob.EventState.PENDING
+        expired = claim.lease_until_ms + 1
+        with pytest.raises(ob.LeaseLostError):
+            box.finalize(claim, event.seq, now_ms=expired)
+        assert box.events(key) == [event]
+        assert box.artifact_spool(key) == original
+
+        claim = _claim(box, expired + 1)
+        fail_on(engine, "tracking_outbox_artifacts", "DELETE")
+        with pytest.raises(SQLAlchemyError, match="injected"):
+            box.finalize(claim, event.seq, now_ms=expired + 2)
+        row = box.snapshot(key)
+        assert row is not None and row.state == ob.RowState.PENDING
+        assert box.events(key) == [event]
+        assert box.artifact_spool(key) == original
+        _assert_no_finalized_spools(engine)
     finally:
         engine.dispose()

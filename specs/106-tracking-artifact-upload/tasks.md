@@ -57,7 +57,11 @@
     본문 `{"error_code": "bad-code"}` → `error_code is None`.
   - 094 `tests/test_tracking_rest.py`는 고치지 않고 통과해야 한다(`request()` 분류를 내부 함수로 뽑았다면 특히).
 - 커밋: feat(tracking): upload artifact bytes through the trusted MLflow proxy path
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`4dae6f7`. Claude 독립 검토 통과(조건 없음): `tests/test_tracking_upload.py`·`tests/test_tracking_rest.py` 134 passed(`--no-cov`), 같은 두 파일로 `rest.py` 194문·44분기 100%, 변경 파일 3개 ruff·format 통과, 게이트 `mypy`(103 소스) 통과, `Any`·`# type: ignore` 없음, 변경 파일 3개(태스크 표와 같음), 트레일러 `Task: 106-T1`·`Co-Authored-By: Codex`, `agent_scope.py --range 76d294e..4dae6f7` rc=0. RED 57 failed → GREEN 134 passed와 전체 VERIFY 1853 passed·100%(TOTAL 6248문·1394분기)는 Codex 보고(`.agent-reports/106-T1.md`·`106-T1-*.log` 원문)로 확인했고 이 검토에서 전체를 다시 돌리지 않았다)
+  - 검토 확인: `Operation.UPLOAD_ARTIFACT`·`ARTIFACT_PROXY_ENDPOINT`·`ARTIFACT_UPLOAD_CONTENT_TYPE`·`artifact_proxy_path`·`upload_artifact` 이름·값이 계약 2절 그대로다. 경로 검증은 run id → `artifact_uri` 모양 → run id 일치 → 경로 형식 순서이고 반환값은 실험 id·Run의 run id·경로만으로 만든다(URI의 스킴·호스트를 쓰지 않음). 보낼 곳은 생성자의 기준 URI(089 `_normalize_uri`가 끝 `/`를 떼고 경로·질의를 거절)뿐이다. `_send`는 기존 분류(연결 계열 `TRANSIENT`, 그 밖 `HTTPError`·5xx는 생성 작업만 `UNKNOWN_OUTCOME`, 408·429 `TRANSIENT`, 나머지 `PERMANENT` + 094 오류 코드, 모두 `from None`)를 그대로 옮겼고, 성공 본문 JSON 검증은 `request()`에만 남았다. 테스트는 104 `ARTIFACT_FILES` 11개 경로 전부 URL·질의 없음·본문·헤더, 19자리 실험 id, 거절 25건(run id 3·URI 10·경로 12) 요청 0개·문구·`status`/`error_code` 없음·민감 값 없음, 결과 21건(성공 4·예외 8·상태 9) 요청 1개·`__cause__`·`__suppress_context__`·503 문구·`bad-code` → `None`을 본다.
+    탐침(제품 미수정, `MockTransport`만, 8건 모두 통과): run id·`artifact_uri`·경로 끝 `
+`, 아랍 숫자 실험 id, 대문자 스킴, `plots/.svg`, `a/b.json/c.json` 모두 요청 0개로 거절. 실험 id `0`·1024바이트 0x00~0xFF 본문은 바이트 그대로, `content-length: 1024`, 질의 없음, 호스트 `mlflow:5000`.
+  - 사소한 점(수용): `mypy tests/test_tracking_upload.py`를 따로 돌리면 22행 `assert client.upload_artifact(...) is None`에 `func-returns-value` 1건이 나온다 — 기본 mypy 대상은 `setlister` 패키지라 게이트 밖이고 태스크 메모가 이 단언을 지정했다. 성공 4건 테스트는 반환값을 따로 단언하지 않지만 첫 테스트가 `None`을 본다.
 
 ### T2 전송자가 훅에 리스 갱신을 넘기고 artifact 입력이 없으면 이유를 남겨 멈춘다
 - 담당: Codex

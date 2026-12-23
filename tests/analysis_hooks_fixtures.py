@@ -16,7 +16,9 @@ from analysis_timing_fixtures import failing_second_processor as failing_second_
 from analysis_timing_fixtures import pipeline_db as pipeline_db
 from analysis_timing_fixtures import ticking as ticking
 from analysis_timing_fixtures import two_chunk_processor as two_chunk_processor
+from sqlalchemy import select
 
+from setlister.db.models import ChunkRecord, Platform, SegmentRecord, SourceRecord, SourceStatus, TrackRecord
 from setlister.ingest import pipeline
 
 UP_HOOK_WALL = (T0 + 30000, T0 + 60000, T0 + 70000, T0 + 80000, T0 + 90000)
@@ -46,3 +48,27 @@ class RecordedHooks:
             progress=lambda sid, done, ms: self._record(("progress", sid, done, ms)),
             finished=lambda sid, timing: self._record(("finished", sid, None, None), timing),
         )
+
+
+def rows_after_upload(timer):
+    with pipeline_db() as (engine, session, user):
+        sid = add_queued_source(session, user, Platform.UPLOAD)
+        sql = capture_sql(engine)
+        pipeline.process_upload_job(session, sid, SECRET, processor=two_chunk_processor, timer=timer)
+        statements = tuple(sql)
+        assert session.get(SourceRecord, sid).status == SourceStatus.DONE
+        rows = []
+        for model in (SourceRecord, ChunkRecord, SegmentRecord, TrackRecord):
+            columns = [c for c in model.__table__.columns if c.name not in {"created_at", "updated_at"}]
+            rows.append(
+                session.execute(select(*columns).order_by(*model.__table__.primary_key.columns)).all()
+            )
+        return statements, rows
+
+
+def upload_events(sid, done=2):
+    return [
+        ("started", sid, UP_HOOK_WALL[0], None),
+        ("progress", sid, done, UP_HOOK_WALL[2]),
+        ("finished", sid, None, None),
+    ]

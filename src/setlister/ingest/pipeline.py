@@ -133,6 +133,9 @@ class AnalysisTimer:
         self._hooks = hooks
         self._audio_removed = False
         self._finished = False
+        self._stage_seen = False
+        self._registered = 0
+        self._done = 0
         self._lock = threading.Lock()
         self._wall_ms = wall_ms
         self._monotonic_ns = monotonic_ns
@@ -211,7 +214,32 @@ class AnalysisTimer:
         return None
 
     def _stage(self, name: Literal["download", "extract", "segmenting", "finalize"]) -> None:
-        self._record_time(name)
+        with self._lock:
+            first = not self._stage_seen
+            self._stage_seen = True
+            hooks, source_id = self._hooks, self._source_id
+        value = self._record_time(name)
+        if first and hooks is not None and source_id is not None and value is not None:
+            try:
+                hooks.started(source_id, value)
+            except Exception:
+                logger.warning("Analysis hook skipped %s for source %s", "started", source_id)
+
+    def _chunks_committed(self) -> None:
+        with self._lock:
+            hooks, source_id = self._hooks, self._source_id
+            if hooks is None or source_id is None or self._submitted != self._registered:
+                return
+            done = self._done
+        try:
+            value = self._wall_ms()
+        except Exception:
+            logger.warning("Analysis timing skipped %s for source %s", "progress", source_id)
+            return
+        try:
+            hooks.progress(source_id, done, value)
+        except Exception:
+            logger.warning("Analysis hook skipped %s for source %s", "progress", source_id)
 
     def _cleaned(self) -> None:
         with self._lock:
@@ -237,7 +265,7 @@ class AnalysisTimer:
         with self._lock:
             self._end_usage = usage
 
-    def _record_time(self, step: str) -> None:
+    def _record_time(self, step: str) -> int | None:
         # An injected clock can wait for another analysis to enter the ledger.
         try:
             value = self._wall_ms()
@@ -245,9 +273,11 @@ class AnalysisTimer:
             with self._lock:
                 self._times.pop(step, None)
             logger.warning("Analysis timing skipped %s for source %s", step, self._source_id)
+            return None
         else:
             with self._lock:
                 self._times[step] = value
+            return value
 
     def _pre_merge(self, session: Session, source_id: int) -> None:
         with self._lock:
@@ -344,19 +374,26 @@ class _TimedExecutor(Executor):
         with timer._lock:
             index = timer._submitted or 0
             timer._submitted = index + 1
-        if start is None:
-            return future
 
-        def finished(_: Future[T]) -> None:
+        def finished(result: Future[T]) -> None:
+            if start is not None:
+                try:
+                    seconds = (timer._monotonic_ns() - start) / 1e9
+                    with timer._lock:
+                        timer._walls[index] = seconds
+                except Exception:
+                    logger.warning("Analysis timing skipped %s for source %s", "chunk_wall", timer._source_id)
             try:
-                seconds = (timer._monotonic_ns() - start) / 1e9
-                with timer._lock:
-                    timer._walls[index] = seconds
+                if not result.cancelled() and result.exception() is None:
+                    with timer._lock:
+                        timer._done += 1
             except Exception:
                 logger.warning("Analysis timing skipped %s for source %s", "chunk_wall", timer._source_id)
 
         try:
             future.add_done_callback(finished)
+            with timer._lock:
+                timer._registered += 1
         except Exception:
             logger.warning("Analysis timing skipped %s for source %s", "chunk_wall", timer._source_id)
         return future
@@ -455,6 +492,8 @@ def _extract_chunks_and_finish(
         if timer is None
         else timer._executor_factory(CHUNK_EXECUTOR_FACTORY),
     )
+    if timer is not None:
+        timer._chunks_committed()
     finalize_source(session, source, timer=timer)
 
 

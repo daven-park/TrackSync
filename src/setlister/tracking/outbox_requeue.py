@@ -1,14 +1,17 @@
 import argparse
 import re
 import sqlite3
-from collections.abc import Sequence
+import sys
+import time
+from collections.abc import Callable, Sequence
 from enum import StrEnum
 from pathlib import Path
-from typing import Annotated, NoReturn
+from typing import Annotated, NoReturn, TextIO
 from urllib.parse import quote
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StrictInt, ValidationError
 
+from setlister.tracking.artifacts import canonical_json
 from setlister.tracking.outbox import OUTBOX_SCHEMA_VERSION, RowState, RunIdentity, StopReason
 
 REQUEUE_BUSY_TIMEOUT_SECONDS = 2.0
@@ -327,3 +330,82 @@ def requeue_one(outbox: Path, analysis_key: str, *, now_ms: int) -> tuple[RowGua
         raise RequeueRefused(RequeueRefusal.OUTBOX_UNAVAILABLE, backup_name=name) from None
     finally:
         db.close()
+
+
+REQUEUE_REPORT_SCHEMA = "1"
+EXIT_CODES: dict[RequeueRefusal | None, int] = {
+    None: 0,
+    RequeueRefusal.INVALID_STORED_DATA: 4,
+    RequeueRefusal.UNSUPPORTED_SCHEMA: 5,
+    RequeueRefusal.OUTBOX_UNAVAILABLE: 6,
+    RequeueRefusal.OUTBOX_BUSY: 7,
+    RequeueRefusal.PATH_REFUSED: 8,
+    RequeueRefusal.NOT_FOUND: 9,
+    RequeueRefusal.NOT_STOPPED: 10,
+    RequeueRefusal.REASON_NOT_ALLOWED: 11,
+    RequeueRefusal.IDENTITY_UNCONFIRMED: 12,
+    RequeueRefusal.SPOOL_PRESENT: 13,
+    RequeueRefusal.BACKUP_FAILED: 14,
+    RequeueRefusal.STALE_STATE: 15,
+    RequeueRefusal.USAGE: 64,
+}
+
+
+def wall_clock_ms() -> int:
+    return time.time_ns() // 1_000_000
+
+
+def render_requeued(guard: RowGuard, *, now_ms: int, backup: str) -> bytes:
+    return canonical_json(
+        {
+            "report_schema": REQUEUE_REPORT_SCHEMA,
+            "status": "requeued",
+            "analysis_key": guard.analysis_key,
+            "previous": {
+                "stop_reason": guard.stop_reason.value,
+                "identity": guard.identity.value,
+                "attempts": guard.attempts,
+                "create_attempts": guard.create_attempts,
+                "updated_ms": guard.updated_ms,
+            },
+            "requeued_at_ms": now_ms,
+            "backup_name": backup,
+        }
+    )
+
+
+def render_requeue_refusal(refused: RequeueRefused) -> bytes:
+    return canonical_json(
+        {
+            "report_schema": REQUEUE_REPORT_SCHEMA,
+            "status": "refused",
+            "reason": refused.reason.value,
+            "mutated": False,
+            "backup_name": refused.backup_name,
+        }
+    )
+
+
+def main(
+    argv: Sequence[str] | None = None,
+    *,
+    stdout: TextIO | None = None,
+    clock_ms: Callable[[], int] = wall_clock_ms,
+) -> int:
+    try:
+        args = parse_requeue_args(sys.argv[1:] if argv is None else argv)
+        now_ms = clock_ms()
+        guard, backup = requeue_one(args.outbox, args.analysis_key, now_ms=now_ms)
+    except RequeueRefused as refused:
+        report = render_requeue_refusal(refused)
+        code = EXIT_CODES[refused.reason]
+    else:
+        report = render_requeued(guard, now_ms=now_ms, backup=backup)
+        code = EXIT_CODES[None]
+    output = sys.stdout if stdout is None else stdout
+    output.write(report.decode("ascii"))
+    return code
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

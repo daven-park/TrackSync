@@ -54,6 +54,11 @@ __all__ = [
 RESOLVED_KEY = "a" * 32
 REQUEUE_MODULE_IMPORTS = frozenset(
     {
+        "sys",
+        "time",
+        "collections.abc.Callable",
+        "typing.TextIO",
+        "setlister.tracking.artifacts.canonical_json",
         "argparse",
         "re",
         "sqlite3",

@@ -400,4 +400,10 @@ contract 6절 표 그대로 — T9(`waveform-detail.test.tsx` `aria-valuetext` �
   ② test-pipeline 프런트 전체(lint·typecheck·vitest 커버리지 100%·build·Playwright 전체 50).
   ③ 범위: `git diff 4b3c975..HEAD` 제품·테스트 파일이 contract 7절 재개 행 안, `segments.ts`·`segments.test.ts`·B 파일·백엔드·락파일 0줄, `agent_scope.py --range` exit 0.
   ④ spec.md 검증 기록에 재검증 결과, AC-13 행 갱신, 통과면 상태 Done. 0번이 안 나오면 Done으로 두지 않고 원인과 함께 보고.
-- [ ] 터치·마우스·키보드 재측정  - [ ] 전체 게이트  - [ ] spec-verify
+- [x] 터치·마우스·키보드 재측정  - [x] 전체 게이트  - [x] spec-verify — 2026-12-23, spec.md "검증 기록" 재검증, 상태 Done
+- 결과(Claude, HEAD `b54710a`): 격리(새 `git archive` 스냅숏 2개·단계마다 새 `e2e.db`·합성 입력·YouTube 흉내, 전후 3000/8000/8099 리스너 0, 인증·메일 sha256 원복 단언).
+  프런트 lint·typecheck 0, vitest 88파일 483건·4종 100%(1676·1480·474·1452), build 0, Playwright 전체 50 passed(첫 시도는 하네스 `--config` 상대 경로로 0건 — 제품 무관, 재실행).
+  터치 375·1440(1.5초 기다린 수): 상세 끌기 0/1·짧은 탭 1·원시 900ms 0·`synthesizeTapGesture` 900ms 0·길게 누른 뒤 탭 1·700ms 뒤 끌기 0/1, 누르는 동안 말풍선 "05:00 · 완곡 가창 + 대화/소통";
+  개요 창 밖(DOM 판정: 375 (264.8, 276.9)·1440 (782.3, 498), 맨 위 `rect`, `pointerdown` 대상 `waveform-overview`) 원시·gesture 900ms 각 0, 같은 점 탭 1.
+  T18의 개요 x 5%는 두 폭 모두 `overview-window` 위(창 끌기) — e2e 그 단언은 창 밖 구분력 없음(비차단, 이 재측정이 보완). 마우스·키보드 T15와 같은 값(+마우스 900ms 누름 상세·개요 각 1).
+  범위: 재개 diff 7절 안, `segments*`·B·백엔드·락파일 0줄, 기존 테스트 본문 0줄, `agent_scope.py --range` 3범위 exit 0, 컴포넌트 `labelAt`·`segmentShares` 0건. 원문 `.agent-reports/098-T19/`.

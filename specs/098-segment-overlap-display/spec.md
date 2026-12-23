@@ -1,7 +1,7 @@
 ---
 id: "098"
 title: 겹친 구간 표시 — 배타 색·분류 띠·겹친 라벨 말풍선·미분류·영상 길이 기준 비율 (C/D 화면 연동)
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [UI, SEG]
 prd: [FR-14, FR-20, FR-26, NFR-08, NFR-10]
@@ -100,6 +100,56 @@ depends_on: ["082", "090", "097", "103"]
 
 ## 검증 기록
 
+**spec-verify 재검증 2026-12-23 (Claude, T19) — 판정: 통과, 상태 Done.** 대상 HEAD `b54710a`(T18 검토 기록), 재개 범위 `4b3c975..b54710a`.
+T15 원문(`.agent-reports/098-T15/`)은 그대로 두고, 새 측정은 `.agent-reports/098-T19/`(로그·`findings.jsonl`·스크린샷 6장), 스크립트는 `.agent-reports/098-T19-prep/`(`run.py`·`t19.spec.ts`·`pw-t19.ts`)에 따로 둔다(gitignore).
+
+격리: 실행 전 워크트리 깨끗함·Node 22.24.0·`corepack pnpm@10.30.1` 오프라인, Windows·WSL 3000/8000/8099 리스너 없음, 워크트리 `data/e2e.db`·`setlister.db` 없음(존재 확인만).
+`git archive HEAD`(`get-tar-commit-id` = `b54710a…`, tar sha256 `f48723e6…`)를 WSL 새 폴더 `snap-full`·`snap-t19`에 풀어 단계마다 새 `data/`·새 `e2e.db`, `.venv`는 `uv.lock`·`pyproject.toml` `cmp` 일치 확인 뒤 복사(설치 없음).
+측정 빌드는 같은 tar의 `frontend/` + `node_modules` 연결, `next build --webpack`(T15와 같은 번들러). 합성 고정 입력(contract 8절)·YouTube 흉내만, 외부 요청 0건.
+`data/e2e-mail`(0파일)·`frontend/e2e/.auth`(1파일)는 단계마다 옆으로 옮겼다가 `finally`에서 되돌리고 sha256 전부 같음을 단언(내용 출력 없음, `user.json` 해시 실행 전후 동일). 단계 전후·마감 리스너 0, 워크트리 DB 없음(`runner.log`·`teardown.log`).
+
+**테스트 파이프라인 — 프런트엔드(고정 순서, 워크트리 HEAD)**
+- `pnpm lint` exit 0 · `pnpm typecheck` exit 0
+- `pnpm test --pool forks --maxWorkers 2` — Test Files 88 passed (88), Tests 483 passed (483). 커버리지 Statements 100% (1676/1676), Branches 100% (1480/1480), Functions 100% (474/474), Lines 100% (1452/1452).
+- `pnpm build` exit 0 (Turbopack)
+- Playwright 전체 — `Running 50 tests using 1 worker`, **50 passed** (3.5m), `segment-overlap.spec.ts` #29·#30·#31(T18 터치) 포함.
+  첫 시도는 하네스가 `--config`를 상대 경로로 넘겨 Playwright가 설정 파일을 못 찾고 테스트 0건으로 끝났다(`frontend-5-playwright-attempt1-config-path.log`, 제품 무관) → 절대 경로로 고쳐 같은 새 스냅숏으로 재실행.
+
+**재측정(contract 9절 "재개(T19)", AC-13 터치·마우스·키보드)** — `t19.spec.ts` 4건 통과(터치 375·1440, 마우스·키보드 1440·375). 모든 수는 동작 뒤 1.5초 기다린 `seekTo` 증가량(늦은 중복 포함).
+터치는 CDP 원시 `Input.dispatchTouchEvent`와 `Input.synthesizeTapGesture`(900ms) 두 방식, 375px는 `isMobile`·`hasTouch`, 1440px는 `hasTouch`. 두 폭 같은 결과:
+
+| 동작 | 375 | 1440 |
+|---|---|---|
+| 상세 끌기 20%→75%(끌기 중 / 놓은 뒤), 말풍선 | 0 / 1, "07:30 · 완곡 가창 + 대화/소통" | 0 / 1, "06:56 · 완곡 가창 + 대화/소통" |
+| 상세 짧은 탭 50% | 1 | 1 |
+| 상세 원시 터치 900ms 길게 누르기 | **0**, 누르는 동안 미리보기 1개·"05:00 · 완곡 가창 + 대화/소통", 놓은 뒤 미리보기 0 | **0**, 같음 |
+| 상세 `synthesizeTapGesture` 900ms | **0** | **0** |
+| 길게 누른 뒤 짧은 탭(초기화) | 1 | 1 |
+| 상세 700ms 누른 뒤 끌기(끌기 중 / 놓은 뒤) | 0 / 1, 말풍선 라벨 있음 | 0 / 1 |
+| 개요 창 밖 원시 터치 900ms | **0** | **0** |
+| 개요 창 밖 `synthesizeTapGesture` 900ms | **0** | **0** |
+| 개요 같은 창 밖 지점 짧은 탭(대조) | 1 (900초) | 1 (≈900초) |
+| `scrollX` · 콘솔 오류 · `[-webkit-touch-callout:none]` | 0 · 0 · 있음 | 0 · 0 · 있음 |
+
+개요 누름 지점 DOM 판정(`elementFromPoint` + 기록한 `pointerdown` 대상): T18의 x 5%는 기본 보기(창 0–50%)에서 **창 위**다 — 375px 점 (48.5, 276.9)·1440px 점 (370.4, 498) 모두 `div[overview-window]`, `pointerdown` 대상 `overview-window`(창 끌기 경로라 원래 0번).
+그래서 창 밖 측정은 창과 개요 사이 넓은 빈 구간의 가운데를 매번 다시 골라 판정했다: 375px (264.8, 276.9) = 개요 폭 75%, 창 [33, 187.5]px 밖(빈 폭 154.5px), 1440px (782.3, 498) = 75%, 창 [341, 635.2]px 밖(294.2px).
+두 점 모두 맨 위 요소 `rect`(막대)·`isWindow` false, `pointerdown` 대상 `waveform-overview`·`pointerType` touch. 같은 점의 짧은 탭이 1번 이동해 이 지점이 실제 이동 경로임을 대조했다.
+→ T18 e2e의 개요 x 5% 단언은 창 끌기를 재므로 "창 밖 길게 누르기" 구분력은 없고(비차단, 제품·테스트 고치지 않음), 창 밖 길게 누르기 0번은 이 재측정과 T17 단위 테스트가 보인다.
+`synthesizeTapGesture`는 이 환경에서 `pointerdown`·`pointerup`만 내고 `pointercancel`·`contextmenu`가 없다 — 즉 0번은 플랫폼 취소가 아니라 contract 3.3절 타이머 규칙에서 나온다.
+
+마우스·키보드(1440·375, T15와 같은 값): Tab 13번에 슬라이더, ←/→ 뒤 `aria-valuetext` = 미리보기 "03:40 · 완곡 가창", 화살표 중 0번, Enter 정확히 1번(220초); 상세·개요 오른쪽 0번·미리보기 0, `contextmenu` 막지 않음 `[false, false]`;
+상세 왼쪽 클릭 1번(450초); 끌기 중 0·놓은 뒤 1번("08:00 · 완곡 가창 + 대화/소통"); 가운데 버튼 0번; 개요 x 95% 클릭 1번(1140초, 판정 창 밖 `rect`/`svg`). 추가: 마우스 900ms 길게 누르기 상세 1번·개요 창 밖(판정 `rect`) 1번 — 마우스는 그대로(AC-15 마우스 행).
+렌더·레이아웃 경로는 `4b3c975..HEAD`에서 gesture ref·타이머만 바뀌어 폭 행렬·비용 측정은 contract 9절대로 다시 하지 않았다(T15 값 유지).
+
+**범위(AC-14 재확인, `.agent-reports/098-T19/scope-review.log`)** — `git diff --stat 4b3c975..HEAD` 제품·테스트 6파일 전부 contract 7절 재개 행 안(`waveform.ts` +2 상수만, 상세·개요와 그 테스트, `segment-overlap.spec.ts` +41 −0);
+`e3e7528..HEAD` 11파일 전부 7절 표 안. `segments.ts`·`segments.test.ts`·`loudness-bars.tsx`·`result-area.tsx`·`ui.ts`·`globals.css`·백엔드·`package.json`·락파일 0줄, 기존 e2e는 `segment-overlap.spec.ts`(098 새 파일)만.
+기존 테스트 본문 0줄 변경(`waveform-detail.test.tsx`의 −1은 import 줄 `TOOLTIP` → `LONG_PRESS_MS, TOOLTIP`). `agent_scope.py --range` `4b3c975..HEAD`·`f91f40f..HEAD`·`e3e7528..HEAD` 각 exit 0. 컴포넌트 `labelAt`·`segmentShares` 0건.
+
+**AC-15·16 대조** — AC-15: `waveform-detail.test.tsx`·`waveform-overview.test.tsx` `keeps a touch long press from seeking`(위 483건에 포함, T16·T17 검토 기록). AC-16: e2e `tells a touch long press from a tap and a drag`(위 50건 #31) — 브라우저 수는 이 재측정과 일치.
+
+**남은 것** — 098 안 없음. 비차단: T18 e2e 개요 x 5%가 창 위 누름(위), 라이트 BGM 대비(T15), 실기기 길게 누르기 메뉴는 미확인(흉내만). 098 밖 D: `labelAt`·`segmentShares` 삭제. `specs/README.md` 현황 행은 총괄.
+임시 폴더 `%TEMP%\t19vb54710a`·WSL `~/.orca-scratch/t19vb54710a`는 저장소 밖에 남김.
+
 **재개 (2026-12-23, 설계 정정)** — 아래 첫 spec-verify의 "통과"는 **철회한다.** AC-13과 contract 9절 마지막 줄은 터치 흉내 "길게 누르기 이동 0번"을 요구하는데 T15 측정은 1번이었다
 (기준 빌드도 1번). 기준과 같다는 것은 AC를 면제하지 않으며, R8 "터치 = 놓을 때 한 번"과 AC-13의 충돌은 결함을 받아들일 근거가 아니라 스펙 모호함이었다. 해소: R8에 길게 누르기 규칙을 더하고(contract 3.3절),
 AC-15(단위)·AC-16(E2E)을 더해 T16~T18(Codex)로 구현하고 T19(Claude)가 AC-13 터치 항목·영향 측정·전체 게이트를 다시 본다. 그때까지 상태 In Progress, AC-13은 미충족이다.
@@ -136,7 +186,7 @@ AC-15(단위)·AC-16(E2E)을 더해 T16~T18(Codex)로 구현하고 T19(Claude)�
 | AC-10 | `segment-timeline.test.tsx` shows shares of the video length with unclassified time · shows the measured shares | 통과 |
 | AC-11 | `segment-timeline.test.tsx` stacks overlapping blocks by priority and lists their labels · shows a time and label tooltip on hover | 통과 |
 | AC-12 | e2e `segment-overlap.spec.ts` shows overlapping segments, unclassified time and seeks with the primary button · shows dashes without a video length | 통과 |
-| AC-13 | T15 화면 대조(아래) | **미충족** — 길게 누르기 0번이 아니라 1번(재개, T16~T19) |
+| AC-13 | T15 화면 대조(아래) · T19 터치·마우스·키보드 재측정(위 "재검증") | T15 시점 **미충족**(길게 누르기 1번) → T19에서 **통과**(길게 누르기 두 방식 모두 0번) |
 | AC-14 | T15 비용·회귀(아래) | 통과 |
 
 **계약 대조** — 7절 변경 파일: `git diff --stat e3e7528..4b3c975` 11파일 전부 7절 표 안(+756 −54). `segments.ts`·`segments.test.ts`·`loudness-bars.tsx`·`result-area.tsx`·`ui.ts`·`globals.css`·백엔드·`package.json`·락파일·기존 e2e 0줄.

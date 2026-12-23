@@ -79,7 +79,7 @@ outbox·REST·업로더·기록기를 import하지 않으며, 앱 DB·outbox·`a
 - R6 (재사용). `assemble_run(snapshot, facts, *, analysis_key, start_time_ms)`는 run_kind와 무관하게 102 페이로드에서 `RunOpening`·`TerminalEvent`·결측을, 110·104에서 artifact 묶음을 만든다. 이 값은 105 `encode_artifact_facts`의 일치 검사를 통과한다(실제 등록·Z2-Live가 그대로 쓸 수 있다).
   artifact 조립 실패(`ValidationError`·`ArtifactPrivacyError`)는 Run을 막지 않고 `artifact_status`로 드러낸다(기록기와 같은 규칙). 페이로드 실패는 막는다.
 - R7 (094, D2). `analysis_key`는 089 2절 설정의 salt로 094 `analysis_key(salt, source_id, created_at)`다. 추적 설정이 없으면 `tracking_disabled`, 잘못되면 `tracking_config_invalid`(둘 다 7)다. salt·URI는 출력에 없다.
-- R8 (NFR-04, 출력). 성공 출력은 계약 4절의 정확한 JSON 하나(정렬 키, ASCII)다: Run 열기·종료 기록 전부, 결측 목록, artifact 경로·형식·크기·sha256, 시각 넷. artifact 내용·`source_id`·DB 경로·salt·예외 문구는 없다. 거절 출력도 이유 코드만 있는 JSON 하나다.
+- R8 (NFR-04, 출력). 성공 출력은 계약 3.3절의 정확한 JSON 하나(정렬 키, ASCII)다: Run 열기·종료 기록 전부, 결측 목록, artifact 경로·형식·크기·sha256, 시각 넷. artifact 내용·`source_id`·DB 경로·salt·예외 문구는 없다. 거절 출력도 이유 코드만 있는 JSON 하나다.
 - R9 (no network, no writes). 새 모듈은 계약 1절 import만 쓴다(`httpx`·`socket`·`urllib.request`·`setlister.tracking.{rest,sender,uploader,lifecycle,recorder,spool,batch}`·`setlister.ingest`·`setlister.api`·`logging` 금지). 실행 뒤 DB 파일 바이트·mtime·폴더 목록이 그대로다.
 - R10 (거절은 거절). `--dry-run`이 없으면 DB·환경 변수를 읽기 전에 `registration_not_enabled`(10)다. 사용법 오류는 64다(argparse의 2와 분리).
 
@@ -88,7 +88,7 @@ outbox·REST·업로더·기록기를 import하지 않으며, 앱 DB·outbox·`a
 - AC-1 (R6). 110 S1(실시간 `live_facts`·소급 사실)·S2(`upload_live_facts`)의 `assemble_run`이 102·104를 직접 부른 결과와 같다(`opening.tags`·`terminal.record`·`missing`·`bundle`). 105 `encode_artifact_facts(plan.artifacts, opening=plan.opening, terminal=plan.terminal)`가 성공한다.
   음량 `[50, 101]`은 `artifact_status=invalid_input`이고 Run 부분은 남는다. 잘못된 키는 `ValueError`다.
 - AC-2 (R4, R5). S1 소급 계획은 결측 32개 모두 `not_recorded_at_analysis_time`, 지표 66개, `tracksync.git_sha=unknown`, `start_time_ms=T0`, `end_time_ms=T0+270000`이다. S2·S0(구간 0행)은 `classifier_undetermined`, `pre_merge`·`mixed`는 `unmerged_segments`, 잘못된 모델 이름은 `invalid_stored_data`, `registered_ms=T0+269999`는 `clock_before_terminal`이다.
-- AC-3 (R8). dry-run JSON이 계약 4절 모양과 같고 `canonical_json` 바이트로 결정적이다. 합성 `SECRET`·salt·`source_id`·경로 토큰이 없다. 거절 JSON은 키 셋 `{report_schema, status, reason}`이다.
+- AC-3 (R8). dry-run JSON이 계약 3.3절 모양과 같고 `canonical_json` 바이트로 결정적이다. 합성 `SECRET`·salt·`source_id`·경로 토큰이 없다. 거절 JSON은 키 셋 `{report_schema, status, reason}`이다.
 - AC-4 (R1, R2, R9). 특수 문자 경로(공백·`#`·`&`·`%`·한글)를 읽기 전용으로 읽고, 쓰기·`journal_mode=WAL`이 거절되며, delete 모드 DB의 바이트·mtime·폴더 목록이 그대로다. WAL(쓰는 쪽 열림)은 커밋 행만 보이고 본 파일·`-wal` 바이트가 그대로다. 없는 경로·폴더·DB 아닌 파일은 `DatabaseUnavailableError`이고 파일이 생기지 않는다.
   같은 세션의 두 SELECT 사이에 커밋된 행이 보이지 않는다(WAL). 이스케이프하지 않은 URI 반례가 다른 파일을 만든다(이유 고정).
 - AC-5 (R3, R7, R8, R9, R10). CLI가 계약 5절 종료 코드표대로 끝나고, 성공·거절 모두 stdout에 JSON 하나·stderr 빔이다. 소켓을 막아도 S1이 성공하고, 실행 뒤 DB 바이트·폴더 목록이 같고 작업 폴더에 `data/`가 생기지 않는다.

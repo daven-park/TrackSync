@@ -74,6 +74,8 @@ def finish_monitor(
     monitor: StreamMonitorRecord,
     reason: MonitorStopReason,
     processor: ChunkProcessor,
+    *,
+    timer_factory: Callable[[], pipeline.AnalysisTimer | None] | None = None,
 ) -> None:
     monitor.stop_reason = reason
     monitor.ended_at = datetime.datetime.now(datetime.UTC)
@@ -87,8 +89,12 @@ def finish_monitor(
 
     source.status = SourceStatus.QUEUED
     session.commit()
+    timer = None if timer_factory is None else timer_factory()
     try:
-        pipeline.process_upload_job(session, source.id, recording, processor=processor)
+        if timer is None:
+            pipeline.process_upload_job(session, source.id, recording, processor=processor)
+        else:
+            pipeline.process_upload_job(session, source.id, recording, processor=processor, timer=timer)
     except Exception:
         logger.exception("Could not analyse the recording for source %s", source.id)
 
@@ -151,7 +157,12 @@ def run_monitor(
                 process.wait()
             session.rollback()
             reason = MonitorStopReason.INTERRUPTED
-        finish_monitor(session, source, monitor, reason, processor)
+        if pipeline.ANALYSIS_HOOKS is None:
+            finish_monitor(session, source, monitor, reason, processor)
+        else:
+            finish_monitor(
+                session, source, monitor, reason, processor, timer_factory=pipeline.fresh_analysis_timer
+            )
 
 
 def recover_monitors(session: Session) -> list[int]:

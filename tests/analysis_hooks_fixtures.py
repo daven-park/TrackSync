@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable
+from unittest.mock import Mock
 
 from analysis_snapshot_fixtures import capture_sql as capture_sql
 from analysis_timing_fixtures import MONO as MONO
@@ -19,7 +20,7 @@ from analysis_timing_fixtures import two_chunk_processor as two_chunk_processor
 from sqlalchemy import select
 
 from setlister.db.models import ChunkRecord, Platform, SegmentRecord, SourceRecord, SourceStatus, TrackRecord
-from setlister.ingest import pipeline
+from setlister.ingest import monitor, pipeline
 
 UP_HOOK_WALL = (T0 + 30000, T0 + 60000, T0 + 70000, T0 + 80000, T0 + 90000)
 YT_HOOK_WALL = (T0 + 60000, T0 + 120000, T0 + 150000, T0 + 200000, T0 + 240000, T0 + 270000)
@@ -72,3 +73,16 @@ def upload_events(sid, done=2):
         ("progress", sid, done, UP_HOOK_WALL[2]),
         ("finished", sid, None, None),
     ]
+
+
+def run_recording(sid: int) -> None:
+    process = Mock()
+    process.poll.return_value = 0
+    monitor.run_monitor(
+        sid,
+        SECRET,
+        processor=two_chunk_processor,
+        popen=Mock(return_value=process),
+        clock=lambda: 0.0,
+        sleep=Mock(side_effect=AssertionError),
+    )

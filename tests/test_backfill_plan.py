@@ -1,4 +1,5 @@
 import ast
+import json
 from importlib.util import resolve_name
 from pathlib import Path
 
@@ -6,7 +7,10 @@ import pytest
 from backfill_fixtures import (
     BACKFILL_KEY,
     LIVE_KEY,
+    PATH_TOKEN,
     REGISTERED_MS,
+    SALT,
+    SECRET,
     T0,
     UPLOAD_KEY,
     backfill_facts,
@@ -31,10 +35,17 @@ from setlister.pipeline.backfill_plan import (
     ArtifactStatus,
     BackfillRefusal,
     BackfillRefused,
+    RunPlan,
     assemble_run,
     backfill_analysis_facts,
 )
-from setlister.tracking.artifacts import ArtifactFacts, ArtifactPrivacyError, build_artifact_bundle
+from setlister.tracking.artifacts import (
+    ARTIFACT_FILES,
+    ArtifactFacts,
+    ArtifactPrivacyError,
+    build_artifact_bundle,
+    canonical_json,
+)
 from setlister.tracking.outbox import RunKind
 from setlister.tracking.payload import AnalysisFacts, build_run_payload
 from setlister.tracking.spool import encode_artifact_facts
@@ -161,6 +172,7 @@ def test_plan_module_imports_and_dependency_direction() -> None:
         "setlister.tracking.artifacts.ArtifactFacts",
         "setlister.tracking.artifacts.ArtifactPrivacyError",
         "setlister.tracking.artifacts.build_artifact_bundle",
+        "setlister.tracking.artifacts.canonical_json",
         "setlister.tracking.outbox.RunKind",
         "setlister.tracking.outbox.RunOpening",
         "setlister.tracking.outbox.TerminalEvent",
@@ -255,3 +267,65 @@ def test_policy_never_claims_stub_or_a_current_git_sha(s1: AnalysisSnapshot) -> 
     payload = build_run_payload(stub)
     assert len(payload.record.metrics) == 16
     assert list(payload.missing.values()).count("classifier_stub") == 11
+
+
+@pytest.fixture
+def plan(s1: AnalysisSnapshot) -> RunPlan:
+    return backfill_plan.backfill_plan(s1, analysis_key=BACKFILL_KEY, registered_ms=REGISTERED_MS)
+
+
+def test_dry_run_report_has_exactly_the_contract_keys(plan: RunPlan) -> None:
+    raw = backfill_plan.render_dry_run(plan)
+    report = json.loads(raw)
+    assert canonical_json(report) == raw == backfill_plan.render_dry_run(plan)
+    assert plan.bundle is not None
+    assert report == {
+        "artifact_missing": plan.bundle.missing,
+        "artifact_status": "ready",
+        "artifacts": report["artifacts"],
+        "dry_run": True,
+        "missing": plan.missing,
+        "report_schema": "1",
+        "run": plan.opening.model_dump(mode="json"),
+        "status": "ready",
+        "terminal": plan.terminal.model_dump(mode="json"),
+        "timestamps": {
+            "analysis_created_at": plan.opening.tags["tracksync.analysis_created_at"],
+            "analysis_terminal_at": plan.terminal.record.tags["tracksync.analysis_terminal_at"],
+            "as_of": plan.terminal.record.tags["tracks.as_of"],
+            "registered_at": plan.opening.tags["tracksync.registered_at"],
+        },
+    }
+
+
+def test_dry_run_report_lists_artifact_paths_and_sizes(plan: RunPlan) -> None:
+    files = json.loads(backfill_plan.render_dry_run(plan))["artifacts"]
+    assert plan.bundle is not None
+    assert len(files) == 11
+    assert files == [
+        {"path": path, "content_type": mime, "bytes": len(file.data), "sha256": file.sha256}
+        for (path, mime), file in zip(ARTIFACT_FILES, plan.bundle.files, strict=True)
+    ]
+
+
+def test_dry_run_report_carries_no_private_text(plan: RunPlan) -> None:
+    raw = backfill_plan.render_dry_run(plan).decode("ascii")
+    for token in (SECRET, SALT, PATH_TOKEN, '"source_id"', '"data"'):
+        assert token not in raw
+
+
+def test_report_without_artifacts(s1: AnalysisSnapshot) -> None:
+    invalid = s1.model_copy(update={"loudness": (50, 101)})
+    result = backfill_plan.backfill_plan(invalid, analysis_key=BACKFILL_KEY, registered_ms=REGISTERED_MS)
+    report = json.loads(backfill_plan.render_dry_run(result))
+    assert report["artifact_status"] == "invalid_input"
+    assert report["artifacts"] == []
+    assert report["artifact_missing"] == {}
+
+
+@pytest.mark.parametrize("reason", list(BackfillRefusal))
+def test_refusal_report_is_the_reason_only(reason: BackfillRefusal) -> None:
+    raw = backfill_plan.render_refusal(reason)
+    expected = {"reason": reason.value, "report_schema": "1", "status": "refused"}
+    assert json.loads(raw) == expected
+    assert raw == canonical_json(expected)

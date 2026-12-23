@@ -39,6 +39,7 @@ from setlister.pipeline.analysis_snapshot import AnalysisSnapshot, read_analysis
 
 SALT = "SYNTHETIC-SALT-" + "x" * 32
 REGISTERED_MS = T0 + 2592000000
+PATH_TOKEN = "PATHTOKEN"
 
 
 def seed_s0(session: Session, user_id: int) -> int:

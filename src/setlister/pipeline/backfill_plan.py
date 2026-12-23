@@ -15,6 +15,7 @@ from setlister.tracking.artifacts import (
     ArtifactFacts,
     ArtifactPrivacyError,
     build_artifact_bundle,
+    canonical_json,
 )
 from setlister.tracking.outbox import RunKind, RunOpening, TerminalEvent
 from setlister.tracking.payload import AnalysisFacts, MissingReason, build_run_payload
@@ -128,3 +129,45 @@ def backfill_plan(snapshot: AnalysisSnapshot, *, analysis_key: str, registered_m
         )
     except ValidationError:
         raise BackfillRefused(BackfillRefusal.INVALID_STORED_DATA) from None
+
+
+DRY_RUN_REPORT_SCHEMA = "1"
+
+
+def render_dry_run(plan: RunPlan) -> bytes:
+    bundle = plan.bundle
+    opening_tags = plan.opening.tags
+    record_tags = plan.terminal.record.tags
+    return canonical_json(
+        {
+            "artifact_missing": {} if bundle is None else {k: v.value for k, v in bundle.missing.items()},
+            "artifact_status": plan.artifact_status.value,
+            "artifacts": [
+                {
+                    "bytes": len(file.data),
+                    "content_type": file.content_type,
+                    "path": file.path,
+                    "sha256": file.sha256,
+                }
+                for file in (bundle.files if bundle is not None else ())
+            ],
+            "dry_run": True,
+            "missing": {k: v.value for k, v in plan.missing.items()},
+            "report_schema": DRY_RUN_REPORT_SCHEMA,
+            "run": plan.opening.model_dump(mode="json"),
+            "status": "ready",
+            "terminal": plan.terminal.model_dump(mode="json"),
+            "timestamps": {
+                "analysis_created_at": opening_tags["tracksync.analysis_created_at"],
+                "analysis_terminal_at": record_tags["tracksync.analysis_terminal_at"],
+                "as_of": record_tags["tracks.as_of"],
+                "registered_at": opening_tags["tracksync.registered_at"],
+            },
+        }
+    )
+
+
+def render_refusal(reason: BackfillRefusal) -> bytes:
+    return canonical_json(
+        {"reason": reason.value, "report_schema": DRY_RUN_REPORT_SCHEMA, "status": "refused"}
+    )

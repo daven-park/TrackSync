@@ -1,7 +1,7 @@
 ---
 id: "089"
 title: 라이트·다크 테마 수동 전환 (상단바 토글 + 설정 화면)
-status: Ready
+status: Planned
 milestone: Post-MVP
 domains: [UI]
 prd: [FR-17, NFR-08]

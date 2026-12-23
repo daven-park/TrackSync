@@ -116,6 +116,11 @@ def closed_outbox(tmp_path: Path, name: str = SPECIAL_NAME) -> Path:
 
 INSPECT_MODULE_IMPORTS: frozenset[str] = frozenset(
     {
+        "argparse",
+        "sys",
+        "collections.abc.Sequence",
+        "typing.NoReturn",
+        "typing.TextIO",
         "re",
         "sqlite3",
         "pathlib.Path",

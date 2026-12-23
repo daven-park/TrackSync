@@ -1,8 +1,11 @@
+import argparse
 import re
 import sqlite3
+import sys
+from collections.abc import Sequence
 from enum import StrEnum
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Literal, NoReturn, TextIO
 from urllib.parse import quote
 
 from pydantic import (
@@ -344,3 +347,55 @@ def read_outbox_inspection(db: sqlite3.Connection, *, limit: int) -> OutboxInspe
     finally:
         if db.in_transaction:
             db.execute("ROLLBACK")
+
+
+EXIT_CODES: dict[InspectRefusal | None, int] = {
+    None: 0,
+    InspectRefusal.INVALID_STORED_DATA: 4,
+    InspectRefusal.UNSUPPORTED_SCHEMA: 5,
+    InspectRefusal.OUTBOX_UNAVAILABLE: 6,
+    InspectRefusal.USAGE: 64,
+}
+
+
+class _InspectParser(argparse.ArgumentParser):
+    def error(self, message: str) -> NoReturn:
+        raise InspectRefused(InspectRefusal.USAGE)
+
+
+def _inspect(argv: Sequence[str] | None) -> OutboxInspection:
+    parser = _InspectParser(add_help=False, allow_abbrev=False)
+    parser.add_argument("--outbox", required=True, action="append")
+    parser.add_argument("--limit", type=int, default=INSPECT_DEFAULT_LIMIT)
+    args = parser.parse_args(argv)
+    if len(args.outbox) != 1 or not 1 <= args.limit <= INSPECT_MAX_LIMIT:
+        raise InspectRefused(InspectRefusal.USAGE)
+    outbox: str = args.outbox[0]
+    if not outbox or outbox.startswith(("sqlite:", "file:")) or "://" in outbox:
+        raise InspectRefused(InspectRefusal.USAGE)
+
+    try:
+        db = open_outbox_read_only(Path(outbox))
+    except OutboxUnavailableError:
+        raise InspectRefused(InspectRefusal.OUTBOX_UNAVAILABLE) from None
+    try:
+        return read_outbox_inspection(db, limit=args.limit)
+    except sqlite3.Error:
+        raise InspectRefused(InspectRefusal.OUTBOX_UNAVAILABLE) from None
+    finally:
+        db.close()
+
+
+def main(argv: Sequence[str] | None = None, *, stdout: TextIO | None = None) -> int:
+    output = sys.stdout if stdout is None else stdout
+    try:
+        inspection = _inspect(argv)
+    except InspectRefused as exc:
+        output.write(render_refusal(exc.reason).decode("ascii"))
+        return EXIT_CODES[exc.reason]
+    output.write(render_inspection(inspection).decode("ascii"))
+    return EXIT_CODES[None]
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

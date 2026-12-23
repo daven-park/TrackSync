@@ -33,7 +33,7 @@
   ③ `git grep -nwE 'labelAt|segmentShares|SegmentShares' -- frontend` 0건, `git diff --stat`이 두 파일뿐.
   DONE 보고(`.agent-reports/107-T1.md`)에 ①의 커버리지 미달 표(파일·줄), ②의 통과 수·커버리지 네 수치, ③의 출력을 붙인다.
 - 커밋: `refactor(frontend): drop the replaced first-match label and share helpers`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT
 
 ### T2 삭제 범위·대체 함수 보존을 검증하고 107을 닫는다
 - 담당: Claude · AC: AC-5 (+ AC-1~4 재확인)
@@ -42,4 +42,4 @@
   Codex의 ①RED 기록에서 미달 줄이 38-57 밖에 있으면 다른 호출 경로가 있다는 뜻이므로 되돌리고 재설계한다.
   게이트(총괄이 허락한 환경에서만): 프런트 lint·typecheck·vitest 커버리지 100%·build. 화면 변경 0이므로 Playwright·브라우저 대조는 하지 않는다(사유를 검증 기록에 적는다).
   통과하면 spec.md에 검증 기록을 적고 상태 Done. `specs/README.md` 현황 행은 총괄.
-- [ ] 검증  - [ ] Done 기록
+- [x] 검증  - [x] Done 기록

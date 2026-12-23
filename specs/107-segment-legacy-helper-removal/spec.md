@@ -1,7 +1,7 @@
 ---
 id: "107"
 title: 대체된 구간 헬퍼 삭제 (labelAt·SegmentShares·segmentShares)
-status: Planned
+status: Done
 milestone: Post-MVP
 domains: [UI, SEG]
 prd: [FR-26, NFR-10]
@@ -72,3 +72,23 @@ depends_on: ["098", "103"]
 ## 미결 사항
 
 없음. 삭제 요청은 098 HANDOFF(C), 삭제 시점·승인 주체는 103 contract 6절(D)에서 정해졌다. 이 스펙이 D 승인이다.
+
+## 검증 기록
+
+**spec-verify 2026-12-23 (Claude, T2) — 판정: 통과, 상태 Done.** 대상 HEAD `b498820`(107-T1), 범위 `7cb8c02..b498820`. 실행 로그는 `.agent-reports/107-T2-*.log`(gitignore), T1 원문은 `.agent-reports/107-T1*.{md,log}`.
+환경: Node 22.24.0, `corepack pnpm@10.30.1` 오프라인. 설치·네트워크·포트·실데이터·e2e 없음.
+
+**범위·계약 대조(검토)**
+- AC-1: `git grep -nwE 'labelAt|segmentShares|SegmentShares' -- frontend` 출력 없음(exit 1). `segments.ts`의 `export` 14개가 contract 1절 목록과 이름·순서 그대로(`Segment`…`percentOf`).
+- AC-2: `git diff 7cb8c02 -- frontend/src/lib/segments.ts` — hunk 1개 `@@ -35,27 +35,6 @@`, `-` 21줄(옛 38-58: `labelAt`·빈 줄·`SegmentShares`·빈 줄·`segmentShares`·빈 줄)·`+` 0줄. `SEGMENT_LABELS`·`isRecord` import 남음. 103 대체 6개 본문 0줄 변경.
+- AC-3: `segments.test.ts` diff `-` 22·`+` 3 — import 2줄 재작성(`labelAt`·`segmentShares`만 제거, 나머지 이름·순서 같음), `labelAt` 단언 10줄(옛 65-74)·1줄(옛 177, `exclusiveLabelAt(talkFirst, 5)` 단언은 남음), `segmentShares` 단언 8줄(옛 93-100), 이름 1개 `keeps one legend name and color per label`. 103 블록 6개는 177줄 외 0줄, 새 `it`·`expect`·픽스처 없음.
+- AC-5: 바뀐 파일 `frontend/src/lib/segments.ts`·`segments.test.ts`·`specs/107-*` 4개뿐. `python scripts/agent_scope.py --range 7cb8c02..HEAD` exit 0.
+
+**음성 회귀 증거(AC-4, contract 3절)** — T1 RED 저장 로그(`107-T1-red2.log`): Tests 483 passed(483), 커버리지 임계 실패 4종, 미달 파일은 `segments.ts` 하나·미달 줄 `39-56`(옛 38-57 안). 다른 파일 미달 0.
+첫 시도 `107-T1-red.log`는 `eslint-config.test.ts` 30초 초과 1건(482 passed, 1 failed)으로, 변경 없이 재실행한 것이 위 로그다(제품 무관 타이밍).
+
+**테스트 파이프라인 — 프런트엔드(독립 재실행, HEAD `b498820`)**
+- `pnpm lint` exit 0 · `pnpm typecheck` exit 0(TS2305 없음 — 다른 importer 없음)
+- `pnpm test --pool forks --maxWorkers 2` — Test Files 88 passed (88), Tests 483 passed (483)(RED와 같은 수). 커버리지 Statements 100% (1663/1663), Branches 100% (1474/1474), Functions 100% (471/471), Lines 100% (1441/1441).
+- `pnpm build` exit 0
+- Playwright·브라우저 대조 안 함: 화면·동작 변화 0(쓰이지 않던 export와 그 단언만 삭제, 컴포넌트·e2e diff 0줄).

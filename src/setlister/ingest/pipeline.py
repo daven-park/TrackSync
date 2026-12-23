@@ -9,12 +9,16 @@ from __future__ import annotations
 import logging
 import os
 import shutil
+import threading
+import time
 from collections.abc import Callable
 from concurrent.futures import Executor, ProcessPoolExecutor
 from contextlib import suppress
 from functools import partial
 from pathlib import Path
+from typing import Annotated, Literal
 
+from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt
 from sqlalchemy.orm import Session
 
 from setlister.catalog.models import Song
@@ -34,7 +38,7 @@ from setlister.ingest.notifications import notify_job_finished
 from setlister.ingest.orchestrator import ChunkProcessor, process_chunks, stub_processor
 from setlister.ingest.retry import TransientError, retry_with_backoff
 from setlister.ingest.youtube import download_youtube_audio
-from setlister.segmentation.spans import candidate_spans
+from setlister.segmentation.spans import SegmentSpan, candidate_spans
 from setlister.segmentation.store import merge_stored_segments
 from setlister.tracklist.service import replace_candidate_tracks, save_track_suggestions
 
@@ -44,6 +48,98 @@ type Recognizer = Callable[[Path, float], tuple[str, str] | list[Song] | None]
 # The separate loopback launcher installs the recognizer before the application starts.
 LOCAL_RECOGNIZER: Recognizer | None = None
 logger = logging.getLogger(__name__)
+
+
+EpochMs = Annotated[StrictInt, Field(ge=0)]
+Seconds = Annotated[StrictFloat, Field(ge=0, allow_inf_nan=False)]
+
+
+class AnalysisTiming(BaseModel):
+    """What one fresh analysis measured while it ran (specs/111) -- times, counts, settings and spans only."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
+
+    download_started_ms: EpochMs | None = None  # DOWNLOADING 커밋 직후(YouTube만)
+    extract_started_ms: EpochMs | None = None  # EXTRACTING_AUDIO 커밋 직후
+    segmenting_started_ms: EpochMs | None = None  # SEGMENTING 커밋 직후
+    finalize_started_ms: EpochMs | None = None  # finalize_source 진입
+    terminal_ms: EpochMs | None = None  # 마지막 종료 상태 커밋 직후, 오디오 삭제 전
+    chunk_wall_seconds: tuple[Seconds, ...] | None = None  # 제출 순서, 모든 청크 결과가 왔을 때만
+    chunk_seconds: Seconds | None = None  # extract_and_chunk에 넘긴 값(청크를 만든 뒤)
+    chunk_overlap_seconds: Seconds | None = None
+    chunk_workers: Annotated[StrictInt, Field(ge=1)] | None = None  # 운영 풀 팩토리일 때만
+    classifier: str | None = None  # 처리 함수의 f"{__module__}.{__qualname__}"
+    classifier_is_stub: bool | None = None  # processor is stub_processor
+    pre_merge: tuple[SegmentSpan, ...] | None = None  # finalize_source 병합 직전 구간 행
+    resource_supported: bool = False  # 측정기 생성 인자 그대로
+    children_cpu_seconds: Seconds | None = None  # 둘은 함께 값이거나 함께 None
+    children_max_rss_mib: Seconds | None = None
+
+
+def utc_now_ms() -> int:
+    """UTC epoch milliseconds from an integer clock (102 *_ms)."""
+    return time.time_ns() // 1_000_000
+
+
+class AnalysisTimer:
+    """Measures one fresh analysis (specs/111). It only records: no failure of its own reaches the job."""
+
+    def __init__(
+        self,
+        *,
+        wall_ms: Callable[[], int] = utc_now_ms,
+        monotonic_ns: Callable[[], int] = time.monotonic_ns,
+        children_usage: Callable[[], object] | None = None,  # T4. 111 제품 코드는 넘기지 않는다
+        resource_supported: bool = False,
+    ) -> None:
+        self._lock = threading.Lock()
+        self._wall_ms = wall_ms
+        self._monotonic_ns = monotonic_ns
+        self._children_usage = children_usage
+        self._source_id: int | None = None
+        self._classifier: str | None = None
+        self._classifier_is_stub: bool | None = None
+        self._times: dict[str, int] = {}
+        self._resource_supported = resource_supported
+
+    def timing(self) -> AnalysisTiming:
+        with self._lock:
+            return AnalysisTiming(
+                download_started_ms=self._times.get("download"),
+                extract_started_ms=self._times.get("extract"),
+                segmenting_started_ms=self._times.get("segmenting"),
+                finalize_started_ms=self._times.get("finalize"),
+                terminal_ms=self._times.get("terminal"),
+                classifier=self._classifier,
+                classifier_is_stub=self._classifier_is_stub,
+                resource_supported=self._resource_supported,
+            )
+
+    def _begin(self, source_id: int, processor: ChunkProcessor) -> None:
+        with self._lock:
+            self._source_id = source_id
+            self._classifier_is_stub = processor is stub_processor
+            try:
+                module = getattr(processor, "__module__", None)
+                qualname = getattr(processor, "__qualname__", None)
+                if isinstance(module, str) and isinstance(qualname, str):
+                    self._classifier = f"{module}.{qualname}"
+            except Exception:
+                logger.warning("Analysis timing skipped %s for source %s", "begin", source_id)
+
+    def _stage(self, name: Literal["download", "extract", "segmenting", "finalize"]) -> None:
+        self._record_time(name)
+
+    def _terminal(self) -> None:
+        self._record_time("terminal")
+
+    def _record_time(self, step: str) -> None:
+        with self._lock:
+            try:
+                self._times[step] = self._wall_ms()
+            except Exception:
+                self._times.pop(step, None)
+                logger.warning("Analysis timing skipped %s for source %s", step, self._source_id)
 
 
 def data_root() -> Path:
@@ -74,7 +170,11 @@ def _get_source_or_raise(session: Session, source_id: int) -> SourceRecord:
 
 
 def _extract_chunks_and_finish(
-    session: Session, source: SourceRecord, audio_path: Path, processor: ChunkProcessor
+    session: Session,
+    source: SourceRecord,
+    audio_path: Path,
+    processor: ChunkProcessor,
+    timer: AnalysisTimer | None,
 ) -> None:
     """
     Shared tail of both job pipelines: ffprobe-validate + chunk the audio
@@ -85,6 +185,8 @@ def _extract_chunks_and_finish(
     source_dir = DATA_ROOT / str(source.id)
     source.status = SourceStatus.EXTRACTING_AUDIO
     session.commit()
+    if timer is not None:
+        timer._stage("extract")
 
     chunks = extract_and_chunk(audio_path, source_dir / "chunks")
 
@@ -107,9 +209,11 @@ def _extract_chunks_and_finish(
         source.duration_seconds = chunks[-1].end_seconds
     source.status = SourceStatus.SEGMENTING
     session.commit()
+    if timer is not None:
+        timer._stage("segmenting")
 
     process_chunks(session, records, processor=processor, executor_factory=CHUNK_EXECUTOR_FACTORY)
-    finalize_source(session, source)
+    finalize_source(session, source, timer=timer)
 
 
 def _recognize_local_candidates(
@@ -148,12 +252,14 @@ def _recognize_local_candidates(
             track.method = TrackMethod.EMBEDDING
 
 
-def finalize_source(session: Session, source: SourceRecord) -> None:
+def finalize_source(session: Session, source: SourceRecord, *, timer: AnalysisTimer | None = None) -> None:
     """
     Merge the job's segments and remake its track candidates (specs/015), decide its terminal status from
     its chunks (specs/002) and commit all of that at once, then drop its audio (specs/004). If anything
     before the commit fails nothing changes, so the restart reprocessing (specs/003) redoes it whole.
     """
+    if timer is not None:
+        timer._stage("finalize")
     spans = merge_stored_segments(session, source.id)
     candidates = replace_candidate_tracks(session, source.id, candidate_spans(spans))
     chunks = session.query(ChunkRecord).filter_by(source_id=source.id).order_by(ChunkRecord.chunk_index).all()
@@ -180,6 +286,8 @@ def finalize_source(session: Session, source: SourceRecord) -> None:
         else:
             session.merge(SourceLoudnessRecord(source_id=source.id, values=values))
     session.commit()
+    if timer is not None:
+        timer._terminal()
     remove_source_dir(source.id)
 
 
@@ -194,13 +302,22 @@ def remove_source_dir(source_id: int) -> None:
 
 
 def process_youtube_job(
-    session: Session, source_id: int, url: str, *, processor: ChunkProcessor = stub_processor
+    session: Session,
+    source_id: int,
+    url: str,
+    *,
+    processor: ChunkProcessor = stub_processor,
+    timer: AnalysisTimer | None = None,
 ) -> None:
     source = _get_source_or_raise(session, source_id)
+    if timer is not None:
+        timer._begin(source_id, processor)
 
     try:
         source.status = SourceStatus.DOWNLOADING
         session.commit()
+        if timer is not None:
+            timer._stage("download")
 
         source_dir = DATA_ROOT / str(source_id)
         audio_path = retry_with_backoff(
@@ -209,11 +326,13 @@ def process_youtube_job(
             retryable_exceptions=(TransientError,),
         )
 
-        _extract_chunks_and_finish(session, source, audio_path, processor)
+        _extract_chunks_and_finish(session, source, audio_path, processor, timer)
     except Exception:
         source.status = SourceStatus.FAILED
         notify_job_finished(session, source)
         session.commit()
+        if timer is not None:
+            timer._terminal()
         remove_source_dir(source_id)
         raise
 
@@ -225,7 +344,12 @@ def run_youtube_job(source_id: int, url: str, *, processor: ChunkProcessor = stu
 
 
 def process_upload_job(
-    session: Session, source_id: int, uploaded_path: str | Path, *, processor: ChunkProcessor = stub_processor
+    session: Session,
+    source_id: int,
+    uploaded_path: str | Path,
+    *,
+    processor: ChunkProcessor = stub_processor,
+    timer: AnalysisTimer | None = None,
 ) -> None:
     """
     Same as `process_youtube_job` but for a file the user already uploaded
@@ -234,13 +358,17 @@ def process_upload_job(
     and raises, which this marks as `failed`.
     """
     source = _get_source_or_raise(session, source_id)
+    if timer is not None:
+        timer._begin(source_id, processor)
 
     try:
-        _extract_chunks_and_finish(session, source, Path(uploaded_path), processor)
+        _extract_chunks_and_finish(session, source, Path(uploaded_path), processor, timer)
     except Exception:
         source.status = SourceStatus.FAILED
         notify_job_finished(session, source)
         session.commit()
+        if timer is not None:
+            timer._terminal()
         remove_source_dir(source_id)
         raise
 

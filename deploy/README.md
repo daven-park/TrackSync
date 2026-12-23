@@ -118,3 +118,76 @@ dc up -d --no-build --wait
 헬스 실패, 재시작 후 작업 손실, 권한 오류, 모델 검증 실패, OOM 또는 디스크 부족이면 신규 제출을 중단하고 `dc stop proxy backend frontend`로 쓰기를 멈춘다. 진단용으로 상태 경로를 보전하고 현재 설정과 이미지 태그를 기록한다.
 
 직전 검증 태그와 그에 맞는 체크아웃으로 되돌린다. 업로드 저장 형식이 달라지는 버전으로 복귀하거나 DB 무결성이 깨졌으면 직전 정상 백업을 별도 경로에 복원해 그 경로로 시작한다. 복원 시점 이후의 작업은 원래 경로의 백업에만 남으므로 운영자가 시연자에게 알려야 한다. 이전 이미지가 호스트에 있는 상태에서 `dc up -d --no-build --wait`를 실행하고 TLS·헬스·기존 작업을 다시 확인한 뒤 시연 접근을 연다.
+
+## Dev MLflow (개발 전용, 아직 배포하지 않음)
+
+Dev에서만 쓰는 MLflow 추적 서버 절차다. 시연 스택(`tracksync-demo`)에는 붙이지 않는다. 출처는 [089 계약 8절](../specs/089-mlflow-service-tracking/contract.md)이고,
+YAML은 [117 계약 2절](../specs/117-tracking-dev-compose/contract.md)과 [`compose.mlflow.yaml`](compose.mlflow.yaml)이 대체했다(117 계약 6절).
+
+> **현재 상태 (2026-12-24)**: 오버레이 파일과 정적 테스트만 있다([117](../specs/117-tracking-dev-compose/spec.md) Done). 실제 Dev 배포는 하지 않았다.
+> 로컬 확인은 117 계약 4절 V1(오프라인 `docker compose config` 병합)과 5절 V2(전용 내부망·named volume·합성 데이터 런타임 확인)뿐이다.
+> 백엔드는 이 오버레이로 MLflow에 연결되지 않고 기록도 켜지지 않는다(117 D1). 백엔드 연결·활성화는 101 G-Z6, 106 C4, 116 T3(106 C2 사용자 결정 뒤)의 몫이다.
+
+### 오버레이와 격리
+
+- 기존 `deploy/compose.yaml`은 바꾸지 않는다. 오버레이는 `mlflow` 서비스 하나만 더한다(`backend`·`frontend`·`proxy` 재정의, `depends_on`, `SETLISTER_*` 없음).
+  MLflow가 죽거나 뜨지 않아도 백엔드·분석은 시작한다.
+- 이미지: `ghcr.io/mlflow/mlflow:v3.18.2@sha256:fd627a926b12cc242fa12617b5709dfe3b272a842b85ede1d7117a3edd4ee5e7`(멀티 아키텍처 인덱스 digest).
+  연구 환경 3.18.0과 같은 마이너의 패치다(089 8절 버전 근거).
+- 오버레이 파일의 치환 변수는 `TRACKSYNC_STATE_DIR` 하나다. 비밀을 요구하지 않는다.
+
+```bash
+export COMPOSE_DISABLE_ENV_FILE=1
+export TRACKSYNC_STATE_DIR=/srv/tracksync-state
+dcm() { docker compose -p tracksync-dev -f deploy/compose.yaml -f deploy/compose.mlflow.yaml "$@"; }
+dcm config --quiet
+```
+
+### loopback과 IAP 접속
+
+- 게시 포트는 VM loopback `127.0.0.1:15000` → 컨테이너 `5000` 하나다. 공개 도메인·Caddy를 거치지 않는다(`Caddyfile`은 `mlflow`로 보내지 않는다).
+- 허용 Host는 `mlflow:5000`·`127.0.0.1:5000`·`localhost:15000`·`127.0.0.1:15000`, 허용 CORS Origin은 `http://localhost:15000`·`http://127.0.0.1:15000`뿐이다.
+  `TRACKSYNC_HOST`·와일드카드는 없다. V2에서 Host `evil.invalid`·`synthetic.invalid`는 403, Origin `https://evil.invalid`는 400이었다. `/version`은 Host 검사 예외다(healthcheck 경로).
+- 관리 UI는 운영자 PC에서 IAP 경유 SSH 포트 포워딩으로 연다. VM loopback에만 열려 있으므로 `start-iap-tunnel`이 아니라 SSH `-L`을 쓴다.
+
+```bash
+gcloud compute ssh tracksync-test --project tracksync-516502 --zone asia-northeast3-a \
+  --tunnel-through-iap -- -N -L 127.0.0.1:15000:127.0.0.1:15000
+# 브라우저: http://localhost:15000
+```
+
+  필요 권한은 `roles/iap.tunnelResourceAccessor`와 SSH 로그인 권한이고, 방화벽은 tcp:22를 `35.235.240.0/20`에서만 허용한다.
+  로컬 포트 15000은 허용 Host·Origin과 묶여 있다. 바꾸려면 오버레이와 117 정적 테스트를 함께 바꾼다.
+
+### 상태 디렉터리와 소유자
+
+`$TRACKSYNC_STATE_DIR/mlflow`를 컨테이너 `/mlflow`에 바인드한다(`create_host_path: false` — 없으면 시작에 실패한다). 앱 상태 `app`과 다른 디렉터리다.
+`mlflow.db`(SQLite 메타데이터)와 `artifacts/`가 이 안에 생긴다.
+
+V2에서 고정 이미지의 기본 사용자는 UID·GID `0:0`이었고 그 사용자로 DB·`artifacts/`가 생겼다. 다만 V2는 named volume을 썼으므로 **실제 Dev 바인드 마운트의 권한은 검증하지 않았다.**
+089 8절의 생성 명령에 V2의 소유자를 적으면 아래와 같다. Dev 첫 기동 때 쓰기 권한을 확인한다.
+
+```bash
+mountpoint -q "$TRACKSYNC_STATE_DIR" || exit 1
+sudo install -d -m 0750 -o 0 -g 0 "$TRACKSYNC_STATE_DIR/mlflow" "$TRACKSYNC_STATE_DIR/mlflow/artifacts"
+```
+
+### 자원과 C4 위험
+
+- 제한은 `mem_limit: 1g`·`cpus: 1.0`·`pids_limit: 256`, `restart: unless-stopped`, 로그 `json-file` 10m×3이다. V2 `docker inspect`에서 같은 값을 확인했다.
+- **1 GiB는 한계에 붙어 있다.** V2 단계별 메모리 표본은 1022/1024/1024 MiB(CPU 2.41/103.89/97.58%)였고 각 단계 `OOMKilled=false`·`RestartCount=0`이었다.
+  Y1·L1 표본도 1 GiB 근처였다. Dev 정상 상태의 안정성은 **미입증**이며 106 C4(Dev 배포·1 GiB 정상 상태, G-Z6) 관문으로 남아 있다.
+  한도를 올리려면 Dev 관측 근거와 사용자 결정이 필요하다(117 D4).
+
+### 백업
+
+앱 백업(위 "일관된 백업과 복원")과 별도 파일로 둔다. Run 메타데이터는 SQLite 온라인 백업으로, artifact는 `tar`로 받는다.
+
+```bash
+ts="$(date -u +%Y%m%dT%H%M%SZ)"
+sudo sqlite3 "$TRACKSYNC_STATE_DIR/mlflow/mlflow.db" ".backup '$BACKUP_DIR/mlflow-$ts.db'"
+sudo tar -C "$TRACKSYNC_STATE_DIR" -cpf "$BACKUP_DIR/mlflow-artifacts-$ts.tar" mlflow/artifacts
+```
+
+V2에서 강제 재생성(`up -d --force-recreate mlflow`)과 재시작 뒤 같은 Run과 artifact 바이트가 남았다(named volume 기준).
+백엔드 outbox 경로(`SETLISTER_TRACKING_OUTBOX_PATH`)와 그 백업은 백엔드 연결 단계(101 G-Z6)에서 이 절에 더한다.

@@ -122,6 +122,35 @@ specs/NNN-이름/
 | [086](086-recent-lives/spec.md) | 설정 + 최근 내 라이브 (채널 저장·최근 다시보기 5개·바로 분석) | Post-MVP | 085 | Done |
 | [087](087-stream-monitor/spec.md) | 실시간 스트림 모니터 (YouTube 라이브 녹화·10분마다 감지 알림·끝나면 일반 작업) | Post-MVP | 086 | Done |
 | [088](088-youtube-intake-hardening/spec.md) | YouTube 링크 접수 검증 | Post-MVP | 005, 073, 074 | Done |
+| [089](089-mlflow-service-tracking/spec.md) | MLflow 서비스 분석 추적 (Dev 전용 서버·분석당 Run·지속 재전송·소급 등록) | Post-MVP | 015, 016, 018, 071, 072, 082 | Done (범위 T1, 나머지는 후속 연동) |
+| [090](090-result-ux-improvement/spec.md) | 분석 결과 UX와 반응형 개선 (작업 목록 컨테이너 배치 · 트랙 재생/일시정지 토글 · 곡명 미확인 안내 · 가창 감지) | Post-MVP | 029, 077, 078, 079, 082 | Done |
+| [091](091-waveform-visualization/spec.md) | 음량 파형 1단계 — 1초 음량 집계 계산 (최댓값·중앙값·RMS·P95·상대 정규화 비교) | Post-MVP | 082 | Done |
+| [092](092-segmentation-evaluation/spec.md) | 가창 점수와 분류 시간 검증 | Post-MVP | 015, 018, 082 | Done |
+| [093](093-song-recognition-integration/spec.md) | 서비스 곡명 추천 준비 (기본 OFF, 사용자 선택 Top-K 추천) | Post-MVP | 020, 070, 071 | Done |
+| [094](094-mlflow-tracking-transport/spec.md) | MLflow 추적 전송 계층 (익명 분석 키·REST 클라이언트·오류 분류) | Post-MVP | 089 | Done |
+| [095](095-song-recognition-runtime/spec.md) | 곡명 추천 격리 런타임 (기본 OFF, 권한 확인 시에만 CPU SUGGEST 초기화) | Post-MVP | 070, 071, 093 | Done |
+| [096](096-segmentation-audit-report/spec.md) | 저장된 분석의 구간 집계 리포트 (읽기 전용) | Post-MVP | 092 | Done |
+| [097](097-waveform-viewport/spec.md) | 음량 파형 2단계 — 개요·상세 보기 창과 탐색 (실제 폭·1초 원본·한 번 이동) | Post-MVP | 082, 091 | Done |
+| [098](098-segment-overlap-display/spec.md) | 겹친 구간 표시 — 배타 색·분류 띠·겹친 라벨 말풍선·미분류·영상 길이 기준 비율 (C/D 화면 연동) | Post-MVP | 082, 090, 097, 103 | Done |
+| [099](099-tracking-outbox-retry/spec.md) | MLflow 추적 로컬 지속 outbox (재시도·재시작 복구·단일 Run 보장) | Post-MVP | 089, 094 | Done |
+| [100](100-recognition-process-isolation/spec.md) | 곡명 추천 CPU 추론의 선택적 자식 프로세스 격리 (기본 OFF, 강제 종료 가능한 상한) | Post-MVP | 093, 095 | Done |
+| [101](101-tracking-lifecycle/spec.md) | MLflow 추적 수명주기 (outbox 경로·기록기·백그라운드 전송·앱 lifespan 연결) | Post-MVP | 089, 094, 099 | Done |
+| [102](102-tracking-run-payload/spec.md) | MLflow 분석 Run 기록 내용 v1 (허용 목록·단위·측정 경계·분모·결측·한도) | Post-MVP | 089, 094, 099, 101 | Done |
+| [103](103-segment-coverage-frontend/spec.md) | 구간 겹침·배타 시간 프런트 계산 (X2-BC 선행 — segmentCoverage·exclusiveLabelAt·labelsAt·percentOf) | Post-MVP | 082, 097 | Done |
+| [104](104-tracking-run-artifacts/spec.md) | MLflow 분석 Run artifact 오프라인 생성 v1 (요약·설정 JSON·표·음량·그래프·리포트, 결정적·개인정보 차단) | Post-MVP | 089, 094, 099, 101, 102 | Done |
+| [105](105-tracking-artifact-spool/spec.md) | MLflow artifact 사실 스풀 v1 (종료 기록과 같은 트랜잭션, 재시작·재시도 재생성, finalized 뒤 삭제) | Post-MVP | 089, 094, 099, 101, 102, 104 | Done |
+| [106](106-tracking-artifact-upload/spec.md) | MLflow artifact 업로드 v1 (스풀 → 신뢰 프록시 PUT, 매니페스트 마지막, 필수 artifact 없으면 복구 가능한 멈춤) | Post-MVP | 089, 094, 099, 101, 102, 104, 105 | Done |
+| [107](107-segment-legacy-helper-removal/spec.md) | 대체된 구간 헬퍼 삭제 (labelAt·SegmentShares·segmentShares) | Post-MVP | 098, 103 | Done |
+| [108](108-tracking-segment-facts/spec.md) | 구간 집계 사실 어댑터 (092·096 → 102 SegmentFacts, 실패 청크·처리된 미분류 시간) | Post-MVP | 089, 092, 096, 102 | Done |
+| [109](109-tracking-recognition-facts/spec.md) | 인식 사실 어댑터 (093·095 → 102 RecognitionFacts·RuntimeFacts) | Post-MVP | 089, 093, 095, 100, 102, 108 | Done |
+| [110](110-tracking-analysis-snapshot/spec.md) | 저장된 분석 결과 스냅샷 (ORM → 102 AnalysisFacts·104 ArtifactFacts) | Post-MVP | 089, 094, 099, 101, 102, 104, 105, 106, 108, 109 | Done |
+| [111](111-tracking-live-timing/spec.md) | 실시간 분석 계측 (단계 커밋 시각·청크 제출→결과·병합 전 구간·자원 차이·분류기 설정 → 102 AnalysisFacts) | Post-MVP | 089, 099, 101, 102, 104, 108, 109, 110 | Done |
+| [112](112-tracking-analysis-hooks/spec.md) | 새 분석 훅 자리 (opt-in 측정기 생성·시작·진행·종료 콜백 인계, 기본 꺼짐 — 등록·기록 없음) | Post-MVP | 089, 099, 101, 102, 105, 106, 110, 111 | Done |
+| [113](113-tracking-backfill-dry-run/spec.md) | 소급 등록 dry-run (읽기 전용 앱 DB → 재사용 가능한 Run·artifact 조립 → 개인정보 없는 JSON, 쓰기·네트워크 없음) | Post-MVP | 089, 094, 099, 101, 102, 104, 105, 106, 108, 109, 110, 111, 112 | Done |
+| [114](114-tracking-outbox-inspect/spec.md) | 멈춘 outbox 행 읽기 전용 조회 CLI (이유·스풀 유무·크기, 쓰기·이동·네트워크 없음) | Post-MVP | 089, 099, 101, 105, 106, 113 | Done |
+| [115](115-tracking-outbox-requeue/spec.md) | 멈춘 outbox 행 하나를 백업 뒤 다시 대기열로 (오프라인 requeue CLI, 삭제·finalize·네트워크 없음) | Post-MVP | 099, 101, 105, 106, 114 | Done |
+| [116](116-tracking-live-activation/spec.md) | 새 분석 실시간 MLflow 기록 (112 F1·F2·F3 한 묶음 — 훅 구현·등록·artifact 스풀·업로더를 한 변경으로 켬, 기본 꺼짐) | Post-MVP | 089, 099, 101, 102, 104, 105, 106, 108, 109, 110, 111, 112, 113 | Planned (T1·T2 커밋, T3 blocked: 106 C2 사용자 결정) |
+| [117](117-tracking-dev-compose/spec.md) | Dev 전용 MLflow Compose 오버레이 (089 8절 — 고정 이미지·loopback·명시 Host/Origin, 백엔드 연결·활성화 없음) | Post-MVP | 089, 094, 101, 106 | Done |
 
 시안 UI 2차(082~087)는 2026-12-05에 검증을 마쳤으며 서비스 테마 PR이 `develop`에 반영됐다. [UI 결정 기록](UI-ROADMAP-2026-12.md)
 

@@ -248,6 +248,13 @@ python -m setlister.tracking.backfill --source-id 1 [--dry-run] [--database sqli
 
 ## 8. Dev Compose 오버레이와 접속 (확정 후보, Dev 미검증)
 
+> **대체 (2026-12-24, [117 계약](../117-tracking-dev-compose/contract.md) 6절)**: 아래 YAML 초안은 117 계약 2절과 실제 파일 `deploy/compose.mlflow.yaml`이 대체한다.
+> 차이는 `backend:` 블록 삭제(117 D1 — 오버레이는 기록을 켜지 않고 소금을 요구하지 않는다. 백엔드 연결은 101 G-Z6·106 C4·116 T3 몫), digest 채움
+> (`sha256:fd627a926b12cc242fa12617b5709dfe3b272a842b85ede1d7117a3edd4ee5e7`, 117 D2), 앵커·포트·볼륨의 블록 문법이다.
+> 그 밖의 본문(버전 근거, IAP SSH 명령·권한·방화벽, 상태 디렉터리·백업)은 그대로 유효하며 [deploy/README.md](../../deploy/README.md) "Dev MLflow" 절로 옮겼다.
+> 아래 "이미지 사용자·쓰기 권한 … T(Compose) VERIFY에서 확인"은 117 계약 5절 V2(총괄, 로컬 named volume)로 확인했다 — 기본 사용자 `0:0`, 실제 Dev 바인드 권한은 미검증.
+> Dev 배포는 하지 않았고 1 GiB 정상 상태는 106 C4로 남아 있다. 아래 원문은 당시 초안으로 보존한다.
+
 새 파일 `deploy/compose.mlflow.yaml`. 기존 `deploy/compose.yaml`은 바꾸지 않는다. Dev에서만
 `docker compose -p tracksync-dev -f deploy/compose.yaml -f deploy/compose.mlflow.yaml …`로 합친다.
 

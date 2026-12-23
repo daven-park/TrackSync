@@ -166,6 +166,10 @@
     탐침(제품 미수정): 세 고정 입력 파일 크기 live `[6183, 1799, 247, 245, 316, 533, 3149, 747, 1966, 14544, 2020]`·upload_failed `[5181, …, 2309]`·backfill `[7404, …, 2097]`, 매니페스트 `bytes`·`sha256` 10개 모두 일치, `` 없음, JSON 왕복 사실과 무작위로 섞은(뒤집기 아닌) 구간·트랙 행도 같은 묶음, upload_failed 결측 6개·backfill `chunk_wall` 하나·live 없음이 `summary.json` `artifact_missing`과 같다. 한 파일에 `<script>`·URL·`é`를 함께 넣으면 규칙 1 문구, 앞 파일 규칙 4와 뒤 파일 비 ASCII면 앞 파일 문구(파일 순서), `.json`의 `-1,=2`는 통과(5번은 CSV만), 대문자 `A@B.CO`는 3번, 다른 `xmlns="http://…"`는 2번에 걸린다. `ModelId` 패턴은 `@` 뒤에 점이 없어 3번 오탐이 없다.
   - 사소한 점(수용): 거절 테스트는 CSV 파일 하나만 바꿔서 규칙 순서·파일 순서·대문자 이메일은 탐침으로만 확인했다. `test_every_artifact_part_is_data_or_one_reason`의 기대 결측이 같은 `decide_artifact_missing`이지만 T3~T5에서 리터럴로 고정됐고 이 테스트는 부분별 데이터/결측 배타성을 본다. 메시지에 경로·내용이 없음은 문구 `==`로 포함된다.
 
+## 검증
+
+- 2026-12-23 spec-verify 통과(`884c3c1..1c8d0b4`): ruff·format·mypy 통과, `pytest -q` 1739 passed·라인·분기 100%(`artifacts.py` 268문·88분기), 이 표의 테스트 27개 모두 실행·통과(149 passed). AC 대조·계약 대조·한계는 spec.md "검증 기록".
+
 ## 후속(이 스펙의 태스크 아님)
 
 spec.md "후속 연동"과 "미결 사항" D1~D3을 그대로 따른다. 특히 **업로드(Z5-Upload)는 094 Y1을 로컬 MLflow로 확인하기 전에는 태스크로 만들지 않고**, 101 G-Z5는 104가 끝나도 닫혀 있다.

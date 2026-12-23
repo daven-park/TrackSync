@@ -1,7 +1,7 @@
 ---
 id: "104"
 title: MLflow 분석 Run artifact 오프라인 생성 v1 (요약·설정 JSON·표·음량·그래프·리포트, 결정적·개인정보 차단)
-status: Planned        # 설계 완료(2026-12-23). T1~T7 구현 전
+status: Done           # 2026-12-23 spec-verify 통과(T1~T7). G-Z5는 닫혀 있음(스풀·업로드 후속)
 milestone: Post-MVP
 domains: [ING, SEG, REC]
 prd: [FR-15, NFR-04, NFR-10]   # 운영 관측 FR 추가는 089 X8-Doc
@@ -108,6 +108,37 @@ T1~T7로 끝난다. 새 모듈 `src/setlister/tracking/artifacts.py` 하나, 테
 - 2026-12-23 T5 검토: 파형·분류 타임라인·분포 SVG와 네 부분 결측 판정(`d9a645c`)이 AC-5와 계약 4·7·10절과 같다(파형 `min(N, 2000)`열·열마다 최솟값·하위 중앙값·최댓값 정수 좌표, 타임라인 라벨 4줄·`start >= D` 건너뜀·D로 자른 소수 3자리 좌표, 분포 점수 20칸·청크 칸 막대와 결측 글자 y 50·160, 결측 SVG `missing: <이유>` 한 줄, 세 고정 입력 결측 전체가 10절 기대값). 문서 정정 없음. T6을 시작해도 된다.
 - 2026-12-23 T6 검토: 외부 참조 없는 HTML 리포트(`cc5f18f`)가 AC-6과 계약 8절과 같다(CSP 메타부터 `<body>`까지·`<style>` 한 줄·마지막 `<p>`·`</body>`·`</html>` 뼈대 글자 그대로, 제목·`<h1>`의 키 앞 8자, Run·Parameters·Metrics·Missing in run·Missing in artifacts 다섯 표가 `summary.json`과 같은 값·키 오름차순·`repr` 지표·행 0개면 `<p>none</p>`, 모든 채움 값 `html.escape(quote=True)`, 세 SVG가 끝 `\n`만 뗀 파일 바이트 그대로 인라인). 문서 정정 없음. T7을 시작해도 된다.
 - 2026-12-23 T7 검토: 결정적 묶음·매니페스트·출력 검사(`47c8beb`)가 AC-7과 계약 9절과 같다(파일 11개 `ARTIFACT_FILES` 경로·순서·`content_type`, 파일마다 `sha256`, `manifest.json`의 앞 10개 `bytes`·`sha256`·`missing`, 두 번·행 순서 섞음·JSON 왕복 같은 묶음, 부분 8개 데이터 또는 결측 하나, 출력 검사 5규칙 계약 문구·파일 순서·규칙 순서, 금지 문자열 거절과 비공개 표식 미출력). 문서 정정 없음. T1~T7이 모두 끝나 spec-verify를 시작해도 된다.
+
+## 검증 기록
+
+- 2026-12-23 spec-verify (Claude, 단독 검증 슬롯). 커밋 범위 `884c3c1..1c8d0b4`(첫 구현 `12adfe6`의 부모 → T7 검토). 작업 트리 깨끗, 미커밋 변경 없음.
+  `884c3c1..1c8d0b4` 변경 파일은 `artifacts.py`·`tests/test_tracking_artifacts.py`·`tests/tracking_artifact_fixtures.py`와 이 스펙의 spec.md·tasks.md 5개뿐이다(`payload.py`·`outbox.py`·102 도우미·`conftest.py`·`test_architecture.py`·의존성·`docs/`·`specs/README.md` 변경 없음).
+- **실행한 게이트**(`PYTHONUTF8=1 UV_OFFLINE=1 uv run --no-sync`, 설치·동기화·네트워크 없음):
+  `ruff check .` All checks passed · `ruff format --check .` 731 files already formatted · `mypy` no issues in 102 source files ·
+  `pytest -q` **1739 passed**, 8 deselected(e2e), 8 warnings(서드파티 deprecation·librosa, 104와 무관), TOTAL 6135문·1358분기 Miss 0·BrPart 0 **100%**, `src/setlister/tracking/artifacts.py` 268문·88분기 **100%**.
+  `pytest tests/test_tracking_artifacts.py -v --no-cov` **149 passed** — tasks.md에 적힌 테스트 함수 27개가 모두 실행 목록에 있다(이름 누락 없음).
+- **실행하지 않은 것**: e2e(`-m e2e`, 104는 서버·포트·네트워크를 쓰지 않는 순수 모듈이라 지시상 제외), 실제 MLflow, Dev, 실제 DB·`data/`·`.env`. UI 도메인 없음(화면 확인 해당 없음).
+- **AC 대조**(위 실행 출력에서 이름으로 PASSED 확인)
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | `test_artifact_inputs_reject_private_fields`(36), `test_artifact_inputs_reject_values_outside_formats`(26), `test_artifact_inputs_reject_structural_violations`(7), `test_artifact_fixtures_are_valid`, `test_artifacts_module_imports_only_allowed_modules` | 통과(unit) |
+| AC-2 | `test_canonical_json_is_stable_ascii`, `test_summary_json_preserves_the_run_payload`(3), `test_config_json_records_value_source_and_missing`(3) | 통과(unit) |
+| AC-3 | `test_prediction_key_matches_the_089_rule`, `test_segments_csv_columns_order_and_format`, `test_tracks_csv_columns_order_and_format`, `test_table_parts_become_inconsistent_on_mismatch`(9) | 통과(unit) |
+| AC-4 | `test_loudness_json_values_and_missing`, `test_score_histogram_json_uses_092_bins`, `test_loudness_and_histogram_parts_become_inconsistent`(6) | 통과(unit) |
+| AC-5 | `test_waveform_svg_bands`(5), `test_label_timeline_svg_clips_to_duration`, `test_distributions_svg_panels`, `test_svg_parts_follow_missing_reasons` | 통과(unit) |
+| AC-6 | `test_report_html_skeleton`(3), `test_report_html_tables_match_the_summary`(3), `test_report_html_inlines_the_svg_files`(3) | 통과(unit) |
+| AC-7 | `test_bundle_has_every_file_in_order`(3), `test_bundle_is_deterministic_and_regenerates_from_json`(3), `test_every_artifact_part_is_data_or_one_reason`(5), `test_privacy_check_rejects_unsafe_output`(20), `test_bundle_never_echoes_private_sentinels`(3) | 통과(unit) |
+
+- **계약 대조**(정적 + 탐침): `artifacts.py`의 `setlister.*` import는 `setlister.tracking.payload`의 1절 공개 이름과 `setlister.tracking.outbox.RunKind`뿐이고, 표준 라이브러리는 1절 목록 안이다. `open`·`os`·시계·난수·환경 변수·네트워크 사용 없음.
+  앱 어디에서도 `setlister.tracking.artifacts`를 부르지 않는다(범위 조건). 스펙 diff에 `Any`·`# type: ignore` 없음, 구현 하나뿐인 Protocol·추상 클래스 없음. 테스트의 `setlister.db.models` import는 tasks.md 공통 규칙이 허용한 값 대조용이다.
+  탐침(스크래치 스크립트, 커밋 안 함, 합성 입력만): 세 고정 입력 모두 파일 11개가 `ARTIFACT_FILES` 경로·순서(`summary.json` … `report.html`, `manifest.json`)이고, 파일마다 `sha256` = `hashlib.sha256(data)`, `manifest.json`의 앞 10개 `path`·`content_type`·`bytes`·`sha256`과 `missing`이 묶음과 같으며 `summary.json`의 `artifact_missing`과도 같다.
+  `summary.json` `metrics`가 102 `build_run_payload(...).record.metrics`와 `==`. `ArtifactFacts.model_validate_json(facts.model_dump_json())` 재생성과 무작위로 섞은(시드 고정 5회) 구간·트랙 행이 같은 묶음(`==`)이다.
+  결측 이유가 10절 기대값과 같다 — LIVE_FULL 없음, UPLOAD_FAILED 6개(`loudness.json`·`#chunk_wall`·`plots/waveform.svg` `no_values`, `seg_singing_score_hist.json`·`#singing_score` `not_measured`, `plots/label_timeline.svg` `duration_missing`), BACKFILL `#chunk_wall` `not_recorded_at_analysis_time` 하나. 결측 키는 모두 `ARTIFACT_PARTS`(8개) 안이다.
+  출력 검사: 세 묶음 전 바이트가 ASCII이고 `check_artifact_privacy` 통과. CSV만이 아니라 **앞 10개 파일 각각**(JSON·SVG·HTML 포함)에 URL·`a@b.co`·`<script>`·`é`를 덧붙이면 계약 9절 문구 그대로의 `ArtifactPrivacyError`다(40가지 모두). 파일 크기 LIVE `[6183, 1799, 247, 245, 316, 533, 3149, 747, 1966, 14544, 2020]`는 T7 검토 탐침과 같다.
+- **남는 한계·후속**: 101 **G-Z5 관문은 열리지 않았다** — 104 Done이어도 Z2는 Dev에서 종료 기록을 켜지 않는다. 종료 시점 사실 스냅샷의 **영속 보관(Z5-Spool, D1)**과 **업로드(Z5-Upload, `ArtifactUpload`·PUT)**는 만들지 않았다(재생성 가능성은 JSON 왕복으로만 증명, 실제 스풀·재시도 경로는 미검증).
+  ORM → `ArtifactFacts` 변환·파이프라인 연결(Z2-Pipeline), D `score_histogram`·`SCORE_BIN_EDGES` 대조(Z4-D), 소급 CLI artifact(Backfill), 24시간 초과 분석(Z5-Limits), X6-Eval은 통합 뒤 "후속 연동" 표대로다. 통합 테스트·e2e·실제 MLflow·Dev 확인은 하지 않았다.
+  `specs/README.md`는 총괄 담당이라 이 검증에서 바꾸지 않았다.
 
 ## 미결 사항
 

@@ -143,7 +143,10 @@
   - `test_report_html_tables_match_the_summary`(세 입력): 표 행을 `<tr><th>(.*)</th><td>(.*)</td></tr>`로 읽어 `html.unescape`한 값이 같은 입력의 `summary.json`(T2)의 `params`·`metrics`(`repr`)·`missing`·`artifact_missing`과 같다. 결측 0개 표는 `<p>none</p>`(LIVE_FULL의 artifact 결측).
   - `test_report_html_inlines_the_svg_files`: 세 SVG 파일 바이트(끝 `\n` 뗀 것)가 리포트 안에 그대로 들어 있다.
 - 커밋: feat(tracking): render a self-contained html report artifact
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`cc5f18f`. Claude 독립 검토 통과(조건 없음): `tests/test_tracking_artifacts.py` 115 passed(`--no-cov`), `artifacts.py` 라인·분기 100%(226문·70분기, 이 파일 단위), 두 파일 ruff·format 통과, `mypy` 통과, `Any`·`# type: ignore` 없음, 변경 파일 2개(태스크 표와 같음), 트레일러 `Task: 104-T6`·`Co-Authored-By: Codex`, `agent_scope.py --range 17241f2..cc5f18f` rc=0. RED 9 failed → GREEN 9 passed와 전체 VERIFY 1705 passed·100%(TOTAL 6093문·1340분기)는 Codex 보고(`.agent-reports/104-T6.md`·`104-T6-verify.log`)로 확인했고 이 검토에서 전체를 다시 돌리지 않았다)
+  - 검토 확인: 뼈대 줄이 계약 8절과 글자 그대로다(`<style>`·마지막 `<p>`는 소스에서 `\` 줄 이음으로 나눴지만 출력은 한 줄). Run 표 6행(`run_kind`·`outcome`·`SCHEMA_VERSION`·`ARTIFACT_SCHEMA_VERSION`·`tracksync.analysis_terminal_at`·`tracks.as_of`), 파라미터·지표·Run 결측·artifact 결측 키 오름차순, 지표 `repr`, 빈 표 `<p>none</p>`(LIVE_FULL artifact 결측)이다. 표 테스트가 같은 입력의 `summary.json`을 읽어 `html.unescape` 값으로 비교하고 SVG 테스트가 `<h2>` 바로 뒤 파일 바이트 일치를 본다.
+    탐침(제품 미수정): 세 고정 입력 리포트에서 xmlns 예외를 지운 뒤 `://`·`www.`·`<script`·비 ASCII·분석 키 원문 없음, 같은 입력 같은 바이트. T7 출력 검사 3·4번 규칙(이메일 정규식, 능동·외부 참조 11개 토큰)을 미리 적용해도 세 입력 모두 걸리지 않는다(`@`는 `panns@1`·`clews_raw@045` 모델 ID뿐, CSP의 `default-src`는 `src=` 아님). 키·파라미터에 `<"&'>`·`<script>`를 넣으면 `&lt;&quot;&amp;&#x27;&gt;`로 이스케이프되고 원문 `<script>`가 남지 않는다.
+  - 사소한 점(수용): 이스케이프는 단위 테스트에 없고 탐침으로만 확인했다(고정 입력 값에 특수문자가 없음). 비 ASCII 채움 값은 `encode("ascii")`에서 `UnicodeEncodeError`로 끝나는데 분석 키는 hex이고 파라미터는 102 허용 목록 값이라 실제로 오지 않으며, 오더라도 T7 규칙 1과 같이 빌더 예외로 호출자가 artifact만 건너뛴다. `svgs` 키 누락은 `KeyError`이며 T7 빌더가 세 키를 항상 채운다.
 
 ### T7 결정적 묶음·매니페스트와 출력 개인정보 검사를 만든다
 - 담당: Codex

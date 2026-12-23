@@ -60,6 +60,7 @@ def regression_spans() -> tuple[SegmentSpan, ...]:
 
 
 OVERLAPPING_DONE = (chunk(0, _DONE, 0, 15), chunk(1, _DONE, 12, 25.4))
+REGRESSION_DONE = (chunk(0, _DONE, 0, 17.8),)
 
 
 def scale_inputs() -> tuple[tuple[SegmentSpan, ...], tuple[ChunkRow, ...]]:

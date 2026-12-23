@@ -263,3 +263,67 @@ def write_verified_backup(source: Path, guard: RowGuard, counts: TableCounts, *,
     except (OSError, sqlite3.Error, RequeueRefused) as exc:
         raise RequeueRefused(RequeueRefusal.BACKUP_FAILED, backup_name=partial.name) from exc
     return final.name
+
+
+def apply_requeue(db: sqlite3.Connection, guard: RowGuard, *, now_ms: int) -> None:
+    result = db.execute(
+        """
+        UPDATE tracking_outbox_runs
+        SET state = 'pending', stop_reason = NULL, attempts = 0, create_attempts = 0, last_error = NULL,
+            next_attempt_ms = :now, lease_owner = NULL, lease_until_ms = NULL, updated_ms = :now
+        WHERE analysis_key = :key AND state = 'stopped' AND stop_reason = :stop_reason
+          AND identity = :identity
+          AND attempts = :attempts AND create_attempts = :create_attempts AND updated_ms = :updated_ms
+        """,
+        {
+            "now": now_ms,
+            "key": guard.analysis_key,
+            "stop_reason": guard.stop_reason,
+            "identity": guard.identity,
+            "attempts": guard.attempts,
+            "create_attempts": guard.create_attempts,
+            "updated_ms": guard.updated_ms,
+        },
+    )
+    if result.rowcount != 1:
+        raise RequeueRefused(RequeueRefusal.STALE_STATE)
+
+
+def _transaction_boundary(db: sqlite3.Connection, statement: str) -> None:
+    try:
+        db.execute(statement)
+    except sqlite3.OperationalError:
+        raise RequeueRefused(RequeueRefusal.OUTBOX_BUSY) from None
+
+
+def requeue_one(outbox: Path, analysis_key: str, *, now_ms: int) -> tuple[RowGuard, str]:
+    resolved = check_outbox_path(outbox)
+    db = open_outbox_read_write(resolved)
+    name = None
+    try:
+        db.execute("BEGIN")
+        guard, counts = read_requeue_guard(db, analysis_key)
+        db.execute("ROLLBACK")
+        name = write_verified_backup(resolved, guard, counts, now_ms=now_ms)
+
+        _transaction_boundary(db, "BEGIN IMMEDIATE")
+        try:
+            again, _ = read_requeue_guard(db, analysis_key)
+        except RequeueRefused:
+            raise RequeueRefused(RequeueRefusal.STALE_STATE) from None
+        if again != guard:
+            raise RequeueRefused(RequeueRefusal.STALE_STATE)
+        apply_requeue(db, guard, now_ms=now_ms)
+        _transaction_boundary(db, "COMMIT")
+        return guard, name
+    except RequeueRefused as exc:
+        if db.in_transaction:
+            db.execute("ROLLBACK")
+        exc.backup_name = name or exc.backup_name
+        raise
+    except sqlite3.Error:
+        if db.in_transaction:
+            db.execute("ROLLBACK")
+        raise RequeueRefused(RequeueRefusal.OUTBOX_UNAVAILABLE, backup_name=name) from None
+    finally:
+        db.close()

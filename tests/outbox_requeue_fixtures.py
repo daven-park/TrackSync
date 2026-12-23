@@ -1,10 +1,11 @@
 import ast
 import sqlite3
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
 from pathlib import Path
 
+import pytest
 from backfill_fixtures import PATH_TOKEN, SECRET, SPECIAL_NAME, block_network, fingerprint
 from outbox_inspect_fixtures import (
     BACKFILL_KEY,
@@ -20,6 +21,7 @@ from outbox_inspect_fixtures import (
     seed_inspection_outbox,
 )
 
+from setlister.tracking import outbox_requeue as rq
 from setlister.tracking.rest import FailureKind, MlflowRun
 
 __all__ = [
@@ -35,6 +37,11 @@ __all__ = [
     "SECRET",
     "SPECIAL_NAME",
     "UPLOAD_KEY",
+    "after_backup",
+    "dump_tables",
+    "hold_shared_read",
+    "hold_write_lock",
+    "twin_requeue",
     "block_network",
     "delete_mode_outbox",
     "fingerprint",
@@ -120,3 +127,45 @@ def requeue_module_imports() -> frozenset[str]:
         elif isinstance(node, ast.ImportFrom):
             imports.update(f"{node.module}.{alias.name}" for alias in node.names)
     return frozenset(imports)
+
+
+def twin_requeue(path: Path, key: str, now_ms: int) -> None:
+    engine, outbox = outbox_at(path)
+    try:
+        assert outbox.requeue(key, now_ms=now_ms)
+    finally:
+        engine.dispose()
+
+
+def dump_tables(path: Path) -> list[list[tuple[str | int | float | bytes | None, ...]]]:
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+        return [
+            db.execute(f"SELECT * FROM tracking_outbox_{table} ORDER BY rowid").fetchall()
+            for table in ("runs", "events", "artifacts")
+        ]
+
+
+@contextmanager
+def hold_write_lock(path: Path) -> Iterator[None]:
+    with closing(sqlite3.connect(path)) as db:
+        db.execute("BEGIN IMMEDIATE")
+        yield
+
+
+@contextmanager
+def hold_shared_read(path: Path) -> Iterator[None]:
+    with closing(sqlite3.connect(path)) as db:
+        db.execute("BEGIN")
+        db.execute("SELECT count(*) FROM tracking_outbox_runs").fetchone()
+        yield
+
+
+def after_backup(monkeypatch: pytest.MonkeyPatch, action: Callable[[], None]) -> None:
+    original = rq.write_verified_backup
+
+    def wrapped(source: Path, guard: rq.RowGuard, counts: rq.TableCounts, *, now_ms: int) -> str:
+        name = original(source, guard, counts, now_ms=now_ms)
+        action()
+        return name
+
+    monkeypatch.setattr(rq, "write_verified_backup", wrapped)

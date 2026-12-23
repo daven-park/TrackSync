@@ -385,7 +385,12 @@ contract 6절 표 그대로 — T9(`waveform-detail.test.tsx` `aria-valuetext` �
   확인 가드(커밋 안 함): 상세 길게 누르기 기대 0 → 1로 바꿔 실패(Received 0)를 보고 되돌린다; 로그와 원복 `git diff` 보고.
   VERIFY: 대상 `playwright test e2e/segment-overlap.spec.ts`(실제 3개) 뒤 전체 `test:e2e`(기존 49 + 1 = 50).
 - 커밋: `test(frontend): cover touch long press end to end`
-- [ ] RED(N/A 예상)  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED(N/A — 확인 테스트)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `f67217d`
+- 검토(Claude, 2026-12-23, 증거만 읽음·재실행 없음): `ee2147c..f67217d` 커밋 하나·`segment-overlap.spec.ts` +41 −0(기존 두 테스트 0줄, 제품 코드 0줄), 트레일러 `Task: 098-T18`·`Co-Authored-By: Codex`.
+  테스트가 메모와 같음: `test.describe` 안 `test.use` 375×800·`hasTouch`·`isMobile`, CDP `Input.dispatchTouchEvent` start/move×10/end, 매 동작 `scrollIntoViewIfNeeded` 뒤 `boundingBox` 좌표, 1500ms 대기 후 `seekTo` 증가량 탭 1·상세 900ms 0·개요 x5% 900ms 0·700ms 뒤 끌기 1, `scrollX` 0.
+  가드: 151행 0→1, `guard.log` 1 failed·`Expected: 1 / Received: 0`, `restore.diff` 0바이트·`append.diff` +41 −0. 게이트 로그(`.agent-reports/098-T18/`): lint·typecheck exit 0, vitest 88파일 483건·4종 100%, 대상 3 passed, 전체 `test:e2e` 50 passed.
+  격리: `git archive` ee2147c(tar commit id 단언), 매회 새 `data/`, 실행 전후 3000/8000/8099 리스너 없음·작업 트리 DB 없음, `data/e2e-mail`·`frontend/e2e/.auth` 해시 비교로 원복 단언(`cleanup2.log`). 첫 성공 뒤 Windows 리스너 잔존으로 check 실패 1회(`cleanup.log`) → 7초 대기 추가 후 재실행, 보고에 기재됨.
+  비차단 관찰: 기본 보기 600초/1200초라 개요 창이 0–50%에 있으면 x 5%가 창 위 누름(창 끌기, 원래 0번)일 수 있어 "창 밖 길게 누르기" 구분력이 불확실 — T19 측정에서 개요 누름 지점이 창 밖인지 확인한다. 임시 폴더 `t18ee2147c`(TEMP·WSL)는 남아 있음. 발견 차단 없음 → T19 진행 가능.
 
 ### T19 재검증 — AC-13 터치 항목·영향 측정·전체 게이트·spec-verify
 - 담당: Claude · AC: AC-13, AC-14(재확인), AC-15·AC-16 대조 · 선행: T18

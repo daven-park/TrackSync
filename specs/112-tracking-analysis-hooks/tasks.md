@@ -1,0 +1,110 @@
+# 112 태스크
+
+이 스펙의 태스크는 T1~T5이다. 제품 파일은 `src/setlister/ingest/pipeline.py`·`src/setlister/ingest/monitor.py`(총괄 배정) 둘만,
+테스트는 `tests/analysis_hooks_fixtures.py`(새)·`tests/test_analysis_hooks.py`·`tests/test_analysis_hooks_finished.py`·`tests/test_analysis_hooks_progress.py`·`tests/test_analysis_hooks_monitor.py`·`tests/test_analysis_hooks_isolation.py`(모두 새, unit)만 바꾼다.
+훅 구현·등록(런처)·`api/main.py`·기록기 호출·재조정·artifact 활성화·실제 자원 읽기 함수·Dev·인식 활성화는 spec.md "범위 밖" F1~F7이다. **기록은 켜지 않고 101 G-Z5는 닫힌 채로 남는다.**
+
+## 공통
+
+- **시작 조건**: spec.md "미결 사항" Q1~Q3 총괄 확인. 확인 전에는 T1을 넘기지 않는다. 사용자 결정(C2)은 112를 막지 않는다.
+- **구현은 Codex**(codex-relay), 태스크 하나씩. 값·이름·문구·시그니처는 [contract.md](contract.md) 1~8절에서 **그대로 복사**한다. 5절(F1·F4 연결)·9절은 범위가 아니다.
+- 기준: `d1dd503`(111 Done) 위 112 설계 커밋. spec.md "결정 기록"(훅은 dataclass 값, 측정기가 훅을 들고 감, `finished`는 장부를 떠난 뒤, `started` 시각 = 첫 단계 측정, 완료 수는 완료 콜백, 녹화 종료는 새 분석·녹화 복구는 복구, `api/main.py`·런처 무변경)을 따른다.
+- **수정 파일이 아닌 것**: `pipeline.py`·`monitor.py` 밖의 `src/setlister/ingest/*`(`orchestrator.py`·`resume.py`·`ffmpeg.py`·`retry.py`·`live.py`), `src/setlister/api/*`(`main.py`·`routers/*`)·`db/*`·`tracking/*`·`pipeline/*`·`segmentation/*`·`recognition/*`, `scripts/*`,
+  기존 테스트와 도우미(`tests/analysis_timing_fixtures.py`·`tests/analysis_snapshot_fixtures.py`는 import만), `tests/test_architecture.py`, `tests/conftest.py`, 의존성·락파일·`docs/`·`specs/`. 바꿔야 할 것 같으면 멈추고 보고한다.
+- **기존 테스트 보존**: 매 태스크 GREEN 뒤 `pytest --no-cov -q tests/test_upload_pipeline.py tests/test_youtube_pipeline.py tests/test_resume.py tests/test_startup_recovery.py tests/test_monitor.py tests/test_local_recognition_pipeline.py tests/test_notifications.py tests/test_architecture.py tests/test_analysis_snapshot.py tests/test_analysis_timing.py tests/test_analysis_timing_chunks.py tests/test_analysis_timing_pre_merge.py tests/test_analysis_timing_resource.py tests/test_live_facts.py tests/test_jobs_youtube.py tests/test_jobs_video.py`를 고치지 않은 채 통과시킨다.
+- 테스트 티어: 새 파일 모두 `pytestmark = pytest.mark.unit`(in-memory SQLite, 가짜 시계, `InlineExecutor`·`ThreadPoolExecutor`). 파일 DB·`data/`·`.env`·네트워크·서브프로세스·실제 ffmpeg·PANNs·`ProcessPoolExecutor`·`TestClient`·`time.sleep` 없음.
+  `run_*_job`·`run_monitor`·`recover_monitors_on_startup`을 부르면 `SessionLocal`을 in-memory `sessionmaker`로 바꾼다(contract 8절). 공통 입력은 `tests/analysis_hooks_fixtures.py`에서만 가져온다(테스트 파일 사이 import 금지, `from analysis_hooks_fixtures import …`). 원문 자리에는 합성 `SECRET`만.
+- 각 테스트 파일 autouse fixture: `DATA_ROOT` → `tmp_path`, `CHUNK_EXECUTOR_FACTORY` → `InlineExecutor`, `ANALYSIS_HOOKS` → `None`(`monkeypatch`), 끝난 뒤 `_ACTIVITY` 빔 확인.
+- 백엔드 VERIFY: `.venv/Scripts`를 PATH 앞에 두고 `PYTHONUTF8=1 UV_OFFLINE=1 uv run --no-sync ruff check . && uv run --no-sync ruff format --check . && uv run --no-sync mypy && uv run --no-sync pytest -q`(라인·브랜치 100%).
+  설치·`uv sync`·락파일 변경 금지. 실제 DB·`data/`·`.env`·네트워크·포트·e2e를 쓰지 않는다.
+- `Any`·맨 컬렉션·`# type: ignore`·`model_construct`·`# pragma: no cover`(새 코드) 금지. 새 dataclass는 `AnalysisHooks` 하나, 새 pydantic 모델·Protocol 없음. 로그는 contract 6절 문구만. 측정기·훅 배선은 세션에 쓰기·`commit`·`flush`·`rollback`을 더하지 않는다.
+- C 드라이브 여유 공간이 500 MB 미만이면 AGENTS.md 5절대로 멈추고 보고한다.
+
+| 수용 기준 | 태스크 |
+| --- | --- |
+| AC-1 | T1 (진입 뒤 교체 행은 T2) |
+| AC-2 | T2 |
+| AC-3 | T3 |
+| AC-4 | T4 |
+| AC-5 | T5 |
+
+## 태스크
+
+### T1 훅이 설치됐을 때만 새 분석 진입점이 측정기를 만든다
+- 담당: Codex
+- AC: AC-1
+- 테스트: unit — tests/test_analysis_hooks.py::test_no_hooks_keeps_entry_calls_unchanged, tests/test_analysis_hooks.py::test_installed_hooks_give_each_fresh_job_its_own_timer, tests/test_analysis_hooks.py::test_fresh_timer_reads_the_hooks_once
+- 수정 파일: src/setlister/ingest/pipeline.py, tests/analysis_hooks_fixtures.py, tests/test_analysis_hooks.py
+- 메모:
+  - contract 2절 콜백 타입 셋·`AnalysisHooks`·`ANALYSIS_HOOKS`·`fresh_analysis_timer`, `AnalysisTimer.__init__`의 마지막 키워드 `hooks`(받아 두기만, 부르는 것은 T2·T3), 3.1절 `run_youtube_job`·`run_upload_job`. 새 import는 `dataclasses.dataclass` 하나.
+  - 도우미(contract 8.1): 111·110 도우미 다시 내보내기, `RecordedHooks`, `UP_HOOK_WALL`·`YT_HOOK_WALL`.
+  - `test_no_hooks_keeps_entry_calls_unchanged`(YouTube·업로드 parametrize): `process_*_job`을 목으로, `pipeline_module.AnalysisTimer`를 `Mock(side_effect=AssertionError)`로 바꾸고 `call_args.kwargs == {"processor": p}`·위치 인자 셋(세션은 `ANY`).
+  - `test_installed_hooks_give_each_fresh_job_its_own_timer`: 훅 설치 뒤 두 번 부르면 목의 `kwargs["timer"]`가 `AnalysisTimer`이고 서로 다른 객체.
+  - `test_fresh_timer_reads_the_hooks_once`: 훅 없음 → `None`, 있음 → 측정기. 111 `AnalysisTimer()`(훅 없음) 생성·`timing()`이 그대로.
+- 커밋: feat(analysis-hooks): give fresh jobs a timer only when hooks are installed
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T2 종료 커밋과 오디오 삭제가 끝난 뒤 한 번 `finished`로 측정을 넘긴다
+- 담당: Codex
+- AC: AC-2, AC-1(진입 뒤 교체)
+- 시작 조건: T1 커밋
+- 테스트: unit — tests/test_analysis_hooks_finished.py::test_finished_follows_terminal_commit_and_cleanup, tests/test_analysis_hooks_finished.py::test_failures_finish_once_before_the_error_propagates, tests/test_analysis_hooks_finished.py::test_failed_cleanup_after_terminal_finishes_with_the_recommit, tests/test_analysis_hooks_finished.py::test_failed_final_cleanup_sends_nothing, tests/test_analysis_hooks_finished.py::test_finished_failure_leaves_the_job_unchanged, tests/test_analysis_hooks_finished.py::test_invalid_timing_skips_finished, tests/test_analysis_hooks_finished.py::test_hooks_swapped_mid_job_keep_the_first, tests/test_analysis_hooks_finished.py::test_timer_without_hooks_sends_nothing
+- 수정 파일: src/setlister/ingest/pipeline.py, tests/analysis_hooks_fixtures.py, tests/test_analysis_hooks_finished.py
+- 메모:
+  - contract 4.3절 `_cleaned`·`_finish`, `process_*_job` 바깥 `finally`(`leave` 다음 `_finish`), `finalize_source` 삭제 뒤 `_cleaned`, `except` 경로 삭제 뒤 `_cleaned`. 6절 격리·로그(`"finished"`).
+  - 8.2절 표 전부. 이 태스크에서는 `started`·`progress`가 아직 없으므로 **`finished` 이벤트와 측정·상태만** 대조하고 시계는 훅 없는 순서(111 `UP_WALL`·`YT_WALL`과 그 실패 시계)를 쓴다. T3이 8.2절 이벤트 전체와 `*_HOOK_WALL`로 이 테스트를 확장한다(같은 파일, T3 수정 파일에 포함).
+  - `test_finished_follows_terminal_commit_and_cleanup`: `on_event`에서 새 세션으로 상태(`done`/`partial`), `DATA_ROOT/<id>` 없음, `_ACTIVITY` 빔을 확인. 넘긴 측정 == 그 뒤 `timer.timing()`.
+  - `test_failures_finish_once_before_the_error_propagates`: 다운로드·추출·마무리 실패(parametrize), `pytest.raises`로 훅 없는 측정 실행과 같은 타입, `finished` 1번.
+  - `test_invalid_timing_skips_finished`: 종료 시계 원시값 `-1` → `finished` 없음, 경고 1건, 문구에 `-1` 없음, 상태 `done`.
+  - `test_hooks_swapped_mid_job_keep_the_first`: `run_upload_job`(in-memory `SessionLocal`) 중 `on_event` 대신 처리 함수 안에서 `ANALYSIS_HOOKS = B` → A만 `finished`, B 0번.
+- 커밋: feat(analysis-hooks): hand the timing over once the job is committed and cleaned
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T3 첫 단계 커밋 뒤 `started`, 청크 결과 커밋 뒤 `progress`를 부른다
+- 담당: Codex
+- AC: AC-3
+- 시작 조건: T2 커밋
+- 테스트: unit — tests/test_analysis_hooks_progress.py::test_started_once_after_the_first_stage_commit, tests/test_analysis_hooks_progress.py::test_progress_after_the_chunk_commit_counts_done_chunks, tests/test_analysis_hooks_progress.py::test_unmeasured_start_or_progress_is_skipped, tests/test_analysis_hooks_progress.py::test_chunk_count_survives_a_failed_chunk_clock, tests/test_analysis_hooks_progress.py::test_callback_failures_do_not_stop_the_next, tests/test_analysis_hooks_progress.py::test_hooked_run_issues_the_same_sql, tests/test_analysis_hooks_finished.py(8.2절 이벤트 전체로 확장)
+- 수정 파일: src/setlister/ingest/pipeline.py, tests/analysis_hooks_fixtures.py, tests/test_analysis_hooks_progress.py, tests/test_analysis_hooks_finished.py
+- 메모:
+  - contract 4.1절(`_stage` 첫 호출 → `started`, 새 시계 호출 없음), 4.2절(`_TimedExecutor` 완료 콜백 항상 등록·완료 수·등록 수, `_chunks_committed`, 시계 호출 순서), 6절.
+  - **111 측정 불변**: `tests/test_analysis_timing_chunks.py`를 고치지 않고 통과해야 한다(시작 시계 실패 청크는 여전히 시간 없음, `chunk_wall_seconds` 규칙 그대로). 훅 없는 측정기는 `progress` 시계를 읽지 않는다.
+  - 8.3절 표 전부. `started`·`progress` 순간의 커밋 상태는 `on_event`에서 새 세션으로 확인.
+  - `test_hooked_run_issues_the_same_sql`: `capture_sql`로 훅 있는 측정 실행 == 훅 없는 측정 실행(같은 시드, 시계 값만 다름).
+  - T2 테스트를 `*_HOOK_WALL`·8.2절 이벤트 열 전체로 바꾼다(기대값 강화만, 검사 삭제 금지).
+- 커밋: feat(analysis-hooks): announce the first stage commit and the chunk commit
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T4 녹화 종료는 새 분석으로, 녹화 복구·재시작 복구는 측정기 없이 돈다
+- 담당: Codex
+- AC: AC-4
+- 시작 조건: T3 커밋
+- 테스트: unit — tests/test_analysis_hooks_monitor.py::test_no_hooks_keeps_the_monitor_calls_unchanged, tests/test_analysis_hooks_monitor.py::test_recording_end_hands_a_timer_to_the_upload_job, tests/test_analysis_hooks_monitor.py::test_recorded_analysis_runs_every_callback, tests/test_analysis_hooks_monitor.py::test_missing_recording_has_no_callbacks, tests/test_analysis_hooks_monitor.py::test_recovery_paths_never_time_an_analysis
+- 수정 파일: src/setlister/ingest/monitor.py, tests/analysis_hooks_fixtures.py, tests/test_analysis_hooks_monitor.py
+- 메모:
+  - contract 3.2절. `monitor.py`는 새 import 없음(`pipeline.AnalysisTimer`·`pipeline.fresh_analysis_timer`). `pipeline.py`는 이 태스크에서 바꾸지 않는다.
+  - 8.4절 `run_monitor`·`finish_monitor`·녹화 없음·복구 행. `run_monitor`는 `tests/test_monitor.py`의 가짜 `popen`(즉시 종료, `poll()`이 0)·`sleep`·`clock` 방식을 도우미에 따로 둔다(그 파일 import 금지).
+  - `test_recovery_paths_never_time_an_analysis`: 훅 설치 뒤 `recover_monitors_on_startup`(스레드 `join`)·`resume.reprocess_sources`(업로드 재시도·남은 청크 두 경로) — `AnalysisTimer`를 `Mock(side_effect=AssertionError)`로 바꿔 통과, 콜백 0, `process_upload_job` 목 kwargs에 `timer` 없음.
+  - 기존 `tests/test_monitor.py`·`tests/test_resume.py`·`tests/test_startup_recovery.py` 무수정 통과.
+- 커밋: feat(analysis-hooks): time a finished recording as a fresh analysis
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T5 콜백과 병합 전 읽기가 잠금을 쥐지 않고 분석끼리 섞이지 않는다
+- 담당: Codex
+- AC: AC-5
+- 시작 조건: T4 커밋
+- 테스트: unit — tests/test_analysis_hooks_isolation.py::test_pre_merge_read_does_not_hold_the_timer_lock, tests/test_analysis_hooks_isolation.py::test_callbacks_run_without_pipeline_locks, tests/test_analysis_hooks_isolation.py::test_concurrent_analyses_get_only_their_own_callbacks, tests/test_analysis_hooks_isolation.py::test_callbacks_carry_no_private_values, tests/test_analysis_hooks_isolation.py::test_hooks_are_never_registered_and_imports_stay_inside_ingest
+- 수정 파일: src/setlister/ingest/pipeline.py, tests/analysis_hooks_fixtures.py, tests/test_analysis_hooks_isolation.py
+- 메모:
+  - contract 7절 `_pre_merge`(읽기는 잠금 밖, 저장만 잠금 안). 111 `tests/test_analysis_timing_pre_merge.py` 무수정 통과(SQL·행·실패 결과 같음).
+  - `test_pre_merge_read_does_not_hold_the_timer_lock`은 T5 변경 전 코드에서 **실패해야 한다**(RED 원문 보존): 8.5절 `before_cursor_execute` 방식, `join(5)`.
+  - `test_callbacks_run_without_pipeline_locks`: 세 콜백 안에서 다른 스레드로 `timer.timing()`·`_ACTIVITY.enter(None)`/`leave`, `join(5)`.
+  - `test_concurrent_analyses_get_only_their_own_callbacks`: 8.5절 동시 행, `Barrier` 5초.
+  - `test_callbacks_carry_no_private_values`: 이벤트 인자 타입(`int`·`AnalysisTiming`)과 `json.dumps`(측정은 `model_dump(mode="json")`)에 `SECRET` 없음.
+  - `test_hooks_are_never_registered_and_imports_stay_inside_ingest`: contract 1절 세 구조 규칙(`ast`, `src/`·`scripts/`).
+- 커밋: refactor(analysis-hooks): read pre-merge spans outside the timer lock
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+## 태스크 뒤 (112 밖)
+
+spec.md "범위 밖" F1~F7과 "후속 이슈" FU-1~FU-3을 그대로 따른다. 특히 **F1 훅 구현과 F2 등록은 한 스펙에서 함께**, F3(artifact·`artifact_uploads=True`)은 106 C2 사용자 결정 뒤 F1·F2와 같은 변경으로만 켠다. 112 Done이어도 101 G-Z5는 닫혀 있다.

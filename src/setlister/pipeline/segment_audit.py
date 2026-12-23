@@ -11,7 +11,7 @@ import sys
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from contextlib import closing
-from itertools import combinations, product
+from itertools import combinations
 from math import floor, fsum
 from pathlib import Path
 from typing import Literal
@@ -322,15 +322,60 @@ def _merged_intervals(intervals: Iterable[_Interval]) -> tuple[_Interval, ...]:
     return tuple(merged)
 
 
-def _failed_only_seconds(chunks: Sequence[tuple[str, _Interval]]) -> float:
-    failed = _merged_intervals(bounds for status, bounds in chunks if status == ChunkStatus.FAILED)
-    done = _merged_intervals(bounds for status, bounds in chunks if status == ChunkStatus.DONE)
-    # Each union is disjoint, so each shared second is subtracted once.
-    covered_by_done = fsum(
-        max(0.0, min(failed_end, done_end) - max(failed_start, done_start))
-        for (failed_start, failed_end), (done_start, done_end) in product(failed, done)
-    )
-    return fsum(end - start for start, end in failed) - covered_by_done
+def failed_only_intervals(
+    chunks: Sequence[ChunkRow], duration_seconds: float | None
+) -> tuple[tuple[float, float], ...] | None:
+    """Subtract completed time from failed time within the validated duration."""
+    if duration_seconds is None or not chunks:
+        return None
+    failed: list[_Interval] = []
+    done: list[_Interval] = []
+    for chunk in chunks:
+        if chunk.start_time is None or chunk.end_time is None:
+            return None
+        bounds = (max(chunk.start_time, 0.0), min(chunk.end_time, duration_seconds))
+        if chunk.status == ChunkStatus.FAILED:
+            failed.append(bounds)
+        elif chunk.status == ChunkStatus.DONE:
+            done.append(bounds)
+
+    completed = _merged_intervals(done)
+    result: list[_Interval] = []
+    i = 0
+    for start, end in _merged_intervals(failed):
+        cursor = start
+        while i < len(completed) and completed[i][0] < end:
+            left, right = completed[i]
+            if cursor < left:
+                result.append((cursor, left))
+            cursor = max(cursor, right)
+            if cursor >= end:
+                # This completed interval may also cover the next failure.
+                break
+            i += 1
+        if cursor < end:
+            result.append((cursor, end))
+    return tuple(result)
+
+
+def failed_only_seconds(intervals: Sequence[tuple[float, float]]) -> float:
+    return fsum(end - start for start, end in intervals)
+
+
+def window_coverages(
+    spans: Sequence[SegmentSpan], windows: Sequence[tuple[float, float]]
+) -> tuple[SegmentCoverage, ...]:
+    """Measure each window in its own time coordinates."""
+    results: list[SegmentCoverage] = []
+    for start, end in windows:
+        window_spans = [
+            span.model_copy(update={"start": clipped_start - start, "end": clipped_end - start})
+            for span in spans
+            if (clipped_start := max(span.start, start)) < (clipped_end := min(span.end, end))
+        ]
+        results.append(segment_coverage(window_spans, end - start))
+
+    return tuple(results)
 
 
 def _chunk_evidence(
@@ -338,7 +383,8 @@ def _chunk_evidence(
 ) -> ChunkEvidence:
     by_status = dict(sorted(Counter(chunk.status for chunk in chunks).items()))
     windows = None
-    overlap = failed_only = None
+    overlap = None
+    failed_only = failed_only_intervals(chunks, duration)
     if duration is not None and chunks and len(timed_chunks) == len(chunks):
         clipped = [(status, (max(start, 0.0), min(end, duration))) for status, start, end in timed_chunks]
         windows = _merged_intervals(
@@ -346,13 +392,12 @@ def _chunk_evidence(
             for (_, (start, end)), (_, (other_start, other_end)) in combinations(clipped, 2)
         )
         overlap = fsum(end - start for start, end in windows)
-        failed_only = _failed_only_seconds(clipped)
     return ChunkEvidence(
         count=len(chunks),
         by_status=by_status,
         overlap_windows=windows,
         overlap_seconds=overlap,
-        failed_only_seconds=failed_only,
+        failed_only_seconds=None if failed_only is None else failed_only_seconds(failed_only),
     )
 
 
@@ -367,17 +412,9 @@ def _overlap_attribution(
             same_label_outside_overlap_seconds=None,
         )
 
-    window_coverages: list[SegmentCoverage] = []
-    for start, end in windows:
-        window_spans = [
-            span.model_copy(update={"start": clipped_start - start, "end": clipped_end - start})
-            for span in spans
-            if (clipped_start := max(span.start, start)) < (clipped_end := min(span.end, end))
-        ]
-        window_coverages.append(segment_coverage(window_spans, end - start))
-
-    cross_inside = fsum(window.cross_label_duplicate_seconds or 0.0 for window in window_coverages)
-    same_inside = fsum(window.same_label_duplicate_seconds or 0.0 for window in window_coverages)
+    results = window_coverages(spans, windows)
+    cross_inside = fsum(window.cross_label_duplicate_seconds or 0.0 for window in results)
+    same_inside = fsum(window.same_label_duplicate_seconds or 0.0 for window in results)
     return Attribution(
         cross_label_inside_overlap_seconds=cross_inside,
         cross_label_outside_overlap_seconds=(coverage.cross_label_duplicate_seconds or 0.0) - cross_inside,

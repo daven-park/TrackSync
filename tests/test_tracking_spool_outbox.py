@@ -1,4 +1,5 @@
 import hashlib
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -19,7 +20,9 @@ from tracking_spool_fixtures import (
 from setlister.tracking import outbox as ob
 from setlister.tracking import spool
 from setlister.tracking.artifacts import ArtifactFacts, build_artifact_bundle
+from setlister.tracking.keys import analysis_key
 from setlister.tracking.outbox import ensure_outbox_schema, make_outbox_engine
+from setlister.tracking.recorder import OutboxRecorder
 from setlister.tracking.rest import FailureKind, MlflowRun
 
 pytestmark = pytest.mark.integration
@@ -395,5 +398,104 @@ def test_load_reports_absent_unsupported_and_corrupt(tmp_path: Path, case: str) 
             assert box.artifact_spool(key) == before
         else:
             assert result.status == spool.SpoolStatus.CORRUPT
+    finally:
+        engine.dispose()
+
+
+_SALT = b"q" * 32
+_SOURCE_ID = 987654321
+_CREATED_AT = datetime(2031, 7, 9, tzinfo=UTC)
+
+
+def _finish(
+    recorder: OutboxRecorder,
+    facts: ArtifactFacts,
+    *,
+    source_id: int = _SOURCE_ID,
+    delay_ms: int = 0,
+    **kwargs: ArtifactFacts,
+) -> bool:
+    opening, terminal = opening_and_terminal(facts)
+    epoch = datetime(1970, 1, 1, tzinfo=UTC)
+    return recorder.analysis_finished(
+        source_id,
+        _CREATED_AT,
+        started_at=epoch + timedelta(milliseconds=opening.start_time_ms),
+        tags=opening.tags,
+        outcome=terminal.outcome,
+        ended_at=epoch + timedelta(milliseconds=terminal.end_time_ms + delay_ms),
+        record=terminal.record,
+        run_kind=opening.run_kind,
+        **kwargs,
+    )
+
+
+@pytest.mark.parametrize("facts", [live_full_artifacts(), upload_failed_artifacts(), backfill_artifacts()])
+def test_recorder_spools_artifacts_under_its_own_key(tmp_path: Path, facts: ArtifactFacts) -> None:
+    engine, box = outbox_at(tmp_path / "outbox.db")
+    try:
+        recorder = OutboxRecorder(box, salt=_SALT)
+        key = analysis_key(_SALT, _SOURCE_ID, _CREATED_AT)
+        original = facts.analysis_key
+        assert key != original
+        assert _finish(recorder, facts, artifacts=facts) is True
+        stored = box.artifact_spool(key)
+        assert stored is not None
+        assert spool.decode_artifact_facts(stored, analysis_key=key).analysis_key == key
+        assert spool.load_artifact_bundle(box, key).status == spool.SpoolStatus.READY
+        assert box.artifact_spool(original) is None
+        assert facts.analysis_key == original
+        assert _finish(recorder, facts, artifacts=facts) is True
+        assert box.artifact_spool(key) == stored
+    finally:
+        engine.dispose()
+
+
+@pytest.mark.parametrize("error", ["ArtifactSpoolError", "RuntimeError"])
+def test_recorder_skips_only_the_spool_on_mismatch(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch, error: str
+) -> None:
+    engine, box = outbox_at(tmp_path / "outbox.db")
+    try:
+        recorder = OutboxRecorder(box, salt=_SALT)
+        facts = live_full_artifacts()
+        key = analysis_key(_SALT, _SOURCE_ID, _CREATED_AT)
+        delay = 1
+        if error == "RuntimeError":
+            delay = 0
+
+            def fail(*args: object, **kwargs: object) -> None:
+                raise RuntimeError(f"{key} {_SOURCE_ID} segments")
+
+            monkeypatch.setattr("setlister.tracking.recorder.encode_artifact_facts", fail)
+        assert _finish(recorder, facts, delay_ms=delay, artifacts=facts) is True
+        (event,) = box.events(key)
+        assert event.kind == ob.EventKind.TERMINAL
+        assert box.artifact_spool(key) is None
+        assert caplog.messages == [f"tracking recorder analysis_finished artifacts skipped: {error}"]
+        for raw in (key, facts.analysis_key, str(_SOURCE_ID), "segments", "tracks"):
+            assert raw not in caplog.text
+    finally:
+        engine.dispose()
+
+
+def test_recorder_without_artifacts_matches_099(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    engine, box = outbox_at(tmp_path / "outbox.db")
+    try:
+        recorder = OutboxRecorder(box, salt=_SALT)
+        facts = live_full_artifacts()
+        key = analysis_key(_SALT, _SOURCE_ID, _CREATED_AT)
+        assert _finish(recorder, facts) is True
+        (event,) = box.events(key)
+        assert event.terminal == opening_and_terminal(facts)[1]
+        assert box.artifact_spool(key) is None
+        assert caplog.messages == []
+
+        fail_on(engine, "tracking_outbox_artifacts", "INSERT")
+        other = analysis_key(_SALT, _SOURCE_ID + 1, _CREATED_AT)
+        assert _finish(recorder, facts, source_id=_SOURCE_ID + 1, artifacts=facts) is False
+        assert caplog.messages == ["tracking recorder analysis_finished skipped: IntegrityError"]
+        assert box.events(other) == []
+        assert box.artifact_spool(other) is None
     finally:
         engine.dispose()

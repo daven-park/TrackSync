@@ -7,9 +7,11 @@ from pathlib import Path
 
 from sqlalchemy.exc import SQLAlchemyError
 
+from setlister.tracking.artifacts import ArtifactFacts
 from setlister.tracking.config import TrackingConfig
 from setlister.tracking.keys import analysis_key
 from setlister.tracking.outbox import (
+    ArtifactSpool,
     EnqueueResult,
     OutboxError,
     Outcome,
@@ -21,6 +23,7 @@ from setlister.tracking.outbox import (
     ensure_outbox_schema,
     make_outbox_engine,
 )
+from setlister.tracking.spool import encode_artifact_facts
 
 _LOG = logging.getLogger("setlister.tracking")
 _ACCEPTED = (EnqueueResult.ADDED, EnqueueResult.DUPLICATE)
@@ -88,12 +91,28 @@ class OutboxRecorder:
         ended_at: datetime,
         record: RunRecord,
         run_kind: RunKind = RunKind.LIVE,
+        artifacts: ArtifactFacts | None = None,
     ) -> bool:
         try:
             key = analysis_key(self._salt, source_id, created_at)
             opening = _opening(key, run_kind, started_at, tags)
             terminal = TerminalEvent(outcome=outcome, end_time_ms=_milliseconds(ended_at), record=record)
-            return self._outbox.add_terminal(opening, terminal, now_ms=terminal.end_time_ms) in _ACCEPTED
+            spool: ArtifactSpool | None = None
+            if artifacts is not None:
+                try:
+                    spool = encode_artifact_facts(
+                        artifacts.model_copy(update={"analysis_key": key}),
+                        opening=opening,
+                        terminal=terminal,
+                    )
+                except Exception as exc:
+                    _warn("analysis_finished artifacts", exc)
+            return (
+                self._outbox.add_terminal(
+                    opening, terminal, now_ms=terminal.end_time_ms, artifact_spool=spool
+                )
+                in _ACCEPTED
+            )
         except Exception as exc:
             _warn("analysis_finished", exc)
             return False

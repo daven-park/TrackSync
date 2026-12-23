@@ -59,6 +59,7 @@ export function WaveformOverview({ loudness, segments, tracks, end, currentTime,
       ref={ref}
       data-testid="waveform-overview"
       onPointerDown={(event) => {
+        if (event.pointerType === "mouse" && event.button !== 0) return;
         if (gesture.current) return;
         event.currentTarget.setPointerCapture(event.pointerId);
         gesture.current = {

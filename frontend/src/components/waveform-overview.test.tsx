@@ -184,6 +184,31 @@ it("seeks once on a press and only pans on a window drag", () => {
   expect(onSeek).not.toHaveBeenCalled();
 });
 
+it("ignores secondary mouse buttons", () => {
+  const { root, detail, onSeek, onViewChange } = setupPointer();
+  for (const button of [2, 1]) {
+    for (const [target, start, end] of [[root, 180, 180], [detail, 30, 66]] as const) {
+      const down = { ...point(start), pointerType: "mouse", button };
+      const up = { ...down, clientX: end };
+      fireEvent.pointerDown(target, down);
+      expect(root.hasPointerCapture(1)).toBe(false);
+      fireEvent.pointerMove(root, up);
+      fireEvent.pointerUp(root, up);
+      expect(onSeek).not.toHaveBeenCalled();
+      expect(onViewChange).not.toHaveBeenCalled();
+    }
+  }
+  expect(fireEvent.contextMenu(root)).toBe(true);
+
+  for (const pointerType of ["mouse", "touch"]) {
+    const press = { ...point(180), pointerType, button: 0 };
+    fireEvent.pointerDown(root, press);
+    fireEvent.pointerUp(root, press);
+    expect(onSeek).toHaveBeenCalledExactlyOnceWith(1800);
+    onSeek.mockClear();
+  }
+});
+
 it("ignores a cancelled pointer", () => {
   const { root, detail, onSeek, onViewChange } = setupPointer();
   fireEvent.pointerDown(root, point(180));

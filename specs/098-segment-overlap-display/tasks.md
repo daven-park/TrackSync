@@ -181,7 +181,17 @@ contract 6절 표 그대로 — T9(`waveform-detail.test.tsx` `aria-valuetext` �
   `aria-valuetext` 같은 글자; 취소 뒤 `currentTime` 1350으로 재렌더하고 → 한 번(1355초) → 말풍선·`aria-valuetext` "22:35 · 완곡 가창 + 대화/소통"; Escape 뒤
   `aria-valuetext` "22:30 · 완곡 가창 + 대화/소통"(현재 위치). contract 6절 두 줄(`:46` "25:00 · 미분류", `:98` "17:50 · 미분류")을 이 태스크에서 고친다.
 - 커밋: `feat(frontend): name the labels at the detail preview`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `747744a`
+- 검토(Claude, 2026-12-23): 범위 `454d0c6..747744a` 커밋 하나·두 파일(`waveform-detail.tsx` +7/−5·`waveform-detail.test.tsx` +34/−2), 트레일러 `Task: 098-T9`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과(exit 0).
+  구현이 contract 3.2절과 같음: `valueText = ${시각(value)} · ${describe(value)}`(`value = preview ?? currentTime ?? start` 그대로)를 `aria-valuetext`와 미리보기 말풍선이 함께 쓴다(음량 글자 없음).
+  미리보기 앵커 `tooltipAnchor((preview − start) / span)`, 클래스 `${TOOLTIP} ${TOOLTIP_ALIGN[align]} bg-secondary tabular-nums text-on-secondary`, `left = ${anchor.left}%`; `preview-cursor`는 `pct(preview)` 그대로.
+  호버 말풍선(T8)·포인터·키 처리·`useMemo` 0줄 변경, `onPointerDown` 버튼 거르기·`[-webkit-touch-callout:none]`은 아직 없음(T10 몫).
+  테스트 대조: 터치 down x 100 → move x 150 → 말풍선·`aria-valuetext` "22:30 · 완곡 가창 + 대화/소통"·`TOOLTIP`·`bg-secondary`·`tabular-nums`·`text-on-secondary`·`translate-x-0`·left 25;
+  취소 뒤 "20:00 · 완곡 가창"(보기 시작); `currentTime` 1350 재렌더 → → 한 번 "22:35 · 완곡 가창 + 대화/소통"(말풍선=루트 글자·`aria-valuetext`); Escape → "22:30 · 완곡 가창 + 대화/소통"·`preview-cursor` 없음·`onSeek` 0번.
+  기존 기대 변경은 contract 6절 두 줄뿐(`previews while dragging…` "25:00 · 미분류", `moves the preview with keys…` "17:50 · 미분류"); 호버 두 테스트(`lists overlapping labels…`·`shows the time, label and raw loudness…`) 본문 0줄 변경·통과.
+  검토자 재실행: `waveform-detail.test.tsx`·`waveform.test.ts` 20 passed(Node 22.24.0, 커버리지 끔). Codex 증거(`.agent-reports/098-T9.md`, gitignore 확인, 전체는 재실행 아님): RED 1 failed("22:30"만), GREEN 1 passed; VERIFY lint·typecheck 통과, vitest 88파일 477건, 커버리지 4종 100%.
+  비차단 관찰: contract 6절 표의 줄 참조 `:46`·`:98`은 지금 파일에서 `it` 시작 `:79`·`:140`(바뀐 줄 `:96`·`:148`)이라 낡았다 — 테스트 이름으로 찾을 수 있어 그대로 둔다.
+  차단 사항 없음 → T10 진행 가능.
 
 ### T10 상세는 마우스 주 버튼이 아니면 미리보기를 시작하지 않고 길게 누르기 메뉴를 줄인다
 - 담당: Codex · AC: AC-6

@@ -337,7 +337,16 @@ contract 6절 표 그대로 — T9(`waveform-detail.test.tsx` `aria-valuetext` �
   ⑥ 길게 누른 뒤 다음 짧은 탭(`"touch"`, 타이머 안 흘림)은 한 번 이동(상태 초기화). 각 단계 사이 `onSeek.mockClear()`.
   RED 예상: ①에서 `onSeek` 1번 호출로 실패(지금은 길이와 무관하게 놓으면 이동).
 - 커밋: `fix(frontend): keep a touch long press on the detail from seeking`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `3cc6435`
+- 검토(Claude, 2026-12-23): 범위 `f91f40f..3cc6435` 커밋 하나·파일 셋(`waveform.ts` +2 상수만, `waveform-detail.tsx`, `waveform-detail.test.tsx` 새 `it` 하나 + import 한 줄), 트레일러 `Task: 098-T16`·`Co-Authored-By: Codex`,
+  `agent_scope.py --range f91f40f..HEAD`·`4b3c975..HEAD` 각 exit 0. 기존 테스트 본문 0줄 변경, `segments*`·개요·백엔드·락파일 0줄.
+  contract 3.3 대조: `LONG_PRESS_MS` 500·`TAP_SLOP_PX` 4 그대로; 타이머는 `"touch"`·`"pen"`만(마우스·빈 문자열 없음), gesture 객체 `held`만 바꾸고 `setState` 없음; `moved ||= |Δx| > TAP_SLOP_PX`(한 번 참이면 유지);
+  `finish`(up·cancel·lostcapture)에서 ref 비움·`clearTimeout`·미리보기 지움·캡처 해제 뒤 `pointerup && !(held && !moved)`일 때만 `onSeek`. 누르는 동안 미리보기 갱신 그대로.
+  테스트(가짜 타이머, `setup()` 하나, `finally`에서 `useRealTimers`): ① touch·pen 500ms → 미리보기·"21:40 · 미분류" → 3px 놓음 0번 ② 499ms 1300 한 번 ③ 700ms 뒤 끌기 1600 한 번 ④ 5px 갔다 돌아옴 1300 한 번
+  ⑤ 마우스 타이머 0개·1300 한 번 ⑥ 길게 누른 뒤(정확히 4px 이동 — 허용 폭 경계까지 더 봄) 0번, 다음 짧은 탭 1300 한 번; 더해 cancel·lostcapture 0번. 매 단계 `onViewChange` 0번·미리보기 없음·캡처 해제·`getTimerCount()` 0.
+  Codex 증거: `098-T16-lint.log`·`typecheck.log` 원출력(오류 없음), `test.log` 88파일 482건(T15 481 + 1)·커버리지 4종 100%(구문 1670·분기 1472·함수 473·줄 1448). 검토자 재실행: 대상 파일 10 passed(`.agent-reports/098-T16-review/focused.log`).
+  비차단 관찰: RED 원출력 로그가 없다(보고서 서술 "500ms로 onSeek(1303) 1회 실패"만) — 구현 전 코드는 놓으면 언제나 이동했으므로 ① 실패는 자명. 언마운트 뒤 남는 타이머는 contract대로 버려진 객체만 바꿈.
+  이로써 AC-15 상세 절반 완료. 차단 사항 없음 → T17(개요, 상수 재사용) 진행 가능.
 
 ### T17 개요에서 터치·펜 길게 누르기는 이동하지 않는다
 - 담당: Codex · AC: AC-15(개요 절반) · 선행: T16(상수)

@@ -1,7 +1,7 @@
 ---
 id: "109"
 title: 인식 사실 어댑터 (093·095 → 102 RecognitionFacts·RuntimeFacts)
-status: Planned        # 2026-12-23 설계. 기록 활성화·Z2는 범위 밖
+status: Done           # 2026-12-23 검증. 기록 활성화·Z2는 범위 밖
 milestone: Post-MVP
 domains: [REC, ING]
 prd: [FR-15, NFR-04, NFR-10]   # 운영 관측 FR 추가는 089 X8-Doc
@@ -113,6 +113,33 @@ T1~T3으로 끝난다. 바꾸는 제품 파일은 새 모듈 `src/setlister/pipe
 ## 미결 사항
 
 없음(109 범위). O1·O2는 Z2 착수 전 총괄 결정이며 T1~T3을 막지 않는다. T1부터 순서대로 시작한다.
+
+## 검증 기록
+
+- 2026-12-23, Claude spec-verify(총괄 배정 단독 계산 슬롯). 커밋 범위 `556613d..7b2cdb3`(구현 `1c8229f`·`5f9eb3d`·`f06a79c`, 설계 `6129ce0`·`556613d`는 `000b150` 위).
+  환경: `.venv/Scripts`를 PATH 앞에, `PYTHONUTF8=1 UV_OFFLINE=1 uv run --no-sync`. 설치·네트워크·`.env`·실제 데이터·Dev·포트·E2E 없음, 합성 입력만.
+- 백엔드 공통 VERIFY(원문): `ruff check .` All checks passed!, `ruff format --check .` 793 files already formatted, `mypy` Success: no issues found in 112 source files,
+  `pytest -q` **2230 passed, 13 deselected**(`-m 'not e2e'`), 8 warnings(서드파티 httpx 사용 중단 경고·기존 `test_chroma` 경고, 109 무관), TOTAL 7323문·1644분기 **100%**, `recognition_facts.py` 11문·2분기 100%.
+  e2e는 배정 조건(E2E 금지)에 따라 돌리지 않았다. 109는 API·UI·DB를 건드리지 않고 기록을 켜지 않으므로 e2e 대상 경로가 없다.
+- 수용 기준(같은 실행의 junit 결과, 이름으로 대조):
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | `test_recognition_facts.py::test_e_value_sets_match_the_102_literals`, `::test_adapter_imports_and_dependency_direction`(2) | 3 passed |
+| AC-2 | `test_recognition_facts.py::test_runtime_report_becomes_runtime_facts_without_the_model`(여덟 상태) | 8 passed |
+| AC-3 | `::test_off_stats_keep_only_candidates_and_runtime`, `::test_suggest_stats_carry_string_skip_keys_and_tuple_windows`, `::test_off_drops_an_invalid_catalog_hash` | 3 passed |
+| AC-4 | `::test_structural_violations_raise_validation_error`(열두 줄), `::test_adapter_signatures_accept_no_paths_config_or_messages` | 13 passed |
+| AC-5 | `test_recognition_facts_payload.py::test_adapter_facts_reproduce_the_live_full_recognition_record`, `::test_adapter_facts_produce_the_102_missing_and_tags`(14) | 15 passed |
+
+  109 테스트 41개 모두 통과, 실패·누락 0.
+- 계약 대조: `src/setlister/pipeline/recognition_facts.py`는 contract 2·3절 본문·시그니처·docstring과 같고 import는 1절 세 모듈뿐이다.
+  `src/setlister/tracking/**`의 `setlister.recognition`·`setlister.pipeline` import, `src/setlister/recognition/**`의 `setlister.tracking`·`setlister.pipeline` import는 0건(grep, AC-1 `ast` 테스트와 같음).
+  `000b150..HEAD`에서 `recognition/`·`tracking/`·`ingest/`·`api/`·`db/`·`scripts/`·`docs/`·`test_architecture.py`·`conftest.py`·`tracking_payload_fixtures.py`·`pyproject.toml`·`uv.lock`·`specs/README.md` 무변경.
+  구현 diff 추가 줄에 `Any`·`# type: ignore`·`model_construct`·`logging`·`sleep` 없음, 새 Protocol·pydantic 모델 없음.
+- 선행 호환: 같은 실행에서 093·095·100 `test_recognition_*` 111 passed, 102 `test_tracking_*` 697 passed, 108 `test_segment_facts*` 84 passed, `test_architecture.py` 13 passed. 102 `live_full_facts()` 재현이 원래 LIVE_FULL과 `==`(AC-5).
+- 미활성 확인: `recognition_facts`·`runtime_facts`를 부르는 제품 코드는 어댑터 모듈 밖에 0건(grep). 기록은 켜지 않았고 101 G-Z5는 닫힌 채다. Z2·O1·O2는 "후속 연동"·"관찰" 그대로 총괄 결정으로 남는다.
+- 화면: UI 도메인 없음, 브라우저 확인 대상 아님.
+- `specs/README.md` 현황 갱신은 배정 조건(공유 문서 금지)에 따라 하지 않았다. 통합 시 총괄이 109를 Done으로 올린다.
 
 ## 후속 연동 (이 스펙 밖)
 

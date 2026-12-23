@@ -39,7 +39,7 @@ from sqlalchemy.pool import ConnectionPoolEntry
 from setlister.tracking.rest import FailureKind, MlflowRun
 
 LEASE_SECONDS = 120
-OUTBOX_SCHEMA_VERSION = 1
+OUTBOX_SCHEMA_VERSION = 2
 OUTBOX_BUSY_TIMEOUT_SECONDS = 2.0
 OUTBOX_METADATA = MetaData()
 
@@ -80,6 +80,17 @@ _EVENTS = Table(
     Column("created_ms", BigInteger, nullable=False),
     Column("sent_ms", BigInteger),
     UniqueConstraint("analysis_key", "event_id"),
+)
+
+_ARTIFACTS = Table(
+    "tracking_outbox_artifacts",
+    OUTBOX_METADATA,
+    Column("analysis_key", String(32), ForeignKey(_RUNS.c.analysis_key), primary_key=True),
+    Column("artifact_schema_version", String(8), nullable=False),
+    Column("body", Text, nullable=False),
+    Column("sha256", String(64), nullable=False),
+    Column("size_bytes", Integer, nullable=False),
+    Column("created_ms", BigInteger, nullable=False),
 )
 
 
@@ -124,7 +135,7 @@ def make_outbox_engine(path: Path, *, busy_timeout_seconds: float = OUTBOX_BUSY_
 def ensure_outbox_schema(engine: Engine) -> None:
     with engine.begin() as conn:
         version = conn.exec_driver_sql("PRAGMA user_version").scalar_one()
-        if version not in (0, OUTBOX_SCHEMA_VERSION):
+        if version not in (0, 1, OUTBOX_SCHEMA_VERSION):
             raise OutboxError("unsupported tracking outbox schema version")
         OUTBOX_METADATA.create_all(conn)
         conn.exec_driver_sql(f"PRAGMA user_version={OUTBOX_SCHEMA_VERSION}")

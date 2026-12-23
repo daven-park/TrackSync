@@ -32,10 +32,14 @@ def test_outbox_engine_uses_durable_serialized_sqlite(tmp_path: Path) -> None:
             assert conn.exec_driver_sql("PRAGMA journal_mode").scalar_one() == "wal"
             assert conn.exec_driver_sql("PRAGMA synchronous").scalar_one() == 2
             assert conn.exec_driver_sql("PRAGMA foreign_keys").scalar_one() == 1
-            assert conn.exec_driver_sql("PRAGMA user_version").scalar_one() == 1
+            assert conn.exec_driver_sql("PRAGMA user_version").scalar_one() == 2
             assert conn.exec_driver_sql("PRAGMA busy_timeout").scalar_one() == 2000
             tables = conn.exec_driver_sql("SELECT name FROM sqlite_master WHERE type='table'")
-            assert set(tables.scalars()) == {"tracking_outbox_runs", "tracking_outbox_events"}
+            assert set(tables.scalars()) == {
+                "tracking_outbox_runs",
+                "tracking_outbox_events",
+                "tracking_outbox_artifacts",
+            }
 
         with engine.begin(), pytest.raises(OperationalError, match="database is locked"), other.begin():
             pytest.fail("second writer acquired the lock")
@@ -278,7 +282,7 @@ def test_private_or_reserved_payload_is_rejected_before_writing(
                 box.add_terminal(opening, terminal, now_ms=10)
         assert str(caught.value) == message
         assert "example.invalid" not in str(caught.value) and "a@b.co" not in str(caught.value)
-        assert counts() == before == [0, 0]
+        assert counts() == before == [0, 0, 0]
         assert box.add_terminal(_opening(), _terminal(), now_ms=10) == ob.EnqueueResult.ADDED
     finally:
         engine.dispose()

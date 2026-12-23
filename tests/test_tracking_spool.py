@@ -14,7 +14,7 @@ from tracking_spool_fixtures import (
 
 from setlister.tracking import spool
 from setlister.tracking.artifacts import ArtifactFacts, ArtifactFile, ArtifactPrivacyError
-from setlister.tracking.outbox import ARTIFACT_SPOOL_MAX_BYTES, Outcome, RunKind
+from setlister.tracking.outbox import ARTIFACT_SPOOL_MAX_BYTES, Outcome, RunKind, SpooledArtifacts
 from setlister.tracking.spool import SPOOL_PRIVACY_PATH, ArtifactSpoolError, encode_artifact_facts
 
 pytestmark = pytest.mark.unit
@@ -129,3 +129,46 @@ def test_spool_module_imports_only_allowed_modules() -> None:
             if node.module and node.module.split(".")[0] == "setlister":
                 assert node.module in allowed
                 assert {alias.name for alias in node.names} <= allowed[node.module]
+
+
+def test_decode_artifact_facts_rules() -> None:
+    facts = live_full_artifacts()
+    opening, terminal = opening_and_terminal(facts)
+    doc = encode_artifact_facts(facts, opening=opening, terminal=terminal)
+
+    def stored(body: str) -> SpooledArtifacts:
+        return SpooledArtifacts(
+            artifact_schema_version=doc.artifact_schema_version,
+            body=body,
+            sha256=hashlib.sha256(body.encode("ascii")).hexdigest(),
+            size_bytes=len(body),
+            created_ms=1,
+        )
+
+    row = stored(doc.body)
+    key = facts.analysis_key
+    assert spool.decode_artifact_facts(row, analysis_key=key) == facts
+    bad_hash = ("0" if row.sha256[0] != "0" else "1") + row.sha256[1:]
+    damaged = row.model_copy(update={"sha256": bad_hash})
+    for source in (row, damaged):
+        future = source.model_copy(update={"artifact_schema_version": "2"})
+        with pytest.raises(
+            spool.ArtifactSpoolVersionError, match="^unsupported artifact spool version$"
+        ) as version:
+            spool.decode_artifact_facts(future, analysis_key=key)
+        assert isinstance(version.value, ArtifactSpoolError)
+    for invalid in (
+        damaged,
+        row.model_copy(update={"body": "\u2603"}),
+        damaged.model_copy(update={"body": "{}"}),
+    ):
+        with pytest.raises(ArtifactSpoolError, match="^artifact spool checksum mismatch$"):
+            spool.decode_artifact_facts(invalid, analysis_key=key)
+    for body in ("{}", "[1]"):
+        with pytest.raises(ArtifactSpoolError, match="^artifact spool body is invalid$") as exc:
+            spool.decode_artifact_facts(stored(body), analysis_key=key)
+        assert "input" not in str(exc.value)
+        assert "validation error" not in str(exc.value)
+        assert exc.value.__suppress_context__
+    with pytest.raises(ArtifactSpoolError, match="^artifact spool key does not match$"):
+        spool.decode_artifact_facts(row, analysis_key=upload_failed_artifacts().analysis_key)

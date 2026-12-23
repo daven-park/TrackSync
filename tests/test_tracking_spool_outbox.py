@@ -4,17 +4,21 @@ from pathlib import Path
 import pytest
 from sqlalchemy import Engine
 from sqlalchemy.exc import SQLAlchemyError
-from tracking_artifact_fixtures import live_full_artifacts, upload_failed_artifacts
 from tracking_spool_fixtures import (
+    backfill_artifacts,
     fail_on,
+    live_full_artifacts,
     make_v1_outbox,
     opening_and_terminal,
     outbox_at,
     seed_v1_rows,
     table_dump,
+    upload_failed_artifacts,
 )
 
 from setlister.tracking import outbox as ob
+from setlister.tracking import spool
+from setlister.tracking.artifacts import ArtifactFacts, build_artifact_bundle
 from setlister.tracking.outbox import ensure_outbox_schema, make_outbox_engine
 from setlister.tracking.rest import FailureKind, MlflowRun
 
@@ -317,5 +321,79 @@ def test_finalize_keeps_the_spool_when_it_cannot_commit(tmp_path: Path) -> None:
         assert box.events(key) == [event]
         assert box.artifact_spool(key) == original
         _assert_no_finalized_spools(engine)
+    finally:
+        engine.dispose()
+
+
+@pytest.mark.parametrize("facts", [live_full_artifacts(), upload_failed_artifacts(), backfill_artifacts()])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_bundle_regenerates_after_restart_and_retries(
+    tmp_path: Path, facts: ArtifactFacts, reverse: bool
+) -> None:
+    path = tmp_path / "outbox.db"
+    engine, box = outbox_at(path)
+    try:
+        opening, terminal = opening_and_terminal(facts)
+        source = facts
+        if reverse:
+            source = facts.model_copy(update={"segments": facts.segments[::-1], "tracks": facts.tracks[::-1]})
+        doc = spool.encode_artifact_facts(source, opening=opening, terminal=terminal)
+        box.add_terminal(opening, terminal, now_ms=1, artifact_spool=doc)
+    finally:
+        engine.dispose()
+
+    engine, box = outbox_at(path)
+    try:
+        now = 2
+        for attempt in (1, 2):
+            claim = _claim(box, now)
+            assert (
+                box.record_failure(claim, FailureKind.TRANSIENT, "boom", now_ms=now + 1)
+                == ob.RowState.PENDING
+            )
+            now += ob.backoff_seconds(attempt) * 1000 + 2
+        result = spool.load_artifact_bundle(box, facts.analysis_key)
+        assert result.status == spool.SpoolStatus.READY
+        assert result.bundle == build_artifact_bundle(facts)
+    finally:
+        engine.dispose()
+
+
+@pytest.mark.parametrize("case", ["absent", "finalized", "version", "checksum", "body", "json", "key"])
+def test_load_reports_absent_unsupported_and_corrupt(tmp_path: Path, case: str) -> None:
+    engine, box = outbox_at(tmp_path / "outbox.db")
+    try:
+        facts = live_full_artifacts()
+        opening, terminal = opening_and_terminal(facts)
+        doc = spool.encode_artifact_facts(facts, opening=opening, terminal=terminal)
+        if case == "version":
+            doc = ob.ArtifactSpool(artifact_schema_version="2", body=doc.body)
+        elif case == "json":
+            doc = ob.ArtifactSpool(artifact_schema_version="1", body="not json")
+        elif case == "key":
+            opening, terminal = opening_and_terminal(upload_failed_artifacts())
+        key = opening.analysis_key
+        box.add_terminal(opening, terminal, now_ms=1, artifact_spool=None if case == "absent" else doc)
+        if case == "finalized":
+            claim = _resolve_run(box)
+            (event,) = box.pending_events(claim)
+            box.finalize(claim, event.seq, now_ms=4)
+        elif case in ("checksum", "body"):
+            with engine.begin() as conn:
+                if case == "checksum":
+                    conn.exec_driver_sql("UPDATE tracking_outbox_artifacts SET sha256 = ?", ("0" * 64,))
+                else:
+                    conn.exec_driver_sql("UPDATE tracking_outbox_artifacts SET body = ?", (doc.body + " ",))
+        before = box.artifact_spool(key)
+        result = spool.load_artifact_bundle(box, key)
+        assert result.bundle is None
+        if case in ("absent", "finalized"):
+            assert result.status == spool.SpoolStatus.ABSENT
+        elif case == "version":
+            assert result.status == spool.SpoolStatus.UNSUPPORTED_VERSION
+            assert before is not None
+            assert box.artifact_spool(key) == before
+        else:
+            assert result.status == spool.SpoolStatus.CORRUPT
     finally:
         engine.dispose()

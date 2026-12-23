@@ -105,7 +105,11 @@
     BACKFILL 히스토그램을 None으로 → `not_recorded_at_analysis_time`. `unit`·`input` 문자열이 계약과 같다.
   - `test_loudness_and_histogram_parts_become_inconsistent`(parametrize): 음량 25개, 음량 있음 + `loudness_values None`, 음량 None + `loudness_values 26`, 히스토그램 missing 0(BACKFILL), 칸 합 3 → 해당 부분 `inconsistent`이고 JSON 데이터가 `null`.
 - 커밋: feat(tracking): write loudness and singing score histogram artifacts
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`0384930`. Claude 독립 검토 통과(조건 없음): `tests/test_tracking_artifacts.py` 98 passed, `artifacts.py` 라인·분기 100%(139문·38분기, 이 파일 단위), 두 파일 ruff·format 통과, `mypy` 통과, `Any`·`# type: ignore` 없음, 변경 파일 2개(태스크 표와 같음), 트레일러 `Task: 104-T4`·`Co-Authored-By: Codex`, `agent_scope.py --range a44c399..0384930` rc=0. RED 8 failed(AttributeError·KeyError) → GREEN 8 passed와 전체 VERIFY 1688 passed·100%(TOTAL 6006문·1308분기)는 Codex 보고(`.agent-reports/104-T4.md`)로 확인했고 이 검토에서 전체를 다시 돌리지 않았다)
+  - 검토 확인: `loudness.json`·`seg_singing_score_hist.json` 키·`unit`·`input` 문구가 계약 5절과 글자 그대로 같고 `canonical_json`을 재사용한다. 음량은 `facts.loudness`를 `list`로만 옮겨 값·순서를 보존한다(LIVE `== list(LOUDNESS_26)`, `()` → `[]`이고 결측 아님). `edges`는 결측이어도 항상 있고 092 리터럴 19개와 정확히 `==`(탐침), 칸 20개는 사실의 `counts`를 다시 계산 없이 옮긴다.
+    4절 규칙이 글자 그대로다: 음량 둘 다 None → `payload.missing["loudness.values"]`(UPLOAD_FAILED `no_values`), 하나만 None·길이 불일치 → `inconsistent`; 히스토그램 None → `RunKind.BACKFILL`이면 `not_recorded_at_analysis_time` 아니면 `not_measured`, `sum(counts)+missing ≠ 후보 점수 수` 또는 `missing ≠ None 수` → `inconsistent`. 결측이면 `values`·`counts`·`missing`이 `null`이고 `missing_reason`이 이유다.
+    변형 6개가 각 절을 따로 잡는다(`sum_three`는 첫 절만, `balanced`는 둘째 절만 어김, `short`·`no_length`·`no_values`는 음량 세 갈래). 세 고정 입력의 결측이 10절 기대값의 T4 부분과 같다(LIVE·BACKFILL 없음, UPLOAD_FAILED `loudness.json no_values`·`seg_singing_score_hist.json not_measured`). 새 import `outbox.RunKind`는 1절 허용 이름이고 T1 `ast` 테스트가 통과한다.
+  - 사소한 점(수용): `edges` 비교에 `pytest.approx(abs=1e-9)`를 쓴다(공통 규칙대로; 검토 탐침에서 정확히 `==`). T4 렌더러는 `artifact_missing`의 이유를 그대로 따르므로 사실과 dict가 엇갈린 호출은 T7 묶음 검사에서 다룬다.
 
 ### T5 파형·분류 타임라인·분포 SVG를 만든다
 - 담당: Codex

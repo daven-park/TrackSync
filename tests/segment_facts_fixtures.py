@@ -57,3 +57,17 @@ def regression_spans() -> tuple[SegmentSpan, ...]:
         SegmentSpan(label=SegmentLabel.BGM, start=1.3, end=10.9, confidence=None, model="test@0"),
         SegmentSpan(label=SegmentLabel.TALK, start=3.5, end=6.8, confidence=None, model="test@0"),
     )
+
+
+OVERLAPPING_DONE = (chunk(0, _DONE, 0, 15), chunk(1, _DONE, 12, 25.4))
+
+
+def scale_inputs() -> tuple[tuple[SegmentSpan, ...], tuple[ChunkRow, ...]]:
+    spans = tuple(
+        SegmentSpan(
+            label=SegmentLabel.SINGING, start=20 * j, end=20 * j + 10, confidence=None, model="test@0"
+        )
+        for j in range(2160)
+    )
+    chunks = tuple(chunk(k, _FAILED if k % 2 else _DONE, 600 * k, 600 * k + 600) for k in range(72))
+    return spans, chunks

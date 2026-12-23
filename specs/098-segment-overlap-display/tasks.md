@@ -285,7 +285,19 @@ contract 6절 표 그대로 — T9(`waveform-detail.test.tsx` `aria-valuetext` �
   오른쪽 클릭 `click({ button: "right" })` 뒤 `__ytCalls`의 `seekTo` 0개, 왼쪽 클릭 뒤 정확히 1개. 320×800에서 `document.documentElement.scrollWidth − clientWidth ≤ 0`.
   VERIFY에 대상 `pnpm --dir frontend exec playwright test e2e/segment-overlap.spec.ts`(실제로 돈 테스트 수 2를 보고) 뒤 전체 `pnpm --dir frontend test:e2e`(배정된 포트, 기존 e2e 전부)를 더한다.
 - 커밋: `test(frontend): cover overlapping segments end to end`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED(N/A — 확인 테스트)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `a9c0713`
+- 검토(Claude, 2026-12-23): 범위 `de9e89f..a9c0713` 커밋 하나·파일 하나(`frontend/e2e/segment-overlap.spec.ts` 새 파일 +115), 트레일러 `Task: 098-T14`·`Co-Authored-By: Codex`,
+  `agent_scope.py --range` 통과(exit 0). 제품 코드·기존 e2e·`segments.ts`·`segments.test.ts`·백엔드 0줄(`e3e7528..HEAD` 기준 `segments*`·`backend` 0건). 공용 헬퍼 새로 만들지 않음(기존 `finishedJob`·`isRecord`만 import).
+  contract 8절 대조: 입력 `durationSeconds` 1200/`null`·`loudness` `(i*7)%100` 1200개·구간 네 개 글자 그대로, `/timeline/{id}` 가로채기·YouTube 흉내 `__ytCalls`·실 네트워크 없음.
+  AC-12 기대 그대로(완화 없음): 칸 `dl > div` 순서 `완곡 가창 50%·짧은 허밍/후렴 4%·대화/소통 4%·BGM 13%·미분류 29%`, "영상 길이 기준", `[data-lane]` 4개, 상세 폭 75%(450초) 호버 "완곡 가창 + 대화/소통",
+  오른쪽 클릭 뒤 `seekTo` 0개 → 왼쪽 클릭 뒤 1개, 320×800 `scrollWidth − clientWidth ≤ 0`; 길이 `null`이면 `dd` "—" 4개와 결측 문구.
+  Codex 증거(`.agent-reports/098-T14.md`·`098-T14/*.log`, gitignore 확인, 브라우저는 재실행 아님): 첫 실행 `first.log` 2 passed(처음부터 통과 → RED N/A), 대상 `target.log` "Running 2 tests" 2 passed(ok 1 `:85`·ok 2 `:111`);
+  가드 ① `guard1.log` exit 1 — `:101` `toHaveLength(1)` "Expected length: 1 / Received length: 0", ② `guard2.log` exit 1 — `:113` `toHaveCount(3)` "Expected: 3 / Received: 4", 각각 1 failed 1 passed;
+  복원 — 커밋된 파일의 `:101` `toHaveLength(0)`·`:113` `toHaveCount(4)` 확인(검토자), `results.txt` restored 두 줄·SHA256 일치 보고.
+  VERIFY: lint·typecheck exit 0(원출력 `lint.log`·`typecheck.log`), vitest 88파일 481건, 커버리지 4종 100%(구문 1659·분기 1462·함수 472·줄 1438 — T13과 같음, e2e만 더함), 전체 `test:e2e` 49 passed(새 테스트 29·30번).
+  정리: 검토자 확인 3000·8000·8099 LISTENING 0건. 보고대로 `%TEMP%\o98de9e89f`(와 WSL `~/.orca-scratch/o98de9e89f`) 임시 폴더가 남아 있음 — 자동 정책이 재귀 삭제를 막아서, 저장소 밖이라 비차단.
+  비차단 관찰: 오른쪽 클릭 단언은 즉시 읽기(`expect(await seeks())`)라 비동기 seek는 못 잡지만 클릭 경로가 동기라 충분; 왼쪽 클릭 `expect.poll(...).toHaveLength(1)`은 1이 되는 순간 통과해 뒤늦은 두 번째 호출은 못 잡는다 — T15 화면 확인에서 함께 본다.
+  이로써 AC-12 완료. 차단 사항 없음 → T15(Claude 화면 대조·비용 측정·spec-verify) 진행 가능.
 
 ### T15 화면 대조·비용 측정·spec-verify
 - 담당: Claude · AC: AC-13, AC-14 · 선행: T14

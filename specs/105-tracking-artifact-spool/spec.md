@@ -123,6 +123,7 @@ T1~T6으로 끝난다. 바꾸는 제품 파일은 `src/setlister/tracking/outbox
 - 2026-12-23 설계 정정(T1 STOPPED 뒤): 099 `test_private_or_reserved_payload_is_rejected_before_writing`의 `counts()`는 `OUTBOX_METADATA.sorted_tables` 전체를 센다. 스키마 2에서 테이블이 셋이 되어 기존 `assert counts() == before == [0, 0]`가 23개 매개변수 경우 모두에서 실패했다(`.agent-reports/105-T1.md`).
   T1 허용 범위를 단언 두 줄에서 **기존 단언 세 개**로 넓힌다 — 스키마 버전, 테이블 집합, `[0, 0, 0]`. 세 번째는 세 테이블 모두에 쓰지 않았음을 보는 개인정보 검사를 그대로 유지한다. 범위는 물리 행이 아니라 단언으로 정하고, Ruff 줄바꿈은 허용한다.
   다른 099 테스트(`user_version=7` 거절, `tracking_outbox_runs`만 읽는 검사, `test_tracking_recorder.py`)는 테이블 수에 기대지 않아 그대로다. 그 밖의 계약·테스트·AGENTS.md는 바뀌지 않는다.
+- 2026-12-23 T1 검토: 스키마 2와 스풀 테이블(`9ba1ab7`)이 AC-1·AC-2(스풀 읽기 단언은 T2)와 계약 2·8절, 넓힌 T1 범위와 같다(`OUTBOX_SCHEMA_VERSION = 2`, `_ARTIFACTS` 열 6개·타입·not null·PK·FK, 허용 버전 `0·1·2`, 099 기존 테스트는 단언 세 개만 바뀜). 문서 정정 없음. T2를 시작해도 된다.
 
 ## 총괄 확정 결정 (2026-12-23, T1 전)
 

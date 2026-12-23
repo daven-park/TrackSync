@@ -54,7 +54,10 @@
     `table_dump` 두 테이블 → `ensure_outbox_schema` → `user_version` 2, 두 덤프가 이전과 `==`, 스풀 테이블 행 0. 한 번 더 불러도 같다. (`artifact_spool` 읽기 단언은 T2 테스트가 같은 파일 모양으로 더한다.)
   - 099 `user_version=7` 거절 테스트는 고치지 않고 통과해야 한다.
 - 커밋: feat(tracking): add the artifact spool table in outbox schema v2
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`9ba1ab7`. Claude 독립 검토 통과(조건 없음): `tests/test_tracking_spool_outbox.py`·`tests/test_tracking_outbox.py` 46 passed(`--no-cov`), 변경 파일 4개 ruff·format 통과, 프로젝트 `mypy`(102 파일) 통과, `Any`·`# type: ignore` 없음, 변경 파일 4개(태스크 표와 같음), 트레일러 `Task: 105-T1`·`Co-Authored-By: Codex`, `agent_scope.py --range 58350b9..9ba1ab7` rc=0. RED 1+2 failed → GREEN 46 passed와 전체 VERIFY 1741 passed·100%(TOTAL 6136문·1358분기)는 Codex 보고(`.agent-reports/105-T1.md`)로 확인했고 이 검토에서 전체를 다시 돌리지 않았다)
+  - 검토 확인: `_ARTIFACTS`가 `OUTBOX_METADATA`에 계약 2절 열 순서·타입(`String(32)` PK·FK → `_RUNS.c.analysis_key`, `String(8)`·`Text`·`String(64)`·`Integer`·`BigInteger` 모두 not null)으로 있고 이 태스크에서 쓰는 코드는 없다. `ensure_outbox_schema`는 한 트랜잭션에서 버전 검사(`0, 1, OUTBOX_SCHEMA_VERSION`, 문구 불변) → `create_all` → `user_version=2` 순서 그대로다. `tests/test_tracking_outbox.py` diff는 정확히 단언 세 개(`== 2`, 세 테이블 집합 — Ruff 여러 줄, `[0, 0, 0]`)이고 `counts()`는 여전히 `OUTBOX_METADATA.sorted_tables` 전체를 센다. 도우미 `opening_and_terminal`·`outbox_at`·`make_v1_outbox`·`seed_v1_rows`·`table_dump`가 계약 8절 시그니처·규칙과 같고 `fail_on`·`max_size_artifacts`는 아직 없다(T2·T4). 새 테스트 두 개는 `ensure_outbox_schema` 두 번, `table_info`의 이름·타입·notnull·pk, `foreign_key_list`의 대상 테이블·열, v1 덤프 두 테이블 `==`·스풀 0행을 두 번 확인한다.
+    탐침(`tmp_path` 상당 임시 디렉터리, 제품 미수정): 새 v2 파일과 이전된 v1 파일의 `sqlite_master`(type·name·tbl_name·sql)가 같다, 없는 키로 스풀 행 삽입은 FK로 `IntegrityError`, `user_version=7` 빈 파일은 099 문구로 거절되고 테이블 0개·버전 7 그대로다.
+  - 사소한 점(수용): `mypy`를 테스트 파일에 직접 돌리면 `tests/test_tracking_outbox.py` 503·525행 `comparison-overlap` 4건이 나오지만 T1이 건드리지 않은 099 기존 줄이고 프로젝트 mypy 관문(`packages = ["setlister"]`) 밖이다. `seed_v1_rows`의 반환 키는 T1 테스트가 쓰지 않는다(T2 `test_migrated_v1_terminals_have_no_spool`이 쓴다).
 
 ### T2 첫 종료 사건과 같은 트랜잭션에서만 스풀을 넣고 원본을 지킨다
 - 담당: Codex

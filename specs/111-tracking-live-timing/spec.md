@@ -1,7 +1,7 @@
 ---
 id: "111"
 title: 실시간 분석 계측 (단계 커밋 시각·청크 제출→결과·병합 전 구간·자원 차이·분류기 설정 → 102 AnalysisFacts)
-status: Planned        # 2026-12-23 설계. 계측 연결(훅)·재조정·활성화는 범위 밖
+status: Done           # 2026-12-23 검증. 계측 연결(훅)·재조정·활성화는 범위 밖
 milestone: Post-MVP
 domains: [ING, SEG]
 prd: [FR-15, NFR-04, NFR-10]
@@ -120,3 +120,36 @@ T1~T5로 끝난다. 바꾸는 제품 파일은 `src/setlister/ingest/pipeline.py
 ## 미결 사항
 
 없음(111 범위). F1(훅·`monitor`), F2(자원 관문), F3(102 v2)는 총괄·사용자 결정이며 T1~T5를 막지 않는다. T1부터 순서대로 시작한다.
+
+## 검증 기록
+
+- 2026-12-23, Claude spec-verify(총괄 배정 단독 계산 슬롯). 커밋 범위 `3c707d9..07dc483`(설계 `3c707d9`·`dc4ed28`은 `27a52cd` 위, 구현 `9f4b46e`·`4ec1f67`·`76534ad`·`6cef0bd`·`1a9130c`, 검토 기록 5개).
+  환경: `.venv/Scripts`를 PATH 앞에, `PYTHONUTF8=1 UV_OFFLINE=1 uv run --no-sync`. 설치·네트워크·`.env`·실제 데이터·모델·실제 OS 자원 읽기·Dev·포트·E2E 없음, 합성 in-memory 입력만. 원문 로그는 `.agent-reports/111-verify/`(git 무시).
+- 백엔드 공통 VERIFY(원문): `ruff check .` All checks passed!, `ruff format --check .` 811 files already formatted, `mypy` Success: no issues found in 114 source files,
+  `pytest -q` **2311 passed, 13 deselected**(`-m 'not e2e'`), 8 warnings(기존 경고, 111 무관), TOTAL 7623문·1700분기 **100%**("Required test coverage of 100% reached"). `ingest/pipeline.py` 334문·58분기 100%, `pipeline/live_facts.py` 30문·10분기 100%.
+  e2e는 배정 조건(E2E 금지)에 따라 돌리지 않았다. 111은 API·UI·DB 스키마를 건드리지 않고 측정기를 만드는 제품 코드가 없으므로 e2e 대상 경로가 없다.
+- 필수 회귀(tasks.md 공통, `--no-cov`, 고치지 않은 기존 11파일): **136 passed**. 110 호환 `test_analysis_snapshot*.py` 33 passed. 선행 102·104~106 `test_tracking_*`·108 `test_segment_facts*`·096 `test_segment_audit*`·109 `test_recognition_facts*` 합계 914 passed.
+- 수용 기준(`pytest -rA` 이름 대조, tasks.md에 적힌 111 테스트 30개 모두 실행·통과, 파라미터 포함 48건, 실패·누락 0):
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | `test_analysis_timing.py::test_youtube_run_records_each_stage_after_its_commit`, `::test_upload_run_has_no_download_stage`, `::test_failures_end_at_the_failed_commit`(3), `::test_terminal_is_the_last_terminal_commit`, `::test_clock_failure_leaves_the_job_unchanged`, `::test_untimed_run_is_unchanged`, `::test_classifier_identity`(3) (+ 커버리지용 `::test_bad_classifier_metadata_and_terminal_clock_are_isolated`) | 12 passed |
+| AC-2 | `test_analysis_timing_chunks.py::test_chunk_wall_is_submit_to_result_in_submission_order`, `::test_failed_chunk_still_has_a_wall_time`, `::test_missing_chunk_result_clears_all_walls`(2), `::test_chunk_settings_are_the_values_passed`(두 호출 형태), `::test_workers_only_for_the_production_factory`, `::test_concurrent_analyses_do_not_mix` | 8 passed |
+| AC-3 | `test_analysis_timing_pre_merge.py::test_pre_merge_is_the_merge_input`, `::test_pre_merge_adds_one_select_without_private_columns`, `::test_pre_merge_failure_is_none_and_the_job_finishes`(2), `::test_untimed_finalize_reads_nothing_extra` | 5 passed |
+| AC-4 | `test_analysis_timing_resource.py::test_resource_delta_follows_the_contract_table`(7.4 표 7행), `::test_unsupported_platform_never_reads`, `::test_overlapping_analyses_drop_the_delta`, `::test_ledger_is_empty_after_every_run` | 10 passed |
+| AC-5 | `test_live_facts.py::test_ts1_fills_every_live_slot`, `::test_ts1_with_resource`, `::test_ts2_upload_failure`, `::test_empty_timing_differs_from_110_only_in_restarts`, `::test_settings_need_the_stage_that_applied_them`(5), `::test_wall_count_mismatch_clears_only_chunk_wall`, `::test_incomplete_or_unmerged_inputs_are_refused`, `::test_real_upload_run_to_payload`, `::test_module_imports_and_dependency_direction` + `tests/test_architecture.py`·110 AC-5 무수정 통과 | 13 passed |
+
+- 계약 대조: 태스크별 Claude 독립 검토(tasks.md 각 COMMIT 줄)에서 계약 2~7절과 글자 대조했고, 이 검증에서 다시 확인한 것:
+  - 수정 untimed 호출(dc4ed28): 측정기 없으면 `extract_and_chunk(audio_path, source_dir / "chunks")` 위치 인자 두 개, 측정기 있으면 `chunk_seconds=CHUNK_SECONDS`·`overlap_seconds=CHUNK_OVERLAP_SECONDS` 키워드 뒤 성공 시에만 `_chunk_settings`(`pipeline.py:366-375`). 기존 `tests/test_resume.py` 포함 회귀 136건 무수정 통과.
+  - 110 호환: `analysis_snapshot.py`·110 테스트·도우미 무변경, 110 AC-5 import 집합 테스트 통과. 빈 측정 = 110 사실과 `recovery_restarts`만 다름(AC-5 테스트).
+  - 시각 순서: 단계는 각 `commit()` 직후, `finalize`는 `merge_stored_segments` 앞 진입, 종료는 마지막 커밋 직후·`remove_source_dir` 앞(T1 검토·YouTube 테스트의 커밋 상태 대조).
+  - 실패 동작(fail-open): 시계·SELECT·읽기 함수 예외는 그 값만 `None`, 경고는 단계 이름과 source id만(값·경로·예외 문구 없음, 전체 로그에서 `Analysis timing skipped <단계> for source <id>` 형태만 확인), 상태·커밋·오디오 삭제·예외 전파 불변.
+  - 동시성: 측정기 잠금은 저장만 감싸고 시계는 잠금 밖, 장부 잠금 → 측정기 잠금 한 방향(T4 검토), 두 분석 동시 실행 격리·겹침 결측 테스트 통과(`Barrier` 5초 제한).
+  - 의존 방향: `pipeline.py` 새 import는 계약 1절 허용 목록과 정확히 같다(`threading`·`time`·`Future`·`Annotated`·`Literal`·pydantic 다섯·`select`·`SegmentRecord`·기존 줄의 `SegmentSpan`), `setlister.pipeline`·`setlister.tracking`·`resource`·`inspect`·`getrusage`·새 `os.environ` 0건. `live_facts.py` import 집합이 계약 1절과 같고 PANNs 상수는 함수 안 import. 6개 패키지에서 `live_facts` import 0건.
+  - 가림: 측정 묶음·TS1·TS2·끝까지 페이로드 JSON에 합성 `SECRET` 없음(AC-5·T3·T5 탐침).
+  - 금지 토큰: `27a52cd..HEAD`의 `src`·`tests` 추가 줄에 `Any`·`# type: ignore`·`model_construct`·`# pragma: no cover`·`import resource`·`getrusage`·`inspect` 0건. 새 pydantic 모델은 `AnalysisTiming`·`ChildUsage` 둘, 새 Protocol·추상 클래스 없음(`ChildUsageReader`는 계약의 호출 타입 별칭).
+  - 범위: `27a52cd..HEAD` 변경 파일은 111 스펙 문서 셋·`ingest/pipeline.py`·`pipeline/live_facts.py`·새 테스트 6개뿐. `orchestrator.py`·`resume.py`·`monitor.py`·`ffmpeg.py`·`retry.py`·`main.py`·`api/`·`db/`·`tracking/`·`segmentation/`·`recognition/`·110 모듈·`scripts/`·`docs/`·`specs/README.md`·`test_architecture.py`·`conftest.py`·기존 도우미 세 개·`pyproject.toml`·`uv.lock` 무변경(`git diff --quiet`).
+- 미활성 확인: `src/`에서 `AnalysisTimer(`를 만들거나 `live_facts`·`live_analysis_facts`를 부르는 곳 0건(grep), `run_youtube_job`·`run_upload_job` 본문이 `27a52cd`와 같다. 기록은 켜지 않았고 훅·기록기 배선·실제 자원 읽기 함수·인식 활성화 없음, 101 G-Z5는 닫힌 채다.
+- 남은 것(F1 통합 의존): F1(Z2-Hook)이 `run_*_job`·`monitor` 녹화 종료에서 측정기를 만들고 종료 뒤 훅에 `timing()`을 넘겨야 실제 값이 나온다. 그때 다시 볼 것 — `timing()`의 `ValidationError`를 훅이 넓게 잡을 것(T1), `no_autoflush` 전제와 `process_*_job` 밖 측정기 있는 `finalize_source`의 장부 누락(T3·T4), `_pre_merge` SELECT를 측정기 잠금 밖으로 옮길지(T4), `resume`은 측정기를 만들지 않음(R6). 자원은 F2 관문(장부가 `monitor`·`resume`·API 자식을 알아야 함) 전에는 읽기 함수를 넣지 않는다. F3·F4·F6은 범위 밖 표 그대로.
+- 화면: UI 도메인 없음, 브라우저 확인 대상 아님.
+- `specs/README.md` 현황 갱신은 배정 조건(공유 문서 금지)에 따라 하지 않았다. 통합 시 총괄이 111을 Done으로 올린다.

@@ -1,0 +1,104 @@
+# 111 태스크
+
+이 스펙의 태스크는 T1~T5이다. 제품 파일은 `src/setlister/ingest/pipeline.py`(총괄 배정)와 `src/setlister/pipeline/live_facts.py`(새) 둘만,
+테스트는 `tests/analysis_timing_fixtures.py`(새)·`tests/test_analysis_timing.py`·`tests/test_analysis_timing_chunks.py`·`tests/test_analysis_timing_pre_merge.py`·`tests/test_analysis_timing_resource.py`·`tests/test_live_facts.py`(모두 새, unit)만 바꾼다.
+측정기를 만드는 제품 코드·훅·기록기 배선·`resume`/`monitor`/`api` 변경·실제 자원 읽기 함수·Dev·인식 활성화는 spec.md "범위 밖" F1~F8이다. **기록은 켜지 않고 101 G-Z5는 닫힌 채로 남는다.**
+
+## 공통
+
+- **구현은 Codex**(codex-relay), 태스크 하나씩. 값·이름·문구·시그니처는 [contract.md](contract.md) 1~7절에서 **그대로 복사**한다. 8절은 범위가 아니다.
+- 기준: `27a52cd`(110 Done) 위 111 설계 커밋. spec.md "결정 기록"(측정기는 `pipeline.py`, 조립은 `live_facts.py`, 110 모듈 무변경, 팩토리 감싸기, 청크 설정 명시 전달, 자원은 결측 우선, 체크포인트·장치 결측)을 따른다.
+  **미결 사항 없음 — T1부터 순서대로 시작한다.** spec F1~F3은 다음 단계 결정이며 이 태스크들을 막지 않는다.
+- **수정 파일이 아닌 것**: `ingest/pipeline.py` 밖의 `src/setlister/ingest/*`(`orchestrator.py`·`resume.py`·`monitor.py`·`ffmpeg.py`·`retry.py`), `src/setlister/api/*`·`db/*`·`tracking/*`·`segmentation/*`·`recognition/*`,
+  `src/setlister/pipeline/analysis_snapshot.py`·`segment_facts.py`·`segment_audit.py`·`recognition_facts.py`, `scripts/*`, 기존 테스트와 도우미(`tests/analysis_snapshot_fixtures.py`·`tests/tracking_payload_fixtures.py`·`tests/segment_facts_fixtures.py`는 import만),
+  `tests/test_architecture.py`, `tests/conftest.py`, 의존성·락파일·`docs/`·`specs/`. 바꿔야 할 것 같으면 멈추고 보고한다.
+- **기존 테스트 보존**: 매 태스크 GREEN 뒤 `pytest --no-cov -q tests/test_upload_pipeline.py tests/test_youtube_pipeline.py tests/test_resume.py tests/test_startup_recovery.py tests/test_monitor.py tests/test_local_recognition_pipeline.py tests/test_notifications.py tests/test_architecture.py tests/test_analysis_snapshot.py tests/test_analysis_snapshot_facts.py tests/test_analysis_snapshot_artifacts.py`를 고치지 않은 채 통과시킨다.
+- 테스트 티어: 새 파일 모두 `pytestmark = pytest.mark.unit`(in-memory SQLite, 가짜 시계, `InlineExecutor`·`ThreadPoolExecutor`). 파일 DB·`data/`·`.env`·네트워크·서브프로세스·실제 ffmpeg·PANNs·`ProcessPoolExecutor`·`TestClient`·`time.sleep` 없음.
+  공통 입력은 `tests/analysis_timing_fixtures.py`에서만 가져온다(테스트 파일 사이 import 금지, 110처럼 `from analysis_timing_fixtures import …`). 원문 자리에는 합성 `SECRET`만 넣는다.
+- 수 비교: 계산된 float는 `pytest.approx(…, abs=1e-9, rel=0)`, 옮긴 값·정수·문자열·`None`·결측 이유는 `==`.
+- 백엔드 VERIFY: `.venv/Scripts`를 PATH 앞에 두고 `PYTHONUTF8=1 UV_OFFLINE=1 uv run --no-sync ruff check . && uv run --no-sync ruff format --check . && uv run --no-sync mypy && uv run --no-sync pytest -q`(라인·브랜치 100%).
+  설치·`uv sync`·락파일 변경 금지. 실제 DB·`data/`·`.env`·네트워크·포트·e2e를 쓰지 않는다.
+- `Any`·맨 컬렉션·`# type: ignore`·`model_construct`·`# pragma: no cover`(새 코드) 금지. 새 pydantic 모델은 `AnalysisTiming`·`ChildUsage` 둘. 로그는 contract 6절 문구만. 측정기는 세션에 쓰기·`commit`·`flush`·`rollback`을 하지 않는다.
+- C 드라이브 여유 공간이 500 MB 미만이면 AGENTS.md 5절대로 멈추고 보고한다.
+
+| 수용 기준 | 태스크 |
+| --- | --- |
+| AC-1 | T1 |
+| AC-2 | T2 |
+| AC-3 | T3 |
+| AC-4 | T4 |
+| AC-5 | T5 |
+
+## 태스크
+
+### T1 새 분석의 단계 커밋·종료 시각을 실패 없이 잰다
+- 담당: Codex
+- AC: AC-1
+- 테스트: unit — tests/test_analysis_timing.py::test_youtube_run_records_each_stage_after_its_commit, tests/test_analysis_timing.py::test_upload_run_has_no_download_stage, tests/test_analysis_timing.py::test_failures_end_at_the_failed_commit, tests/test_analysis_timing.py::test_terminal_is_the_last_terminal_commit, tests/test_analysis_timing.py::test_clock_failure_leaves_the_job_unchanged, tests/test_analysis_timing.py::test_untimed_run_is_unchanged, tests/test_analysis_timing.py::test_classifier_identity
+- 수정 파일: src/setlister/ingest/pipeline.py, tests/analysis_timing_fixtures.py, tests/test_analysis_timing.py
+- 메모:
+  - contract 2절 `AnalysisTiming`(모든 필드, 기본 `None`)·`EpochMs`·`Seconds`, 3절 `utc_now_ms`·`AnalysisTimer`(`children_usage`·`resource_supported`는 받아 두기만, 쓰는 것은 T4)·`timing()`·`_begin`·`_stage`·`_terminal`, 계측 지점 표의 T1 행, 6절 실패 허용·잠금·로그.
+  - 시그니처: `process_youtube_job`·`process_upload_job`·`finalize_source`에 키워드 `timer: AnalysisTimer | None = None`, `_extract_chunks_and_finish`에 `timer`. `run_*_job`은 그대로.
+  - 도우미(contract 7.1): `T0`·`SECRET`·`CREATED`, `pipeline_db`, `add_queued_source`, `ticking`, `InlineExecutor`, `chunk_plan`, `two_chunk_processor`, `failing_second_processor`, `YT_WALL`·`UP_WALL`·`MONO`.
+  - 7.2절 단계·종료·시계 예외·측정기 없음·분류기 행. `test_failures_end_at_the_failed_commit`은 다운로드·추출·마무리 실패 셋(parametrize 가능), 예외 전파는 `pytest.raises`로 측정기 없는 실행과 같은 타입.
+  - `test_clock_failure_leaves_the_job_unchanged`: 같은 시드를 측정기 없이 돌린 DB 행(상태·청크·구간·트랙)과 `==`, `caplog` 경고 1건, 문구에 `SECRET`·숫자 시각 없음.
+  - `test_untimed_run_is_unchanged`: `capture_sql`(110 도우미를 import) 결과가 측정기 유무로 같다.
+- 커밋: feat(analysis-timing): time each stage commit of a fresh analysis
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T2 청크 제출부터 결과까지와 실제 적용된 청크 설정을 잰다
+- 담당: Codex
+- AC: AC-2
+- 시작 조건: T1 커밋
+- 테스트: unit — tests/test_analysis_timing_chunks.py::test_chunk_wall_is_submit_to_result_in_submission_order, tests/test_analysis_timing_chunks.py::test_failed_chunk_still_has_a_wall_time, tests/test_analysis_timing_chunks.py::test_missing_chunk_result_clears_all_walls, tests/test_analysis_timing_chunks.py::test_chunk_settings_are_the_values_passed, tests/test_analysis_timing_chunks.py::test_workers_only_for_the_production_factory, tests/test_analysis_timing_chunks.py::test_concurrent_analyses_do_not_mix
+- 수정 파일: src/setlister/ingest/pipeline.py, tests/analysis_timing_fixtures.py, tests/test_analysis_timing_chunks.py
+- 메모:
+  - contract 4.1절 `CHUNK_SECONDS`·`CHUNK_OVERLAP_SECONDS`·`_PRODUCTION_CHUNK_EXECUTOR_FACTORY`·`_TimedExecutor`·`_chunk_settings`·`_executor_factory`. `orchestrator.py`는 고치지 않는다.
+  - `_TimedExecutor.submit`은 `def submit[**P, T](self, fn: Callable[P, T], /, *args: P.args, **kwargs: P.kwargs) -> Future[T]`. 측정 실패는 그 청크 값만 비운다.
+  - `test_chunk_settings_are_the_values_passed`: `extract_and_chunk` 목의 `call_args.kwargs == {"chunk_seconds": 600, "overlap_seconds": 15}`, 그 값이 `setlister.ingest.ffmpeg.extract_and_chunk.__defaults__`와 같음, 측정 `600.0`·`15.0`. 추출 실패 시 `None`.
+  - `test_concurrent_analyses_do_not_mix`: 엔진 둘·스레드 둘·`ThreadPoolExecutor`, 7.2절 격리 행. `Barrier` 시간 제한(예 5초)을 둬 교착 시 실패한다.
+- 커밋: feat(analysis-timing): time each chunk from submission to result
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T3 병합 직전 구간을 읽어 둔다
+- 담당: Codex
+- AC: AC-3
+- 시작 조건: T2 커밋
+- 테스트: unit — tests/test_analysis_timing_pre_merge.py::test_pre_merge_is_the_merge_input, tests/test_analysis_timing_pre_merge.py::test_pre_merge_adds_one_select_without_private_columns, tests/test_analysis_timing_pre_merge.py::test_pre_merge_failure_is_none_and_the_job_finishes, tests/test_analysis_timing_pre_merge.py::test_untimed_finalize_reads_nothing_extra
+- 수정 파일: src/setlister/ingest/pipeline.py, tests/analysis_timing_fixtures.py, tests/test_analysis_timing_pre_merge.py, tests/test_analysis_timing.py
+- 메모:
+  - contract 4.2절 `_read_pre_merge`·`_pre_merge`. `finalize_source` 첫 줄에서 `_stage("finalize")` 다음, `merge_stored_segments` 앞.
+  - `test_pre_merge_is_the_merge_input`: 업로드 + `two_chunk_processor` → `pre_merge == (singing 0–5 0.3, singing 8–15 0.8, singing 13–20 0.8)`(모델 `panns@1`), 병합 뒤 DB 구간은 1개(0–20). 마무리 전에 실패하면 `None`.
+  - `test_pre_merge_adds_one_select_without_private_columns`: 측정기 있는 실행의 캡처 SQL = 측정기 없는 실행 + `segments` SELECT 1개, 그 문장에 `audio_path`·`title`·`source_url`·`channel_name`·`note`·`artist` 없음.
+  - `test_pre_merge_failure_is_none_and_the_job_finishes`: `patch.object(pipeline_module, "_read_pre_merge", side_effect=RuntimeError())` → `pre_merge is None`, 상태 `done`, 경고 1건.
+  - T1 `test_untimed_run_is_unchanged`의 SQL 단언을 "측정기 쪽 = 측정기 없음 + `segments` SELECT 1개(마무리 첫 SELECT 자리)"로 바꾼다(이 태스크가 고치는 유일한 기존 111 테스트).
+- 커밋: feat(analysis-timing): keep the segment rows a finalize merges
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T4 다른 분석과 겹치지 않은 자식 자원 차이만 남긴다
+- 담당: Codex
+- AC: AC-4
+- 시작 조건: T3 커밋
+- 테스트: unit — tests/test_analysis_timing_resource.py::test_resource_delta_follows_the_contract_table, tests/test_analysis_timing_resource.py::test_unsupported_platform_never_reads, tests/test_analysis_timing_resource.py::test_overlapping_analyses_drop_the_delta, tests/test_analysis_timing_resource.py::test_ledger_is_empty_after_every_run
+- 수정 파일: src/setlister/ingest/pipeline.py, tests/analysis_timing_fixtures.py, tests/test_analysis_timing_resource.py
+- 메모:
+  - contract 2절 `ChildUsage`·`ChildUsageReader`, 4.3절 표·`_ActivityLedger`·`_ACTIVITY`, 들어가는 곳(`process_*_job` 본문 전체, 측정기 없는 `finalize_source`).
+  - 실제 `getrusage` 읽기 함수를 만들지 않는다(`resource` import 금지). 테스트는 `ticking`과 같은 방식의 가짜 읽기 함수만 쓴다.
+  - 7.4절 표 각 행 parametrize. 겹침은 (a) `_ACTIVITY.enter(None)` 토큰을 쥔 채 측정 실행, (b) 7.2절 격리처럼 두 측정기 동시 실행 — 둘 다 `None`. 단독(앞서 끝난 측정기 없는 실행 뒤)은 값.
+  - `test_ledger_is_empty_after_every_run`: 정상·실패·`_read_pre_merge` 실패·측정기 없는 `finalize_source` 직접 호출(`resume` 경로) 뒤 장부가 빈다.
+- 커밋: feat(analysis-timing): keep a children-rusage delta only when no other analysis shared it
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T5 측정을 110 사실의 빈칸에 채운다
+- 담당: Codex
+- AC: AC-5
+- 시작 조건: T4 커밋
+- 테스트: unit — tests/test_live_facts.py::test_ts1_fills_every_live_slot, tests/test_live_facts.py::test_ts1_with_resource, tests/test_live_facts.py::test_ts2_upload_failure, tests/test_live_facts.py::test_empty_timing_differs_from_110_only_in_restarts, tests/test_live_facts.py::test_settings_need_the_stage_that_applied_them, tests/test_live_facts.py::test_wall_count_mismatch_clears_only_chunk_wall, tests/test_live_facts.py::test_incomplete_or_unmerged_inputs_are_refused, tests/test_live_facts.py::test_real_upload_run_to_payload, tests/test_live_facts.py::test_module_imports_and_dependency_direction
+- 수정 파일: src/setlister/pipeline/live_facts.py, tests/analysis_timing_fixtures.py, tests/test_live_facts.py
+- 메모:
+  - contract 5절 `PANNS_CLASSIFIER`·`IncompleteTimingError`·`live_analysis_facts`. 모듈 docstring: `"""Fill a finished analysis's 110 facts with what its live run measured (specs/111)."""`. PANNs 상수는 함수 안 import.
+  - 7.3절 TS1·TS2·빈 측정·거절 표·끝까지. 110 스냅샷은 `analysis_snapshot_fixtures`의 `memory_db`·`seed_s1`·`seed_s2`·`live_facts`·`upload_live_facts`를 import한다.
+  - `test_real_upload_run_to_payload`: `process_upload_job(..., processor=two_chunk_processor, timer=AnalysisTimer(wall_ms=ticking(*UP_WALL), monotonic_ns=ticking(*MONO)))` → `read_analysis_snapshot` → `live_analysis_facts(..., git_sha=None, registered_ms=T0+30000, as_of_ms=T0+90000)` → `build_run_payload`. `SECRET not in payload.model_dump_json()`.
+  - `test_module_imports_and_dependency_direction`: `ast`로 `live_facts.py` import 집합 == contract 1절 목록(함수 안 import 포함), `src/setlister/{ingest,api,db,tracking,segmentation,recognition}/**`에 `setlister.pipeline.live_facts` import 0건, `ingest/pipeline.py`에 `setlister.pipeline`·`setlister.tracking`·`resource` import 0건. 110 `tests/test_analysis_snapshot.py`의 `ast` 도우미를 복사해 이 파일 안에 둔다.
+- 커밋: feat(live-facts): fill 110 run facts from a live analysis timing
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

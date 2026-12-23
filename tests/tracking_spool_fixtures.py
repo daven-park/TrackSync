@@ -11,7 +11,7 @@ from tracking_artifact_fixtures import (
     upload_failed_artifacts,
 )
 
-from setlister.tracking.artifacts import ArtifactFacts
+from setlister.tracking.artifacts import ArtifactFacts, SegmentRow, TrackRow
 from setlister.tracking.outbox import (
     OUTBOX_METADATA,
     RunOpening,
@@ -94,3 +94,31 @@ def fail_on(engine: Engine, table: str, action: Literal["INSERT", "DELETE"]) -> 
             f"CREATE TRIGGER fail_{action.lower()}_{table} BEFORE {action} ON {table} "
             "BEGIN SELECT RAISE(ABORT, 'injected'); END"
         )
+
+
+def max_size_artifacts() -> ArtifactFacts:
+    facts = live_full_artifacts()
+    segment = SegmentRow(
+        start_seconds=12345.678901234567,
+        end_seconds=23456.789012345678,
+        label="singing",
+        confidence=0.12345678901234568,
+        model="a" * 32 + "@" + "b" * 16,
+    )
+    track = TrackRow(
+        start_seconds=12345.678901234567,
+        end_seconds=23456.789012345678,
+        kind="chapter",
+        method="embedding",
+        singing_score=0.12345678901234568,
+        title_present=False,
+        suggestion_count=1_000_000_000,
+    )
+    return ArtifactFacts(
+        analysis=facts.analysis,
+        analysis_key=facts.analysis_key,
+        segments=(segment,) * 20_000,
+        tracks=(track,) * 5_000,
+        loudness=(100,) * 86_400,
+        singing_score_histogram=facts.singing_score_histogram,
+    )

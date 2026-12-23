@@ -1,7 +1,7 @@
 ---
 id: "105"
 title: MLflow artifact 사실 스풀 v1 (종료 기록과 같은 트랜잭션, 재시작·재시도 재생성, finalized 뒤 삭제)
-status: Ready          # 2026-12-23 설계, 같은 날 총괄이 Q1~Q5 확정. 미결 사항 없음
+status: Done           # 2026-12-23 설계·Q1~Q5 확정, T1~T6 구현, 같은 날 spec-verify 통과(검증 기록)
 milestone: Post-MVP
 domains: [ING, SEG, REC]
 prd: [FR-15, NFR-04, NFR-10]   # 운영 관측 FR 추가는 089 X8-Doc
@@ -145,6 +145,34 @@ T1~T6으로 끝난다. 바꾸는 제품 파일은 `src/setlister/tracking/outbox
 ## 미결 사항
 
 없음. T1~T6은 위 확정 결정과 계약 1~8절만으로 구현할 수 있다.
+
+## 검증 기록
+
+- 날짜: 2026-12-23. 검증자: Claude(Orca 작업자, spec-verify). 커밋 범위 `f53329c..9a3859e`(설계 `ecd2f3e` ~ T6 검토 `9a3859e`, 구현 `9ba1ab7`·`a8db852`·`6c13099`·`ccde0e0`·`9ff3d3c`·`9736b23`).
+- 전제: tasks.md T1~T6 체크 모두 완료, 작업 트리 깨끗. `f53329c..HEAD`에서 `specs/105-*` 밖 변경은 태스크 표의 7개 파일뿐(`outbox.py`·`recorder.py`·`spool.py`, `tests/test_tracking_outbox.py`·`test_tracking_spool.py`·`test_tracking_spool_outbox.py`·`tracking_spool_fixtures.py`).
+- 백엔드 관문(`PYTHONUTF8=1 UV_OFFLINE=1 uv run --no-sync`, 설치·동기화·네트워크 없음): `ruff check .` All checks passed, `ruff format --check .` 738 files already formatted, `mypy` Success: no issues found in 103 source files,
+  `pytest -q` **1796 passed, 8 deselected**(68.45s), 커버리지 TOTAL 6229문·0 누락·1388분기·0 부분 **100.00%**(필수 100% 도달 — 보고서가 덮인 파일을 생략하므로 `outbox.py`·`spool.py`·`recorder.py` 모두 100%). 105 테스트 57건 통과(`test_tracking_spool.py` 13, `test_tracking_spool_outbox.py` 44), 099 `test_tracking_outbox.py` 44·`test_tracking_recorder.py` 2 무수정(T1 단언 세 개 외) 통과.
+  첫 실행(같은 결과 1796 passed·100%)은 098-T17 테스트와 겹쳐 돌아 근거로 쓰지 않고, 총괄의 독점 계산 승인 뒤 다시 돌린 위 수치를 기록한다.
+- 프론트엔드: 105는 프론트 변경이 없어 돌리지 않았다. E2E(`8 deselected`, e2e 마커)·브라우저·화면 확인: 해당 없음 — 앱 경로에 연결되지 않은 tracking 모듈이고(Z2 미연결) 작업 지시가 활성화·포트·E2E·실제 서비스를 금지했다. 화면 확인 "해당 없음".
+
+| AC | 테스트(실행·통과 확인) | 결과 |
+|---|---|---|
+| AC-1 | `test_tracking_spool_outbox.py::test_outbox_schema_v2_adds_the_artifact_spool_table`, `test_tracking_outbox.py`(`user_version == 2`·세 테이블·`user_version=7` 거절) | 통과 |
+| AC-2 | `::test_outbox_schema_migrates_v1_rows_unchanged`, `::test_migrated_v1_terminals_have_no_spool`(이전 행 스풀 `None`) | 통과 |
+| AC-3 | `::test_add_terminal_stores_the_spool_atomically`[2], `::test_add_terminal_rejects_malformed_spool_documents`[14], `::test_add_terminal_rolls_back_when_the_spool_insert_fails`[2] | 통과 |
+| AC-4 | `::test_repeated_terminals_preserve_the_original_spool`, `::test_migrated_v1_terminals_have_no_spool` | 통과 |
+| AC-5 | `::test_spool_survives_retries_stops_and_requeue`, `::test_finalize_deletes_the_spool`, `::test_finalize_keeps_the_spool_when_it_cannot_commit`(`finalized` ∩ 스풀 = ∅ 단언 포함) | 통과 |
+| AC-6 | `test_tracking_spool.py::test_encode_artifact_facts_is_canonical_ascii`[3], `::test_encode_rejects_facts_that_do_not_match_the_terminal`[6], `::test_encode_runs_the_artifact_privacy_check`, `::test_encode_enforces_the_size_limit`, `::test_spool_module_imports_only_allowed_modules` | 통과 |
+| AC-7 | `test_tracking_spool.py::test_decode_artifact_facts_rules`, `test_tracking_spool_outbox.py::test_bundle_regenerates_after_restart_and_retries`[6], `::test_load_reports_absent_unsupported_and_corrupt`[7] | 통과 |
+| AC-8 | `::test_recorder_spools_artifacts_under_its_own_key`[3], `::test_recorder_skips_only_the_spool_on_mismatch`[2], `::test_recorder_without_artifacts_matches_099`, `test_tracking_recorder.py`(무수정, `ast` import 금지 검사) | 통과 |
+
+- 계약 대조(코드 직접 읽음): 2절 `OUTBOX_SCHEMA_VERSION = 2`·`_ARTIFACTS` 열 6개·PK/FK·허용 버전 `0·1·2`·거절 문구 불변. 3절 `ARTIFACT_SPOOL_MAX_BYTES`·`ArtifactSpool`·`SpooledArtifacts`(frozen·forbid)·키워드 전용 `artifact_spool`·검사 3개 순서·문구, 종료가 있으면 스풀 미접근, 같은 트랜잭션 삽입(`sha256`·`size_bytes`·`created_ms=now_ms`). 4절 `finalize`의 `_update_owned` 뒤 같은 트랜잭션 삭제 한 줄, 다른 메서드 미접근.
+  5절 `build_run_payload` → 대조 6항목 → 압축 정규 JSON → 한도 → `check_artifact_privacy`(`artifact_facts.json`) → 버전 `"1"`, 예외 미포착. 6절 `SpoolStatus` 4값·`SpoolRead`·디코드 규칙 1~4 순서·문구(`from None`), 로더는 `SQLAlchemyError`·빌더 예외를 잡지 않고 스풀을 쓰거나 지우지 않음(규칙 2의 `isascii()` 방어는 T5 검토에서 수용). 7절 시그니처·안쪽 `try`·로그 이름·`add_terminal(..., artifact_spool=spool)`. 1절 import 규칙(`outbox.py`는 `hashlib`만 추가, `spool.py`는 허용 이름만, `recorder.py`는 세 이름만).
+  설계 원칙: 이 스펙 diff에 `Any`·`# type: ignore`·맨 컬렉션·문자열 상태 리터럴·`setlister.api` import·구현 하나뿐인 Protocol 없음. 일치.
+- 합성 근거: 104 합성 사실 세 개·102 사실과 `tmp_path` 임시 outbox 파일만 썼다. 마이그레이션(v1 → v2 행 바이트 동일), 트랜잭션 롤백(`fail_on` INSERT/DELETE 트리거)과 중복·충돌 보존, 재시도(`TRANSIENT` 2번)와 재시작(엔진 dispose 후 새 엔진, T5 검토 탐침은 별도 프로세스), 확정 시 삭제, 정규 인코딩·개인정보 검사, 기록기 실패 낮추기·`artifacts` 없을 때 099 호환이 모두 위 테스트로 통과했다.
+- **G-Z5 유지 확인**: `src/`에서 `analysis_finished(..., artifacts=...)`를 넘기는 곳이 없고(Z2 미연결), `lifecycle.py`·`sender.py`의 `upload_artifacts`는 기본값 `None` 그대로다. 105로 G-Z5는 열리지 않는다.
+- 한계: 실제 MLflow·Dev·실제 데이터·E2E·브라우저는 확인하지 않았다(범위 밖·금지). 커버리지는 합성 사실 기준이다. WAL·빈 페이지에 지운 스풀 본문이 잠시 남을 수 있다(`secure_delete` 미사용, 결정 기록의 남는 위험). `stopped` 행 스풀은 `finalized`까지 쌓인다(행 수 × 최대 8 MiB, F3). `specs/README.md` 현황 갱신은 총괄 몫이라 이 커밋에 넣지 않았다(F5).
+- 후속 결정(아래 표 그대로): F1 `absent`·`unsupported_version`·`corrupt` 처리(사용자·총괄 결정 전 G-Z5 닫힘), F2 선행 계약 주석, F3 `stopped` 스풀 보존 기한·정리, F4 Dev v1 종료 행 확인, F5 README 행 추가. Z2는 Z5-Upload가 훅을 넘기기 전까지 `artifacts=`를 넘기지 않는다(계약 9절).
 
 ## 후속 과제 (105 완료 조건 아님)
 

@@ -56,7 +56,7 @@
   `color-tokens.ts`에 `export const forcedDarkTokens = () => tokenValues(blockAfter(globalsCss, ':root[data-theme="dark"]'));`를 더한다.
   테스트: `blockAfter(globalsCss, "@media (prefers-color-scheme: dark)", ':root:not([data-theme="light"])')`가 있고(없으면 `blockAfter`가 던짐),
   `Object.fromEntries(forcedDarkTokens())`가 `Object.fromEntries(darkTokens())`와 같고 25개이며, 두 다크 블록 본문에 `color-scheme: dark`,
-  `blockAfter(globalsCss, "}\n\n:root")`… 대신 정규식 `/:root\s*\{\s*color-scheme:\s*light;?\s*\}/`가 `globalsCss`에 맞는지 본다. 기존 `SERVICE.dark` 값 표와도 같다.
+  라이트는 정규식 `/:root\s*\{\s*color-scheme:\s*light;?\s*\}/`가 `globalsCss`에 맞는지 본다. 기존 `SERVICE.dark` 값 표와도 같다.
 - 커밋: feat(ui): let data-theme override the OS color scheme
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 

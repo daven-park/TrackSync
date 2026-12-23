@@ -94,6 +94,7 @@ T1~T4로 끝난다. 바꾸는 제품 파일은 `src/setlister/pipeline/segment_a
   손계산 예(부분 겹침 실패/완료, 덮인 구간), 결측 대 빈 입력, D 경계, 쓸 만한 계산 비용을 넣는다. → 계약 4절 P1~P7·E1~E6, R6.
 - 2026-12-23 설계: 102 `SegmentFacts`의 주석("096 failed_only_seconds 정의", "089 9절 정의")과 필드는 그대로다. 102 contract 10절 Z4-D 행만 위 결정으로 고친다(102 spec "후속 연동" 표는 이력으로 남긴다).
 - 2026-12-23 설계: `failed_only_intervals`는 D를 스스로 검증하지 않는다. 호출자는 092 `segment_coverage(...).duration_seconds`(이미 검증된 D 또는 `None`)를 넘긴다 — 096 `audit_source`가 이미 이렇게 하고, D 검증 규칙을 두 번 쓰지 않기 위해서다.
+- 2026-12-23 T1 검토: 096 공유 구간 함수(`a6e51bd`)가 AC-1과 계약 3.1·5절과 같다(규칙 1~5 순서, 잘린 끝점 그대로·정렬 + 선형 두 포인터·`product` 없음, `window_coverages`는 096 창별 계산을 그대로 옮김 — 총괄이 세 번째 공개 함수로 승인, `_failed_only_seconds` 삭제, 096 테스트 네 파일 무수정 통과). 합성 탐침(무작위 3만 청크 입력 구간 정확 일치, `audit_source` 3천 건 리포트 동일) 통과. 문서 정정 없음. T2를 시작해도 된다.
 
 ## 미결 사항
 

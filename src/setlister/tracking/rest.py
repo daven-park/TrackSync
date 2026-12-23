@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from enum import StrEnum
 from typing import Literal
 
@@ -21,6 +21,7 @@ class Operation(StrEnum):
     LOG_BATCH = "log_batch"
     UPDATE_RUN = "update_run"
     SET_TAG = "set_tag"
+    UPLOAD_ARTIFACT = "upload_artifact"
 
 
 class FailureKind(StrEnum):
@@ -58,6 +59,8 @@ class TrackingTransportError(Exception):
 
 
 CREATE_OPERATIONS = frozenset({Operation.CREATE_EXPERIMENT, Operation.CREATE_RUN})
+ARTIFACT_PROXY_ENDPOINT = "api/2.0/mlflow-artifacts/artifacts"
+ARTIFACT_UPLOAD_CONTENT_TYPE = "application/octet-stream"
 SERVICE_EXPERIMENT_PREFIX = "TrackSync/service-"
 ANALYSIS_KEY_TAG = "tracksync.analysis_key"
 _EXPERIMENT_NOT_FOUND = (404, "RESOURCE_DOES_NOT_EXIST")
@@ -70,6 +73,17 @@ class MlflowRun(BaseModel):
     run_id: str
     start_time: int
     artifact_uri: str
+
+
+def artifact_proxy_path(run: MlflowRun, path: str) -> str:
+    if not re.fullmatch(r"[0-9a-f]{32}", run.run_id):
+        raise TrackingTransportError(Operation.UPLOAD_ARTIFACT, FailureKind.PERMANENT)
+    match = re.fullmatch(r"mlflow-artifacts:/([0-9]{1,19})/([0-9a-f]{32})/artifacts", run.artifact_uri)
+    if match is None or match[2] != run.run_id:
+        raise TrackingTransportError(Operation.UPLOAD_ARTIFACT, FailureKind.PERMANENT)
+    if not re.fullmatch(r"[a-z0-9_]+(?:/[a-z0-9_]+)*\.(?:json|csv|svg|html)", path):
+        raise TrackingTransportError(Operation.UPLOAD_ARTIFACT, FailureKind.PERMANENT)
+    return f"{match[1]}/{run.run_id}/artifacts/{path}"
 
 
 class ResolvedRun(BaseModel):
@@ -274,6 +288,18 @@ class MlflowRestClient:
             Operation.SET_TAG, "POST", "runs/set-tag", body={"run_id": run_id, "key": key, "value": value}
         )
 
+    def upload_artifact(self, run: MlflowRun, path: str, data: bytes) -> None:
+        suffix = artifact_proxy_path(run, path)
+        self._send(
+            Operation.UPLOAD_ARTIFACT,
+            lambda: self._http.request(
+                "PUT",
+                f"{self._base_uri}/{ARTIFACT_PROXY_ENDPOINT}/{suffix}",
+                content=data,
+                headers={"Content-Type": ARTIFACT_UPLOAD_CONTENT_TYPE},
+            ),
+        )
+
     def request(
         self,
         operation: Operation,
@@ -284,12 +310,26 @@ class MlflowRestClient:
         body: JsonValue = None,
         model: type[BaseModel] | None = None,
     ) -> JsonValue | BaseModel:
+        response = self._send(
+            operation,
+            lambda: self._http.request(
+                method, f"{self._base_uri}/api/2.0/mlflow/{endpoint}", params=params, json=body
+            ),
+        )
+        try:
+            if model is None:
+                return _JSON.validate_json(response.content)
+            return model.model_validate_json(response.content)
+        except ValidationError:
+            kind = FailureKind.UNKNOWN_OUTCOME if operation in CREATE_OPERATIONS else FailureKind.PERMANENT
+            raise TrackingTransportError(operation, kind, response.status_code) from None
+
+    @staticmethod
+    def _send(operation: Operation, send: Callable[[], httpx.Response]) -> httpx.Response:
         is_create = operation in CREATE_OPERATIONS
         uncertain_kind = FailureKind.UNKNOWN_OUTCOME if is_create else FailureKind.TRANSIENT
         try:
-            response = self._http.request(
-                method, f"{self._base_uri}/api/2.0/mlflow/{endpoint}", params=params, json=body
-            )
+            response = send()
         except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout):
             raise TrackingTransportError(operation, FailureKind.TRANSIENT) from None
         except httpx.HTTPError:
@@ -304,14 +344,7 @@ class MlflowRestClient:
             else:
                 kind = FailureKind.PERMANENT
             raise TrackingTransportError(operation, kind, status, _response_error_code(response))
-
-        try:
-            if model is None:
-                return _JSON.validate_json(response.content)
-            return model.model_validate_json(response.content)
-        except ValidationError:
-            kind = FailureKind.UNKNOWN_OUTCOME if is_create else FailureKind.PERMANENT
-            raise TrackingTransportError(operation, kind, status) from None
+        return response
 
 
 def build_http_client(timeout_seconds: float, transport: httpx.BaseTransport | None = None) -> httpx.Client:

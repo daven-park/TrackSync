@@ -122,6 +122,7 @@ specs/NNN-이름/
 | [086](086-recent-lives/spec.md) | 설정 + 최근 내 라이브 (채널 저장·최근 다시보기 5개·바로 분석) | Post-MVP | 085 | Done |
 | [087](087-stream-monitor/spec.md) | 실시간 스트림 모니터 (YouTube 라이브 녹화·10분마다 감지 알림·끝나면 일반 작업) | Post-MVP | 086 | Done |
 | [088](088-youtube-intake-hardening/spec.md) | YouTube 링크 접수 검증 | Post-MVP | 005, 073, 074 | Done |
+| [089](089-theme-toggle/spec.md) | 라이트·다크 테마 수동 전환 (상단바 토글 + 설정 화면) | Post-MVP | 075, 083 | Ready |
 
 시안 UI 2차(082~087)는 2026-12-05에 검증을 마쳤으며 서비스 테마 PR이 `develop`에 반영됐다. [UI 결정 기록](UI-ROADMAP-2026-12.md)
 

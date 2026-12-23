@@ -42,7 +42,7 @@
 | W-08 | 상단바: 사용자 이름·이메일 | IDN | MVP | [006](../specs/006-app-shell/) | 이메일만 (OAuth scope가 `openid email`) |
 | W-09 | 상단바: 아바타, 플랜 이름 | IDN·BIL | Post-MVP | — | 아바타는 `profile` scope 필요 |
 | W-10 | 로그아웃 (와이어프레임엔 없음, 필요) | IDN | MVP | [006](../specs/006-app-shell/) | 기존 로그인 화면의 로그아웃을 상단바로 이동 |
-| W-11 | 다크/라이트 테마 | UI | MVP | [006](../specs/006-app-shell/) | OS 설정 따름 |
+| W-11 | 다크/라이트 테마 | UI | MVP | [006](../specs/006-app-shell/), [089](../specs/089-theme-toggle/) | 처음엔 OS 설정, 상단바·설정 화면에서 수동 전환(브라우저에 기억) |
 
 ### 로그인 (`login-*.png`)
 

@@ -1,3 +1,7 @@
+import hashlib
+import sqlite3
+from pathlib import Path
+
 from analysis_snapshot_fixtures import (
     CREATED as CREATED,
 )
@@ -28,13 +32,15 @@ from analysis_snapshot_fixtures import (
 from analysis_snapshot_fixtures import (
     upload_live_facts as upload_live_facts,
 )
-from sqlalchemy.orm import Session
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
 from tracking_artifact_fixtures import BACKFILL_KEY as BACKFILL_KEY
 from tracking_artifact_fixtures import LIVE_KEY as LIVE_KEY
 from tracking_artifact_fixtures import UPLOAD_KEY as UPLOAD_KEY
 from tracking_payload_fixtures import T0 as T0
 
-from setlister.db.models import SegmentLabel, SegmentRecord, SourceStatus
+from setlister.db.database import Base
+from setlister.db.models import SegmentLabel, SegmentRecord, SourceStatus, UserRecord
 from setlister.pipeline.analysis_snapshot import AnalysisSnapshot, read_analysis_snapshot
 
 SALT = "SYNTHETIC-SALT-" + "x" * 32
@@ -66,3 +72,39 @@ def snapshot_with_segments(rows: list[tuple[int | None, str]]) -> AnalysisSnapsh
         snapshot = read_analysis_snapshot(session, sid)
         assert snapshot is not None
         return snapshot
+
+
+SPECIAL_NAME = f"sp ace #{PATH_TOKEN}&mode=rw %25 한글.db"
+
+
+def file_db(tmp_path: Path, name: str = SPECIAL_NAME, *, wal: bool = False) -> Path:
+    path = tmp_path / name
+    engine = create_engine("sqlite://", creator=lambda: sqlite3.connect(path))
+    try:
+        if wal:
+            with engine.connect() as conn:
+                assert conn.exec_driver_sql("PRAGMA journal_mode=WAL").scalar_one() == "wal"
+        Base.metadata.create_all(engine)
+        with sessionmaker(bind=engine)() as session:
+            user = UserRecord(google_sub=SECRET, email=f"{SECRET}@example.com")
+            session.add(user)
+            session.flush()
+            seed_s1(session, user.id)
+            seed_s2(session, user.id)
+    finally:
+        engine.dispose()
+    return path
+
+
+def fingerprint(path: Path) -> dict[str, tuple[int, int, str | None]]:
+    result = {}
+    for item in path.parent.iterdir():
+        stat = item.stat()
+        try:
+            digest = hashlib.sha256(item.read_bytes()).hexdigest()
+        except PermissionError:
+            if not item.name.endswith("-shm"):
+                raise
+            digest = None
+        result[item.name] = (stat.st_size, stat.st_mtime_ns, digest)
+    return result

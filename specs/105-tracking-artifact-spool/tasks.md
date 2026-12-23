@@ -1,7 +1,7 @@
 # 105 태스크
 
 이 스펙의 태스크는 T1~T6이다. 제품 파일은 `src/setlister/tracking/outbox.py`·`src/setlister/tracking/spool.py`(새)·`src/setlister/tracking/recorder.py`만,
-테스트는 `tests/tracking_spool_fixtures.py`(새)·`tests/test_tracking_spool.py`(새, unit)·`tests/test_tracking_spool_outbox.py`(새, integration)와 `tests/test_tracking_outbox.py`의 두 줄(T1)만 바꾼다.
+테스트는 `tests/tracking_spool_fixtures.py`(새)·`tests/test_tracking_spool.py`(새, unit)·`tests/test_tracking_spool_outbox.py`(새, integration)와 `tests/test_tracking_outbox.py`의 기존 단언 세 개(T1)만 바꾼다.
 업로드·전송자 연결·파이프라인 연결·Dev는 spec.md "후속 연동"이다. **G-Z5는 닫힌 채로 남는다.**
 
 ## 공통
@@ -11,7 +11,7 @@
 - **수정 파일이 아닌 것**: `sender.py`·`lifecycle.py`·`payload.py`·`artifacts.py`·`rest.py`·`batch.py`·`keys.py`·`config.py`, 앱 파일(`pipeline.py`·`resume.py`·`orchestrator.py`·`api/main.py`·`db/models.py`),
   102·104 도우미(`tests/tracking_payload_fixtures.py`·`tests/tracking_artifact_fixtures.py` — import만), 099·101·102·104의 다른 테스트, `tests/test_architecture.py`, `tests/conftest.py`, 의존성·락파일·배포 설정·`docs/`·`specs/`.
   바꿔야 할 것 같으면 멈추고 보고한다.
-- 099 기존 테스트는 T1의 두 줄 말고는 **고치지 않고 그대로 통과**해야 한다(`add_terminal`·`analysis_finished`의 새 인자는 키워드 전용 선택 인자라 기존 호출이 그대로 동작).
+- 099 기존 테스트는 T1의 기존 단언 세 개 말고는 **고치지 않고 그대로 통과**해야 한다(`add_terminal`·`analysis_finished`의 새 인자는 키워드 전용 선택 인자라 기존 호출이 그대로 동작).
 - 테스트 티어: `tmp_path`에 outbox 파일을 만드는 테스트는 `tests/test_tracking_spool_outbox.py`(`pytestmark = pytest.mark.integration`), 파일·DB 없는 테스트는 `tests/test_tracking_spool.py`(`pytestmark = pytest.mark.unit`).
   공통 입력은 `tests/tracking_spool_fixtures.py`에서만 가져온다(테스트 파일 사이 import 금지). 엔진은 `try`/`finally`로 `dispose()`한다.
 - 실패 주입은 도우미 `fail_on`(SQLite 트리거)만 쓴다. 제품 코드에 테스트용 훅·플래그를 넣지 않는다. 시간은 `now_ms` 정수 인자만 쓴다(시계·`sleep` 금지).
@@ -41,7 +41,11 @@
 - 수정 파일: src/setlister/tracking/outbox.py, tests/tracking_spool_fixtures.py, tests/test_tracking_spool_outbox.py, tests/test_tracking_outbox.py
 - 메모:
   - contract 2절: `OUTBOX_SCHEMA_VERSION = 2`, `_ARTIFACTS` 테이블(열 6개·PK·FK), `ensure_outbox_schema` 허용 버전 `0·1·2`. 3절 이후(`add_terminal` 인자·`finalize` 삭제)는 T2부터 — 이 태스크에서 `_ARTIFACTS`를 쓰는 코드는 없다.
-  - `tests/test_tracking_outbox.py`: 스키마 테스트의 `user_version == 1` → `== 2`, 테이블 집합에 `"tracking_outbox_artifacts"` 추가. **이 두 줄 말고는 바꾸지 않는다.** (먼저 이 두 줄을 바꿔 RED를 본다.)
+  - `tests/test_tracking_outbox.py`: 기존 단언 **세 개만** 바꾼다(행 번호가 아니라 단언으로 정한다, 계약 1절 표).
+    1. `test_outbox_engine_uses_durable_serialized_sqlite`: `PRAGMA user_version` 단언 `== 1` → `== 2`.
+    2. 같은 테스트: `set(tables.scalars()) == {"tracking_outbox_runs", "tracking_outbox_events"}`에 `"tracking_outbox_artifacts"`를 더한다.
+    3. `test_private_or_reserved_payload_is_rejected_before_writing`: `assert counts() == before == [0, 0]` → `[0, 0, 0]`. `counts()`는 `OUTBOX_METADATA.sorted_tables` 전체를 세므로 세 테이블 모두에 쓰지 않았다는 개인정보 검사를 그대로 유지한다. `counts()`·매개변수·다른 단언은 바꾸지 않는다.
+    Ruff가 이 단언들을 여러 줄로 감싸는 것은 허용한다. **이 세 단언 말고는 바꾸지 않는다.** (먼저 이 세 단언을 바꿔 RED를 본다.)
   - 도우미(contract 8절): `opening_and_terminal`, `outbox_at`, `make_v1_outbox`, `seed_v1_rows`, `table_dump`. (`fail_on`은 T2, `max_size_artifacts`는 T4.)
   - `test_outbox_schema_v2_adds_the_artifact_spool_table`: 새 파일에 `ensure_outbox_schema` 두 번 → `user_version` 2, `sqlite_master` 테이블 집합이 정확히 세 개,
     `PRAGMA table_info(tracking_outbox_artifacts)`의 열 이름·순서·`notnull`·PK가 계약 표대로, `PRAGMA foreign_key_list`가 `tracking_outbox_runs.analysis_key`를 가리킨다.

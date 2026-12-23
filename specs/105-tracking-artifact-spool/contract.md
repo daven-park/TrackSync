@@ -13,7 +13,7 @@
 | `tests/tracking_spool_fixtures.py` (새 테스트 도우미) | 8절 도우미 | T1(만듦), T2~T6(덧붙임) |
 | `tests/test_tracking_spool.py` (새 파일, `pytest.mark.unit`) | 파일·DB 없는 인코딩·디코딩 | T4, T5 |
 | `tests/test_tracking_spool_outbox.py` (새 파일, `pytest.mark.integration`) | `tmp_path` outbox 파일을 쓰는 스키마·원자성·정리·재시작·기록기 | T1~T3, T5, T6 |
-| `tests/test_tracking_outbox.py` (099 테스트) | `test_outbox_schema_*`(파일 25~45행 부근)의 `user_version == 1` → `2`, 테이블 집합에 `tracking_outbox_artifacts` 추가 **두 줄만** | T1 |
+| `tests/test_tracking_outbox.py` (099 테스트) | 기존 단언 **세 개만**(행 번호가 아니라 단언으로 정한다): `test_outbox_engine_uses_durable_serialized_sqlite`의 `user_version == 1` → `== 2`와 테이블 집합 `{"tracking_outbox_runs", "tracking_outbox_events"}` → `"tracking_outbox_artifacts"`를 더한 세 테이블, `test_private_or_reserved_payload_is_rejected_before_writing`의 `assert counts() == before == [0, 0]` → `[0, 0, 0]`. `counts()`가 `OUTBOX_METADATA.sorted_tables` 전체를 세므로 세 번째 단언은 세 테이블 모두에 아무것도 쓰지 않았음을 확인하는 개인정보 검사로 남는다. Ruff가 이 단언들을 여러 줄로 감싸는 것은 허용 | T1 |
 
 - `outbox.py`는 지금 import에 표준 라이브러리 `hashlib`만 더한다. `setlister.tracking.artifacts`·`spool`·`payload`를 import하지 않는다(순환: `artifacts`·`payload`가 `outbox`를 import).
 - `spool.py`가 import하는 것: 표준 라이브러리(`hashlib`, `json`, `enum`), pydantic(`BaseModel`, `ConfigDict`, `ValidationError`),

@@ -37,7 +37,7 @@ depends_on: ["089", "094", "099", "101", "102", "104"]
 
 T1~T6으로 끝난다. 바꾸는 제품 파일은 `src/setlister/tracking/outbox.py`(스키마 2·스풀 테이블·`add_terminal` 선택 인자·`finalize` 정리·읽기),
 새 모듈 `src/setlister/tracking/spool.py`(사실 ↔ 스풀 문서, 재생성 읽기), `src/setlister/tracking/recorder.py`(`analysis_finished`의 선택 인자 `artifacts`) 세 개다.
-테스트는 새 파일 `tests/test_tracking_spool.py`(unit)·`tests/test_tracking_spool_outbox.py`(integration)·도우미 `tests/tracking_spool_fixtures.py`, 그리고 099 테스트 `tests/test_tracking_outbox.py`의 **스키마 버전·테이블 집합 단언 한 곳**만 고친다(T1).
+테스트는 새 파일 `tests/test_tracking_spool.py`(unit)·`tests/test_tracking_spool_outbox.py`(integration)·도우미 `tests/tracking_spool_fixtures.py`, 그리고 099 테스트 `tests/test_tracking_outbox.py`의 **기존 단언 세 개**(스키마 버전, 테이블 집합, 비공개 입력 거절 뒤 `counts() == before == [0, 0, 0]`)만 고친다(T1, 계약 1절 표).
 합성 사실(104 `tests/tracking_artifact_fixtures.py`, import만)과 `tmp_path`의 임시 outbox 파일만으로 RED → GREEN → VERIFY(라인·브랜치 100%)를 통과하는 것이 완료 조건이다.
 
 바꾸지 않는 것: `sender.py`(훅 시그니처·순서 그대로), `lifecycle.py`(`upload_artifacts=None` 그대로), `payload.py`, `artifacts.py`, `rest.py`·`batch.py`·`keys.py`·`config.py`,
@@ -119,6 +119,10 @@ T1~T6으로 끝난다. 바꾸는 제품 파일은 `src/setlister/tracking/outbox
   SQLite `secure_delete`는 켜지 않는다(내용이 익명 사실뿐, 099 엔진 PRAGMA 불변). WAL·빈 페이지에 지워진 본문이 잠시 남을 수 있음을 남는 위험으로 적는다.
 - 2026-12-23 설계: 101 **G-Z5는 그대로 닫혀 있다**. 105는 업로더를 넘기지 않으며, 업로더 없이 `artifacts=`를 넘기면 `finalize`가 스풀을 올리지 않은 채 지우므로 Z2는 Z5-Upload 전까지 `artifacts=`를 넘기지 않는다.
 - 2026-12-23 총괄 확정(T1 전): Q1 스키마 v2, Q2 소급 사실 없음, Q3 Z5-Upload로 미룸(G-Z5 면제·필수 artifact 없는 자동 성공 승인 없음), Q4 105 대체 표만 쓰고 선행 스펙 주석은 통합 단계, Q5 오프라인 단계에서 `stopped` 스풀은 `finalized`까지 보존(배포 보존·정리는 Z6). 계약·태스크 내용은 바뀌지 않고 참조만 맞췄다. 미결 사항 없음.
+
+- 2026-12-23 설계 정정(T1 STOPPED 뒤): 099 `test_private_or_reserved_payload_is_rejected_before_writing`의 `counts()`는 `OUTBOX_METADATA.sorted_tables` 전체를 센다. 스키마 2에서 테이블이 셋이 되어 기존 `assert counts() == before == [0, 0]`가 23개 매개변수 경우 모두에서 실패했다(`.agent-reports/105-T1.md`).
+  T1 허용 범위를 단언 두 줄에서 **기존 단언 세 개**로 넓힌다 — 스키마 버전, 테이블 집합, `[0, 0, 0]`. 세 번째는 세 테이블 모두에 쓰지 않았음을 보는 개인정보 검사를 그대로 유지한다. 범위는 물리 행이 아니라 단언으로 정하고, Ruff 줄바꿈은 허용한다.
+  다른 099 테스트(`user_version=7` 거절, `tracking_outbox_runs`만 읽는 검사, `test_tracking_recorder.py`)는 테이블 수에 기대지 않아 그대로다. 그 밖의 계약·테스트·AGENTS.md는 바뀌지 않는다.
 
 ## 총괄 확정 결정 (2026-12-23, T1 전)
 

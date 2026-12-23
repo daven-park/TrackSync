@@ -14,6 +14,7 @@ import time
 from collections.abc import Callable
 from concurrent.futures import Executor, Future, ProcessPoolExecutor
 from contextlib import suppress
+from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 from typing import Annotated, Literal
@@ -78,6 +79,11 @@ class AnalysisTiming(BaseModel):
     children_max_rss_mib: Seconds | None = None
 
 
+type AnalysisStarted = Callable[[int, int], None]  # (source_id, started_ms) 첫 단계 커밋 직후
+type AnalysisProgress = Callable[[int, int, int], None]  # (source_id, chunks_done, at_ms) 청크 결과 커밋 직후
+type AnalysisFinished = Callable[[int, AnalysisTiming], None]  # (source_id, timing) 종료 커밋·오디오 삭제 뒤
+
+
 class ChildUsage(BaseModel):  # T4
     model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
 
@@ -122,7 +128,9 @@ class AnalysisTimer:
         monotonic_ns: Callable[[], int] = time.monotonic_ns,
         children_usage: ChildUsageReader | None = None,  # T4. 111 제품 코드는 넘기지 않는다
         resource_supported: bool = False,
+        hooks: AnalysisHooks | None = None,
     ) -> None:
+        self._hooks = hooks
         self._lock = threading.Lock()
         self._wall_ms = wall_ms
         self._monotonic_ns = monotonic_ns
@@ -247,6 +255,29 @@ class AnalysisTimer:
             except Exception:
                 logger.warning("Analysis timing skipped %s for source %s", "executor", self._source_id)
                 return factory
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AnalysisHooks:
+    """Where a fresh analysis tells the outside it started, progressed and finished (specs/112).
+
+    Off unless installed.
+    """
+
+    started: AnalysisStarted
+    progress: AnalysisProgress
+    finished: AnalysisFinished
+
+
+# A separate launcher installs the hooks before the application starts (specs/112 F2);
+# nothing in the tree does.
+ANALYSIS_HOOKS: AnalysisHooks | None = None
+
+
+def fresh_analysis_timer() -> AnalysisTimer | None:
+    """A timer for a new analysis when hooks are installed, read once here (specs/112 R2)."""
+    hooks = ANALYSIS_HOOKS
+    return None if hooks is None else AnalysisTimer(hooks=hooks)
 
 
 class _ActivityLedger:
@@ -542,8 +573,12 @@ def process_youtube_job(
 
 def run_youtube_job(source_id: int, url: str, *, processor: ChunkProcessor = stub_processor) -> None:
     """Entry point for `BackgroundTasks` -- wires its own DB session."""
+    timer = fresh_analysis_timer()
     with SessionLocal() as session:
-        process_youtube_job(session, source_id, url, processor=processor)
+        if timer is None:
+            process_youtube_job(session, source_id, url, processor=processor)
+        else:
+            process_youtube_job(session, source_id, url, processor=processor, timer=timer)
 
 
 def process_upload_job(
@@ -584,5 +619,9 @@ def run_upload_job(
     source_id: int, uploaded_path: str | Path, *, processor: ChunkProcessor = stub_processor
 ) -> None:
     """Entry point for `BackgroundTasks` -- wires its own DB session."""
+    timer = fresh_analysis_timer()
     with SessionLocal() as session:
-        process_upload_job(session, source_id, uploaded_path, processor=processor)
+        if timer is None:
+            process_upload_job(session, source_id, uploaded_path, processor=processor)
+        else:
+            process_upload_job(session, source_id, uploaded_path, processor=processor, timer=timer)

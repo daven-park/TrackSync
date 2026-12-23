@@ -44,7 +44,10 @@
   - `test_module_imports_and_dependency_direction`: `ast`로 새 모듈 import 집합이 contract 1절 목록의 **부분집합(`<=`)**(T1은 쓰는 것만 import — F401), `src/setlister/{ingest,api,db,tracking,segmentation,recognition}/**`에 `setlister.pipeline.analysis_snapshot` import 0건(상대 import 해석 포함).
     109 `tests/test_recognition_facts.py`의 `ast` 도우미를 복사해 이 파일 안에 둔다. T3에서 `==`로 올린다.
 - 커밋: feat(analysis-snapshot): read a finished analysis without its private text
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`7fe18bc`. Claude 독립 검토 통과(조건 없음): `test_analysis_snapshot.py`·`test_architecture.py` 33 passed(`--no-cov`), 새 세 파일 `ruff check`·`ruff format --check`·`mypy` 통과, 변경 파일 3개(태스크 `수정 파일`과 같음), `agent_scope.py --range 3375ac9..7fe18bc` rc=0, 트레일러 `Task: 110-T1`·`Co-Authored-By: Codex`, 추가 줄의 `flush`·`commit`은 테스트 시드에만 있고 `Any`·`# type: ignore`·`model_construct`·로그·시계·환경 변수 없음. RED(모듈 없음 ImportError)·GREEN 21 passed·전체 VERIFY 2251 passed·100%(TOTAL 7367문·1650분기, 새 모듈 44문·6분기 100%)·커밋 훅 통과는 Codex 원문 로그(`.agent-reports/110-T1-*.log`)로 확인했고 이 검토에서 전체를 다시 돌리지 않았다)
+  - 검토 확인: AC-1 — 읽기는 계약 2절 열 단위 `select` 5개(소스 → 청크 → 구간 → 트랙+추천 개수 한 SELECT → 음량), 비종료 다섯 상태·없는 id는 SELECT 1개 뒤 `None`, 캡처 SQL이 모두 `SELECT`이고 금지 토큰 14개 0건(`tracks.title`은 `IS NOT NULL` 안에서만), 읽은 뒤 `new`·`dirty`·`deleted` 빔, 스냅샷 JSON에 `SECRET` 없음, 두 번 읽기 `==`, 다른 분석 트랙·추천 무시. AC-2 — 단계 네 가지 parametrize, 음량 `[True, 3]`·`[1.5]`·`["x"]`·`{"a": 1}`·트랙 점수 1.5 거절(`input_value`·`1.5` 미포함), `PANNs@1.0`·`[50, 101]`은 읽기 성공. AC-5 — import가 계약 1절의 부분집합(T3에서 `==`), 여섯 패키지에서 새 모듈 import 0건(상대 import 해석).
+    탐침(제품 미수정, 합성 in-memory 행만): (1) 다른 분석을 S1 **앞에** 넣어도 스냅샷 `==`(테스트는 뒤만 다룸). (2) 손상 음량 다섯 가지(`SECRET` 문자열 포함) 오류 문자열에 입력값 없음. (3) 호출자 세션에 대기 중인 트랙이 있어도 `no_autoflush`로 SELECT 5개만, 대기 객체 유지·스냅샷에 미포함(커밋된 상태만 읽음). (4) 트랙 `end < start`는 `ValidationError`(입력값 미포함). (5) 변이체를 임시 복사본에 적용: 트랙 제목 값 읽기 → 1 failed(가림 테스트), 추천 조인 조건 오류 → 2 failed, `pre_merge`를 `post_merge`로 → 1 failed. 테스트가 세 갈래를 모두 잡는다.
+  - 사소한 점(수용): `no_autoflush`는 계약에 없지만 "flush 금지"를 강화한다. 096 `ChunkRow`는 `end_time < start_time` 청크를 받는다(선행 모델, 110 범위 밖 — 108 `segment_facts`가 그대로 계산). `_imports`의 `path.parts.index("setlister")`는 체크아웃 경로에 `setlister` 디렉터리가 있으면 잘못 해석될 수 있다(현재 경로에서는 정상). **T2 시작 가능.**
 
 ### T2 스냅샷을 102 Run 사실로 조립하고 저장되지 않은 측정은 비운다
 - 담당: Codex

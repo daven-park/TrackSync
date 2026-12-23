@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { exclusiveLabelAt } from "@/lib/segments";
 import type { Track } from "@/lib/tracks";
+import { LONG_PRESS_MS } from "@/lib/waveform";
 import { WaveformOverview } from "./waveform-overview";
 
 vi.mock("@/lib/segments", async (importOriginal) => {
@@ -224,4 +225,64 @@ it("ignores a cancelled pointer", () => {
   fireEvent.pointerUp(root, point(66));
   expect(onSeek).not.toHaveBeenCalled();
   expect(onViewChange).not.toHaveBeenCalled();
+});
+
+it("keeps a touch long press from seeking", () => {
+  vi.useFakeTimers();
+  try {
+    const { root, detail, onSeek, onViewChange } = setupPointer();
+    const touch = { ...point(180), pointerType: "touch", button: 0 };
+    for (const pointerType of ["touch", "pen"]) {
+      const press = { ...touch, pointerType };
+      fireEvent.pointerDown(root, press);
+      expect(root.hasPointerCapture(1)).toBe(true);
+      vi.advanceTimersByTime(LONG_PRESS_MS);
+      fireEvent.pointerUp(root, { ...press, clientX: 182 });
+      expect(onSeek).not.toHaveBeenCalled();
+      expect(onViewChange).not.toHaveBeenCalled();
+      expect(root.hasPointerCapture(1)).toBe(false);
+      expect(vi.getTimerCount()).toBe(0);
+
+      fireEvent.pointerDown(root, press);
+      vi.advanceTimersByTime(LONG_PRESS_MS - 1);
+      fireEvent.pointerUp(root, press);
+      expect(onSeek).toHaveBeenCalledExactlyOnceWith(1800);
+      expect(onViewChange).toHaveBeenCalledExactlyOnceWith(1500, true);
+      expect(vi.getTimerCount()).toBe(0);
+      onSeek.mockClear();
+      onViewChange.mockClear();
+    }
+
+    const mouse = { ...touch, pointerType: "mouse" };
+    fireEvent.pointerDown(root, mouse);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(LONG_PRESS_MS);
+    fireEvent.pointerUp(root, mouse);
+    expect(onSeek).toHaveBeenCalledExactlyOnceWith(1800);
+    expect(onViewChange).toHaveBeenCalledExactlyOnceWith(1500, true);
+    onSeek.mockClear();
+    onViewChange.mockClear();
+
+    fireEvent.pointerDown(detail, { ...touch, clientX: 30 });
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(LONG_PRESS_MS);
+    fireEvent.pointerMove(root, { ...touch, clientX: 66 });
+    fireEvent.pointerUp(root, { ...touch, clientX: 66 });
+    expect(onViewChange).toHaveBeenCalledExactlyOnceWith(360, false);
+    expect(onSeek).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+
+    onViewChange.mockClear();
+    for (const end of [fireEvent.pointerCancel, fireEvent.lostPointerCapture]) {
+      fireEvent.pointerDown(root, touch);
+      expect(vi.getTimerCount()).toBe(1);
+      end(root, touch);
+      expect(vi.getTimerCount()).toBe(0);
+      expect(root.hasPointerCapture(1)).toBe(false);
+      expect(onSeek).not.toHaveBeenCalled();
+      expect(onViewChange).not.toHaveBeenCalled();
+    }
+  } finally {
+    vi.useRealTimers();
+  }
 });

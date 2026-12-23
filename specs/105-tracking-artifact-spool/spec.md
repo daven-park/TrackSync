@@ -128,6 +128,7 @@ T1~T6으로 끝난다. 바꾸는 제품 파일은 `src/setlister/tracking/outbox
 - 2026-12-23 T3 검토: `finalize` 끝 스풀 삭제 한 줄(`6c13099`)이 AC-5와 계약 4절과 같다(같은 트랜잭션에서 `_send_event` → `_update_owned(FINALIZED)` → `_ARTIFACTS` 삭제, 다른 메서드는 스풀을 건드리지 않음, `finalized` 행 ∩ 스풀 = ∅). 합성 탐침 7건 통과. 문서 정정 없음. T4를 시작해도 된다.
 - 2026-12-23 T4 검토: 스풀 문서 인코딩(`ccde0e0`)이 AC-6과 계약 1·5·8절(`max_size_artifacts`)과 같다(대조 6항목 → 압축 정규 JSON → 한도 → 개인정보 검사 순서·문구, 예외 미포착, `setlister.*` import는 허용 이름만, 최대 사실 4,924,227바이트 통과). 합성 탐침 28건 통과. 문서 정정 없음. T5를 시작해도 된다.
 - 2026-12-23 T5 검토: 스풀 디코딩·묶음 재생성(`9ff3d3c`)이 AC-7과 계약 6절과 같다(버전 → 체크섬 → 본문 → 키 순서·문구, `absent`·`unsupported_version`(스풀 보존)·`corrupt`·`ready`, 내용 문제로 예외 없음, 엔진을 닫고 다시 연 뒤와 `TRANSIENT` 재시도 2번 뒤 같은 묶음). 별도 프로세스 재시작 포함 합성 탐침 22건 통과. 비 ASCII 본문을 체크섬 불일치로 낮춘 방어는 계약 의도와 같아 문서 정정 없음. T6를 시작해도 된다.
+- 2026-12-23 T6 검토: 기록기 스풀 연결(`9736b23`)이 AC-8과 계약 7절과 같다(안쪽 `try`에서 사실 키를 salt 키로 바꿔 인코딩, 실패는 `tracking recorder analysis_finished artifacts skipped: <클래스>` 한 줄로 낮추고 종료만 기록, `add_terminal` 실패는 099대로 `False`, `artifacts` 없으면 099와 같음, `recorder.py` 직접 import에 `httpx`·`rest`·`sender` 없음, `spool.py`는 1절 허용 import만). 합성 탐침 42건 통과. 문서 정정 없음. T1~T6 완료 — spec-verify를 시작해도 된다.
 
 ## 총괄 확정 결정 (2026-12-23, T1 전)
 

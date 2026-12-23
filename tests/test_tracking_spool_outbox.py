@@ -1,8 +1,20 @@
+import hashlib
 from pathlib import Path
 
 import pytest
-from tracking_spool_fixtures import make_v1_outbox, seed_v1_rows, table_dump
+from sqlalchemy import Engine
+from sqlalchemy.exc import SQLAlchemyError
+from tracking_artifact_fixtures import live_full_artifacts, upload_failed_artifacts
+from tracking_spool_fixtures import (
+    fail_on,
+    make_v1_outbox,
+    opening_and_terminal,
+    outbox_at,
+    seed_v1_rows,
+    table_dump,
+)
 
+from setlister.tracking import outbox as ob
 from setlister.tracking.outbox import ensure_outbox_schema, make_outbox_engine
 
 pytestmark = pytest.mark.integration
@@ -49,5 +61,151 @@ def test_outbox_schema_migrates_v1_rows_unchanged(tmp_path: Path) -> None:
             assert table_dump(engine, "tracking_outbox_runs") == runs
             assert table_dump(engine, "tracking_outbox_events") == events
             assert table_dump(engine, "tracking_outbox_artifacts") == []
+    finally:
+        engine.dispose()
+
+
+def _dump(engine: Engine) -> list[list[tuple[str | int | None, ...]]]:
+    return [table_dump(engine, table.name) for table in ob.OUTBOX_METADATA.sorted_tables]
+
+
+@pytest.mark.parametrize("registered", [False, True])
+def test_add_terminal_stores_the_spool_atomically(tmp_path: Path, registered: bool) -> None:
+    engine, box = outbox_at(tmp_path / "outbox.db")
+    try:
+        opening, terminal = opening_and_terminal(live_full_artifacts())
+        if registered:
+            box.register(opening, now_ms=1)
+        doc = ob.ArtifactSpool(artifact_schema_version="1", body='{"x":1}')
+        assert box.add_terminal(opening, terminal, now_ms=2, artifact_spool=doc) == ob.EnqueueResult.ADDED
+        (event,) = box.events(opening.analysis_key)
+        assert event.kind == ob.EventKind.TERMINAL and event.terminal == terminal
+        assert box.artifact_spool(opening.analysis_key) == ob.SpooledArtifacts(
+            artifact_schema_version="1",
+            body=doc.body,
+            sha256=hashlib.sha256(doc.body.encode("ascii")).hexdigest(),
+            size_bytes=len(doc.body),
+            created_ms=2,
+        )
+        other, end = opening_and_terminal(upload_failed_artifacts())
+        assert box.add_terminal(other, end, now_ms=3) == ob.EnqueueResult.ADDED
+        assert box.artifact_spool(other.analysis_key) is None
+        assert box.artifact_spool("missing") is None
+    finally:
+        engine.dispose()
+
+
+_VERSION_ERROR = "artifact spool version has an invalid format"
+_BODY_ERROR = "artifact spool body must be printable ascii"
+
+
+@pytest.mark.parametrize(
+    ("version", "body", "error"),
+    [
+        ("0", "x", _VERSION_ERROR),
+        ("v1", "x", _VERSION_ERROR),
+        ("", "x", _VERSION_ERROR),
+        ("123456789", "x", _VERSION_ERROR),
+        ("0", "", _VERSION_ERROR),
+        ("1", "", _BODY_ERROR),
+        ("1", "é", _BODY_ERROR),
+        ("1", "a\nb", _BODY_ERROR),
+        ("1", "a\tb", _BODY_ERROR),
+        ("1", "a\x7f", _BODY_ERROR),
+        ("1", "oversize-invalid", _BODY_ERROR),
+        ("1", "oversize", "artifact spool body exceeds the size limit"),
+        ("1", "limit", None),
+        ("12345678", "limit", None),
+    ],
+)
+def test_add_terminal_rejects_malformed_spool_documents(
+    tmp_path: Path, version: str, body: str, error: str | None
+) -> None:
+    engine, box = outbox_at(tmp_path / "outbox.db")
+    try:
+        opening, terminal = opening_and_terminal(live_full_artifacts())
+        if body in ("limit", "oversize", "oversize-invalid"):
+            body = (
+                "a" * ob.ARTIFACT_SPOOL_MAX_BYTES
+                + {"limit": "", "oversize": "a", "oversize-invalid": "\n"}[body]
+            )
+        doc = ob.ArtifactSpool(artifact_schema_version=version, body=body)
+        if error is None:
+            assert box.add_terminal(opening, terminal, now_ms=1, artifact_spool=doc) == ob.EnqueueResult.ADDED
+            return
+        before = _dump(engine)
+        bad_opening = opening.model_copy(update={"run_name": "invalid"})
+        bad_record = terminal.record.model_copy(update={"tags": {"!": "x"}})
+        bad_terminal = terminal.model_copy(update={"record": bad_record})
+        with pytest.raises(ob.OutboxPayloadError, match="run name must match the analysis key"):
+            box.add_terminal(bad_opening, bad_terminal, now_ms=1, artifact_spool=doc)
+        with pytest.raises(ob.OutboxPayloadError, match="tag key has an invalid format"):
+            box.add_terminal(opening, bad_terminal, now_ms=1, artifact_spool=doc)
+        with pytest.raises(ob.OutboxPayloadError) as exc:
+            box.add_terminal(opening, terminal, now_ms=1, artifact_spool=doc)
+        assert str(exc.value) == error
+        assert _dump(engine) == before
+    finally:
+        engine.dispose()
+
+
+@pytest.mark.parametrize("registered", [False, True])
+def test_add_terminal_rolls_back_when_the_spool_insert_fails(tmp_path: Path, registered: bool) -> None:
+    engine, box = outbox_at(tmp_path / "outbox.db")
+    try:
+        opening, terminal = opening_and_terminal(live_full_artifacts())
+        if registered:
+            box.register(opening, now_ms=1)
+        fail_on(engine, "tracking_outbox_artifacts", "INSERT")
+        before = _dump(engine)
+        doc = ob.ArtifactSpool(artifact_schema_version="1", body="facts")
+        with pytest.raises(SQLAlchemyError, match="injected"):
+            box.add_terminal(opening, terminal, now_ms=2, artifact_spool=doc)
+        assert _dump(engine) == before
+        assert box.add_terminal(opening, terminal, now_ms=3) == ob.EnqueueResult.ADDED
+    finally:
+        engine.dispose()
+
+
+def test_repeated_terminals_preserve_the_original_spool(tmp_path: Path) -> None:
+    engine, box = outbox_at(tmp_path / "outbox.db")
+    try:
+        opening, terminal = opening_and_terminal(live_full_artifacts())
+        first, second, third = [
+            ob.ArtifactSpool(artifact_schema_version="1", body=s) for s in ("S1", "S2", "S3")
+        ]
+        assert box.add_terminal(opening, terminal, now_ms=1, artifact_spool=first) == ob.EnqueueResult.ADDED
+        original = box.artifact_spool(opening.analysis_key)
+        assert original is not None and original.body == first.body
+        events = table_dump(engine, "tracking_outbox_events")
+        changed = terminal.model_copy(update={"end_time_ms": terminal.end_time_ms + 1})
+        for end, doc, expected in (
+            (terminal, second, ob.EnqueueResult.DUPLICATE),
+            (terminal, None, ob.EnqueueResult.DUPLICATE),
+            (changed, third, ob.EnqueueResult.CONFLICT),
+        ):
+            assert box.add_terminal(opening, end, now_ms=2, artifact_spool=doc) == expected
+            assert table_dump(engine, "tracking_outbox_events") == events
+            assert box.artifact_spool(opening.analysis_key) == original
+        other, end = opening_and_terminal(upload_failed_artifacts())
+        assert box.add_terminal(other, end, now_ms=3) == ob.EnqueueResult.ADDED
+        assert box.add_terminal(other, end, now_ms=4, artifact_spool=first) == ob.EnqueueResult.DUPLICATE
+        assert box.artifact_spool(other.analysis_key) is None
+    finally:
+        engine.dispose()
+
+
+def test_migrated_v1_terminals_have_no_spool(tmp_path: Path) -> None:
+    engine = make_v1_outbox(tmp_path / "outbox.db")
+    try:
+        keys = seed_v1_rows(engine)
+        ensure_outbox_schema(engine)
+        box = ob.TrackingOutbox(engine)
+        for key in keys:
+            assert box.artifact_spool(key) is None
+        doc = ob.ArtifactSpool(artifact_schema_version="1", body="facts")
+        result = box.add_terminal(*opening_and_terminal(live_full_artifacts()), now_ms=20, artifact_spool=doc)
+        assert result == ob.EnqueueResult.DUPLICATE
+        assert box.artifact_spool(keys[0]) is None
     finally:
         engine.dispose()

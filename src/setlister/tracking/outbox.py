@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
@@ -40,6 +41,7 @@ from setlister.tracking.rest import FailureKind, MlflowRun
 
 LEASE_SECONDS = 120
 OUTBOX_SCHEMA_VERSION = 2
+ARTIFACT_SPOOL_MAX_BYTES = 8 * 1024 * 1024
 OUTBOX_BUSY_TIMEOUT_SECONDS = 2.0
 OUTBOX_METADATA = MetaData()
 
@@ -214,6 +216,21 @@ class TerminalEvent(BaseModel):
     record: RunRecord
 
 
+class ArtifactSpool(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    artifact_schema_version: str
+    body: str
+
+
+class SpooledArtifacts(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    artifact_schema_version: str
+    body: str
+    sha256: str
+    size_bytes: int
+    created_ms: int
+
+
 class OutboxEvent(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
     seq: int
@@ -313,6 +330,15 @@ def _validate_record(record: RunRecord) -> None:
             raise OutboxPayloadError("metric value must be finite")
         if isinstance(metric.step, bool) or metric.step < 0:
             raise OutboxPayloadError("metric step must be a non-negative integer")
+
+
+def _validate_spool(spool: ArtifactSpool) -> None:
+    if not re.fullmatch(r"[1-9][0-9]{0,7}", spool.artifact_schema_version):
+        raise OutboxPayloadError("artifact spool version has an invalid format")
+    if not re.fullmatch(r"[\x20-\x7e]+", spool.body):
+        raise OutboxPayloadError("artifact spool body must be printable ascii")
+    if len(spool.body) > ARTIFACT_SPOOL_MAX_BYTES:
+        raise OutboxPayloadError("artifact spool body exceeds the size limit")
 
 
 def _register(conn: Connection, opening: RunOpening, now_ms: int) -> EnqueueResult:
@@ -507,16 +533,48 @@ class TrackingOutbox:
             body = json.dumps({"chunks_done": chunks_done}, separators=(",", ":"))
             return _append(conn, analysis_key, EventKind.PROGRESS, event_id, body, now_ms)
 
-    def add_terminal(self, opening: RunOpening, terminal: TerminalEvent, *, now_ms: int) -> EnqueueResult:
+    def add_terminal(
+        self,
+        opening: RunOpening,
+        terminal: TerminalEvent,
+        *,
+        now_ms: int,
+        artifact_spool: ArtifactSpool | None = None,
+    ) -> EnqueueResult:
         _validate_opening(opening, min(now_ms, terminal.end_time_ms))
         _validate_record(terminal.record)
+        if artifact_spool is not None:
+            _validate_spool(artifact_spool)
         body = json.dumps(terminal.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
         with self._engine.begin() as conn:
             _register(conn, opening, now_ms)
             previous = _event_body(conn, opening.analysis_key, "terminal")
             if previous is not None:
                 return EnqueueResult.DUPLICATE if previous == body else EnqueueResult.CONFLICT
-            return _append(conn, opening.analysis_key, EventKind.TERMINAL, "terminal", body, now_ms)
+            result = _append(conn, opening.analysis_key, EventKind.TERMINAL, "terminal", body, now_ms)
+            if artifact_spool is not None:
+                conn.execute(
+                    _ARTIFACTS.insert().values(
+                        analysis_key=opening.analysis_key,
+                        artifact_schema_version=artifact_spool.artifact_schema_version,
+                        body=artifact_spool.body,
+                        sha256=hashlib.sha256(artifact_spool.body.encode("ascii")).hexdigest(),
+                        size_bytes=len(artifact_spool.body),
+                        created_ms=now_ms,
+                    )
+                )
+            return result
+
+    def artifact_spool(self, analysis_key: str) -> SpooledArtifacts | None:
+        with self._engine.begin() as conn:
+            row = (
+                conn.execute(select(_ARTIFACTS).where(_ARTIFACTS.c.analysis_key == analysis_key))
+                .mappings()
+                .one_or_none()
+            )
+            if row is None:
+                return None
+            return SpooledArtifacts(**{name: row[name] for name in SpooledArtifacts.model_fields})
 
     def snapshot(self, analysis_key: str) -> OutboxRow | None:
         with self._engine.begin() as conn:

@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 
 from sqlalchemy import Engine
 from tracking_artifact_fixtures import (
@@ -85,3 +86,11 @@ def table_dump(engine: Engine, table: str) -> list[tuple[str | int | None, ...]]
     order = "1, 2" if table == "tracking_outbox_events" else "1"
     with engine.connect() as conn:
         return [tuple(row) for row in conn.exec_driver_sql(f"SELECT * FROM {table} ORDER BY {order}")]
+
+
+def fail_on(engine: Engine, table: str, action: Literal["INSERT", "DELETE"]) -> None:
+    with engine.begin() as conn:
+        conn.exec_driver_sql(
+            f"CREATE TRIGGER fail_{action.lower()}_{table} BEFORE {action} ON {table} "
+            "BEGIN SELECT RAISE(ABORT, 'injected'); END"
+        )

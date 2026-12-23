@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import Engine
 from tracking_spool_fixtures import opening_and_terminal, outbox_at
 
-from setlister.tracking.artifacts import ArtifactFacts
+from setlister.tracking.artifacts import ArtifactFacts, build_artifact_bundle
 from setlister.tracking.outbox import TrackingOutbox
 from setlister.tracking.rest import MlflowRestClient, MlflowRun, build_http_client
 from setlister.tracking.spool import encode_artifact_facts
@@ -135,3 +135,7 @@ def spooled_outbox(path: Path, facts: ArtifactFacts, *, spool: bool = True) -> t
     except Exception:
         engine.dispose()
         raise
+
+
+def bundle_files(facts: ArtifactFacts) -> dict[str, bytes]:
+    return {file.path: file.data for file in build_artifact_bundle(facts).files}

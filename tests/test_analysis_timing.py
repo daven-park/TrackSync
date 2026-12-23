@@ -154,7 +154,12 @@ def test_clock_failure_leaves_the_job_unchanged(caplog):
 def test_untimed_run_is_unchanged():
     # Both futures are already done. Fix their tie order for exact INSERT sequence comparison.
     with patch("setlister.ingest.orchestrator.as_completed", iter):
-        assert upload(None) == upload(pipeline_module.AnalysisTimer(wall_ms=ticking(*UP_WALL)))
+        plain, rows = upload(None)
+        timed, timed_rows = upload(pipeline_module.AnalysisTimer(wall_ms=ticking(*UP_WALL)))
+    assert timed_rows == rows
+    index = next(i for i, sql in enumerate(plain) if sql.startswith("SELECT") and "FROM segments" in sql)
+    assert timed[index].startswith("SELECT segments.start_time")
+    assert timed[:index] + timed[index + 1 :] == plain
 
 
 @pytest.mark.parametrize(

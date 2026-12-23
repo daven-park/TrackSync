@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from setlister.catalog.models import Song
@@ -26,6 +27,7 @@ from setlister.db.database import SessionLocal
 from setlister.db.models import (
     ChunkRecord,
     ChunkStatus,
+    SegmentRecord,
     SourceLoudnessRecord,
     SourceRecord,
     SourceStatus,
@@ -81,6 +83,25 @@ def utc_now_ms() -> int:
     return time.time_ns() // 1_000_000
 
 
+def _read_pre_merge(session: Session, source_id: int) -> tuple[SegmentSpan, ...]:
+    with session.no_autoflush:
+        rows = session.execute(
+            select(
+                SegmentRecord.start_time,
+                SegmentRecord.end_time,
+                SegmentRecord.label,
+                SegmentRecord.confidence,
+                SegmentRecord.model,
+            )
+            .where(SegmentRecord.source_id == source_id)
+            .order_by(SegmentRecord.start_time, SegmentRecord.id)
+        ).all()
+    return tuple(
+        SegmentSpan(start=r.start_time, end=r.end_time, label=r.label, confidence=r.confidence, model=r.model)
+        for r in rows
+    )
+
+
 class AnalysisTimer:
     """Measures one fresh analysis (specs/111). It only records: no failure of its own reaches the job."""
 
@@ -104,6 +125,7 @@ class AnalysisTimer:
         self._chunk_overlap_seconds: float | None = None
         self._chunk_workers: int | None = None
         self._submitted: int | None = None
+        self._pre_merge_spans: tuple[SegmentSpan, ...] | None = None
         self._walls: dict[int, float] = {}
         self._resource_supported = resource_supported
 
@@ -113,6 +135,7 @@ class AnalysisTimer:
             if self._submitted == len(self._walls):
                 walls = tuple(self._walls[i] for i in range(len(self._walls)))
             return AnalysisTiming(
+                pre_merge=self._pre_merge_spans,
                 chunk_seconds=self._chunk_seconds,
                 chunk_overlap_seconds=self._chunk_overlap_seconds,
                 chunk_workers=self._chunk_workers,
@@ -152,6 +175,14 @@ class AnalysisTimer:
             except Exception:
                 self._times.pop(step, None)
                 logger.warning("Analysis timing skipped %s for source %s", step, self._source_id)
+
+    def _pre_merge(self, session: Session, source_id: int) -> None:
+        with self._lock:
+            try:
+                self._pre_merge_spans = _read_pre_merge(session, source_id)
+            except Exception:
+                self._pre_merge_spans = None
+                logger.warning("Analysis timing skipped %s for source %s", "pre_merge", source_id)
 
     def _chunk_settings(self, seconds: int, overlap: int) -> None:
         with self._lock:
@@ -348,6 +379,7 @@ def finalize_source(session: Session, source: SourceRecord, *, timer: AnalysisTi
     """
     if timer is not None:
         timer._stage("finalize")
+        timer._pre_merge(session, source.id)
     spans = merge_stored_segments(session, source.id)
     candidates = replace_candidate_tracks(session, source.id, candidate_spans(spans))
     chunks = session.query(ChunkRecord).filter_by(source_id=source.id).order_by(ChunkRecord.chunk_index).all()

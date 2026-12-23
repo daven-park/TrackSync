@@ -93,10 +93,22 @@ def open_outbox_read_write(path: Path) -> sqlite3.Connection: ...
 ```python
 REQUEUE_SCHEMA_VERSION = OUTBOX_SCHEMA_VERSION  # 2
 REQUIRED_COLUMNS: dict[str, frozenset[str]] = {
-    "tracking_outbox_runs": frozenset({
-        "analysis_key", "state", "stop_reason", "identity", "run_id", "attempts", "create_attempts",
-        "last_error", "next_attempt_ms", "lease_owner", "lease_until_ms", "updated_ms",
-    }),
+    "tracking_outbox_runs": frozenset(
+        {
+            "analysis_key",
+            "state",
+            "stop_reason",
+            "identity",
+            "run_id",
+            "attempts",
+            "create_attempts",
+            "last_error",
+            "next_attempt_ms",
+            "lease_owner",
+            "lease_until_ms",
+            "updated_ms",
+        }
+    ),
     "tracking_outbox_events": frozenset({"analysis_key"}),
     "tracking_outbox_artifacts": frozenset({"analysis_key"}),
 }

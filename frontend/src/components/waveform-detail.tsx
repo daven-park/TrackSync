@@ -39,6 +39,8 @@ export function WaveformDetail({ loudness, segments, end, currentTime, view, onV
   const pct = (time: number) => `${((time - start) / span) * 100}%`;
   const useHours = end >= 3600;
   const value = preview ?? currentTime ?? start;
+  const valueText = `${formatTimestamp(value, useHours)} · ${describe(value)}`;
+  const previewAnchor = preview !== null && tooltipAnchor((preview - start) / span);
 
   if (!onSeek && preview !== null) setPreview(null);
 
@@ -69,7 +71,7 @@ export function WaveformDetail({ loudness, segments, end, currentTime, view, onV
           "aria-valuemin": 0,
           "aria-valuemax": Math.round(end),
           "aria-valuenow": Math.round(value),
-          "aria-valuetext": formatTimestamp(value, useHours),
+          "aria-valuetext": valueText,
           onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
             const next = keyPreview(event.key, event.shiftKey, value, end);
             if (next !== null) {
@@ -134,13 +136,13 @@ export function WaveformDetail({ loudness, segments, end, currentTime, view, onV
             />
           )}
         </div>
-        {preview !== null && (
+        {previewAnchor && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-1 z-20 -translate-x-1/2 -translate-y-full rounded-md bg-secondary px-2 py-1 text-xs font-medium tabular-nums text-on-secondary"
-            style={{ left: pct(preview) }}
+            className={`${TOOLTIP} ${TOOLTIP_ALIGN[previewAnchor.align]} bg-secondary tabular-nums text-on-secondary`}
+            style={{ left: `${previewAnchor.left}%` }}
           >
-            {formatTimestamp(preview, useHours)}
+            {valueText}
           </div>
         )}
         {preview === null && hover && anchor && (

@@ -93,7 +93,7 @@ it("previews while dragging and seeks once on release", () => {
   expect(root).toHaveAttribute("aria-valuenow", "1300");
   fireEvent.pointerMove(root, point(300));
   expect(parseFloat(screen.getByTestId("preview-cursor").style.left)).toBeCloseTo(50, 3);
-  expect(root).toHaveAttribute("aria-valuetext", "25:00");
+  expect(root).toHaveAttribute("aria-valuetext", "25:00 · 미분류");
   expect(root).toHaveTextContent("25:00");
   expect(onSeek).not.toHaveBeenCalled();
   fireEvent.pointerUp(root, point(400));
@@ -145,7 +145,7 @@ it("moves the preview with keys and seeks on enter", () => {
   expect(key("ArrowRight")).toBe(false);
   key("ArrowRight");
   key("ArrowRight", true);
-  expect(root).toHaveAttribute("aria-valuetext", "17:50");
+  expect(root).toHaveAttribute("aria-valuetext", "17:50 · 미분류");
   expect(root).toHaveAttribute("aria-valuenow", "1070");
   expect(props.onViewChange).not.toHaveBeenCalled();
   expect(onSeek).not.toHaveBeenCalled();
@@ -170,6 +170,38 @@ it("moves the preview with keys and seeks on enter", () => {
   expect(props.onViewChange).toHaveBeenLastCalledWith(1200, false);
   expect(key(" ")).toBe(false);
   expect(onSeek).toHaveBeenCalledExactlyOnceWith(1800);
+});
+
+it("names the labels at the preview for touch and keyboard", () => {
+  const { root, props, rerender, onSeek } = setup();
+  const segments = [
+    { startTime: 1200, endTime: 1500, label: "singing" as const, confidence: null },
+    { startTime: 1300, endTime: 1400, label: "talk" as const, confidence: null },
+  ];
+  const detail = (currentTime: number | null) => (
+    <WaveformDetail {...props} segments={segments} currentTime={currentTime} onSeek={onSeek} />
+  );
+  rerender(detail(null));
+  fireEvent.pointerDown(root, { ...point(100), pointerType: "touch" });
+  fireEvent.pointerMove(root, { ...point(150), pointerType: "touch" });
+  const touch = "22:30 · 완곡 가창 + 대화/소통";
+  expect(root.textContent).toBe(touch);
+  const tooltip = screen.getByText(touch);
+  expect(tooltip).toHaveClass(TOOLTIP, "bg-secondary", "tabular-nums", "text-on-secondary", "translate-x-0");
+  expect(parseFloat(tooltip.style.left)).toBeCloseTo(25, 3);
+  expect(root.getAttribute("aria-valuetext")).toBe(touch);
+
+  fireEvent.pointerCancel(root, { ...point(150), pointerType: "touch" });
+  expect(root.getAttribute("aria-valuetext")).toBe("20:00 · 완곡 가창");
+  rerender(detail(1350));
+  fireEvent.keyDown(root, { key: "ArrowRight" });
+  const keyboard = "22:35 · 완곡 가창 + 대화/소통";
+  expect(root.textContent).toBe(keyboard);
+  expect(root.getAttribute("aria-valuetext")).toBe(keyboard);
+  fireEvent.keyDown(root, { key: "Escape" });
+  expect(root.getAttribute("aria-valuetext")).toBe(touch);
+  expect(screen.queryByTestId("preview-cursor")).toBeNull();
+  expect(onSeek).not.toHaveBeenCalled();
 });
 
 it("is read only without a player", () => {

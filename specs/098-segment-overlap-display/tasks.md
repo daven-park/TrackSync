@@ -108,7 +108,14 @@ contract 6절 표 그대로 — T9(`waveform-detail.test.tsx` `aria-valuetext` �
     기대: rect 정확히 100개, rect[0]·[49] `fill-outline`, [50]·[99] `fill-secondary`; 호출 100번. (`bars` 분모로 구현하면 [50]·[99]가 `fill-outline`이라 깨져야 한다.)
   - RED 메모: 첫 STOPPED 시도(`.agent-reports/098-T5.md`)는 끝 100 입력에 막대 240을 기대해 계약과 어긋났다 — 위 두 입력으로 바꾼 것이 정정이다.
 - 커밋: `feat(frontend): colour the overview by the exclusive label`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `da7bad6`
+- 검토(Claude, 2026-12-23): 범위 `78fbc9d..da7bad6` 커밋 하나·파일 두 개(`waveform-overview.tsx` +9/−4·`waveform-overview.test.tsx` +54/−1, 지운 줄은 vitest import 한 줄), 트레일러 `Task: 098-T5`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과(exit 0).
+  D·B 파일·`loudness-bars.tsx`·호출부 0줄. 구현이 contract 3.1절 그대로: `labelAt` import 제거, `useMemo(() => { values = aggregateBars(loudness, 0, end, bars, DISPLAY_METHOD); labels = values.map(… exclusiveLabelAt(segments, ((i + 0.5) / values.length) * end)) }, [loudness, segments, end, bars])` — 분모 `values.length`, 의존성 4개 계약과 같음(`currentTime`·`view` 없음).
+  포인터·누르기·창 끌기·커서·마커·`onSeek`/`onViewChange` 경로 0줄 변경(T6 버튼 규칙은 아직 없음 — 계약대로 T6 몫). 기존 테스트 3개 본문 0줄 변경, `vi.mock`은 실제 함수를 감싸고 `beforeEach` `mockClear`로 분리.
+  값 대조: 240초·막대 240 — 가운데 `i + 0.5`초라 [119] 119.5초 talk만 → `fill-outline`, [120] 120.5초 talk+singing → 배타 singing `fill-secondary`; 호출 240 → `currentTime` 30(같은 참조) 240 → 새 구간 배열 480. 100초 — `overviewBarCount(null)` 240이지만 `aggregateBars` `min(240, ceil(100))` = 100개, [49] 49.5초 outline·[50] 50.5초 secondary, 호출 100.
+  `bars` 분모 회귀면 [50]이 50.5/240×100 ≈ 21.04초, [99]가 ≈ 41.46초로 둘 다 talk → `fill-outline`이라 둘째 테스트가 깨진다(산술 확인, 제품 파일 변형은 하지 않음). 240 테스트는 `values.length === bars`라 분모를 가르지 않고 메모만 검증 — 분모는 100초 테스트가 맡는다.
+  검토자 재실행: `waveform-overview.test.tsx` 5 passed(Node 22.24.0, 커버리지 끔). Codex 증거(`.agent-reports/098-T5.md`, gitignore 확인, 전체는 재실행 아님): RED 2 failed([120]·[50]이 `fill-outline opacity-50`), GREEN 2 passed; VERIFY lint·typecheck 통과, vitest 88파일 473건, 커버리지 4종 100%. 첫 STOPPED 기록은 `.agent-reports/098-T5.previous-STOPPED.md`에 보존.
+  차단 사항 없음 → T6 진행 가능.
 
 ### T6 개요는 마우스 주 버튼이 아니면 누르기·창 끌기를 시작하지 않는다
 - 담당: Codex · AC: AC-6

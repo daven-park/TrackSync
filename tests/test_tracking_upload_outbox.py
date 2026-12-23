@@ -3,6 +3,7 @@ import logging
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import httpx
@@ -14,7 +15,7 @@ from tracking_artifact_fixtures import (
     live_full_artifacts,
     upload_failed_artifacts,
 )
-from tracking_spool_fixtures import outbox_at, table_dump
+from tracking_spool_fixtures import opening_and_terminal, outbox_at, table_dump
 from tracking_upload_fixtures import (
     BASE_URI,
     EXPERIMENT,
@@ -29,7 +30,10 @@ from tracking_upload_fixtures import (
 )
 
 from setlister.tracking.artifacts import ARTIFACT_FILES, ArtifactFacts
+from setlister.tracking.keys import analysis_key
+from setlister.tracking.lifecycle import open_tracking_runtime
 from setlister.tracking.outbox import StopReason, TrackingOutbox
+from setlister.tracking.recorder import OutboxRecorder
 from setlister.tracking.rest import (
     FailureKind,
     MlflowRestClient,
@@ -462,3 +466,80 @@ def test_uploader_module_imports_only_allowed_modules() -> None:
         ("setlister.tracking.spool", "SpoolStatus"),
         ("setlister.tracking.spool", "load_artifact_bundle"),
     }
+
+
+_SOURCE_ID = 987654321
+_CREATED_AT = datetime(2031, 7, 9, tzinfo=UTC)
+
+
+def _finish(recorder: OutboxRecorder, facts: ArtifactFacts) -> bool:
+    opening, terminal = opening_and_terminal(facts)
+    epoch = datetime(1970, 1, 1, tzinfo=UTC)
+    return recorder.analysis_finished(
+        _SOURCE_ID,
+        _CREATED_AT,
+        started_at=epoch + timedelta(milliseconds=opening.start_time_ms),
+        tags=opening.tags,
+        outcome=terminal.outcome,
+        ended_at=epoch + timedelta(milliseconds=terminal.end_time_ms),
+        record=terminal.record,
+        run_kind=opening.run_kind,
+        artifacts=facts,
+    )
+
+
+@pytest.mark.parametrize("artifact_uploads", [True, False])
+def test_runtime_wires_the_uploader_only_when_asked(tmp_path: Path, artifact_uploads: bool) -> None:
+    path = tmp_path / "t" / "outbox.db"
+    path.parent.mkdir()
+    fake = ArtifactMlflow()
+    facts = live_full_artifacts()
+    runtime = open_tracking_runtime(
+        {
+            "SETLISTER_TRACKING_URI": BASE_URI,
+            "SETLISTER_TRACKING_SALT": "s" * 32,
+            "SETLISTER_TRACKING_OUTBOX_PATH": str(path),
+        },
+        data_root=tmp_path / "audio",
+        transport=httpx.MockTransport(fake.handler),
+        clock_ms=FakeClock().ms,
+        interval_seconds=0.01,
+        **({"artifact_uploads": True} if artifact_uploads else {}),
+    )
+    assert runtime is not None
+    try:
+        assert _finish(runtime.recorder, facts) is True
+        runtime.start()
+        assert fake.completed.wait(10)
+    finally:
+        assert runtime.close()
+
+    key = analysis_key(b"s" * 32, _SOURCE_ID, _CREATED_AT)
+    puts = [label for label in fake.labels if label.startswith("PUT ")]
+    assert fake.labels[-2:] == ["runs/update", "runs/set-tag"]
+    if artifact_uploads:
+        assert puts == PUTS and len(puts) == 11 and puts[-1] == "PUT manifest.json"
+        assert fake.labels[-13:-2] == puts
+        assert fake.store == bundle_files(facts.model_copy(update={"analysis_key": key}))
+    else:
+        assert puts == []
+    engine, outbox = outbox_at(path)
+    try:
+        row = outbox.snapshot(key)
+        assert row and row.state == "finalized"
+        assert outbox.artifact_spool(key) is None
+    finally:
+        engine.dispose()
+
+
+def test_app_lifespan_keeps_artifact_uploads_off() -> None:
+    main = Path(__file__).resolve().parents[1] / "src/setlister/api/main.py"
+    calls = [
+        node
+        for node in ast.walk(ast.parse(main.read_text(encoding="utf-8")))
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "open_tracking_runtime"
+    ]
+    assert calls
+    assert all(keyword.arg != "artifact_uploads" for call in calls for keyword in call.keywords)

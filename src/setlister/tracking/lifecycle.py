@@ -15,7 +15,8 @@ from setlister.tracking.config import TrackingConfigError, load_tracking_config
 from setlister.tracking.outbox import OutboxError, TrackingOutbox, ensure_outbox_schema, make_outbox_engine
 from setlister.tracking.recorder import OutboxRecorder
 from setlister.tracking.rest import MlflowRestClient, build_http_client
-from setlister.tracking.sender import ArtifactUpload, OutboxSender, PassResult
+from setlister.tracking.sender import OutboxSender, PassResult
+from setlister.tracking.uploader import SpoolArtifactUploader
 
 _logger = logging.getLogger("setlister.tracking")
 DRAIN_INTERVAL_SECONDS = 10.0
@@ -155,7 +156,7 @@ def open_tracking_runtime(
     data_root: Path,
     transport: httpx.BaseTransport | None = None,
     clock_ms: Callable[[], int] = wall_clock_ms,
-    upload_artifacts: ArtifactUpload | None = None,
+    artifact_uploads: bool = False,
     interval_seconds: float = DRAIN_INTERVAL_SECONDS,
     drain_limit: int = DRAIN_LIMIT,
     join_seconds: float = STOP_JOIN_SECONDS,
@@ -183,12 +184,13 @@ def open_tracking_runtime(
             outbox = TrackingOutbox(engine)
             recorder = OutboxRecorder(outbox, salt=config.salt)
             client = MlflowRestClient(config.uri, http)
+            upload = SpoolArtifactUploader(outbox, client) if artifact_uploads else None
             sender = OutboxSender(
                 outbox,
                 client,
                 experiment=config.experiment,
                 clock_ms=clock_ms,
-                upload_artifacts=upload_artifacts,
+                upload_artifacts=upload,
             )
             runtime = TrackingRuntime(
                 engine=engine,

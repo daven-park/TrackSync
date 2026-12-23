@@ -1,7 +1,7 @@
 ---
 id: "115"
 title: 멈춘 outbox 행 하나를 백업 뒤 다시 대기열로 (오프라인 requeue CLI, 삭제·finalize·네트워크 없음)
-status: Draft          # 2026-12-23 설계(Claude). D1~D12·K1~K8 총괄 승인 대기. 승인 전 구현 금지
+status: Planned        # 2026-12-23 총괄 승인(D1~D12·K1~K8 권고대로, 106 C2 결정 아님) + 승인 전 probe 11~15 반영(Claude). T1부터 시작 가능
 milestone: Post-MVP
 domains: [ING]
 prd: [NFR-04, NFR-10]
@@ -49,6 +49,22 @@ depends_on: ["099", "101", "105", "106", "114"]
 9. **불완전한 백업.** 백업 바이트를 반으로 자른 파일은 `PRAGMA integrity_check`에서 `database disk image is malformed`(`sqlite3.DatabaseError`)다. 검증은 연결을 `finally`로 닫아야 한다 — 닫지 않으면 Windows에서 파일이 잠겨 임시 폴더 정리가 실패했다.
 10. **`VACUUM INTO`는 대안이지만 쓰지 않는다.** 있는 파일에는 `output file already exists`로 거절하지만 빈 파일은 받고, 트랜잭션 안에서는 `cannot VACUUM from within a transaction`이다. 페이지 복사가 아니라 다시 쓴 파일이다(D5 대안).
 
+**승인 뒤·Planned 전 추가 probe** (2026-12-23, 저장소 밖 scratchpad `p115b/probe.py`·`child.py`, 로그 `p115b/probe.log`; 새 임시 폴더의 합성 파일만, 실제 DB·outbox·네트워크 없음, Python 3.12.10, SQLite 3.49.1).
+잠금 반례는 **12초 제한을 건 자식 프로세스**(`subprocess.run(timeout=12)`, probe 전용 — 제품·테스트는 서브프로세스를 쓰지 않음)에서 돌렸다.
+
+11. **`Connection.backup()`은 잠금에서 끝나지 않는다.** CPython 루프는 `sqlite3_backup_step`이 `SQLITE_BUSY`·`SQLITE_LOCKED`면 `sleep`(0.25초) 뒤 무한히 다시 시도한다 — 연결의 `timeout=2.0`은 한 단계의 대기만 묶는다.
+    delete 모드 outbox를 다른 연결이 `BEGIN EXCLUSIVE`로 쥐거나, WAL outbox를 다른 연결이 `locking_mode=EXCLUSIVE`로 쓴 채 두면, 일반 `src.backup(dst)`는 **두 경우 모두 12초 제한에서 강제 종료**(돌아오지 않음).
+    같은 조건에서 `progress` 콜백이 상태 `SQLITE_BUSY`(5)·`SQLITE_LOCKED`(6)에서 예외를 던지면 **3.19초·3.17초에 중단**된다(콜백이 받은 상태 `[5]`). 앱의 보통 모양(WAL, 다른 쓰는 쪽이 `BEGIN IMMEDIATE`를 쥠)은 막지 않는다: 0.03초 `DONE`(상태 `[101]`).
+    자식 없이 같은 프로세스에서도 재현된다: 잠금을 `threading.Timer(6초)`가 풀게 하면 일반 백업은 6.12초 뒤 **성공**(잠금이 풀릴 때까지 기다림), 콜백 백업은 3.20초에 중단 — 이 모양이면 잘못된 구현도 테스트를 멈추게 하지 않고 시간·결과 단언에서 실패한다(계약 6.4).
+12. **백업 전 단계는 이미 묶여 있다.** 같은 `BEGIN EXCLUSIVE` 아래 `mode=rw` 열기 + `SELECT count(*) FROM sqlite_master`는 3.25초에 `OperationalError: database is locked`(`sqlite_errorcode` 5)로 끝난다. 쓰기 쪽 `BEGIN IMMEDIATE`(0.3초 시한)도 묶여 있고 `in_transaction` 거짓이다.
+13. **SQLite는 `.partial` 옆의 남은 보조 파일을 지운다.** `X.partial` 옆에 미리 둔 `X.partial-wal`(SQLite 아닌 바이트)·`X.partial-journal`(0 바이트 600개)은 백업·`journal_mode=DELETE` 전환 뒤 **둘 다 없어졌다**(오류 없음).
+    전환 중에는 `X.partial-wal`·`X.partial-shm`이 잠깐 생기고(백업 직후 헤더가 `wal`), 닫은 뒤 `X.partial`만 남는다. 따라서 계약 4절 1단계의 이름 사전 검사가 "미리 있던 파일을 건드리지 않는다"의 유일한 보장이다(진짜 hot journal이면 지우는 대신 `.partial`에 되감는다).
+    `mode=ro` 원본 연결은 outbox 옆에 `-wal`·`-shm`을 만들 수 있고 스스로 지우지 못한다 — 쓰기 연결 `db`가 백업 동안 열려 있다가 마지막에 닫혀야 정리된다(요청 순서 그대로).
+14. **권한·배타 생성.** `Path.touch(mode=0o600, exist_ok=False)`는 `O_CREAT|O_EXCL`이라 두 번째 호출이 `FileExistsError`다. 이 Windows에서는 모드가 무시되어 `0o666`·쓰기 가능(백업 정상)이다. POSIX에서는 umask가 비트를 더 뺄 뿐이라 `0o600` 이하다.
+    하드 링크한 최종 이름은 같은 파일이라 같은 모드이고, 이미 있는 최종 이름으로의 `hardlink_to`는 `FileExistsError`(기존 파일 그대로), `.partial` 해제 뒤 최종 이름 `st_nlink` 1이다.
+15. **커밋 결과.** 성공한 `COMMIT` 뒤 `in_transaction` 거짓, `close()` 오류 없음, 다른 연결에서 행 `pending`. delete 모드에서 읽는 쪽이 SHARED를 쥐면 `COMMIT`은 0.41초(시한 0.3초)에 `SQLITE_BUSY`, `in_transaction` 참, `ROLLBACK` 뒤 행 `stopped` 그대로.
+    pydantic `strict` 모델은 `StopReason` 필드에 문자열 `"permanent"`를 거절한다(`is_instance_of`) — 허용 집합 확인 뒤 `StopReason(...)`·`RunIdentity(...)`로 바꿔 넣는다(`StrEnum`이라 `"permanent" in frozenset({StopReason.PERMANENT})`는 참).
+
 ## 범위와 완료 조건
 
 T1~T5로 끝난다. 바꾸는 제품 파일은 새 모듈 하나다.
@@ -75,7 +91,8 @@ T1~T5로 끝난다. 바꾸는 제품 파일은 새 모듈 하나다.
 - R4 (자격, D6·D7·D8). 행이 없으면 `not_found`, `state != 'stopped'`이면 `not_stopped`. `stop_reason`이 `permanent`·`attempts_exhausted`가 아니면 `reason_not_allowed`,
   `identity`가 `resolved`·`unresolved`가 아니면 `identity_unconfirmed`, 스풀 행이 있으면 `spool_present`. 저장값이 어긋나면(키·정수 형식, `resolved`인데 `run_id` 없음 등) `invalid_stored_data`. **거절은 백업을 만들지 않는다.**
 - R5 (백업, D5·D9). 바꾸기 전에 같은 폴더에 `tracking-outbox-requeue-<key>-<now_ms>.sqlite3`를 만든다: 배타 생성한 `.partial`에 별도 읽기 연결의 SQLite 백업 API(WAL 커밋 포함, 한 번에) → `journal_mode=DELETE` → 닫기 → 읽기 전용으로 다시 열어 `integrity_check`·`user_version`·표별 행 수·대상 행 확인 값 검증 → 하드 링크로 최종 이름(덮어쓰기 없음) → `.partial` 이름 해제.
-  어느 단계든 실패하면 outbox를 바꾸지 않고 `backup_failed`다. 최종 이름·`.partial`·그 보조 파일 이름이 이미 있으면 시작하지 않는다.
+  어느 단계든 실패하면 outbox를 바꾸지 않고 `backup_failed`다. 최종 이름·`.partial`·그 보조 파일 이름이 이미 있으면 시작하지 않는다(미리 있던 파일은 지우지도 바꾸지도 않는다 — 관찰 13).
+  원본이 잠겨 백업 단계가 `BUSY`·`LOCKED`이면 다시 시도하지 않고 묶인 시간 안에 `backup_failed`다(관찰 11, 계약 4절 `stop_on_busy`). 새 `.partial`(따라서 최종 이름)은 지원되는 곳에서 소유자만 읽고 쓴다(`0o600`, 관찰 14).
 - R6 (원자성·오래된 상태, D6·D10). 백업 뒤 `BEGIN IMMEDIATE`(시한 2초) 안에서 행을 다시 읽어 백업에서 확인한 값과 같고 R4를 다시 통과할 때만, 계약 4절 조건부 `UPDATE`(099 `requeue`와 같은 값) 한 문장을 실행하고 `rowcount == 1`이면 `COMMIT`한다.
   값이 바뀌었거나 `rowcount != 1`이면 `ROLLBACK`·`stale_state`(백업은 남는다). 잠금을 못 얻거나 커밋이 잠금으로 실패하면 `ROLLBACK`·`outbox_busy`. 다른 행·사건·스풀은 바뀌지 않는다.
 - R7 (출력, D11). stdout에 `canonical_json` JSON 하나(계약 5절). 성공은 키·이전 이유·식별 상태·시도·`updated_ms`·`requeued_at_ms`·백업 파일 이름(경로 없음). 거절은 이유 코드·`mutated: false`(백업이 남았으면 그 이름). 경로·salt·태그·본문·예외 문구 없음, stderr 빔.
@@ -88,11 +105,12 @@ T1~T5로 끝난다. 바꾸는 제품 파일은 새 모듈 하나다.
 - AC-2 (R3, R4). 이유 7개 × 식별 3개 × 스풀 유무, 모르는 이유·식별, `pending`·`finalized`·없는 키, 버전 1·3, 표·열 없음, 변조 값이 계약 6.3 표의 거절 코드대로이고, **모든 거절에서 outbox 지문이 같고 백업 파일이 없다.**
 - AC-3 (R5). 쓰는 쪽이 열려 `-wal`에만 커밋이 있어도 백업이 그 값을 담고(반례: 파일 복사는 놓침), 백업은 `delete` 모드 단일 파일·`integrity_check ok`·행 수 같음이다.
   최종 이름·`.partial`·보조 파일 이름이 미리 있으면 14이고 그 파일이 그대로다. 백업 API 실패·검증 실패(잘린 파일·행 수 불일치 주입)는 14이고 outbox가 그대로다.
+  다른 연결이 delete 모드 outbox를 `BEGIN EXCLUSIVE`로 쥐고 있으면 백업이 시한(계약 6.4) 안에 14이고 outbox가 그대로다. POSIX에서 새 백업의 그룹·기타 권한 비트가 0이다(Windows는 `skipif`).
 - AC-4 (R6). 허용 행 하나만 `pending`이 되고 결과가 099 `TrackingOutbox.requeue` 쌍둥이와 세 표 전체가 같다(행 값·사건·스풀). 백업에는 바꾸기 전 값이 있다.
   백업 뒤·잠금 전에 다른 연결이 행을 바꾸면(이유 변경·다른 requeue·재멈춤) 15이고 outbox는 그 변경만 담는다. 백업 뒤 다른 연결이 쓰기 잠금을 쥐고 있으면 7이고 outbox는 그대로, 백업은 남고 출력에 그 이름이 있다. delete 모드에서 읽는 쪽이 SHARED를 쥐어 커밋이 막히면 7이고 바뀌지 않는다.
 - AC-5 (R7, R8). CLI가 계약 5절 종료 코드표대로 끝나고 stdout JSON 하나·stderr 빔이다. 소켓을 막아도 성공하고, `SETLISTER_TRACKING_OUTBOX_PATH`가 다른 outbox를 가리켜도 그 파일은 바뀌지 않는다. 출력에 경로·`SECRET`·`PATH_TOKEN`이 없다. 같은 입력·같은 시계면 같은 바이트다.
 
-## 결정 (총괄 승인 대기 — 아래 권고가 이 설계의 기본값)
+## 결정 (2026-12-23 총괄 승인 — 아래 권고 그대로)
 
 | ID | 질문 | 권고 | 대안 | 영향 태스크 |
 |---|---|---|---|---|
@@ -108,6 +126,19 @@ T1~T5로 끝난다. 바꾸는 제품 파일은 새 모듈 하나다.
 | D10 | 오래된 상태 | **조건부 `UPDATE`가 `stop_reason`·`identity`·`updated_ms`·`attempts`·`create_attempts`를 조건으로**(관찰 4), 잠금 안 재확인과 이중 | `--expect-updated-ms` 인자 — 114 출력과 맞춰 보는 낙관적 토큰. 배정한 인자 밖이라 후속(FO-3) | T4 |
 | D11 | 출력·종료 코드 | 계약 5절 표(0, 4~15, 64). 거절에도 `mutated: false` | 114 코드 재사용만 — 거절 이유가 섞임 | T5 |
 | D12 | 시계·환경 | **`time.time_ns() // 1_000_000`을 `main`의 주입 가능한 `clock_ms`로**, 환경 변수 없음 | 시계 없이 `updated_ms + 1` — 전송자가 `next_attempt_ms <= now`로 즉시 잡으므로 동작은 같지만 감사 시각이 틀림 | T5 |
+
+### 승인 뒤 명확화 (관찰 11~15, 운영 범위 넓힘 없음)
+
+| ID | 내용 | 근거 | 계약 |
+|---|---|---|---|
+| E1 | 백업은 `src.backup(dst, progress=stop_on_busy)`: 상태가 `SQLITE_BUSY`·`SQLITE_LOCKED`면 `sqlite3.OperationalError`를 던져 백업을 끝내고 `backup_failed`(`.partial` 이름). 다시 시도·대기 반복 없음. 한 단계 대기는 연결 시한 2초가 묶고 측정 3.2초 | 관찰 11 | 4절 3단계, 6.4 |
+| E2 | 백업 전 잠금(열기·자격 읽기)은 지금 계약대로 `outbox_unavailable`(6)이고 이미 묶여 있다(측정 3.25초). 새 거절 코드·분류 없음 | 관찰 12 | 2절, 4절, 6.2 |
+| E3 | `.partial`은 `Path.touch(mode=0o600, exist_ok=False)`로 배타 생성(기존 `open("xb")` 대신). Windows에서는 모드가 무시되고 분기도 없다. 권한 단언은 POSIX만 | 관찰 14 | 4절 2단계, 6.4 |
+| E4 | **신뢰하는 폴더 가정.** outbox 폴더는 운영자·앱 계정만 쓸 수 있다고 가정한다. 이름 사전 검사와 사용 사이, 검증과 하드 링크 사이, 경로 검사와 두 번째 열기(백업 원본) 사이에 다른 주체가 이름을 만들거나 바꾸는 것은 막지 않는다. 검증의 확인 값·행 수 비교는 우연한 교체를 잡지만 같은 내용의 사본은 구별하지 못한다 | 관찰 8·13 | 4절 "가정" |
+| E5 | **남은 파일·같은 이름.** 미리 있는 최종 이름·`.partial`·그 `-journal`·`-wal`·`-shm`은 바꾸거나 지우거나 덮어쓰지 않고 거절(`backup_name` 없음). 이전 실패의 `.partial`은 그대로 남고, 다음 실행은 새 `now_ms`라 이름이 다르다. 같은 밀리초 충돌은 거절이고 다시 실행하면 된다. 정리는 FO-4 | 관찰 13·14 | 4절 1·2·5단계 |
+| E6 | **커밋 뒤 결과.** `requeued`는 `COMMIT`이 돌아온 뒤에만이다. 커밋 뒤에는 거절을 만들지 않는다: `sqlite3.Error → 거절` 변환은 `try`의 `except`에만 있고 `db.close()`는 `finally`라, 커밋 뒤 닫기 오류는 거절(`mutated: false`)이 아니라 처리되지 않은 예외다(출력 쓰기 실패도 같음). 커밋 실패는 `in_transaction`이면 `ROLLBACK` 뒤 거절이고 행은 그대로다 | 관찰 15 | 4절 8·9단계, 6.5 |
+| E7 | 최종 import 집합은 24개(`typing.NoReturn` 더함 — argparse `error` 재정의 반환형, 114와 같음). 단계별 정확한 집합은 계약 1절 표 | 114 `_InspectParser` | 1절 |
+| E8 | `RowGuard`의 열거 필드는 허용 집합 확인 뒤 `StopReason(...)`·`RunIdentity(...)`로 바꿔 넣는다(strict가 문자열을 거절) | 관찰 15 | 3절 4단계 |
 
 ## 계약 충돌 (선행 문서는 고치지 않음 — 총괄이 정리)
 
@@ -127,6 +158,8 @@ T1~T5로 끝난다. 바꾸는 제품 파일은 새 모듈 하나다.
 - 허용 행도 원인이 그대로면 다시 멈춘다(403·신뢰할 수 없는 `artifact_uri` 등 → `permanent`). 피해는 시도 한 번과 `log_batch` 재전송(099 멱등)뿐이다.
 - `unresolved` 행의 생성이 이전에 `transient`로 기록됐지만 서버에서 실제로 생겼다면 다시 검색이 못 찾을 때 중복이 생길 수 있다 — 099 전송자의 기존 위험이며 115가 늘리지 않는다(`find_runs` 먼저).
 - 백업은 outbox 전체 사본이라 태그·스풀 본문 같은 민감 값을 같은 폴더·같은 권한으로 남긴다. 자동 정리가 없어 쌓인다(보존·정리는 FO-4·G-Z6).
+- 신뢰하는 폴더 가정(E4) 밖, 즉 다른 계정이 outbox 폴더에 쓸 수 있으면 이름 경합·`.partial` 교체를 막지 못한다. 그런 폴더에서 실행하지 않는 것은 G-Z6 운영 절차다.
+- `COMMIT`이 `SQLITE_BUSY`·`LOCKED`가 아닌 입출력 오류로 실패하면 SQLite가 되돌렸다고 보고 `mutated: false`로 알린다. 커밋 지점 뒤의 드문 입출력 오류는 구별하지 못한다 — 114로 행을 다시 보면 확인된다.
 - POSIX 폴더 `fsync`를 하지 않는다(Windows에서 시험할 수 없는 분기, 100% 커버리지). 전원 차단 시 최종 이름이 사라질 수 있으나 outbox 변경은 백업 뒤이므로 "백업 없는 변경"은 생기지 않는다 — 단 이름 항목 유실은 남는다.
 - 앱이 실행 중이면 커밋 직후 앱의 전송자가 그 행을 보낸다(네트워크는 앱). 그 실행은 G-Z6 운영 절차다.
 
@@ -147,7 +180,9 @@ T1~T5로 끝난다. 바꾸는 제품 파일은 새 모듈 하나다.
 - 2026-12-23 설계(Claude, 이 스펙): 모듈 하나, `sqlite3`만, 연결은 쓰기 하나·백업 읽기 하나·검증 읽기 하나. 새 pydantic 모델은 `RequeueArgs`·`RowGuard`·`TableCounts` 셋(보고서는 `canonical_json` dict), 새 Protocol·추상 클래스 없음.
 - 2026-12-23 설계: 이 스펙은 106 C2를 결정하지 않고 101 G-Z5·G-Z6을 열지 않는다. 스풀 행·`artifacts_*`·`create_unconfirmed`를 거절해 C2·중복 Run과 무관한 행만 다룬다.
 
+- 2026-12-23 총괄 승인: D1~D12·K1~K8 권고 그대로, 격리 구현용. K8은 **스풀 없는 허용 `permanent` 행의 requeue만**이며 106 C2 결정을 뜻하지 않는다. 실제 실행 없음(G-Z6).
+- 2026-12-23 Planned 전 확인(Claude): 관찰 11~15 probe, 명확화 E1~E8, 계약 1절 단계별 import 표·6절 추가 행, tasks 시작 조건. 새 사용자 결정·새 거절 코드·새 인자 없음.
+
 ## 미결 사항
 
-- D1~D12·K1~K8 총괄 승인. 특히 D7(허용 이유 둘), D8(스풀·`create_unconfirmed` 거절), D9(`.partial` + 하드 링크), K8(`permanent`와 C2 범위).
-- 시작 조건: 승인 뒤 T1. 운영 outbox 실행은 G-Z6.
+- 없음(설계 범위). 시작 조건 충족 — T1부터. 운영 outbox 실행은 G-Z6, FO-1~FO-7은 범위 밖 그대로.

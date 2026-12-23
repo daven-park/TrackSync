@@ -6,8 +6,8 @@
 
 ## 공통
 
-- **시작 조건: 미충족.** spec.md "결정" D1~D8 총괄 승인이 먼저다. 승인되면 spec `status: Planned`로 올리고 T1부터 순서대로 시작한다.
-  T1·T3·T4는 D1·D2·D5 선택과 무관하다. D1이 (b)(102 v2)로 바뀌면 102 계약 변경이 먼저이고 T2만 다시 쓴다. C2(사용자 결정)는 113을 막지 않으며 113은 C2를 추정하지 않는다.
+- **시작 조건: 충족.** spec.md "결정" D1~D8이 2026-12-23 권고 그대로 총괄 승인됐다(offline dry-run 한정, spec `status: Planned`). T1부터 순서대로 시작한다.
+  이 승인은 106 C2 승인이 아니다. 113은 C2를 추정하지 않고, 실제 등록·활성화는 하지 않는다.
 - **구현은 Codex**(codex-relay), 태스크 하나씩. 값·이름·문구·시그니처는 [contract.md](contract.md) 1~6절에서 **그대로 복사**한다.
 - 기준: `922600a`(112 Done) 위 113 설계 커밋.
 - **수정 파일이 아닌 것**: `src/setlister/tracking/*`, 새 두 파일 밖의 `src/setlister/pipeline/*`(110 `analysis_snapshot.py`·111 `live_facts.py` 포함), `ingest/*`·`api/*`·`db/*`·`segmentation/*`·`recognition/*`, `scripts/*`,
@@ -50,7 +50,7 @@
 - 메모:
   - contract 3.1·3.2절. 판정 순서(단계 → 0행 → 시계 → 110)를 그대로. `BackfillRefused`는 `from None`, `str(exc) == reason.value`.
   - 6.3절 앞 일곱 줄. 반례 두 줄(`is_stub=True`·`git_sha="0123abc"` 직접 호출 결과)은 "정책이 그 값을 쓰지 않음"을 보여 주는 대조로만 쓴다.
-  - **D1·D5·D6 승인 문구에 맞춘다.** 승인이 권고와 다르면 멈추고 보고한다(추정해서 바꾸지 않음).
+  - D1·D5·D6은 권고 그대로 승인됐다(0행 거절, `git_sha=None` → `unknown`, 시각 D6). 이와 다르게 구현해야 할 것 같으면 멈추고 보고한다.
 - 커밋: feat(backfill): refuse analyses whose stored rows cannot back a run
 
 ### T3 dry-run 결과는 정해진 키의 개인정보 없는 JSON 하나다
@@ -70,7 +70,7 @@
 - 테스트: integration — tests/test_backfill_read_only.py::test_read_only_uri_escapes_the_path, tests/test_backfill_read_only.py::test_special_path_reads_without_writing, tests/test_backfill_read_only.py::test_unescaped_uri_counterexample_creates_a_file, tests/test_backfill_read_only.py::test_wal_reader_sees_only_committed_rows_and_changes_no_bytes, tests/test_backfill_read_only.py::test_one_session_reads_one_snapshot, tests/test_backfill_read_only.py::test_unavailable_databases_are_not_created
 - 수정 파일: src/setlister/pipeline/backfill.py, tests/backfill_fixtures.py, tests/test_backfill_read_only.py
 - 메모:
-  - contract 4절. `creator` + `NullPool` + `begin` 이벤트 `BEGIN`, `query_only`, 즉시 확인 SELECT. 오류 문구는 `"database is unavailable"` 하나.
+  - contract 4절. `creator` + `NullPool` + `begin` 이벤트 `BEGIN`, `query_only`, 즉시 확인 SELECT. 오류 문구는 `"database is unavailable"` 하나. 닫힌 WAL DB의 `-shm`·`-wal` 생성은 D4대로 남는 부작용(막지 않음).
   - 6.4절 표 전부. 도우미 `file_db`·`fingerprint`를 추가한다. `fingerprint`는 Windows에서 `-shm`을 못 읽으면 sha 자리를 `None`으로 두고 크기·mtime만 비교한다.
   - 반례 테스트는 SQLite 동작을 고정하는 것이지 제품 코드를 부르지 않는다. delete 모드 쓰기 대기 테스트는 쓰는 쪽 `timeout=0.1`(실제 대기 없음).
   - `immutable`·`nolock`·`mode=rw` 문자열이 모듈에 없음(검사). 이 태스크에서 `main`은 만들지 않는다.
@@ -85,6 +85,7 @@
   - contract 5절 `EXIT_CODES`·`main`·사용법 파서(`error()` 재정의, `add_help=False`, `allow_abbrev=False`). 단계 순서를 바꾸지 않는다 — 특히 2(`--dry-run` 없음)는 환경·DB·시계보다 앞.
   - 기본값은 `environ if environ is not None else os.environ`처럼 `is None`으로만 판정한다(`RaisingEnviron`은 `len`·`bool`에도 실패).
   - 6.5절 표 전부. 모든 경우 `block_network`, `monkeypatch.chdir`, stderr 빔. 성공 케이스의 기대 출력은 같은 DB를 `open_read_only`로 다시 열어 `read_analysis_snapshot` → `backfill_plan` → `render_dry_run`으로 만든다.
+  - 읽기 세션은 `read_analysis_snapshot` 직후 닫는다 — 키·`backfill_plan`·`render_dry_run`은 읽기 트랜잭션 밖(D7, contract 5절 6단계).
   - `setlister.db.database`의 `engine`·`SessionLocal`을 쓰지 않는다(작업 폴더에 `data/`가 생기지 않음을 확인). import 집합이 contract 1절 `backfill.py` 목록과 `==`.
 - 커밋: feat(backfill): add the dry-run-only backfill command
 

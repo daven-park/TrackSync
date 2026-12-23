@@ -1,6 +1,6 @@
 # 113 계약
 
-1~6절은 **확정 후보**다 — spec "결정" D1~D8이 총괄 승인되면 확정이고 T1~T5의 기준이 된다. 7절은 선행 계약과의 관계다.
+1~6절은 **확정**이다 — spec "결정" D1~D8이 2026-12-23 총괄 승인됐다(offline dry-run 한정). T1~T5의 기준이다. 7절은 선행 계약과의 관계다.
 값·이름·문구·시그니처는 구현에서 그대로 복사한다. 여기 적지 않은 089·094·099·101·102·104·105·106·108·109·110·111·112 계약은 **바뀌지 않는다**.
 
 ## 1. 모듈 배치와 의존 규칙
@@ -221,7 +221,7 @@ def main(
 3. `config = load_tracking_config(environ)`. `None` → `TRACKING_DISABLED`, `TrackingConfigError` → `TRACKING_CONFIG_INVALID`. (salt만 쓴다. URI·실험·timeout·`git_sha`는 쓰지 않는다 — D5.)
 4. `engine = open_read_only(Path(database))`. `DatabaseUnavailableError` → `DATABASE_UNAVAILABLE`.
 5. `registered_ms = now_ms()` (한 번).
-6. `sessionmaker(bind=engine, autoflush=False)()` 안에서 `read_analysis_snapshot(session, source_id)`. `SQLAlchemyError` → `DATABASE_UNAVAILABLE`, `ValidationError` → `INVALID_STORED_DATA`, `None` → `NOT_TERMINAL`. 세션은 닫는다(쓰기·`commit` 없음).
+6. `sessionmaker(bind=engine, autoflush=False)()` 안에서 `read_analysis_snapshot(session, source_id)`. `SQLAlchemyError` → `DATABASE_UNAVAILABLE`, `ValidationError` → `INVALID_STORED_DATA`, `None` → `NOT_TERMINAL`. 세션은 닫는다(쓰기·`commit` 없음). **읽기 트랜잭션은 여기서 끝난다** — 7~9(키·조립·렌더링)는 트랜잭션 밖이다(D7).
 7. `key = analysis_key(config.salt, source_id, snapshot.created_at)`.
 8. `plan = backfill_plan(snapshot, analysis_key=key, registered_ms=registered_ms)`. `BackfillRefused` → 그 이유.
 9. `stdout.write(render_dry_run(plan).decode("ascii"))`, 0 반환.

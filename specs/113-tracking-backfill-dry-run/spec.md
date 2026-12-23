@@ -1,7 +1,7 @@
 ---
 id: "113"
 title: 소급 등록 dry-run (읽기 전용 앱 DB → 재사용 가능한 Run·artifact 조립 → 개인정보 없는 JSON, 쓰기·네트워크 없음)
-status: Draft          # 2026-12-23 설계. 결정 D1~D8 총괄 승인 전에는 구현하지 않는다
+status: Planned        # 2026-12-23 설계, 같은 날 D1~D8 총괄 승인(offline dry-run 한정). T1부터
 milestone: Post-MVP
 domains: [ING, SEG, REC]
 prd: [FR-15, NFR-04, NFR-10]   # 운영 관측 FR 추가는 089 X8-Doc
@@ -94,20 +94,20 @@ outbox·REST·업로더·기록기를 import하지 않으며, 앱 DB·outbox·`a
 - AC-5 (R3, R7, R8, R9, R10). CLI가 계약 5절 종료 코드표대로 끝나고, 성공·거절 모두 stdout에 JSON 하나·stderr 빔이다. 소켓을 막아도 S1이 성공하고, 실행 뒤 DB 바이트·폴더 목록이 같고 작업 폴더에 `data/`가 생기지 않는다.
   `--dry-run` 없음은 없는 DB 경로·접근하면 실패하는 환경으로도 10이다. 새 모듈 import가 계약 1절 집합과 같다(`ast`).
 
-## 결정 (총괄 승인 필요 — 승인 전 구현 금지)
+## 결정 (2026-12-23 총괄 승인 — `79ac9de` 권고 그대로, offline dry-run 한정)
 
 | ID | 질문 | 권고(이 설계의 기본값) | 대안 | 영향 태스크 |
 |---|---|---|---|---|
-| D1 | 구간 0행 분석의 stub 여부(110 B5) | **거절** `classifier_undetermined`(3). 구간 행이 있으면 `is_stub=False`(stub은 행을 쓰지 않음, 행의 `model`이 근거) | (b) 102 v2: `is_stub: bool \| None` + 결측 이유 `classifier_unknown`(102 계약 변경, 총괄) · (c) 운영자 선언 플래그(출처 태그가 없어 102 변경 필요) | T2 |
-| D2 | dry-run의 키 출처 | 실제 등록과 같은 salt 키(089 2절 설정 필수). 설정이 없으면 7 | salt 없이 자리 키(크기는 같고 sha256만 다름) — "정확한 미리보기"가 아님 | T5 |
-| D3 | DB 인자 | `--database PATH` 필수, 파일 경로만(`sqlite:`·`file:`로 시작하면 사용법 오류). 환경 변수 `SETLISTER_DATABASE_URL`로 기본값을 채우지 않음 | 089 7절 URL 형식 해석(이스케이프 문제, 관찰 1) | T4·T5 |
-| D4 | WAL 보조 파일 | `immutable` 금지. 닫힌 WAL DB에서 SQLite가 만드는 `-shm`·`-wal` 보조 파일은 DB 내용 쓰기가 아닌 남는 부작용으로 문서화(지금 앱 DB는 delete 모드) | `immutable=1`(동시 쓰기 무시, 찢어진 읽기) · WAL DB 거절 | T4 |
-| D5 | 소급 Run의 `git_sha` | `None` → `tracksync.git_sha=unknown`(원래 분석의 코드는 기록되지 않음) | 089 3절대로 `SETLISTER_GIT_SHA`(등록 CLI의 코드가 원래 분석 코드처럼 보임) · 새 태그 `tracksync.registered_by_git_sha`(102 허용 목록 변경) | T2 |
-| D6 | Run 시각 | `start_time_ms = created_ms`(원래), `end_time_ms = epoch_ms(updated_at)`, `registered_at = as_of =` 실행 시각 한 번. 시계가 종료보다 앞이면 거절(8) | `start_time_ms = registered_ms`(MLflow에서 시작 > 종료) | T2 |
-| D7 | 읽기 일관성 | 읽기 트랜잭션 하나(`BEGIN` deferred, 대기 2초). delete 모드에서는 읽는 동안(SELECT 5개) 앱 쓰기가 기다린다 | 트랜잭션 없음(110 O4 섞인 스냅샷 위험) | T4 |
-| D8 | 모듈 위치 | `setlister.pipeline.backfill`·`backfill_plan`(102 10절·110 R9 강제) | 089 7절 `setlister.tracking.backfill`(110 T1 테스트 실패) | T1~T5 |
+| D1 | 구간 0행 분석의 stub 여부(110 B5) | **승인: 거절** `classifier_undetermined`(3). 구간 행이 있으면 `is_stub=False`(stub은 행을 쓰지 않음, 행의 `model`이 근거) | (b) 102 v2: `is_stub: bool \| None` + 결측 이유 `classifier_unknown`(102 계약 변경, 총괄) · (c) 운영자 선언 플래그(출처 태그가 없어 102 변경 필요) | T2 |
+| D2 | dry-run의 키 출처 | **승인:** 실제 등록과 같은 salt 키(089 2절 설정 필수). 설정이 없으면 7 | salt 없이 자리 키(크기는 같고 sha256만 다름) — "정확한 미리보기"가 아님 | T5 |
+| D3 | DB 인자 | **승인:** `--database PATH` 필수, 파일 경로만(`sqlite:`·`file:`로 시작하면 사용법 오류). 환경 변수 `SETLISTER_DATABASE_URL`로 기본값을 채우지 않음 | 089 7절 URL 형식 해석(이스케이프 문제, 관찰 1) | T4·T5 |
+| D4 | WAL 보조 파일 | **승인:** `immutable` 금지. 닫힌 WAL DB에서 SQLite가 만드는 `-shm`·`-wal` 보조 파일은 DB 내용 쓰기가 아닌 남는 부작용으로 문서화(지금 앱 DB는 delete 모드) | `immutable=1`(동시 쓰기 무시, 찢어진 읽기) · WAL DB 거절 | T4 |
+| D5 | 소급 Run의 `git_sha` | **승인:** `None` → `tracksync.git_sha=unknown`(원래 분석의 코드는 기록되지 않음) | 089 3절대로 `SETLISTER_GIT_SHA`(등록 CLI의 코드가 원래 분석 코드처럼 보임) · 새 태그 `tracksync.registered_by_git_sha`(102 허용 목록 변경) | T2 |
+| D6 | Run 시각 | **승인:** `start_time_ms = created_ms`(원래), `end_time_ms = epoch_ms(updated_at)`, `registered_at = as_of =` 실행 시각 한 번. 시계가 종료보다 앞이면 거절(8) | `start_time_ms = registered_ms`(MLflow에서 시작 > 종료) | T2 |
+| D7 | 읽기 일관성 | **승인:** 짧은 읽기 트랜잭션 하나(`BEGIN` deferred, 대기 2초)가 스냅샷 SELECT 5개만 감싸고 키·조립·렌더링 **전에** 끝난다(세션 닫음). delete 모드에서는 그 짧은 동안 앱 쓰기가 기다린다(문서화된 경합) | 트랜잭션 없음(110 O4 섞인 스냅샷 위험) | T4 |
+| D8 | 모듈 위치 | **승인:** `setlister.pipeline.backfill`·`backfill_plan`(102 10절·110 R9 강제) | 089 7절 `setlister.tracking.backfill`(110 T1 테스트 실패) | T1~T5 |
 
-## 계약 충돌 (선행 문서는 고치지 않음 — 총괄이 089 7절·3절을 정리)
+## 계약 충돌 (선행 문서는 고치지 않음 — 총괄이 089 7절·3절을 정리. 아래 113 처리는 총괄 승인됨)
 
 | ID | 충돌 | 근거 | 113의 처리 |
 |---|---|---|---|
@@ -136,9 +136,18 @@ outbox·REST·업로더·기록기를 import하지 않으며, 앱 DB·outbox·`a
 - 2026-12-23 설계(Claude, 이 스펙): 조립(`backfill_plan`)과 입출력(`backfill`)을 나눈다. 조립은 run_kind를 받지 않고 사실에서 읽어 FB-1·FB-4가 그대로 쓴다. 새 pydantic 모델은 `RunPlan` 하나, 새 Protocol·추상 클래스 없음.
 - 2026-12-23 설계: 출력은 `canonical_json`(104, 정렬 키·ASCII·`allow_nan=False`)을 그대로 쓴다. 시각 넷은 페이로드 태그 값을 옮길 뿐 다시 계산하지 않는다.
 - 2026-12-23 설계: 거절 이유는 열거형 하나(`BackfillRefusal`)와 종료 코드표 하나다. 예외 문구·입력값을 출력하지 않는다(경로·SQL 오류에 사용자 경로가 섞일 수 있음).
-- 결정 D1~D8은 위 표의 권고이며 **총괄 승인 전**이다.
+- 2026-12-23 총괄 승인(`79ac9de` 기준): D1~D8을 권고 그대로, C1~C6은 위 표의 113 처리대로 승인. **offline dry-run에만 해당한다.**
+  - D1: 구간 0행은 분류기를 추정하지 않고 `classifier_undetermined`로 거절한다.
+  - D2: 설정된 salt가 필수이고 salt는 어떤 출력에도 찍지 않는다.
+  - D3: 명시적 파일 경로만 받아 내부에서 이스케이프한 URI로 연다(환경 변수 기본값 없음).
+  - D4: `immutable` 없음. 닫힌 WAL DB의 `-shm`·`-wal` 보조 파일 생성은 문서화된 부작용으로 남긴다.
+  - D5: 원래 분석의 Git SHA는 알 수 없으므로 `unknown`.
+  - D6: 시각은 위 표 D6 그대로.
+  - D7: 읽기 트랜잭션은 스냅샷 읽기만 감싸고 비싼 조립·렌더링 전에 끝난다. delete 모드 쓰는 쪽 대기는 문서화된 경합으로 남긴다.
+  - D8: 모듈은 `setlister.pipeline`.
+  - 이 승인은 **106 C2 승인이 아니다.** 실제 등록·활성화(FB-1, G-Z5)는 여전히 범위 밖이고 승인되지 않았다.
 
 ## 미결 사항
 
-- D1~D8 총괄 승인(특히 D1 stub 정책·D5 Git SHA는 089·110 문서와 다른 선택). 승인되면 `status: Planned`로 올리고 T1부터 시작한다.
-- D1이 (b)로 바뀌면 102 계약 변경이 먼저다(T2·AC-2만 바뀜). D5가 089대로면 T2의 `git_sha` 인자만 바뀐다. T1·T3·T4는 D1·D2·D5 선택과 무관하다.
+- 113 안의 미결 없음(D1~D8·C1~C6 2026-12-23 승인). 089 7절·3절 문서 정리는 총괄 몫(공유 문서), 실제 등록은 106 C2·G-Z5 결정 뒤 FB-1.
+- T1 착수 확인(2026-12-23, `79ac9de`): contract 2절이 쓰는 110 `AnalysisSnapshot`·`snapshot_artifact_facts(…, analysis_key=)`, 104 `ArtifactBundle`·`ArtifactFacts`·`ArtifactPrivacyError`·`build_artifact_bundle`, 099 `RunKind.BACKFILL`·`RunOpening`·`TerminalEvent`, 102 `AnalysisFacts`·`MissingReason`·`build_run_payload`(`RunPayload.opening_tags`·`outcome`·`end_time_ms`·`record`·`missing`), 105 `encode_artifact_facts(facts, *, opening, terminal)`, 도우미 110 `seed_s1`·`seed_s2`·`live_facts`·`backfill_facts`·`upload_live_facts`·`SECRET`·`CREATED`·`UPDATED`, 104 `LIVE_KEY`·`UPLOAD_KEY`·`BACKFILL_KEY`, 102 `T0`가 모두 있다. T1은 선행 변경 없이 시작할 수 있다.

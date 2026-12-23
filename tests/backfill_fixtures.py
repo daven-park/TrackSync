@@ -1,7 +1,11 @@
 import hashlib
+import socket
 import sqlite3
+from collections.abc import Iterator, Mapping
 from pathlib import Path
+from typing import Never
 
+import pytest
 from analysis_snapshot_fixtures import (
     CREATED as CREATED,
 )
@@ -108,3 +112,29 @@ def fingerprint(path: Path) -> dict[str, tuple[int, int, str | None]]:
             digest = None
         result[item.name] = (stat.st_size, stat.st_mtime_ns, digest)
     return result
+
+
+TRACKING_ENV = {
+    "SETLISTER_TRACKING_URI": "http://mlflow:5000",
+    "SETLISTER_TRACKING_SALT": SALT,
+    "SETLISTER_GIT_SHA": "0123abc",
+}
+
+
+class RaisingEnviron(Mapping[str, str]):
+    def __getitem__(self, key: str) -> str:
+        raise AssertionError("unexpected environment lookup")
+
+    def __iter__(self) -> Iterator[str]:
+        raise AssertionError("unexpected environment iteration")
+
+    def __len__(self) -> int:
+        raise AssertionError("unexpected environment length")
+
+
+def block_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    def blocked(*args: object, **kwargs: object) -> Never:
+        raise AssertionError("unexpected network access")
+
+    for name in ("socket", "create_connection", "getaddrinfo"):
+        monkeypatch.setattr(socket, name, blocked)

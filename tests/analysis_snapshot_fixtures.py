@@ -23,6 +23,9 @@ from setlister.db.models import (
     TrackSuggestionRecord,
     UserRecord,
 )
+from setlister.pipeline.analysis_snapshot import AnalysisSnapshot, epoch_ms, snapshot_analysis_facts
+from setlister.tracking.outbox import RunKind
+from setlister.tracking.payload import AnalysisFacts
 
 pytestmark = pytest.mark.unit
 SECRET = "SYNTHETIC-PRIVATE-TEXT"
@@ -151,3 +154,42 @@ def seed_s2(session: Session, user_id: int) -> int:
     sid = add_source(session, user_id, SourceStatus.FAILED, Platform.UPLOAD, None)
     session.commit()
     return sid
+
+
+def live_facts(snapshot: AnalysisSnapshot) -> AnalysisFacts:
+    return snapshot_analysis_facts(
+        snapshot,
+        run_kind=RunKind.LIVE,
+        git_sha="0123abc",
+        registered_ms=T0 + 60000,
+        terminal_ms=T0 + 270000,
+        as_of_ms=T0 + 270000,
+        classifier_is_stub=False,
+        resource_supported=True,
+    )
+
+
+def backfill_facts(snapshot: AnalysisSnapshot) -> AnalysisFacts:
+    return snapshot_analysis_facts(
+        snapshot,
+        run_kind=RunKind.BACKFILL,
+        git_sha="0123abc",
+        registered_ms=T0 + 2592000000,
+        terminal_ms=epoch_ms(snapshot.updated_at),
+        as_of_ms=T0 + 2592000000,
+        classifier_is_stub=False,
+        resource_supported=False,
+    )
+
+
+def upload_live_facts(snapshot: AnalysisSnapshot) -> AnalysisFacts:
+    return snapshot_analysis_facts(
+        snapshot,
+        run_kind=RunKind.LIVE,
+        git_sha=None,
+        registered_ms=T0 + 30000,
+        terminal_ms=T0 + 90000,
+        as_of_ms=T0 + 90000,
+        classifier_is_stub=False,
+        resource_supported=False,
+    )

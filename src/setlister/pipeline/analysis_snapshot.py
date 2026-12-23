@@ -1,6 +1,6 @@
 """Read a finished analysis from the app DB into tracking facts, without its titles or links."""
 
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, StrictInt
@@ -17,9 +17,18 @@ from setlister.db.models import (
     TrackSuggestionRecord,
 )
 from setlister.pipeline.segment_audit import ChunkRow, Stage
+from setlister.pipeline.segment_facts import segment_facts
 from setlister.segmentation.spans import SegmentSpan
 from setlister.tracking.artifacts import TrackRow
-from setlister.tracking.outbox import Outcome
+from setlister.tracking.outbox import Outcome, RunKind
+from setlister.tracking.payload import (
+    AnalysisFacts,
+    ChunkFacts,
+    ClassifierFacts,
+    RunContext,
+    StageTimes,
+    TrackFacts,
+)
 
 
 class AnalysisSnapshot(BaseModel):
@@ -159,3 +168,68 @@ def read_analysis_snapshot(session: Session, source_id: int) -> AnalysisSnapshot
                 "loudness": loudness,
             }
         )
+
+
+class UnmergedSegmentsError(ValueError):
+    """The stored segments are chunk rows, not finalize_source's merged result."""
+
+
+def epoch_ms(value: datetime) -> int:
+    """UTC epoch milliseconds; a naive value is UTC, as 094 analysis_key and the 099 recorder read it."""
+    utc = value.replace(tzinfo=UTC) if value.utcoffset() is None else value.astimezone(UTC)
+    return (utc - datetime(1970, 1, 1, tzinfo=UTC)) // timedelta(milliseconds=1)
+
+
+def snapshot_analysis_facts(
+    snapshot: AnalysisSnapshot,
+    *,
+    run_kind: RunKind,
+    git_sha: str | None,
+    registered_ms: int,
+    terminal_ms: int,
+    as_of_ms: int,
+    classifier_is_stub: bool,
+    resource_supported: bool,
+) -> AnalysisFacts:
+    if snapshot.segment_stage in ("pre_merge", "mixed"):
+        raise UnmergedSegmentsError("stored segments are not a merged result")
+
+    candidates = [t for t in snapshot.tracks if t.kind == "song" and t.method == "segment"]
+    statuses = [c.status for c in snapshot.chunks]
+    loudness_length = None if snapshot.loudness is None else len(snapshot.loudness)
+    return AnalysisFacts(
+        context=RunContext(
+            run_kind=run_kind,
+            platform=snapshot.platform,
+            git_sha=git_sha,
+            created_ms=epoch_ms(snapshot.created_at),
+            registered_ms=registered_ms,
+        ),
+        outcome=snapshot.outcome,
+        terminal_ms=terminal_ms,
+        as_of_ms=as_of_ms,
+        duration_seconds=snapshot.duration_seconds,
+        stages=StageTimes(),
+        classifier=ClassifierFacts(
+            models=tuple(sorted({s.model for s in snapshot.segments})), is_stub=classifier_is_stub
+        ),
+        chunks=ChunkFacts(total=len(statuses), done=statuses.count("done"), failed=statuses.count("failed")),
+        tracks=TrackFacts(
+            candidates=len(candidates),
+            auto_titled=sum(t.method == "embedding" for t in snapshot.tracks),
+            with_suggestions=sum(t.suggestion_count > 0 for t in snapshot.tracks),
+            suggestions_total=sum(t.suggestion_count for t in snapshot.tracks),
+            candidate_scores=tuple(t.singing_score for t in candidates),
+        ),
+        loudness_values=loudness_length,
+        resource=None,
+        resource_supported=resource_supported,
+        segments=segment_facts(
+            post_merge=snapshot.segments,
+            pre_merge=None,
+            chunks=snapshot.chunks,
+            duration_seconds=snapshot.duration_seconds,
+            loudness_length=loudness_length,
+        ),
+        recognition=None,
+    )

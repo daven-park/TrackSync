@@ -237,7 +237,19 @@ contract 6절 표 그대로 — T9(`waveform-detail.test.tsx` `aria-valuetext` �
 - 수정 파일: `frontend/src/components/segment-timeline.tsx`
 - 메모: contract 4.2절. 새 테스트는 4.2절 표 5행 전부(칸 글자·열 클래스·문구·미분류 칸 점 클래스). `segmentShares` import 제거.
 - 커밋: `feat(frontend): measure segment shares against the video length`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `54b58b3`
+- 검토(Claude, 2026-12-23): 범위 `cb92049..54b58b3` 커밋 하나·두 파일(`segment-timeline.tsx` +29/−12·`segment-timeline.test.tsx` +37/−3), 트레일러 `Task: 098-T12`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과(exit 0).
+  `segments.ts`·`segments.test.ts`·B 파일·백엔드 0줄. import에서 `segmentShares` 제거·`percentOf`·`segmentCoverage` 추가(`labelAt`은 T13에서 제거, `EXCLUSIVE_PRIORITY`·`labelsAt`도 T13 몫).
+  contract 4.2절 그대로: `SegmentCard` props에 `durationSeconds`(두 경로 모두 원래 값 전달)·`unclassifiedLegend: boolean`(필수로 바꾸고 칸 막대 경로는 `false` 명시), `coverage = useMemo(segmentCoverage(segments, durationSeconds), [segments, durationSeconds])`,
+  `unclassified = coverage !== null && unclassifiedSeconds > 1e-9`, 열 `sm:grid-cols-5`/`4`, 네 칸 dd `coverage === null ? "—" : percentOf(배타초, 길이)%`(순서·클래스 불변), 다섯째 칸 점 `size-2 shrink-0 rounded-full bg-outline-variant` + "미분류", 하단 문구 두 갈래(클래스 불변). 5절 문구 글자 그대로(— U+2014).
+  배타 시간 기준: 분모가 영상 길이(`coverage.durationSeconds`)이고 분자는 배타초 — 겹침 이중 계산 없음, 합 100 보정 없음(4.2절 메모대로).
+  테스트 대조: 새 `it` 이름 그대로, 4.2절 표 5행 전부(칸 글자·열 클래스·문구·5칸일 때 미분류 점 클래스). F1 픽스처가 103 contract 4절 8행과 글자 그대로(배타 22.4·0·1·0.5·미분류 1.5 → 88·0·4·2·6%).
+  4행(가창 0–3599.9·D 3600) 미분류 0.1초 > 1e-9라 "미분류0%" 칸이 보인다 — AC-10 "칸 보임" 그대로. 5행 D `null` → "—" 네 칸·4열·결측 문구.
+  기존 `shows the measured shares`는 6절 표대로 문구 1곳과 D 2400 재렌더 기대(5칸)만 바뀜 — 재렌더 뒤 `dl > div`를 다시 조회하는 것은 다섯째 칸을 잡기 위한 것이라 기대 변경 범위 안. 그 밖 기존 `it` 0줄.
+  폴백 불변: 칸 막대 경로(음량 없음)의 범례 4개·막대·말풍선 0줄 변경, 같은 파일 나머지 기존 테스트 통과.
+  검토자 재실행: `segment-timeline.test.tsx`·`segments.test.ts` 27 passed(Node 22.24.0, 커버리지 끔). Codex 증거(`.agent-reports/098-T12.md`·`.verify.log`, gitignore 확인, 전체는 재실행 아님): RED 2 failed(옛 문구), GREEN 2 passed; vitest 88파일 480건(T11 479 + 1), 커버리지 4종 100%(구문 1659·분기 1463·함수 472·줄 1438).
+  비차단 관찰: `.verify.log`에는 vitest 출력만 있고 lint·typecheck 원출력은 없다(보고서에 통과로 기록, 첫 typecheck TS2353 수정 경위 포함). 실제 화면 칸 줄 수·카드 높이는 T15 몫. 이로써 AC-10 단위 범위 완료.
+  차단 사항 없음 → T13 진행 가능.
 
 ### T13 칸 막대 경로에서 겹친 곳 위를 배타 라벨로 두고 말풍선에 겹친 라벨 전부를 보인다
 - 담당: Codex · AC: AC-11

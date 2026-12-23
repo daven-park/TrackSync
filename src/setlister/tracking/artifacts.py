@@ -5,7 +5,8 @@ import hashlib
 import html
 import io
 import json
-from collections.abc import Mapping
+import re
+from collections.abc import Mapping, Sequence
 from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, StrictBool, StrictInt, model_validator
@@ -21,6 +22,7 @@ from setlister.tracking.payload import (
     NonNegativeFloat,
     RunPayload,
     UnitFloat,
+    build_run_payload,
 )
 
 ARTIFACT_SCHEMA_VERSION = "1"
@@ -528,3 +530,102 @@ th,td{{border:1px solid #999;padding:2px 6px;text-align:left}}</style>
 </body>
 </html>
 """.encode("ascii")
+
+
+class ArtifactFile(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    path: str
+    content_type: str
+    data: bytes
+    sha256: str
+
+
+class ArtifactBundle(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    analysis_key: str
+    files: tuple[ArtifactFile, ...]
+    missing: dict[str, MissingReason]
+
+
+class ArtifactPrivacyError(ValueError): ...
+
+
+_ACTIVE_CONTENT = (
+    "<script",
+    "<iframe",
+    "<img",
+    "<link",
+    "<object",
+    "<embed",
+    "href=",
+    "src=",
+    "url(",
+    "@import",
+    "javascript:",
+)
+
+
+def check_artifact_privacy(files: Sequence[ArtifactFile]) -> None:
+    for file in files:
+        if re.search(rb"[^\n\x20-\x7e]", file.data):
+            raise ArtifactPrivacyError("artifact is not printable ascii")
+        text = file.data.decode("ascii").replace(SVG_NAMESPACE_ATTR, "")
+        lower = text.lower()
+        if "://" in lower or "www." in lower:
+            raise ArtifactPrivacyError("artifact contains a url")
+        if re.search(r"[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+", lower):
+            raise ArtifactPrivacyError("artifact contains an email address")
+        if any(token in lower for token in _ACTIVE_CONTENT):
+            raise ArtifactPrivacyError("artifact contains active or external content")
+        if file.path.endswith(".csv"):
+            for row in csv.reader(io.StringIO(text)):
+                if any(cell.startswith(("=", "+", "-", "@")) for cell in row):
+                    raise ArtifactPrivacyError("csv cell starts with a formula character")
+
+
+def _artifact_file(path: str, content_type: str, data: bytes) -> ArtifactFile:
+    return ArtifactFile(
+        path=path, content_type=content_type, data=data, sha256=hashlib.sha256(data).hexdigest()
+    )
+
+
+def build_artifact_bundle(facts: ArtifactFacts) -> ArtifactBundle:
+    payload = build_run_payload(facts.analysis)
+    missing = decide_artifact_missing(facts, payload)
+    svgs = {
+        "plots/waveform.svg": render_waveform_svg(facts, missing),
+        "plots/label_timeline.svg": render_label_timeline_svg(facts, missing),
+        "plots/distributions.svg": render_distributions_svg(facts, missing),
+    }
+    contents = {
+        "summary.json": render_summary_json(facts.analysis_key, payload, missing),
+        "config.json": render_config_json(payload),
+        "segments.csv": render_segments_csv(facts, missing),
+        "tracks.csv": render_tracks_csv(facts, missing),
+        "loudness.json": render_loudness_json(facts, missing),
+        "seg_singing_score_hist.json": render_score_histogram_json(facts, missing),
+        **svgs,
+        "report.html": render_report_html(facts.analysis_key, payload, missing, svgs),
+    }
+    files = tuple(_artifact_file(path, mime, contents[path]) for path, mime in ARTIFACT_FILES[:-1])
+    manifest = canonical_json(
+        {
+            "analysis_key": facts.analysis_key,
+            "artifact_schema_version": ARTIFACT_SCHEMA_VERSION,
+            "files": [
+                {
+                    "bytes": len(file.data),
+                    "content_type": file.content_type,
+                    "path": file.path,
+                    "sha256": file.sha256,
+                }
+                for file in files
+            ],
+            "missing": {part: reason.value for part, reason in missing.items()},
+        }
+    )
+    files += (_artifact_file(*ARTIFACT_FILES[-1], manifest),)
+    check_artifact_privacy(files)
+    return ArtifactBundle(analysis_key=facts.analysis_key, files=files, missing=missing)

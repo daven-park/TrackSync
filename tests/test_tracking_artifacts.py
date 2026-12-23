@@ -21,7 +21,7 @@ from tracking_artifact_fixtures import (
 
 from setlister.db.models import SegmentLabel, TrackKind, TrackMethod
 from setlister.tracking import artifacts
-from setlister.tracking.payload import SEGMENT_LABELS, MissingReason, build_run_payload
+from setlister.tracking.payload import SEGMENT_LABELS, AnalysisFacts, MissingReason, build_run_payload
 
 pytestmark = pytest.mark.unit
 
@@ -322,7 +322,7 @@ def test_table_parts_become_inconsistent_on_mismatch(change: str, part: str | No
     facts = live_full_artifacts()
     first, second, chapter = facts.tracks
     segments = facts.segments
-    changes = {
+    changes: dict[str, dict[str, tuple[artifacts.TrackRow, ...] | tuple[artifacts.SegmentRow, ...]]] = {
         "drop_track": {"tracks": (second, chapter)},
         "score": {"tracks": (first.model_copy(update={"singing_score": 0.9}), second, chapter)},
         "total": {"tracks": (first, second.model_copy(update={"suggestion_count": 2}), chapter)},
@@ -419,7 +419,7 @@ def test_loudness_and_histogram_parts_become_inconsistent(change: str) -> None:
     facts = backfill_artifacts()
     histogram = facts.singing_score_histogram
     assert histogram is not None
-    changes = {
+    changes: dict[str, dict[str, tuple[int, ...] | AnalysisFacts | artifacts.ScoreHistogramFacts | None]] = {
         "short": {"loudness": LOUDNESS_26[:-1]},
         "no_length": {"analysis": facts.analysis.model_copy(update={"loudness_values": None})},
         "no_values": {"loudness": None},
@@ -659,3 +659,125 @@ def test_report_html_inlines_the_svg_files(facts: artifacts.ArtifactFacts) -> No
     data, svgs = _report(facts)
     for title, svg in zip(("Waveform", "Label timeline", "Distributions"), svgs.values(), strict=True):
         assert f"<h2>{title}</h2>\n".encode("ascii") + svg.removesuffix(b"\n") in data
+
+
+@pytest.mark.parametrize("facts", [live_full_artifacts(), upload_failed_artifacts(), backfill_artifacts()])
+def test_bundle_has_every_file_in_order(facts: artifacts.ArtifactFacts) -> None:
+    bundle = artifacts.build_artifact_bundle(facts)
+    assert bundle.analysis_key == facts.analysis_key
+    assert len(bundle.files) == 11
+    assert tuple((f.path, f.content_type) for f in bundle.files) == artifacts.ARTIFACT_FILES
+    for f in bundle.files:
+        assert f.sha256 == hashlib.sha256(f.data).hexdigest()
+    assert bundle.files[-1].data == artifacts.canonical_json(
+        {
+            "analysis_key": facts.analysis_key,
+            "artifact_schema_version": "1",
+            "files": [
+                {"bytes": len(f.data), "content_type": f.content_type, "path": f.path, "sha256": f.sha256}
+                for f in bundle.files[:-1]
+            ],
+            "missing": {k: v.value for k, v in bundle.missing.items()},
+        }
+    )
+    assert json.loads(bundle.files[0].data)["artifact_missing"] == bundle.missing
+    artifacts.check_artifact_privacy(bundle.files)
+
+
+@pytest.mark.parametrize("facts", [live_full_artifacts(), upload_failed_artifacts(), backfill_artifacts()])
+def test_bundle_is_deterministic_and_regenerates_from_json(facts: artifacts.ArtifactFacts) -> None:
+    bundle = artifacts.build_artifact_bundle(facts)
+    reversed_rows = facts.model_copy(update={"segments": facts.segments[::-1], "tracks": facts.tracks[::-1]})
+    assert artifacts.build_artifact_bundle(facts) == bundle
+    assert artifacts.build_artifact_bundle(reversed_rows) == bundle
+    assert (
+        artifacts.build_artifact_bundle(artifacts.ArtifactFacts.model_validate_json(facts.model_dump_json()))
+        == bundle
+    )
+
+
+@pytest.mark.parametrize(
+    "facts",
+    [
+        live_full_artifacts(),
+        upload_failed_artifacts(),
+        backfill_artifacts(),
+        live_full_artifacts().model_copy(update={"segments": (), "tracks": ()}),
+        live_full_artifacts().model_copy(
+            update={"loudness": LOUDNESS_26[:-1], "singing_score_histogram": None}
+        ),
+    ],
+)
+def test_every_artifact_part_is_data_or_one_reason(facts: artifacts.ArtifactFacts) -> None:
+    bundle = artifacts.build_artifact_bundle(facts)
+    assert bundle.missing == _missing(facts)
+    assert set(bundle.missing) <= set(artifacts.ARTIFACT_PARTS)
+    files = {f.path: f.data.decode("ascii") for f in bundle.files}
+    for part in artifacts.ARTIFACT_PARTS:
+        path, _, panel = part.partition("#")
+        data = files[path]
+        reason = bundle.missing.get(part)
+        if path.endswith(".csv"):
+            rows = facts.segments if path == "segments.csv" else facts.tracks
+            assert len(data.splitlines()) == 1 + (0 if reason else len(rows))
+        elif path.endswith(".json"):
+            field = "values" if path == "loudness.json" else "counts"
+            assert (json.loads(data)[field] is None) == (reason is not None)
+            assert json.loads(data)["missing_reason"] == reason
+        else:
+            if panel:
+                data = data.split('y="122"')[int(panel == "chunk_wall")]
+            assert ("<rect " in data) == (reason is None)
+            assert re.findall(r"missing: ([^<]+)", data) == ([reason.value] if reason else [])
+
+
+@pytest.mark.parametrize(
+    ("unsafe", "message"),
+    [
+        ("é", "artifact is not printable ascii"),
+        ("\t", "artifact is not printable ascii"),
+        ("https://x", "artifact contains a url"),
+        ("www.example", "artifact contains a url"),
+        ("a@b.co", "artifact contains an email address"),
+        *(
+            (token, "artifact contains active or external content")
+            for token in (
+                "<script>",
+                "<IFRAME",
+                "<img",
+                "<link",
+                "<object",
+                "<embed",
+                "href=",
+                "src=",
+                "url(",
+                "@import",
+                "javascript:",
+            )
+        ),
+        *((cell, "csv cell starts with a formula character") for cell in ("=1+1", "@x", "-1", "+1")),
+    ],
+)
+def test_privacy_check_rejects_unsafe_output(unsafe: str, message: str) -> None:
+    files = list(artifacts.build_artifact_bundle(live_full_artifacts()).files)
+    assert b"panns@1" in files[2].data
+    assert artifacts.SVG_NAMESPACE_ATTR.encode() in files[6].data
+    artifacts.check_artifact_privacy(files)
+    files[2] = files[2].model_copy(update={"data": f'first,"{unsafe}"'.encode()})
+    with pytest.raises(artifacts.ArtifactPrivacyError) as exc:
+        artifacts.check_artifact_privacy(files)
+    assert str(exc.value) == message
+
+
+@pytest.mark.parametrize("facts", [live_full_artifacts(), upload_failed_artifacts(), backfill_artifacts()])
+def test_bundle_never_echoes_private_sentinels(facts: artifacts.ArtifactFacts) -> None:
+    for f in artifacts.build_artifact_bundle(facts).files:
+        for token in (
+            b"PRIVATE-104",
+            b"example.invalid",
+            b"source_url",
+            b"channel_name",
+            b"thumbnail",
+            b"email",
+        ):
+            assert token.lower() not in f.data.lower()

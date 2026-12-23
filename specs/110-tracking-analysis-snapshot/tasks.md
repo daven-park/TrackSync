@@ -1,0 +1,76 @@
+# 110 태스크
+
+이 스펙의 태스크는 T1~T3이다. 제품 파일은 `src/setlister/pipeline/analysis_snapshot.py`(새) 하나만,
+테스트는 `tests/analysis_snapshot_fixtures.py`(새)·`tests/test_analysis_snapshot.py`(새)·`tests/test_analysis_snapshot_facts.py`(새)·`tests/test_analysis_snapshot_artifacts.py`(새)만 바꾼다(모두 unit, in-memory SQLite).
+기록기 배선·`ingest`·`api/main.py`·앱 설정·Dev·인식 활성화는 spec.md "범위 밖(다음 경계)" B1~B8이다. **기록은 켜지 않고 101 G-Z5는 닫힌 채로 남는다.**
+
+## 공통
+
+- **구현은 Codex**(codex-relay), 태스크 하나씩. 값·이름·문구·시그니처는 [contract.md](contract.md) 1~6절에서 **그대로 복사**한다. 7절은 범위가 아니다.
+- 기준: `86ef1be`(109 Done) 위 110 설계 커밋. spec.md "결정 기록"(위치 `setlister.pipeline`, 열 단위 읽기, 기존 행 모델 재사용, `pre_merge`·`mixed` 거절, 시각·stub·자원 지원은 호출자 인자)을 따른다.
+  **미결 사항 없음 — T1부터 순서대로 시작한다.** spec B2·B5·B8은 다음 단계 결정이며 이 태스크들을 막지 않는다.
+- **수정 파일이 아닌 것**: `src/setlister/tracking/*`, `src/setlister/pipeline/segment_facts.py`·`segment_audit.py`·`recognition_facts.py`, `src/setlister/recognition/*`·`segmentation/*`,
+  앱 파일(`ingest/*`·`api/*`·`db/*`), `scripts/*`, 기존 테스트와 도우미(`tests/tracking_payload_fixtures.py`·`tests/tracking_artifact_fixtures.py`·`tests/segment_facts_fixtures.py`는 import만),
+  `tests/test_architecture.py`, `tests/conftest.py`, 의존성·락파일·`docs/`·`specs/`. 바꿔야 할 것 같으면 멈추고 보고한다.
+- 테스트 티어: 네 새 파일 모두 `pytestmark = pytest.mark.unit`(CONTRIBUTING 5.2: in-memory SQLite는 unit). 파일 DB·`data/`·`.env`·네트워크·서브프로세스·`TestClient` 없음.
+  공통 입력은 `tests/analysis_snapshot_fixtures.py`에서만 가져온다(테스트 파일 사이 import 금지). 원문 자리에는 합성 `SECRET`만 넣는다.
+- 수 비교: 계산된 float는 `pytest.approx(…, abs=1e-9, rel=0)`, 옮긴 값·정수·문자열·`None`·결측 이유는 `==`.
+- 백엔드 VERIFY: `PYTHONUTF8=1 UV_OFFLINE=1 uv run --no-sync ruff check . && uv run --no-sync ruff format --check . && uv run --no-sync mypy && uv run --no-sync pytest -q`(라인·브랜치 100%).
+  설치·`uv sync`·락파일 변경 금지. 실제 DB·`data/`·`.env`·네트워크·포트·e2e를 쓰지 않는다.
+- `Any`·맨 컬렉션·`# type: ignore` 금지. 새 pydantic 모델은 `AnalysisSnapshot` 하나. 로그·시계·환경 변수 금지. 세션에 쓰기·`commit`·`flush`·`rollback` 금지.
+- C 드라이브 여유 공간이 500 MB 미만이면 AGENTS.md 5절대로 멈추고 보고한다.
+
+| 수용 기준 | 태스크 |
+| --- | --- |
+| AC-1 | T1 |
+| AC-2 | T1 |
+| AC-5 | T1 |
+| AC-3 | T2 |
+| AC-4 | T3 |
+
+## 태스크
+
+### T1 종료된 분석의 저장 결과를 원문 없이 한 번에 읽는다
+- 담당: Codex
+- AC: AC-1, AC-2, AC-5
+- 테스트: unit — tests/test_analysis_snapshot.py::test_s1_snapshot_matches_the_stored_rows, tests/test_analysis_snapshot.py::test_reading_twice_gives_the_same_snapshot_and_ignores_other_analyses, tests/test_analysis_snapshot.py::test_read_is_select_only_and_never_names_private_columns, tests/test_analysis_snapshot.py::test_non_terminal_or_missing_source_is_none_after_one_select, tests/test_analysis_snapshot.py::test_empty_and_upload_snapshots, tests/test_analysis_snapshot.py::test_segment_stage_follows_096, tests/test_analysis_snapshot.py::test_corrupt_rows_raise_without_echoing_input, tests/test_analysis_snapshot.py::test_module_imports_and_dependency_direction
+- 수정 파일: src/setlister/pipeline/analysis_snapshot.py, tests/analysis_snapshot_fixtures.py, tests/test_analysis_snapshot.py
+- 메모:
+  - contract 3절 `AnalysisSnapshot`·`TERMINAL_STATUSES`·`read_analysis_snapshot`만. `epoch_ms`·사실 조립은 T2. 모듈 docstring: `"""Read a finished analysis from the app DB into tracking facts, without its titles or links."""`.
+  - 도우미(contract 6.1절): `SECRET`·`CREATED`·`UPDATED`, `memory_db`, `capture_sql`, `add_source`, `seed_s1`, `seed_s2`. T0는 `tests.tracking_payload_fixtures`에서 import.
+  - `test_read_is_select_only_and_never_names_private_columns`: S1 읽기의 캡처 문장 5개가 모두 `SELECT`로 시작, 2절 금지 토큰 0건, `tracks.title IS NOT NULL`을 지운 문자열에 `tracks.title` 0건, 읽은 뒤 `session.new`·`dirty`·`deleted`가 빔, `SECRET not in snapshot.model_dump_json()`.
+  - `test_segment_stage_follows_096`: 6.3절 `pre_merge`·`mixed`와 S1 `post_merge`·S2 `empty`(parametrize 가능).
+  - `test_corrupt_rows_raise_without_echoing_input`: 6.3절 음량 네 가지·트랙 점수 1.5 → `ValidationError`, 점수 경우 `"1.5" not in str(exc)`. `PANNs@1.0`·음량 `[50, 101]`은 **읽기가 성공**함을 확인(거절은 T2·T3).
+  - `test_module_imports_and_dependency_direction`: `ast`로 새 모듈 import 집합이 contract 1절 목록의 **부분집합(`<=`)**(T1은 쓰는 것만 import — F401), `src/setlister/{ingest,api,db,tracking,segmentation,recognition}/**`에 `setlister.pipeline.analysis_snapshot` import 0건(상대 import 해석 포함).
+    109 `tests/test_recognition_facts.py`의 `ast` 도우미를 복사해 이 파일 안에 둔다. T3에서 `==`로 올린다.
+- 커밋: feat(analysis-snapshot): read a finished analysis without its private text
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T2 스냅샷을 102 Run 사실로 조립하고 저장되지 않은 측정은 비운다
+- 담당: Codex
+- AC: AC-3
+- 시작 조건: T1 커밋
+- 테스트: unit — tests/test_analysis_snapshot_facts.py::test_live_s1_payload_marks_unstored_measurements_not_measured, tests/test_analysis_snapshot_facts.py::test_backfill_s1_payload_has_the_same_values_and_backfill_reasons, tests/test_analysis_snapshot_facts.py::test_upload_failure_payload_missing_reasons, tests/test_analysis_snapshot_facts.py::test_unmerged_segments_are_refused, tests/test_analysis_snapshot_facts.py::test_structural_violations_raise_validation_error, tests/test_analysis_snapshot_facts.py::test_epoch_ms_reads_naive_as_utc_and_drops_sub_milliseconds
+- 수정 파일: src/setlister/pipeline/analysis_snapshot.py, tests/analysis_snapshot_fixtures.py, tests/test_analysis_snapshot_facts.py
+- 메모:
+  - contract 4절 `UnmergedSegmentsError`·`epoch_ms`·`snapshot_analysis_facts`. 사실은 표 그대로, 102 빌더·결측 규칙은 건드리지 않는다.
+  - 도우미 덧붙임: `live_facts`, `backfill_facts`, `upload_live_facts`(6.1절 인자 그대로).
+  - 기대값은 contract 6.4절 그대로: S1 실시간 결측 32개 키 집합·이유, 파라미터 1개·지표 66개·태그 39개와 나열된 지표 값, 소급 결측 32개(같은 키)·지표 동일·종료 태그 두 개, S2 결측 44개(이유별 개수와 키).
+    결과 `RunPayload.model_dump_json()`에 `SECRET` 없음.
+  - `test_unmerged_segments_are_refused`: `pre_merge`·`mixed` 스냅샷, `str(exc) == "stored segments are not a merged result"`, `isinstance(exc, ValueError)`.
+  - `test_structural_violations_raise_validation_error`: `PANNs@1.0`, 모델 5종(문구 포함).
+- 커밋: feat(analysis-snapshot): assemble 102 run facts from the stored analysis only
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+
+### T3 같은 스냅샷으로 104 artifact 사실을 만든다
+- 담당: Codex
+- AC: AC-4, AC-5
+- 시작 조건: T2 커밋
+- 테스트: unit — tests/test_analysis_snapshot_artifacts.py::test_artifact_missing_parts_follow_104, tests/test_analysis_snapshot_artifacts.py::test_rows_and_histogram_come_from_the_snapshot, tests/test_analysis_snapshot_artifacts.py::test_bundle_carries_no_private_text, tests/test_analysis_snapshot_artifacts.py::test_out_of_range_loudness_blocks_only_the_artifact, tests/test_analysis_snapshot_artifacts.py::test_invalid_analysis_key_is_refused, tests/test_analysis_snapshot.py::test_module_imports_and_dependency_direction
+- 수정 파일: src/setlister/pipeline/analysis_snapshot.py, tests/analysis_snapshot_fixtures.py, tests/test_analysis_snapshot.py, tests/test_analysis_snapshot_artifacts.py
+- 메모:
+  - contract 5절 `snapshot_artifact_facts`. 키는 `tests.tracking_artifact_fixtures.LIVE_KEY`.
+  - 기대값 contract 6.5절: 부분 결측 세 줄, S1 히스토그램 칸 8·18, S2 빈 히스토그램(결측 아님), 구간 행 순서·`label` `str`, `tracks == snapshot.tracks`, 번들 11개 파일에 `SECRET` 없음, 음량 101은 Run 성공·artifact `ValidationError`(`"101"` 없음), 잘못된 키 거절.
+  - `test_module_imports_and_dependency_direction`의 import 비교를 contract 1절 목록과 **`==`**로 올린다(테스트 파일 수정은 이 한 줄 범위).
+- 커밋: feat(analysis-snapshot): build 104 artifact facts from the same snapshot
+- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT

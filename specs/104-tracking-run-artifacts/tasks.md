@@ -125,7 +125,12 @@
   - `test_svg_parts_follow_missing_reasons`: UPLOAD_FAILED → 파형 결측 SVG `missing: no_values`, 타임라인 `missing: duration_missing`, 분포 뼈대에 `missing: not_measured`(y 50)·`missing: no_values`(y 160). BACKFILL → 분포 청크 칸 `missing: not_recorded_at_analysis_time`.
     LIVE_FULL 음량 `()`·`loudness_values=0` → 파형 `missing: no_values`. 구간 행 삭제 → 타임라인 `missing: inconsistent`. 세 고정 입력의 `decide_artifact_missing`이 contract 10절 기대값 전체와 같다(부분 8개 중 결측인 것).
 - 커밋: feat(tracking): draw waveform, label timeline and distribution artifacts
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`d9a645c`. Claude 독립 검토 통과(조건 없음): `tests/test_tracking_artifacts.py` 106 passed(`--no-cov`), `artifacts.py` 라인·분기 100%(210문·68분기, 이 파일 단위), 두 파일 ruff·format 통과, `mypy` 통과, `Any`·`# type: ignore` 없음, 변경 파일 2개(태스크 표와 같음), 트레일러 `Task: 104-T5`·`Co-Authored-By: Codex`, `agent_scope.py --range 2fabd3a..d9a645c` rc=0. RED 8 failed → GREEN 8 passed와 전체 VERIFY 1696 passed·100%(TOTAL 6077문·1338분기)는 Codex 보고(`.agent-reports/104-T5.md`)로 확인했고 이 검토에서 전체를 다시 돌리지 않았다)
+  - 검토 확인: 세 렌더러의 여는·닫는 줄, 결측 SVG(`0 0 1000 40`, `<text x="8" y="24">`), 속성 순서, `\n` 줄 끝·ASCII가 계약 7절과 글자 그대로 같다. 파형은 `C = min(N, 2000)`, 열 i `lo = i*N//C`·`hi = (i+1)*N//C`, `sorted` 띠의 최솟값·하위 중앙값 `band[(len-1)//2]`·최댓값, 정수만이다. 테스트가 `max`/`min`과 별도 정렬로 따로 계산하고 N=5000(띠 2·3개)이 상·하위 중앙값을 가른다.
+    타임라인은 `SEGMENT_LABELS` 순서 글자 4줄, `segments.csv`와 같은 정렬(`_sorted_segments` 공유), `start >= D` 건너뜀, `min(end, D)` 자름, `f(100+x0)`·`f(x1-x0)`이다. LIVE_FULL 7막대(singing `100.000/196.850`·`414.961/685.039`, 허밍 없음)를 손 계산으로 확인했다. 분포는 점수 칸 20개(`f(i*50)`, `counts[i]/m*80`, m=0이면 0.0)와 청크 칸(`sorted`, `bw=1000/n`, 폭 `bw*0.9`, 기준선 210)이고 두 칸 결측 글자는 y 50·160, 두 칸 모두 결측이어도 뼈대를 유지한다.
+    4절 나머지 네 부분 규칙이 글자 그대로다(파형 ← `loudness.json` 이유, 아니면 `()` → `no_values`; 타임라인 `duration_missing` 먼저, 다음 `segments.csv` 이유; `#singing_score` ← 히스토그램 이유; `#chunk_wall` ← `payload.missing["chunks.wall"]`). 세 고정 입력의 결측 전체가 10절 기대값과 같다(LIVE `{}`, UPLOAD_FAILED 6개·키 오름차순, BACKFILL 청크 칸 하나).
+    탐침(제품 미수정): 시작 = D 구간은 그리지 않음, 구간 역순 입력 같은 바이트, 실시간 청크 None → `not_measured` 글자, D가 0·`inf`·음수 → 타임라인 `duration_missing`, 음량 2,000·2,001개 → 2,000열·결측 없음, 세 고정 입력 SVG 전부에서 xmlns 예외를 지운 뒤 URL·`@`·`<script`·`<style`·`href`·비 ASCII·분석 키 원문 없음. 입력은 합성 값뿐이고 파일·네트워크·시계를 쓰지 않는다.
+  - 사소한 점(수용): `start >= D` 경계(시작이 정확히 D)는 단위 테스트에 없고 탐침으로만 확인했다. N=1 기대 줄을 리터럴 대신 공통 식으로 계산한다(같은 값). 렌더러의 `assert`는 결측 판정이 보장한 값의 타입 좁히기로 `payload.py`와 같은 관례다. 사실과 어긋난 `artifact_missing`을 넘긴 호출은 T4와 같이 T7 묶음 검사에서 다룬다.
 
 ### T6 외부 참조 없는 HTML 리포트를 만든다
 - 담당: Codex

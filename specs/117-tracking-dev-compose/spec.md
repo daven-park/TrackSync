@@ -1,7 +1,7 @@
 ---
 id: "117"
 title: Dev 전용 MLflow Compose 오버레이 (089 8절 — 고정 이미지·loopback·명시 Host/Origin, 백엔드 연결·활성화 없음)
-status: Planned        # 2026-12-24 총괄 확정(D1~D6, 373fc0c 설계 그대로). T1 시작 가능(116 T3·106 C2와 무관). V1·V2는 총괄
+status: Done           # 2026-12-24 spec-verify 통과(Claude). D1~D6 총괄 확정(373fc0c 그대로), AC-2는 총괄 V1 증거. V2 런타임 확인은 완료 조건 밖(총괄, Dev 관문 전)
 milestone: Post-MVP
 domains: [ING]
 prd: [NFR-04]
@@ -83,6 +83,26 @@ T1 하나. 새 파일 `deploy/compose.mlflow.yaml`(계약 2절 문자 그대로)
 - D4 메모리: **1 GiB 유지, Dev 미입증으로 기록.** 올리려면 Dev 관측 근거와 사용자 결정이 필요하다(106 C4). 대안: 미리 상향 — 근거 없는 VM 자원 소비.
 - D5 검사 방법: **테스트가 `yaml.safe_load`로 정적 검사**(의존성 변경 없음, 전이 설치 확인됨). `pyyaml`이 사라지면 `ImportError`로 실패한다(건너뛰지 않음). 대안: 정규식 — 앵커·목록 동등 검사가 약함 / 직접 의존 선언 — 락파일 변경(이 스펙 금지).
 - D6 검증 분리: **T1은 파일 검사만, `docker compose config`(V1)와 컨테이너 실행(V2)은 총괄.** 테스트 파이프라인에 Docker를 넣지 않는다(CI·Windows에 없음).
+
+## 검증 기록 (2026-12-24, Claude spec-verify)
+
+- 커밋 범위: `5515bd4..d9f1908`(첫 구현 `b8a8116`의 부모 ~ T1 검토 기록). 구현 커밋 `b8a8116`(T1), Claude 독립 검토 통과(결함 0건, tasks.md). 검증 시 작업 트리 깨끗함, 제품·테스트 변경 없음.
+- `git diff --stat 5515bd4..HEAD`: 3개 파일 — `deploy/compose.mlflow.yaml`(새, 43줄)·`tests/test_deploy_mlflow_overlay.py`(새, 183줄)·117 `tasks.md`뿐. `src/`·`scripts/`·`deploy/compose.yaml`·`deploy/Caddyfile`·`pyproject.toml`·`uv.lock`·`docs/` 변경 0건.
+- 백엔드 VERIFY 한 번(`.venv/Scripts` PATH 앞, `PYTHONUTF8=1 UV_OFFLINE=1 uv run --no-sync`, 설치·sync 없음): `ruff check .` All checks passed · `ruff format --check .` 860 files already formatted · `mypy` Success: no issues found in 119 source files ·
+  `pytest -q` **2744 passed, 2 skipped, 13 deselected**, 8 warnings(145.79s), Required test coverage of 100% reached — TOTAL 8409문 0 누락·1884분기 0 부분(116 T2·117 T1 VERIFY와 같은 수치, `setlister` 코드 변경 없음). rc=0.
+  - 건너뜀 2건은 기존 Windows 건너뜀(`test_outbox_requeue_backup.py::test_backup_is_owner_only_on_posix`, `test_outbox_requeue_open.py::test_aliased_outboxes_are_refused[symbolic]`)으로 117과 무관. 13 deselected는 기본 마커로 빠진 e2e이고, E2E·프론트엔드는 이 스펙이 건드리지 않아(YAML 파일 하나·정적 테스트 하나, UI 없음) 총괄 지시대로 실행하지 않았다.
+- 이름 대조(같은 실행의 `--junitxml`): tasks.md T1 `테스트:` 줄의 9개 이름이 모두 실행 목록에 있고 모두 통과.
+
+| AC | 테스트 / 증거 | 결과 |
+|---|---|---|
+| AC-1 | `tests/test_deploy_mlflow_overlay.py`: `test_overlay_defines_only_the_mlflow_service`·`test_image_is_pinned_to_the_verified_digest`·`test_server_command_is_exact`·`test_host_and_origin_allowlists_are_private_and_explicit`·`test_port_is_loopback_only_and_matches_the_tunnel`·`test_health_probe_reaches_an_allowed_host`·`test_state_is_one_private_bind_mount`·`test_resources_restart_and_log_rotation`·`test_overlay_carries_no_secrets_or_tracking_activation` | 통과(9/9) |
+| AC-2 | 총괄 V1 증거 `../qa/.agent-reports/orca-handoff/V1-local.md`(계약 4절, `b8a8116`): 새 임시 폴더에 두 YAML만 복사, 합성 환경·`COMPOSE_DISABLE_ENV_FILE=1`, `docker compose config --no-env-resolution --format json` 기준·오버레이 모두 종료 0, `backend`·`frontend`·`proxy` JSON 동일(백엔드 `SETLISTER_TRACKING_*` 없음), `mlflow`만 추가 — `127.0.0.1:15000`→`5000`, `/synthetic/state/mlflow`→`/mlflow`, 1073741824 bytes. 실제 `.env`·상태 경로·포트 미사용, 임시 폴더 제거 | 통과(총괄 실행, 이 검증은 Docker 미실행) |
+
+- 결정 대조(파일 `deploy/compose.mlflow.yaml` ↔ 위 테스트·T1 검토 기록): D1 서비스는 `mlflow` 하나, `backend:` 블록·`depends_on`·`SETLISTER_` 없음(테스트 1·9, V1의 백엔드 JSON 동일) · D2 이미지가 인덱스 digest `sha256:fd627a926b12cc242fa12617b5709dfe3b272a842b85ede1d7117a3edd4ee5e7` — 이번 검증에서 저장소 밖 Y1 원문(`../qa/.agent-reports/orca-handoff/Y1-local.md`)의 64자와 일치를 확인해 T1 검토 관찰 4를 닫음 · D3 허용 Host 넷·Origin 둘이 089 8절 값 그대로이고 포트·`--port`·healthcheck와 교차 일치(테스트 4·5·6) · D4 `mem_limit: 1g` 유지(테스트 8, V1 1073741824 bytes), Dev 정상 상태는 미입증 그대로(106 C4·G-Z6) · D5 `yaml.safe_load` 정적 검사, `pyproject.toml`·`uv.lock` 변경 없음 · D6 테스트 파이프라인에 Docker 없음, V1은 총괄 증거, V2는 완료 조건 밖. 모두 일치.
+- 계약 대조: 2절 파일 원문은 T1 검토에서 계약 코드 블록과 바이트 동일 확인(이후 파일 변경 없음). 3절 상수·단언은 T1 검토 기록대로. CONTRIBUTING 3.1: `setlister` 코드 변경 없음, 새 추상화 없음.
+- 화면 확인: 해당 없음(UI 없음).
+- 이 검증에서 Docker·네트워크·포트·`.env`·실제 데이터·Dev·E2E·설치는 쓰지 않았다.
+- 남은 것(117 밖): 계약 5절 V2 런타임 확인(V2-1~V2-7, 총괄·Dev 관문 전), 백엔드 연결(101 G-Z6·106 C4·116 T3), `deploy/README.md` MLflow 절, 089 8절 대체 주석, `specs/README.md` 현황 갱신(총괄, 공용 문서).
 
 ## 미결 사항
 

@@ -1,4 +1,4 @@
-# 117 태스크 (Planned — D1~D6 총괄 확정, T1 시작 가능)
+# 117 태스크 (Done — T1 완료, 2026-12-24 spec-verify 통과)
 
 이 스펙의 태스크는 T1 하나다. 파일 하나(`deploy/compose.mlflow.yaml`)와 그 정적 검사 테스트 하나만 만든다. 기록 활성화·백엔드 연결·Dev 배포·Docker 실행은 없다.
 

@@ -98,12 +98,15 @@ contract 6절 표 그대로 — T9(`waveform-detail.test.tsx` `aria-valuetext` �
 
 ### T5 개요 막대를 배타 라벨로 칠하고 재생 시각만 바뀌면 다시 계산하지 않는다
 - 담당: Codex · AC: AC-5
-- 테스트: unit — `frontend/src/components/waveform-overview.test.tsx` `it("colours bars by the exclusive label and memoises them")`
+- 테스트: unit — `frontend/src/components/waveform-overview.test.tsx` `it("colours bars by the exclusive label and memoises them")`, `it("labels a short overview at the centres of the bars it draws")`
 - 수정 파일: `frontend/src/components/waveform-overview.tsx`
-- 메모: contract 3.1절. 테스트 파일 위에 `vi.mock("@/lib/segments", async (importOriginal) => { const actual = await importOriginal<typeof import("@/lib/segments")>();
-  return { ...actual, exclusiveLabelAt: vi.fn(actual.exclusiveLabelAt) }; })` — 실제 함수를 감싸므로 기존 테스트 동작은 같다. 입력: 음량 100개 50, 구간 `[talk 0–100, singing 50–100]`,
-  끝 100, 보기 `{0, 100}`, 폭 `null`(막대 240). 기대: rect[0]·[119] `fill-outline`, [120]·[239] `fill-secondary`; 호출 240번 → `currentTime` 30 재렌더 뒤 240번 → 같은 내용 새 배열로 재렌더 뒤 480번
-  (`beforeEach`/`mockClear`로 다른 테스트와 분리).
+- 메모: contract 3.1절(라벨 분모 = `values.length`). 테스트 파일 위에 `vi.mock("@/lib/segments", async (importOriginal) => { const actual = await importOriginal<typeof import("@/lib/segments")>();
+  return { ...actual, exclusiveLabelAt: vi.fn(actual.exclusiveLabelAt) }; })` — 실제 함수를 감싸므로 기존 테스트 동작은 같다(`beforeEach`/`mockClear`로 다른 테스트와 분리).
+  - 첫 테스트(메모): 음량 240개 50, 구간 `[talk 0–240, singing 120–240]`, 끝 240, 보기 `{0, 240}`, 폭 `null`(막대 240 = `values.length`). 기대: rect 240개,
+    rect[0]·[119] `fill-outline`, [120]·[239] `fill-secondary`; 호출 240번 → `currentTime` 30 재렌더 뒤 240번 → 같은 내용 새 배열로 재렌더 뒤 480번.
+  - 둘째 테스트(짧은 개요, 분모 회귀): 음량 100개 50, 구간 `[talk 0–100, singing 50–100]`, 끝 100, 보기 `{0, 100}`, 폭 `null`(`bars` 240이지만 `aggregateBars`가 100개를 돌려줌).
+    기대: rect 정확히 100개, rect[0]·[49] `fill-outline`, [50]·[99] `fill-secondary`; 호출 100번. (`bars` 분모로 구현하면 [50]·[99]가 `fill-outline`이라 깨져야 한다.)
+  - RED 메모: 첫 STOPPED 시도(`.agent-reports/098-T5.md`)는 끝 100 입력에 막대 240을 기대해 계약과 어긋났다 — 위 두 입력으로 바꾼 것이 정정이다.
 - 커밋: `feat(frontend): colour the overview by the exclusive label`
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 
@@ -120,8 +123,9 @@ contract 6절 표 그대로 — T9(`waveform-detail.test.tsx` `aria-valuetext` �
 - 담당: Codex · AC: AC-5
 - 테스트: unit — `frontend/src/components/waveform-detail.test.tsx` `it("colours bars by the exclusive label and memoises them")`
 - 수정 파일: `frontend/src/components/waveform-detail.tsx`
-- 메모: contract 3.2절 첫 줄. T5와 같은 `vi.mock`. 입력: 음량 100개, 구간 `[talk 0–100, singing 50–100]`, 끝 100, 보기 `{0, 100}`, 폭 `null`(막대 100). 기대: rect[49] `fill-outline`, [50] `fill-secondary`;
-  호출 100 → `currentTime` 바꿔도 100 → 보기 `{0, 50}`으로 재렌더 뒤 150(막대 50).
+- 메모: contract 3.2절 첫 줄(라벨 시각 `start + ((i + 0.5) / values.length) * span`). T5와 같은 `vi.mock`. 입력: 음량 100개, 구간 `[talk 0–100, singing 50–100]`, 끝 100, 보기 `{0, 100}`, 폭 `null`(막대 100).
+  기대: rect 100개, rect[49] `fill-outline`, [50] `fill-secondary`; 호출 100 → `currentTime` 바꿔도 100 → 보기 `{0, 50}`으로 재렌더 뒤 150(rect 50개, 모두 `fill-outline` — 가운데 0.5~49.5초)
+  → 0이 아닌 시작 보기 `{25, 50}`으로 재렌더 뒤 200(rect 50개, [24] `fill-outline`(49.5초), [25] `fill-secondary`(50.5초) — `start`를 빼먹으면 [25]가 outline이라 깨져야 한다).
 - 커밋: `feat(frontend): colour the detail by the exclusive label`
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 

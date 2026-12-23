@@ -34,7 +34,7 @@ depends_on: ["082", "090", "097", "103"]
 
 ## 요구사항
 
-- R1. **배타 색.** 개요·상세 막대 색 = 막대 가운데 시각의 `exclusiveLabelAt`(우선순위 singing → humming → bgm → talk), 없으면 `UNCLASSIFIED_FILL`. 입력 순서와 무관하다.
+- R1. **배타 색.** 개요·상세 막대 색 = 그려진 막대 가운데 시각(분모는 실제 막대 수 `values.length` — SVG 위치·재생 흐림과 같은 기준)의 `exclusiveLabelAt`(우선순위 singing → humming → bgm → talk), 없으면 `UNCLASSIFIED_FILL`. 입력 순서와 무관하다.
   음량 없는 082 칸 막대는 구간을 그대로 그리되 쌓임 순서(`z-index`)를 우선순위로 정해 겹친 곳 맨 위가 배타 라벨이 되게 한다. (FR-26)
 - R2. **분류 띠.** 음량 경로에서 개요와 상세 사이에 라벨마다 한 줄(우선순위 순, 구간이 하나라도 있는 라벨만)을 그린다. 각 줄은 그 라벨 구간을 상세 보기 범위로 잘라
   같은 라벨끼리 합쳐 그린다. 다른 라벨 겹침은 두 줄에 함께 보인다. 장식이며(`aria-hidden`) 정보는 말풍선·값 글자로도 준다. (FR-14, FR-26)
@@ -62,7 +62,7 @@ depends_on: ["082", "090", "097", "103"]
 | AC-2 | `tooltipAnchor`: −0.1 → `{0, start}`, 0.25 → `{25, start}`, 1/3 → `{33.33…, center}`, 0.5 → `{50, center}`, 0.75 → `{75, end}`, 1.2 → `{100, end}`; `TOOLTIP_ALIGN`·`TOOLTIP` 문자열이 contract 1.2절과 같다 | R4 | unit |
 | AC-3 | `describeLabels`: `[]` → "미분류", `["singing"]` → "완곡 가창", `["singing","bgm","talk"]` → "완곡 가창 + BGM + 대화/소통"(받은 순서 그대로) | R3 | unit |
 | AC-4 | `SegmentLanes` F1·`from` 0·`to` 25.4: `aria-hidden` 컨테이너, 줄 `data-lane` 순서 singing·humming·bgm·talk(humming 줄은 비어 있음), 각 줄 span left/width가 contract 2절 표와 같다(소수 3자리); 같은 라벨 겹침 talk 10–15·14–16이 span 하나 | R2 | unit |
-| AC-5 | 개요·상세에서 `[talk 0–100, singing 50–100]`(배열 순서 talk 먼저)·끝 100: 뒤쪽 절반 막대가 `fill-secondary`(배타), 앞쪽 `fill-outline`; `currentTime`만 바꿔 다시 그리면 `exclusiveLabelAt` 추가 호출 0번, 구간 배열을 바꾸면 막대 수만큼 다시 호출 | R1, R9 | unit |
+| AC-5 | 개요: 끝 240초·`[talk 0–240, singing 120–240]`(배열 순서 talk 먼저)·막대 240 → 120초 앞 `fill-outline`, 뒤 `fill-secondary`(배타); 짧은 끝 100초·`[talk 0–100, singing 50–100]` → 막대 100개, 50초 경계(rect[49] outline·[50] secondary). 상세: 끝 100 같은 구간, 보기 `{0, 100}`·`{0, 50}`·0이 아닌 시작 `{25, 50}`에서 그려진 막대 가운데 기준 50초 경계. `currentTime`만 바꿔 다시 그리면 `exclusiveLabelAt` 추가 호출 0번, 구간 배열·보기를 바꾸면 막대 수만큼 다시 호출 | R1, R9 | unit |
 | AC-6 | 개요·상세에서 `pointerType: "mouse"`·`button` 2 또는 1로 누르고 떼면 `onSeek`·`onViewChange` 0번·미리보기 없음·캡처 없음; 같은 좌표 `button` 0(마우스)·`pointerType: "touch"`는 지금처럼 한 번 이동; `contextmenu`는 `defaultPrevented` 아님; 상세 루트에 `[-webkit-touch-callout:none]` | R8, R10 | unit |
 | AC-7 | 상세 호버: 겹친 시각에서 "{시각} · 완곡 가창 + 대화/소통 · 음량 n", 라벨 없음 "· 미분류", 말풍선 `style.left` = `tooltipAnchor` 값·정렬 클래스·`TOOLTIP` 클래스; 기존 호버 문구 그대로 | R3, R4, R10 | unit |
 | AC-8 | 상세 미리보기(끌기·키보드): 말풍선 "{시각} · {describeLabels}", `aria-valuetext`도 같은 글자, 앵커 규칙 적용, 음량 글자 없음 | R3, R4 | unit |

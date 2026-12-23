@@ -14,6 +14,12 @@
 - VERIFY `pnpm --dir frontend lint && pnpm --dir frontend typecheck && pnpm --dir frontend test --pool forks --maxWorkers 2` (Node 22, 커버리지 100%).
 - 커밋 `feat(frontend): clip and merge segment lanes` + `Task: 098-T1` + `Co-Authored-By: Codex <noreply@openai.com>`.
 
+## 정정 (2026-12-23, T5 STOPPED 뒤)
+
+- 막대 라벨 시각의 분모를 `bars` → 실제 반환 막대 수 `values.length`로 고쳤다(contract 3.1·3.2절, spec R1·AC-5). `aggregateBars`가 끝 < `bars`초면 `ceil(끝)`개만 돌려주고
+  `LoudnessBars`의 SVG 위치·`playedUntil`이 `values.length` 기준이라서다. T5는 240/240/480 메모 입력을 끝 240초·120초 경계로 바꾸고 짧은 100초 테스트(막대 100·50초 경계)를 더했다.
+  T7은 0이 아닌 시작 보기 `{25, 50}` 단언을 더했다(호출 200). 집계·UI·기존 테스트 기대는 그대로.
+
 ## 순서·관문
 
 T1→T2→T3→T4 · T5→T6 · T7→T8→T9→T10 · T11→T12→T13 (번호 순서로 하나씩) → **G1**(총괄: 고정 포트 E2E 슬롯) → T14 → T15(Claude 화면 대조·비용·spec-verify).

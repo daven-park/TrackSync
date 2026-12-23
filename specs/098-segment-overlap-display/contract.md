@@ -95,13 +95,17 @@ F1·`from` 0·`to` 25.4 기대(left·width, `parseFloat` 뒤 `toBeCloseTo(x, 3)`
 ### 3.1 `waveform-overview.tsx`
 
 - `labelAt` import 제거. `const { values, labels } = useMemo(() => { const values = aggregateBars(loudness, 0, end, bars, DISPLAY_METHOD);
-  return { values, labels: values.map((_, i) => exclusiveLabelAt(segments, ((i + 0.5) / bars) * end)) }; }, [loudness, segments, end, bars])`.
+  return { values, labels: values.map((_, i) => exclusiveLabelAt(segments, ((i + 0.5) / values.length) * end)) }; }, [loudness, segments, end, bars])`.
+- **분모 = `values.length`**(`bars` 아님). `aggregateBars`는 `n = Math.min(bars, Math.ceil(to) − Math.floor(from))`개를 돌려주고, `LoudnessBars`는 막대 `i`를
+  `viewBox 0 0 values.length` 안 `x = i + 0.15`에 그리며 `playedUntil`도 `from + ((i + 1) / values.length) × (to − from)`로 잰다. 라벨 시각도 같은 분모여야 그려진 막대 가운데와 맞는다.
+  끝 240초 이상(폭 `null`·막대 240)이면 `values.length === bars`라 값이 같고, 끝 100초면 막대 100개·막대 `i` 가운데 `i + 0.5`초다(`bars` 분모면 마지막 막대 가운데가 99.5/240×100 ≈ 41.46초로 어긋남).
 - `onPointerDown` 맨 앞: `if (event.pointerType === "mouse" && event.button !== 0) return;` (캡처·gesture 없음).
 - 나머지(창 끌기·누르기 4px·마커·커서)는 097 4절 그대로.
 
 ### 3.2 `waveform-detail.tsx`
 
-- `labelAt` import 제거. 막대 `values`·`labels`를 3.1과 같은 방식으로 `useMemo(…, [loudness, segments, start, span, bars])`, 라벨 시각 = `start + ((i + 0.5) / bars) * span`.
+- `labelAt` import 제거. 막대 `values`·`labels`를 3.1과 같은 방식으로 `useMemo(…, [loudness, segments, start, span, bars])`, 라벨 시각 = `start + ((i + 0.5) / values.length) * span`
+  (분모 `values.length` — 3.1절 근거. 지금 `detailBarCount ≤ Math.ceil(span)`이라 `values.length === bars`이지만 개요와 같은 식으로 둔다. `start`를 빼먹으면 0이 아닌 시작 보기에서 색이 밀린다).
 - `const describe = (t: number) => describeLabels(labelsAt(segments, t))`.
 - **호버 말풍선**: 글자 `${시각(hover.time)} · ${describe(hover.time)}` + (음량 있으면) `` ` · 음량 ${sample}` ``. `anchor = tooltipAnchor(hover.x)`,
   `className = `${TOOLTIP} ${TOOLTIP_ALIGN[anchor.align]} bg-surface-container-highest text-on-surface``, `style.left = `${anchor.left}%``.

@@ -26,6 +26,7 @@ DOMAIN_PACKAGES = (
     "index",
     "ingest",
     "pipeline",
+    "recognition",
     "segmentation",
     "tracking",
     "tracklist",

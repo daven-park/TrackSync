@@ -1,0 +1,150 @@
+from __future__ import annotations
+
+import logging
+import time
+from collections.abc import Callable
+from enum import StrEnum
+from pathlib import Path
+from typing import Protocol
+
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.orm import Session
+
+from setlister.catalog.models import Song
+from setlister.db.models import ChunkRecord, ChunkStatus, TrackRecord
+from setlister.tracklist.service import save_track_suggestions
+
+RECOGNITION_WINDOW_SECONDS = 20.0
+logger = logging.getLogger(__name__)
+
+
+class RecognitionMode(StrEnum):
+    OFF = "off"
+    SUGGEST = "suggest"
+
+
+class RankedSong(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    song: Song
+    score: float
+
+
+class SongRanker(Protocol):
+    """Rank the 20-second window at the given file offset by descending score. Invalid input returns []."""
+
+    @property
+    def model(self) -> str: ...  # pragma: no cover
+
+    def rank(self, audio: Path, start: float) -> list[RankedSong]: ...  # pragma: no cover
+
+
+class RecognitionPolicy(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    mode: RecognitionMode = RecognitionMode.OFF
+    top_k: int = Field(default=3, ge=1, le=5)
+
+
+class SkipReason(StrEnum):
+    NO_WINDOW = "no_window"
+    EMPTY = "empty"
+    FAILED = "failed"
+
+
+class RecognitionStats(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    mode: RecognitionMode
+    model: str | None
+    top_k: int
+    candidates: int
+    ranked: int
+    skipped: dict[SkipReason, int]
+    suggestions_saved: int
+    window_seconds: list[float] | None
+
+
+def _select_window(chunks: list[ChunkRecord], start_time: float) -> tuple[Path, float] | None:
+    for chunk in chunks:
+        start, end = chunk.start_time, chunk.end_time
+        if chunk.status is not ChunkStatus.DONE or start is None or end is None:
+            continue
+        audio = Path(chunk.audio_path)
+        if start <= start_time and start_time + RECOGNITION_WINDOW_SECONDS <= end and audio.is_file():
+            return audio, start_time - start
+    return None
+
+
+def _top_songs(results: list[RankedSong], top_k: int) -> list[Song]:
+    songs: list[Song] = []
+    seen: set[str] = set()
+    for result in results:
+        song = result.song
+        if song.song_id in seen:
+            continue
+        seen.add(song.song_id)
+        songs.append(song)
+        if len(songs) == top_k:
+            break
+    return songs
+
+
+def recognize_candidates(
+    session: Session,
+    ranker: SongRanker | None,
+    policy: RecognitionPolicy,
+    chunks: list[ChunkRecord],
+    candidates: list[TrackRecord],
+    *,
+    clock: Callable[[], float] = time.perf_counter,
+) -> RecognitionStats:
+    if policy.mode is RecognitionMode.OFF or ranker is None:
+        return RecognitionStats(
+            mode=RecognitionMode.OFF,
+            model=None,
+            top_k=policy.top_k,
+            candidates=len(candidates),
+            ranked=0,
+            skipped={},
+            suggestions_saved=0,
+            window_seconds=None,
+        )
+
+    skipped = dict.fromkeys(SkipReason, 0)
+    ranked = suggestions_saved = 0
+    window_seconds: list[float] = []
+    for track in candidates:
+        window = _select_window(chunks, track.start_time)
+        if window is None:
+            skipped[SkipReason.NO_WINDOW] += 1
+            continue
+
+        t0 = clock()
+        try:
+            results = ranker.rank(*window)
+        except Exception:
+            window_seconds.append(clock() - t0)
+            logger.warning("Song recognition failed for track %d", track.id, exc_info=True)
+            skipped[SkipReason.FAILED] += 1
+            continue
+        window_seconds.append(clock() - t0)
+        if not results:
+            skipped[SkipReason.EMPTY] += 1
+            continue
+
+        songs = _top_songs(results, policy.top_k)
+        save_track_suggestions(session, track, songs)
+        ranked += 1
+        suggestions_saved += len(songs)
+
+    return RecognitionStats(
+        mode=RecognitionMode.SUGGEST,
+        model=ranker.model,
+        top_k=policy.top_k,
+        candidates=len(candidates),
+        ranked=ranked,
+        skipped=skipped,
+        suggestions_saved=suggestions_saved,
+        window_seconds=window_seconds,
+    )

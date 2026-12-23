@@ -1,10 +1,15 @@
 import json
 import wave
+from math import hypot
 from pathlib import Path
+from types import ModuleType, SimpleNamespace
+from typing import Literal
 from unittest.mock import Mock
 
 import numpy as np
 import pytest
+
+from setlister.recognition.candidates import RankedSong
 
 pytestmark = pytest.mark.unit
 
@@ -99,3 +104,83 @@ def test_frozen_recommender(local_module, tmp_path: Path, monkeypatch: pytest.Mo
     audio = tmp_path / "source.wav"
     assert [song.song_id for song in recommend(audio, 0)] == ["song-0", "song-1", "song-2"]
     assert local_module.make_recognizer(tmp_path, embed)(audio, 0) is None
+
+
+@pytest.fixture
+def suggestion_bundle(tmp_path: Path) -> Path:
+    entries = [
+        {
+            "song_id": f"song-{index}",
+            "title": f"곡 {index}",
+            "artist": "Performer",
+            "itunes_track_id": index,
+            "duration_seconds": 180,
+            "origin": "seed",
+        }
+        for index in range(4)
+    ]
+    (tmp_path / "catalog.json").write_text(json.dumps({"entries": entries}), encoding="utf-8")
+    np.savez(
+        tmp_path / "references.npz",
+        ids=["song-3", "song-2", "song-1", "song-0", "song-0"],
+        raw=np.array([[0, -1], [0, 1], [0.1, 1], [0.2, 1], [-1, 0]], dtype=np.float32),
+    )
+    return tmp_path
+
+
+def test_bundle_song_ranker_returns_ranked_songs(
+    local_module: ModuleType, suggestion_bundle: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    durations = iter((20, 19, 21))
+
+    def ffmpeg(command: list[str], **options: object) -> None:
+        with wave.open(command[-1], "wb") as audio:
+            audio.setparams((1, 2, 22050, 0, "NONE", "not compressed"))
+            audio.writeframes(bytes(next(durations) * 22050 * 2))
+
+    monkeypatch.setattr(local_module.subprocess, "run", ffmpeg)
+    embed = Mock(return_value=np.array([[1, 0]], dtype=np.float32))
+    ranker = local_module.BundleSongRanker(suggestion_bundle, embed)
+    audio = suggestion_bundle / "source.wav"
+
+    assert ranker.model == "clews_raw@045"
+    ranked = ranker.rank(audio, 0)
+    assert all(isinstance(result, RankedSong) for result in ranked)
+    assert [result.song.song_id for result in ranked] == ["song-0", "song-1", "song-2"]
+    expected_scores = [0.2 / hypot(0.2, 1), 0.1 / hypot(0.1, 1), 0.0]
+    assert [result.score for result in ranked] == pytest.approx(expected_scores)
+    assert ranker.rank(audio, 0) == []
+    assert ranker.rank(audio, 0) == []
+    assert embed.call_count == 1
+
+
+def test_load_suggest_ranker_requests_cpu_embed(
+    local_module: ModuleType, suggestion_bundle: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    load_embed = Mock(return_value=Mock())
+    monkeypatch.setattr(local_module, "load_embed", load_embed)
+
+    assert isinstance(local_module.load_suggest_ranker(suggestion_bundle), local_module.BundleSongRanker)
+    load_embed.assert_called_once_with(suggestion_bundle, device="cpu")
+
+
+@pytest.mark.parametrize("requested_device", [None, "cpu"])
+def test_load_embed_forwards_device_to_raw_adapter(
+    local_module: ModuleType,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    requested_device: Literal["cpu"] | None,
+) -> None:
+    import raw_045_adapter
+
+    embed = Mock()
+    raw_adapter = Mock(return_value=SimpleNamespace(embed=embed))
+    monkeypatch.setattr(raw_045_adapter, "raw_adapter", raw_adapter)
+
+    if requested_device is None:
+        assert local_module.load_embed(tmp_path) is embed
+    else:
+        assert local_module.load_embed(tmp_path, device=requested_device) is embed
+
+    raw_adapter.assert_called_once()
+    assert raw_adapter.call_args.kwargs == {"device": requested_device or "cuda"}

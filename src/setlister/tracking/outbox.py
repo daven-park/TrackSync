@@ -485,6 +485,9 @@ class StopReason(StrEnum):
     ATTEMPTS_EXHAUSTED = "attempts_exhausted"
     PAYLOAD_INVALID = "payload_invalid"
     CREATE_UNCONFIRMED_LIMIT = "create_unconfirmed_limit"
+    ARTIFACTS_ABSENT = "artifacts_absent"
+    ARTIFACTS_UNSUPPORTED_VERSION = "artifacts_unsupported_version"
+    ARTIFACTS_CORRUPT = "artifacts_corrupt"
 
 
 def backoff_seconds(attempts: int) -> int:

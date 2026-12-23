@@ -36,7 +36,14 @@ OUTCOME_TAG = "tracksync.outcome"
 FINALIZED_TAG = "tracksync.finalized"
 UNCONFIRMED_ERROR = "run creation unconfirmed"
 
-ArtifactUpload = Callable[[str, MlflowRun], None]
+LeaseRenewal = Callable[[], None]
+ArtifactUpload = Callable[[str, MlflowRun, LeaseRenewal], None]
+
+
+class ArtifactsUnavailableError(Exception):
+    def __init__(self, reason: StopReason) -> None:
+        super().__init__(reason.value)
+        self.reason = reason
 
 
 class PassResult(StrEnum):
@@ -101,6 +108,10 @@ class OutboxSender:
             return self._deliver(claim)
         except TrackingTransportError as exc:
             return self._failure(claim, exc.kind, str(exc))
+        except ArtifactsUnavailableError as exc:
+            self._outbox.stop(claim, exc.reason, exc.reason.value, now_ms=self._clock_ms())
+            _LOG.warning("tracking artifacts unavailable: %s", exc.reason.value)
+            return PassResult.STOPPED
         except BatchLimitError:
             self._outbox.stop(claim, StopReason.PAYLOAD_INVALID, "BatchLimitError", now_ms=self._clock_ms())
             return PassResult.STOPPED
@@ -186,7 +197,11 @@ class OutboxSender:
                 run_id=run_id, start_time=claim.opening.start_time_ms, artifact_uri=claim.artifact_uri
             )
             claim = self._outbox.renew(claim, now_ms=self._clock_ms())
-            self._upload_artifacts(claim.analysis_key, run)
+
+            def renew() -> None:
+                self._outbox.renew(claim, now_ms=self._clock_ms())
+
+            self._upload_artifacts(claim.analysis_key, run, renew)
 
         status = (
             RunStatus.FINISHED if terminal.outcome in (Outcome.DONE, Outcome.PARTIAL) else RunStatus.FAILED

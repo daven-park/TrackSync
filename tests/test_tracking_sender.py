@@ -36,7 +36,7 @@ from setlister.tracking.rest import (
     TrackingTransportError,
     build_http_client,
 )
-from setlister.tracking.sender import ArtifactUpload, OutboxSender, PassResult
+from setlister.tracking.sender import ArtifactUpload, LeaseRenewal, OutboxSender, PassResult
 
 pytestmark = pytest.mark.integration
 
@@ -414,7 +414,7 @@ def test_events_are_delivered_in_order_and_finalized(setup: _Setup, case: str) -
     box, clock, fake = setup.box, setup.clock, setup.fake
     uploads: list[tuple[int, str, MlflowRun]] = []
 
-    def upload(key: str, run: MlflowRun) -> None:
+    def upload(key: str, run: MlflowRun, renew: LeaseRenewal) -> None:
         uploads.append((len(fake.requests), key, run))
 
     sender = setup.sender(None if case == "no-hook" else upload)
@@ -477,7 +477,7 @@ def test_interrupted_terminal_delivery_is_replayed_idempotently(setup: _Setup, f
     box, clock, fake = setup.box, setup.clock, setup.fake
     calls = successes = 0
 
-    def upload(key: str, run: MlflowRun) -> None:
+    def upload(key: str, run: MlflowRun, renew: LeaseRenewal) -> None:
         nonlocal calls, successes
         calls += 1
         if failure == "artifact" and calls == 1:

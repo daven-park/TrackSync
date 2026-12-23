@@ -1,7 +1,7 @@
 ---
 id: "106"
 title: MLflow artifact 업로드 v1 (스풀 → 신뢰 프록시 PUT, 매니페스트 마지막, 필수 artifact 없으면 복구 가능한 멈춤)
-status: Planned        # 2026-12-23 설계, 같은 날 총괄 Q1·Q2 확정. 미결 없음, T1부터 시작
+status: Done           # 2026-12-23 설계·Q1·Q2 확정, T1~T4 구현, 같은 날 spec-verify 통과(검증 기록). G-Z5는 닫힌 채
 milestone: Post-MVP
 domains: [ING, SEG, REC]
 prd: [FR-15, NFR-04, NFR-10]   # 운영 관측 FR 추가는 089 X8-Doc
@@ -149,6 +149,40 @@ G-Z5를 여는 조건은 계약 9절과 아래 "후속 조건" C1~C3(로컬 MLfl
 | C2 | 멈춘 행(`artifacts_*`·`permanent`)의 운영 폐기·"artifact 없이 끝내기" 방침(Q2에서 Z6로 이관) | **사용자 결정**, Z6-Ops 설계 | G-Z5 |
 | C3 | Z2 `analysis_finished(..., artifacts=...)`와 `api/main.py` `artifact_uploads=True`를 한 변경으로 켬 | 총괄 배정 | G-Z5 |
 | C4 | Dev 배포·1 GiB 정상 상태(G-Z6) | 총괄 | Dev 활성화 |
+
+## 검증 기록
+
+- 날짜: 2026-12-23. 검증자: Claude(Orca 작업자, spec-verify, 총괄 독점 계산 승인 하에 실행). 커밋 범위 `3658142..77ff026`(설계 `96cf09c` ~ T4 검토 `77ff026`, 구현 `4dae6f7`·`95e47e1`·`505a0fa`·`42df923`).
+- 전제: tasks.md T1~T4 체크 모두 완료, 작업 트리 깨끗. `3658142..HEAD`에서 `specs/106-*` 밖 변경은 태스크 표의 9개 파일뿐(`rest.py`·`outbox.py`·`sender.py`·`uploader.py`·`lifecycle.py`, `tests/test_tracking_sender.py`·`test_tracking_upload.py`·`test_tracking_upload_outbox.py`·`tracking_upload_fixtures.py`).
+  `api/`·`spool.py`·`recorder.py`·`docs/`·`specs/README.md`는 이 범위에서 무변경.
+- 백엔드 관문(`PYTHONUTF8=1 UV_OFFLINE=1 uv run --no-sync`, 설치·동기화·네트워크 없음): `ruff check .` All checks passed, `ruff format --check .` 745 files already formatted, `mypy` Success: no issues found in 104 source files,
+  `pytest -q` **1895 passed, 8 deselected**(69.58s), 커버리지 TOTAL 6286문·0 누락·1402분기·0 부분 **100.00%**(Required test coverage of 100% reached). `rest.py` 194문·44분기, `sender.py` 146·34, `uploader.py` 22·8, `lifecycle.py` 147·40, `outbox.py` 374·86 모두 100%.
+  106·관련 파일 묶음(`test_tracking_upload.py`·`test_tracking_upload_outbox.py`·`test_tracking_sender.py`·`test_tracking_lifecycle.py`·`test_tracking_lifespan.py`) `--no-cov -rA` 163 passed.
+- 프론트엔드: 106은 프론트 변경이 없어 돌리지 않았다. E2E(`8 deselected`, e2e 마커)·브라우저·화면 확인: 해당 없음 — 앱 경로에서 꺼진 tracking 모듈이고(`artifact_uploads` 기본 `False`, Z2 미연결) 작업 지시가 Docker·L1·활성화·포트·E2E·실제 서비스를 금지했다.
+
+| AC | 테스트(`-rA`로 실행·통과 확인, [n]은 매개변수 수) | 결과 |
+|---|---|---|
+| AC-1 | `test_tracking_upload.py::test_upload_puts_bytes_to_the_trusted_proxy_path`[11], `::test_untrusted_upload_destinations_are_refused_without_a_request`[25] | 통과 |
+| AC-2 | `test_tracking_upload.py::test_upload_results_are_classified_as_idempotent`[21] | 통과 |
+| AC-3 | `test_tracking_upload_outbox.py::test_hook_renewal_keeps_the_lease_across_a_slow_upload`[2], `::test_unavailable_artifacts_stop_the_row_with_their_reason`[3], `::test_lost_lease_inside_the_hook_ends_the_pass`, `test_tracking_sender.py`(훅 시그니처 두 곳 외 무수정) | 통과 |
+| AC-4 | `::test_uploader_puts_the_bundle_with_the_manifest_last`[3], `::test_uploader_refuses_unavailable_spools_without_a_request`[3], `::test_uploader_stops_at_the_first_failed_put`[3] | 통과 |
+| AC-5 | `::test_sender_finalizes_after_uploading_the_bundle`[3] | 통과 |
+| AC-6 | `::test_failed_uploads_replay_identical_bytes`[3](503 재시도·엔진 재시작·403 `requeue`) | 통과 |
+| AC-7 | `::test_unavailable_or_untrusted_artifacts_stop_with_evidence_kept`[6] | 통과 |
+| AC-8 | `::test_upload_lease_is_renewed_per_put_and_fenced`[2] | 통과 |
+| AC-9 | `::test_upload_failures_leak_no_identifiers`[9], `::test_uploader_module_imports_only_allowed_modules` | 통과 |
+| AC-10 | `::test_runtime_wires_the_uploader_only_when_asked`[2], `::test_app_lifespan_keeps_artifact_uploads_off`, 101 `test_tracking_lifecycle.py`·`test_tracking_lifespan.py` 무수정 | 통과 |
+
+- 계약 대조(코드 직접 읽음): 2절 — `artifact_proxy_path`가 run id `[0-9a-f]{32}` → `artifact_uri` `mlflow-artifacts:/<숫자>/<32hex>/artifacts` `fullmatch`·run id 일치 → 경로 정규식(`..`·`%`·`?`·`#`·`\`·대문자 거절) 순서로 보고, 실패는 요청 없이 `TrackingTransportError(UPLOAD_ARTIFACT, PERMANENT)`. 요청은 설정 기준 URI + `api/2.0/mlflow-artifacts/artifacts/<exp>/<rid>/artifacts/<path>`로만 가는 `PUT`, 본문 그대로·`Content-Type: application/octet-stream`·질의 없음, URI 안의 스킴·호스트를 쓰지 않음(**프록시 안전**).
+  분류는 `request()`와 공유한 `_send`의 멱등 열이고 2xx 본문을 읽지 않음, 예외 `from None`. 3절 — `StopReason` 세 값 추가뿐, `LeaseRenewal`·세 인자 `ArtifactUpload`, 콜백은 `outbox.renew`(DB 펜스, 잃으면 `LeaseLostError` → `LEASE_LOST`), `ArtifactsUnavailableError` → `stop(claim, reason, reason.value)`·값만 경고 로그·`STOPPED`, `update_run`·`set_tag`·`finalize` 없음.
+  **훅 없는 호환**: `upload_artifacts=None` 경로는 그대로라 099 동작(artifact 없이 `finalized`, 스풀 삭제)이 유지됨. 4절 — `SpoolArtifactUploader`는 스풀 읽기 → 세 상태면 요청 전 이유별 예외 → `manifest.json` 마지막 안정 정렬 → 파일마다 `renew()` 다음 `upload_artifact`, 예외 미포착·로그 없음·스풀 쓰기/삭제 없음, import 여덟 이름.
+  5절 — `artifact_uploads: bool = False`, 켤 때만 같은 `TrackingOutbox`·`MlflowRestClient`로 업로더 생성. 1절 변경 파일 범위 일치. 설계 원칙: 이 스펙 diff 추가 줄에 `Any`·`# type: ignore`·`sleep`·맨 컬렉션·문자열 상태 리터럴·`setlister.api` import 없음, 새 Protocol 없음. 일치.
+- 합성 근거: 104 합성 사실 세 개·105 스풀, `tmp_path` 임시 outbox 파일, `httpx.MockTransport` 가짜 MLflow만 썼다. 재전송(503 → 다음 시각 같은 바이트, 엔진 dispose 뒤 새 엔진·새 전송자, 403 `stopped/permanent` → `requeue` → `FINALIZED`), 리스 갱신(`PUT`마다 60초 → `FINALIZED`)과 펜싱(121초 + 다른 소유자 → `LEASE_LOST`·이후 요청 없음 → 다른 소유자가 같은 바이트로 마침),
+  실패 보존(세 스풀 상태·신뢰 경로 밖 `artifact_uri` 세 경우 모두 runs 멈춤 열 외·events·스풀 `table_dump` 불변, `requeue` 뒤 같은 이유로 재멈춤, 변조 복구 뒤 `FINALIZED`)이 모두 위 테스트로 통과했다.
+- **수명주기 opt-in 꺼짐·G-Z5 유지 확인**: `src/`에서 `artifact_uploads`를 쓰는 곳은 `lifecycle.py` 정의뿐이고 `api/main.py`는 `open_tracking_runtime(os.environ, data_root=pipeline.DATA_ROOT)` 그대로(인자 없음 → 업로더 없음), `analysis_finished(..., artifacts=...)`를 넘기는 곳 없음(Z2 미연결). **106으로 G-Z5는 열리지 않는다.**
+- 한계: 실제 MLflow·L1·Docker·Dev·실제 데이터·E2E·브라우저는 확인하지 않았다(범위 밖·금지). 커버리지는 합성 사실 기준이다. httpx 단계별 타임아웃이라 큰 본문 하나가 리스 120초를 넘길 이론상 위험은 남는다(같은 바이트 덮어쓰기라 결과 같음, L1에서 실측 — 결정 기록). 서버가 GET에 붙이는 형식·1 GiB 동작은 미입증(Y1 한계).
+  `specs/README.md` 현황 갱신은 총괄 몫이라 이 커밋에 넣지 않았다(F5).
+- G-Z5를 열기 전 남은 조건(위 후속 조건 그대로): C1 로컬 MLflow 관문 L1 통과(총괄 승인 뒤), C2 멈춘 행 폐기·"artifact 없이 끝내기" 방침 **사용자 결정**(Z6), C3 Z2 `artifacts=`와 `api/main.py` `artifact_uploads=True`를 한 변경으로 켬, C4 Dev 1 GiB 정상 상태(G-Z6, Dev 활성화 조건). 후속 과제 F1~F5 그대로.
 
 ## 후속 과제 (106 완료 조건 아님)
 

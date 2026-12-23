@@ -142,7 +142,15 @@ contract 6절 표 그대로 — T9(`waveform-detail.test.tsx` `aria-valuetext` �
   기대: rect 100개, rect[49] `fill-outline`, [50] `fill-secondary`; 호출 100 → `currentTime` 바꿔도 100 → 보기 `{0, 50}`으로 재렌더 뒤 150(rect 50개, 모두 `fill-outline` — 가운데 0.5~49.5초)
   → 0이 아닌 시작 보기 `{25, 50}`으로 재렌더 뒤 200(rect 50개, [24] `fill-outline`(49.5초), [25] `fill-secondary`(50.5초) — `start`를 빼먹으면 [25]가 outline이라 깨져야 한다).
 - 커밋: `feat(frontend): colour the detail by the exclusive label`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT — `c76869d`
+- 검토(Claude, 2026-12-23): 범위 `77d798d..c76869d` 커밋 하나·파일 두 개(`waveform-detail.tsx` +9/−4·`waveform-detail.test.tsx` +50/−1 — 지운 1줄은 vitest import에 `beforeEach` 추가), 트레일러 `Task: 098-T7`·`Co-Authored-By: Codex`, `agent_scope.py --range` 통과(exit 0).
+  구현이 contract 3.2절 첫 줄 그대로: `useMemo(…, [loudness, segments, start, span, bars])` 안에서 `aggregateBars` 뒤 라벨 시각 `start + ((i + 0.5) / values.length) * span` — 분모는 실제 반환 막대 수 `values.length`, `start` 포함.
+  의존성이 원시값 `start`·`span`이라 부모가 `view` 객체를 새로 만들어도 재계산하지 않는다(테스트가 매 렌더 새 객체로 확인). 호버 `labelAt`은 T8 몫이라 남김, 포인터·키·말풍선·`aria-valuetext` 0줄 변경, 기존 테스트 5개 본문 0줄 변경.
+  테스트 대조: `vi.mock`이 실제 `exclusiveLabelAt`을 감싸고 `beforeEach` `mockClear`. 보기 `{0,100}` rect 100개·[49] outline·[50] secondary·호출 100 → `currentTime` 30→31 재렌더 100(메모) → `{0,50}` rect 50개 모두 outline·150 → `{25,50}` rect 50개·[24] outline(49.5초)·[25] secondary(50.5초)·200.
+  0이 아닌 시작 회귀: `start`를 빼면 [25]가 25.5초 → talk만 → outline이라 마지막 단언이 깨진다(분모를 `bars`로 써도 여기선 `values.length === bars`라 같은 값 — contract 3.2절 설명대로 개요와 식을 맞춘 것).
+  검토자 재실행: `waveform-detail.test.tsx` 6 passed(Node 22.24.0, 커버리지 끔). Codex 증거(`.agent-reports/098-T7.md`, gitignore 확인, 전체는 재실행 아님): RED 1 failed(rect[50] `fill-outline opacity-50`), GREEN 1 passed; VERIFY lint·typecheck 통과, vitest 88파일 475건, 커버리지 4종 100%(구문 1651·분기 1446·함수 470·줄 1433).
+  범위 메모: 실제 브라우저 색 확인은 spec-verify 몫.
+  차단 사항 없음 → T8 진행 가능.
 
 ### T8 상세 호버 말풍선에 겹친 라벨 전부를 보이고 파형 안에 붙인다
 - 담당: Codex · AC: AC-7

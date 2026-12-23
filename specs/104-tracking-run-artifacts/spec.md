@@ -107,6 +107,7 @@ T1~T7로 끝난다. 새 모듈 `src/setlister/tracking/artifacts.py` 하나, 테
 - 2026-12-23 T4 검토: 음량·가창 점수 히스토그램 JSON과 두 부분 결측 판정(`0384930`)이 AC-4와 계약 4·5·10절과 같다(음량 값·순서 보존·`unit`, 092 칸 경계 19개 리터럴 정확히 같음·칸 20개 재계산 없음, 없음은 `loudness.values` 이유·실시간 `not_measured`·소급 `not_recorded_at_analysis_time`, 길이·합·미채점 수 불일치 → `inconsistent`이고 데이터 `null`). 문서 정정 없음. T5를 시작해도 된다.
 - 2026-12-23 T5 검토: 파형·분류 타임라인·분포 SVG와 네 부분 결측 판정(`d9a645c`)이 AC-5와 계약 4·7·10절과 같다(파형 `min(N, 2000)`열·열마다 최솟값·하위 중앙값·최댓값 정수 좌표, 타임라인 라벨 4줄·`start >= D` 건너뜀·D로 자른 소수 3자리 좌표, 분포 점수 20칸·청크 칸 막대와 결측 글자 y 50·160, 결측 SVG `missing: <이유>` 한 줄, 세 고정 입력 결측 전체가 10절 기대값). 문서 정정 없음. T6을 시작해도 된다.
 - 2026-12-23 T6 검토: 외부 참조 없는 HTML 리포트(`cc5f18f`)가 AC-6과 계약 8절과 같다(CSP 메타부터 `<body>`까지·`<style>` 한 줄·마지막 `<p>`·`</body>`·`</html>` 뼈대 글자 그대로, 제목·`<h1>`의 키 앞 8자, Run·Parameters·Metrics·Missing in run·Missing in artifacts 다섯 표가 `summary.json`과 같은 값·키 오름차순·`repr` 지표·행 0개면 `<p>none</p>`, 모든 채움 값 `html.escape(quote=True)`, 세 SVG가 끝 `\n`만 뗀 파일 바이트 그대로 인라인). 문서 정정 없음. T7을 시작해도 된다.
+- 2026-12-23 T7 검토: 결정적 묶음·매니페스트·출력 검사(`47c8beb`)가 AC-7과 계약 9절과 같다(파일 11개 `ARTIFACT_FILES` 경로·순서·`content_type`, 파일마다 `sha256`, `manifest.json`의 앞 10개 `bytes`·`sha256`·`missing`, 두 번·행 순서 섞음·JSON 왕복 같은 묶음, 부분 8개 데이터 또는 결측 하나, 출력 검사 5규칙 계약 문구·파일 순서·규칙 순서, 금지 문자열 거절과 비공개 표식 미출력). 문서 정정 없음. T1~T7이 모두 끝나 spec-verify를 시작해도 된다.
 
 ## 미결 사항
 

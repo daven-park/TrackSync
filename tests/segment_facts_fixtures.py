@@ -50,3 +50,10 @@ CHUNKS: dict[str, tuple[ChunkRow, ...]] = {
         chunk(3, _DONE, 0, 1),
     ),
 }
+
+
+def regression_spans() -> tuple[SegmentSpan, ...]:
+    return (
+        SegmentSpan(label=SegmentLabel.BGM, start=1.3, end=10.9, confidence=None, model="test@0"),
+        SegmentSpan(label=SegmentLabel.TALK, start=3.5, end=6.8, confidence=None, model="test@0"),
+    )

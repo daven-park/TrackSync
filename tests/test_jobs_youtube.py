@@ -205,3 +205,28 @@ def test_submit_youtube_job_rejects_invalid_url_before_probe(authed_client, url:
     run_job.assert_not_called()
     with session_local() as session:
         assert session.query(SourceRecord).count() == 0
+
+
+def _failed_lookup(authed_client, title: str | None):
+    client, sessions = authed_client
+    with (
+        patch("setlister.api.routers.jobs.probe_youtube", side_effect=YoutubeProbeError("unreadable")),
+        patch("setlister.api.routers.jobs.lookup_title", return_value=title, create=True) as lookup,
+    ):
+        response = client.post("/jobs/youtube", json={"url": "https://www.youtube.com/watch?v=YXcQtsZGdYc"})
+    assert response.status_code == 422
+    with sessions() as session:
+        assert session.query(SourceRecord).count() == 0
+    return response.json(), lookup
+
+
+def test_failed_lookup_with_a_title_is_audio_unavailable(authed_client) -> None:
+    body, lookup = _failed_lookup(authed_client, "공연")
+    assert body == {"detail": {"code": "audio_unavailable", "title": "공연"}}
+    lookup.assert_called_once()
+
+
+def test_failed_lookup_without_a_title_keeps_the_string_detail(authed_client) -> None:
+    body, lookup = _failed_lookup(authed_client, None)
+    assert body == {"detail": "unreadable"}
+    lookup.assert_called_once()

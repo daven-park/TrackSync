@@ -1,3 +1,4 @@
+import threading
 from unittest.mock import ANY, Mock
 
 import pytest
@@ -191,3 +192,24 @@ def test_recovery_paths_never_time_an_analysis(recording, monkeypatch, hooks, fo
     processor.assert_called_once_with(SECRET)
     assert chunk.status is ChunkStatus.DONE
     assert hooks.events == []
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_finished_recording_runs_on_the_analysis_pool_and_keeps_the_timer_contract(
+    recording, monkeypatch, request, enabled
+):
+    request.getfixturevalue("hooks" if enabled else "forbidden_timer")
+    _, _, _, sid, path = recording
+    path.write_bytes(b"audio")
+    threads = []
+    upload = Mock(side_effect=lambda *args, **kwargs: threads.append(threading.current_thread().name))
+    monkeypatch.setattr(pipeline, "process_upload_job", upload)
+
+    run_recording(sid)
+
+    upload.assert_called_once()
+    assert threads[0].startswith("analysis")
+    if enabled:
+        assert isinstance(upload.call_args.kwargs["timer"], pipeline.AnalysisTimer)
+    else:
+        assert "timer" not in upload.call_args.kwargs

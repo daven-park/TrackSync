@@ -95,7 +95,7 @@
 - 수정 파일: src/setlister/api/routers/monitors.py, tests/test_monitors_api.py
 - 메모: contract 2.7. 기존 파일의 픽스처를 쓰고, 패치한 `probe_live`가 **같은 사용자**의 `RECORDING` 소스를 별도 세션으로 커밋한 뒤 정상 탐색 결과를 돌려준다. 응답 409 `"a monitor is already recording"`, 소스 행은 그 하나뿐, `StreamMonitorRecord` 0개, `run_monitor` 미호출.
   메모리 DB가 `StaticPool` 한 연결을 나눠 쓰므로 별도 세션 커밋이 요청 세션과 같은 연결에서 일어난다. 이 픽스처로 경합을 만들 수 없으면(잠금·트랜잭션 오류) 다른 우회를 만들지 말고 멈추고 보고한다.
-  RED: 후보는 확인 뒤 무조건 INSERT라 202.
+  RED: 후보는 확인 뒤 무조건 INSERT라 201.
 - 커밋: `fix(monitor): adopt Dev e7ef372 atomic monitor start`
 - [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
 

@@ -1,4 +1,4 @@
-# 119 태스크 (Planned — 2026-12-24 D1~D9 총괄 확정. T1 완료(`369645a` Claude 독립 검토 통과). T2 첫 시도 STOPPED(115 `spool_present` ↔ AC-2) → D10 설계 반영. T2 D10 재시작 STOPPED(GREEN 34, 호환 차단 둘) → 2026-12-24 코디네이터 결정으로 contract 2.4절 호출 형태·2.5절 정적 import 반영 → T2 완료(`eee8831` Claude 독립 검토 통과). T3 완료(`3a2860a` Claude 독립 검토 통과). 다음은 범위 한정 spec-verify)
+# 119 태스크 (Planned — 2026-12-24 D1~D9 총괄 확정. T1 완료(`369645a` Claude 독립 검토 통과). T2 첫 시도 STOPPED(115 `spool_present` ↔ AC-2) → D10 설계 반영. T2 D10 재시작 STOPPED(GREEN 34, 호환 차단 둘) → 2026-12-24 코디네이터 결정으로 contract 2.4절 호출 형태·2.5절 정적 import 반영 → T2 완료(`eee8831` Claude 독립 검토 통과). T3 완료(`3a2860a` Claude 독립 검토 통과). 2026-12-24 범위 한정 spec-verify 통과 → Done)
 
 이 스펙의 태스크는 T1·T2·T3다. T1은 099 선택·송신 경로에 선택 키 필터 하나를 더한다(D9, 기본 동작 무변경). T2는 등록 모듈을 만들지만 CLI에 잇지 않는다(어디서도 import하지 않음). T3가 CLI `--register`로 잇는다.
 
@@ -81,3 +81,4 @@
 - 범위: `c951896..HEAD`의 119 밖 변경 0건(`tracking/*`는 T1의 `outbox.py`·`sender.py` 선택 키워드 diff와 T2의 `outbox_requeue.py` 2.4절 diff만 허용·`ingest`·`api`·`db`·`scripts`·`deploy`·`docs/`·`specs/README.md`·`pyproject.toml`·`uv.lock` `git diff --quiet`).
 - 대조: contract 1절 import·금지 호출·`requeue_one` 규칙, 2.0절 099 diff(키워드 하나·기본 SQL 무변경), 2.3절 1~9(5a·7a 포함) 순서, 2.4절 115 diff(기본 `None` 경로 무변경), 4절 종료 코드표, D1~D10 — 코드와 문자 그대로.
 - 하지 않는 것: Dev·실제 MLflow·실제 DB·분석 ID 1 대조(총괄 관문 G-Z6·106 C4), E2E·프론트엔드(UI 없음), 설치·네트워크.
+- [x] VERIFY 2026-12-24(HEAD `32dff05`): ruff·format(868)·mypy(120)·2815 passed·5 skipped·13 deselected·100%(TOTAL 8568문·1918분기), junit에 세 태스크 `테스트:` 노드 모두 통과, 범위·계약·D1~D10 대조 통과. Windows skip: 119 심볼릭 별칭 3건(권한) — 실행 미확인. 상세는 spec.md "검증 기록".

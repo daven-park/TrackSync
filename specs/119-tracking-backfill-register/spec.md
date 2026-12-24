@@ -1,7 +1,7 @@
 ---
 id: "119"
 title: 소급 등록 --register (113 조립 그대로 → 전용 소급 outbox → 099 검색 후 생성 + 106 업로드, 분석 하나)
-status: Planned        # 2026-12-24 총괄 확정: D1~D8(864a86f 그대로 + C2 경로 분리), D9 = 키 하나만 전송(099 선택적 키 필터), D10 = 소급 전용 명시 재시도(--retry-stopped, 115 스풀 해시 조건부 허용)
+status: Done           # 2026-12-24 spec-verify 통과(범위 한정, c951896..32dff05). 확정: D1~D8(864a86f 그대로 + C2 경로 분리), D9 = 키 하나만 전송(099 선택적 키 필터), D10 = 소급 전용 명시 재시도(--retry-stopped, 115 스풀 해시 조건부 허용)
 milestone: Post-MVP
 domains: [ING, SEG, REC]
 prd: [FR-15, NFR-04, NFR-10]   # 운영 관측 FR 추가는 089 X8-Doc
@@ -147,4 +147,24 @@ T1·T2·T3로 끝난다.
 
 ## 검증 기록
 
-(구현 뒤 spec-verify가 채운다.)
+**2026-12-24 spec-verify 통과(범위 한정, tasks.md "검증" 절).** 범위 `c951896..32dff05`(구현 `369645a`·`eee8831`·`3a2860a`), 백엔드만(UI 없음 — 화면 확인·E2E·프론트엔드 해당 없음).
+
+- **백엔드 VERIFY 한 번**(`.venv/Scripts` PATH 앞, `PYTHONUTF8=1 UV_OFFLINE=1 uv run --no-sync`, 설치·sync·네트워크 없음, HEAD `32dff05`): `ruff check .` All checks passed · `ruff format --check .` 868 files already formatted · `mypy` 120 source files no issues · `pytest -q --junitxml` **2815 passed, 5 skipped, 13 deselected**(388초), 커버리지 **100%**(TOTAL 8568문·1918분기, 누락 0). 119 파일: `backfill.py` 112·14, `backfill_plan.py` 83·8, `backfill_register.py` 114·20, `outbox.py` 377·88, `outbox_requeue.py` 248·64, `sender.py` 146·34 — 모두 100%. 원문 로그 `.agent-reports/119-verify-{ruff-check,ruff-format,mypy,pytest}.log`·`119-verify-junit.xml`. 수치가 T3 Codex 원문 로그 `119-T3-pytest--q.log`(2815 passed·5 skipped·13 deselected·100%)와 같다. 경고 8건은 기존 의존성(starlette·authlib deprecation)·`test_chroma.py` librosa 경고로 119와 무관.
+- **skip 5건(Windows 권한, 따로 표기)**: 119 `test_backfill_outbox_aliases_are_refused_before_writing[sym-live|sym-source|sym-missing]` 3건("symlink privilege unavailable") — 같은 `if` 줄은 하드 링크·원본 자체 경우 3건(통과)이 덮고 커버리지 100%이지만, **심볼릭 링크 동작은 이 환경에서 실행 확인되지 않음**(POSIX·Dev에서 확인 권장). 그 밖 2건은 119 밖 기존 skip: 115 `test_backup_is_owner_only_on_posix`(POSIX 권한), 115 `test_aliased_outboxes_are_refused[symbolic]`.
+- **범위**: `git diff c951896..HEAD` 18파일 = `specs/119-*` 셋 + 세 태스크 `수정 파일` 합집합. `tracking/*`는 `outbox.py`·`sender.py`(T1 선택 키워드)·`outbox_requeue.py`(T2 2.4절)만. `ingest`·`api`·`db`·`segmentation`·`recognition`·`analysis_snapshot.py`·`live_facts.py`·`live_tracking.py`·`scripts`·`deploy`·`docs/`·`specs/README.md`·`pyproject.toml`·`uv.lock`·`tests/test_architecture.py`·`tests/conftest.py` `git diff --quiet` 통과. 구현 커밋 트레일러 `Task: 119-T1/T2/T3`.
+
+| AC | 테스트(junit 실행 목록에서 이름 확인) | 결과 |
+|---|---|---|
+| AC-0 | `test_tracking_sender.py::test_drain_for_one_key_leaves_other_due_rows` | 1 passed |
+| AC-1 | `test_backfill_register.py::test_register_uploads_the_backfill_run_once`, `::test_register_sends_only_the_named_analysis` | 1·1 passed |
+| AC-2 | `::test_second_registration_is_a_duplicate_without_network`, `::test_changed_facts_keep_the_first_record`, `::test_stopped_rows_are_kept_until_an_explicit_retry` | 1·1·1 passed |
+| AC-2b | `::test_retry_stopped_refuses_unless_the_original_stopped_row_matches`(6), `::test_backfill_spool_requeue_is_narrow`(4) | 6·4 passed |
+| AC-3 | `::test_live_row_refuses_without_writing`, `::test_existing_remote_run_is_reported_not_joined`, `::test_unready_artifacts_are_refused_before_writing`(2), `::test_unreachable_tracking_writes_nothing`, `::test_unusable_outbox_paths_are_refused`(8), `::test_backfill_outbox_aliases_are_refused_before_writing`(6) | 모두 passed, 단 별칭 6건 중 심볼릭 3건 skip(위) |
+| AC-4 | `::test_registration_report_carries_no_private_values`, `::test_refusal_reasons_render_like_113`, `::test_register_module_imports_and_dependency_direction`, 2.5절 네 노드(`test_outbox_inspect_open`·`test_outbox_inspect_cli`·`test_outbox_requeue_open`·`test_outbox_requeue_cli`의 import 방향 테스트) | 모두 passed |
+| AC-5 | `test_backfill_register_cli.py`의 여섯(`exit_codes` 10, `usage_errors` 8 매개변수 포함), `test_backfill_cli.py::test_cli_module_imports_and_dependency_direction` | 모두 passed |
+
+세 태스크 `테스트:` 노드 29개(중복 포함) 모두 junit에 있음, 실패·누락 0.
+
+- **계약 대조(문자 그대로)**: 1절 — `backfill_register.py` import 집합이 1절 목록과 같고 114·115 두 `from` 줄 이름 2·3개; `requeue_one` 호출은 `_retry_stopped` 안 1건(`spool_sha256=stored_spool.sha256`), `_retry_stopped` 호출은 `if retry_stopped:` 안 1건; 금지 속성 호출 없음. 2.0절 — 시그니처 셋과 `analysis_key is not None`일 때만 `.where(...)` 하나, 기본 SQL·정렬·임대 무변경. 2.3절 1~9(5a·7a 포함) — 경로·별칭 검사(한 `try`·한 `if`)가 `make_outbox_engine`보다 먼저, 실시간 행 114 읽기 전용, `registered_ms = stored.created_ms`, 5a 전제가 6·7 전, 6.1~6.4·7·7a 1~3·8(`drain(limit=REGISTER_DRAIN_LIMIT, analysis_key=...)`, 업로더 단 송신기)·9 상태 표 순서 그대로. 2.4절 — 호출 다섯 곳이 `None`이면 115 인자 글자 그대로인 조건식, `SPOOL_PRESENT` 자리에서만 `SPOOL_MISMATCH` 분기, `PATH_REFUSED`는 `check_outbox_path` 바로 뒤, `EXIT_CODES`에 16 덧붙임만. 3.1절 보고 키 집합 그대로. 4절 — import 여섯 이름, `transport` 키워드, 인자 셋, 사용법 검사, `EXIT_CODES`(6·9·11·14·15)·`REGISTER_EXIT_CODES`(0·0·12·13) 표 그대로. CONTRIBUTING 3.1 — diff에 `Any`·`# type: ignore`·새 `pragma: no cover`·`model_construct` 없음, 컬렉션 타입은 모두 매개변수화.
+- **D1~D10 대조**: D1 전용 `backfill-outbox.db`·업로더 단 송신기 직접 비움 · D2 앱 outbox 같은 키 → `live_run_exists`, 첫 등록 전 `find_runs` → `exists` · D3 `created_ms` 재사용 → `duplicate`/`conflict` · D4 쓰기 전 `artifacts_unavailable` · D5 전송 오류 → `tracking_unreachable`·행 없음 · D6 폐기·끝내기·자동 requeue 없음, 기본 재실행 `stopped` 보존 · D7 같은 CLI `--register --outbox` · D8 종료 코드표 · D9 키 하나만 `drain` · D10 `--retry-stopped`만 115 해시 조건 경유 — 모두 코드와 일치, 각 결정의 테스트 통과.
+- **하지 않은 것**: Dev·실제 MLflow·실제 DB·분석 ID 1 대조(G-Z6·106 C4), E2E·프론트엔드, 설치·네트워크, 무관한 탐침 재실행. 공용 문서(`specs/README.md` 현황·"다음 차례")는 이번 작업 지시(공용 문서 수정 금지)에 따라 **갱신하지 않음** — 코디네이터가 반영.

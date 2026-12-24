@@ -1,4 +1,4 @@
-# 118 태스크 (Planned — T1~T7, 116 T3 병합 뒤 시작. T1 완료(`51877c8`)·T2 완료(`8ce3f42`)·T3 완료(`7dbe57d`)·T4 완료(`770b2b5`)·T5 완료(`42e2360`) — 다섯 다 Claude 독립 검토 통과, 다음은 T6)
+# 118 태스크 (Planned — T1~T7, 116 T3 병합 뒤 시작. T1 완료(`51877c8`)·T2 완료(`8ce3f42`)·T3 완료(`7dbe57d`)·T4 완료(`770b2b5`)·T5 완료(`42e2360`)·T6 완료(`3df1919`) — 여섯 다 Claude 독립 검토 통과, 다음은 T7(환경 전제는 공통 절))
 
 이 스펙의 태스크는 T1~T7이다. 태스크마다 **Dev 원본 묶음(contract 4절 표의 태스크 열) + 그 묶음이 게이트를 통과하는 테스트**를 한 커밋으로 넣는다.
 단독 가져오기 커밋은 없다(spec D1). 어느 커밋도 게이트를 깨지 않는다.
@@ -19,6 +19,11 @@
 - 바이트 VERIFY: 커밋 뒤 contract 4절 명령으로 그 태스크 행의 blob·sha256이 표와 같음을 보고한다.
 - 커밋 트레일러: `Task: 118-T<n>`, `Dev-Source: e7ef372`, `Co-Authored-By: Codex`.
 - C 드라이브 여유 공간이 500 MB 미만이면 AGENTS.md 5절대로 멈추고 보고한다.
+- **T7 환경 전제(T6 검토에서 정함)**: 지금 워크트리에 `frontend/node_modules`가 없다. 구현 워커(Codex)는 여전히 아무것도 설치하지 않는다(`pnpm install`·`pnpm add`·`uv sync` 금지).
+  T7을 넘기기 **전에 총괄(coordinator)이** 바뀌지 않은 `frontend/pnpm-lock.yaml`과 맞는 **로컬 오프라인 frozen 캐시**로만 `frontend/node_modules`를 채운다(`--offline --frozen-lockfile` 상당 — 외부 트래픽 0, lockfile·`package.json` 무변경). 채워지지 않았거나 lockfile이 바뀌면 T7은 시작하지 않고 멈추고 보고한다.
+  `pnpm test:e2e`는 필수이고, 테스트하는 동안만 `ad0fdb9` 검증 때처럼 **로컬 격리 합성 E2E 서비스**(Playwright `webServer`가 띄우는 `localhost:8000` 백엔드 — `e2e/e2e-env.ts`의 전용 `data/e2e.db`·`data/e2e-sources`·테스트 비밀값·`stub` 분류기·가짜 라이브, Google 자격 증명 없음 — 와 `localhost:3000` Next 서버)를 쓴다. 이 서비스는 실행 뒤 남기지 않는다.
+  두 포트를 이미 쓰는 다른 서버가 있으면 재사용하지 말고 멈추고 보고한다(프런트 `webServer`는 `CI`가 없으면 기존 서버를 재사용하므로 `CI=1`로 실행). 백엔드 `webServer` 명령의 `uv run`은 `UV_OFFLINE=1 UV_NO_SYNC=1`로 동기화·내려받기를 막는다.
+  외부 네트워크·Dev·실제 `data/`·`.env`·실모델은 계속 금지다. `pnpm build`(e2e의 `webServer`도 포함)는 `src/app/fonts.ts`의 `next/font/google`(JetBrains Mono)을 쓰므로, 오프라인에서 빌드가 글꼴을 받으려다 실패하면 `fonts.ts`를 고치거나 우회하지 말고 멈추고 보고한다(총괄이 로컬 캐시로 해결).
 
 | 수용 기준 | 태스크 |
 | --- | --- |
@@ -115,7 +120,9 @@
   RED: 새 테스트만 → `ImportError: analysis_queue`, 스레드 이름 단언 실패, 422 detail 형식 다름. GREEN: Dev 세 파일 바이트 복사 + `monitor.py`는 Dev 원본 복사 후 3절 차이 적용 → `git hash-object src/setlister/ingest/monitor.py`가 `08ef429c317ee053ff056dc47391b8c31ffeb0b7`이 아니면 멈춘다.
   VERIFY에 `rg -n "^(<<<<<<<|=======|>>>>>>>)" src/setlister/ingest/monitor.py` 0건, `rg -n "analyses.submit|timer_factory" src/setlister/ingest/monitor.py`에 둘 다 있음 추가.
 - 커밋: `fix(ingest): adopt Dev e7ef372 shared analysis queue with analysis timers`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`3df1919`. Claude 독립 검토 **통과(결함 0건)**: T6 집중 실행 — 태스크 `테스트:` 11건(`test_analysis_queue.py` 2·`test_dev_release_smoke.py` 3·`test_resume`·`test_analysis_hooks_monitor`(끔/켬 2)·`test_jobs_youtube` 2·`test_monitor` 1) 11 passed(`--no-cov`, 3.99초), `agent_scope.py --range 4cbf73e..3df1919` rc=0, 커밋 변경 파일 10개 = 태스크 `수정 파일` 그대로(+268·−8), `deploy`·`scripts`·`pyproject.toml`·`uv.lock`·`frontend`·`docs`·`specs` 변경 0, 트레일러 `Task: 118-T6`·`Dev-Source: e7ef372`·`Co-Authored-By: Codex`. RED(`118-T6/red-0.log`: `ModuleNotFoundError: setlister.ingest.analysis_queue`, `red-1.log`: 8 failed·1 passed — MainThread/AnyIO 스레드, `{'detail': 'unreadable'}`, `lookup_title` 0회, mkdir `FileExistsError`; 통과 1건은 T1에서 이미 들어온 로그인 제한 스모크) → GREEN(`green-1.log` 1 failed: 스모크의 응답 관찰 대상을 `JSONResponse`→`Response`로 고친 뒤 `green2-*.log` 2 + 9 passed) → 전체 VERIFY 2817 passed·2 skipped·13 deselected·100%(TOTAL 8531문·1906분기)·ruff·format 900 files·mypy 122 files·커밋 훅 5개(agent scope 포함) 통과는 Codex 원문 로그(`.agent-reports/118-T6.md`·`118-T6/*.log`)로 확인했고 이 검토에서 전체를 다시 돌리지 않았다)
+  - 검토 확인: 계약 4절 T6 네 행 — `git ls-tree 3df1919` blob `4f790dc…`(analysis_queue)·`6894270…`(jobs)·`bc50dac…`(resume)·`08ef429…`(monitor), `git show | sha256sum`이 표와 같다. 앞 세 파일은 `dev-source.sha256`과 같고 `dev-release-source` 원본과 `cmp` 바이트 일치. `monitor.py`는 Dev 원본(sha256 `76fe885d…`)과 `diff -u`한 결과의 헝크가 계약 3절 diff 블록과 **글자 그대로 같다**(헤더 뺀 비교 0줄), LF·ASCII, 충돌 표식 0, `analyses.submit`(97·101행)·`timer_factory`(79·94·189행) 둘 다 있음. 공유 풀 — `analysis_queue.analyses = ThreadPoolExecutor(max_workers=2, thread_name_prefix="analysis")` 하나를 `jobs`(`background_tasks.add_task(enqueue, run_*_job, …)` 두 경로, 각각 응답 전 `db.close()`)·`monitor.finish_monitor`(`analyses.submit(...).result()`)·`resume._reprocess_in_background`(`analyses.submit(reprocess_sources, …).result()`)가 import해 쓰고, `src`에 다른 분석 풀 없음. 테스트는 풀을 교체·인라인하지 않고(`tests`에 `analyses`·`analysis_queue` 패치 0건) 실제 풀에서 스레드 이름 `analysis*`를 단언. 측정기 규약 — `ANALYSIS_HOOKS is None`이면 `timer_factory` 없이 호출되어 `process_upload_job` kwargs에 `timer` 없음(`forbidden_timer`), 켜지면 `pipeline.fresh_analysis_timer`로 `AnalysisTimer`를 넘김(매개변수 끔/켬 두 경우). mkdir 실패 — 녹화 폴더 자리에 일반 파일을 둬 실제 `FileExistsError`(전역 `Path.mkdir` 패치 없음) → 모니터 `INTERRUPTED`·`ended_at`, 소스 `FAILED`, `JOB_FAILED` 알림 1건, `popen` 미호출, 로그에 `source <id>`. 스모크(계약 6절 1~3) — 202·`analysis*` 스레드에서 `(sid, path, processor=stub_processor)` 한 번·응답 시작 전 `close` 호출, 422 `audio_unavailable`·`"지난 공연"`·소스 0행, 로그인 11번째 429·`Retry-After` 1~60. 메모리 DB·`tmp_path` DATA_ROOT·`stub` 분류기, 네트워크·서브프로세스·`.env`·`time.sleep` 없음. 기존 테스트는 추가만(변경 0).
+  - 관찰(결함 아님): 1) 새 테스트의 `lookup_title` 패치에 남은 `raising=False`·`create=True`는 RED(속성 없던 후보)용이고 GREEN 뒤엔 불필요하지만 무해 — 422 본문 단언이 실제 호출을 고정한다. 2) GREEN 1차 실패는 테스트의 관찰 대상 클래스 오류였고 기대값 완화가 아니다(`before_response == [True]` 그대로). 3) 초기 `ruff format`이 새 테스트 6개를 다시 썼다 — 테스트 파일만, Dev 파일 무관. 4) 집중 실행의 `AuthlibDeprecationWarning` 등은 기존 경고. **T6 쪽 남은 차단 없음** — T7은 공통 절 'T7 환경 전제'(총괄의 오프라인 `node_modules` 준비) 충족 뒤 시작.
 
 ### T7 업로드 화면이 오디오 없는 YouTube 링크를 다시보기로 연결할 수 있다
 - 담당: Codex

@@ -208,3 +208,6 @@ spec-verify는 이 파일과 함께 고정 test-pipeline 전체, 4절 대조, `r
 ## 7. 금지
 
 Dev·서버 접근, `.env` 읽기·생성, 실제 데이터·모델, 네트워크, 설치·`uv sync`·`pnpm install`, 의존성 추가, `deploy/**`·`scripts/**` 변경, Dev 파일(4절 16개) 편집, `monitor.py`의 3절 밖 변경, 커버리지 제외·`pragma`·`skip`·`xfail`·임계값 변경.
+
+- **설치 금지의 범위(T7)**: 금지는 구현 워커에게 적용된다. T7 전에 총괄이 바뀌지 않은 `frontend/pnpm-lock.yaml`과 맞는 로컬 오프라인 frozen 캐시로만 `frontend/node_modules`를 채우는 것은 이 금지의 예외다(외부 트래픽 0, lockfile·`package.json` 무변경). 그 밖의 설치는 누구도 하지 않는다.
+- **서버 금지의 범위**: 테스트하는 동안 Playwright `webServer`가 띄우는 로컬 격리 합성 E2E 서비스(`localhost:8000`·`:3000`, `e2e/e2e-env.ts` 전용 DB·데이터 폴더·테스트 비밀값·`stub` 분류기)는 필수이고 허용된다(`ad0fdb9` 검증과 같음). Dev·외부 네트워크는 계속 금지다.

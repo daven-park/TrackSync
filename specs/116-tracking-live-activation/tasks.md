@@ -1,4 +1,4 @@
-# 116 태스크 (Planned — D1~D6·Q3 총괄 확정. T1·T2·T3 완료(T3 `9cfd71b` Claude 독립 검토 통과), 다음은 spec-verify)
+# 116 태스크 (Done — D1~D6·Q3 총괄 확정. T1·T2·T3 완료, 2026-12-24 spec-verify 통과(spec.md 검증 기록))
 
 이 스펙의 태스크는 T1~T3이다. **T1·T2는 켜지 않는 태스크**다 — 새 모듈 `src/setlister/pipeline/live_tracking.py`·새 도우미·새 테스트만 바꾸고, 어디에도 등록·import하지 않는다.
 **T3이 유일한 활성화 커밋**이다(106 C3: 훅 등록·`artifacts=` 인계·업로더를 한 변경으로). T3은 **106 C2 사용자 결정 전에는 시작하지 않는다** — 2026-12-24 결정됨(선택지 1, spec 결정 기록 C2).

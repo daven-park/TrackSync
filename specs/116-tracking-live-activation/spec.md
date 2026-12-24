@@ -1,7 +1,7 @@
 ---
 id: "116"
 title: 새 분석 실시간 MLflow 기록 (112 F1·F2·F3 한 묶음 — 훅 구현·등록·artifact 스풀·업로더를 한 변경으로 켬, 기본 꺼짐)
-status: Planned        # 2026-12-24 총괄 확정(D1~D6·Q3, 007ebc6 설계 그대로). T1·T2 시작 가능(켜지 않음). 2026-12-24 106 C2 사용자 결정(선택지 1) 기록 → T3 시작 가능
+status: Done           # 2026-12-24 spec-verify 통과(Claude). D1~D6·Q3 총괄 확정(007ebc6 그대로), 106 C2 사용자 결정(선택지 1) 뒤 T3. 로컬 런처 opt-in만 — Dev(106 C4·G-Z6)·112 F4 재조정은 완료 조건 밖
 milestone: Post-MVP
 domains: [ING]
 prd: [FR-15, NFR-04, NFR-10]
@@ -108,6 +108,30 @@ T1~T3. **T1·T2는 켜지 않는다**: 새 모듈 `src/setlister/pipeline/live_t
 - D6 예외: **훅 안에서 잡지 않고 112 R6 한 곳에서** — 경고 문구·`BaseException` 규칙이 하나다.
 - C2(2026-12-24 **사용자 결정**, 선택지 1 — 106 결정 기록과 같음): 중단된 전송(멈춘 행 `artifacts_*`·`permanent`·`attempts_exhausted`)은 스풀·사건·`run_id`를 그대로 **보존**하고, 다시 보내는 길은 **관리자 수동 재시도뿐**(114 조회 → 115 requeue, 115 자격 그대로)이다. 폐기 기능·자동 삭제·자동 성공 처리·artifact 없이 끝내기(`finalize`)는 **만들지 않는다**. T3 범위는 바뀌지 않는다 — D2의 스풀 없는 종료 행은 업로더 아래 `artifacts_absent`로 멈춰 **보존된 채 남고**(114로 보임, 115 자격 그대로), 116은 폐기·끝내기·Run `FAILED`/`KILLED` 코드를 넣지 않는다. Dev 배포(C4·G-Z6)는 사용자가 요청했지만 별도 관문이고, 작업자는 Dev에 접근·조작하지 않는다.
 - Q3 isolation 테스트 이름(T3): **`test_hooks_are_registered_only_by_live_tracking_and_imports_stay_inside_ingest`로 바꾼다.** 단언은 넓히지 않는다 — 정의 한 줄 + 설치 지점 **정확히 하나**(`live_tracking.py`의 `install_live_tracking` 안), `ingest/pipeline.py`·`monitor.py`의 import 금지 집합·`finalize_source(timer=)` 한 곳 그대로(계약 6.3).
+
+## 검증 기록 (2026-12-24, Claude spec-verify)
+
+- 커밋 범위: `007ebc6..875de6e`. 구현 커밋 `08158b1`(T1)·`1c06dbc`(T2)·`9cfd71b`(T3), 셋 다 Claude 독립 검토 통과(결함 0건, tasks.md). 검증 시 작업 트리 깨끗함, 제품·테스트 변경 없음.
+- `git diff --stat 007ebc6..HEAD`(`specs/`·`.agent-reports/` 제외): 116 몫은 `src/setlister/pipeline/live_tracking.py`(새)·`src/setlister/api/main.py`(lifespan 한 호출)·`scripts/live_tracking.py`(새)·`tests/live_tracking_fixtures.py`·새 테스트 넷·6.3 기존 테스트 셋(`test_analysis_hooks_isolation.py`·`test_tracking_lifespan.py`·`test_tracking_upload_outbox.py`)뿐. 나머지 두 파일(`deploy/compose.mlflow.yaml`·`tests/test_deploy_mlflow_overlay.py`)은 117 T1(`b8a8116`). `tracking/*`·`ingest/*`·`db/*`·`deploy/compose.yaml`·`deploy/backend.Dockerfile`·`pyproject.toml`·`uv.lock`·`docs/` 116 변경 0건.
+- 원 로그 대조(`.agent-reports/`): T1 RED `ImportError`(`test_live_tracking_open.py` 수집) → 전체 2712 passed · T2 RED `ImportError`(`test_live_tracking_finished.py`, `AnalysisNotTerminalError`) → 2735 passed · T3 RED `ImportError: install_live_tracking` → 2752 passed(`116-T3-retry-*`). 각 태스크의 ruff·format·mypy·훅 로그는 검토 기록대로.
+- 백엔드 VERIFY 한 번(`.venv/Scripts` PATH 앞, `PYTHONUTF8=1 UV_OFFLINE=1 uv run --no-sync`, 설치·sync 없음): `ruff check .` All checks passed · `ruff format --check .` 862 files already formatted · `mypy` Success: no issues found in 119 source files ·
+  `pytest -q` **2752 passed, 2 skipped, 13 deselected**, 8 warnings(146.13s), Required test coverage of 100% reached — TOTAL 8421문 0 누락·1888분기 0 부분(`live_tracking.py` 80문·18분기, `api/main.py` 52문·6분기, T3 VERIFY와 같은 수치). rc=0.
+  - 건너뜀 2건은 기존 Windows 건너뜀(`test_outbox_requeue_backup.py::test_backup_is_owner_only_on_posix`, `test_outbox_requeue_open.py::test_aliased_outboxes_are_refused[symbolic]`)으로 116과 무관. 13 deselected는 기본 마커로 빠진 e2e이고, 이 스펙은 UI가 없어 총괄 지시대로 E2E·프론트엔드를 실행하지 않았다.
+- 이름 대조(같은 실행의 `--junitxml`): tasks.md T1(8)·T2(12)·T3(9 + `test_tracking_lifespan.py` 파일 4개) `테스트:` 줄 이름이 모두 실행 목록에 있고 모두 통과, 실패·건너뜀 0.
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1 | `tests/test_live_tracking_open.py` 8개(`test_started_registers_the_opening_with_the_first_stage_time`·`test_progress_records_the_done_chunks_once`·`test_youtube_opening_uses_the_download_time`·`test_absent_or_closed_runtime_touches_nothing`·`test_read_and_write_failures_leave_the_analysis_unchanged`·`test_millisecond_round_trip_is_exact`·`test_opening_carries_no_private_values`·`test_module_is_unregistered_and_imports_stay_in_bounds`) | 통과(8/8) |
+| AC-2 | `tests/test_live_tracking_finished.py` 7개(`test_finished_queues_the_terminal_with_its_spool`·`test_failed_analyses_are_recorded_too`·`test_unstarted_analysis_registers_at_its_terminal_time`·`test_as_of_is_read_after_the_snapshot`·`test_fact_failures_skip_the_record_without_touching_the_analysis`·`test_refused_artifacts_keep_the_terminal_without_a_spool`·`test_absent_or_closed_runtime_reads_nothing`) | 통과(7/7) |
+| AC-3 | `tests/test_live_tracking_upload.py` 5개(`test_spooled_run_uploads_the_bundle_and_finalizes`·`test_spoolless_terminal_stops_for_c2`·`test_concurrent_analyses_write_only_their_own_rows`·`test_closing_mid_analysis_leaves_the_run_open`·`test_nothing_private_reaches_the_outbox_or_mlflow`) | 통과(5/5) |
+| AC-4 | `tests/test_live_tracking_activation.py` 7개(integration — `test_install_needs_a_valid_tracking_configuration`·`test_install_refuses_a_second_installation`·`test_lifespan_uploads_artifacts_only_with_the_hooks`·`test_activated_app_uploads_a_fresh_analysis_end_to_end`·`test_launcher_refuses_to_start_untracked`·`test_launcher_installs_before_serving`·`test_registration_and_upload_switch_live_in_one_place`), `test_tracking_upload_outbox.py::test_app_lifespan_ties_artifact_uploads_to_the_hooks`, `test_tracking_lifespan.py`, `test_analysis_hooks_isolation.py::test_hooks_are_registered_only_by_live_tracking_and_imports_stay_inside_ingest` | 통과 |
+
+- 결정 대조(코드 ↔ 위 테스트·T1~T3 검토 기록): D1 `api/main.py`가 `artifact_uploads=pipeline.ANALYSIS_HOOKS is not None` 한 호출만 바뀜 — 훅·업로더가 한 값에서 나옴 · D2 스풀 없는 종료는 종료 사건만 남기고 업로더 아래 `artifacts_absent`로 멈춤(`test_refused_artifacts_keep_the_terminal_without_a_spool`·`test_spoolless_terminal_stops_for_c2`) · D3 등록 시각 첫 단계 → `terminal_ms`(`test_unstarted_analysis_registers_at_its_terminal_time`) · D4 열린 Run은 닫지 않음(`test_closing_mid_analysis_leaves_the_run_open`, 112 F4 몫 — 재시작 복구 요구사항은 116으로 완료되지 않음) · D5 런처 `scripts/live_tracking.py` 기본 `127.0.0.1`·`workers=1`, 설정 없으면 `parser.error`(종료 코드 2) · D6 훅 안에 `except` 없음, 112 R6 한 곳 · Q3 isolation 새 이름, `ANALYSIS_HOOKS` 대입은 `ingest/pipeline.py:325` 정의와 `live_tracking.py:139` `install_live_tracking` 둘뿐, `src/`·`scripts/`의 `live_tracking` importer는 `scripts/live_tracking.py` 하나. 모두 일치.
+- 106 대조: **C2 보존·수동 재시도만** — `live_tracking.py`·런처에 폐기·끝내기(`finalize`)·Run `FAILED`/`KILLED` 코드 없음, 스풀 없는 종료 행은 `artifacts_absent`로 멈춘 채 보존(114 조회·115 requeue 그대로). **C3 opt-in 한 변경** — 등록·`artifacts=` 인계·업로더가 T3 `9cfd71b` 한 커밋에서만 켜지고, 기본 앱(`uvicorn setlister.api.main:app`)은 훅 `None` → `artifact_uploads=False`.
+- 계약 대조: 1~6절은 T1~T3 검토에서 문자 그대로 확인(이후 제품 코드 변경 없음). CONTRIBUTING 3.1: 새 클래스 `LiveTracking` 하나, `Any`·`# type: ignore` 없음(mypy 통과), 의존 방향은 구조 테스트가 고정.
+- 화면 확인: 해당 없음(UI 없음).
+- 이 검증에서 Dev·실제 MLflow·네트워크·포트·`.env`·실제 데이터·모델·E2E·설치는 쓰지 않았다(합성 값만, 탐색 probe 없음).
+- 남은 것(116 밖): **106 C4·G-Z6 Dev 관문** — 로컬 런처는 Dev 이미지 CMD(`deploy/backend.Dockerfile:41`)의 `0.0.0.0`·`--root-path /api`·`--proxy-headers`·`--forwarded-allow-ips=*`·`--no-access-log`를 보존하지 않으므로 Dev 이미지 CMD·진입점은 C4에서 따로 정한다. 112 F4 재조정(열린 Run 닫기), FU-A, `specs/README.md` 현황 갱신(총괄, 공용 문서).
 
 ## 미결 사항
 

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { AudioLines, AudioWaveform, ClipboardPaste, Link2, Lock, Upload, type LucideIcon } from "lucide-react";
 import { API_URL } from "@/lib/auth";
+import { isRecord } from "@/lib/guards";
 import { RecentLives } from "./recent-lives";
 import { BUTTON_OUTLINE, BUTTON_OUTLINE_SM, BUTTON_PRIMARY_LG, CARD, FOCUS, ICON, INPUT, LINK } from "./ui";
 
@@ -22,20 +23,35 @@ const TABS: { mode: Mode; label: string; icon: LucideIcon }[] = [
   { mode: "file", label: "파일 업로드", icon: Upload },
 ];
 
-type Failure = { message: string; signIn: boolean; offerFileUpload?: true };
+type Failure = { message: string; signIn: boolean; offerFileUpload?: true; playbackUrl?: string };
 
-function failureFor(status: number, mode: Mode): Failure {
+async function failureFor(response: Response, mode: Mode, url: string): Promise<Failure> {
+  const { status } = response;
   if (status === 401) return { message: "로그인이 필요해요", signIn: true };
   if (status === 403) return { message: "이메일 인증을 마친 뒤 분석할 수 있어요", signIn: false };
   if (status === 413) return { message: "500MB를 넘는 영상은 아직 처리할 수 없어요", signIn: false };
   if (status === 422 && mode === "youtube") {
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch {
+      body = null;
+    }
+    const detail = isRecord(body) && body.detail;
+    const title = isRecord(detail) && detail.code === "audio_unavailable" && typeof detail.title === "string" && detail.title;
+    if (title || detail === "could not read the YouTube video" || detail === "YouTube video lookup timed out") {
+      return {
+        message: title ? `‘${title}’의 오디오를 가져올 수 없어요` : "오디오를 가져올 수 없어요. 보유한 파일로 분석할 수 있어요",
+        signIn: false, offerFileUpload: true, playbackUrl: url.trim(),
+      };
+    }
     return { message: "영상 정보를 읽을 수 없어요. 링크를 확인해 주세요", signIn: false, offerFileUpload: true };
   }
   return { message: `요청을 처리하지 못했어요 (상태 코드 ${status})`, signIn: false };
 }
 
 // What to send for the current input, or null while the form is not ready to submit.
-function buildRequest(mode: Mode, url: string, file: File | null): { path: string; init: RequestInit } | null {
+function buildRequest(mode: Mode, url: string, file: File | null, playbackUrl?: string): { path: string; init: RequestInit } | null {
   if (mode === "youtube") {
     const link = url.trim();
     if (link === "") return null;
@@ -47,6 +63,7 @@ function buildRequest(mode: Mode, url: string, file: File | null): { path: strin
   if (!file) return null;
   const form = new FormData();
   form.append("file", file);
+  if (playbackUrl) form.append("youtubeUrl", playbackUrl);
   return { path: "video", init: { body: form } }; // the browser adds the multipart boundary header
 }
 
@@ -59,7 +76,9 @@ export function SubmitPanel() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<Failure | null>(null);
 
-  const request = buildRequest(mode, url, file);
+  const [playbackUrl, setPlaybackUrl] = useState<string>();
+  const [linked, setLinked] = useState(false);
+  const request = buildRequest(mode, url, file, linked ? playbackUrl : undefined);
 
   async function paste() {
     try {
@@ -89,7 +108,7 @@ export function SubmitPanel() {
     setError(null);
   }
 
-  async function sendRequest(pending: ReturnType<typeof buildRequest>, requestMode: Mode) {
+  async function sendRequest(pending: ReturnType<typeof buildRequest>, requestMode: Mode, submittedUrl = "") {
     if (!pending) return;
     setError(null);
     setSubmitting(true);
@@ -104,7 +123,7 @@ export function SubmitPanel() {
         router.push(`/jobs/${body.jobId}`);
         return;
       }
-      setError(failureFor(res.status, requestMode));
+      setError(await failureFor(res, requestMode, submittedUrl));
     } catch {
       setError({ message: "서버에 연결할 수 없어요", signIn: false });
     }
@@ -112,7 +131,7 @@ export function SubmitPanel() {
   }
 
   async function submitYoutube(url: string) {
-    await sendRequest(buildRequest("youtube", url, null), "youtube");
+    await sendRequest(buildRequest("youtube", url, null), "youtube", url);
   }
 
   async function submit(event: FormEvent) {
@@ -135,6 +154,8 @@ export function SubmitPanel() {
             aria-selected={mode === tab.mode}
             disabled={submitting}
             onClick={() => {
+              setPlaybackUrl(undefined);
+              setLinked(false);
               setMode(tab.mode);
               setError(null);
             }}
@@ -153,6 +174,7 @@ export function SubmitPanel() {
               <input
                 id={id}
                 type="url"
+                disabled={submitting}
                 placeholder="https://www.youtube.com/watch?v=…"
                 value={url}
                 onChange={(event) => {
@@ -209,6 +231,17 @@ export function SubmitPanel() {
             )}
           </div>
         )}
+        {playbackUrl && (
+          <div className="space-y-1 text-sm">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={linked} disabled={submitting}
+                onChange={(event) => setLinked(event.target.checked)} />
+              결과에 YouTube 다시보기 연결
+            </label>
+            <p className="break-all text-on-surface-variant">{playbackUrl}</p>
+            <p className="text-on-surface-variant">파일과 영상이 같은 시점에 시작해야 트랙 시간이 맞아요.</p>
+          </div>
+        )}
         <div className="flex items-start gap-3 rounded-xl border border-outline-variant bg-surface-container-low p-4">
           <AudioWaveform aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-secondary" />
           <div className="flex flex-col gap-0.5">
@@ -241,6 +274,7 @@ export function SubmitPanel() {
           <button
             type="button"
             onClick={() => {
+              setPlaybackUrl(error.playbackUrl);
               setMode("file");
               setError(null);
             }}

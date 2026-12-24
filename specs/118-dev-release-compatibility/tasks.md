@@ -1,4 +1,4 @@
-# 118 태스크 (Planned — T1~T7, 116 T3 병합 뒤 시작. T1 완료(`51877c8`)·T2 완료(`8ce3f42`)·T3 완료(`7dbe57d`) — 셋 다 Claude 독립 검토 통과, 다음은 T4)
+# 118 태스크 (Planned — T1~T7, 116 T3 병합 뒤 시작. T1 완료(`51877c8`)·T2 완료(`8ce3f42`)·T3 완료(`7dbe57d`)·T4 완료(`770b2b5`) — 넷 다 Claude 독립 검토 통과, 다음은 T5)
 
 이 스펙의 태스크는 T1~T7이다. 태스크마다 **Dev 원본 묶음(contract 4절 표의 태스크 열) + 그 묶음이 게이트를 통과하는 테스트**를 한 커밋으로 넣는다.
 단독 가져오기 커밋은 없다(spec D1). 어느 커밋도 게이트를 깨지 않는다.
@@ -84,7 +84,9 @@
 - 메모: contract 2.8. 기존 `fake_panns_inference`를 쓴다. 입력 `30 * PANNS_SAMPLE_RATE + 10` 샘플 → `detector.window_lengths == [30 * PANNS_SAMPLE_RATE, PANNS_SAMPLE_RATE]`, 결과 행 수 31(마지막 조각은 `ceil(10 / SR) = 1`초). 기존 70초 테스트(마지막 10초 조각, 패딩 없음)가 다른 분기를 덮는다.
   RED: 후보는 길이 10인 조각을 그대로 넘겨 `window_lengths` 단언 실패.
 - 커밋: `fix(segmentation): adopt Dev e7ef372 PANNs short tail padding`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`770b2b5`. Claude 독립 검토 **통과(결함 0건)**: T4 집중 실행 — `tests/test_segment_panns.py` 6 passed(`--no-cov`, 3.86초, 가짜 `fake_panns_inference`만·실제 모델 없음), `agent_scope.py --range dabaf5a..770b2b5` rc=0, 커밋 변경 파일 2개 = 태스크 `수정 파일` 그대로(+17줄, 삭제 0), `deploy`·`scripts`·`pyproject.toml`·`uv.lock`·`frontend`·`docs`·`specs` 변경 0, 트레일러 `Task: 118-T4`·`Dev-Source: e7ef372`·`Co-Authored-By: Codex`. RED(`118-T4-red.log`: `[960000, 10] != [960000, 32000]`) → GREEN 1 passed(`118-T4-green.log`) → 전체 VERIFY 2805 passed·2 skipped·13 deselected·100%(TOTAL 8500문·1902분기, `panns.py` 62문·10분기)·ruff·format 897 files·mypy 121 files·커밋 훅 5개(agent scope 포함) 통과는 Codex 원문 로그(`.agent-reports/118-T4.md`·`118-T4-*.log`)로 확인했고 이 검토에서 전체를 다시 돌리지 않았다)
+  - 검토 확인: 계약 4절 T4 — `git ls-tree 770b2b5` blob `6ac377d…`, `git show 770b2b5:src/setlister/segmentation/panns.py | sha256sum` `2df1654e…`가 표·`dev-source.sha256`과 같고 `dev-release-source` 원본과 `cmp` 바이트 일치. 2.8 — 30초 창 루프에서 `seconds = ceil(len(piece) / SR)`를 패딩 **전** 원래 길이로 계산하고, `len(piece) < PANNS_SAMPLE_RATE`(32000)일 때만 `np.pad(piece, (0, SR - len(piece)))`(기본 `constant` 0)로 정확히 1초까지 채운 뒤 추론, 프레임은 `seconds * 100`으로 잘라 마지막 조각이 행 1개만 낸다. 새 테스트 입력 `30 * SR + 10` → `window_lengths == [960000, 32000]`·`probs.shape == (31, CLASS_COUNT)` — tasks 메모 그대로. 1초 이상 꼬리(기존 70초 테스트의 10초 조각)는 패딩 없이 그대로 — 다른 분기.
+  - 관찰(결함 아님): 1) 입력이 모두 0이라 새 테스트는 채운 값이 0인지 자체는 구분하지 못한다 — 패딩 길이·출력 행 수만 고정하고 값은 `np.pad` 기본값과 Dev 원본 바이트 일치로 보장(Codex 보고와 같은 판단). 2) 1초 이상·1초 단위가 아닌 꼬리(예: 1.5초)는 채우지 않고 그대로 넘긴다 — Dev 원본 동작 그대로이고 계약 2.8은 1초 미만만 정한다. 3) 실제 PANNs 모델의 1초 입력 출력 프레임 수·Dev 수치 비교는 이 검토 범위 밖(실모델 금지). **T4 쪽 남은 차단 없음** — 다음은 T5.
 
 ### T5 모니터 시작이 탐색 중 생긴 다른 녹화와 경합하면 409다
 - 담당: Codex

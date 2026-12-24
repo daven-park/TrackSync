@@ -75,9 +75,9 @@ class OutboxSender:
         self._owner = new_owner_token() if owner is None else owner
         self._upload_artifacts = upload_artifacts
 
-    def run_once(self) -> PassResult:
+    def run_once(self, *, analysis_key: str | None = None) -> PassResult:
         try:
-            claim = self._outbox.claim_next(self._owner, now_ms=self._clock_ms())
+            claim = self._outbox.claim_next(self._owner, now_ms=self._clock_ms(), analysis_key=analysis_key)
             if claim is None:
                 return PassResult.IDLE
             return self._process(claim)
@@ -87,12 +87,12 @@ class OutboxSender:
             _LOG.warning("%s", type(exc).__name__)
             return PassResult.STORE_ERROR
 
-    def drain(self, *, limit: int) -> list[PassResult]:
+    def drain(self, *, limit: int, analysis_key: str | None = None) -> list[PassResult]:
         if isinstance(limit, bool) or limit < 1:
             raise ValueError("limit must be a positive integer")
         results: list[PassResult] = []
         for _ in range(limit):
-            result = self.run_once()
+            result = self.run_once(analysis_key=analysis_key)
             results.append(result)
             if result == PassResult.IDLE:
                 break

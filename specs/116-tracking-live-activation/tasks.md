@@ -1,13 +1,13 @@
-# 116 태스크 (Planned — D1~D6·Q3 총괄 확정. T1·T2는 켜지 않음·시작 가능, T3은 106 C2 전 blocked)
+# 116 태스크 (Planned — D1~D6·Q3 총괄 확정. T1·T2 완료, T3은 106 C2 사용자 결정(2026-12-24) 뒤 시작 가능)
 
 이 스펙의 태스크는 T1~T3이다. **T1·T2는 켜지 않는 태스크**다 — 새 모듈 `src/setlister/pipeline/live_tracking.py`·새 도우미·새 테스트만 바꾸고, 어디에도 등록·import하지 않는다.
-**T3이 유일한 활성화 커밋**이다(106 C3: 훅 등록·`artifacts=` 인계·업로더를 한 변경으로). T3은 **106 C2 사용자 결정 전에는 시작하지 않는다.**
+**T3이 유일한 활성화 커밋**이다(106 C3: 훅 등록·`artifacts=` 인계·업로더를 한 변경으로). T3은 **106 C2 사용자 결정 전에는 시작하지 않는다** — 2026-12-24 결정됨(선택지 1, spec 결정 기록 C2).
 
 ## 공통
 
 - **시작 조건**: T1 — spec Q1(D1~D6) 총괄 확정 + `status: Planned`(**충족**, 2026-12-24). T2 — 그에 더해 T1 커밋(같은 새 모듈에 덧붙임).
   T1·T2는 **106 C2·C4·112 F4와 무관하게** 시작·완료한다 — 켜지 않으므로 활성화 선행 조건을 기다리지 않는다.
-  T3 — 그에 더해 **106 C2 사용자 결정 기록**(T3에만 걸린 외부 활성화 선행 조건, 추정 금지). 결정 내용이 T3 범위를 바꾸면 먼저 이 문서·계약을 고친다.
+  T3 — 그에 더해 **106 C2 사용자 결정 기록**(T3에만 걸린 외부 활성화 선행 조건, 추정 금지). 결정 내용이 T3 범위를 바꾸면 먼저 이 문서·계약을 고친다. **충족**(2026-12-24): 보존 + 114·115 관리자 수동 재시도만, 폐기·자동 삭제·자동 성공·artifact 없이 끝내기 없음 — T3 범위 변경 없음.
 - 구현은 Codex(codex-relay), 태스크 하나씩. 값·이름·문구·시그니처는 [contract.md](contract.md) 2~6절에서 그대로 복사한다.
 - 기준: `bbfc990`(115 Done) 위 116 설계 커밋 `007ebc6`과 그 확정 커밋.
 - **범위(AGENTS·`scripts/agent_scope.py`)**: 각 태스크의 `테스트:`·`수정 파일:` 줄의 경로만 커밋할 수 있다.
@@ -25,7 +25,7 @@
 | AC-1 | T1 |
 | AC-2 | T2 |
 | AC-3 | T2 |
-| AC-4 | T3 (blocked: 106 C2) |
+| AC-4 | T3 |
 
 ## 태스크
 
@@ -53,9 +53,9 @@
   - 검토 확인: 계약 1절 — 늘어난 import가 T2 열 그대로(`ingest.pipeline` `AnalysisHooks`·`AnalysisTiming`, `read_analysis_snapshot`, `live_facts` `IncompleteTimingError`·`live_analysis_facts`, `assemble_run`, `analysis_key`)이고 도우미 `LIVE_TRACKING_IMPORTS`만 T2 값으로 바뀜(`LIVE_TRACKING_IMPORTERS`·`HOOK_ASSIGNMENTS` 그대로, T1 테스트 파일 무수정), `api`·`os`·`logging`·`threading`·`httpx` 없음, 새 이름은 `AnalysisNotTerminalError`·`_registered_ms`·`finished`·`hooks()`뿐. 2절 — `hooks()` 한 줄 그대로. 3.3절 — `finished`가 계약 코드와 문자 그대로(첫 줄 `_recorder()`, 세션 `with` 안에서 스냅샷만 읽고 닫은 뒤 `clock_ms()` 한 번, `registered_ms`로 사실·`assemble_run`, `analysis_finished(..., artifacts=plan.artifacts)`), `_registered_ms` 순서(다운로드→추출→종료)·오류 문구 그대로, 예외를 잡지 않음(112 `_finish`가 경고 한 곳 — D6). 3.4절 — 잠금·공유 가변 상태·파일 생성/삭제 없음. AC-2·5.3 표 — 정상·부분(종료 사건 본문 == 직접 부른 `assemble_run(...).terminal`, 다시 연 파일의 `load_artifact_bundle` `ready`·파일 == `plan.bundle.files`, 여는 값 == `plan.opening`·`T0+30000`)·추출/다운로드 실패(`failed`+스풀, `RuntimeError` 같은 객체 전파, YouTube `T0+60000`)·첫 단계 시계 실패(`start_time_ms == end_time_ms == T0+90000`, `registered_at` 같은 ISO)·`as_of` 순서(`["read","clock"]`)·실패 다섯(사실 `IncompleteTimingError`·SELECT `OperationalError`·스냅샷 `None`·`add_terminal` `OutboxError`·종료 시계 `-1`) 모두 분석 행 네 표가 훅 없는 기준과 같고 오디오 삭제·`done`, 경고는 112 `finished` 1건 또는 기록기 문구 1건만, outbox는 여는 행 + 진행만(D4)·artifact 거절 둘(`privacy_refused`·`invalid_input`) 종료 있음·스풀 `None`·경고 0(D2)·런타임 `None`/닫힘 세션·시계 미호출·바이트 같음. AC-3·5.4 표 — 테스트가 직접 만든 `OutboxSender`+`SpoolArtifactUploader`(앱·lifespan·`artifact_uploads=True` 없음)로 네 경우 `FINALIZED`, 라벨 순서 = 여는 넷 + `log-batch` + PUT 11개(`manifest.json` 마지막) + `runs/update`·`runs/set-tag`, 상태 `FINISHED`/실패 `FAILED`, 저장소 == 묶음 바이트, 스풀 `None`·`finalized`. 스풀 없는 종료는 `stopped`·`artifacts_absent`·`runs/update` 없음(C2 몫 확인만). 동시 둘(엔진 둘·스레드 둘·`Barrier(2, timeout=5)`)은 키 둘·각 키에 진행+종료·둘 다 `ready`. 진행 직후 `close()`면 여는 행+진행만. 가림 — outbox 바이트(전송 전후)·`caplog`·가짜 MLflow 요청 경로·본문 전부에 `SECRET`·`str(tmp_path)`·`as_posix()` 없음, 런타임 자체 transport 요청 0(`runtime_at` 단언). 켜지 않음 — `src/`·`scripts/` 어디도 `live_tracking`을 import·등록하지 않고 `ANALYSIS_HOOKS` 대입은 `ingest/pipeline.py:325` 정의 한 줄, T2 테스트·도우미에 `setlister.api`·`scripts`·`install_live_tracking`·`artifact_uploads` 없음.
   - 관찰(결함 아님): 1) T1 관찰 3 반영 — autouse 격리(`DATA_ROOT`·`InlineExecutor`·`ANALYSIS_HOOKS=None`·`extract_and_chunk`·YouTube 다운로드 패치·`as_completed`)가 도우미 `isolated_pipeline`으로 옮겨져 두 T2 파일이 공유한다(T1 파일은 그대로). 2) SELECT 실패 경우는 세션 팩토리를 `Mock(side_effect=[정상, 정상, 깨진 세션])`으로 둔다 — 콜백이 `started`·`progress`·`finished` 순서로 정확히 한 번씩 세션을 연다는 데 묶여 있어, 진행 콜백 횟수가 바뀌는 처리기로 바꾸면 깨진다. 3) 동시성 테스트는 두 in-memory DB의 `sid`를 다르게 하려고 `partial` 쪽에 대기 행 하나를 먼저 넣는다 — 키 충돌을 피하는 장치이고 계약과 어긋나지 않음. 4) 5.3 "여는 태그 == 5.2와 같음"은 `build_opening_tags` 직접 비교 대신 `assemble_run`의 `plan.opening`과 비교하고 시작 시각만 숫자로 고정한다 — T1이 `build_opening_tags` 동등을 이미 고정했고 outbox `_register`가 `DUPLICATE`로 저장값을 유지하므로 같은 보장. 5) 종료 시계 `-1` 경우의 112 경고 1건은 `timing()`이 실패해 `finished`가 불리지 않은 112 `_finish` 경로에서 나온다(계약 "`finished` 안 불림"과 일치). 6) 기록기 스풀 인코딩 실패(6.1 표)는 T2 테스트가 따로 만들지 않는다 — 099/105 기록기 테스트 몫이고 `live_tracking.py` 분기와 무관. 7) 훅 로그의 LF→CRLF 경고는 무해. **T3 착수 조건: 106 C2 사용자 결정(스풀 없는 종료 행 `artifacts_absent` 처리) 미기록 — T3은 그 결정 전 시작하지 않는다.** T1·T2 쪽 남은 차단 없음.
 
-### T3 한 변경 활성화 — 훅 등록·artifact 업로더·런처 (**blocked: 106 C2 사용자 결정**)
+### T3 한 변경 활성화 — 훅 등록·artifact 업로더·런처 (106 C2 사용자 결정 2026-12-24 — 시작 가능)
 - 담당: Codex
-- 상태: **blocked** — 106 C2(멈춘 행 폐기·"artifact 없이 끝내기") 사용자 결정 전 시작 금지. 이 결정은 **T3에만 걸린 외부 활성화 선행 조건**이고 아직 내려지지 않았다(추정·대체 구현 없음). C4(Dev)는 별도 관문으로 이 태스크에 없다.
+- 상태: **ready** — 2026-12-24 106 C2 사용자 결정(선택지 1: 중단된 전송 보존, 114·115 관리자 수동 재시도만, 폐기 기능·자동 삭제·자동 성공·artifact 없이 끝내기 없음)이 기록돼 시작 가능하다(이전 상태: blocked). T3 범위는 그대로 — 폐기·끝내기·Run `FAILED`/`KILLED` 코드를 넣지 않고, 스풀 없는 종료 행은 `artifacts_absent`로 멈춘 채 보존된다. C4(Dev 배포)는 별도 관문으로 이 태스크에 없다 — Dev 접근·조작 없음.
 - AC: AC-4
 - 테스트: unit — tests/test_live_tracking_activation.py::test_install_needs_a_valid_tracking_configuration, tests/test_live_tracking_activation.py::test_install_refuses_a_second_installation, tests/test_live_tracking_activation.py::test_lifespan_uploads_artifacts_only_with_the_hooks, tests/test_live_tracking_activation.py::test_activated_app_uploads_a_fresh_analysis_end_to_end, tests/test_live_tracking_activation.py::test_launcher_refuses_to_start_untracked, tests/test_live_tracking_activation.py::test_launcher_installs_before_serving, tests/test_live_tracking_activation.py::test_registration_and_upload_switch_live_in_one_place, tests/test_analysis_hooks_isolation.py::test_hooks_are_registered_only_by_live_tracking_and_imports_stay_inside_ingest, tests/test_tracking_upload_outbox.py::test_app_lifespan_ties_artifact_uploads_to_the_hooks, tests/test_tracking_lifespan.py
 - 수정 파일: src/setlister/pipeline/live_tracking.py, src/setlister/api/main.py, scripts/live_tracking.py, tests/live_tracking_fixtures.py, tests/test_live_tracking_activation.py, tests/test_analysis_hooks_isolation.py, tests/test_tracking_upload_outbox.py, tests/test_tracking_lifespan.py

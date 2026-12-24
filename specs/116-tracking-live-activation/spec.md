@@ -1,7 +1,7 @@
 ---
 id: "116"
 title: 새 분석 실시간 MLflow 기록 (112 F1·F2·F3 한 묶음 — 훅 구현·등록·artifact 스풀·업로더를 한 변경으로 켬, 기본 꺼짐)
-status: Planned        # 2026-12-24 총괄 확정(D1~D6·Q3, 007ebc6 설계 그대로). T1·T2 시작 가능(켜지 않음). T3(활성화)은 106 C2 사용자 결정 전 blocked
+status: Planned        # 2026-12-24 총괄 확정(D1~D6·Q3, 007ebc6 설계 그대로). T1·T2 시작 가능(켜지 않음). 2026-12-24 106 C2 사용자 결정(선택지 1) 기록 → T3 시작 가능
 milestone: Post-MVP
 domains: [ING]
 prd: [FR-15, NFR-04, NFR-10]
@@ -12,10 +12,10 @@ depends_on: ["089", "099", "101", "102", "104", "105", "106", "108", "109", "110
 
 > 작성 기준: 통합 브랜치 `integration/backend-tracking`, HEAD `bbfc990`(115 Done). 설계 커밋 `007ebc6`.
 > **확정(2026-12-24, 총괄)**: D1~D6을 `007ebc6` 권고 그대로, Q3 이름 변경(단일 설치 지점·import 경계 단언 유지)을 승인했다. T1·T2의 미결 설계 항목은 **없다**.
-> 남은 것은 Q2(106 C2) **사용자 결정** 하나이고, 그것은 **T3에만 걸린 외부 활성화 선행 조건**이다 — 결정 내용을 추정하거나 대체 구현을 넣지 않는다.
+> 남은 것은 Q2(106 C2) **사용자 결정** 하나였고, 그것은 **T3에만 걸린 외부 활성화 선행 조건**이었다. **2026-12-24 사용자가 선택지 1로 결정했다**(아래 결정 기록 C2) — T3 범위는 바뀌지 않는다.
 > 총괄 배정: 설계 범위로 `src/setlister/pipeline/live_tracking.py`(새)·앱 런처(`scripts/live_tracking.py`, 새)·`src/setlister/api/main.py`를 연다. 이 문서 단계에서는 `specs/116-*` 밖을 바꾸지 않았다.
 > **112 F1(훅 구현)·F2(등록)·F3(106 C3 — `artifacts=`와 `artifact_uploads=True`)을 한 스펙에서 함께** 다룬다. 106 C3대로 등록·artifact 스풀·업로더는 **한 커밋(T3)에서만** 켠다. 반쯤 켜진 상태(훅만, 업로더만)는 어떤 커밋에도 없다.
-> 106 후속 조건: **C1 통과**, **C2(멈춘 행 폐기·"artifact 없이 끝내기" 방침) 사용자 결정 미결 → T3 blocked**, C3 = 이 스펙 T3, C4(Dev 1 GiB·배포)는 별도 Dev 관문.
+> 106 후속 조건: **C1 통과**, **C2(멈춘 행 폐기·"artifact 없이 끝내기" 방침) 사용자 결정 — 2026-12-24 결정(보존·수동 재시도만) → T3 시작 가능**, C3 = 이 스펙 T3, C4(Dev 1 GiB·배포)는 별도 Dev 관문.
 > 정의 출처: 089 3·6·7절, 099 6·9절, 101 3·7절(G-Z5), 102 5·10절, 104 9·11절, 105 6·9절·F1, 106 spec 후속 조건·Z2-Pipeline 행, 108·109 어댑터, 110 B2~B4, 111 5절·`live_analysis_facts`, 112 contract 2~5절·F1~F7, 113 R6·FB-4(`assemble_run` 재사용), 114·115(멈춘 행 조회·requeue, C2 아님).
 > 실제 코드: `ingest/pipeline.py`(`AnalysisHooks`·`ANALYSIS_HOOKS`·`fresh_analysis_timer`·`AnalysisTiming`), `ingest/monitor.py`, `api/main.py`, `tracking/{lifecycle,recorder,uploader,sender,outbox,spool,config,keys,payload}.py`, `pipeline/{analysis_snapshot,live_facts,backfill_plan}.py`, `scripts/local_recognition.py`, `deploy/backend.Dockerfile`, `tests/test_architecture.py`·`test_analysis_hooks_isolation.py`·`test_tracking_lifespan.py`·`test_tracking_upload_outbox.py`.
 
@@ -46,7 +46,7 @@ depends_on: ["089", "099", "101", "102", "104", "105", "106", "108", "109", "110
 ## 범위와 완료 조건
 
 T1~T3. **T1·T2는 켜지 않는다**: 새 모듈 `src/setlister/pipeline/live_tracking.py`와 새 테스트만 바꾸고, `src/`·`scripts/` 어디에서도 그 모듈을 import하지 않으며 `ANALYSIS_HOOKS`에 대입하지 않는다. 기존 테스트가 고치지 않은 채 통과한다.
-**T3이 켠다(blocked: 106 C2)**: 같은 모듈에 `install_live_tracking`, `api/main.py` 한 줄, 새 런처 `scripts/live_tracking.py`, 위 관찰 9의 세 테스트 갱신을 **한 커밋**으로 한다.
+**T3이 켠다(106 C2 결정됨, 2026-12-24)**: 같은 모듈에 `install_live_tracking`, `api/main.py` 한 줄, 새 런처 `scripts/live_tracking.py`, 위 관찰 9의 세 테스트 갱신을 **한 커밋**으로 한다.
 합성 입력만으로 RED → GREEN → VERIFY(라인·브랜치 100%)가 완료 조건이다. 실제 MLflow·Dev·포트·실제 데이터·모델·네트워크 없음(가짜 `httpx.MockTransport`).
 
 바꾸지 않는 것: `src/setlister/tracking/*`·`ingest/*`·`db/*`·`segmentation/*`·`recognition/*`, `pipeline/*` 중 새 모듈 밖(`analysis_snapshot.py`·`live_facts.py`·`backfill_plan.py`·108·109 어댑터), `api/*` 중 `main.py` 밖(T3에서도 `main.py` 한 줄뿐), `scripts/*` 중 새 런처 밖, `deploy/`, 의존성·락파일·DB 스키마, `docs/`·`specs/README.md`·선행 스펙 문서, 관찰 9 밖의 기존 테스트·도우미.
@@ -82,14 +82,14 @@ T1~T3. **T1·T2는 켜지 않는다**: 새 모듈 `src/setlister/pipeline/live_t
   artifact가 `invalid_input`이면 스풀 없는 종료 사건이 남는다(D2, 이 행은 업로더 아래 `artifacts_absent`로 멈출 행 — T2에서는 업로더를 켜지 않고 상태만 확인).
 - AC-3 (R4, R7 — T2). AC-2의 outbox를 `OutboxSender(upload_artifacts=SpoolArtifactUploader(...))`·가짜 MLflow(`ArtifactMlflow`)로 비우면 Run 하나가 `FINISHED`/`FAILED`로 닫히고 업로드 순서가 `manifest.json` 마지막, 저장 바이트 == 묶음, 스풀 삭제, 행 `finalized`. 두 분석을 동시에(`Barrier`) 돌리면 키 둘·각자 사건만.
   분석 도중 런타임을 닫으면 그 뒤 콜백은 쓰지 않는다(열린 Run은 D4 그대로 남음을 확인).
-- AC-4 (R9, R10, R11 — T3, **blocked: 106 C2**). `install_live_tracking`이 유효 설정에서만 훅을 넣고(없음·틀림이면 `False`·대입 없음, 이미 있으면 거절), lifespan이 그때만 `artifact_uploads=True`로 연다. 훅 없는 기본 앱은 `artifact_uploads=False`.
+- AC-4 (R9, R10, R11 — T3, 106 C2 결정됨 2026-12-24). `install_live_tracking`이 유효 설정에서만 훅을 넣고(없음·틀림이면 `False`·대입 없음, 이미 있으면 거절), lifespan이 그때만 `artifact_uploads=True`로 연다. 훅 없는 기본 앱은 `artifact_uploads=False`.
   `TestClient(main.app)` 안에서 합성 업로드 하나가 가짜 MLflow에 묶음까지 올라가 `finalized`된다. 런처는 설정 없이 띄우면 `uvicorn.run`을 부르지 않고 종료 코드 2. 구조 테스트가 대입 두 곳(정의·`install_live_tracking`)·main 표현식을 고정한다.
 
 ## 범위 밖 (다음 경계)
 
 | 경계 | 내용 | 막는 것 |
 |---|---|---|
-| 106 C2 | 멈춘 행(`artifacts_*`·`permanent`) 폐기·"artifact 없이 끝내기"·Run `FAILED`/`KILLED` 방침 | **사용자 결정** — T3을 막음 |
+| 106 C2 | 멈춘 행(`artifacts_*`·`permanent`) 폐기·"artifact 없이 끝내기"·Run `FAILED`/`KILLED` 방침 | **사용자 결정 — 결정됨(2026-12-24, 선택지 1)**: 보존 + 114·115 관리자 수동 재시도만, 폐기·자동 삭제·자동 성공·artifact 없이 끝내기 없음. T3 막지 않음 |
 | 106 C4·G-Z6 | Dev 이미지 CMD를 런처로(또는 같은 등록을 하는 진입점), Dev 1 GiB 정상 상태, 운영 outbox 실행 | 별도 Dev 관문 |
 | 112 F4 재조정 | lifespan `recover_on_startup` 뒤 최근 종료 분석의 `analysis_finished`를 측정 없이 다시 부름 — 관찰 8의 열린 Run을 닫음. **재시작 복구 요구사항은 116으로 완료되지 않는다**(D4는 미룬 것) | 기간·`run_kind` 결정 |
 | 112 F5 자원 | 실제 `ChildUsageReader` | 111 C1·C2 |
@@ -106,6 +106,7 @@ T1~T3. **T1·T2는 켜지 않는다**: 새 모듈 `src/setlister/pipeline/live_t
 - D4 열린 Run: **116은 닫지 않는다 — 복구를 112 F4로 미룬 것이지, 재시작 뒤 열린 Run을 닫아야 한다는 요구사항을 채운 것이 아니다.** T2 테스트는 그 상태(여는 행 + 진행만)를 확인만 하고, 116 Done은 그 요구사항의 완료를 뜻하지 않는다.
 - D5 런처: **`scripts/live_tracking.py`, 로컬 opt-in, 설정 없으면 시작 거절(종료 코드 2), 127.0.0.1 기본.** Dev는 C4.
 - D6 예외: **훅 안에서 잡지 않고 112 R6 한 곳에서** — 경고 문구·`BaseException` 규칙이 하나다.
+- C2(2026-12-24 **사용자 결정**, 선택지 1 — 106 결정 기록과 같음): 중단된 전송(멈춘 행 `artifacts_*`·`permanent`·`attempts_exhausted`)은 스풀·사건·`run_id`를 그대로 **보존**하고, 다시 보내는 길은 **관리자 수동 재시도뿐**(114 조회 → 115 requeue, 115 자격 그대로)이다. 폐기 기능·자동 삭제·자동 성공 처리·artifact 없이 끝내기(`finalize`)는 **만들지 않는다**. T3 범위는 바뀌지 않는다 — D2의 스풀 없는 종료 행은 업로더 아래 `artifacts_absent`로 멈춰 **보존된 채 남고**(114로 보임, 115 자격 그대로), 116은 폐기·끝내기·Run `FAILED`/`KILLED` 코드를 넣지 않는다. Dev 배포(C4·G-Z6)는 사용자가 요청했지만 별도 관문이고, 작업자는 Dev에 접근·조작하지 않는다.
 - Q3 isolation 테스트 이름(T3): **`test_hooks_are_registered_only_by_live_tracking_and_imports_stay_inside_ingest`로 바꾼다.** 단언은 넓히지 않는다 — 정의 한 줄 + 설치 지점 **정확히 하나**(`live_tracking.py`의 `install_live_tracking` 안), `ingest/pipeline.py`·`monitor.py`의 import 금지 집합·`finalize_source(timer=)` 한 곳 그대로(계약 6.3).
 
 ## 미결 사항
@@ -115,5 +116,5 @@ T1·T2의 미결 설계 항목: **없음**.
 | # | 질문 | 누가 | 막는 것 |
 |---|---|---|---|
 | Q1 | D1~D6 승인 | 총괄 | **확정**(2026-12-24, `007ebc6` 권고 그대로) |
-| Q2 | **106 C2** 방침 | **사용자** | **T3만**(외부 활성화 선행 조건). T1·T2는 막지 않는다. 결정 전 T3은 시작하지 않는다(추정·대체 구현 없음). 결정이 T3 범위를 바꾸면 이 문서·계약을 먼저 고친다 |
+| Q2 | **106 C2** 방침 | **사용자** | **확정**(2026-12-24, 선택지 1 — 결정 기록 C2). T3 범위 변경 없음 → T3 시작 가능 |
 | Q3 | 112 isolation 테스트 이름 | 총괄 | **확정** — 위 결정 기록 Q3 |

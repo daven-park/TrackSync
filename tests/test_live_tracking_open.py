@@ -28,7 +28,6 @@ def isolated_pipeline(monkeypatch, tmp_path):
     with (
         patch.object(pipeline, "extract_and_chunk", return_value=f.chunk_plan(tmp_path)),
         patch.object(pipeline, "download_youtube_audio", return_value=tmp_path / f.SECRET),
-        patch("setlister.ingest.orchestrator.as_completed", iter),
     ):
         yield
     assert not pipeline._ACTIVITY._active

@@ -166,8 +166,7 @@ def test_finished_failure_leaves_the_job_unchanged(caplog):
             raise RuntimeError(SECRET)
 
     recorded = RecordedHooks(fail)
-    with patch("setlister.ingest.orchestrator.as_completed", iter):
-        assert rows_after_upload(measured(recorded)) == rows_after_upload(measured())
+    assert rows_after_upload(measured(recorded)) == rows_after_upload(measured())
     assert recorded.events == upload_events(1)
     assert_warning(caplog)
 

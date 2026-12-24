@@ -27,10 +27,7 @@ pytestmark = pytest.mark.unit
 def isolated_pipeline(monkeypatch, tmp_path):
     monkeypatch.setattr(pipeline_module, "DATA_ROOT", tmp_path)
     monkeypatch.setattr(pipeline_module, "CHUNK_EXECUTOR_FACTORY", InlineExecutor)
-    with (
-        patch.object(pipeline_module, "extract_and_chunk", return_value=chunk_plan(tmp_path)),
-        patch("setlister.ingest.orchestrator.as_completed", iter),
-    ):
+    with patch.object(pipeline_module, "extract_and_chunk", return_value=chunk_plan(tmp_path)):
         yield
 
 

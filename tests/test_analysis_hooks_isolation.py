@@ -3,7 +3,6 @@ import json
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 from analysis_hooks_fixtures import (
@@ -34,8 +33,7 @@ def isolated_pipeline(monkeypatch, tmp_path):
     monkeypatch.setattr(pipeline, "CHUNK_EXECUTOR_FACTORY", InlineExecutor)
     monkeypatch.setattr(pipeline, "ANALYSIS_HOOKS", None)
     monkeypatch.setattr(pipeline, "extract_and_chunk", lambda *args, **kwargs: chunk_plan(tmp_path))
-    with patch("setlister.ingest.orchestrator.as_completed", iter):
-        yield
+    yield
     assert not pipeline._ACTIVITY._active
 
 

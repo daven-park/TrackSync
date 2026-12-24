@@ -1,5 +1,5 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import insert, literal, select
 from sqlalchemy.orm import Session
 
 from setlister.api.auth import get_current_user, require_verified_user
@@ -30,28 +30,35 @@ def start_monitor(
         raise HTTPException(status_code=422, detail="invalid YouTube URL") from exc
     if url is None:
         raise HTTPException(status_code=422, detail="invalid YouTube URL")
-    recording = db.scalar(
-        select(SourceRecord.id).where(
-            SourceRecord.user_id == user.id, SourceRecord.status == SourceStatus.RECORDING
-        )
+    active = select(SourceRecord.id).where(
+        SourceRecord.user_id == user.id, SourceRecord.status == SourceStatus.RECORDING
     )
-    if recording is not None:
+    if db.scalar(active) is not None:
         raise HTTPException(status_code=409, detail="a monitor is already recording")
     try:
         probe = probe_live(url)
     except LiveProbeError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    source = SourceRecord(
-        user_id=user.id,
-        status=SourceStatus.RECORDING,
-        platform=Platform.YOUTUBE,
-        source_url=url,
-        title=probe.title,
-        channel_name=probe.channel_name,
-        thumbnail_url=probe.thumbnail_url,
+    # SQLite serializes writes. Check again inside the INSERT after the network call.
+    candidate = select(
+        literal(user.id),
+        literal(SourceStatus.RECORDING.value),
+        literal(Platform.YOUTUBE.value),
+        literal(url),
+        literal(probe.title),
+        literal(probe.channel_name),
+        literal(probe.thumbnail_url),
+    ).where(~active.exists())
+    source = db.scalar(
+        insert(SourceRecord)
+        .from_select(
+            ["user_id", "status", "platform", "source_url", "title", "channel_name", "thumbnail_url"],
+            candidate,
+        )
+        .returning(SourceRecord)
     )
-    db.add(source)
-    db.flush()
+    if source is None:
+        raise HTTPException(status_code=409, detail="a monitor is already recording")
     monitor = StreamMonitorRecord(source_id=source.id, user_id=user.id)
     db.add(monitor)
     db.commit()

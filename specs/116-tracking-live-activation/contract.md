@@ -1,7 +1,7 @@
 # 116 계약
 
 1~6절은 T1~T3의 기준이다. **확정**(2026-12-24 총괄 — 7절 D1~D6·Q3을 `007ebc6` 권고 그대로). 값·이름·문구·시그니처는 구현에서 그대로 복사한다.
-4절(T3)은 확정됐지만 **106 C2 사용자 결정 전에는 구현하지 않는다**(T3에만 걸린 외부 활성화 선행 조건). T1·T2에 남은 미결 설계 항목은 없다.
+4절(T3)은 확정됐고 **106 C2 사용자 결정**(T3에만 걸린 외부 활성화 선행 조건)이 2026-12-24 내려졌다(선택지 1 — 보존·114/115 수동 재시도만, 폐기·끝내기 없음). 4절은 그대로 구현한다. T1·T2에 남은 미결 설계 항목은 없다.
 여기 적지 않은 089·099·101·102·104·105·106·108~113 계약은 **바뀌지 않는다.** 112 계약은 5절(F1·F2·F3 설계)을 이 문서가 구체화하고, 1절 구조 단언 하나를 T3이 바꾼다(6.3절).
 
 ## 1. 모듈 배치와 의존 규칙
@@ -17,8 +17,8 @@
 | `tests/test_live_tracking_open.py` (새, `pytest.mark.unit`) | 2·3.1·3.2절, 5.2절 | T1 |
 | `tests/test_live_tracking_finished.py` (새, unit) | 3.3절, 5.3절 | T2 |
 | `tests/test_live_tracking_upload.py` (새, unit) | 3.3·3.4절, 5.4절 | T2 |
-| `tests/test_live_tracking_activation.py` (새, unit) | 4절, 5.5절 | T3 |
-| `tests/test_analysis_hooks_isolation.py`·`tests/test_tracking_upload_outbox.py`·`tests/test_tracking_lifespan.py` (기존) | 6.3절의 세 곳만 | T3 |
+| `tests/test_live_tracking_activation.py` (새, `pytest.mark.integration` — 5.5 끝까지 경우가 `TestClient(main.app)`, CONTRIBUTING 5.2·`tests/conftest.py` 티어 훅) | 4절, 5.5절 | T3 |
+| `tests/test_analysis_hooks_isolation.py`(unit)·`tests/test_tracking_upload_outbox.py`(integration)·`tests/test_tracking_lifespan.py`(integration) (기존, 티어 그대로) | 6.3절의 세 곳만 | T3 |
 
 - `live_tracking.py`의 import는 아래가 **전부**다(T1 기준, T2·T3에서 늘어나는 것은 표 오른쪽).
 
@@ -176,7 +176,7 @@ def _registered_ms(timing: AnalysisTiming) -> int:
 - 정리: 콜백마다 세션을 닫는다. 오디오 삭제는 112대로 `finished` **앞**이라 훅이 늦춰도 늦어지지 않는다. 훅은 파일을 만들거나 지우지 않는다.
 - `finished`가 오지 않은 분석의 열린 Run은 남는다(D4, F4).
 
-## 4. 활성화 (T3 — **blocked: 106 C2 사용자 결정**)
+## 4. 활성화 (T3 — 106 C2 사용자 결정 2026-12-24, 범위 변경 없음)
 
 ### 4.1 `install_live_tracking`
 
@@ -348,6 +348,8 @@ if __name__ == "__main__":
 
 ### 6.3 T3이 바꾸는 기존 테스트 (이 셋만)
 
+세 파일의 기존 `pytestmark`는 바꾸지 않는다 — `test_analysis_hooks_isolation.py` unit, `test_tracking_upload_outbox.py`·`test_tracking_lifespan.py` integration.
+
 | 파일 | 지금 | T3 뒤 |
 |---|---|---|
 | `test_analysis_hooks_isolation.py` | `test_hooks_are_never_registered_and_imports_stay_inside_ingest`: 대입 한 곳(정의) | 이름 `test_hooks_are_registered_only_by_live_tracking_and_imports_stay_inside_ingest`(Q3 확정), 대입 정확히 두 곳 = 정의 한 줄 + 설치 지점 **하나**(`pipeline/live_tracking.py`의 `install_live_tracking` 안, 다른 함수·파일이면 실패). 나머지 단언(`finalize_source(timer=)` 한 곳, `ingest/pipeline.py`·`monitor.py`의 import 금지 집합) 글자 그대로 |
@@ -359,21 +361,21 @@ if __name__ == "__main__":
 | # | 결정 | 권고 | 대안·이유 | 태스크 |
 |---|---|---|---|---|
 | D1 | 활성화 스위치 | lifespan `artifact_uploads=pipeline.ANALYSIS_HOOKS is not None` | (a) 런처가 두 값을 따로 — 빠뜨리면 반쪽 (b) 환경 변수 — 런처 없이 업로더만 켜짐 | T3 |
-| D2 | 스풀 없는 종료 | 기록(멈춤 행, C2가 처리) | 건너뜀 — 영원히 열린 Run | T2 |
+| D2 | 스풀 없는 종료 | 기록(멈춤 행 보존 — C2 결정: 114·115 수동 재시도만, 폐기·끝내기 없음) | 건너뜀 — 영원히 열린 Run | T2 |
 | D3 | 등록 시각 | 첫 단계, 없으면 `terminal_ms` | `as_of_ms` — 시작이 끝보다 늦음 | T2 |
 | D4 | 열린 Run | 116 범위 밖 — 복구를 F4로 **미룸**(재시작 복구 요구사항의 완료 아님) | 116에서 `FAILED`로 닫기 — C2·F4와 겹침 | T2 |
 | D5 | 런처 | `scripts/live_tracking.py`, 설정 없으면 종료 코드 2 | `src/` 진입점 — 구조 규칙상 `api`·`pipeline` 둘 다 불가 | T3 |
 | D6 | 예외 | 112 R6 한 곳 | 훅 안에서 다시 잡기 — 경고 중복 | T1·T2 |
 | Q3 | isolation 테스트 이름 | `test_hooks_are_registered_only_by_live_tracking_and_imports_stay_inside_ingest`, 단일 설치 지점·import 경계 단언 유지 | 이름 유지 — 단언과 이름이 어긋남 | T3 |
 
-- **미결**: 106 C2(Q2) 사용자 결정 하나 — T3에만 걸린 외부 활성화 선행 조건. T1·T2에는 미결 항목이 없다.
+- **미결**: 없음. 106 C2(Q2) 사용자 결정은 2026-12-24 선택지 1로 내려졌다(중단된 전송 보존, 관리자 수동 재시도만, 폐기·자동 삭제·자동 성공·artifact 없이 끝내기 없음) — 1~6절 변경 없음.
 
 ## 8. 선행 계약과의 관계
 
 | 선행 | 관계 |
 |---|---|
 | 099 9절 1~3 | 1(커밋 → 오디오 삭제 → 기록)은 112 시점 그대로, 2(기록기 없음 → 건너뜀·반환값 무시)는 3절 첫 줄, 3은 3.1·3.2 |
-| 101 3·7절 | `open_tracking_runtime` 시그니처 그대로(키워드 하나 사용), lifespan 순서 그대로. G-Z5는 T3에서 열린다(C2 뒤) |
+| 101 3·7절 | `open_tracking_runtime` 시그니처 그대로(키워드 하나 사용), lifespan 순서 그대로. G-Z5는 T3에서 열린다(C2 결정됨 2026-12-24, 로컬 런처만 — Dev는 C4) |
 | 102 5·10절 | `registered_ms` = `analysis_started` 시각(D3). 같은 여는 사건 → `DUPLICATE`, 다른 종료 → `CONFLICT`(첫 기록 유지) |
 | 104·105·106 | 묶음·스풀·업로드 순서 그대로. C3 = T3 한 커밋 |
 | 110·111·113 | `read_analysis_snapshot`·`live_analysis_facts`·`assemble_run` 무수정 재사용(113 FB-4) |

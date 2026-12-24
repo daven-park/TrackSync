@@ -1,7 +1,7 @@
 ---
 id: "106"
 title: MLflow artifact 업로드 v1 (스풀 → 신뢰 프록시 PUT, 매니페스트 마지막, 필수 artifact 없으면 복구 가능한 멈춤)
-status: Done           # 2026-12-23 설계·Q1·Q2 확정, T1~T4 구현, 같은 날 spec-verify 통과(검증 기록). G-Z5는 닫힌 채
+status: Done           # 2026-12-23 설계·Q1·Q2 확정, T1~T4 구현, 같은 날 spec-verify 통과(검증 기록). 2026-12-24 C2 사용자 결정(보존·수동 재시도만). G-Z5는 닫힌 채
 milestone: Post-MVP
 domains: [ING, SEG, REC]
 prd: [FR-15, NFR-04, NFR-10]   # 운영 관측 FR 추가는 089 X8-Doc
@@ -127,6 +127,7 @@ G-Z5를 여는 조건은 계약 9절과 아래 "후속 조건" C1~C3(로컬 MLfl
 - 2026-12-23 T2 검토: 훅 리스 갱신·멈춤 이유(`95e47e1`)가 AC-3과 계약 1·3·7절과 같다(`StopReason` 셋 추가뿐, 콜백은 DB 펜스로 갱신하고 잃으면 `LeaseLostError` → `LEASE_LOST`, `ArtifactsUnavailableError` → `stop`·경고 로그·`STOPPED`·종료 사건 `pending`·스풀·`attempts` 보존·`requeue` 복구, 훅 없는 경로 불변, 099 테스트는 시그니처 두 곳과 import만). 합성 탐침 5건 통과. 문서 정정 없음. T3를 시작해도 된다.
 - 2026-12-23 T3 검토: 스풀 묶음 업로더(`505a0fa`)가 AC-4~AC-9와 계약 1·4·7절과 같다(요청 전 세 상태 멈춤, 앞 열 개 묶음 순서 + `manifest.json` 마지막, `PUT`마다 직전 `renew()`, 첫 실패에서 끊고 예외 그대로, 스풀 읽기만·로그 없음, 재시도·재시작·`requeue`에 같은 바이트, 신뢰 경로 밖 `artifact_uri`는 `stopped/permanent`, 실패 문구·로그에 식별자 없음, import 여덟 이름뿐, `spool.py`·`recorder.py` 무변경). 합성 탐침 4건 통과. 문서 정정 없음. T4를 시작해도 된다.
 - 2026-12-23 T4 검토: 수명주기 연결(`42df923`)이 AC-10과 계약 5절과 같다(`artifact_uploads: bool = False`가 101 `upload_artifacts`를 대체, 켤 때만 같은 `TrackingOutbox`·같은 `MlflowRestClient`로 `SpoolArtifactUploader`를 만들어 전송자에 넘김, 기본값은 101 동작 그대로 `PUT` 0개·`FINALIZED`·스풀 삭제, 다른 단계·정리·로그 불변, `api/main.py` 무변경으로 G-Z5 닫힘, 101 수명주기·lifespan 테스트 무수정 통과). 합성 탐침 7건 통과. 문서 정정 없음. T1~T4 모두 커밋됐고 spec-verify를 시작해도 된다.
+- 2026-12-24 **C2 사용자 결정(선택지 1)**: 중단된 전송(멈춘 행 `artifacts_*`·`permanent`·`attempts_exhausted`)은 스풀·사건·`run_id`를 그대로 **보존**하고, 다시 보내는 길은 **관리자 수동 재시도뿐**(114 조회 → 115 requeue, 115 자격 그대로)이다. 폐기 기능·자동 삭제·자동 성공 처리·artifact 없이 끝내기(`finalize`)는 **만들지 않는다**. 그래서 멈춘 행은 MLflow에서 `tracksync.finalized` 없는 `RUNNING`으로 남고, `MlflowRun`을 `FAILED`·`KILLED`로 바꾸는 처리도 없다. 이 결정은 115 자격(D8: `permanent`·`attempts_exhausted`·스풀 없는 행만)을 넓히지 않는다 — `artifacts_*` 행은 보존된 채 멈춰 있고 114로 보인다. C2가 충족돼 G-Z5 조건 중 C2는 닫혔다(C1 통과, C3 = 116 T3, **C4 Dev는 별도 관문으로 그대로**). 위 2026-12-23 기록·검증 기록은 바꾸지 않는다.
 
 ## 총괄 확정 결정 (2026-12-23, T1 전)
 
@@ -146,7 +147,7 @@ G-Z5를 여는 조건은 계약 9절과 아래 "후속 조건" C1~C3(로컬 MLfl
 | # | 조건 | 결정·실행 주체 | 막는 것 |
 |---|---|---|---|
 | C1 | 로컬 MLflow 관문 L1 통과(계약 9절) | 총괄 승인 뒤 실행 | G-Z5 |
-| C2 | 멈춘 행(`artifacts_*`·`permanent`)의 운영 폐기·"artifact 없이 끝내기" 방침(Q2에서 Z6로 이관) | **사용자 결정**, Z6-Ops 설계 | G-Z5 |
+| C2 | 멈춘 행(`artifacts_*`·`permanent`)의 운영 폐기·"artifact 없이 끝내기" 방침(Q2에서 Z6로 이관) | **사용자 결정 — 결정됨(2026-12-24, 선택지 1)**: 보존 + 114·115 관리자 수동 재시도만, 폐기·자동 삭제·자동 성공·artifact 없이 끝내기 없음(결정 기록) | ~~G-Z5~~ 충족 |
 | C3 | Z2 `analysis_finished(..., artifacts=...)`와 `api/main.py` `artifact_uploads=True`를 한 변경으로 켬 | 총괄 배정 | G-Z5 |
 | C4 | Dev 배포·1 GiB 정상 상태(G-Z6) | 총괄 | Dev 활성화 |
 
@@ -190,7 +191,7 @@ G-Z5를 여는 조건은 계약 9절과 아래 "후속 조건" C1~C3(로컬 MLfl
 |---|---|---|
 | F1 | 로컬 MLflow 관문 L1(계약 9절) 실행·보고 | 총괄 승인 뒤, 106 Done 다음 |
 | F2 | 099 contract 5·6절, 101 contract 3·7절에 "106이 대체" 주석 반영 | 총괄, 통합 단계(105 F2와 함께) |
-| F3 | 멈춘 행 조회·정리 CLI(이유·스풀 크기 표시, 후속 조건 C2의 사용자 결정 뒤) | Z6-Ops, 사용자·총괄 |
+| F3 | 멈춘 행 조회·정리 CLI(이유·스풀 크기 표시, 후속 조건 C2의 사용자 결정 뒤) | Z6-Ops, 사용자·총괄. 2026-12-24 C2 결정으로 **조회(114)·수동 재시도(115)만** — 정리(폐기·끝내기) CLI는 만들지 않는다 |
 | F4 | Dev 메모리 1 GiB 정상 상태·업로드 시간 확인(Y1 한계) | G-Z6, 총괄 |
 | F5 | `specs/README.md` 현황 표에 106 행 추가 | 총괄(공용 문서) |
 
@@ -200,5 +201,5 @@ G-Z5를 여는 조건은 계약 9절과 아래 "후속 조건" C1~C3(로컬 MLfl
 |---|---|---|
 | L1-Local | `SpoolArtifactUploader`, `MlflowRestClient.upload_artifact` | 계약 9절 절차. 통과해야 G-Z5 후보 |
 | Z2-Pipeline | `open_tracking_runtime(..., artifact_uploads=True)` + `analysis_finished(..., artifacts=...)` | **두 가지를 한 변경으로** 켠다(하나만 켜면 스풀 없는 멈춤 또는 artifact 없는 `finalized`). 후속 조건 C1·C2 뒤 |
-| Z6-Ops | `StopReason.ARTIFACTS_*`, `requeue`, `artifact_spool(key)` | 멈춘 행 조회에 이유·스풀 크기 표시, 폐기 방침(후속 조건 C2 — 사용자 결정) |
+| Z6-Ops | `StopReason.ARTIFACTS_*`, `requeue`, `artifact_spool(key)` | 멈춘 행 조회에 이유·스풀 크기 표시, 폐기 방침(후속 조건 C2 — 사용자 결정, 2026-12-24 결정: 폐기 없음·보존·114/115 수동 재시도만) |
 | G-Z5 | — | 계약 9절 조건이 모두 참일 때 총괄이 연다. 106으로는 열리지 않는다 |

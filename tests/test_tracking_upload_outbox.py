@@ -532,7 +532,7 @@ def test_runtime_wires_the_uploader_only_when_asked(tmp_path: Path, artifact_upl
         engine.dispose()
 
 
-def test_app_lifespan_keeps_artifact_uploads_off() -> None:
+def test_app_lifespan_ties_artifact_uploads_to_the_hooks() -> None:
     main = Path(__file__).resolve().parents[1] / "src/setlister/api/main.py"
     calls = [
         node
@@ -542,4 +542,6 @@ def test_app_lifespan_keeps_artifact_uploads_off() -> None:
         and node.func.id == "open_tracking_runtime"
     ]
     assert calls
-    assert all(keyword.arg != "artifact_uploads" for call in calls for keyword in call.keywords)
+    assert [ast.unparse(k.value) for call in calls for k in call.keywords if k.arg == "artifact_uploads"] == [
+        "pipeline.ANALYSIS_HOOKS is not None"
+    ]

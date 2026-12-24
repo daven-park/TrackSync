@@ -129,7 +129,7 @@ def test_callbacks_carry_no_private_values():
     assert SECRET not in json.dumps([recorded.events, timing.model_dump(mode="json")])
 
 
-def test_hooks_are_never_registered_and_imports_stay_inside_ingest():
+def test_hooks_are_registered_only_by_live_tracking_and_imports_stay_inside_ingest():
     root = Path(__file__).resolve().parents[1]
     ingest = root / "src/setlister/ingest"
     definitions = []
@@ -158,7 +158,13 @@ def test_hooks_are_never_registered_and_imports_stay_inside_ingest():
                         module = prefix + alias.name
                         assert not any(module == item or module.startswith(item + ".") for item in forbidden)
 
-    ((definition, line),) = definitions
+    (definition, line), (installer, install_line) = sorted(definitions)
+    assert installer == root / "src/setlister/pipeline/live_tracking.py"
+    tree = ast.parse(installer.read_text(encoding="utf-8"))
+    (function,) = [
+        n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "install_live_tracking"
+    ]
+    assert any(isinstance(stmt, ast.Assign) and stmt.lineno == install_line for stmt in function.body)
     assert definition == ingest / "pipeline.py"
     assert (
         definition.read_text(encoding="utf-8").splitlines()[line - 1]

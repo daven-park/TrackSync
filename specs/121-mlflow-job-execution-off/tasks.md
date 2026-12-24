@@ -1,4 +1,4 @@
-# 121 태스크 (Ready — 2026-12-24 설계, 미결 없음. T1 대기)
+# 121 태스크 (Done — 2026-12-24 T1 `d42ae57` 검토 통과, spec-verify 통과)
 
 이 스펙의 태스크는 T1 하나다. 오버레이 한 줄과 기존 테스트 단언 한 줄만 바꾼다. Dev 배포·Docker 실행은 없다.
 
@@ -29,4 +29,5 @@
   GREEN: contract 2절 한 줄 추가. 값은 따옴표 문자열 `"false"`(YAML `false` 불리언 아님). `mem_limit: 1g`과 다른 모든 줄은 그대로.
   GREEN 뒤 `pytest --no-cov -q tests/test_deploy_mlflow_overlay.py tests/test_deploy_tracking_overlay.py`가 고치지 않은 다른 테스트 포함 모두 통과. 이어서 공통의 백엔드 VERIFY. 두 파일은 한 커밋.
 - 커밋: `fix(deploy): turn off MLflow server job execution in the Dev overlay to stay within 1 GiB`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT `d42ae57`
+- 검토(Claude, 2026-12-24): **통과.** 두 파일만, contract 2·3절과 글자 그대로. RED 로그는 키 누락 `AssertionError` 하나, GREEN 두 오버레이 파일 14 passed, VERIFY ruff·format 914·mypy 123·pytest 2891 passed·100%, 훅 agent scope 포함 Passed, 트레일러 `Task: 121-T1`. 로그는 커밋 전 작성. 지적 없음.

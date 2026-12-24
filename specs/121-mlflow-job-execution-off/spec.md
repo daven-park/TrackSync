@@ -1,7 +1,7 @@
 ---
 id: "121"
 title: Dev MLflow 서버 작업 실행 끄기 (117 오버레이에 MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false — 1 GiB 유지)
-status: Ready          # 2026-12-24 설계(Claude). 미결 없음. T1(Codex) 대기
+status: Done           # 2026-12-24 spec-verify 통과(Claude). T1 d42ae57 검토 통과, 백엔드 VERIFY는 T1 원문 로그(재실행 안 함)
 milestone: Post-MVP
 domains: [ING]
 prd: [NFR-04]
@@ -64,4 +64,18 @@ Dev 배포 첫 격리 시험에서 1 GiB 한도로 OOM이 났다. 서버 쪽에�
 
 ## 검증 기록
 
-(spec-verify 뒤 기록)
+**2026-12-24 spec-verify 통과(Claude).** 범위 `b165bb2..d42ae57`(구현 `d42ae57` 하나). 백엔드만(UI 없음 — 화면 확인·E2E·프론트엔드 해당 없음). Dev 배포·Docker 실행 없음.
+
+- **전체 테스트는 다시 돌리지 않음(작업 지시: 백엔드 스위트 재실행 금지).** `d42ae57`의 두 파일이 T1 VERIFY 시점과 같고, 증거는 T1 원문 로그(`.agent-reports/121-T1-*.log`, git 밖, 커밋 23:53:05 전 작성 — SHA-256 앞 12자: `red` `a651d8db5e07`·`green(--no-cov)` `674e901e0343`·`ruff check` `a4443afdcfb6`·`format` `e13639e60deb`·`mypy` `e719b2889fe9`·`pytest -q` `e73632b1dbc6`)다.
+  `ruff check .` All checks passed · `ruff format --check .` 914 files already formatted · `mypy` 123 source files no issues · `pytest -q` **2891 passed, 5 skipped, 13 deselected**(206.07초), 커버리지 **100%**(TOTAL 8678문·1936분기, 누락 0 — `setlister` 코드 변경 없음) · 커밋 훅(ruff format·ruff check·mypy·pytest·agent scope) Passed.
+
+| AC | 근거 | 결과 |
+|---|---|---|
+| AC-1 | RED: 수정 전 `test_overlay_carries_no_secrets_or_tracking_activation` 1 failed(`AssertionError`, 오른쪽에 `MLFLOW_SERVER_ENABLE_JOB_EXECUTION: 'false'` 하나 더). GREEN 뒤 같은 테스트 통과 | 통과 |
+| AC-2 | `pytest --no-cov -q tests/test_deploy_mlflow_overlay.py tests/test_deploy_tracking_overlay.py` 14 passed, 백엔드 VERIFY 위 수치 | 통과 |
+
+- **계약 대조(이 검증에서 직접)**: `git diff b165bb2 d42ae57`은 두 파일 6줄뿐 — YAML은 contract 2절대로 `environment`에 `MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"` 한 줄(따옴표 문자열, 기존 키 뒤), `mem_limit: 1g`·주석·나머지 무변경. 테스트는 contract 3절 여러 줄 형태 그대로, 이름·다른 단언 무변경.
+  R2: 키는 `mlflow` 서비스에만 있고 `compose.yaml`·`compose.tracking.yaml` 무변경. R3: 117 테스트 여덟 개 그대로 통과(14 passed 안).
+- **로컬 런타임 확인(총괄, 121 테스트와 서버 측정과 별개)**: `d42ae57` 오버레이로 격리 Docker 실행(게시 포트 없음, 합성 named volume, 실행 뒤 삭제). 기동·`--force-recreate`·재시작 각각 379 / 367.9 / 361.8 MiB / 1 GiB, 매번 Run·artifact 유지, `OOMKilled=false`, 제한 값(1 GiB·CPU 1·pids 256·로그 10m×3)과 Host·Origin 검사 V2와 같음. 근거 `../qa/.agent-reports/orca-handoff/PR5-probe.log`(git 밖).
+- 117 계약 맨 위 대체 주석(D3)은 설계 커밋 `b165bb2`에 이미 있다.
+- **하지 않은 것**: 전체 테스트 재실행, Docker·`docker compose config`, Dev 재배포·1 GiB 장시간 부하(범위 밖 표, 106 C4). 오버레이 머리 주석의 예시 프로젝트 이름(`tracksync-dev`)은 R3(주석 무변경)대로 두었다 — 실제 Dev 프로젝트 이름은 `tracksync`([deploy/README.md](../../deploy/README.md#적용-순서)).

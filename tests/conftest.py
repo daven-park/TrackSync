@@ -70,3 +70,11 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
 
     if violations:
         raise pytest.UsageError("Test tier violations:\n" + "\n".join(f"  - {v}" for v in violations))
+
+
+@pytest.fixture(autouse=True)
+def auth_limits_reset(monkeypatch: pytest.MonkeyPatch) -> None:
+    from setlister.api import auth_limits
+
+    monkeypatch.setattr(auth_limits, "_counts", {})
+    monkeypatch.setattr(auth_limits, "_window", -1)

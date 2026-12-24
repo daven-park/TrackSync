@@ -10,6 +10,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from setlister.api.auth import get_current_user, set_session_cookie
+from setlister.api.auth_limits import limit_auth
 from setlister.api.email_auth import EMAIL_SUB_PREFIX, consume_token, issue_token, normalize_email, user_out
 from setlister.api.mailer import send_mail
 from setlister.api.passwords import hash_password, verify_password
@@ -23,7 +24,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 DUMMY_PASSWORD_HASH = hash_password(secrets.token_urlsafe(32))
 
 
-@router.post("/signup", status_code=201, response_model=AuthStatusOut)
+@router.post("/signup", status_code=201, response_model=AuthStatusOut, dependencies=[Depends(limit_auth)])
 def signup(body: SignupIn, request: Request, db: Session = Depends(get_db)) -> AuthStatusOut:
     if (
         db.scalar(select(PasswordCredentialRecord).where(PasswordCredentialRecord.email == body.email))
@@ -64,7 +65,7 @@ def verify_email(token: str, db: Session = Depends(get_db)) -> RedirectResponse:
     return RedirectResponse(f"{FRONTEND_URL}/login?verified=1", status_code=307)
 
 
-@router.post("/verify/resend", status_code=204)
+@router.post("/verify/resend", status_code=204, dependencies=[Depends(limit_auth)])
 def resend_verification(
     request: Request, user: UserRecord = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> Response:
@@ -88,7 +89,7 @@ class LoginIn(BaseModel):
     remember: bool = False
 
 
-@router.post("/login", response_model=UserOut)
+@router.post("/login", response_model=UserOut, dependencies=[Depends(limit_auth)])
 def login(body: LoginIn, response: Response, db: Session = Depends(get_db)) -> UserOut:
     credential = db.scalar(
         select(PasswordCredentialRecord).where(PasswordCredentialRecord.email == normalize_email(body.email))
@@ -102,7 +103,7 @@ def login(body: LoginIn, response: Response, db: Session = Depends(get_db)) -> U
     return user_out(db, user)
 
 
-@router.post("/password/forgot", status_code=204)
+@router.post("/password/forgot", status_code=204, dependencies=[Depends(limit_auth)])
 def forgot_password(body: ForgotIn, db: Session = Depends(get_db)) -> Response:
     credential = db.scalar(
         select(PasswordCredentialRecord).where(PasswordCredentialRecord.email == body.email)
@@ -119,7 +120,7 @@ def forgot_password(body: ForgotIn, db: Session = Depends(get_db)) -> Response:
     return Response(status_code=204)
 
 
-@router.post("/password/reset", status_code=204)
+@router.post("/password/reset", status_code=204, dependencies=[Depends(limit_auth)])
 def reset_password(body: ResetIn, db: Session = Depends(get_db)) -> Response:
     user_id = consume_token(db, body.token, AuthTokenPurpose.RESET)
     if user_id is None:

@@ -4,6 +4,7 @@ import datetime
 import logging
 import os
 import smtplib
+import ssl
 from email.message import EmailMessage
 from pathlib import Path
 
@@ -24,7 +25,7 @@ def send_mail(to: str, subject: str, body: str) -> None:
         port = int(os.environ.get("SETLISTER_SMTP_PORT", "587"))
         with smtplib.SMTP(host, port, timeout=10) as smtp:
             if os.environ.get("SETLISTER_SMTP_STARTTLS", "1") != "0":
-                smtp.starttls()
+                smtp.starttls(context=ssl.create_default_context())
             user = os.environ.get("SETLISTER_SMTP_USER")
             password = os.environ.get("SETLISTER_SMTP_PASSWORD")
             if user and password:

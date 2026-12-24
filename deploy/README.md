@@ -119,40 +119,82 @@ dc up -d --no-build --wait
 
 직전 검증 태그와 그에 맞는 체크아웃으로 되돌린다. 업로드 저장 형식이 달라지는 버전으로 복귀하거나 DB 무결성이 깨졌으면 직전 정상 백업을 별도 경로에 복원해 그 경로로 시작한다. 복원 시점 이후의 작업은 원래 경로의 백업에만 남으므로 운영자가 시연자에게 알려야 한다. 이전 이미지가 호스트에 있는 상태에서 `dc up -d --no-build --wait`를 실행하고 TLS·헬스·기존 작업을 다시 확인한 뒤 시연 접근을 연다.
 
-## Dev MLflow (개발 전용, 아직 배포하지 않음)
+## Dev MLflow 실시간 기록 (개발 서버 전용)
 
-Dev에서만 쓰는 MLflow 추적 서버 절차다. 시연 스택(`tracksync-demo`)에는 붙이지 않는다. 출처는 [089 계약 8절](../specs/089-mlflow-service-tracking/contract.md)이고,
-YAML은 [117 계약 2절](../specs/117-tracking-dev-compose/contract.md)과 [`compose.mlflow.yaml`](compose.mlflow.yaml)이 대체했다(117 계약 6절).
+Dev 서버에서만 쓰는 MLflow 추적 서버와 백엔드 실시간 기록 절차다. 시연 스택(`tracksync-demo`)에는 붙이지 않는다.
+YAML의 기준은 [117 계약 2절](../specs/117-tracking-dev-compose/contract.md)(`environment`는 [121 계약](../specs/121-mlflow-job-execution-off/contract.md)이 대체), [`compose.mlflow.yaml`](compose.mlflow.yaml),
+활성화 오버레이 [120 계약 3절](../specs/120-tracking-dev-activation/contract.md)과 [`compose.tracking.yaml`](compose.tracking.yaml)이다. 출처는 [089 계약 8절](../specs/089-mlflow-service-tracking/contract.md)이다.
 
-> **현재 상태 (2026-12-24)**: 오버레이 파일과 정적 테스트만 있다([117](../specs/117-tracking-dev-compose/spec.md) Done). 실제 Dev 배포는 하지 않았다.
-> 로컬 확인은 117 계약 4절 V1(오프라인 `docker compose config` 병합)과 5절 V2(전용 내부망·named volume·합성 데이터 런타임 확인)뿐이다.
-> 백엔드는 이 오버레이로 MLflow에 연결되지 않고 기록도 켜지지 않는다(117 D1). 백엔드 연결·활성화는 101 G-Z6, 106 C4, 116 T3(106 C2 사용자 결정 뒤)의 몫이다.
+> **현재 상태 (2026-12-24)**: 기존 Dev VM의 Compose 프로젝트 `tracksync`에 후보 `6bc4da9`(전체 40자 SHA 태그)를 배포했다. 운영 서버 변경, 새 VM, push는 없었다.
+> 로그인 페이지와 `/api/health`가 HTTP 200을 반환했다. 실제 계정 로그인과 실제 사용자 신규 업로드는 검증하지 않았다.
+> 이 배포는 저장소에 없는 서버 전용 `compose.dev-runtime.yaml`을 하나 더 붙여 `MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false`를 넣었다. 121부터 같은 값이 `compose.mlflow.yaml`에 들어 있다(아래 "자원").
+> 118은 프런트 `pnpm test` 485/486(시간 초과 1건)으로 Done이 아니며, 이 배포는 Dev에 한한 예외다([118 검증 기록](../specs/118-dev-release-compatibility/spec.md)).
 
-### 오버레이와 격리
+### 저장소 밖 전제
 
-- 기존 `deploy/compose.yaml`은 바꾸지 않는다. 오버레이는 `mlflow` 서비스 하나만 더한다(`backend`·`frontend`·`proxy` 재정의, `depends_on`, `SETLISTER_*` 없음).
-  MLflow가 죽거나 뜨지 않아도 백엔드·분석은 시작한다.
-- 이미지: `ghcr.io/mlflow/mlflow:v3.18.2@sha256:fd627a926b12cc242fa12617b5709dfe3b272a842b85ede1d7117a3edd4ee5e7`(멀티 아키텍처 인덱스 digest).
-  연구 환경 3.18.0과 같은 마이너의 패치다(089 8절 버전 근거).
-- 오버레이 파일의 치환 변수는 `TRACKSYNC_STATE_DIR` 하나다. 비밀을 요구하지 않는다.
+- 서버 릴리스 디렉터리에는 Git에 없는 서버 전용 파일 `deploy/gcp/compose.yaml`(GCP용 설정)과 `deploy/compose.smtp.yaml`(메일 발송)이 있다. 비밀값이 들어갈 수 있어 저장소에 넣지 않는다.
+  릴리스 아카이브를 바꿀 때 덮어쓰지 않고 따로 보존한다. 120 Q3에서 두 파일에 `backend.command`·`SETLISTER_TRACKING_*`·`SETLISTER_GIT_SHA`가 없음을 확인했다.
+- 호스트 준비는 위 "호스트와 마운트"·"모델, 비밀, HTTPS 설정"과 같다. Docker Engine·Compose v2.17 이상·`sqlite3`·`openssl`·`systemd-creds`(systemd 250 이상), 마운트된 `$TRACKSYNC_STATE_DIR`의 `app`·`tls`·`mlflow`, 고정 SHA-256 두 파일을 넣은 `TRACKSYNC_MODEL_DIR`이 필요하다.
+- 서명 키(`SETLISTER_JWT_SECRET`·`SETLISTER_SESSION_SECRET`)·Google·SMTP 자격 증명과 `TRACKSYNC_HOST` 등 기준 변수는 서버에 이미 있는 비밀 환경에서만 공급한다. 이 문서와 저장소에는 실제 값이 없다.
+- 서버 아카이브에는 `.git`이 없다. 이미지 태그는 깨끗한 로컬 후보 체크아웃(`git status --porcelain` 빈 출력)의 `git rev-parse HEAD` 전체 SHA로 정한다(120 D4·G1).
+
+### 적용 순서
+
+Compose 파일은 아래 순서로만 붙인다. `compose.tracking.yaml`은 `compose.mlflow.yaml` 뒤에 둔다. 서버의 기존 릴리스 스크립트는 앞 세 파일만 붙이므로 그대로 쓰면 MLflow와 추적 설정이 빠진다.
 
 ```bash
 export COMPOSE_DISABLE_ENV_FILE=1
-export TRACKSYNC_STATE_DIR=/srv/tracksync-state
-dcm() { docker compose -p tracksync-dev -f deploy/compose.yaml -f deploy/compose.mlflow.yaml "$@"; }
-dcm config --quiet
+# 운영자가 먼저 넣는 값(아래 줄은 비어 있으면 멈춘다): 상태·모델 경로, 로컬 후보의 전체 40자 SHA
+: "${TRACKSYNC_STATE_DIR:?set TRACKSYNC_STATE_DIR}" "${TRACKSYNC_MODEL_DIR:?set TRACKSYNC_MODEL_DIR}"
+: "${TRACKSYNC_RELEASE_TAG:?set TRACKSYNC_RELEASE_TAG to the full candidate SHA}"
+mountpoint -q "$TRACKSYNC_STATE_DIR" || exit 1
+# 고정 salt를 config보다 먼저 넣는다(아래 "고정 salt"). compose.tracking.yaml이 비어 있으면 거절한다
+SETLISTER_TRACKING_SALT="$(sudo systemd-creds decrypt --with-key=host --name=tracking-salt /opt/tracksync/tracking-salt.cred -)" || exit 1
+export SETLISTER_TRACKING_SALT
+dct() {
+  docker compose -p tracksync     -f deploy/compose.yaml -f deploy/gcp/compose.yaml -f deploy/compose.smtp.yaml     -f deploy/compose.mlflow.yaml -f deploy/compose.tracking.yaml "$@"
+}
+dct config --quiet
 ```
+
+- 121 이전 릴리스(`6bc4da9` 포함)를 다시 올릴 때는 맨 뒤에 서버 전용 `-f deploy/compose.dev-runtime.yaml`을 붙인다. 121 이후 릴리스는 이 값이 저장소 오버레이에 있으므로 그 파일이 없어도 된다.
+  서버 파일에 다른 내용이 있는지는 저장소에서 확인하지 않았으므로, 빼기 전에 **합성값만 넣은 별도 셸**에서 넣은 경우와 뺀 경우의 `config` 출력을 비교한다. 실제 비밀이 든 `config` 출력은 저장하거나 공유하지 않는다.
+- 롤아웃 전 확인(120 계약 4·5절): 서버 순서 그대로의 오프라인 `config` 병합에서 `backend`의 `command`·환경 네 키·읽기 전용 런처 바인드만 바뀐다(배포 식별자 `6bc4da9` 배포 전 합성값으로 통과).
+  아카이브의 런처와 앱 소스 파일 해시가 후보와 같고(`6bc4da9` 때 359개 일치), 실행 중 이미지의 태그와 이미지 ID가 그 후보 빌드와 같다.
+- 배포 잠금을 걸고 활성 분석이 0건인지 확인한 뒤 아래 "백업과 복구"의 백업을 먼저 만든다.
+- 기록을 끄려면 `-f deploy/compose.tracking.yaml`을 빼고 다시 만든다. 백엔드는 이미지 CMD로 돌아가고 기록이 꺼진다(120 R9).
+
+### 고정 salt
+
+분석 키는 `SETLISTER_TRACKING_SALT`로 만든 가명이다. 값이 바뀌면 같은 분석이 다른 키가 되어 실시간 기록과 소급 등록의 중복 방지가 깨진다. 그래서 **한 번 만들고 재배포마다 같은 값을 쓴다**(120 G3).
+
+- 서버에서 한 번만 무작위로 만들고(UTF-8 32바이트 이상), `systemd-creds`로 호스트 키 암호화한 자격 증명 파일(0600)로 보관한다.
+- 기동할 때 복호화해 셸 환경의 `SETLISTER_TRACKING_SALT`로만 넘긴다. 명령 기록·로그·Compose 파일·저장소에 남기지 않고 출력하지 않는다.
+- 호스트 키 저장소가 있는 디스크에 OS 수준 암호화가 감지되지 않았다는 경고가 있었다. VM을 바꿀 때는 자격 증명 파일과 호스트 키를 함께 옮겨야 같은 salt를 복호화할 수 있다.
+
+최초 한 번만 만든다. 파일이 이미 있으면 아무것도 하지 않으므로 다시 실행해도 기존 salt를 덮어쓰지 않는다.
+
+```bash
+cred=/opt/tracksync/tracking-salt.cred
+if sudo test ! -e "$cred"; then
+  openssl rand -hex 32 | sudo systemd-creds encrypt --with-key=host --name=tracking-salt - "$cred"
+  sudo chmod 0600 "$cred"
+fi
+```
+
+배포할 때마다 위 "적용 순서"의 `systemd-creds decrypt --with-key=host` 줄로 같은 값을 넣는다. 새로 만들지 않는다.
 
 ### loopback과 IAP 접속
 
 - 게시 포트는 VM loopback `127.0.0.1:15000` → 컨테이너 `5000` 하나다. 공개 도메인·Caddy를 거치지 않는다(`Caddyfile`은 `mlflow`로 보내지 않는다).
 - 허용 Host는 `mlflow:5000`·`127.0.0.1:5000`·`localhost:15000`·`127.0.0.1:15000`, 허용 CORS Origin은 `http://localhost:15000`·`http://127.0.0.1:15000`뿐이다.
   `TRACKSYNC_HOST`·와일드카드는 없다. V2에서 Host `evil.invalid`·`synthetic.invalid`는 403, Origin `https://evil.invalid`는 400이었다. `/version`은 Host 검사 예외다(healthcheck 경로).
-- 관리 UI는 운영자 PC에서 IAP 경유 SSH 포트 포워딩으로 연다. VM loopback에만 열려 있으므로 `start-iap-tunnel`이 아니라 SSH `-L`을 쓴다.
+- 관리 UI는 운영자 PC에서 IAP 경유 SSH 포트 포워딩으로 연다. 아래 명령이 실행 중일 때만 접속된다. VM loopback에만 열려 있으므로 `start-iap-tunnel`이 아니라 SSH `-L`을 쓴다.
 
 ```bash
-gcloud compute ssh tracksync-test --project tracksync-516502 --zone asia-northeast3-a \
-  --tunnel-through-iap -- -N -L 127.0.0.1:15000:127.0.0.1:15000
+# 운영자 PC. 세 값은 운영자의 gcloud 설정에서 넣는다(저장소에 적지 않음)
+: "${DEV_VM:?set DEV_VM}" "${GCP_PROJECT:?set GCP_PROJECT}" "${GCP_ZONE:?set GCP_ZONE}"
+gcloud compute ssh "$DEV_VM" --configuration=tracksync --project="$GCP_PROJECT" --zone="$GCP_ZONE"   --tunnel-through-iap -- -N -L 127.0.0.1:15000:127.0.0.1:15000
 # 브라우저: http://localhost:15000
 ```
 
@@ -161,33 +203,89 @@ gcloud compute ssh tracksync-test --project tracksync-516502 --zone asia-northea
 
 ### 상태 디렉터리와 소유자
 
-`$TRACKSYNC_STATE_DIR/mlflow`를 컨테이너 `/mlflow`에 바인드한다(`create_host_path: false` — 없으면 시작에 실패한다). 앱 상태 `app`과 다른 디렉터리다.
-`mlflow.db`(SQLite 메타데이터)와 `artifacts/`가 이 안에 생긴다.
-
-V2에서 고정 이미지의 기본 사용자는 UID·GID `0:0`이었고 그 사용자로 DB·`artifacts/`가 생겼다. 다만 V2는 named volume을 썼으므로 **실제 Dev 바인드 마운트의 권한은 검증하지 않았다.**
-089 8절의 생성 명령에 V2의 소유자를 적으면 아래와 같다. Dev 첫 기동 때 쓰기 권한을 확인한다.
+- MLflow: `$TRACKSYNC_STATE_DIR/mlflow`를 컨테이너 `/mlflow`에 바인드한다(`create_host_path: false` — 없으면 시작에 실패한다). `mlflow.db`(SQLite 메타데이터)와 `artifacts/`가 이 안에 생긴다.
+  V2에서 고정 이미지의 기본 사용자는 UID·GID `0:0`이었다. 아래 생성 명령도 그 소유자를 쓴다.
+- 백엔드 outbox: 경로 변수를 두지 않는다(120 D5). 실시간 outbox는 컨테이너 `/srv/tracksync/tracking/outbox.db`, 소급 등록 outbox는 같은 디렉터리의 `backfill-outbox.db`다.
+  호스트에서는 `$TRACKSYNC_STATE_DIR/app/tracking/` 아래에 있고 앱 백업(`app`)에 함께 들어간다.
+- 런처 `scripts/live_tracking.py`는 사용자 `10001`이 읽을 수 있어야 한다(120 G2). `6bc4da9` 배포에서 읽기 권한, `--dev` 인자, 열린 `outbox.db`를 확인했다.
 
 ```bash
 mountpoint -q "$TRACKSYNC_STATE_DIR" || exit 1
 sudo install -d -m 0750 -o 0 -g 0 "$TRACKSYNC_STATE_DIR/mlflow" "$TRACKSYNC_STATE_DIR/mlflow/artifacts"
 ```
 
-### 자원과 C4 위험
+### 자원
 
-- 제한은 `mem_limit: 1g`·`cpus: 1.0`·`pids_limit: 256`, `restart: unless-stopped`, 로그 `json-file` 10m×3이다. V2 `docker inspect`에서 같은 값을 확인했다.
-- **1 GiB는 한계에 붙어 있다.** V2 단계별 메모리 표본은 1022/1024/1024 MiB(CPU 2.41/103.89/97.58%)였고 각 단계 `OOMKilled=false`·`RestartCount=0`이었다.
-  Y1·L1 표본도 1 GiB 근처였다. Dev 정상 상태의 안정성은 **미입증**이며 106 C4(Dev 배포·1 GiB 정상 상태, G-Z6) 관문으로 남아 있다.
-  한도를 올리려면 Dev 관측 근거와 사용자 결정이 필요하다(117 D4).
+- 제한은 `mem_limit: 1g`·`cpus: 1.0`·`pids_limit: 256`, `restart: unless-stopped`, 로그 `json-file` 10m×3이다.
+- **기본 설정으로는 1 GiB에서 OOM이 났다.** V2 로컬 표본은 1022/1024/1024 MiB였고, Dev 첫 격리 시험에서는 1 GiB 한도로 MLflow가 종료됐다.
+  서버 자체 작업 실행을 끄는 `MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"`를 넣자(기록 전송은 그대로) 격리 373~376 MiB, 실제 등록 뒤 395.9 MiB / 1 GiB였다.
+  세 컨테이너는 healthy, `OOMKilled=false`, 재시작 0이었다. 이 값은 121부터 `compose.mlflow.yaml`에 있다.
+- 121 오버레이(`d42ae57`) 로컬 격리 확인(서버 측정과 별개): 게시 포트 없음, 합성 named volume에서 기동·강제 재생성·재시작 각각 379 / 367.9 / 361.8 MiB / 1 GiB였다.
+  매번 Run과 artifact가 남았고 `OOMKilled=false`였으며 Host·Origin 검사도 V2와 같았다. 확인 뒤 컨테이너와 볼륨은 지웠다.
+- 장시간 부하는 측정하지 않았다(106 C4 잔여). 한도를 올리려면 Dev 관측 근거와 사용자 결정이 필요하다(117 D4).
 
-### 백업
+### 백업과 복구
 
-앱 백업(위 "일관된 백업과 복원")과 별도 파일로 둔다. Run 메타데이터는 SQLite 온라인 백업으로, artifact는 `tar`로 받는다.
+배포 전에 앱 상태(위 "일관된 백업과 복원")와 MLflow 상태를 따로 백업한다. 두 outbox는 앱 `tar` 백업에도 들어가지만, 배포 직전 사본은 아래처럼 SQLite 온라인 백업으로 하나씩 받는다.
+사본은 root만 접근하는 기존 보안 디렉터리 `BACKUP_DIR`에 둔다. 검사가 하나라도 실패하면 배포하지 않는다.
 
 ```bash
+: "${BACKUP_DIR:?set BACKUP_DIR}" "${TRACKSYNC_STATE_DIR:?set TRACKSYNC_STATE_DIR}"
+# 운영자만 쓰는 기존 디렉터리여야 한다(root 소유, 그룹·기타 권한 없음)
+sudo test -d "$BACKUP_DIR" && [ "$(sudo stat -c '%U %a' "$BACKUP_DIR")" = "root 700" ] || exit 1
 ts="$(date -u +%Y%m%dT%H%M%SZ)"
-sudo sqlite3 "$TRACKSYNC_STATE_DIR/mlflow/mlflow.db" ".backup '$BACKUP_DIR/mlflow-$ts.db'"
-sudo tar -C "$TRACKSYNC_STATE_DIR" -cpf "$BACKUP_DIR/mlflow-artifacts-$ts.tar" mlflow/artifacts
+backup_one() {  # 원본이 있을 때만 읽기 전용으로 열어 사본을 만들고 검사한다(없는 원본을 만들지 않음)
+  src="$1" dst="$BACKUP_DIR/$2-$ts.db"
+  sudo test -f "$src" || { echo "skip $2 (none)"; return 0; }
+  sudo sqlite3 -readonly "$src" ".backup '$dst'" &&
+    sudo chmod 0600 "$dst" &&
+    [ "$(sudo sqlite3 -readonly "$dst" 'PRAGMA quick_check;')" = ok ]
+}
+backup_one "$TRACKSYNC_STATE_DIR/app/setlister.db" setlister || exit 1
+backup_one "$TRACKSYNC_STATE_DIR/app/tracking/outbox.db" outbox || exit 1
+backup_one "$TRACKSYNC_STATE_DIR/app/tracking/backfill-outbox.db" backfill-outbox || exit 1
+backup_one "$TRACKSYNC_STATE_DIR/mlflow/mlflow.db" mlflow || exit 1
+sudo install -m 0600 /dev/null "$BACKUP_DIR/mlflow-artifacts-$ts.tar"
+sudo tar -C "$TRACKSYNC_STATE_DIR" -cpf "$BACKUP_DIR/mlflow-artifacts-$ts.tar" mlflow/artifacts || exit 1
 ```
 
-V2에서 강제 재생성(`up -d --force-recreate mlflow`)과 재시작 뒤 같은 Run과 artifact 바이트가 남았다(named volume 기준).
-백엔드 outbox 경로(`SETLISTER_TRACKING_OUTBOX_PATH`)와 그 백업은 백엔드 연결 단계(101 G-Z6)에서 이 절에 더한다.
+- `6bc4da9` 배포에서는 앱 DB 사본(0600, `quick_check` ok), 이전 이미지 목록, `config` 출력, 새 이미지 ID를 배포별 백업 디렉터리에 두었다. 이전 릴리스 디렉터리와 이미지는 지우지 않았다.
+- **복구**: 활성 분석이 없을 때 이전 릴리스 경로와 이전 SHA 태그, 앞 세 Compose 파일과 기존 비밀 환경으로 `backend`·`frontend`만 다시 만든다(`up -d --no-build`).
+  DB를 자동으로 되돌리지 않는다. outbox 파일은 지우지 않고 보존한다(106 C2). DB 복원이 필요하면 위 "중단 및 복귀"대로 별도 경로에 복원한다.
+- 이 복구 절차는 별도 임시 DB에서만 확인했다. 추적 설정을 뺀 기동에서 uvicorn 헬스, outbox 보존, `quick_check`가 통과했다. 실서비스 전체 복구는 실행하지 않았다.
+- V2에서 강제 재생성(`up -d --force-recreate mlflow`)과 재시작 뒤 같은 Run과 artifact 바이트가 남았다(named volume 기준).
+
+### 소급 등록과 멈춘 행
+
+기존 분석은 재분석 없이 [119](../specs/119-tracking-backfill-register/spec.md) CLI로 하나씩 등록한다. 추적 환경이 있는 `backend` 컨테이너 안에서 실행한다.
+같은 salt를 쓰면 다시 실행해도 중복 Run이 생기지 않는다.
+
+```bash
+# 1단계: 읽기 전용 확인. 쓰기·네트워크 전송 없음, 출력은 개인정보 없는 JSON
+: "${SOURCE_ID:?set SOURCE_ID to the analysis id}"
+dct exec backend python -m setlister.pipeline.backfill --source-id "$SOURCE_ID"   --database /srv/tracksync/setlister.db --dry-run
+```
+
+1단계가 `ready`이고 백업을 마친 뒤, 등록을 승인받은 분석에만 2단계를 실행한다.
+
+```bash
+# 2단계: 승인된 등록. 소급 outbox에 쓰고 MLflow로 보낸다
+: "${SOURCE_ID:?set SOURCE_ID to the analysis id}"
+dct exec backend python -m setlister.pipeline.backfill --source-id "$SOURCE_ID"   --database /srv/tracksync/setlister.db --register --outbox /srv/tracksync/tracking/outbox.db
+```
+
+- `--outbox`에는 실시간 outbox를 준다. CLI는 그 파일을 읽기만 하고(같은 키의 실시간 행이 있으면 거절), 쓰기는 같은 디렉터리의 `backfill-outbox.db`에만 한다.
+- 멈춘 행은 [114](../specs/114-tracking-outbox-inspect/spec.md) 조회 CLI로 보고, 실시간 행은 [115](../specs/115-tracking-outbox-requeue/spec.md) requeue CLI(실행 전 자체 백업), 소급 행은 `--register --retry-stopped`로만 다시 보낸다. 자동 폐기나 자동 재시도는 없다.
+- `6bc4da9` 배포에서 분석 1건을 `--dry-run` ready(artifact 11개 계획) 뒤 등록해 `finalized`를 확인했다. MLflow 지표 66개가 DB·API 값과 일치했다. 과거 분석이라 Run의 커밋 태그는 `unknown`이다.
+
+### Dev 확인 결과와 남은 확인 (G-Z6)
+
+| 확인 | 결과 |
+|---|---|
+| 실행 상태 | MLflow 3.18.2·백엔드·프런트 healthy, `OOMKilled=false`, 재시작 0. 비활성 경고·전송 오류 로그 없음. 다만 `tracking enabled` INFO 문구는 로그에서 찾지 못했다 |
+| 새 분석 기록(G5) | 격리 임시 DB·모의 음성 처리·실제 이미지와 MLflow 조합에서 Run 두 개 `FINISHED`, `tracksync.git_sha`가 릴리스와 일치. 실제 사용자 신규 업로드는 실행하지 않았다 |
+| MLflow 중단(G6) | **모의로만 확인.** 실제 MLflow 중지는 자동 승인 정책이 막았다. 테스트 앱 안에서 이름 해석 실패를 재현해 분석 완료 → `pending` → 복구 뒤 `finalized`를 확인했다. 실서비스 MLflow를 멈춘 확인은 남아 있다 |
+| 롤백(G7) | **격리 확인만.** 별도 임시 DB에서 추적 설정을 뺀 기동을 확인했다. 실서비스 롤백은 실행하지 않았다 |
+| 자원(G8·106 C4) | 395.9 MiB / 1 GiB. 장시간 부하는 미측정 |
+
+후속 과제는 파형 검사 지연(118 프런트 시간 초과), 간헐 `OutboxError`(120 검증 기록), 자동 곡명 인식의 권리와 실측, 남은 서버 전용 설정(GCP·SMTP)의 저장소 반영 검토다.

@@ -149,8 +149,12 @@ specs/NNN-이름/
 | [113](113-tracking-backfill-dry-run/spec.md) | 소급 등록 dry-run (읽기 전용 앱 DB → 재사용 가능한 Run·artifact 조립 → 개인정보 없는 JSON, 쓰기·네트워크 없음) | Post-MVP | 089, 094, 099, 101, 102, 104, 105, 106, 108, 109, 110, 111, 112 | Done |
 | [114](114-tracking-outbox-inspect/spec.md) | 멈춘 outbox 행 읽기 전용 조회 CLI (이유·스풀 유무·크기, 쓰기·이동·네트워크 없음) | Post-MVP | 089, 099, 101, 105, 106, 113 | Done |
 | [115](115-tracking-outbox-requeue/spec.md) | 멈춘 outbox 행 하나를 백업 뒤 다시 대기열로 (오프라인 requeue CLI, 삭제·finalize·네트워크 없음) | Post-MVP | 099, 101, 105, 106, 114 | Done |
-| [116](116-tracking-live-activation/spec.md) | 새 분석 실시간 MLflow 기록 (112 F1·F2·F3 한 묶음 — 훅 구현·등록·artifact 스풀·업로더를 한 변경으로 켬, 기본 꺼짐) | Post-MVP | 089, 099, 101, 102, 104, 105, 106, 108, 109, 110, 111, 112, 113 | Planned (T1·T2 커밋, T3 blocked: 106 C2 사용자 결정) |
-| [117](117-tracking-dev-compose/spec.md) | Dev 전용 MLflow Compose 오버레이 (089 8절 — 고정 이미지·loopback·명시 Host/Origin, 백엔드 연결·활성화 없음) | Post-MVP | 089, 094, 101, 106 | Done |
+| [116](116-tracking-live-activation/spec.md) | 새 분석 실시간 MLflow 기록 (112 F1·F2·F3 한 묶음 — 훅 구현·등록·artifact 스풀·업로더를 한 변경으로 켬, 기본 꺼짐) | Post-MVP | 089, 099, 101, 102, 104, 105, 106, 108, 109, 110, 111, 112, 113 | Done (106 C2 사용자 결정 뒤 T3, 로컬 런처 opt-in) |
+| [117](117-tracking-dev-compose/spec.md) | Dev 전용 MLflow Compose 오버레이 (089 8절 — 고정 이미지·loopback·명시 Host/Origin, 백엔드 연결·활성화 없음) | Post-MVP | 089, 094, 101, 106 | Done (`environment`는 121이 대체) |
+| [118](118-dev-release-compatibility/spec.md) | Dev 릴리스 e7ef372 호환 반영 (Dev 원본 17개 파일 — 16개 바이트 그대로, monitor.py는 큐·측정기 병합) | Post-MVP | 112, 116 | In Progress (백엔드 통과, 프런트 `pnpm test` 485/486 시간 초과로 Done 아님 — Dev에 한해 예외 배포 `6bc4da9`) |
+| [119](119-tracking-backfill-register/spec.md) | 소급 등록 --register (113 조립 그대로 → 전용 소급 outbox → 099 검색 후 생성 + 106 업로드, 분석 하나) | Post-MVP | 089, 094, 099, 102, 104, 105, 106, 110, 113, 114, 115, 116 | Done (범위 한정, Dev 등록 1건은 [배포 문서](../deploy/README.md#dev-mlflow-실시간-기록-개발-서버-전용)) |
+| [120](120-tracking-dev-activation/spec.md) | Dev 실시간 MLflow 기록 켜기 (116 런처 Dev 모드 + 활성화 오버레이 — 이미지 CMD 옵션 보존, 기본 꺼짐) | Post-MVP | 089, 101, 106, 116, 117 | Done (AC-4 서버 gcp·SMTP 병합 통과. 남은 G-Z6 확인은 spec 검증 기록) |
+| [121](121-mlflow-job-execution-off/spec.md) | Dev MLflow 서버 작업 실행 끄기 (117 오버레이에 `MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false` — 1 GiB 유지) | Post-MVP | 117, 120 | Done |
 
 시안 UI 2차(082~087)는 2026-12-05에 검증을 마쳤으며 서비스 테마 PR이 `develop`에 반영됐다. [UI 결정 기록](UI-ROADMAP-2026-12.md)
 

@@ -1,0 +1,127 @@
+---
+id: "119"
+title: 소급 등록 --register (113 조립 그대로 → 전용 소급 outbox → 099 검색 후 생성 + 106 업로드, 분석 하나)
+status: Planned        # 2026-12-24 설계(Claude). D1~D9는 권고 — 총괄 확정 전 T1 시작 금지
+milestone: Post-MVP
+domains: [ING, SEG, REC]
+prd: [FR-15, NFR-04, NFR-10]   # 운영 관측 FR 추가는 089 X8-Doc
+depends_on: ["089", "094", "099", "102", "104", "105", "106", "110", "113", "114", "115", "116"]
+---
+
+# 119 소급 등록 `--register` (113 FB-1·FB-2·FB-3, 089 7절)
+
+> 작성 기준: 통합 브랜치 `integration/backend-tracking`, HEAD `c951896`(116 Done, G-Z5 = 106 C2 사용자 결정 기록됨).
+> 정의 출처: 089 7절(소급 CLI·`{"status":"exists","run_id":…}`), 113 spec 범위 밖 표 FB-1·FB-2·FB-3·계약 1~5절, 099 `TrackingOutbox`·`OutboxSender`(검색 후 생성·재시도·멈춤),
+> 105 `encode_artifact_facts`, 106 `SpoolArtifactUploader`·C2 결정(116 결정 기록 C2), 114 `open_outbox_read_only`, 115 `requeue_one`, 116 D1·D2.
+> 실제 코드: `pipeline/{backfill,backfill_plan}.py`, `tracking/{outbox,sender,uploader,spool,rest,recorder,lifecycle,outbox_inspect,outbox_requeue}.py`, `tests/{backfill_fixtures,tracking_upload_fixtures,tracking_spool_fixtures}.py`.
+> 이 문서 단계에서는 `specs/119-*` 밖을 바꾸지 않았다(제품·테스트·`specs/README.md`·`docs/`·선행 스펙 문서 무수정). 설치·테스트 실행·네트워크·Dev·실제 데이터 없음 — 코드 읽기로만 확인했다.
+
+## 배경
+
+113은 끝난 분석 하나를 읽기 전용 앱 DB에서 실제 등록과 같은 모양(`RunPlan`)으로 조립해 dry-run JSON으로 보여 준다. 실제 등록(FB-1)·중복 키 검사(FB-2)·멱등(FB-3)은 G-Z5(106 C2) 뒤로 미뤘다.
+2026-12-24 사용자가 C2를 결정했다(선택지 1: 멈춘 행 보존, 114 조회 → 115 requeue 관리자 수동 재시도만, 폐기·자동 삭제·자동 성공·artifact 없이 끝내기 없음). 116으로 실시간 기록도 켜졌다.
+119는 113 조립을 **바꾸지 않고** 그 `RunPlan`을 099 outbox에 넣어 099 송신기의 검색 후 생성과 106 업로더로 MLflow에 올리는 `--register`를 만든다.
+
+### 실제 코드 대조 (읽기만, 제품 미수정)
+
+1. **업로더 없는 송신기는 스풀을 버리고 끝낸다.** `OutboxSender._send_terminal`은 `upload_artifacts is None`이면 업로드를 건너뛰고 `update_run`·`finalized` 태그를 보내며, `TrackingOutbox.finalize`는 같은 트랜잭션에서 스풀 행을 지운다(`outbox.py` `finalize`).
+   앱은 추적 설정만 있으면(런처 없이도) `open_tracking_runtime(artifact_uploads=False)`로 송신기를 돌린다(116 D1: 업로더는 훅이 설치될 때만). → 소급 행을 **앱 outbox**에 넣으면 앱 송신기가 artifact 없이 `finalize`할 수 있다 = C2가 금지한 "artifact 없이 끝내기"(D1).
+2. **검색 후 생성은 찾은 Run에 그대로 붙는다.** `OutboxSender._identify`는 `find_runs(exp, key)`가 하나라도 돌려주면 `runs[0]`(가장 이른 Run)에 `set_run_id`한다. Run의 `run_kind`를 보지 않는다(`MlflowRun`에 태그 없음).
+   실시간과 소급은 키가 같으므로(094 `analysis_key(salt, source_id, created_at)`) 이미 있는 실시간 Run에 소급 종료 기록·artifact가 섞인다(태그 덮어쓰기, 다른 파라미터 값이면 MLflow 400 → `permanent`). → 등록 **전에** 막아야 한다(D2).
+3. **`add_terminal`이 멱등·충돌을 이미 판정한다.** 같은 키의 종료 본문이 같으면 `DUPLICATE`, 다르면 `CONFLICT`이고 첫 기록을 유지하며 스풀을 넣지 않는다(본문 비교 뒤 반환). 여는 행은 `_register`가 `DUPLICATE`로 기존 값을 유지한다.
+   그러나 소급 사실은 `as_of = registered_at = 실행 시각`이라(113 D6) 두 번째 실행의 본문은 늘 다르다 → 그대로 쓰면 언제나 `CONFLICT`다. 행의 `created_ms`는 첫 `add_terminal`의 `now_ms`이므로 첫 등록 시각을 다시 쓸 수 있다(D3).
+4. **113 조립이 그대로 큐에 들어간다.** 113 AC-1이 `READY` 계획의 `encode_artifact_facts(plan.artifacts, opening=plan.opening, terminal=plan.terminal)` 성공을 보장한다. `add_terminal(opening, terminal, now_ms, artifact_spool)`이 여는 행·종료 사건·스풀을 **한 트랜잭션**에 쓴다.
+   기록기(`OutboxRecorder.analysis_finished`)는 여는 사건을 `started_at` datetime에서 다시 만들고 실패를 삼키므로 쓰지 않는다 — 계획을 바꾸지 않고 직접 넣는다.
+5. **114 읽기 전용 열기가 있다.** `open_outbox_read_only(path)`는 없는 경로·폴더·DB 아닌 파일을 만들지 않고 `OutboxUnavailableError`, `query_only=ON`. 앱 outbox의 실시간 행 확인에 그대로 쓴다. 표 이름은 `tracking_outbox_runs`.
+6. **115 requeue는 outbox 경로를 받는다.** `requeue_one(outbox, key, now_ms=)`는 `permanent`·`attempts_exhausted`로 멈춘 행만 되살린다(`artifacts_*`는 대상 아님 — 보존만). 소급 outbox 경로에도 그대로 쓸 수 있다.
+7. **MLflow 쪽 쓰기 전 확인.** `get_or_create_experiment`는 실험이 없으면 만든다(송신기도 같다). `find_runs`는 `ACTIVE_ONLY`·시작 시각 오름차순이다.
+8. **113 CLI 구조.** `main`은 `--dry-run`이 없으면 환경·DB 전에 `registration_not_enabled`(10)다. `backfill.py`의 import 집합은 `tests/test_backfill_cli.py::test_cli_module_imports_and_dependency_direction`이 `==`로 고정한다 — `--register`가 들어가면 이 집합 하나만 바뀐다(113 테스트의 다른 단언은 그대로 통과해야 한다).
+
+## 범위와 완료 조건
+
+T1·T2로 끝난다.
+
+- T1: 새 모듈 `src/setlister/pipeline/backfill_register.py`(등록·보고)와 `backfill_plan.py`의 `BackfillRefusal`에 이유 넷 추가. 새 테스트 `tests/test_backfill_register.py`, 도우미 `tests/backfill_fixtures.py`에 덧붙임.
+- T2: `src/setlister/pipeline/backfill.py`에 `--register`·`--outbox`·`transport` 인자·종료 코드. 새 테스트 `tests/test_backfill_register_cli.py`, 113 테스트 `tests/test_backfill_cli.py`의 import 집합 한 곳, 도우미 상수 `REGISTER_IMPORTERS` 값 하나.
+
+합성 입력만으로 RED → GREEN → VERIFY(라인·브랜치 100%)가 완료 조건이다. 가짜 MLflow는 `httpx.MockTransport`(`tracking_upload_fixtures.ArtifactMlflow`). 실제 DB·Dev·MLflow·네트워크·포트·`.env`·모델 없음.
+
+바꾸지 않는 것: `src/setlister/tracking/*` 전부(099·105·106·114·115 포함), `pipeline/analysis_snapshot.py`·`live_facts.py`·`live_tracking.py`, `backfill_plan.py`의 `BackfillRefusal` 밖(`assemble_run`·`backfill_plan`·`render_*` 무수정), `ingest/*`·`api/*`·`db/*`·`scripts/*`·`deploy/*`, 의존성·락파일, `docs/`·`specs/README.md`·선행 스펙 문서, 위에 적지 않은 기존 테스트·도우미.
+**dry-run은 바이트 단위로 그대로다**(113 AC-1~5 무수정 통과).
+
+## 사용자 스토리
+
+- 운영자로서 끝난 분석 하나를 명시적 `--register`로 MLflow Run 하나(원래 시각·결측 이유·artifact 묶음)로 올리고 싶다.
+- 운영자로서 같은 명령을 다시 실행해도 Run이 하나뿐이고, 그 사이 트랙을 고쳤어도 첫 기록이 바뀌지 않길 원한다.
+- 운영자로서 이미 실시간으로 기록된 분석(앱 outbox 행 또는 MLflow Run)에 소급 기록이 섞이지 않길 원한다.
+- 운영자로서 실패한 전송이 버려지거나 artifact 없이 끝나지 않고 보존되어, 114로 보고 115로 다시 보낼 수 있길 원한다.
+- 사용자로서 내 제목·URL·채널·메모·트랙 원문·경로가 출력·outbox·MLflow 어디에도 나오지 않길 원한다.
+
+## 요구사항
+
+- R1 (명시적 등록, D7). `--register --outbox PATH`가 있을 때만 쓴다. `--dry-run`과 함께·`--outbox` 없이·`--register` 없이 `--outbox`·URL 형식 `--outbox`는 `usage`(64)이고 아무것도 읽지 않는다. 둘 다 없으면 113대로 `registration_not_enabled`(10).
+- R2 (앱 DB 읽기 전용, 113 R1·R2). 앱 DB는 113 `open_read_only`·짧은 읽기 트랜잭션으로만 읽고 쓰지 않는다. 실행 뒤 앱 DB 바이트·폴더 목록이 같다.
+- R3 (113 조립 재사용). 계획은 113 `backfill_plan(snapshot, analysis_key=, registered_ms=)` 그대로다. 113의 모든 거절(2·3·4·5·6·7·8)이 등록에서도 같은 코드로 나온다.
+- R4 (실시간 보호, D2). 앱 outbox(`--outbox`)를 114 읽기 전용으로 열어 같은 키 행이 있으면 `live_run_exists`(11) — 소급 outbox를 만들지 않고 네트워크를 쓰지 않는다. 첫 등록 전에 MLflow `find_runs`가 Run을 돌려주면 `exists`(0, 089 7절) — outbox에 행을 쓰지 않는다.
+- R5 (전용 소급 outbox, D1). 행은 앱 outbox와 같은 폴더의 `backfill-outbox.db`(099 엔진·스키마)에만 쓴다. 그 파일은 이 CLI만 비우고, 비울 때 송신기는 늘 `SpoolArtifactUploader`를 단다.
+- R6 (한 트랜잭션 인계, 105). 첫 등록은 `artifact_status == ready`이고 스풀 인코딩이 성공할 때만 `add_terminal(plan.opening, plan.terminal, now_ms=registered_ms, artifact_spool=spool)` 한 번으로 여는 행·종료 사건·스풀을 함께 쓴다. 아니면 `artifacts_unavailable`(9)이고 아무 행도 쓰지 않는다(D4).
+- R7 (멱등·충돌, D3). 소급 outbox에 같은 키 행이 있으면 `registered_ms = 행.created_ms`로 계획을 다시 만들어 `add_terminal`에 넣는다 — 같은 사실이면 `duplicate`, 바뀌었으면 `conflict`이고 어느 쪽이든 첫 기록이 유지된다. 재실행은 새 Run·새 행을 만들지 않는다.
+- R8 (전송, 099·106). 행이 `pending`이면 같은 실행에서 `OutboxSender(..., upload_artifacts=SpoolArtifactUploader(...)).drain(limit=20)`으로 보낸다. 결과는 행 상태로 보고한다: `finalized` → `registered`(0), `pending` → `queued`(12), `stopped` → `stopped`(13).
+- R9 (C2, D6). 멈춘 행은 보존한다(스풀·사건·`run_id`). 재실행은 멈춘 행·끝난 행에 네트워크를 쓰지 않는다. 다시 보내는 길은 114 조회 → 115 `requeue`(소급 outbox 경로) → `--register` 재실행뿐이다. 새 모듈은 `finalize`·`stop`·`requeue`·스풀 삭제·Run 상태 변경을 부르지 않는다.
+- R10 (시각, 113 D6). Run `start_time_ms = created_ms`(원래), 종료 `end_time_ms = epoch_ms(updated_at)`, `registered_at = as_of =` 첫 등록 시각. 재실행도 첫 등록 시각을 쓴다(R7). `git_sha=unknown`, 결측은 113 그대로 `not_recorded_at_analysis_time`.
+- R11 (원격 불가, D5). 첫 등록의 사전 검색이 전송 오류면 `tracking_unreachable`(14)이고 행을 쓰지 않는다. 이미 있는 행의 전송 실패는 099 재시도 일정(`queued`)이다.
+- R12 (가림, NFR-10). 출력은 계약 3.4절 JSON 하나(정렬 키·ASCII)이고 `source_id`·경로·salt·URI·실험 이름·`last_error`·`artifact_uri`·예외 문구가 없다. outbox 바이트·MLflow 요청에 합성 `SECRET`·임시 경로가 없다. stderr 빔.
+- R13 (의존 방향). `backfill_register.py`는 계약 1절 import만 쓴다. `api`·`ingest`·`db`·`tracking`·`segmentation`·`recognition`은 새 모듈을 import하지 않는다.
+
+## 수용 기준
+
+- AC-1 (R5, R6, R8, R10 — T1). S1을 처음 등록하면 `registered`·`enqueue=added`이고, 가짜 MLflow에 Run 하나가 `start_time == T0`·여는 태그 == `plan.opening.tags`(+ 키 태그)로 생기며, `log-batch`가 `plan.terminal.record`를 싣고 PUT 11개(`manifest.json` 마지막)의 바이트 == `plan.bundle`, `runs/update` 끝 시각 `T0+270000`·`FINISHED`, 소급 outbox 행 `finalized`·스풀 없음.
+  보고의 시각 넷은 113 dry-run과 같은 값(`registered_at == as_of ==` 실행 시각, `analysis_created_at` 원래)이다.
+- AC-2 (R7, R9, R10 — T1). 같은 분석을 나중 시각에 다시 등록하면 `duplicate`·`registered`·같은 `run_id`·시각 넷 그대로이고 새 요청이 0이다. 첫 등록이 일시 오류로 `queued`였고 그 뒤 트랙이 바뀐 스냅샷으로 다시 등록하면 `conflict`이고 종료 사건 본문이 첫 계획 그대로이며 MLflow에 첫 기록이 올라간다.
+  `permanent`로 멈춘 행은 `stopped`로 보고되고, 재실행은 요청 0·스풀·사건 그대로이며, 115 `requeue_one` 뒤 재실행에서 `registered`가 된다.
+- AC-3 (R4, R6, R11 — T1). 앱 outbox에 같은 키 실시간 행이 있으면 `live_run_exists`·소급 outbox 파일 없음·요청 0. MLflow에 같은 키 Run이 있으면 `exists`·그 `run_id`·소급 outbox 행 없음·`runs/create`·`log-batch`·PUT 0. artifact `invalid_input`·스풀 인코딩 실패면 `artifacts_unavailable`·행 없음·요청 0.
+  사전 검색 전송 오류면 `tracking_unreachable`·행 없음. 앱 outbox가 없음·DB 아님·소급 outbox와 같은 경로면 `outbox_unavailable`·파일 생기지 않음.
+- AC-4 (R9, R12, R13 — T1). 보고 JSON 키 셋이 계약 3.4절과 같고 결정적이다. 보고·outbox 바이트·MLflow 요청 경로·본문에 `SECRET`·`SALT`·`PATH_TOKEN`·임시 경로·`"source_id"`가 없다. 새 모듈 import 집합 == 계약 1절(`ast`), `finalize`·`stop`·`requeue` 호출 0, 역방향 import 0.
+- AC-5 (R1, R2, R3, R12 — T2). CLI `--register`가 S1 파일 DB(`SPECIAL_NAME`)·앱 outbox·가짜 MLflow로 0과 `render_registration` 출력 하나를 내고, 앱 DB `fingerprint`·작업 폴더(`data/` 없음)가 그대로, stderr 빔, 실제 소켓 없음. 상태·거절이 계약 4절 종료 코드표대로다.
+  R1의 사용법 오류는 64이고 환경·DB를 건드리지 않는다. dry-run 출력은 113과 바이트 같고 HTTP 클라이언트를 만들지 않는다. 113 테스트는 import 집합 한 곳 말고 무수정 통과한다.
+
+## 결정 (권고 — 총괄 확정 전 T1 시작 금지)
+
+| ID | 질문 | 권고(이 설계의 기본값) | 대안 | 영향 |
+|---|---|---|---|---|
+| D1 | 소급 행을 어느 outbox에 넣고 누가 보내나 | **앱 outbox 옆 전용 `backfill-outbox.db`, CLI가 업로더 단 099 송신기로 직접 비움.** 앱 송신기는 이 파일을 모른다 | (a) 앱 outbox + 앱 송신기 — 업로더 없는 앱이 스풀 없이 `finalize`(관찰 1, C2 위반) · (b) 앱 outbox + CLI가 비움 — 앱 송신기와 경합, 같은 위험 · (c) `tracking/*`에 "업로더 필수" 행 표시 — 099 스키마 변경, 범위 밖 | T1 |
+| D2 | 실시간 기록과의 충돌 | **로컬: 앱 outbox에 같은 키 행 → `live_run_exists`. 원격: 첫 등록 전 `find_runs`에 Run → `exists`(089 7절), 쓰지 않음** | 송신기 검색 후 생성에 맡김 — 실시간 Run에 붙음(관찰 2) · 원격 Run의 `run_kind` 태그 확인 — `rest.py` 변경 | T1 |
+| D3 | 재실행의 등록 시각 | **소급 outbox 행의 `created_ms`(첫 등록 시각)를 다시 씀** → 같은 사실 `duplicate`, 트랙 변경 `conflict`(첫 기록 유지, 113 FB-3) | 매 실행 시각 — 늘 `conflict`(관찰 3) · 재실행 거절 — 일시 오류 뒤 이어 보낼 길이 없음 | T1 |
+| D4 | artifact가 준비되지 않은 첫 등록 | **쓰기 전 거절 `artifacts_unavailable`(9).** 소급은 언제든 다시 만들 수 있으므로 멈출 행을 만들지 않음 | 116 D2처럼 스풀 없는 종료 기록 — 업로더 아래 `artifacts_absent`로 영구 멈춤(115 대상 아님) | T1 |
+| D5 | 사전 검색이 안 될 때 | **`tracking_unreachable`(14), 행 없음** — 확인 못 한 채 쓰면 나중에 송신기가 남의 Run에 붙을 수 있음 | 쓰고 `queued` — D2 보호가 빠짐 | T1 |
+| D6 | C2 적용 | **보존·수동 재시도만**: 멈춘 행은 `stopped`(13) 보고, 재실행은 네트워크 0, 115 `requeue` 뒤 재실행이 이어 보냄. 폐기·끝내기·Run 상태 변경·자동 requeue 없음 | — (사용자 결정) | T1 |
+| D7 | CLI 표면 | **같은 CLI `python -m setlister.pipeline.backfill`에 `--register` + `--outbox PATH`(앱 outbox, 필수, 파일 경로만 — 113 D3).** 둘 다 없으면 113대로 10 | 별도 모듈 CLI — 089 7절·113 FB-1의 "같은 CLI 플래그"와 다름 · 환경 변수로 outbox 경로 — 113 D3과 어긋남 | T2 |
+| D8 | 종료 코드 | `registered`·`exists` 0, `artifacts_unavailable` 9, `live_run_exists` 11, `queued` 12, `stopped` 13, `tracking_unreachable` 14, `outbox_unavailable` 6(앱 DB와 같은 "열 수 없음"). 113 코드 그대로 | 상태를 모두 0 — 자동화가 미완료를 못 봄 | T2 |
+| D9 | 한 실행이 보내는 범위 | **`drain(limit=20)`** — 소급 outbox의 기한 된 행(이전에 `queued`였던 소급 행 포함)을 함께 보낼 수 있음. 모두 소급 행·업로더 있음이라 안전 | 키 하나만 — 099에 키 지정 claim이 없어 `tracking/*` 변경 | T1 |
+
+## 범위 밖
+
+| ID | 내용 | 막는 것 |
+|---|---|---|
+| FB-6·Dev 분석 1 | Dev 컨테이너에서 실제 분석 ID 1 dry-run·`--register` 대조, 실제 MLflow | **총괄 관문(G-Z6·106 C4)** — 작업자는 Dev에 접근하지 않음 |
+| 여러 분석 일괄 등록 | `--source-id` 여러 개·범위 | 요청 없음(새 선택 범위 금지) |
+| 원격 Run `run_kind` 확인 | `find_runs`가 태그를 돌려주게 | `tracking/rest.py` 배정 |
+| 112 F4 열린 실시간 Run 닫기 | 116 D4 | 112 F4 |
+| FB-5 102 v2 | stub 여부 `None`·등록 CLI git sha 태그 | 총괄 |
+| 089 7절·3절 문서 정리 | 모듈 위치(113 C1)·`--database` 형식(C2)·`--outbox` 추가 | 총괄(공유 문서) |
+
+## 결정 기록
+
+- 2026-12-24 설계(Claude): 등록은 새 모듈 `backfill_register.py` 하나에 모은다(입출력 CLI `backfill.py`는 분기·종료 코드만). 새 pydantic 모델은 `RegisterReport` 하나, 새 Protocol·추상 없음.
+- 2026-12-24 설계: 기록기(`OutboxRecorder`)는 쓰지 않는다 — 여는 사건을 다시 만들고 실패를 삼켜 거절 이유를 잃는다(관찰 4). `TrackingOutbox.add_terminal`을 직접 부른다.
+- 2026-12-24 설계: 113 `BackfillRefusal`에 이유 넷을 더한다(`render_refusal` 하나로 거절 출력 통일). 113 `render_refusal` 매개변수 테스트는 `list(BackfillRefusal)`이라 새 이유도 덮는다.
+
+## 미결 사항
+
+| # | 질문 | 누가 | 막는 것 |
+|---|---|---|---|
+| Q1 | D1~D9 확정 | 총괄 | T1·T2 |
+
+## 검증 기록
+
+(구현 뒤 spec-verify가 채운다.)

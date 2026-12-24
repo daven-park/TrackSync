@@ -74,7 +74,14 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
 
 @pytest.fixture(autouse=True)
 def auth_limits_reset(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Isolate rate limits between tests."""
     from setlister.api import auth_limits
 
     monkeypatch.setattr(auth_limits, "_counts", {})
     monkeypatch.setattr(auth_limits, "_window", -1)
+
+
+@pytest.fixture(autouse=True)
+def youtube_api_key_absent(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Prevent a developer's API key from enabling title requests in tests."""
+    monkeypatch.delenv("SETLISTER_YOUTUBE_API_KEY", raising=False)

@@ -8,9 +8,12 @@ deferred to the very end per the user's own prioritization.
 from __future__ import annotations
 
 import json
+import logging
 import subprocess
 
 from pydantic import BaseModel, ConfigDict
+
+from setlister.ingest.youtube import report_failure
 
 FREE_TIER_MAX_BYTES = 500 * 1024 * 1024  # 500MB
 _YOUTUBE_PROBE_TIMEOUT_SECONDS = 30
@@ -49,12 +52,17 @@ def probe_youtube(url: str) -> YoutubeProbe:
             timeout=_YOUTUBE_PROBE_TIMEOUT_SECONDS,
         )
         if result.returncode != 0:
+            report_failure("lookup", result.stderr)
             raise YoutubeProbeError(_YOUTUBE_VIDEO_UNREADABLE)
 
         info = json.loads(result.stdout)
     except subprocess.TimeoutExpired as error:
+        logging.getLogger(__name__).warning("YouTube lookup: timeout")
         raise YoutubeProbeError("YouTube video lookup timed out") from error
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+    except OSError as error:
+        logging.getLogger(__name__).warning("YouTube lookup: runtime")
+        raise YoutubeProbeError(_YOUTUBE_VIDEO_UNREADABLE) from error
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
         raise YoutubeProbeError(_YOUTUBE_VIDEO_UNREADABLE) from error
     if not isinstance(info, dict):
         raise YoutubeProbeError(_YOUTUBE_VIDEO_UNREADABLE)

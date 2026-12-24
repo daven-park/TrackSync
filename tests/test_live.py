@@ -138,3 +138,25 @@ def test_recorder_and_window_commands_match_the_contract(monkeypatch: pytest.Mon
         pytest.raises(subprocess.CalledProcessError),
     ):
         extract_window(source, 0, 600, output)
+
+
+def test_probe_live_oserror_is_an_unreadable_stream(caplog: pytest.LogCaptureFixture) -> None:
+    error = OSError("SECRET")
+    with patch("subprocess.run", side_effect=error), pytest.raises(LiveProbeError) as exc:
+        probe_live(URL)
+    assert str(exc.value) == "could not read the stream"
+    assert caplog.messages == ["YouTube live: runtime"]
+    assert "SECRET" not in caplog.text
+    assert "https://" not in caplog.text
+
+
+def test_probe_live_reports_the_failure_category(caplog: pytest.LogCaptureFixture) -> None:
+    result = subprocess.CompletedProcess(
+        ["yt-dlp"], 1, stderr=b"HTTP Error 403 https://signed.example/media?token=SECRET"
+    )
+    with patch("subprocess.run", return_value=result), pytest.raises(LiveProbeError) as exc:
+        probe_live(URL)
+    assert str(exc.value) == "could not read the stream"
+    assert caplog.messages == ["YouTube live: access"]
+    assert "SECRET" not in caplog.text
+    assert "https://" not in caplog.text

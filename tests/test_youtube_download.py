@@ -1,3 +1,5 @@
+import subprocess
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -51,3 +53,58 @@ def test_download_youtube_audio_raises_when_no_output_file_found(tmp_path):
         pytest.raises(RuntimeError, match="no output file"),
     ):
         download_youtube_audio("https://youtube.com/watch?v=weird", tmp_path)
+
+
+SIGNED_URL = "https://signed.example/media?token=SECRET"
+
+
+def test_download_passes_the_url_after_a_double_dash_with_a_timeout(tmp_path: Path) -> None:
+    (tmp_path / "source.m4a").write_bytes(b"audio")
+    with patch("subprocess.run", return_value=MagicMock(returncode=0)) as run:
+        download_youtube_audio(SIGNED_URL, tmp_path)
+    template = str(tmp_path / "source.%(ext)s")
+    assert run.call_args.args == (["yt-dlp", "-f", "bestaudio", "-o", template, "--", SIGNED_URL],)
+    assert run.call_args.kwargs["timeout"] == 300
+
+
+def test_download_timeout_is_transient_without_the_url(tmp_path: Path) -> None:
+    with (
+        patch("subprocess.run", side_effect=subprocess.TimeoutExpired(SIGNED_URL, 300)),
+        pytest.raises(TransientError) as exc,
+    ):
+        download_youtube_audio(SIGNED_URL, tmp_path)
+    assert str(exc.value) == "yt-dlp failed to download: timeout"
+
+
+def test_download_oserror_is_a_runtime_failure(tmp_path: Path) -> None:
+    with patch("subprocess.run", side_effect=OSError(SIGNED_URL)), pytest.raises(RuntimeError) as exc:
+        download_youtube_audio(SIGNED_URL, tmp_path)
+    assert str(exc.value) == "yt-dlp failed to download: runtime"
+
+
+@pytest.mark.parametrize(
+    ("hint", "category", "error"),
+    [
+        ("HTTP Error 429", "rate", RuntimeError),
+        ("Connection timed out", "network", TransientError),
+    ],
+)
+def test_download_failure_names_the_category_not_stderr(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, hint: str, category: str, error: type[Exception]
+) -> None:
+    result = MagicMock(returncode=1, stderr=f"{hint} {SIGNED_URL}")
+    with patch("subprocess.run", return_value=result), pytest.raises(error) as exc:
+        download_youtube_audio(SIGNED_URL, tmp_path)
+    assert str(exc.value) == f"yt-dlp failed to download: {category}"
+    assert "SECRET" not in caplog.text
+    assert "https://" not in caplog.text
+
+
+def test_download_ignores_partial_and_empty_files(tmp_path: Path) -> None:
+    (tmp_path / "source.part").write_bytes(b"partial")
+    (tmp_path / "source.ytdl").write_bytes(b"metadata")
+    (tmp_path / "source.m4a").touch()
+    (tmp_path / "source.dir").mkdir()
+    with patch("subprocess.run", return_value=MagicMock(returncode=0)), pytest.raises(RuntimeError) as exc:
+        download_youtube_audio(SIGNED_URL, tmp_path)
+    assert str(exc.value) == "yt-dlp reported success but no output file found"

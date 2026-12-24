@@ -85,3 +85,52 @@ T1~T7. 태스크마다 **의존이 닫힌 Dev 파일 묶음 + 그 묶음이 게�
 2. **전역 풀.** `analyses`는 모듈 전역 2-워커 풀이다. 테스트는 이 실제 풀을 쓴다(교체하면 R3 검증이 약해짐). 메모리 SQLite는 `StaticPool`·`check_same_thread=False`라 스레드를 건너도 된다(`db/database.py:25`).
 3. **프런트 커버리지 추정.** 422 응답 목에 `json`이 없어 `catch` 분기가 기존 테스트로 덮이고, `submittedUrl` 기본값은 파일 제출로 덮인다고 봤다. 게이트가 빈 분기를 보이면 D7.
 4. **PANNs 수치.** 마지막 조각에 프레임이 생기므로 D(분할 평가) Dev 대조 수치가 달라질 수 있다(보고서 3절). 비교할 때 기록만 한다 — 118 범위 밖.
+
+## 검증 기록 — 미완료 (2026-12-24, Claude spec-verify, 후보 HEAD `e8c8c59`)
+
+**판정: 미완료(Done 아님).** 프런트 3단계 `pnpm test`가 부하 속 시간 초과로 통과하지 못해 build·Playwright E2E를 실행하지 않았다. 단언·5초 제한·커버리지 설정은 바꾸지 않았다.
+커밋 범위 `58bd1e6..e8c8c59`(116 T3 병합 뒤 118 T1~T7). 환경 `CI=1 UV_OFFLINE=1 UV_NO_SYNC=1 COREPACK_ENABLE_NETWORK=0 PYTHONUTF8=1`, `.venv/Scripts` PATH 앞, Node 22.24.0·corepack pnpm 10.30.1, `SETLISTER_*`·`MLFLOW_*` 제거. 원문 로그 `.agent-reports/118-verify/`(git 밖).
+
+### 백엔드 test-pipeline (7단계 모두 통과)
+
+| 단계 | 결과 |
+| --- | --- |
+| 1 `ruff check .` | All checks passed |
+| 2 `ruff format --check .` | 900 files already formatted |
+| 3 `mypy` | no issues found in 122 source files |
+| 4 `pytest -m unit --no-cov -v` | 1978 passed, 854 deselected |
+| 5 `pytest -m integration --no-cov -v` | 846 passed, 2 skipped(기존 Windows 건너뜀), 1984 deselected |
+| 6 `pytest -q` | 2817 passed, 2 skipped, 13 deselected — TOTAL 8531문·0 miss·1906분기·0 부분, 100% |
+| 7 `pytest -m e2e --no-cov -v -rs` | 12 passed, 1 skipped(`test_e2e_panns` — checkpoint 없음, 내려받지 않음). 격리 `SETLISTER_DATABASE_URL=sqlite:///data/e2e.db`·`SETLISTER_DATA_ROOT=data/e2e-sources`·임시 JWT 비밀값, 실행 뒤 `data/e2e.db` 삭제 |
+
+17개 파일 커버리지(6단계, 문·miss·분기·부분): auth 67·0·12·0, auth_limits 21·0·4·0, mailer 35·0·8·0, routers/email_auth 88·0·18·0, routers/jobs 130·0·20·0, routers/monitors 58·0·12·0, analysis_queue 6·0·0·0, live 55·0·14·0, monitor 138·0·28·0, orchestrator 32·0·6·0, resume 54·0·14·0, size_check 47·0·10·0, youtube 34·0·10·0, youtube_metadata 22·0·2·0, panns 62·0·10·0 — 모두 100%.
+
+### 프런트 test-pipeline (미완료)
+
+| 단계 | 결과 |
+| --- | --- |
+| 1 `pnpm lint` | 통과 |
+| 2 `pnpm typecheck` | 통과 |
+| 3 `pnpm test` 1회 | 3 failed·483 passed(486) — `segment-timeline` "assembles overview and detail waveforms…" 6719ms, `waveform-detail` "keeps a touch long press from seeking" 5047ms(둘 다 5초 시간 초과), `notification-bell` "shows unread notices…" 역할 찾기 실패 |
+| 3 재실행 | 4 failed·482 passed — `job-list` 5215ms, `segment-timeline` 8088ms, `email-signup-form` 5075ms, `pricing-faq` 5727ms(모두 시간 초과) |
+| 3 `--maxWorkers=2`(총괄 지시, 한 번) | 1 failed·485 passed — `segment-timeline` 같은 테스트 6537ms 시간 초과. Duration 658.85s(T7 성공 192.25s) |
+| 4 `pnpm build`·5 `pnpm test:e2e` | **실행 안 함**(3단계 미통과, 총괄 중지 지시) |
+
+- 실패 테스트는 실행마다 다르고 모두 118이 건드리지 않은 파일이다. `frontend/`는 T7 커밋 `e80d69b` 이후 변경 0(`git diff c50756f..HEAD -- frontend`는 T7 두 파일뿐). 측정 시 CPU 사용률 90%(다른 사용자 프로세스 실행 중, 종료하지 않음).
+- 같은 소스의 T7 성공 증거(이 검증의 실행 아님): `.agent-reports/118-T7/` — `pnpm test` 88 files·486 passed·구문 1679·분기 1494·함수 472·라인 1456 모두 100%, build 통과, 격리 Playwright Chromium 50 passed.
+- 이번 실행에서 프런트 커버리지 수치는 실패로 출력되지 않아 기록하지 못했다.
+
+### AC 대조
+
+| AC | 근거 | 결과 |
+| --- | --- | --- |
+| AC-1~6 | tasks.md T1~T6 테스트 줄이 4·5·6단계 실행 목록에 포함, 전부 통과 | 통과 |
+| AC-7 | 프런트 게이트(커버리지·build·Playwright) | **이번 검증에서 미확인** — T7 로그만 있음 |
+| AC-8 | 백엔드 파이프라인 통과·17행 대조·스모크·`as_completed` 0·충돌 표식 0 | 프런트 파이프라인 미완료라 **미충족** |
+
+- 통합 스모크(contract 6절) `tests/test_dev_release_smoke.py` 3건은 5·6단계에서 통과.
+- contract 4절 17행: `git ls-tree`·`git show HEAD:<경로> | sha256sum`이 표와 모두 같다. 16개는 `dev-source.sha256`과 같고 `dev-release-source` 원본과 `cmp` 일치, `monitor.py`는 병합본 blob `08ef429c…`·sha256 `c1f3a1a0…`(Dev 원본 `76fe885d…`와 계약 3절 차이만).
+- `rg -n "orchestrator.as_completed" tests` 0건, `monitor.py` 충돌 표식 0개. `git diff --stat 58bd1e6..HEAD -- deploy scripts pyproject.toml uv.lock frontend/package.json frontend/pnpm-lock.yaml` 비어 있음(`c50756f..HEAD`의 `scripts/live_tracking.py`는 116 T3 `9cfd71b`).
+- 화면 확인: 실행하지 않음(프런트 게이트 미완료). T7 관찰 5(탭 전환 시 연결 해제)도 브라우저로 확인하지 못했다.
+
+**남은 일**: 부하가 낮은 환경에서 프런트 3단계부터(`pnpm test` → build → 격리 E2E) 다시 실행하고 화면을 확인한 뒤 Done 처리.

@@ -1,7 +1,7 @@
 ---
 id: "120"
 title: Dev 실시간 MLflow 기록 켜기 (116 런처 Dev 모드 + 활성화 오버레이 — 이미지 CMD 옵션 보존, 기본 꺼짐)
-status: Planned        # 2026-12-24 설계(Claude), 같은 날 D1~D7 총괄 확정·Q1~Q3 답. T1 시작 가능. Dev 롤아웃·롤백·106 C4는 완료 조건 밖(총괄)
+status: In Progress    # 2026-12-24 spec-verify: AC-1~AC-3 통과, AC-4 로컬 오프라인 병합 통과(총괄), AC-4 서버 gcp·SMTP 몫 미완(사용자 보류) → Done 아님. Dev 롤아웃·롤백·106 C4는 완료 조건 밖(총괄)
 milestone: Post-MVP
 domains: [ING]
 prd: [FR-15, NFR-04, NFR-10]
@@ -116,3 +116,25 @@ Docker·네트워크·포트·`.env`·실제 소금·실제 데이터·Dev·설�
 Dev 서버에는 `.git` 없는 릴리스 아카이브만 있어 `git rev-parse` 비교(계약 5절 G1 초안)를 할 수 없다. 대신 계약 5절 G1의 세 확인을 모두 통과해야 롤아웃한다 —
 깨끗한 로컬 후보 체크아웃의 전체 SHA를 이미지 태그로, 아카이브의 런처·앱 소스 해시가 후보와 같음, 실행 중 이미지가 그 태그·그 이미지 ID임.
 서버 전용 배포 파일(`gcp/compose.yaml`·`compose.smtp.yaml` 등)은 아카이브 교체와 별도로 보존한다(덮어쓰지 않음).
+
+## 검증 기록
+
+**2026-12-24 spec-verify — AC-1~AC-3 통과, AC-4 부분(로컬 오프라인 병합만) → 상태 `In Progress` 유지, Done 아님.** 범위 `419ae6a..9a7e91e`(구현 `f226535`·`d69fbb7`, 각 Claude 독립 검토 통과 `9b2011c`·`9a7e91e`). 백엔드만(UI 없음 — 화면 확인·E2E·프론트엔드 해당 없음).
+
+- **전체 테스트는 다시 돌리지 않음(작업 지시: 중복 전체 실행 금지).** 근거: `d69fbb7..HEAD` 차이는 `tasks.md`뿐이고 코드·YAML·테스트 바이트가 T2 VERIFY 시점과 같다(`deploy/compose.tracking.yaml` blob `1c48fae246eb35b619e15abe09ab9fc939b42ca1`, `d69fbb7`·HEAD 동일). 증거는 Codex T2 원문 로그(작성 16:17~16:21, 커밋 `d69fbb7` 16:21:36 전, 검토 뒤 무변경 — SHA-256 앞 12자: `pytest` `bff03151e99a`·`lint` `a4443afdcfb6`·`format` `f20d245ef750`·`mypy` `15262ab0f45f`·`green` `a135cfeda9d8`·`regression` `edddfc899042`·`regression-retry` `fa962bc1cd99`·`commit` `08171d6ce301`):
+  `ruff check .` All checks passed · `ruff format --check .` 898 files already formatted · `mypy` 120 source files no issues · `pytest -q` **2826 passed, 5 skipped, 13 deselected**(169.96초), 커버리지 **100%**(TOTAL 8568문·1918분기, 누락 0 — `scripts/`는 측정 대상 밖, T1·119와 같은 수치) · 커밋 훅(ruff format·ruff check·mypy·pytest·agent scope) Passed. 실행 환경: `.venv/Scripts` PATH 앞, `PYTHONUTF8=1 UV_OFFLINE=1 uv run --no-sync`, 설치·sync·네트워크 없음.
+- **간헐 실패 기록**: 116·117 보존 5파일 첫 실행(`120-T2-regression.log`)에서 `test_live_tracking_activation.py::test_activated_app_uploads_a_fresh_analysis_end_to_end`가 `fake.completed.wait(5)` 시간 초과로 1 failed·37 passed(캡처 로그 `WARNING setlister.tracking:sender.py:87 OutboxError`). **아무것도 고치지 않은 채** 재실행(`120-T2-regression-retry.log`) 38 passed, 이어진 전체 `pytest -q`·커밋 훅 pytest도 통과. T2는 YAML·정적 테스트만 더해 그 경로(`src/`·런처)에 닿지 않으므로 기존 시간 의존 불안정으로 본다. 원인 미확정 — 별도 추적 후보(120 범위 밖).
+
+| AC | 테스트(실행 로그에서 이름 확인) | 결과 |
+|---|---|---|
+| AC-1 | `test_live_tracking_dev_launcher.py::test_dev_mode_serves_with_the_image_cmd_options`(Dockerfile `CMD` JSON == `IMAGE_CMD` 포함) | passed(`120-T1-green.log` -v), 전체 실행 포함 |
+| AC-2 | `::test_dev_mode_needs_the_release_sha`, `::test_dev_mode_refuses_a_local_host_or_port[extra0|extra1]`, `::test_dev_mode_keeps_the_configuration_check`, `::test_local_mode_accepts_an_explicit_host_and_port`; 무수정 116 `test_live_tracking_activation.py::test_launcher_refuses_to_start_untracked`·`::test_launcher_installs_before_serving` | 1·2·1·1 passed(`120-T1-green.log`), 116 둘은 보존 5파일 실행 38 passed 안 |
+| AC-3 | `test_deploy_tracking_overlay.py::test_overlay_only_adds_the_backend_launch`, `::test_backend_runs_the_mounted_launcher_in_dev_mode`, `::test_tracking_environment_reaches_the_dev_mlflow`, `::test_overlay_secrets_come_only_from_the_runtime`, `::test_substituted_environment_is_a_valid_dev_configuration` | 5 passed(`120-T2-green.log` -v) |
+| AC-4 로컬 | 계약 4절 오프라인 `docker compose config`(총괄 실행, `d69fbb7`, overlay blob `1c48fae…`) | **통과**: (b)−(a) 차이는 `backend`의 `command`·환경 네 키·읽기 전용 바인드 하나뿐, `frontend`·`proxy`·`mlflow` 및 그 밖 서비스 차이 없음, `TRACKSYNC_RELEASE_TAG`·소금이 비면 `:?`로 거절 |
+| AC-4 서버 | 서버 gcp·SMTP 오버레이를 넣은 순서로 같은 병합 | **미완 — 확인 안 함**(사용자 보류). 120을 Done으로 올리지 않는 이유 |
+
+전체 실행(`pytest -q`) 수 2826 = T1 전체 2821 + T2 새 테스트 5로, 두 태스크의 새 테스트 11개(매개변수 포함 노드 12)가 전체 실행에 들어 있다. 실패·누락 0.
+
+- **계약 대조(이 검증에서 직접)**: 2.1절 코드 블록 ↔ `scripts/live_tracking.py`, 3.1절 YAML 블록 ↔ `deploy/compose.tracking.yaml` 모두 `diff` 출력 없음(바이트 동일). `419ae6a..HEAD`의 `src/`·`pyproject.toml`·`uv.lock`·`docs/`·`deploy/compose.yaml`·`compose.mlflow.yaml`·`backend.Dockerfile`·`tests/test_live_tracking_activation.py`·`specs/README.md` 변경 없음. 2.2·2.3·3.2절 상수·단언은 T1·T2 검토 기록(tasks.md) 그대로. CONTRIBUTING 3.1 — diff 추가 줄에 `Any`·`# type: ignore`·`subprocess`·`time.sleep` 없음, 새 추상화 없음.
+- **하지 않은 것**: 전체 테스트 재실행(위 근거), Docker·GCP·네트워크·설치·실제 데이터·`.env`, AC-4 서버 몫, Dev 롤아웃(계약 5절 G1~G8)·106 C4, 프론트엔드·E2E. 공용 문서(`specs/README.md` 현황·"다음 차례")는 작업 지시(공용 문서 수정 금지)에 따라 **갱신하지 않음**.
+- **Done 조건(남은 것)**: AC-4 서버 gcp·SMTP 오버레이 포함 오프라인 병합 통과(총괄) → status `Done`·README 반영.

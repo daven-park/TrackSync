@@ -1,7 +1,7 @@
 ---
 id: "120"
 title: Dev 실시간 MLflow 기록 켜기 (116 런처 Dev 모드 + 활성화 오버레이 — 이미지 CMD 옵션 보존, 기본 꺼짐)
-status: In Progress    # 2026-12-24 spec-verify: AC-1~AC-3 통과, AC-4 로컬 오프라인 병합 통과(총괄), AC-4 서버 gcp·SMTP 몫 미완(사용자 보류) → Done 아님. Dev 롤아웃·롤백·106 C4는 완료 조건 밖(총괄)
+status: Done           # 2026-12-24 spec-verify: AC-1~AC-3 통과, AC-4 로컬 오프라인 병합 통과 → In Progress. 같은 날 AC-4 서버 gcp·SMTP 몫 통과(총괄, 6bc4da9 배포 전) → Done. 남은 G-Z6 확인(실제 MLflow 중단·실서비스 롤백·장시간 자원)은 완료 조건 밖
 milestone: Post-MVP
 domains: [ING]
 prd: [FR-15, NFR-04, NFR-10]
@@ -138,3 +138,24 @@ Dev 서버에는 `.git` 없는 릴리스 아카이브만 있어 `git rev-parse` 
 - **계약 대조(이 검증에서 직접)**: 2.1절 코드 블록 ↔ `scripts/live_tracking.py`, 3.1절 YAML 블록 ↔ `deploy/compose.tracking.yaml` 모두 `diff` 출력 없음(바이트 동일). `419ae6a..HEAD`의 `src/`·`pyproject.toml`·`uv.lock`·`docs/`·`deploy/compose.yaml`·`compose.mlflow.yaml`·`backend.Dockerfile`·`tests/test_live_tracking_activation.py`·`specs/README.md` 변경 없음. 2.2·2.3·3.2절 상수·단언은 T1·T2 검토 기록(tasks.md) 그대로. CONTRIBUTING 3.1 — diff 추가 줄에 `Any`·`# type: ignore`·`subprocess`·`time.sleep` 없음, 새 추상화 없음.
 - **하지 않은 것**: 전체 테스트 재실행(위 근거), Docker·GCP·네트워크·설치·실제 데이터·`.env`, AC-4 서버 몫, Dev 롤아웃(계약 5절 G1~G8)·106 C4, 프론트엔드·E2E. 공용 문서(`specs/README.md` 현황·"다음 차례")는 작업 지시(공용 문서 수정 금지)에 따라 **갱신하지 않음**.
 - **Done 조건(남은 것)**: AC-4 서버 gcp·SMTP 오버레이 포함 오프라인 병합 통과(총괄) → status `Done`·README 반영.
+
+### AC-4 서버 몫 통과와 Dev 롤아웃 (2026-12-24, 총괄 — 위 기록 뒤 추가)
+
+위 기록의 "AC-4 서버 미완" 판정은 그 시점 사실로 둔다. 그 뒤 사용자가 배포 재개를 지시했고, 총괄이 Dev 롤아웃 전에 서버의 gcp·SMTP 오버레이를 넣은 순서로 계약 4절 병합을 합성값으로 확인해 **통과**했다.
+그래서 AC-1~AC-4가 모두 충족되어 status를 `Done`으로 올린다. 출처: 총괄 Dev 배포 기록(`../qa/.agent-reports/orca-handoff/dev-deployment.md`, git 밖). 이 검증에서 서버 명령은 실행하지 않았다.
+
+- 서버 순서: `compose.yaml` → `gcp/compose.yaml` → `compose.smtp.yaml` → `compose.mlflow.yaml` → `compose.tracking.yaml` → 서버 전용 `compose.dev-runtime.yaml`(MLflow `MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false`, 121이 저장소에 반영). 기존 인증·SMTP 설정 차이 0. Compose 프로젝트 이름은 `tracksync`.
+- 롤아웃 확인 항목(계약 5절, 완료 조건 밖) 결과:
+
+| # | 결과 |
+|---|---|
+| G1 | 후보 `6bc4da9` 전체 SHA 태그, 아카이브 359개 파일 해시 일치, 실행 이미지 ID·태그 대조 통과 |
+| G2 | 런처 사용자 `10001` 읽기 권한, `--dev` 인자, 열린 `outbox.db` 확인 |
+| G3 | 서버에서 한 번 생성한 salt를 `systemd-creds` 호스트 키 암호화 파일(0600)로 보관, 런타임 환경으로만 전달. 호스트 키 디스크 암호화 미감지 경고 |
+| G4 | 백엔드 healthy, 로그인 페이지·`/api/health` 200, 비활성 경고·전송 오류 없음. **`tracking enabled` INFO 문구는 로그에서 찾지 못함**. 실제 계정 로그인 미검증 |
+| G5 | 격리 임시 DB·모의 음성 처리·실제 이미지와 MLflow 조합에서 Run 두 개 `FINISHED`, `tracksync.git_sha` 일치. 실제 사용자 신규 업로드 미실행 |
+| G6 | **모의만**: 자동 승인 정책이 실제 MLflow 중지를 막아, 테스트 앱 안의 이름 해석 실패로 분석 완료 → `pending` → 복구 뒤 `finalized`를 확인. 실서비스 MLflow 중단 확인은 남음(G-Z6) |
+| G7 | **격리만**: 별도 임시 DB에서 추적 설정을 뺀 기동·uvicorn 헬스·outbox 보존·`quick_check` 통과. 실서비스 롤백은 실행하지 않음(G-Z6) |
+| G8 | 첫 격리 시험 1 GiB OOM → 서버 전용 작업 실행 끄기 뒤 395.9 MiB / 1 GiB, `OOMKilled=false`·재시작 0. 장시간 부하 미측정(106 C4) |
+
+- 간헐 `OutboxError`(위 간헐 실패 기록)는 원인 미확정 그대로 후속 과제다.

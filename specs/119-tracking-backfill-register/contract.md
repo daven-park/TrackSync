@@ -2,7 +2,8 @@
 
 1~5절은 T1·T2·T3의 기준이다. **확정**(2026-12-24 총괄: D1~D8 + C2 경로 분리, D9 = 지정 키만 전송). D10(소급 전용 명시 재시도, 2.4절)은 T2 STOPPED 뒤 Claude 설계. 바뀌면 이 문서를 먼저 고친다. 값·이름·문구·시그니처는 구현에서 그대로 복사한다.
 여기 적지 않은 089·094·099·102·104·105·106·110·113·114·115·116 계약은 **바뀌지 않는다.** 113 계약은 아래 두 곳만 넓힌다: 3.1절 `BackfillRefusal`(이유 다섯 추가), 1절 `backfill.py` import 집합(4절). 099 계약은 2.0절의 선택 키워드 하나만 넓힌다(기본 동작 무변경).
-115 계약은 2.4절만 넓힌다: 상수 `BACKFILL_OUTBOX_FILENAME`, 거절 이유 `spool_mismatch`(종료 코드 16), 선택 키워드 `spool_sha256: str | None = None`. 기본값이면 115 가드·백업·CLI 동작과 기존 거절·종료 코드가 그대로다.
+115 계약은 2.4절만 넓힌다: 상수 `BACKFILL_OUTBOX_FILENAME`, 거절 이유 `spool_mismatch`(종료 코드 16), 선택 키워드 `spool_sha256: str | None = None`. 기본값이면 115 가드·백업·CLI 동작과 기존 거절·종료 코드, 115 함수 사이 호출 인자 형태가 글자 그대로다(2.4절 호출 형태).
+114·115 테스트는 `src/` 전역 import 금지 루프 네 곳에 `backfill_register.py`의 1절 두 `from` 줄만 정확히 허용한다(2.5절, 2026-12-24 코디네이터 결정). 그 밖의 114·115 테스트·도우미는 무수정이다.
 
 ## 1. 모듈 배치와 의존 규칙
 
@@ -16,6 +17,7 @@
 | `src/setlister/pipeline/backfill_register.py` (새) | 2.1~2.3절 | T2 |
 | `src/setlister/pipeline/backfill.py` (기존 113) | 4절 — 인자·분기·종료 코드·`transport` | T3 |
 | `tests/backfill_fixtures.py` (기존 113 도우미) | 5.1절 덧붙임만(기존 이름 무수정). T3는 상수 `REGISTER_IMPORTERS` 값 하나만 | T2·T3 |
+| `tests/test_outbox_inspect_open.py`·`tests/test_outbox_inspect_cli.py`·`tests/test_outbox_requeue_open.py`·`tests/test_outbox_requeue_cli.py` (기존 114·115) | 2.5절 — 각 import 방향 테스트의 `src/` 전역 금지 루프 하나만(정확한 허용 + `seen == planned`) | T2 |
 | `tests/test_backfill_register.py` (새, `pytest.mark.integration` — 임시 outbox 파일·가짜 MLflow) | 2.1~2.4·3절, 5.2절 | T2 |
 | `tests/test_backfill_register_cli.py` (새, `pytest.mark.integration` — 임시 파일 DB) | 4절, 5.3절 | T3 |
 | `tests/test_backfill_cli.py` (기존 113) | `test_cli_module_imports_and_dependency_direction`의 기대 집합에 4절 새 import 여섯 이름만 | T3 |
@@ -30,6 +32,7 @@
 - **부르지 않는 것**(T2 `ast` 테스트): 속성 호출 `finalize`·`stop`·`requeue`·`record_failure`·`release`·`claim_next`·`update_run`·`set_tag` — 이 모듈에서 0건(행 상태 변경은 `OutboxSender` 안에서, 그리고 명시 재시도의 115 `requeue_one` 한 곳에서만).
 - **`requeue_one`**(T2 `ast` 테스트): 호출은 `_retry_stopped` 안 1건이고 키워드 `spool_sha256`이 있다. `_retry_stopped` 호출은 `register_backfill` 안 1건이고 조건 `retry_stopped`를 담은 `if` 본문 안이다.
 - **의존 방향**: `src/setlister/{api,ingest,db,tracking,segmentation,recognition}/**`은 `backfill_register`를 import하지 않는다. `src/`에서 `backfill_register`를 import하는 곳은 `pipeline/backfill.py` 하나다.
+  `src/`에서 114 `outbox_inspect`·115 `outbox_requeue`를 import하는 곳은 `pipeline/backfill_register.py`의 위 두 `from` 줄(이름 정확히 2개·3개, 별칭 없음, 절대 import)뿐이다 — 그 밖의 파일·그 밖의 형태는 계속 금지(2.5절).
 - 시계·환경 변수·로그를 직접 쓰지 않는다(시계는 인자 `now_ms`·`clock_ms`). 파일 쓰기는 소급 outbox(099 엔진)뿐이고 앱 outbox는 114로 읽기만 한다. `Any`·맨 컬렉션·`# type: ignore`·`model_construct`·새 `pragma: no cover` 금지. 새 의존성·락파일 변경 없음.
 
 ## 2. 등록 (T1·T2)
@@ -197,10 +200,62 @@ def requeue_one(
   (스풀 없음·해시 다름·실시간/다른 종류 행이 섞인 파일은 모두 거절.) 새 SQL은 이 분기에서만 실행된다.
 - `_verify_backup`: `read_requeue_guard(db, guard.analysis_key, spool_sha256=spool_sha256)`. `write_verified_backup`은 받은 키워드를 `_verify_backup`에 넘기기만 한다.
 - `requeue_one`: `resolved = check_outbox_path(outbox)` 바로 뒤 `if spool_sha256 is not None and resolved.name != BACKFILL_OUTBOX_FILENAME: raise RequeueRefused(RequeueRefusal.PATH_REFUSED)`(연결 열기 전, 백업 없음).
-  그 뒤 첫 읽기·`write_verified_backup`·잠금 안 재읽기 셋 모두 `spool_sha256=spool_sha256`을 넘긴다. 기존 `try`(`sqlite3.Error` 처리기)·`finally: db.close()` 구조 그대로(115 `test_commit_outcome_and_close_in_finally`).
+  그 뒤 첫 읽기·`write_verified_backup`·잠금 안 재읽기 셋 모두 해시를 넘기되, 아래 **호출 형태** 규칙을 따른다. 기존 `try`(`sqlite3.Error` 처리기)·`finally: db.close()` 구조 그대로(115 `test_commit_outcome_and_close_in_finally`).
+- **호출 형태(2026-12-24 코디네이터 결정, T2 D10 재시작 회귀 9건).** `spool_sha256 is None`이면 115 함수 사이 호출 다섯 곳(`requeue_one` 안 `read_requeue_guard` 둘·`write_verified_backup` 하나, `write_verified_backup` 안 `_verify_backup` 하나, `_verify_backup` 안 `read_requeue_guard` 하나)은 **115와 글자 그대로 같은 인자**로 부르고 `spool_sha256` 키워드를 넘기지 않는다.
+  해시가 있을 때만 `spool_sha256=spool_sha256`을 더한다. 각 호출 자리는 조건식 하나로 쓴다(새 `if` 문·새 도우미·`**kwargs` 사전 없음):
+
+  ```python
+  name = (
+      write_verified_backup(resolved, guard, counts, now_ms=now_ms)
+      if spool_sha256 is None
+      else write_verified_backup(resolved, guard, counts, now_ms=now_ms, spool_sha256=spool_sha256)
+  )
+  ```
+
+  이유: 115 `tests/outbox_requeue_fixtures.py::after_backup`이 `rq.write_verified_backup`을 키워드 `now_ms` 하나만 받는 함수로 바꿔 끼운다(`test_outbox_requeue_apply.py` 9건). 이 도우미와 115 테스트는 **무수정**이고, 기본 경로는 그 이음매를 115와 같은 형태로 부른다. 해시는 소급 명시 재시도(2.3절 7a)에서만 넘어간다.
 - `apply_requeue`는 그대로다 — 스풀·사건을 건드리지 않고 행만 `pending`으로(115 D10 조건부 `UPDATE`).
 - 115 CLI `main`은 `requeue_one(args.outbox, args.analysis_key, now_ms=now_ms)` 그대로 — 스풀 행은 계속 `spool_present`(13). 앱 outbox에서 스풀 행을 되살리는 길은 여전히 없다(115 D8 유지).
-- 기존 115 테스트(`test_outbox_requeue_{policy,backup,apply,cli,open}.py`)는 무수정 통과한다.
+- 기존 115 테스트(`test_outbox_requeue_{policy,backup,apply}.py`)·`outbox_requeue_fixtures.py`는 무수정 통과한다. `test_outbox_requeue_{open,cli}.py`는 2.5절 루프 한 곳만 고친 채 나머지 단언 그대로 통과한다.
+
+### 2.5 114·115 정적 import 검사 (T2, 2026-12-24 코디네이터 결정)
+
+1절대로 `backfill_register.py`는 114 `outbox_inspect`·115 `outbox_requeue`에서 이름을 가져온다. 아래 네 테스트는 `src/` 전체에서 그 모듈 import를 금지하므로(T2 D10 재시작 회귀: 115 두 곳 실패, 114 두 곳 같은 금지 확인) **그 금지 루프 하나만** 바꾼다.
+파일 통째 건너뛰기·단언 삭제·`ast` 우회·금지 집합 축소는 하지 않는다. 같은 함수의 다른 단언(모듈 import 집합 `==`·개수, 금지 이름·문자열, `pyproject.toml`, 대상 모듈 자신 건너뛰기)은 한 글자도 바꾸지 않는다.
+
+| 테스트 | 금지 집합(그대로) | `register` 경로 | `planned`(정확히, 정렬) |
+|---|---|---|---|
+| `tests/test_outbox_inspect_open.py::test_open_module_imports_and_dependency_direction` | `"outbox_inspect"` | `root / "pipeline/backfill_register.py"`(`root` = `src/setlister`) | I |
+| `tests/test_outbox_inspect_cli.py::test_cli_module_imports_and_dependency_direction` | `"outbox_inspect"` | `package / "pipeline/backfill_register.py"` | I |
+| `tests/test_outbox_requeue_open.py::test_module_imports_and_dependency_direction` | `blocked = {"outbox_inspect", "outbox_requeue"}` | `root / "src/setlister/pipeline/backfill_register.py"` | I, R |
+| `tests/test_outbox_requeue_cli.py::test_cli_module_imports_and_dependency_direction` | 같음 | 같음 | I, R |
+
+I = `("setlister.tracking.outbox_inspect", ("OutboxUnavailableError", "open_outbox_read_only"))`, R = `("setlister.tracking.outbox_requeue", ("BACKFILL_OUTBOX_FILENAME", "RequeueRefused", "requeue_one"))`.
+
+루프 모양(115 두 곳 기준 — 114 두 곳은 기존 루프 변수·건너뛰기 조건·`"outbox_inspect" not in ...` 단언을 그대로 두고 같은 허용 분기와 끝 단언만 더한다):
+
+```python
+    register = root / "src/setlister/pipeline/backfill_register.py"
+    planned: list[tuple[str, tuple[str, ...]]] = [
+        ("setlister.tracking.outbox_inspect", ("OutboxUnavailableError", "open_outbox_read_only")),
+        ("setlister.tracking.outbox_requeue", ("BACKFILL_OUTBOX_FILENAME", "RequeueRefused", "requeue_one")),
+    ]
+    seen: list[tuple[str, tuple[str, ...]]] = []
+    for file in (root / "src").rglob("*.py"):
+        for node in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.ImportFrom) and file == register and node.level == 0:
+                entry = (node.module or "", tuple(sorted(alias.name for alias in node.names)))
+                if entry in planned and all(alias.asname is None for alias in node.names):
+                    seen.append(entry)
+                    continue
+            if isinstance(node, ast.ImportFrom):
+                assert blocked.isdisjoint((node.module or "").split(".")), file
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                assert all(blocked.isdisjoint(alias.name.split(".")) for alias in node.names), file
+    assert sorted(seen) == planned
+```
+
+- 허용은 그 한 파일의 그 두 `from` 노드(절대 import, 이름 집합 정확히 같음, 별칭 없음)뿐이다. 이름 하나 더하기·빼기, `import setlister.tracking.outbox_requeue`, 상대 import, 별칭, 다른 파일(`pipeline/backfill.py` 포함)의 import는 모두 기존 단언에 걸린다. `sorted(seen) == planned`가 정확히 한 번씩을 요구한다(114 두 곳은 `planned = [I]`).
+- T3 정적 import 확인(2026-12-24): T3 `backfill.py`는 4절 여섯 이름(`httpx`·`setlister.tracking.rest`·`setlister.pipeline.backfill_register`)만 더하고 114·115 모듈을 import하지 않는다 → 이 네 테스트를 T3에서 다시 고치지 않는다. 그 밖의 `src/` 스캐너(`test_architecture.py`·`test_backfill_plan.py`·`test_analysis_snapshot.py`·`test_live_facts.py`·`test_live_tracking_open.py`·`test_tracking_lifespan.py`·`test_segment_facts.py`·`test_recognition_facts.py`·`test_analysis_hooks_isolation.py`)는 `pipeline → tracking` import나 `backfill_register`를 막지 않아 T2·T3에 영향 없음(코드 읽기로 확인, 실행 안 함). 113 `backfill.py` import 집합은 T3가 `test_backfill_cli.py` 한 곳에서 고친다(4절).
 
 ## 3. 출력 (T2)
 

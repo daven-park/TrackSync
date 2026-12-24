@@ -47,12 +47,12 @@ depends_on: ["089", "094", "099", "102", "104", "105", "106", "110", "113", "114
 T1·T2·T3로 끝난다.
 
 - T1 (D9): 099 `TrackingOutbox.claim_next`와 `OutboxSender.run_once`·`drain`에 선택 키워드 `analysis_key: str | None = None` 하나. 주면 그 키 행만 잡고, 안 주면 지금과 같다(재시도·임대 의미 무변경). 테스트 `tests/test_tracking_sender.py`에 하나.
-- T2: 새 모듈 `src/setlister/pipeline/backfill_register.py`(등록·보고·명시 재시도 `retry_stopped`)와 `backfill_plan.py`의 `BackfillRefusal`에 이유 다섯 추가. 115 `outbox_requeue.py`에 소급 스풀 조건부 허용(D10, 계약 2.4절 — 기본값 `None`이면 115 그대로). 새 테스트 `tests/test_backfill_register.py`, 도우미 `tests/backfill_fixtures.py`에 덧붙임.
+- T2: 새 모듈 `src/setlister/pipeline/backfill_register.py`(등록·보고·명시 재시도 `retry_stopped`)와 `backfill_plan.py`의 `BackfillRefusal`에 이유 다섯 추가. 115 `outbox_requeue.py`에 소급 스풀 조건부 허용(D10, 계약 2.4절 — 기본값 `None`이면 115 그대로). 새 테스트 `tests/test_backfill_register.py`, 도우미 `tests/backfill_fixtures.py`에 덧붙임. 114·115 import 방향 테스트 네 곳(`test_outbox_inspect_{open,cli}.py`·`test_outbox_requeue_{open,cli}.py`)의 `src/` 전역 금지 루프에 `backfill_register.py`의 계약 1절 두 `from` 줄만 정확히 허용(계약 2.5절).
 - T3: `src/setlister/pipeline/backfill.py`에 `--register`·`--outbox`·`--retry-stopped`·`transport` 인자·종료 코드. 새 테스트 `tests/test_backfill_register_cli.py`, 113 테스트 `tests/test_backfill_cli.py`의 import 집합 한 곳, 도우미 상수 `REGISTER_IMPORTERS` 값 하나.
 
 합성 입력만으로 RED → GREEN → VERIFY(라인·브랜치 100%)가 완료 조건이다. 가짜 MLflow는 `httpx.MockTransport`(`tracking_upload_fixtures.ArtifactMlflow`). 실제 DB·Dev·MLflow·네트워크·포트·`.env`·모델 없음.
 
-바꾸지 않는 것: `src/setlister/tracking/*` 전부(099·105·106·114·115 포함) — 예외는 T1의 `outbox.py` `claim_next`·`sender.py` `run_once`·`drain` 선택 키워드 하나(기본 경로 동작 무변경)와 T2의 `outbox_requeue.py` 소급 스풀 조건(계약 2.4절: 상수 하나·거절 이유 하나·종료 코드 하나·선택 키워드 `spool_sha256` — 기본 `None`이면 115 가드·CLI·백업 동작 무변경, 115 CLI는 이 키워드를 넘기지 않음), `pipeline/analysis_snapshot.py`·`live_facts.py`·`live_tracking.py`, `backfill_plan.py`의 `BackfillRefusal` 밖(`assemble_run`·`backfill_plan`·`render_*` 무수정), `ingest/*`·`api/*`·`db/*`·`scripts/*`·`deploy/*`, 의존성·락파일, `docs/`·`specs/README.md`·선행 스펙 문서, 위에 적지 않은 기존 테스트·도우미.
+바꾸지 않는 것: `src/setlister/tracking/*` 전부(099·105·106·114·115 포함) — 예외는 T1의 `outbox.py` `claim_next`·`sender.py` `run_once`·`drain` 선택 키워드 하나(기본 경로 동작 무변경)와 T2의 `outbox_requeue.py` 소급 스풀 조건(계약 2.4절: 상수 하나·거절 이유 하나·종료 코드 하나·선택 키워드 `spool_sha256` — 기본 `None`이면 115 가드·CLI·백업 동작 무변경, 115 CLI는 이 키워드를 넘기지 않음), `pipeline/analysis_snapshot.py`·`live_facts.py`·`live_tracking.py`, `backfill_plan.py`의 `BackfillRefusal` 밖(`assemble_run`·`backfill_plan`·`render_*` 무수정), `ingest/*`·`api/*`·`db/*`·`scripts/*`·`deploy/*`, 의존성·락파일, `docs/`·`specs/README.md`·선행 스펙 문서, 위에 적지 않은 기존 테스트·도우미(114·115 도우미 `outbox_inspect_fixtures.py`·`outbox_requeue_fixtures.py` 포함).
 **dry-run은 바이트 단위로 그대로다**(113 AC-1~5 무수정 통과).
 
 ## 사용자 스토리
@@ -79,7 +79,7 @@ T1·T2·T3로 끝난다.
 - R10 (시각, 113 D6). Run `start_time_ms = created_ms`(원래), 종료 `end_time_ms = epoch_ms(updated_at)`, `registered_at = as_of =` 첫 등록 시각. 재실행도 첫 등록 시각을 쓴다(R7). `git_sha=unknown`, 결측은 113 그대로 `not_recorded_at_analysis_time`.
 - R11 (원격 불가, D5). 첫 등록의 사전 검색이 전송 오류면 `tracking_unreachable`(14)이고 행을 쓰지 않는다. 이미 있는 행의 전송 실패는 099 재시도 일정(`queued`)이다.
 - R12 (가림, NFR-10). 출력은 계약 3.4절 JSON 하나(정렬 키·ASCII)이고 `source_id`·경로·salt·URI·실험 이름·`last_error`·`artifact_uri`·예외 문구가 없다. outbox 바이트·MLflow 요청에 합성 `SECRET`·임시 경로가 없다. stderr 빔.
-- R13 (의존 방향). `backfill_register.py`는 계약 1절 import만 쓴다. `api`·`ingest`·`db`·`tracking`·`segmentation`·`recognition`은 새 모듈을 import하지 않는다.
+- R13 (의존 방향). `backfill_register.py`는 계약 1절 import만 쓴다. `api`·`ingest`·`db`·`tracking`·`segmentation`·`recognition`은 새 모듈을 import하지 않는다. `src/`에서 114 `outbox_inspect`·115 `outbox_requeue`를 import하는 곳은 `backfill_register.py`의 그 두 줄뿐이다(114·115 정적 검사가 정확히 그 둘만 허용, 계약 2.5절).
 - R15 (소급 전용 명시 재시도, D10). `retry_stopped=True`(CLI `--retry-stopped`)일 때만, 그리고 아래가 **모두** 참일 때만 115 `requeue_one(backfill_path, key, now_ms=, spool_sha256=저장 스풀 해시)`로 그 키 행 하나를 `stopped → pending`으로 되돌린 뒤 R8의 업로더 단 `drain`으로 보낸다:
   소급 outbox에 그 키 행이 있고 `stopped`다 · 다시 만든 계획(`registered_ms = created_ms`)의 `add_terminal`이 `DUPLICATE`(원래 사실과 같음) · 계획 artifact가 `ready`이고 다시 인코딩한 스풀이 저장 스풀과 같은 버전·같은 본문 ·
   115 가드(행 `stopped`·이유 `permanent`/`attempts_exhausted`·식별 `resolved`/`unresolved`·저장값 형식) + 파일 이름 `backfill-outbox.db` + 파일 안 모든 행 `run_kind == backfill` + 그 키 스풀 `sha256 ==` 넘긴 해시가 백업 전·백업 검증·잠금 안 재확인에서 모두 참(계약 2.4절).
@@ -96,7 +96,7 @@ T1·T2·T3로 끝난다.
   `permanent`로 멈춘 행은 `stopped`로 보고되고, 기본 재실행은 `stopped`·요청 0·스풀·사건 그대로·백업 파일 0이며, 115 기본 `requeue_one`은 그 행을 `spool_present`로 거절하고 파일 바이트가 같다(115 정책 유지).
   `retry_stopped=True` 재실행은 115 백업 하나(`tracking-outbox-requeue-<key>-<now_ms>.sqlite3`, 바꾸기 전 `stopped` 행·스풀 그대로)를 남기고 같은 `run_id`로 `registered`·PUT 11개(`store` 바이트 == 첫 `plan.bundle.files`)가 되며 보고 `requeue_backup ==` 그 이름이다.
 - AC-2b (R15 — T2). `retry_stopped=True`가 아래에서 모두 `requeue_refused`이고 행·사건·스풀 바이트가 같고 요청 0: 행 없음(첫 등록) · `pending` 행 · `finalized` 행 · 트랙이 바뀐 스냅샷(`CONFLICT`) · 저장 스풀 본문 변조 · 멈춘 이유 `artifacts_corrupt`(115 `reason_not_allowed`).
-  115 `requeue_one(..., spool_sha256=)` 직접 호출은 파일 이름이 `backfill-outbox.db`가 아니면 `path_refused`, 파일에 `run_kind != backfill` 행이 있거나 해시가 다르거나 스풀이 없으면 `spool_mismatch`이고 백업 파일·바이트 변화가 없다. `spool_sha256` 없는 기존 115 테스트는 무수정 통과한다.
+  115 `requeue_one(..., spool_sha256=)` 직접 호출은 파일 이름이 `backfill-outbox.db`가 아니면 `path_refused`, 파일에 `run_kind != backfill` 행이 있거나 해시가 다르거나 스풀이 없으면 `spool_mismatch`이고 백업 파일·바이트 변화가 없다. `spool_sha256` 없는 기존 115 테스트는 통과한다 — 기본 경로는 115 함수 사이 호출 인자 형태까지 그대로이므로(계약 2.4절 호출 형태) `test_outbox_requeue_{apply,policy,backup}.py`·`outbox_requeue_fixtures.py`는 무수정, `test_outbox_requeue_{open,cli}.py`는 계약 2.5절 루프 한 곳만 고친다.
 - AC-3 (R4, R5a, R6, R11 — T2). 앱 outbox에 같은 키 실시간 행이 있으면 `live_run_exists`·소급 outbox 파일 없음·요청 0. MLflow에 같은 키 Run이 있으면 `exists`·그 `run_id`·소급 outbox 행 없음·`runs/create`·`log-batch`·PUT 0. artifact `invalid_input`·스풀 인코딩 실패면 `artifacts_unavailable`·행 없음·요청 0.
   사전 검색 전송 오류면 `tracking_unreachable`·행 없음. 앱 outbox가 없음·DB 아님·소급 outbox와 같은 경로면 `outbox_unavailable`·파일 생기지 않음.
   `backfill-outbox.db`가 앱 outbox·원본 DB의 하드 링크이거나 심볼릭 링크(끊긴 링크 포함)면 `outbox_unavailable`이고 앱 outbox·원본 DB 바이트가 같으며 요청 0이다.
@@ -139,6 +139,7 @@ T1·T2·T3로 끝난다.
 - 2026-12-24 총괄 확정 D9: 등록은 지정한 분석만 보낸다. 키 무관 `drain(limit=20)`은 앞서 남은 다른 소급 행을 보낼 수 있어 "Dev 분석 1만" 승인과 어긋난다(관찰 9). 전용 소급 DB는 유지하고, 099 선택·송신 경로에 좁은 선택 키워드 `analysis_key`를 더한다(기본 경로·재시도·임대 의미 무변경, R14). 그 밖의 선택 기능은 더하지 않는다.
 
 - 2026-12-24 설계(Claude, D10): T2 구현이 AC-2에서 115 D8 `spool_present`(`outbox_requeue.py:180-181`)와 부딪혀 STOPPED(`.agent-reports/119-T2.md`). 사용자 C2(보존·관리자 명시 재시도만)를 지키며 115 기본 동작을 그대로 두는 가장 좁은 길로 소급 전용 명시 재시도를 정했다(R15, 계약 2.4절). 115 D8은 G-Z5·C2가 닫혀 있는 동안의 거절이었고 C2가 결정된 지금도 앱 outbox(업로더 없을 수 있음)에는 그대로 유지한다 — 스풀 허용은 업로더 단 CLI만 비우는 전용 소급 outbox에서, 원래 사실·원래 스풀과 해시가 맞는 지정 키 하나에만 적용한다. 115 문서는 이 스펙 단계에서 고치지 않았다(115 확장은 이 계약 2.4절이 기준, 총괄이 115 문서 정리).
+- 2026-12-24 코디네이터 결정(D10 호환, Claude 문서 반영): T2 D10 재시작이 GREEN 34 뒤 보존 회귀 11건으로 STOPPED(`.agent-reports/119-T2.md`, `119-T2-d10.patch`). ① 115 `after_backup` 래퍼(`outbox_requeue_fixtures.py:171`)가 `now_ms`만 받아 기본 경로의 `spool_sha256=None` 전달이 9건 `TypeError` → 도우미는 고치지 않고 기본 경로가 115 호출 형태를 그대로 쓴다(`None`이면 키워드 생략, 해시는 소급 명시 재시도에서만, 계약 2.4절). ② 114·115 import 방향 테스트 네 곳이 `src/` 전역에서 두 모듈 import를 금지해 계약 1절 필수 import와 충돌 → 파일 건너뛰기·단언 삭제 없이 `backfill_register.py`의 정확한 두 `from` 줄만 허용하고 정확히 한 번씩을 요구한다(계약 2.5절). 제품 범위·C2·115 CLI·기본 가드 무변경. T3 정적 import는 추가 허용이 필요 없음을 확인했다. 보존 회귀 목록에 114 네 파일을 더했다.
 
 ## 미결 사항
 

@@ -57,7 +57,7 @@ T1 하나. 새 파일 `deploy/compose.mlflow.yaml`(계약 2절 문자 그대로)
 - R5 (loopback·IAP). 게시 포트는 `127.0.0.1:15000:5000` 하나다. 호스트 쪽 포트는 허용 Host·Origin의 15000과, 컨테이너 쪽 포트는 `--port`와 같다.
 - R6 (상태 유지). 바인드 마운트 하나 — `${TRACKSYNC_STATE_DIR:?set TRACKSYNC_STATE_DIR}/mlflow` → `/mlflow`, `create_host_path: false`. 기준 앱 상태(`…/app`)와 다른 디렉터리다.
 - R7 (자원·상태 검사·재시작·로그). `mem_limit: 1g`·`cpus: 1.0`·`pids_limit: 256`, healthcheck가 허용 Host인 `127.0.0.1:5000/version`을 부름, `restart: unless-stopped`, 로그가 기준과 같은 `json-file` 10m×3.
-- R8 (비밀·활성화 없음). 파일의 `${…}` 치환은 `TRACKSYNC_STATE_DIR` 하나뿐이고 `SETLISTER_` 문자열이 없다. 환경은 `MLFLOW_DISABLE_TELEMETRY: "true"` 하나다.
+- R8 (비밀·활성화 없음). 파일의 `${…}` 치환은 `TRACKSYNC_STATE_DIR` 하나뿐이고 `SETLISTER_` 문자열이 없다. 환경은 `MLFLOW_DISABLE_TELEMETRY: "true"` 하나다. *(환경 키 목록은 [121](../121-mlflow-job-execution-off/spec.md) R1이 대체 — `MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"` 추가. 비밀·치환·`SETLISTER_` 없음은 그대로.)*
 
 ## 수용 기준
 

@@ -3,6 +3,8 @@
 2·3절이 T1의 기준이다(값·키·순서를 그대로 복사한다). 4·5절은 총괄 확인 절차이며 T1 범위가 아니다. 6절은 089 8절과의 관계다.
 여기 적지 않은 089·094·099·101·106·116 계약은 **바뀌지 않는다.**
 
+> **현재 계약 대체(2026-12-24, [121](../121-mlflow-job-execution-off/contract.md))**: 2절 `environment` 블록과 3절 `test_overlay_carries_no_secrets_or_tracking_activation`의 `environment` 단언은 121 계약이 대체한다 — 현재 값은 `{"MLFLOW_DISABLE_TELEMETRY": "true", "MLFLOW_SERVER_ENABLE_JOB_EXECUTION": "false"}`(Dev 1 GiB OOM 대응, 서버 전용). 아래 2·3절 원문과 4·5절은 117 당시 기록으로 그대로 둔다.
+
 ## 1. 파일
 
 | 파일 | 책임 | 태스크 |
@@ -13,6 +15,8 @@
 그 밖의 파일은 바꾸지 않는다(spec "범위와 완료 조건").
 
 ## 2. 오버레이 — 문자 그대로
+
+(117 당시 원문. `environment`는 121이 대체 — 맨 위 주석.)
 
 ```yaml
 # Dev only: docker compose -p tracksync-dev -f deploy/compose.yaml -f deploy/compose.mlflow.yaml ...

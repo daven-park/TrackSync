@@ -85,6 +85,20 @@ def test_panns_scorer_pools_100fps_frames_to_seconds_over_30s_windows(
     assert list(scorer.class_names) == FAKE_LABELS
 
 
+def test_panns_scorer_pads_a_sub_second_final_piece(
+    fake_panns_inference: type[FakeSoundEventDetection], tmp_path: Path
+) -> None:
+    checkpoint = tmp_path / "model.pth"
+    checkpoint.touch()
+    scorer = PannsScorer(checkpoint)
+
+    probs = scorer(np.zeros(30 * PANNS_SAMPLE_RATE + 10, dtype=np.float32))
+
+    (detector,) = fake_panns_inference.instances
+    assert detector.window_lengths == [30 * PANNS_SAMPLE_RATE, PANNS_SAMPLE_RATE]
+    assert probs.shape == (31, CLASS_COUNT)
+
+
 def test_panns_scorer_names_the_missing_checkpoint_and_env_var(tmp_path: Path) -> None:
     missing = tmp_path / "missing.pth"
 

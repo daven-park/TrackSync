@@ -1,4 +1,4 @@
-# 118 태스크 (Planned — T1~T7, 116 T3 병합 뒤 시작. T1 완료(`51877c8`)·T2 완료(`8ce3f42`)·T3 완료(`7dbe57d`)·T4 완료(`770b2b5`) — 넷 다 Claude 독립 검토 통과, 다음은 T5)
+# 118 태스크 (Planned — T1~T7, 116 T3 병합 뒤 시작. T1 완료(`51877c8`)·T2 완료(`8ce3f42`)·T3 완료(`7dbe57d`)·T4 완료(`770b2b5`)·T5 완료(`42e2360`) — 다섯 다 Claude 독립 검토 통과, 다음은 T6)
 
 이 스펙의 태스크는 T1~T7이다. 태스크마다 **Dev 원본 묶음(contract 4절 표의 태스크 열) + 그 묶음이 게이트를 통과하는 테스트**를 한 커밋으로 넣는다.
 단독 가져오기 커밋은 없다(spec D1). 어느 커밋도 게이트를 깨지 않는다.
@@ -97,7 +97,9 @@
   메모리 DB가 `StaticPool` 한 연결을 나눠 쓰므로 별도 세션 커밋이 요청 세션과 같은 연결에서 일어난다. 이 픽스처로 경합을 만들 수 없으면(잠금·트랜잭션 오류) 다른 우회를 만들지 말고 멈추고 보고한다.
   RED: 후보는 확인 뒤 무조건 INSERT라 201.
 - 커밋: `fix(monitor): adopt Dev e7ef372 atomic monitor start`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`42e2360`. Claude 독립 검토 **통과(결함 0건)**: `tests/test_monitors_api.py` 집중 실행 5 passed(`--no-cov`, 2.77초 — 새 경합 테스트 + 정상 201 테스트 포함), 변경 두 파일 `ruff check`·`ruff format --check` 통과, `agent_scope.py --range 26249f4..42e2360` rc=0, 커밋 변경 파일 2개 = 태스크 `수정 파일` 그대로, `deploy`·`scripts`·`pyproject.toml`·`uv.lock`·`frontend`·`docs`·`specs` 변경 0, 트레일러 `Task: 118-T5`·`Dev-Source: e7ef372`·`Co-Authored-By: Codex`. RED(`118-T5-red.log`: 1 failed `assert 201 == 409` — 26249f4에서 정정한 메모와 같음, 테스트 패치는 `118-T5-red.patch`로 보존) → GREEN 1 passed → 전체 VERIFY 2806 passed·2 skipped·13 deselected·100%(TOTAL 8501문·1904분기, T4 대비 +1 테스트)·ruff·format 897 files·mypy 121 files·커밋 훅 5개(agent scope 포함) 통과는 Codex 원문 로그(`.agent-reports/118-T5.md`·`118-T5-*.log`)로 확인했고 이 검토에서 전체를 다시 돌리지 않았다)
+  - 검토 확인: 계약 4절 T5 행 — `git ls-tree 42e2360` blob `ded2838…`, `git show 42e2360:<경로> | sha256sum` `fba3de83…`이 표·`dev-source.sha256` 74행과 같고 `dev-release-source` 원본과 `cmp` 바이트 일치(부모 blob `15e8153…`에서 바뀜). 2.7 — 먼저 녹화 중 확인(409) → `probe_live` → `insert(SourceRecord).from_select(…, select(literal…).where(~active.exists())).returning(SourceRecord)`, 반환 `None`이면 409 `"a monitor is already recording"`, 그 뒤에만 `StreamMonitorRecord` 추가·커밋·`run_monitor` 예약. 새 테스트는 패치한 `probe_live`가 `factory()` 별도 세션으로 **같은 사용자**의 `RECORDING` 소스를 커밋(`StaticPool` 한 연결 — 잠금·트랜잭션 오류 없이 경합 재현)한 뒤 정상 결과를 돌려주고, 409·본문·소스 행 1개(그 사용자·`RECORDING`)·모니터 0개·`run_monitor` 미호출을 단언. 정상 201 — 기존 `test_start_monitor_stores_canonical_recording_and_schedules_it` 무변경 통과: **다른 사용자**의 녹화가 있어도 201, `literal(… .value)`로 넣은 `status`·`platform`이 `SourceStatus.RECORDING`·`Platform.YOUTUBE`로 읽히고 제목·채널·썸네일(값/`None` 두 경우)·응답 본문·`run_monitor` 호출 인자 그대로. 격리 — `authed_client`(테스트마다 새 메모리 DB) 재사용, 패치는 `monitors` 모듈 속성(`configured_processor`·`run_monitor`·`probe_live`)만, 네트워크·서브프로세스·`.env`·`time.sleep` 없음. 기존 테스트는 추가만(변경 0).
+  - 관찰(결함 아님): 1) 경합으로 만든 소스는 `platform`·`source_url`이 비어 있다 — 테스트 대역일 뿐이고 409 판단은 `user_id`·`status`만 본다. 2) 경합 409 뒤 요청 세션은 커밋 없이 닫혀 INSERT 0행이 남지 않는다(소스 1행 단언으로 확인). 3) 원자성은 SQLite의 쓰기 직렬화에 기대는 Dev 설계(코드 주석)이고, 다른 DB 엔진의 격리 수준 검증은 이 스펙 범위 밖. 4) 커밋 전 RED 메모(201)는 `26249f4`에서 이미 정정돼 로그와 일치. 5) 집중 실행 로그의 `StarletteDeprecationWarning`·`AuthlibDeprecationWarning`은 기존 경고. **T5 쪽 남은 차단 없음** — 다음은 T6(T2 `youtube_metadata` 선행 충족).
 
 ### T6 HTTP 제출·녹화 종료·기동 복구가 공유 분석 큐를 쓰고, 녹화 종료는 측정기 규약을 지킨다
 - 담당: Codex

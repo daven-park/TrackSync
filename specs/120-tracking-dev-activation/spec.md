@@ -1,7 +1,7 @@
 ---
 id: "120"
 title: Dev 실시간 MLflow 기록 켜기 (116 런처 Dev 모드 + 활성화 오버레이 — 이미지 CMD 옵션 보존, 기본 꺼짐)
-status: Planned        # 2026-12-24 설계(Claude). D1~D7 총괄 확정 대기. Dev 롤아웃·롤백·106 C4는 완료 조건 밖(총괄)
+status: Planned        # 2026-12-24 설계(Claude), 같은 날 D1~D7 총괄 확정·Q1~Q3 답. T1 시작 가능. Dev 롤아웃·롤백·106 C4는 완료 조건 밖(총괄)
 milestone: Post-MVP
 domains: [ING]
 prd: [FR-15, NFR-04, NFR-10]
@@ -38,8 +38,10 @@ depends_on: ["089", "101", "106", "116", "117"]
    MLflow가 죽어 있으면 행이 outbox에 쌓여 재시도된다. 그러니 오버레이에 `depends_on: mlflow`를 두지 않는 것만 지키면 된다(R6).
 6. **outbox 경로는 기본값이 맞다.** `SETLISTER_DATA_ROOT=/srv/tracksync/sources` → 기본 `/srv/tracksync/tracking/outbox.db`(오디오 루트 밖, 기준 바인드 마운트 안, `mkdir` 자동). 명시 경로는 상위 디렉터리를 만들지 않아 오히려 위험하다 → 변수를 두지 않는다(D5).
 7. **`TRACKSYNC_RELEASE_TAG`가 이미 릴리스 커밋이다.** `deploy/README.md`는 `TRACKSYNC_RELEASE_TAG="$(git rev-parse --short HEAD)"`로 이미지 태그를 정한다. 같은 변수를 `SETLISTER_GIT_SHA`로 넘기면 Run의 커밋이 이미지와 어긋날 수 없다(D4).
+   총괄 확인(Q2): 지금 Dev(`tracksync-test`) frontend·backend 태그는 둘 다 40자 소문자 hex 전체 SHA다. 롤아웃도 후보 커밋의 **전체 40자 SHA**를 쓴다(`load_tracking_config`는 7~40자를 받으므로 코드 무변경).
 8. **서버의 다른 오버레이와 겹치지 않아야 한다.** Dev 서버에는 저장소 밖의 gcp(로그 등)·SMTP 오버레이가 있다(서버 쪽 파일, 이 저장소에서 보지 않음). 활성화 오버레이는 `command`·`environment`(새 키 넷)·`volumes`(새 target 하나)만 더하므로,
    그 오버레이들이 `backend.command`나 같은 환경 키를 쓰지 않는 한 그대로 합쳐진다. 확인은 롤아웃 전 총괄의 오프라인 병합(계약 4절)이다.
+   총괄 확인(Q3): 서버 `gcp/compose.yaml`·`compose.smtp.yaml`에 `command`도 `SETLISTER_TRACKING_*`·`SETLISTER_GIT_SHA` 키도 없고, 서버 backend Dockerfile CMD는 저장소 CMD와 같다.
 
 ## 범위와 완료 조건
 
@@ -90,13 +92,13 @@ Docker·네트워크·포트·`.env`·실제 소금·실제 데이터·Dev·설�
 | `deploy/README.md` 활성화 절 | 공용 문서 — 롤아웃 확인 뒤 총괄 |
 | 112 F4 | 재시작 시 열린 Run 닫기(116 D4) |
 
-## 결정 기록 (설계 권고 — 총괄 확정 대기)
+## 결정 기록 (2026-12-24 총괄 확정 — 제안 그대로)
 
 - D1 진입점: **기존 런처에 `--dev` 플래그 하나.** 대안 (a) 새 Dev 런처 — 등록 경로가 둘이 되어 116 Q3 "importer 하나" 구조 테스트를 바꿔야 함, (b) 런처에 `--root-path` 등 일곱 플래그 — 오버레이 명령이 길어지고 하나 빠뜨리기 쉬움.
 - D2 런처 반입: **활성화 오버레이의 읽기 전용 바인드 마운트.** 대안 (a) Dockerfile에 `COPY scripts/live_tracking.py` — 기준 이미지를 바꾸고 기록이 꺼진 배포에도 파일이 들어감, (b) 런처를 `src/` 패키지로 이동 — 116 의존 방향(`api`↔`pipeline`) 재설계.
 - D3 설정 실패: **fail-closed(종료 코드 2) 유지.** 필수 값 누락은 Compose `:?`가 기동 전에 막고, 형식 오류만 컨테이너 재시작으로 드러난다. 되돌리기는 오버레이를 빼는 것. 대안: Dev 모드에서 기록 없이 계속 — 켰다고 믿는 상태로 기록이 조용히 빠짐.
 - D4 릴리스 SHA: **`SETLISTER_GIT_SHA: ${TRACKSYNC_RELEASE_TAG:?…}`** — 이미지 태그와 같은 값. 태그가 hex가 아니면(`local` 등) `load_tracking_config`가 거절해 런처가 종료 코드 2. 대안: 별도 `TRACKSYNC_GIT_SHA` — 이미지와 어긋날 수 있음.
-  **확인 필요**: Dev 서버의 `TRACKSYNC_RELEASE_TAG`가 `git rev-parse --short HEAD` 형식(7~40자 소문자 hex)인지. 아니면 대안을 쓴다.
+  **확인됨(Q2)**: Dev 태그는 전체 40자 소문자 hex. 롤아웃은 깨끗한 로컬 후보 체크아웃의 `git rev-parse HEAD`(전체 SHA)를 태그로 쓴다 — 계약 3절 변수는 그대로.
 - D5 outbox 경로: **변수 없음(기본 `/srv/tracksync/tracking/outbox.db`).** 대안: 명시 `SETLISTER_TRACKING_OUTBOX_PATH` — 상위 디렉터리를 만들지 않아 첫 기동에 기록이 꺼질 수 있음.
 - D6 실험·URI: **오버레이에 둘 다 명시.** 실험 기본값과 같지만 코드 기본값이 바뀌어도 Dev 실험이 움직이지 않게. URI는 117 허용 Host `mlflow:5000`과 테스트로 교차 일치.
 - D7 검사: **T1 런처 단위 테스트(가짜 `uvicorn.run`) + T2 `yaml.safe_load` 정적 검사**(117 D5와 같은 방식, 의존성 변경 없음). `docker compose config`(계약 4절)와 Dev 실행은 총괄.
@@ -105,6 +107,12 @@ Docker·네트워크·포트·`.env`·실제 소금·실제 데이터·Dev·설�
 
 | # | 질문 | 누가 | 막는 것 |
 |---|---|---|---|
-| Q1 | D1~D7 확정 | 총괄 | T1 |
-| Q2 | D4 — Dev `TRACKSYNC_RELEASE_TAG`가 hex 커밋인지 | 총괄(서버 확인) | T2(아니면 계약 3절 변수 교체) |
-| Q3 | 서버 gcp·SMTP 오버레이가 `backend.command`·`SETLISTER_TRACKING_*`·`SETLISTER_GIT_SHA`를 쓰지 않는지 | 총괄(서버 확인) | 롤아웃(계약 4절) |
+| Q1 | D1~D7 확정 | 총괄 | **답(2026-12-24)**: 제안 그대로 확정. T1 시작 가능 |
+| Q2 | D4 — Dev `TRACKSYNC_RELEASE_TAG`가 hex 커밋인지 | 총괄(서버 확인) | **답**: 지금 frontend·backend 태그 모두 40자 소문자 hex(`e7ef372c869599a97135d82b7c49abbf300f2f87`), `deploy/compose.yaml`이 `TRACKSYNC_RELEASE_TAG`를 씀. 후보 전체 SHA 사용. T2 변수 무변경 |
+| Q3 | 서버 gcp·SMTP 오버레이가 `backend.command`·`SETLISTER_TRACKING_*`·`SETLISTER_GIT_SHA`를 쓰지 않는지 | 총괄(서버 확인) | **답**: 안 씀(`command`·추적/SHA 키 없음), 서버 backend Dockerfile CMD 일치. 롤아웃 전 계약 4절 오프라인 병합은 그대로 한다 |
+
+### G1 대체 절차 (총괄 확정)
+
+Dev 서버에는 `.git` 없는 릴리스 아카이브만 있어 `git rev-parse` 비교(계약 5절 G1 초안)를 할 수 없다. 대신 계약 5절 G1의 세 확인을 모두 통과해야 롤아웃한다 —
+깨끗한 로컬 후보 체크아웃의 전체 SHA를 이미지 태그로, 아카이브의 런처·앱 소스 해시가 후보와 같음, 실행 중 이미지가 그 태그·그 이미지 ID임.
+서버 전용 배포 파일(`gcp/compose.yaml`·`compose.smtp.yaml` 등)은 아카이브 교체와 별도로 보존한다(덮어쓰지 않음).

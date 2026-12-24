@@ -168,7 +168,7 @@ RED: 파일이 없어 `FileNotFoundError`(모든 테스트). 테스트와 파일
 
 | # | 확인 | 이유 |
 |---|---|---|
-| G1 | 서버 체크아웃이 이미지와 같은 릴리스 커밋이다(`git rev-parse --short HEAD` == `TRACKSYNC_RELEASE_TAG`) | 마운트된 런처와 이미지 패키지가 같은 판이어야 함 |
+| G1 | 릴리스 판 일치(서버 아카이브에 `.git` 없음 — 총괄 확정 대체 절차): (a) 깨끗한 로컬 후보 체크아웃(`git status --porcelain` 빈 출력)의 `git rev-parse HEAD` 전체 40자 소문자 hex를 `TRACKSYNC_RELEASE_TAG`(이미지 태그·`SETLISTER_GIT_SHA`)로 쓴다. (b) 서버 아카이브의 `scripts/live_tracking.py`와 앱 소스(`src/`) 파일별 SHA-256이 후보 커밋(`git archive`)과 같다. (c) 실행 중 `backend` 컨테이너의 이미지가 그 태그이고 이미지 ID가 그 후보로 빌드한 이미지와 같다. 서버 전용 배포 파일(gcp·SMTP 오버레이 등)은 아카이브와 따로 보존한다 | 마운트된 런처와 이미지 패키지가 같은 판이어야 함 |
 | G2 | `scripts/live_tracking.py`가 사용자 `10001`에게 읽힌다(0644 등) | 읽기 전용 바인드 |
 | G3 | 소금은 서버 비밀 저장소에서 셸 환경으로만 넣고 재배포마다 같은 값이다. 명령 기록·로그·저장소에 남기지 않는다 | 089 가명 안정성 |
 | G4 | 기동 로그에 `tracking enabled`, 백엔드 `healthy`, `/api` 경로·로그인 정상, 접근 로그 없음 | R1·R9 |

@@ -18,6 +18,13 @@ REQUEUE_BUSY_TIMEOUT_SECONDS = 2.0
 ANALYSIS_KEY_PATTERN = re.compile(r"[0-9a-f]{32}")
 
 
+BACKFILL_OUTBOX_FILENAME = "backfill-outbox.db"
+_BACKFILL_SPOOL_SQL = (
+    "SELECT (SELECT count(*) FROM tracking_outbox_artifacts WHERE analysis_key = :key AND sha256 = :sha256), "
+    "(SELECT count(*) FROM tracking_outbox_runs WHERE run_kind != 'backfill')"
+)
+
+
 class RequeueRefusal(StrEnum):
     USAGE = "usage"
     OUTBOX_UNAVAILABLE = "outbox_unavailable"
@@ -32,6 +39,7 @@ class RequeueRefusal(StrEnum):
     BACKUP_FAILED = "backup_failed"
     OUTBOX_BUSY = "outbox_busy"
     STALE_STATE = "stale_state"
+    SPOOL_MISMATCH = "spool_mismatch"
 
 
 class RequeueRefused(Exception):
@@ -154,7 +162,9 @@ class TableCounts(BaseModel):
     artifacts: NonNegativeInt
 
 
-def read_requeue_guard(db: sqlite3.Connection, analysis_key: str) -> tuple[RowGuard, TableCounts]:
+def read_requeue_guard(
+    db: sqlite3.Connection, analysis_key: str, *, spool_sha256: str | None = None
+) -> tuple[RowGuard, TableCounts]:
     if db.execute("PRAGMA user_version").fetchone()[0] != REQUEUE_SCHEMA_VERSION:
         raise RequeueRefused(RequeueRefusal.UNSUPPORTED_SCHEMA)
     for table, required in REQUIRED_COLUMNS.items():
@@ -177,8 +187,11 @@ def read_requeue_guard(db: sqlite3.Connection, analysis_key: str) -> tuple[RowGu
         raise RequeueRefused(RequeueRefusal.REASON_NOT_ALLOWED)
     if identity not in REQUEUE_ALLOWED_IDENTITIES:
         raise RequeueRefused(RequeueRefusal.IDENTITY_UNCONFIRMED)
-    if spool_count > 0:
-        raise RequeueRefused(RequeueRefusal.SPOOL_PRESENT)
+    if spool_sha256 is None:
+        if spool_count > 0:
+            raise RequeueRefused(RequeueRefusal.SPOOL_PRESENT)
+    elif db.execute(_BACKFILL_SPOOL_SQL, {"key": analysis_key, "sha256": spool_sha256}).fetchone() != (1, 0):
+        raise RequeueRefused(RequeueRefusal.SPOOL_MISMATCH)
     if (identity == RunIdentity.RESOLVED) != bool(has_run_id):
         raise RequeueRefused(RequeueRefusal.INVALID_STORED_DATA)
 
@@ -228,7 +241,9 @@ def _copy_backup(source: Path, partial: Path) -> None:
         src.close()
 
 
-def _verify_backup(partial: Path, guard: RowGuard, counts: TableCounts) -> None:
+def _verify_backup(
+    partial: Path, guard: RowGuard, counts: TableCounts, *, spool_sha256: str | None = None
+) -> None:
     db = sqlite3.connect(partial.as_uri() + "?mode=ro", uri=True)
     try:
         if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
@@ -237,7 +252,11 @@ def _verify_backup(partial: Path, guard: RowGuard, counts: TableCounts) -> None:
             raise RequeueRefused(RequeueRefusal.BACKUP_FAILED)
         db.execute("BEGIN")
         try:
-            if read_requeue_guard(db, guard.analysis_key) != (guard, counts):
+            if (
+                read_requeue_guard(db, guard.analysis_key)
+                if spool_sha256 is None
+                else read_requeue_guard(db, guard.analysis_key, spool_sha256=spool_sha256)
+            ) != (guard, counts):
                 raise RequeueRefused(RequeueRefusal.BACKUP_FAILED)
         finally:
             db.execute("ROLLBACK")
@@ -245,7 +264,9 @@ def _verify_backup(partial: Path, guard: RowGuard, counts: TableCounts) -> None:
         db.close()
 
 
-def write_verified_backup(source: Path, guard: RowGuard, counts: TableCounts, *, now_ms: int) -> str:
+def write_verified_backup(
+    source: Path, guard: RowGuard, counts: TableCounts, *, now_ms: int, spool_sha256: str | None = None
+) -> str:
     final = source.parent / backup_name(guard.analysis_key, now_ms)
     partial = Path(f"{final}.partial")
     try:
@@ -260,7 +281,11 @@ def write_verified_backup(source: Path, guard: RowGuard, counts: TableCounts, *,
 
     try:
         _copy_backup(source, partial)
-        _verify_backup(partial, guard, counts)
+        (
+            _verify_backup(partial, guard, counts)
+            if spool_sha256 is None
+            else _verify_backup(partial, guard, counts, spool_sha256=spool_sha256)
+        )
         final.hardlink_to(partial)
         partial.unlink()
     except (OSError, sqlite3.Error, RequeueRefused) as exc:
@@ -299,19 +324,35 @@ def _transaction_boundary(db: sqlite3.Connection, statement: str) -> None:
         raise RequeueRefused(RequeueRefusal.OUTBOX_BUSY) from None
 
 
-def requeue_one(outbox: Path, analysis_key: str, *, now_ms: int) -> tuple[RowGuard, str]:
+def requeue_one(
+    outbox: Path, analysis_key: str, *, now_ms: int, spool_sha256: str | None = None
+) -> tuple[RowGuard, str]:
     resolved = check_outbox_path(outbox)
+    if spool_sha256 is not None and resolved.name != BACKFILL_OUTBOX_FILENAME:
+        raise RequeueRefused(RequeueRefusal.PATH_REFUSED)
     db = open_outbox_read_write(resolved)
     name = None
     try:
         db.execute("BEGIN")
-        guard, counts = read_requeue_guard(db, analysis_key)
+        guard, counts = (
+            read_requeue_guard(db, analysis_key)
+            if spool_sha256 is None
+            else read_requeue_guard(db, analysis_key, spool_sha256=spool_sha256)
+        )
         db.execute("ROLLBACK")
-        name = write_verified_backup(resolved, guard, counts, now_ms=now_ms)
+        name = (
+            write_verified_backup(resolved, guard, counts, now_ms=now_ms)
+            if spool_sha256 is None
+            else write_verified_backup(resolved, guard, counts, now_ms=now_ms, spool_sha256=spool_sha256)
+        )
 
         _transaction_boundary(db, "BEGIN IMMEDIATE")
         try:
-            again, _ = read_requeue_guard(db, analysis_key)
+            again, _ = (
+                read_requeue_guard(db, analysis_key)
+                if spool_sha256 is None
+                else read_requeue_guard(db, analysis_key, spool_sha256=spool_sha256)
+            )
         except RequeueRefused:
             raise RequeueRefused(RequeueRefusal.STALE_STATE) from None
         if again != guard:
@@ -348,6 +389,7 @@ EXIT_CODES: dict[RequeueRefusal | None, int] = {
     RequeueRefusal.BACKUP_FAILED: 14,
     RequeueRefusal.STALE_STATE: 15,
     RequeueRefusal.USAGE: 64,
+    RequeueRefusal.SPOOL_MISMATCH: 16,
 }
 
 

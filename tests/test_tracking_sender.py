@@ -642,3 +642,35 @@ def test_concurrent_senders_create_one_run(setup: _Setup, tmp_path: Path) -> Non
         assert second.drain(limit=1) == [PassResult.IDLE]
         assert len(setup.fake.runs) == 1
         assert setup.fake.applied.count("runs/update") == 1
+
+
+def test_drain_for_one_key_leaves_other_due_rows(setup: _Setup) -> None:
+    box, clock, fake = setup.box, setup.clock, setup.fake
+    sender = setup.sender()
+    first = setup.row().opening
+    second = first.model_copy(update={"analysis_key": "b" * 32, "run_name": "analysis-bbbbbbbb"})
+    fake.save(first.start_time_ms)
+    terminal = _terminal(Outcome.DONE)
+    box.add_terminal(first, terminal, now_ms=clock.ms())
+    clock.now += 1
+    box.add_terminal(second, terminal, now_ms=clock.ms())
+    before = setup.row()
+    events = box.events(_KEY)
+    assert before.next_attempt_ms is not None and before.next_attempt_ms < clock.ms()
+
+    assert sender.drain(limit=20, analysis_key=second.analysis_key) == [
+        PassResult.FINALIZED,
+        PassResult.IDLE,
+    ]
+    sent = box.snapshot(second.analysis_key)
+    assert sent is not None and sent.state == "finalized"
+    assert sender.drain(limit=20, analysis_key="f" * 32) == [PassResult.IDLE]
+    assert setup.row() == before
+    assert box.events(_KEY) == events
+    for request in fake.requests:
+        assert _KEY.encode() not in request.content
+        assert b'"r1"' not in request.content
+
+    assert sender.drain(limit=20) == [PassResult.FINALIZED, PassResult.IDLE]
+    assert setup.row().state == "finalized"
+    assert setup.row().run_id == "r1"

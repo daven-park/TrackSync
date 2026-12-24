@@ -156,10 +156,21 @@ def test_open_module_imports_and_dependency_direction() -> None:
         }
     )
     assert "immutable" not in source and "nolock" not in source
+    register = root / "pipeline/backfill_register.py"
+    planned: list[tuple[str, tuple[str, ...]]] = [
+        ("setlister.tracking.outbox_inspect", ("OutboxUnavailableError", "open_outbox_read_only")),
+    ]
+    seen: list[tuple[str, tuple[str, ...]]] = []
     for file in root.rglob("*.py"):
         if file != module:
             for node in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
+                if isinstance(node, ast.ImportFrom) and file == register and node.level == 0:
+                    entry = (node.module or "", tuple(sorted(alias.name for alias in node.names)))
+                    if entry in planned and all(alias.asname is None for alias in node.names):
+                        seen.append(entry)
+                        continue
                 if isinstance(node, ast.ImportFrom):
                     assert "outbox_inspect" not in (node.module or "").split("."), file
                 if isinstance(node, (ast.Import, ast.ImportFrom)):
                     assert all("outbox_inspect" not in alias.name.split(".") for alias in node.names), file
+    assert sorted(seen) == planned

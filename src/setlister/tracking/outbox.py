@@ -618,11 +618,11 @@ class TrackingOutbox:
                 for row in rows
             ]
 
-    def claim_next(self, owner: str, *, now_ms: int) -> Claim | None:
+    def claim_next(self, owner: str, *, now_ms: int, analysis_key: str | None = None) -> Claim | None:
         if not re.fullmatch(r"[0-9a-f]{32}", owner):
             raise OutboxError("lease owner must be 32 lowercase hex characters")
         with self._engine.begin() as conn:
-            key = conn.scalar(
+            query = (
                 select(_RUNS.c.analysis_key)
                 .where(
                     _RUNS.c.state == RowState.PENDING,
@@ -633,6 +633,9 @@ class TrackingOutbox:
                 .order_by(_RUNS.c.next_attempt_ms, _RUNS.c.created_ms, _RUNS.c.analysis_key)
                 .limit(1)
             )
+            if analysis_key is not None:
+                query = query.where(_RUNS.c.analysis_key == analysis_key)
+            key = conn.scalar(query)
             if key is None:
                 return None
             conn.execute(

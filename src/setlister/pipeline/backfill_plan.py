@@ -90,6 +90,11 @@ class BackfillRefusal(StrEnum):
     UNMERGED_SEGMENTS = "unmerged_segments"
     CLASSIFIER_UNDETERMINED = "classifier_undetermined"
     CLOCK_BEFORE_TERMINAL = "clock_before_terminal"
+    OUTBOX_UNAVAILABLE = "outbox_unavailable"
+    ARTIFACTS_UNAVAILABLE = "artifacts_unavailable"
+    LIVE_RUN_EXISTS = "live_run_exists"
+    TRACKING_UNREACHABLE = "tracking_unreachable"
+    REQUEUE_REFUSED = "requeue_refused"  # D10 -- 명시 재시도 조건 불충족(2.3절 7a, 2.4절)
 
 
 class BackfillRefused(Exception):

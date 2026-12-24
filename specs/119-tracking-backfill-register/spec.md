@@ -1,7 +1,7 @@
 ---
 id: "119"
 title: 소급 등록 --register (113 조립 그대로 → 전용 소급 outbox → 099 검색 후 생성 + 106 업로드, 분석 하나)
-status: Planned        # 2026-12-24 총괄 확정: D1~D8(864a86f 그대로 + C2 경로 분리), D9 = 키 하나만 전송(099 선택적 키 필터)
+status: Planned        # 2026-12-24 총괄 확정: D1~D8(864a86f 그대로 + C2 경로 분리), D9 = 키 하나만 전송(099 선택적 키 필터), D10 = 소급 전용 명시 재시도(--retry-stopped, 115 스풀 해시 조건부 허용)
 milestone: Post-MVP
 domains: [ING, SEG, REC]
 prd: [FR-15, NFR-04, NFR-10]   # 운영 관측 FR 추가는 089 X8-Doc
@@ -34,7 +34,9 @@ depends_on: ["089", "094", "099", "102", "104", "105", "106", "110", "113", "114
 4. **113 조립이 그대로 큐에 들어간다.** 113 AC-1이 `READY` 계획의 `encode_artifact_facts(plan.artifacts, opening=plan.opening, terminal=plan.terminal)` 성공을 보장한다. `add_terminal(opening, terminal, now_ms, artifact_spool)`이 여는 행·종료 사건·스풀을 **한 트랜잭션**에 쓴다.
    기록기(`OutboxRecorder.analysis_finished`)는 여는 사건을 `started_at` datetime에서 다시 만들고 실패를 삼키므로 쓰지 않는다 — 계획을 바꾸지 않고 직접 넣는다.
 5. **114 읽기 전용 열기가 있다.** `open_outbox_read_only(path)`는 없는 경로·폴더·DB 아닌 파일을 만들지 않고 `OutboxUnavailableError`, `query_only=ON`. 앱 outbox의 실시간 행 확인에 그대로 쓴다. 표 이름은 `tracking_outbox_runs`.
-6. **115 requeue는 outbox 경로를 받는다.** `requeue_one(outbox, key, now_ms=)`는 `permanent`·`attempts_exhausted`로 멈춘 행만 되살린다(`artifacts_*`는 대상 아님 — 보존만). 소급 outbox 경로에도 그대로 쓸 수 있다.
+6. **115 requeue는 outbox 경로를 받지만 스풀 행을 거절한다.** `requeue_one(outbox, key, now_ms=)`는 `permanent`·`attempts_exhausted`로 멈춘 행만 되살린다(`artifacts_*`는 대상 아님 — 보존만).
+   그러나 `read_requeue_guard`가 스풀 행이 있으면 `spool_present`로 거절한다(`outbox_requeue.py:180-181`, 115 D8 — 업로더 없는 앱 송신기가 스풀을 지울 수 있어서). 소급 행은 늘 스풀이 있으므로(R6) **115 그대로는 소급 멈춘 행을 되살릴 수 없다**.
+   T2 구현 중(`.agent-reports/119-T2.md`, 보관 패치 `119-T2.patch`) AC-2 `test_stopped_rows_are_kept_and_retried_only_by_requeue`가 이 거절로 멈췄다 → D10.
 7. **MLflow 쪽 쓰기 전 확인.** `get_or_create_experiment`는 실험이 없으면 만든다(송신기도 같다). `find_runs`는 `ACTIVE_ONLY`·시작 시각 오름차순이다.
 8. **113 CLI 구조.** `main`은 `--dry-run`이 없으면 환경·DB 전에 `registration_not_enabled`(10)다. `backfill.py`의 import 집합은 `tests/test_backfill_cli.py::test_cli_module_imports_and_dependency_direction`이 `==`로 고정한다 — `--register`가 들어가면 이 집합 하나만 바뀐다(113 테스트의 다른 단언은 그대로 통과해야 한다).
 9. **`drain`은 키를 가리지 않는다.** `OutboxSender.drain(limit=)`은 `run_once`를 되풀이하고, `TrackingOutbox.claim_next`는 기한 된 `pending` 행 중 `next_attempt_ms`·`created_ms`·키 순으로 가장 앞 행을 잡는다.
@@ -45,12 +47,12 @@ depends_on: ["089", "094", "099", "102", "104", "105", "106", "110", "113", "114
 T1·T2·T3로 끝난다.
 
 - T1 (D9): 099 `TrackingOutbox.claim_next`와 `OutboxSender.run_once`·`drain`에 선택 키워드 `analysis_key: str | None = None` 하나. 주면 그 키 행만 잡고, 안 주면 지금과 같다(재시도·임대 의미 무변경). 테스트 `tests/test_tracking_sender.py`에 하나.
-- T2: 새 모듈 `src/setlister/pipeline/backfill_register.py`(등록·보고)와 `backfill_plan.py`의 `BackfillRefusal`에 이유 넷 추가. 새 테스트 `tests/test_backfill_register.py`, 도우미 `tests/backfill_fixtures.py`에 덧붙임.
-- T3: `src/setlister/pipeline/backfill.py`에 `--register`·`--outbox`·`transport` 인자·종료 코드. 새 테스트 `tests/test_backfill_register_cli.py`, 113 테스트 `tests/test_backfill_cli.py`의 import 집합 한 곳, 도우미 상수 `REGISTER_IMPORTERS` 값 하나.
+- T2: 새 모듈 `src/setlister/pipeline/backfill_register.py`(등록·보고·명시 재시도 `retry_stopped`)와 `backfill_plan.py`의 `BackfillRefusal`에 이유 다섯 추가. 115 `outbox_requeue.py`에 소급 스풀 조건부 허용(D10, 계약 2.4절 — 기본값 `None`이면 115 그대로). 새 테스트 `tests/test_backfill_register.py`, 도우미 `tests/backfill_fixtures.py`에 덧붙임.
+- T3: `src/setlister/pipeline/backfill.py`에 `--register`·`--outbox`·`--retry-stopped`·`transport` 인자·종료 코드. 새 테스트 `tests/test_backfill_register_cli.py`, 113 테스트 `tests/test_backfill_cli.py`의 import 집합 한 곳, 도우미 상수 `REGISTER_IMPORTERS` 값 하나.
 
 합성 입력만으로 RED → GREEN → VERIFY(라인·브랜치 100%)가 완료 조건이다. 가짜 MLflow는 `httpx.MockTransport`(`tracking_upload_fixtures.ArtifactMlflow`). 실제 DB·Dev·MLflow·네트워크·포트·`.env`·모델 없음.
 
-바꾸지 않는 것: `src/setlister/tracking/*` 전부(099·105·106·114·115 포함) — 예외는 T1의 `outbox.py` `claim_next`·`sender.py` `run_once`·`drain` 선택 키워드 하나(기본 경로 동작 무변경), `pipeline/analysis_snapshot.py`·`live_facts.py`·`live_tracking.py`, `backfill_plan.py`의 `BackfillRefusal` 밖(`assemble_run`·`backfill_plan`·`render_*` 무수정), `ingest/*`·`api/*`·`db/*`·`scripts/*`·`deploy/*`, 의존성·락파일, `docs/`·`specs/README.md`·선행 스펙 문서, 위에 적지 않은 기존 테스트·도우미.
+바꾸지 않는 것: `src/setlister/tracking/*` 전부(099·105·106·114·115 포함) — 예외는 T1의 `outbox.py` `claim_next`·`sender.py` `run_once`·`drain` 선택 키워드 하나(기본 경로 동작 무변경)와 T2의 `outbox_requeue.py` 소급 스풀 조건(계약 2.4절: 상수 하나·거절 이유 하나·종료 코드 하나·선택 키워드 `spool_sha256` — 기본 `None`이면 115 가드·CLI·백업 동작 무변경, 115 CLI는 이 키워드를 넘기지 않음), `pipeline/analysis_snapshot.py`·`live_facts.py`·`live_tracking.py`, `backfill_plan.py`의 `BackfillRefusal` 밖(`assemble_run`·`backfill_plan`·`render_*` 무수정), `ingest/*`·`api/*`·`db/*`·`scripts/*`·`deploy/*`, 의존성·락파일, `docs/`·`specs/README.md`·선행 스펙 문서, 위에 적지 않은 기존 테스트·도우미.
 **dry-run은 바이트 단위로 그대로다**(113 AC-1~5 무수정 통과).
 
 ## 사용자 스토리
@@ -58,12 +60,12 @@ T1·T2·T3로 끝난다.
 - 운영자로서 끝난 분석 하나를 명시적 `--register`로 MLflow Run 하나(원래 시각·결측 이유·artifact 묶음)로 올리고 싶다.
 - 운영자로서 같은 명령을 다시 실행해도 Run이 하나뿐이고, 그 사이 트랙을 고쳤어도 첫 기록이 바뀌지 않길 원한다.
 - 운영자로서 이미 실시간으로 기록된 분석(앱 outbox 행 또는 MLflow Run)에 소급 기록이 섞이지 않길 원한다.
-- 운영자로서 실패한 전송이 버려지거나 artifact 없이 끝나지 않고 보존되어, 114로 보고 115로 다시 보낼 수 있길 원한다.
+- 운영자로서 실패한 전송이 버려지거나 artifact 없이 끝나지 않고 보존되어, 114로 보고 내가 명시적으로 `--retry-stopped`를 줄 때만(115 백업·자격·트랜잭션 검사를 거쳐) 같은 사실·같은 스풀로 다시 보내길 원한다.
 - 사용자로서 내 제목·URL·채널·메모·트랙 원문·경로가 출력·outbox·MLflow 어디에도 나오지 않길 원한다.
 
 ## 요구사항
 
-- R1 (명시적 등록, D7). `--register --outbox PATH`가 있을 때만 쓴다. `--dry-run`과 함께·`--outbox` 없이·`--register` 없이 `--outbox`·URL 형식 `--outbox`는 `usage`(64)이고 아무것도 읽지 않는다. 둘 다 없으면 113대로 `registration_not_enabled`(10).
+- R1 (명시적 등록, D7). `--register --outbox PATH`가 있을 때만 쓴다. `--dry-run`과 함께·`--outbox` 없이·`--register` 없이 `--outbox`·`--register` 없이 `--retry-stopped`·URL 형식 `--outbox`는 `usage`(64)이고 아무것도 읽지 않는다. 둘 다 없으면 113대로 `registration_not_enabled`(10).
 - R2 (앱 DB 읽기 전용, 113 R1·R2). 앱 DB는 113 `open_read_only`·짧은 읽기 트랜잭션으로만 읽고 쓰지 않는다. 실행 뒤 앱 DB 바이트·폴더 목록이 같다.
 - R3 (113 조립 재사용). 계획은 113 `backfill_plan(snapshot, analysis_key=, registered_ms=)` 그대로다. 113의 모든 거절(2·3·4·5·6·7·8)이 등록에서도 같은 코드로 나온다.
 - R4 (실시간 보호, D2). 앱 outbox(`--outbox`)를 114 읽기 전용으로 열어 같은 키 행이 있으면 `live_run_exists`(11) — 소급 outbox를 만들지 않고 네트워크를 쓰지 않는다. 첫 등록 전에 MLflow `find_runs`가 Run을 돌려주면 `exists`(0, 089 7절) — outbox에 행을 쓰지 않는다.
@@ -72,11 +74,16 @@ T1·T2·T3로 끝난다.
 - R6 (한 트랜잭션 인계, 105). 첫 등록은 `artifact_status == ready`이고 스풀 인코딩이 성공할 때만 `add_terminal(plan.opening, plan.terminal, now_ms=registered_ms, artifact_spool=spool)` 한 번으로 여는 행·종료 사건·스풀을 함께 쓴다. 아니면 `artifacts_unavailable`(9)이고 아무 행도 쓰지 않는다(D4).
 - R7 (멱등·충돌, D3). 소급 outbox에 같은 키 행이 있으면 `registered_ms = 행.created_ms`로 계획을 다시 만들어 `add_terminal`에 넣는다 — 같은 사실이면 `duplicate`, 바뀌었으면 `conflict`이고 어느 쪽이든 첫 기록이 유지된다. 재실행은 새 Run·새 행을 만들지 않는다.
 - R8 (전송, 099·106, D9). 행이 `pending`이면 같은 실행에서 `OutboxSender(..., upload_artifacts=SpoolArtifactUploader(...)).drain(limit=20, analysis_key=key)`로 **지정한 분석 행만** 보낸다. 소급 outbox의 다른 행(기한이 됐어도)은 잡지도 보내지도 바꾸지도 않는다. 결과는 행 상태로 보고한다: `finalized` → `registered`(0), `pending` → `queued`(12), `stopped` → `stopped`(13).
-- R9 (C2, D6). 멈춘 행은 보존한다(스풀·사건·`run_id`). 재실행은 멈춘 행·끝난 행에 네트워크를 쓰지 않는다. 다시 보내는 길은 114 조회 → 115 `requeue`(소급 outbox 경로) → `--register` 재실행뿐이다. 새 모듈은 `finalize`·`stop`·`requeue`·스풀 삭제·Run 상태 변경을 부르지 않는다.
+- R9 (C2, D6·D10). 멈춘 행은 보존한다(스풀·사건·`run_id`). **기본 재실행**(`--retry-stopped` 없음)은 멈춘 행·끝난 행에 네트워크를 쓰지 않고 `stopped`로 남긴다. 다시 보내는 길은 114 조회 → 운영자가 **명시적으로** `--register --retry-stopped`로 같은 키를 재실행하는 것뿐이다(R15).
+  115 CLI(`python -m setlister.tracking.outbox_requeue`)는 그대로 스풀 행을 `spool_present`로 거절한다. 새 모듈은 `finalize`·`stop`·`requeue`(099 메서드)·스풀 삭제·Run 상태 변경을 부르지 않고, 자동 requeue·자동 성공·앱 outbox 재시도가 없다.
 - R10 (시각, 113 D6). Run `start_time_ms = created_ms`(원래), 종료 `end_time_ms = epoch_ms(updated_at)`, `registered_at = as_of =` 첫 등록 시각. 재실행도 첫 등록 시각을 쓴다(R7). `git_sha=unknown`, 결측은 113 그대로 `not_recorded_at_analysis_time`.
 - R11 (원격 불가, D5). 첫 등록의 사전 검색이 전송 오류면 `tracking_unreachable`(14)이고 행을 쓰지 않는다. 이미 있는 행의 전송 실패는 099 재시도 일정(`queued`)이다.
 - R12 (가림, NFR-10). 출력은 계약 3.4절 JSON 하나(정렬 키·ASCII)이고 `source_id`·경로·salt·URI·실험 이름·`last_error`·`artifact_uri`·예외 문구가 없다. outbox 바이트·MLflow 요청에 합성 `SECRET`·임시 경로가 없다. stderr 빔.
 - R13 (의존 방향). `backfill_register.py`는 계약 1절 import만 쓴다. `api`·`ingest`·`db`·`tracking`·`segmentation`·`recognition`은 새 모듈을 import하지 않는다.
+- R15 (소급 전용 명시 재시도, D10). `retry_stopped=True`(CLI `--retry-stopped`)일 때만, 그리고 아래가 **모두** 참일 때만 115 `requeue_one(backfill_path, key, now_ms=, spool_sha256=저장 스풀 해시)`로 그 키 행 하나를 `stopped → pending`으로 되돌린 뒤 R8의 업로더 단 `drain`으로 보낸다:
+  소급 outbox에 그 키 행이 있고 `stopped`다 · 다시 만든 계획(`registered_ms = created_ms`)의 `add_terminal`이 `DUPLICATE`(원래 사실과 같음) · 계획 artifact가 `ready`이고 다시 인코딩한 스풀이 저장 스풀과 같은 버전·같은 본문 ·
+  115 가드(행 `stopped`·이유 `permanent`/`attempts_exhausted`·식별 `resolved`/`unresolved`·저장값 형식) + 파일 이름 `backfill-outbox.db` + 파일 안 모든 행 `run_kind == backfill` + 그 키 스풀 `sha256 ==` 넘긴 해시가 백업 전·백업 검증·잠금 안 재확인에서 모두 참(계약 2.4절).
+  하나라도 아니면 `requeue_refused`(15)이고 115가 이미 만든 백업 파일 말고는 아무것도 바뀌지 않으며 네트워크 0이다. 스풀은 지우거나 바꾸지 않고 그대로 업로더가 올린다. 성공한 재시도의 보고는 115 백업 파일 이름을 `requeue_backup`에 싣는다.
 - R14 (099 키 필터, D9). `claim_next(owner, *, now_ms, analysis_key=None)`·`run_once(*, analysis_key=None)`·`drain(*, limit, analysis_key=None)`. `None`이면 지금 SQL·순서·임대·재시도 그대로(기존 099 테스트 무수정 통과). 키를 주면 선택 조건에 `analysis_key == 키` 하나만 더한다 — 기한·임대 만료·`pending` 조건, 백오프·멈춤·임대 갱신은 같다.
 
 ## 수용 기준
@@ -85,13 +92,16 @@ T1·T2·T3로 끝난다.
 - AC-1 (R5, R6, R8, R10 — T2). S1을 처음 등록하면 `registered`·`enqueue=added`이고, 가짜 MLflow에 Run 하나가 `start_time == T0`·여는 태그 == `plan.opening.tags`(+ 키 태그)로 생기며, `log-batch`가 `plan.terminal.record`를 싣고 PUT 11개(`manifest.json` 마지막)의 바이트 == `plan.bundle`, `runs/update` 끝 시각 `T0+270000`·`FINISHED`, 소급 outbox 행 `finalized`·스풀 없음.
   보고의 시각 넷은 113 dry-run과 같은 값(`registered_at == as_of ==` 실행 시각, `analysis_created_at` 원래)이다.
   소급 outbox에 기한 된 다른 분석 행(먼저 `queued`로 남은 다른 키)이 있어도 S1 등록은 그 행을 건드리지 않는다(행 바이트·요청 0, D9).
-- AC-2 (R7, R9, R10 — T2). 같은 분석을 나중 시각에 다시 등록하면 `duplicate`·`registered`·같은 `run_id`·시각 넷 그대로이고 새 요청이 0이다. 첫 등록이 일시 오류로 `queued`였고 그 뒤 트랙이 바뀐 스냅샷으로 다시 등록하면 `conflict`이고 종료 사건 본문이 첫 계획 그대로이며 MLflow에 첫 기록이 올라간다.
-  `permanent`로 멈춘 행은 `stopped`로 보고되고, 재실행은 요청 0·스풀·사건 그대로이며, 115 `requeue_one` 뒤 재실행에서 `registered`가 된다.
+- AC-2 (R7, R9, R10, R15 — T2). 같은 분석을 나중 시각에 다시 등록하면 `duplicate`·`registered`·같은 `run_id`·시각 넷 그대로이고 새 요청이 0이다. 첫 등록이 일시 오류로 `queued`였고 그 뒤 트랙이 바뀐 스냅샷으로 다시 등록하면 `conflict`이고 종료 사건 본문이 첫 계획 그대로이며 MLflow에 첫 기록이 올라간다.
+  `permanent`로 멈춘 행은 `stopped`로 보고되고, 기본 재실행은 `stopped`·요청 0·스풀·사건 그대로·백업 파일 0이며, 115 기본 `requeue_one`은 그 행을 `spool_present`로 거절하고 파일 바이트가 같다(115 정책 유지).
+  `retry_stopped=True` 재실행은 115 백업 하나(`tracking-outbox-requeue-<key>-<now_ms>.sqlite3`, 바꾸기 전 `stopped` 행·스풀 그대로)를 남기고 같은 `run_id`로 `registered`·PUT 11개(`store` 바이트 == 첫 `plan.bundle.files`)가 되며 보고 `requeue_backup ==` 그 이름이다.
+- AC-2b (R15 — T2). `retry_stopped=True`가 아래에서 모두 `requeue_refused`이고 행·사건·스풀 바이트가 같고 요청 0: 행 없음(첫 등록) · `pending` 행 · `finalized` 행 · 트랙이 바뀐 스냅샷(`CONFLICT`) · 저장 스풀 본문 변조 · 멈춘 이유 `artifacts_corrupt`(115 `reason_not_allowed`).
+  115 `requeue_one(..., spool_sha256=)` 직접 호출은 파일 이름이 `backfill-outbox.db`가 아니면 `path_refused`, 파일에 `run_kind != backfill` 행이 있거나 해시가 다르거나 스풀이 없으면 `spool_mismatch`이고 백업 파일·바이트 변화가 없다. `spool_sha256` 없는 기존 115 테스트는 무수정 통과한다.
 - AC-3 (R4, R5a, R6, R11 — T2). 앱 outbox에 같은 키 실시간 행이 있으면 `live_run_exists`·소급 outbox 파일 없음·요청 0. MLflow에 같은 키 Run이 있으면 `exists`·그 `run_id`·소급 outbox 행 없음·`runs/create`·`log-batch`·PUT 0. artifact `invalid_input`·스풀 인코딩 실패면 `artifacts_unavailable`·행 없음·요청 0.
   사전 검색 전송 오류면 `tracking_unreachable`·행 없음. 앱 outbox가 없음·DB 아님·소급 outbox와 같은 경로면 `outbox_unavailable`·파일 생기지 않음.
   `backfill-outbox.db`가 앱 outbox·원본 DB의 하드 링크이거나 심볼릭 링크(끊긴 링크 포함)면 `outbox_unavailable`이고 앱 outbox·원본 DB 바이트가 같으며 요청 0이다.
-- AC-4 (R9, R12, R13 — T2). 보고 JSON 키 셋이 계약 3.4절과 같고 결정적이다. 보고·outbox 바이트·MLflow 요청 경로·본문에 `SECRET`·`SALT`·`PATH_TOKEN`·임시 경로·`"source_id"`가 없다. 새 모듈 import 집합 == 계약 1절(`ast`), `finalize`·`stop`·`requeue` 호출 0, 역방향 import 0.
-- AC-5 (R1, R2, R3, R12 — T3). CLI `--register`가 S1 파일 DB(`SPECIAL_NAME`)·앱 outbox·가짜 MLflow로 0과 `render_registration` 출력 하나를 내고, 앱 DB `fingerprint`·작업 폴더(`data/` 없음)가 그대로, stderr 빔, 실제 소켓 없음. 상태·거절이 계약 4절 종료 코드표대로다.
+- AC-4 (R9, R12, R13 — T2). 보고 JSON 키 셋이 계약 3.4절과 같고 결정적이다. 보고·outbox 바이트·MLflow 요청 경로·본문에 `SECRET`·`SALT`·`PATH_TOKEN`·임시 경로·`"source_id"`가 없다. 새 모듈 import 집합 == 계약 1절(`ast`), `finalize`·`stop`·`requeue` 속성 호출 0, `requeue_one` 호출은 `retry_stopped` 조건 아래 하나뿐이고 `spool_sha256` 키워드가 있음, 역방향 import 0.
+- AC-5 (R1, R2, R3, R12 — T3). CLI `--register`가 S1 파일 DB(`SPECIAL_NAME`)·앱 outbox·가짜 MLflow로 0과 `render_registration` 출력 하나를 내고, 앱 DB `fingerprint`·작업 폴더(`data/` 없음)가 그대로, stderr 빔, 실제 소켓 없음. 상태·거절이 계약 4절 종료 코드표대로다(`requeue_refused` 15). `--retry-stopped`가 있을 때만 `retry_stopped=True`가 넘어가고 기본은 `False`다.
   R1의 사용법 오류는 64이고 환경·DB를 건드리지 않는다. dry-run 출력은 113과 바이트 같고 HTTP 클라이언트를 만들지 않는다. 113 테스트는 import 집합 한 곳 말고 무수정 통과한다.
 
 ## 결정 (2026-12-24 총괄 확정)
@@ -103,9 +113,10 @@ T1·T2·T3로 끝난다.
 | D3 | 재실행의 등록 시각 | **소급 outbox 행의 `created_ms`(첫 등록 시각)를 다시 씀** → 같은 사실 `duplicate`, 트랙 변경 `conflict`(첫 기록 유지, 113 FB-3) | 매 실행 시각 — 늘 `conflict`(관찰 3) · 재실행 거절 — 일시 오류 뒤 이어 보낼 길이 없음 | T2 |
 | D4 | artifact가 준비되지 않은 첫 등록 | **쓰기 전 거절 `artifacts_unavailable`(9).** 소급은 언제든 다시 만들 수 있으므로 멈출 행을 만들지 않음 | 116 D2처럼 스풀 없는 종료 기록 — 업로더 아래 `artifacts_absent`로 영구 멈춤(115 대상 아님) | T2 |
 | D5 | 사전 검색이 안 될 때 | **`tracking_unreachable`(14), 행 없음** — 확인 못 한 채 쓰면 나중에 송신기가 남의 Run에 붙을 수 있음 | 쓰고 `queued` — D2 보호가 빠짐 | T2 |
-| D6 | C2 적용 | **보존·수동 재시도만**: 멈춘 행은 `stopped`(13) 보고, 재실행은 네트워크 0, 115 `requeue` 뒤 재실행이 이어 보냄. 폐기·끝내기·Run 상태 변경·자동 requeue 없음. **경로 분리**: 쓰기로 열기 전에 소급 outbox가 앱 outbox·원본 DB와 같은 파일(같은 경로·심볼릭 링크·하드 링크)이면 거절(R5a) | — (사용자 결정) | T2 |
+| D6 | C2 적용 | **보존·수동 재시도만**: 멈춘 행은 `stopped`(13) 보고, 기본 재실행은 네트워크 0, 운영자가 명시한 `--retry-stopped` 재실행만 115 검사를 거쳐 되살려 이어 보냄(D10). 폐기·끝내기·Run 상태 변경·자동 requeue 없음. **경로 분리**: 쓰기로 열기 전에 소급 outbox가 앱 outbox·원본 DB와 같은 파일(같은 경로·심볼릭 링크·하드 링크)이면 거절(R5a) | — (사용자 결정) | T2 |
 | D7 | CLI 표면 | **같은 CLI `python -m setlister.pipeline.backfill`에 `--register` + `--outbox PATH`(앱 outbox, 필수, 파일 경로만 — 113 D3).** 둘 다 없으면 113대로 10 | 별도 모듈 CLI — 089 7절·113 FB-1의 "같은 CLI 플래그"와 다름 · 환경 변수로 outbox 경로 — 113 D3과 어긋남 | T3 |
-| D8 | 종료 코드 | `registered`·`exists` 0, `artifacts_unavailable` 9, `live_run_exists` 11, `queued` 12, `stopped` 13, `tracking_unreachable` 14, `outbox_unavailable` 6(앱 DB와 같은 "열 수 없음", C2 경로 분리 거절 포함). 113 코드 그대로 | 상태를 모두 0 — 자동화가 미완료를 못 봄 | T3 |
+| D8 | 종료 코드 | `registered`·`exists` 0, `artifacts_unavailable` 9, `live_run_exists` 11, `queued` 12, `stopped` 13, `tracking_unreachable` 14, `requeue_refused` 15(D10), `outbox_unavailable` 6(앱 DB와 같은 "열 수 없음", C2 경로 분리 거절 포함). 113 코드 그대로 | 상태를 모두 0 — 자동화가 미완료를 못 봄 | T3 |
+| D10 | 소급 멈춘 행(스풀 있음)의 수동 재시도 — 115 D8 `spool_present`와 AC-2 충돌(T2 STOPPED) | **소급 전용 명시 재시도.** `register_backfill(..., retry_stopped=True)`(CLI `--retry-stopped`, 기본 꺼짐)만 115 `requeue_one`에 선택 키워드 `spool_sha256`을 넘긴다. 115는 그 키워드가 있을 때만 스풀을 허용하되 파일 이름 `backfill-outbox.db`·파일 안 모든 행 `run_kind=backfill`·그 키 스풀 해시 일치를 백업 전·백업 검증·잠금 안에서 확인한다(아니면 `path_refused`/`spool_mismatch`). 119는 그 전에 `DUPLICATE`(원래 사실)·다시 인코딩한 스풀 == 저장 스풀을 확인한다. 되살린 뒤 같은 실행이 업로더 단 `drain(analysis_key=key)`로 보낸다. 115 CLI·기본 가드·`requeue_one` 기본 호출·종료 코드 기존 값 무변경 | (a) 115 `spool_present` 해제(전역) — 업로더 없는 앱 송신기가 스풀을 지움(115 D8 이유 그대로) · (b) 스풀 삭제 뒤 requeue — artifact 없이 끝남(C2 위반) · (c) `backfill_register`가 115 백업·가드를 복사 — 검증 중복, 115 백업 검증이 스풀을 거절 · (d) AC-2 기대를 `stopped` 영구로 낮춤 — C2 "관리자 수동 재시도" 길이 없음 · (e) 자동 requeue — C2 위반 | T2·T3 |
 | D9 | 한 실행이 보내는 범위 | **지정한 분석 키 하나만.** 099 `claim_next`·`run_once`·`drain`에 선택 키워드 `analysis_key` 하나를 더해 `drain(limit=20, analysis_key=key)`. 기본(`None`) 경로·재시도·임대 의미 무변경. 소급 outbox 전용 DB 유지 | `drain(limit=20)` 키 무관 — 앞서 `queued`로 남은 다른 분석 행을 보냄(관찰 9), 분석 하나만 등록하라는 승인(Dev 분석 1)과 어긋남 · 소급 outbox를 분석마다 따로 — 파일이 늘고 114·115 조회가 복잡해짐 | T1·T2 |
 
 ## 범위 밖
@@ -126,6 +137,8 @@ T1·T2·T3로 끝난다.
 - 2026-12-24 설계: 113 `BackfillRefusal`에 이유 넷을 더한다(`render_refusal` 하나로 거절 출력 통일). 113 `render_refusal` 매개변수 테스트는 `list(BackfillRefusal)`이라 새 이유도 덮는다.
 - 2026-12-24 총괄 확정: D1~D8은 `864a86f` 권고 그대로 확정. C2에 경로 분리를 더한다 — 쓰기로 열기 전에 소급 outbox가 앱 outbox·원본 DB의 별칭(같은 경로·심볼릭 링크·하드 링크)이면 거절(R5a, 계약 2.3절 1).
 - 2026-12-24 총괄 확정 D9: 등록은 지정한 분석만 보낸다. 키 무관 `drain(limit=20)`은 앞서 남은 다른 소급 행을 보낼 수 있어 "Dev 분석 1만" 승인과 어긋난다(관찰 9). 전용 소급 DB는 유지하고, 099 선택·송신 경로에 좁은 선택 키워드 `analysis_key`를 더한다(기본 경로·재시도·임대 의미 무변경, R14). 그 밖의 선택 기능은 더하지 않는다.
+
+- 2026-12-24 설계(Claude, D10): T2 구현이 AC-2에서 115 D8 `spool_present`(`outbox_requeue.py:180-181`)와 부딪혀 STOPPED(`.agent-reports/119-T2.md`). 사용자 C2(보존·관리자 명시 재시도만)를 지키며 115 기본 동작을 그대로 두는 가장 좁은 길로 소급 전용 명시 재시도를 정했다(R15, 계약 2.4절). 115 D8은 G-Z5·C2가 닫혀 있는 동안의 거절이었고 C2가 결정된 지금도 앱 outbox(업로더 없을 수 있음)에는 그대로 유지한다 — 스풀 허용은 업로더 단 CLI만 비우는 전용 소급 outbox에서, 원래 사실·원래 스풀과 해시가 맞는 지정 키 하나에만 적용한다. 115 문서는 이 스펙 단계에서 고치지 않았다(115 확장은 이 계약 2.4절이 기준, 총괄이 115 문서 정리).
 
 ## 미결 사항
 

@@ -1,7 +1,8 @@
 # 119 계약
 
-1~5절은 T1·T2·T3의 기준이다. **확정**(2026-12-24 총괄: D1~D8 + C2 경로 분리, D9 = 지정 키만 전송). 바뀌면 이 문서를 먼저 고친다. 값·이름·문구·시그니처는 구현에서 그대로 복사한다.
-여기 적지 않은 089·094·099·102·104·105·106·110·113·114·115·116 계약은 **바뀌지 않는다.** 113 계약은 아래 두 곳만 넓힌다: 3.1절 `BackfillRefusal`(이유 넷 추가), 1절 `backfill.py` import 집합(4절). 099 계약은 2.0절의 선택 키워드 하나만 넓힌다(기본 동작 무변경).
+1~5절은 T1·T2·T3의 기준이다. **확정**(2026-12-24 총괄: D1~D8 + C2 경로 분리, D9 = 지정 키만 전송). D10(소급 전용 명시 재시도, 2.4절)은 T2 STOPPED 뒤 Claude 설계. 바뀌면 이 문서를 먼저 고친다. 값·이름·문구·시그니처는 구현에서 그대로 복사한다.
+여기 적지 않은 089·094·099·102·104·105·106·110·113·114·115·116 계약은 **바뀌지 않는다.** 113 계약은 아래 두 곳만 넓힌다: 3.1절 `BackfillRefusal`(이유 다섯 추가), 1절 `backfill.py` import 집합(4절). 099 계약은 2.0절의 선택 키워드 하나만 넓힌다(기본 동작 무변경).
+115 계약은 2.4절만 넓힌다: 상수 `BACKFILL_OUTBOX_FILENAME`, 거절 이유 `spool_mismatch`(종료 코드 16), 선택 키워드 `spool_sha256: str | None = None`. 기본값이면 115 가드·백업·CLI 동작과 기존 거절·종료 코드가 그대로다.
 
 ## 1. 모듈 배치와 의존 규칙
 
@@ -10,11 +11,12 @@
 | `src/setlister/tracking/outbox.py` (기존 099) | `claim_next`에 선택 키워드 `analysis_key`(2.0절)만 | T1 |
 | `src/setlister/tracking/sender.py` (기존 099) | `run_once`·`drain`에 선택 키워드 `analysis_key`(2.0절)만 | T1 |
 | `tests/test_tracking_sender.py` (기존 099) | 2.0절 테스트 하나 덧붙임(기존 테스트 무수정) | T1 |
-| `src/setlister/pipeline/backfill_plan.py` (기존 113) | `BackfillRefusal`에 이유 넷 추가(2.1절)만 | T2 |
+| `src/setlister/tracking/outbox_requeue.py` (기존 115) | 2.4절 소급 스풀 조건만(기본 경로 무변경) | T2 |
+| `src/setlister/pipeline/backfill_plan.py` (기존 113) | `BackfillRefusal`에 이유 다섯 추가(2.1절)만 | T2 |
 | `src/setlister/pipeline/backfill_register.py` (새) | 2.1~2.3절 | T2 |
 | `src/setlister/pipeline/backfill.py` (기존 113) | 4절 — 인자·분기·종료 코드·`transport` | T3 |
 | `tests/backfill_fixtures.py` (기존 113 도우미) | 5.1절 덧붙임만(기존 이름 무수정). T3는 상수 `REGISTER_IMPORTERS` 값 하나만 | T2·T3 |
-| `tests/test_backfill_register.py` (새, `pytest.mark.integration` — 임시 outbox 파일·가짜 MLflow) | 2.1~2.3·3절, 5.2절 | T2 |
+| `tests/test_backfill_register.py` (새, `pytest.mark.integration` — 임시 outbox 파일·가짜 MLflow) | 2.1~2.4·3절, 5.2절 | T2 |
 | `tests/test_backfill_register_cli.py` (새, `pytest.mark.integration` — 임시 파일 DB) | 4절, 5.3절 | T3 |
 | `tests/test_backfill_cli.py` (기존 113) | `test_cli_module_imports_and_dependency_direction`의 기대 집합에 4절 새 import 여섯 이름만 | T3 |
 
@@ -22,10 +24,11 @@
   `enum`(`StrEnum`), `sqlite3`, `collections.abc`(`Callable`), `pathlib`(`Path`), `pydantic`(`BaseModel`·`ConfigDict`), `sqlalchemy.exc`(`SQLAlchemyError`),
   `setlister.pipeline.analysis_snapshot`(`AnalysisSnapshot`), `setlister.pipeline.backfill_plan`(`ArtifactStatus`·`BackfillRefusal`·`BackfillRefused`·`RunPlan`·`backfill_plan`),
   `setlister.tracking.artifacts`(`canonical_json`), `setlister.tracking.outbox`(`EnqueueResult`·`OutboxError`·`OutboxPayloadError`·`RowState`·`StopReason`·`TrackingOutbox`·`ensure_outbox_schema`·`make_outbox_engine`),
-  `setlister.tracking.outbox_inspect`(`OutboxUnavailableError`·`open_outbox_read_only`), `setlister.tracking.rest`(`MlflowRestClient`·`TrackingTransportError`),
+  `setlister.tracking.outbox_inspect`(`OutboxUnavailableError`·`open_outbox_read_only`), `setlister.tracking.outbox_requeue`(`BACKFILL_OUTBOX_FILENAME`·`RequeueRefused`·`requeue_one`), `setlister.tracking.rest`(`MlflowRestClient`·`TrackingTransportError`),
   `setlister.tracking.sender`(`OutboxSender`), `setlister.tracking.spool`(`ArtifactSpoolError`·`encode_artifact_facts`), `setlister.tracking.uploader`(`SpoolArtifactUploader`).
-- **그 밖은 import하지 않는다.** 특히 `httpx`·`socket`·`logging`·`os`·`time`·`setlister.api`·`setlister.ingest`·`setlister.db.database`, `setlister.tracking`의 `recorder`·`lifecycle`·`outbox_requeue`, `setlister.pipeline.live_facts`·`live_tracking`.
-- **부르지 않는 것**(T2 `ast` 테스트): 속성 호출 `finalize`·`stop`·`requeue`·`record_failure`·`release`·`claim_next`·`update_run`·`set_tag` — 이 모듈에서 0건(행 상태 변경은 `OutboxSender` 안에서만).
+- **그 밖은 import하지 않는다.** 특히 `httpx`·`socket`·`logging`·`os`·`time`·`setlister.api`·`setlister.ingest`·`setlister.db.database`, `setlister.tracking`의 `recorder`·`lifecycle`, `setlister.pipeline.live_facts`·`live_tracking`.
+- **부르지 않는 것**(T2 `ast` 테스트): 속성 호출 `finalize`·`stop`·`requeue`·`record_failure`·`release`·`claim_next`·`update_run`·`set_tag` — 이 모듈에서 0건(행 상태 변경은 `OutboxSender` 안에서, 그리고 명시 재시도의 115 `requeue_one` 한 곳에서만).
+- **`requeue_one`**(T2 `ast` 테스트): 호출은 `_retry_stopped` 안 1건이고 키워드 `spool_sha256`이 있다. `_retry_stopped` 호출은 `register_backfill` 안 1건이고 조건 `retry_stopped`를 담은 `if` 본문 안이다.
 - **의존 방향**: `src/setlister/{api,ingest,db,tracking,segmentation,recognition}/**`은 `backfill_register`를 import하지 않는다. `src/`에서 `backfill_register`를 import하는 곳은 `pipeline/backfill.py` 하나다.
 - 시계·환경 변수·로그를 직접 쓰지 않는다(시계는 인자 `now_ms`·`clock_ms`). 파일 쓰기는 소급 outbox(099 엔진)뿐이고 앱 outbox는 114로 읽기만 한다. `Any`·맨 컬렉션·`# type: ignore`·`model_construct`·새 `pragma: no cover` 금지. 새 의존성·락파일 변경 없음.
 
@@ -59,6 +62,7 @@ def drain(self, *, limit: int, analysis_key: str | None = None) -> list[PassResu
     ARTIFACTS_UNAVAILABLE = "artifacts_unavailable"
     LIVE_RUN_EXISTS = "live_run_exists"
     TRACKING_UNREACHABLE = "tracking_unreachable"
+    REQUEUE_REFUSED = "requeue_refused"  # D10 -- 명시 재시도 조건 불충족(2.3절 7a, 2.4절)
 ```
 
 `render_refusal`은 그대로 쓴다(키 셋 `{report_schema, status, reason}`).
@@ -66,7 +70,7 @@ def drain(self, *, limit: int, analysis_key: str | None = None) -> list[PassResu
 ### 2.2 이름
 
 ```python
-BACKFILL_OUTBOX_FILENAME = "backfill-outbox.db"
+# BACKFILL_OUTBOX_FILENAME은 115 outbox_requeue에서 import한다(2.4절, 이 모듈 이름으로도 그대로 보임)
 REGISTER_DRAIN_LIMIT = 20
 REGISTER_REPORT_SCHEMA = "1"
 _LIVE_ROW_SQL = "SELECT count(*) FROM tracking_outbox_runs WHERE analysis_key = ?"
@@ -89,6 +93,7 @@ class RegisterReport(BaseModel):
     enqueue: EnqueueResult | None  # added | duplicate | conflict; EXISTS면 None
     run_id: str | None
     stop_reason: StopReason | None
+    requeue_backup: str | None  # D10: 명시 재시도가 되살린 경우 115 백업 파일 이름(경로 아님), 아니면 None
     timestamps: dict[str, str]
 
 
@@ -102,6 +107,7 @@ def register_backfill(
     client: MlflowRestClient,
     experiment: str,
     clock_ms: Callable[[], int],
+    retry_stopped: bool = False,
 ) -> RegisterReport: ...
 
 
@@ -124,24 +130,77 @@ def render_registration(report: RegisterReport) -> bytes: ...
    4~8의 outbox 호출(`snapshot`·`add_terminal`)에서 난 `OutboxPayloadError`는 그대로 낸다(코드 결함 — 113 AC-1이 유효성을 보장). 그 밖의 `OutboxError`·`SQLAlchemyError` → `OUTBOX_UNAVAILABLE`.
 4. **등록 시각(D3).** `stored = outbox.snapshot(analysis_key)`. `registered_ms = stored.created_ms if stored is not None else now_ms`.
 5. **계획(113 그대로).** `plan = backfill_plan(snapshot, analysis_key=analysis_key, registered_ms=registered_ms)`. `BackfillRefused`는 그대로 낸다.
+5a. **명시 재시도 전제(D10).** `retry_stopped`이고 (`stored is None` 또는 `stored.state is not RowState.STOPPED`)이면 `REQUEUE_REFUSED` — 6·7에 들어가지 않으므로 행·사건·스풀을 쓰지 않고 네트워크 0(3에서 만든 빈 스키마 파일은 다른 거절과 같이 남을 수 있음). 한 `if` 식.
 6. **첫 등록(`stored is None`).**
    1. `plan.artifact_status is not ArtifactStatus.READY` 또는 `plan.artifacts is None` → `ARTIFACTS_UNAVAILABLE`(D4).
    2. `spool = encode_artifact_facts(plan.artifacts, opening=plan.opening, terminal=plan.terminal)`. `ArtifactSpoolError` → `ARTIFACTS_UNAVAILABLE`.
    3. 사전 검색(D2 원격·D5): `experiment_id = client.get_or_create_experiment(experiment)`, `runs = client.find_runs(experiment_id, analysis_key)`. `TrackingTransportError` → `TRACKING_UNREACHABLE`.
-      `runs`가 비어 있지 않으면 `RegisterReport(status=EXISTS, analysis_key=…, enqueue=None, run_id=runs[0].run_id, stop_reason=None, timestamps=_timestamps(plan))`를 반환한다 — outbox에 행을 쓰지 않는다.
+      `runs`가 비어 있지 않으면 `RegisterReport(status=EXISTS, analysis_key=…, enqueue=None, run_id=runs[0].run_id, stop_reason=None, requeue_backup=None, timestamps=_timestamps(plan))`를 반환한다 — outbox에 행을 쓰지 않는다.
    4. `enqueue = outbox.add_terminal(plan.opening, plan.terminal, now_ms=registered_ms, artifact_spool=spool)` (여는 행·종료 사건·스풀 한 트랜잭션, 105).
 7. **재실행(`stored is not None`).** `enqueue = outbox.add_terminal(plan.opening, plan.terminal, now_ms=registered_ms, artifact_spool=None)` — 종료 사건이 이미 있으므로 `DUPLICATE`(같은 본문) 또는 `CONFLICT`(첫 기록 유지)이고 아무것도 쓰지 않는다. 사전 검색·artifact 검사를 하지 않는다.
+7a. **명시 재시도(D10, `retry_stopped`일 때만).** `requeue_backup = _retry_stopped(outbox, backfill_path, plan, enqueue, analysis_key=analysis_key, now_ms=now_ms)`. 아니면 `requeue_backup = None`이고 7a는 아무것도 하지 않는다(기본 재실행은 멈춘 행을 그대로 둠).
+   `_retry_stopped`(순서대로, 어느 하나라도 실패하면 `BackfillRefused(REQUEUE_REFUSED)`):
+   1. `enqueue is EnqueueResult.DUPLICATE`(원래 사실과 같음 — `CONFLICT`면 거절)·`plan.artifact_status is ArtifactStatus.READY`·`plan.artifacts is not None` — 한 `if` 식.
+   2. `spool = encode_artifact_facts(plan.artifacts, opening=plan.opening, terminal=plan.terminal)`(`ArtifactSpoolError` → 거절), `stored_spool = outbox.artifact_spool(analysis_key)`.
+      `stored_spool is None` 또는 `(stored_spool.artifact_schema_version, stored_spool.body) != (spool.artifact_schema_version, spool.body)`면 거절 — 한 `if` 식. 스풀은 읽기만 한다.
+   3. `_, backup = requeue_one(backfill_path, analysis_key, now_ms=now_ms, spool_sha256=stored_spool.sha256)`(115, 2.4절). `RequeueRefused` → 거절(115가 이미 남긴 백업 파일은 115 규칙대로 남는다). `backup`을 돌려준다.
+   115 `requeue_one`은 자기 `sqlite3` 연결로 같은 파일을 연다 — 소급 outbox 엔진은 열린 트랜잭션이 없으므로 그대로 둔다(`dispose`는 3의 `finally`).
 8. **전송(099·106, D9).** `row = outbox.snapshot(analysis_key)`. `row.state == RowState.PENDING`이면
    `OutboxSender(outbox, client, experiment=experiment, clock_ms=clock_ms, upload_artifacts=SpoolArtifactUploader(outbox, client)).drain(limit=REGISTER_DRAIN_LIMIT, analysis_key=analysis_key)` 뒤 `row = outbox.snapshot(analysis_key)`.
    `finalized`·`stopped` 행은 보내지 않는다(네트워크 0, D6). 소급 outbox의 다른 키 행은 기한이 됐어도 잡지 않는다(2.0절, D9).
-9. **보고.** `status` = `{FINALIZED: REGISTERED, PENDING: QUEUED, STOPPED: STOPPED}[row.state]`, `run_id = row.run_id`, `stop_reason = StopReason(row.stop_reason) if row.stop_reason is not None else None`, `enqueue`, `timestamps = _timestamps(plan)`.
+9. **보고.** `status` = `{FINALIZED: REGISTERED, PENDING: QUEUED, STOPPED: STOPPED}[row.state]`, `run_id = row.run_id`, `stop_reason = StopReason(row.stop_reason) if row.stop_reason is not None else None`, `enqueue`, `requeue_backup`(7a, 6·`EXISTS`는 `None`), `timestamps = _timestamps(plan)`.
 
 `_timestamps(plan)` = 113 3.3절과 같은 네 값:
 `{"analysis_created_at": plan.opening.tags["tracksync.analysis_created_at"], "analysis_terminal_at": plan.terminal.record.tags["tracksync.analysis_terminal_at"], "as_of": plan.terminal.record.tags["tracks.as_of"], "registered_at": plan.opening.tags["tracksync.registered_at"]}`.
 
-- 보장: 소급 outbox의 모든 행은 `run_kind=backfill`이고 업로더 단 송신기만 비우며, 한 실행은 지정한 키 행만 잡는다. 새 모듈은 행을 지우거나 끝내거나 되살리지 않는다(C2).
+- 보장: 소급 outbox의 모든 행은 `run_kind=backfill`이고 업로더 단 송신기만 비우며, 한 실행은 지정한 키 행만 잡는다. 새 모듈은 행·스풀을 지우거나 끝내지 않는다(C2). 되살리기는 운영자가 준 `retry_stopped`의 7a 한 곳뿐이고 115 백업·자격·잠금 검사를 거친다(D10).
 - 동시 실행(같은 키 둘): 099 `BEGIN IMMEDIATE`가 `add_terminal`을 직렬화한다 — 둘째는 `DUPLICATE`/`CONFLICT`, 전송은 임대(lease)로 한 번. 따로 막지 않는다.
 - 사전 검색과 송신기 검색 사이에 다른 쪽이 같은 키 Run을 만들 수 있는 짧은 경합은 099 동작(가장 이른 Run에 붙음)으로 남는다. 로컬 실시간 행은 2에서 막힌다.
+
+### 2.4 115 소급 스풀 조건 (`outbox_requeue.py`, T2, D10)
+
+바뀌는 것은 아래뿐이다. 그 밖의 115 함수·SQL·상수·거절 순서·백업 규칙(D6·D9)·`apply_requeue`·`main`·`parse_requeue_args`·import는 그대로다(115 `REQUEUE_MODULE_IMPORTS` 무변경).
+
+```python
+BACKFILL_OUTBOX_FILENAME = "backfill-outbox.db"
+_BACKFILL_SPOOL_SQL = (
+    "SELECT (SELECT count(*) FROM tracking_outbox_artifacts WHERE analysis_key = :key AND sha256 = :sha256), "
+    "(SELECT count(*) FROM tracking_outbox_runs WHERE run_kind != 'backfill')"
+)
+
+
+class RequeueRefusal(StrEnum):
+    # ... 기존 13개 그대로, 끝에
+    SPOOL_MISMATCH = "spool_mismatch"
+
+
+# EXIT_CODES에 덧붙임(기존 값 무변경): RequeueRefusal.SPOOL_MISMATCH: 16
+
+
+def read_requeue_guard(
+    db: sqlite3.Connection, analysis_key: str, *, spool_sha256: str | None = None
+) -> tuple[RowGuard, TableCounts]: ...
+def _verify_backup(
+    partial: Path, guard: RowGuard, counts: TableCounts, *, spool_sha256: str | None = None
+) -> None: ...
+def write_verified_backup(
+    source: Path, guard: RowGuard, counts: TableCounts, *, now_ms: int, spool_sha256: str | None = None
+) -> str: ...
+def requeue_one(
+    outbox: Path, analysis_key: str, *, now_ms: int, spool_sha256: str | None = None
+) -> tuple[RowGuard, str]: ...
+```
+
+- `read_requeue_guard`: 지금의 `if spool_count > 0: raise SPOOL_PRESENT` **자리에서만** 갈린다(앞뒤 검사·순서 그대로):
+  `spool_sha256 is None`이면 지금 그대로(`spool_count > 0` → `SPOOL_PRESENT`).
+  아니면 `db.execute(_BACKFILL_SPOOL_SQL, {"key": analysis_key, "sha256": spool_sha256}).fetchone() != (1, 0)` → `SPOOL_MISMATCH` — 그 키 스풀이 넘긴 해시와 같은 행 하나이고, 파일 안에 `run_kind != 'backfill'` 행이 0일 때만 통과.
+  (스풀 없음·해시 다름·실시간/다른 종류 행이 섞인 파일은 모두 거절.) 새 SQL은 이 분기에서만 실행된다.
+- `_verify_backup`: `read_requeue_guard(db, guard.analysis_key, spool_sha256=spool_sha256)`. `write_verified_backup`은 받은 키워드를 `_verify_backup`에 넘기기만 한다.
+- `requeue_one`: `resolved = check_outbox_path(outbox)` 바로 뒤 `if spool_sha256 is not None and resolved.name != BACKFILL_OUTBOX_FILENAME: raise RequeueRefused(RequeueRefusal.PATH_REFUSED)`(연결 열기 전, 백업 없음).
+  그 뒤 첫 읽기·`write_verified_backup`·잠금 안 재읽기 셋 모두 `spool_sha256=spool_sha256`을 넘긴다. 기존 `try`(`sqlite3.Error` 처리기)·`finally: db.close()` 구조 그대로(115 `test_commit_outcome_and_close_in_finally`).
+- `apply_requeue`는 그대로다 — 스풀·사건을 건드리지 않고 행만 `pending`으로(115 D10 조건부 `UPDATE`).
+- 115 CLI `main`은 `requeue_one(args.outbox, args.analysis_key, now_ms=now_ms)` 그대로 — 스풀 행은 계속 `spool_present`(13). 앱 outbox에서 스풀 행을 되살리는 길은 여전히 없다(115 D8 유지).
+- 기존 115 테스트(`test_outbox_requeue_{policy,backup,apply,cli,open}.py`)는 무수정 통과한다.
 
 ## 3. 출력 (T2)
 
@@ -155,6 +214,7 @@ def render_registration(report: RegisterReport) -> bytes: ...
   "dry_run": false,
   "enqueue": "added" | "duplicate" | "conflict" | null,
   "report_schema": "1",
+  "requeue_backup": "tracking-outbox-requeue-<32 hex>-<ms>.sqlite3" | null,
   "run_id": "<MLflow run id>" | null,
   "status": "registered" | "exists" | "queued" | "stopped",
   "stop_reason": "<099 StopReason 값>" | null,
@@ -163,18 +223,20 @@ def render_registration(report: RegisterReport) -> bytes: ...
 ```
 
 - 넣지 않는 것: `source_id`, 앱 DB·outbox 경로, salt, 추적 URI, 실험 이름·id, `artifact_uri`, `last_error`, 예외 문구, 태그·기록 본문, artifact 내용.
-- 거절은 113 `render_refusal(reason)` 그대로(새 이유 넷 포함).
+- 거절은 113 `render_refusal(reason)` 그대로(새 이유 다섯 포함). `requeue_refused`는 115 거절 이유·백업 이름을 싣지 않는다(114·폴더 목록으로 확인).
 
 ## 4. CLI (T3, `backfill.py`)
 
 ```text
 python -m setlister.pipeline.backfill --source-id 1 --database /srv/tracksync/setlister.db --register --outbox /srv/tracksync/tracking/outbox.db
+# 멈춘 소급 행을 운영자가 명시적으로 다시 보낼 때만(D10):
+python -m setlister.pipeline.backfill --source-id 1 --database /srv/tracksync/setlister.db --register --outbox /srv/tracksync/tracking/outbox.db --retry-stopped
 ```
 
 - import 추가(정확히 여섯 이름): `httpx`, `setlister.tracking.rest`(`MlflowRestClient`·`build_http_client`), `setlister.pipeline.backfill_register`(`RegisterStatus`·`register_backfill`·`render_registration`).
   (113 계약 1절의 `httpx`·`setlister.tracking.rest` 금지를 이 여섯 이름만큼 푼다. 그 밖의 113 금지는 그대로.)
 - `main` 시그니처에 키워드 하나: `transport: httpx.BaseTransport | None = None`(시험용 이음매, 기본은 실제 전송).
-- 인자 추가: `--register`(플래그), `--outbox`(문자열, 기본 `None`). `add_help=False`·`allow_abbrev=False` 그대로.
+- 인자 추가: `--register`(플래그), `--outbox`(문자열, 기본 `None`), `--retry-stopped`(플래그, 기본 꺼짐 — D10). `add_help=False`·`allow_abbrev=False` 그대로.
 
 ```python
 EXIT_CODES 추가:
@@ -182,6 +244,7 @@ EXIT_CODES 추가:
     BackfillRefusal.ARTIFACTS_UNAVAILABLE: 9,
     BackfillRefusal.LIVE_RUN_EXISTS: 11,
     BackfillRefusal.TRACKING_UNREACHABLE: 14,
+    BackfillRefusal.REQUEUE_REFUSED: 15,
 
 REGISTER_EXIT_CODES: dict[RegisterStatus, int] = {
     RegisterStatus.REGISTERED: 0,
@@ -194,11 +257,11 @@ REGISTER_EXIT_CODES: dict[RegisterStatus, int] = {
 `main` 규칙(113 5절의 단계 번호에 맞춤, 바뀐 곳만):
 
 1. 113 1단계 검사에 더해, 아래는 모두 `USAGE`(64)이고 환경·설정·DB·시계를 건드리지 않는다:
-   `--register`와 `--dry-run`을 함께 줌 · `--outbox`가 있는데 `--register`가 없음 · `--register`가 있는데 `--outbox`가 없음 · `--outbox`가 `sqlite:`·`file:`로 시작하거나 `://`를 담음.
+   `--register`와 `--dry-run`을 함께 줌 · `--outbox`가 있는데 `--register`가 없음 · `--register`가 있는데 `--outbox`가 없음 · `--retry-stopped`가 있는데 `--register`가 없음 · `--outbox`가 `sqlite:`·`file:`로 시작하거나 `://`를 담음.
 2. `--dry-run`도 `--register`도 없으면 113 그대로 `REGISTRATION_NOT_ENABLED`(10).
 3~7. 113 그대로(설정 → 읽기 전용 열기 → `registered_ms` 한 번 → 스냅샷·세션 닫기 → 키). 시계 함수는 `clock = now_ms if now_ms is not None else (기본: time.time_ns() // 1_000_000)` 하나로 정하고 `registered_ms = clock()`.
 8. `--dry-run`: 113 8·9단계 그대로(바이트 같음). HTTP 클라이언트를 만들지 않는다.
-   `--register`: `http = build_http_client(config.timeout_seconds, transport)`, `try:` `report = register_backfill(snapshot, analysis_key=key, now_ms=registered_ms, live_outbox=Path(outbox), source_database=Path(database), client=MlflowRestClient(config.uri, http), experiment=config.experiment, clock_ms=clock)` `finally: http.close()`.
+   `--register`: `http = build_http_client(config.timeout_seconds, transport)`, `try:` `report = register_backfill(snapshot, analysis_key=key, now_ms=registered_ms, live_outbox=Path(outbox), source_database=Path(database), client=MlflowRestClient(config.uri, http), experiment=config.experiment, clock_ms=clock, retry_stopped=args.retry_stopped)` `finally: http.close()`.
    `stdout.write(render_registration(report).decode("ascii"))`, `REGISTER_EXIT_CODES[report.status]` 반환. `BackfillRefused`는 113처럼 `render_refusal`·`EXIT_CODES`.
 
 - 4~8은 113대로 `try/finally: engine.dispose()`(앱 DB 엔진). 출력은 stdout JSON 하나, stderr 없음.
@@ -223,6 +286,8 @@ REGISTER_EXIT_CODES: dict[RegisterStatus, int] = {
 - `backfill_rows(path) -> dict[str, list[tuple[object, ...]]]`: 소급 outbox 파일의 세 표 행(없는 파일이면 `{}`), 읽기 전용 `sqlite3`.
 - `s1_key(sid) -> str`: `analysis_key(SALT.encode(), sid, CREATED)`. `OTHER = "0" * 31 + "1"`(D9 테스트의 다른 분석 키).
 - `source_db(tmp_path) -> Path`: `tmp_path / "app" / "setlister.db"`에 아무 바이트(합성)를 쓴 파일 — `register_backfill`의 `source_database` 인자용(T2는 내용 읽지 않음; 스냅샷은 in-memory).
+- `requeue_backups(folder: Path) -> list[str]`: `folder`의 `tracking-outbox-requeue-*` 파일 이름 정렬 목록(D10 테스트).
+- `change_backfill(path: Path, sql: str, params: tuple[str | int, ...] = ()) -> None`: 합성 변조용 `sqlite3` 쓰기 한 문장(`with closing(...)`, 커밋). 소급 outbox 테스트 파일에만 쓴다.
 
 ### 5.2 등록 (T2, `tests/test_backfill_register.py`)
 
@@ -236,16 +301,18 @@ REGISTER_EXIT_CODES: dict[RegisterStatus, int] = {
 | `test_register_sends_only_the_named_analysis` | 다른 분석 행을 먼저 남김: 같은 S1 스냅샷을 `analysis_key=OTHER`(`"0" * 31 + "1"`, 도우미 상수)로 등록하며 `fail_next["runs/log-batch"] = [503]` → `QUEUED`. 그 뒤 `clock.now`를 OTHER 행 `next_attempt_ms`보다 뒤로(기한 됨, S1 행보다 앞섬), `labels` 비움, `key`로 등록 | `key` 등록 `REGISTERED`. OTHER 행 `backfill_rows` 값(상태·`attempts`·`next_attempt_ms`·임대·사건·스풀)이 등록 전과 같음, 그 등록 중 요청 경로·본문에 OTHER·OTHER `run_id`가 없음(D9) |
 | `test_second_registration_is_a_duplicate_without_network` | 위 뒤 `now_ms`·`clock.now`를 하루 뒤로 다시 | `enqueue == DUPLICATE`, `REGISTERED`, 같은 `run_id`, `timestamps` 첫 실행과 같음, 새 요청 0, 소급 outbox 바이트 표(`backfill_rows`) 같음 |
 | `test_changed_facts_keep_the_first_record` | 첫 실행: `fail_next["runs/log-batch"] = [503]` → 다시: `clock.now += 60_000`, 스냅샷 `s.model_copy(update={"tracks": s.tracks[:-1]})` | 첫 `QUEUED`·`enqueue == ADDED`·`run_id` 있음. 둘째 `enqueue == CONFLICT`, 종료 사건 본문 == 첫 `plan.terminal`, `REGISTERED`, 마지막 `log-batch` 지표 == 첫 `plan.terminal.record`, `timestamps.registered_at` 첫 실행 값 |
-| `test_stopped_rows_are_kept_and_retried_only_by_requeue` | `fail_next["runs/log-batch"] = [400 {"error_code": "INVALID_PARAMETER_VALUE"}]` → 재실행 → 115 `requeue_one(소급 outbox, key, now_ms=clock.now + 1)` → `clock.now += 2` 재실행 | 첫 `STOPPED`·`stop_reason == PERMANENT`. 재실행 `STOPPED`·`enqueue == DUPLICATE`·새 요청 0·스풀 1행·종료 사건 그대로. requeue 뒤 `REGISTERED`·PUT 11개 |
+| `test_stopped_rows_are_kept_until_an_explicit_retry` | `fail_next["runs/log-batch"] = [400 {"error_code": "INVALID_PARAMETER_VALUE"}]` → 기본 재실행 → 115 기본 `requeue_one(소급 outbox, key, now_ms=clock.now + 1)` → `clock.now += 2`, `retry_stopped=True`·`now_ms=clock.now` 재실행 | 첫 `STOPPED`·`stop_reason == PERMANENT`·`requeue_backup is None`. 기본 재실행 `STOPPED`·`enqueue == DUPLICATE`·새 요청 0·스풀 1행·종료 사건 그대로·`requeue_backups == []`. 115 기본 호출은 `RequeueRefused(SPOOL_PRESENT)`·`backfill_rows` 같음·백업 0(115 D8 유지). 명시 재시도 `REGISTERED`·같은 `run_id`·`enqueue == DUPLICATE`·PUT 11개 `store` 바이트 == 첫 `plan.bundle.files`·`requeue_backup == requeue_backups(폴더)[0]`(하나, `tracking-outbox-requeue-{key}-{clock.now}.sqlite3`), 그 백업 파일의 그 키 행 `stopped`·스풀 1행 |
+| `test_retry_stopped_refuses_unless_the_original_stopped_row_matches` | 매개변수 여섯, 모두 `retry_stopped=True`: (a) 행 없음(첫 등록) (b) `fail_next["runs/log-batch"] = [503]`로 `queued` 행 (c) `registered` 행 (d) 멈춘 행 + 트랙 하나 뺀 스냅샷(`CONFLICT`) (e) 멈춘 행 + `change_backfill`로 스풀 `body` 변조 (f) 멈춘 행 + `stop_reason='artifacts_corrupt'`(115 `reason_not_allowed`) | 모두 `BackfillRefused(REQUEUE_REFUSED)`, 그 호출 동안 요청 0, `backfill_rows` 호출 전과 같음((a)는 행 0), `requeue_backups == []` |
+| `test_backfill_spool_requeue_is_narrow` | 멈춘 소급 행(위 400 경로)에 115 `requeue_one(..., spool_sha256=)` 직접: (a) 같은 바이트를 다른 이름 `other.db`로 복사한 파일 + 맞는 해시 (b) `backfill-outbox.db` + `"0" * 64` (c) `add_live_row(소급 outbox, OTHER)` 뒤 맞는 해시 (d) `change_backfill`로 그 키 스풀 행 삭제 뒤 맞는 해시 | (a) `PATH_REFUSED` (b)~(d) `SPOOL_MISMATCH`, 모두 파일 바이트(`backfill_rows`) 같음·`requeue_backups == []`. `EXIT_CODES[RequeueRefusal.SPOOL_MISMATCH] == 16`, 115 CLI 기존 13개 종료 코드 그대로 |
 | `test_live_row_refuses_without_writing` | `add_live_row(app, key)` | `BackfillRefused(LIVE_RUN_EXISTS)`, `tmp_path/"tracking"/"backfill-outbox.db"` 없음, 요청 0, 앱 outbox 바이트 같음 |
 | `test_existing_remote_run_is_reported_not_joined` | 가짜 MLflow에 `client.create_run(…, key, …)`로 Run 하나 미리, `labels` 비움 | `status == EXISTS`, `enqueue is None`, `run_id ==` 그 Run, `labels == ["experiments/get-by-name", "runs/search"]`, 소급 outbox 행 0 |
 | `test_unready_artifacts_are_refused_before_writing` | (a) `s.model_copy(update={"loudness": (50, 101)})` (b) `encode_artifact_facts`를 `ArtifactSpoolError`로 monkeypatch | 둘 다 `ARTIFACTS_UNAVAILABLE`, 행 0, 요청 0 |
 | `test_unreachable_tracking_writes_nothing` | `fail_next["experiments/get-by-name"] = [503]` | `TRACKING_UNREACHABLE`, 행 0, `runs/create` 없음 |
 | `test_unusable_outbox_paths_are_refused` | 앱 outbox 경로: 없음 · 폴더 · 아무 바이트 파일 · 이름이 `backfill-outbox.db`인 정상 outbox · 없는 `source_database` | 모두 `OUTBOX_UNAVAILABLE`, 없는 경로·`backfill-outbox.db`가 새로 생기지 않음(넷째 경우 파일 바이트 같음), 요청 0 |
 | `test_backfill_outbox_aliases_are_refused_before_writing` | `<앱 outbox 폴더>/backfill-outbox.db`를 (a) 앱 outbox의 하드 링크 (b) 원본 DB(`source_db`)의 하드 링크(같은 볼륨, `os.link`) (c) 앱 outbox로 가는 심볼릭 링크 (d) 원본 DB로 가는 심볼릭 링크 (e) 끊긴 심볼릭 링크; (f) 원본 DB 자체가 `<앱 outbox 폴더>/backfill-outbox.db`(정상 SQLite 파일) | 모두 `OUTBOX_UNAVAILABLE`, 앱 outbox·원본 DB 바이트 같음, 링크 대상 쪽 새 파일 없음, 요청 0. (c)~(e)는 링크를 만들 권한이 없으면(Windows `OSError`) 그 경우만 `pytest.skip` — (a)(b)(f)가 같은 줄을 덮어 커버리지는 그대로 |
-| `test_registration_report_carries_no_private_values` | S1 등록 보고 | `json.loads(render_registration(r))` 키 셋 == 3.1절 8개, `json` 왕복 같은 바이트. 보고·소급 outbox 바이트·모든 요청 URL·본문에 `SECRET`·`SALT`·`PATH_TOKEN`·`str(tmp_path)`·`EXPERIMENT`(보고만)·`"source_id"` 없음 |
-| `test_refusal_reasons_render_like_113` | 새 이유 넷 | `render_refusal(r)` == `{"reason": r.value, "report_schema": "1", "status": "refused"}` |
-| `test_register_module_imports_and_dependency_direction` | `ast` | import 집합 == 1절, 금지 속성 호출 0, `drain` 호출에 `analysis_key` 키워드 있음, `src/` 역방향 importer는 `pipeline/backfill.py`만(T2 시점은 0 — 상수 `REGISTER_IMPORTERS`를 도우미에 두고 T3가 값만 바꿈) |
+| `test_registration_report_carries_no_private_values` | S1 등록 보고 | `json.loads(render_registration(r))` 키 셋 == 3.1절 9개, `json` 왕복 같은 바이트. 보고·소급 outbox 바이트·모든 요청 URL·본문에 `SECRET`·`SALT`·`PATH_TOKEN`·`str(tmp_path)`·`EXPERIMENT`(보고만)·`"source_id"` 없음 |
+| `test_refusal_reasons_render_like_113` | 새 이유 다섯 | `render_refusal(r)` == `{"reason": r.value, "report_schema": "1", "status": "refused"}` |
+| `test_register_module_imports_and_dependency_direction` | `ast` | import 집합 == 1절, 금지 속성 호출 0, `drain` 호출에 `analysis_key` 키워드 있음, `requeue_one` 규칙(1절: `_retry_stopped` 안 1건·`spool_sha256` 키워드, `_retry_stopped` 호출은 `retry_stopped` 조건 `if` 안 1건), `src/` 역방향 importer는 `pipeline/backfill.py`만(T2 시점은 0 — 상수 `REGISTER_IMPORTERS`를 도우미에 두고 T3가 값만 바꿈) |
 
 ### 5.3 CLI (T3, `tests/test_backfill_register_cli.py`)
 
@@ -254,8 +321,9 @@ REGISTER_EXIT_CODES: dict[RegisterStatus, int] = {
 | 테스트 | 입력 | 기대 |
 |---|---|---|
 | `test_register_cli_prints_the_registration_and_keeps_the_app_db` | S1 `--register --outbox <앱 outbox>` | 0, 출력 == `render_registration(...)`의 `REGISTERED` 보고(같은 DB·같은 시계로 직접 부른 값과 바이트 같음), 앱 DB `fingerprint` 같음, `cwd/data` 없음, 출력에 `SECRET`·`SALT`·`PATH_TOKEN`·`"source_id"` 없음 |
-| `test_register_cli_exit_codes` | `register_backfill`을 monkeypatch해 상태 넷을 돌려주거나 새 이유 넷을 냄, S2(3) | `REGISTERED`·`EXISTS` 0, `QUEUED` 12, `STOPPED` 13, `OUTBOX_UNAVAILABLE` 6, `ARTIFACTS_UNAVAILABLE` 9, `LIVE_RUN_EXISTS` 11, `TRACKING_UNREACHABLE` 14, S2 `classifier_undetermined` 3 — 출력 JSON 하나 |
-| `test_register_usage_errors_touch_nothing` | `--register --dry-run --outbox X` · `--register`(outbox 없음) · `--dry-run --outbox X` · `--register --outbox sqlite:///x` · `file:x` · `http://x` — `environ=RaisingEnviron()`, `now_ms`가 부르면 실패, 없는 DB 경로 | 64, `usage`, 경로 생기지 않음 |
+| `test_register_cli_exit_codes` | `register_backfill`을 monkeypatch해 상태 넷을 돌려주거나 새 이유 다섯을 냄, S2(3) | `REGISTERED`·`EXISTS` 0, `QUEUED` 12, `STOPPED` 13, `OUTBOX_UNAVAILABLE` 6, `ARTIFACTS_UNAVAILABLE` 9, `LIVE_RUN_EXISTS` 11, `TRACKING_UNREACHABLE` 14, `REQUEUE_REFUSED` 15, S2 `classifier_undetermined` 3 — 출력 JSON 하나 |
+| `test_retry_stopped_is_passed_only_when_given` | `register_backfill`을 monkeypatch해 받은 `retry_stopped`를 기록하고 `REGISTERED` 보고 반환: S1 `--register --outbox` · 같은 인자 + `--retry-stopped` | 둘 다 0, 기록 값 `[False, True]` |
+| `test_register_usage_errors_touch_nothing` | `--register --dry-run --outbox X` · `--register`(outbox 없음) · `--dry-run --outbox X` · `--retry-stopped`(register 없음) · `--dry-run --retry-stopped` · `--register --outbox sqlite:///x` · `file:x` · `http://x` — `environ=RaisingEnviron()`, `now_ms`가 부르면 실패, 없는 DB 경로 | 64, `usage`, 경로 생기지 않음 |
 | `test_dry_run_is_unchanged_and_builds_no_client` | S1 `--dry-run`, `transport`가 부르면 `AssertionError` | 0, 출력 == 113 `render_dry_run(backfill_plan(...))`, transport 호출 0 |
 | `test_register_default_transport_is_never_used_before_refusal` | `transport` 생략, 앱 outbox에 S1 키 실시간 행 | 11, `live_run_exists`, 네트워크 시도 0(`block_network`) — 기본 클라이언트 분기 커버 |
 | (113) `test_backfill_cli.py::test_cli_module_imports_and_dependency_direction` | 기대 집합에 4절 여섯 이름 추가 | 통과 |
@@ -269,7 +337,7 @@ REGISTER_EXIT_CODES: dict[RegisterStatus, int] = {
 | 099 outbox·송신기 | `add_terminal`(멱등·충돌·한 트랜잭션), `snapshot`, `OutboxSender.drain`(검색 후 생성·재시도·멈춤) | `claim_next`·`run_once`·`drain` 선택 키워드 `analysis_key`(2.0절, 기본 동작 무변경) |
 | 105 `encode_artifact_facts` | 스풀 | 없음 |
 | 106 업로더·C2 | `SpoolArtifactUploader` 항상, 보존·수동 재시도만 | 없음 |
-| 113 | `backfill_plan`·`render_refusal`·`open_read_only`·CLI | `BackfillRefusal` +4, `backfill.py` import +6·인자·종료 코드(4절). dry-run 바이트 무변경 |
+| 113 | `backfill_plan`·`render_refusal`·`open_read_only`·CLI | `BackfillRefusal` +5, `backfill.py` import +6·인자·종료 코드(4절). dry-run 바이트 무변경 |
 | 114 | `open_outbox_read_only` | 없음 |
-| 115 | `requeue_one`(소급 outbox 경로로 관리자가 실행) | 없음 |
+| 115 | `requeue_one`(소급 outbox, `retry_stopped` 명시 재시도에서만), 백업·자격·잠금 검사 | 2.4절: `BACKFILL_OUTBOX_FILENAME`·`SPOOL_MISMATCH`(16)·선택 키워드 `spool_sha256`(기본 `None` = 115 그대로, 115 CLI 무변경) |
 | 116 | 앱 outbox = 실시간 행만, 업로더는 훅과 함께 | 없음 |

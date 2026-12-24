@@ -1,4 +1,4 @@
-# 118 태스크 (Planned — T1~T7, 116 T3 병합 뒤 시작. T1 완료(`51877c8`)·T2 완료(`8ce3f42`) — 둘 다 Claude 독립 검토 통과, 다음은 T3)
+# 118 태스크 (Planned — T1~T7, 116 T3 병합 뒤 시작. T1 완료(`51877c8`)·T2 완료(`8ce3f42`)·T3 완료(`7dbe57d`) — 셋 다 Claude 독립 검토 통과, 다음은 T4)
 
 이 스펙의 태스크는 T1~T7이다. 태스크마다 **Dev 원본 묶음(contract 4절 표의 태스크 열) + 그 묶음이 게이트를 통과하는 테스트**를 한 커밋으로 넣는다.
 단독 가져오기 커밋은 없다(spec D1). 어느 커밋도 게이트를 깨지 않는다.
@@ -72,7 +72,9 @@
   7곳 패치 제거는 contract 5.3대로 패치만 지운다 — 기대값 변경 금지. 제거 뒤 `rg -n "orchestrator.as_completed" tests` 0건.
   RED: 새 테스트만 → 후보의 `as_completed` 경로는 완료 순서(역순)로 기록해 순서 단언 실패.
 - 커밋: `fix(ingest): adopt Dev e7ef372 chunk writes after classification`
-- [ ] RED  - [ ] GREEN  - [ ] VERIFY  - [ ] COMMIT
+- [x] RED  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (`7dbe57d`. Claude 독립 검토 **통과(결함 0건)**: T3 집중 실행 — `test_orchestrator.py`와 5.3 여섯 테스트 파일·`live_tracking_fixtures.py`를 쓰는 `test_live_tracking_*.py` 전부 99 passed(`--no-cov`, 16.18초), `agent_scope.py --range 2276ec1..7dbe57d` rc=0, 커밋 변경 파일 9개 = 태스크 `수정 파일` 그대로, `deploy`·`scripts`·`pyproject.toml`·`uv.lock`·`frontend`·`docs`·`specs` 변경 0, 트레일러 `Task: 118-T3`·`Dev-Source: e7ef372`·`Co-Authored-By: Codex`. RED(`118-T3-red.log`: 후보 `orchestrator.py:70` `as_completed`가 `__exit__` 전에 결과를 기다려 faulthandler 6초 타임아웃) → GREEN 1 passed(`118-T3-green.log`) → 전체 VERIFY 2804 passed·2 skipped·13 deselected·100%(TOTAL 8498문·1900분기, `orchestrator.py` 32문·6분기)·ruff·format 897 files·mypy 121 files·커밋 훅 5개(agent scope 포함) 통과는 Codex 원문 로그(`.agent-reports/118-T3.md`·`118-T3-*.log`)로 확인했고 이 검토에서 전체를 다시 돌리지 않았다)
+  - 검토 확인: 계약 4절 T3 — `git ls-tree 7dbe57d` blob `743f793…`, `git show 7dbe57d:src/setlister/ingest/orchestrator.py | sha256sum` `2fb71adf…`가 표·`dev-source.sha256`과 같고 `dev-release-source` 원본과 `cmp` 바이트 일치. 2.8 — `with executor_factory()` 블록은 제출만 하고, 블록을 나온 뒤(모든 워커 종료 뒤) `future_to_chunk.items()` 삽입 순서 = 제출 순서로 상태·구간을 기록, 예외 청크는 `FAILED`·기록 없음, 마지막에 `session.commit()` 한 번. 새 테스트는 가짜 실행기 `__exit__` 안에서 기록 0건·청크 4개 모두 `PENDING`을 확인한 뒤 청크 3 실패·2→1→0 역순 완료를 채우고, 결과로 기록 순서 `[0, 1, 2]`·청크 3 `FAILED`를 단언 — tasks 메모 (1)~(3) 충족. 5.3 — 일곱 곳 모두 패치 줄(또는 단일 패치 `with`)만 제거, 단언·기대값 무변경, `rg -n "orchestrator.as_completed" tests` 0건, `test_analysis_hooks_isolation.py`만 `patch` import가 남지 않아 제거(다른 파일은 `patch.object` 사용 중이라 유지).
+  - 관찰(결함 아님): 1) RED는 tasks 메모가 예상한 "순서 단언 실패"가 아니라 후보가 미완료 Future를 `as_completed`로 기다리는 교착(타임아웃)으로 드러났다 — 같은 결함(실행기 종료 전 기록 시도)의 다른 증상이고 RED 의미는 성립. 회귀 시 제한 없는 실행이 멈출 수 있다는 점은 Codex 보고에 적혀 있다. 2) `test_analysis_timing.py`에서 패치와 함께 그 패치를 설명하던 주석 한 줄("tie order" 고정)도 지웠다 — 주석만이고 단언은 그대로라 5.3 "패치만 지운다"의 취지 안. 3) 새 테스트는 `session.commit()` 호출 횟수를 따로 단언하지 않는다 — 기존 테스트와 커버리지 100%가 덮고 tasks 메모가 요구하지 않음. **T3 쪽 남은 차단 없음** — 다음은 T4.
 
 ### T4 PANNs가 1초 미만 마지막 조각을 0으로 채워 추론한다
 - 담당: Codex

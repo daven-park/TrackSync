@@ -2,6 +2,7 @@ import hashlib
 import socket
 import sqlite3
 from collections.abc import Iterator, Mapping
+from contextlib import closing
 from pathlib import Path
 from typing import Never
 
@@ -42,10 +43,17 @@ from tracking_artifact_fixtures import BACKFILL_KEY as BACKFILL_KEY
 from tracking_artifact_fixtures import LIVE_KEY as LIVE_KEY
 from tracking_artifact_fixtures import UPLOAD_KEY as UPLOAD_KEY
 from tracking_payload_fixtures import T0 as T0
+from tracking_spool_fixtures import outbox_at as outbox_at
+from tracking_upload_fixtures import EXPERIMENT as EXPERIMENT
+from tracking_upload_fixtures import ArtifactMlflow as ArtifactMlflow
+from tracking_upload_fixtures import FakeClock as FakeClock
+from tracking_upload_fixtures import recording_client as recording_client
 
 from setlister.db.database import Base
 from setlister.db.models import SegmentLabel, SegmentRecord, SourceStatus, UserRecord
 from setlister.pipeline.analysis_snapshot import AnalysisSnapshot, read_analysis_snapshot
+from setlister.tracking.keys import analysis_key
+from setlister.tracking.outbox import RunKind, RunOpening
 
 SALT = "SYNTHETIC-SALT-" + "x" * 32
 REGISTERED_MS = T0 + 2592000000
@@ -138,3 +146,60 @@ def block_network(monkeypatch: pytest.MonkeyPatch) -> None:
 
     for name in ("socket", "create_connection", "getaddrinfo"):
         monkeypatch.setattr(socket, name, blocked)
+
+
+REGISTER_IMPORTERS: set[str] = {"src/setlister/pipeline/backfill.py"}
+OTHER = "0" * 31 + "1"
+
+
+def app_outbox(tmp_path: Path) -> Path:
+    path = tmp_path / "tracking" / "outbox.db"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    engine, _ = outbox_at(path)
+    engine.dispose()
+    return path
+
+
+def add_live_row(path: Path, key: str) -> None:
+    engine, outbox = outbox_at(path)
+    try:
+        opening = RunOpening(
+            analysis_key=key, run_kind=RunKind.LIVE, run_name=f"analysis-{key[:8]}", start_time_ms=T0, tags={}
+        )
+        outbox.register(opening, now_ms=T0)
+    finally:
+        engine.dispose()
+
+
+def backfill_rows(path: Path) -> dict[str, list[tuple[object, ...]]]:
+    if not path.exists():
+        return {}
+    db = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)
+    try:
+        return {
+            name: db.execute(f"SELECT * FROM tracking_outbox_{name}").fetchall()
+            for name in ("runs", "events", "artifacts")
+        }
+    finally:
+        db.close()
+
+
+def s1_key(sid: int) -> str:
+    return analysis_key(SALT.encode(), sid, CREATED)
+
+
+def source_db(tmp_path: Path) -> Path:
+    path = tmp_path / "app" / "setlister.db"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"synthetic source")
+    return path
+
+
+def requeue_backups(folder: Path) -> list[str]:
+    return sorted(path.name for path in folder.glob("tracking-outbox-requeue-*"))
+
+
+def change_backfill(path: Path, sql: str, params: tuple[str | int, ...] = ()) -> None:
+    with closing(sqlite3.connect(path)) as db:
+        db.execute(sql, params)
+        db.commit()

@@ -148,7 +148,7 @@ def block_network(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(socket, name, blocked)
 
 
-REGISTER_IMPORTERS: set[str] = set()
+REGISTER_IMPORTERS: set[str] = {"src/setlister/pipeline/backfill.py"}
 OTHER = "0" * 31 + "1"
 
 

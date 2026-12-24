@@ -180,4 +180,7 @@ def test_overlay_carries_no_secrets_or_tracking_activation() -> None:
     text = _read()
     assert re.findall(r"\$\{([^}]*)\}", text) == ["TRACKSYNC_STATE_DIR:?set TRACKSYNC_STATE_DIR"]
     assert "SETLISTER_" not in text
-    assert _mlflow()["environment"] == {"MLFLOW_DISABLE_TELEMETRY": "true"}
+    assert _mlflow()["environment"] == {
+        "MLFLOW_DISABLE_TELEMETRY": "true",
+        "MLFLOW_SERVER_ENABLE_JOB_EXECUTION": "false",
+    }

@@ -22,6 +22,7 @@ services:
       - --cors-allowed-origins=http://localhost:15000,http://127.0.0.1:15000
     environment:
       MLFLOW_DISABLE_TELEMETRY: "true"
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
     ports:
       - "127.0.0.1:15000:5000"
     volumes:

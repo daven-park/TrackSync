@@ -217,5 +217,3 @@ TOTAL                       4422 Stmts 0 Miss 886 Branch 0 BrPart 100%
 
 - 범위: `scripts/agent_scope.py --range ac1c0cb..6b002fe` rc=0, 변경 4개 파일·`Task: 089-T1` 트레일러. 094 문서 커밋 뒤에도 코드 변화 없음.
 - 참고: unit 925 + integration 323 = 1248이 기본 게이트 1241보다 많은 것은 두 마커를 함께 단 기존 테스트가 있어서다(기본 게이트 수치가 기준).
-
-

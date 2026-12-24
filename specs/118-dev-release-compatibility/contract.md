@@ -110,7 +110,7 @@ YouTube 제출이 422(`audio_unavailable` 또는 문자열 `"could not read the 
 +            ).result()
      except Exception:
          logger.exception("Could not analyse the recording for source %s", source.id)
- 
+
 @@ -169,7 +182,12 @@
              session.rollback()
              reason = MonitorStopReason.INTERRUPTED
@@ -122,8 +122,8 @@ YouTube 제출이 422(`audio_unavailable` 또는 문자열 `"could not read the 
 +            finish_monitor(
 +                session, source, monitor, reason, processor, timer_factory=pipeline.fresh_analysis_timer
 +            )
- 
- 
+
+
  def recover_monitors(session: Session) -> list[int]:
 ```
 

@@ -160,7 +160,7 @@ div flex flex-col gap-1
   폭 글자: 60→"1분", 120→"2분", 300→"5분", 600→"10분", 1800→"30분", `end` → "전체".
 - 폭이 바뀌면 `viewStart = clamp(중심 − 새 span/2, 0, end − 새 span)`, 중심 = 지금 `viewStart + span/2`.
 - **따라가기**: `follow && currentTime ≠ null`이고 `currentTime < viewStart` 또는 `currentTime > viewStart + 0.9 × span`이면
-  `viewStart = clamp(currentTime − 0.1 × span, 0, end − span)` (렌더 중 계산 값, 별도 effect 없이). 
+  `viewStart = clamp(currentTime − 0.1 × span, 0, end − span)` (렌더 중 계산 값, 별도 effect 없이).
 - 사용자가 보기 창을 직접 옮기면(개요 창 끌기·키보드로 범위 이동) `follow = false`. 개요 클릭 이동은 그 시각 중심으로 옮기고 `follow = true`.
 - 머리 줄에 `button BUTTON_OUTLINE_SM aria-pressed={follow} aria-label="현재 위치 따라가기"` `<LocateFixed aria-hidden className={ICON}/>` — `onSeek`이 있을 때만.
 - 082의 "보기 위치" 슬라이더와 배율 글자 `{n}×`는 **없앤다**(개요 보기 창이 대신한다).

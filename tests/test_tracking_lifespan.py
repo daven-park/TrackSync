@@ -67,7 +67,8 @@ def enabled(
     monkeypatch.setenv("SETLISTER_TRACKING_URI", "http://mlflow:5000")
     monkeypatch.setenv("SETLISTER_TRACKING_SALT", "s" * 32)
 
-    def capture(environ: Mapping[str, str], *, data_root: Path) -> TrackingRuntime:
+    def capture(environ: Mapping[str, str], *, data_root: Path, artifact_uploads: bool) -> TrackingRuntime:
+        assert artifact_uploads is False
         calls.append("open")
         assert data_root == pipeline.DATA_ROOT
         runtime = open_tracking_runtime(

@@ -67,6 +67,10 @@ from setlister.tracking.lifecycle import TrackingRuntime, open_tracking_runtime
 from setlister.tracking.outbox import TrackingOutbox, make_outbox_engine
 
 LIVE_TRACKING_IMPORTS = {
+    "collections.abc.Mapping",
+    "setlister.ingest.pipeline",
+    "setlister.tracking.config.TrackingConfigError",
+    "setlister.tracking.config.load_tracking_config",
     "setlister.ingest.pipeline.AnalysisHooks",
     "setlister.ingest.pipeline.AnalysisTiming",
     "setlister.pipeline.analysis_snapshot.read_analysis_snapshot",
@@ -92,8 +96,14 @@ LIVE_TRACKING_IMPORTS = {
     "setlister.tracking.payload.build_opening_tags",
     "setlister.tracking.recorder.OutboxRecorder",
 }
-LIVE_TRACKING_IMPORTERS: set[str] = set()
-HOOK_ASSIGNMENTS = {("src/setlister/ingest/pipeline.py", "ANALYSIS_HOOKS: AnalysisHooks | None = None")}
+LIVE_TRACKING_IMPORTERS = {"scripts/live_tracking.py"}
+HOOK_ASSIGNMENTS = {
+    (
+        "src/setlister/pipeline/live_tracking.py",
+        "ingest_pipeline.ANALYSIS_HOOKS = LiveTracking(config, runtime=runtime).hooks()",
+    ),
+    ("src/setlister/ingest/pipeline.py", "ANALYSIS_HOOKS: AnalysisHooks | None = None"),
+}
 CONFIG = TrackingConfig("http://mlflow:5000", EXPERIMENT, b"s" * 32, 5.0, "0123abc")
 
 

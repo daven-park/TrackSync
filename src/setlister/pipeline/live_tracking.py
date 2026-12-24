@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
@@ -10,11 +10,12 @@ from sqlalchemy.orm import Session
 
 from setlister.db.database import SessionLocal
 from setlister.db.models import SourceRecord
+from setlister.ingest import pipeline as ingest_pipeline
 from setlister.ingest.pipeline import AnalysisHooks, AnalysisTiming
 from setlister.pipeline.analysis_snapshot import epoch_ms, read_analysis_snapshot
 from setlister.pipeline.backfill_plan import assemble_run
 from setlister.pipeline.live_facts import IncompleteTimingError, live_analysis_facts
-from setlister.tracking.config import TrackingConfig
+from setlister.tracking.config import TrackingConfig, TrackingConfigError, load_tracking_config
 from setlister.tracking.keys import analysis_key
 from setlister.tracking.lifecycle import TrackingRuntime, wall_clock_ms
 from setlister.tracking.outbox import RunKind
@@ -121,3 +122,19 @@ class LiveTracking:
             record=plan.terminal.record,
             artifacts=plan.artifacts,
         )
+
+
+def install_live_tracking(environ: Mapping[str, str], *, runtime: RuntimeGetter) -> bool:
+    """Install the live hooks when tracking is configured;
+    the app then uploads artifacts too (specs/116 D1).
+    """
+    if ingest_pipeline.ANALYSIS_HOOKS is not None:
+        raise RuntimeError("analysis hooks are already installed")
+    try:
+        config = load_tracking_config(environ)
+    except TrackingConfigError:
+        return False
+    if config is None:
+        return False
+    ingest_pipeline.ANALYSIS_HOOKS = LiveTracking(config, runtime=runtime).hooks()
+    return True

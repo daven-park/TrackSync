@@ -44,7 +44,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """
     jwt_secret()
     Base.metadata.create_all(engine)
-    tracking = open_tracking_runtime(os.environ, data_root=pipeline.DATA_ROOT)
+    tracking = open_tracking_runtime(
+        os.environ, data_root=pipeline.DATA_ROOT, artifact_uploads=pipeline.ANALYSIS_HOOKS is not None
+    )
     app.state.tracking = tracking
     try:
         recover_on_startup()

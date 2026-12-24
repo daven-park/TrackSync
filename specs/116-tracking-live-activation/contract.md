@@ -17,8 +17,8 @@
 | `tests/test_live_tracking_open.py` (새, `pytest.mark.unit`) | 2·3.1·3.2절, 5.2절 | T1 |
 | `tests/test_live_tracking_finished.py` (새, unit) | 3.3절, 5.3절 | T2 |
 | `tests/test_live_tracking_upload.py` (새, unit) | 3.3·3.4절, 5.4절 | T2 |
-| `tests/test_live_tracking_activation.py` (새, unit) | 4절, 5.5절 | T3 |
-| `tests/test_analysis_hooks_isolation.py`·`tests/test_tracking_upload_outbox.py`·`tests/test_tracking_lifespan.py` (기존) | 6.3절의 세 곳만 | T3 |
+| `tests/test_live_tracking_activation.py` (새, `pytest.mark.integration` — 5.5 끝까지 경우가 `TestClient(main.app)`, CONTRIBUTING 5.2·`tests/conftest.py` 티어 훅) | 4절, 5.5절 | T3 |
+| `tests/test_analysis_hooks_isolation.py`(unit)·`tests/test_tracking_upload_outbox.py`(integration)·`tests/test_tracking_lifespan.py`(integration) (기존, 티어 그대로) | 6.3절의 세 곳만 | T3 |
 
 - `live_tracking.py`의 import는 아래가 **전부**다(T1 기준, T2·T3에서 늘어나는 것은 표 오른쪽).
 
@@ -347,6 +347,8 @@ if __name__ == "__main__":
 - 로그: 112 `Analysis hook skipped %s for source %s`와 099 기록기 문구뿐. `live_tracking.py`는 로그를 남기지 않는다.
 
 ### 6.3 T3이 바꾸는 기존 테스트 (이 셋만)
+
+세 파일의 기존 `pytestmark`는 바꾸지 않는다 — `test_analysis_hooks_isolation.py` unit, `test_tracking_upload_outbox.py`·`test_tracking_lifespan.py` integration.
 
 | 파일 | 지금 | T3 뒤 |
 |---|---|---|

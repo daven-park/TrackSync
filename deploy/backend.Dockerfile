@@ -24,7 +24,7 @@ RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv \
     --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-default-groups --group ml --no-editable \
     && echo 'yt-dlp-ejs==0.8.0 --hash=sha256:79300e5fca7f937a1eeede11f0456862c1b41107ce1d726871e0207424f4bdb4' | uv pip install --require-hashes -r - \
-    && .venv/bin/python -c "from importlib.metadata import version; assert version('yt-dlp') == '2026.8.19'; import yt_dlp_ejs" \
+    && .venv/bin/python -c "from importlib.metadata import version; assert version('yt-dlp') == '2026.8.19'; import yt_dlp_ejs, nnAudio, einops, omegaconf" \
     && rm -rf /app/src
 
 RUN --mount=from=panns_artifacts,source=/,target=/artifacts,readonly \

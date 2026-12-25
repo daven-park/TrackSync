@@ -32,6 +32,10 @@ ml = [
     "numpy>=1.26",
     "torch>=2.15.0",
     "panns-inference>=0.1.1",
+    # CLEWS song suggestions (specs/123), pinned to the 033/070 research environment.
+    "nnAudio==0.3.3",
+    "einops==0.8.0",
+    "omegaconf==2.3.0",
 ]
 
 [tool.uv]

@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from "react";
+import { THEME_STORAGE_KEY } from "./theme-init";
+
+export { THEME_INIT_SCRIPT, THEME_STORAGE_KEY } from "./theme-init";
 
 export type Theme = "light" | "dark";
 export const THEMES: readonly Theme[] = ["light", "dark"];
-export const THEME_STORAGE_KEY = "tracksync-theme";
 const listeners = new Set<() => void>();
 
 export function isTheme(value: unknown): value is Theme {
@@ -37,8 +39,6 @@ export function systemTheme(): Theme {
 export function currentTheme(): Theme {
   return readStoredTheme() ?? systemTheme();
 }
-
-export const THEME_INIT_SCRIPT = `try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
 
 export function subscribeTheme(onChange: () => void): () => void {
   const media = window.matchMedia?.(DARK_QUERY);

@@ -8,7 +8,7 @@ vi.mock("next/font/google", () => ({
 vi.mock("next/font/local", () => ({ default: () => ({ variable: "--font-pretendard" }) }));
 
 import { renderToStaticMarkup } from "react-dom/server";
-import { THEME_INIT_SCRIPT } from "@/lib/theme";
+import { THEME_INIT_SCRIPT } from "@/lib/theme-init";
 import RootLayout, { metadata } from "./layout";
 
 describe("layout metadata", () => {

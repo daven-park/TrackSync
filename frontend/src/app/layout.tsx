@@ -1,4 +1,4 @@
-import { THEME_INIT_SCRIPT } from "@/lib/theme";
+import { THEME_INIT_SCRIPT } from "@/lib/theme-init";
 import type { Metadata } from "next";
 import { AppShell } from "@/components/app-shell";
 import { fontVariables } from "./fonts";

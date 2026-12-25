@@ -239,6 +239,8 @@ it("puts the theme toggle first in the actions for every sign-in state", async (
       const toggle = screen.getByRole("button", { name: "테마" });
       expect(link.previousElementSibling).toBe(toggle);
       expect(toggle.previousElementSibling).toBeNull();
+      expect(toggle.parentElement).toHaveClass("max-sm:gap-1");
+      expect(toggle.parentElement).toHaveClass("max-sm:[&_.px-2]:px-2");
       unmount();
     }
     vi.stubGlobal("fetch", () => new Promise(() => {}));

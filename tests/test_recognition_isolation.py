@@ -191,7 +191,12 @@ def test_spawn_child_uses_spawn_context(monkeypatch: pytest.MonkeyPatch) -> None
     assert process is ctx.return_value.Process.return_value
 
 
-def test_start_returns_ready_ranker_and_round_trips(worker: Worker) -> None:
+@pytest.mark.parametrize("platform", ["linux", "win32"])
+def test_start_returns_ready_ranker_and_round_trips(
+    worker: Worker, monkeypatch: pytest.MonkeyPatch, platform: str
+) -> None:
+    # Keep the real OS pipe and handle duplication while exercising both type paths.
+    monkeypatch.setattr(iso, "sys", SimpleNamespace(platform=platform))
     fake, r = worker
     with pytest.raises(iso.IsolatedRankerError):
         _ = r.model

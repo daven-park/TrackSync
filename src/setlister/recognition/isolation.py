@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import multiprocessing
 import os
+import sys
 import time
 from collections.abc import Callable
 from contextlib import suppress
@@ -181,12 +182,15 @@ class IsolatedSongRanker:
             self._call_lock.acquire(timeout=0)
         try:
             try:
-                local, remote = multiprocessing.get_context("spawn").Pipe()
-                self._conn = cast(Connection, local)
+                endpoints = multiprocessing.get_context("spawn").Pipe()
+                # Only Windows returns PipeConnection handles for the same byte protocol.
+                if sys.platform == "win32":
+                    local, remote = cast(tuple[Connection, Connection], endpoints)
+                else:
+                    local, remote = endpoints
+                self._conn = local
                 with remote:
-                    process = self._start_child(
-                        cast(Connection, remote), self._load, bundle, self._limits.max_message_bytes
-                    )
+                    process = self._start_child(remote, self._load, bundle, self._limits.max_message_bytes)
             except Exception as exc:
                 raise IsolatedRankerError(type(exc).__name__) from None
             with self._state:

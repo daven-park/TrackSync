@@ -101,8 +101,8 @@ def load_suggest_ranker(bundle: Path) -> SongRanker: ...  # ClewsSongRanker(bund
      `output = model(torch.from_numpy(clip).unsqueeze(0), shingle_len=length, shingle_hop=length)`. 텐서가 아니면 `TypeError("official CLEWS did not return a tensor")`.
      `values = output.cpu().numpy().reshape(-1, output.shape[-1])`(float32)가 `(1, 1024)`이고 유한이 아니면 `ValueError("CLEWS returned an unexpected embedding")`. 결과는 `np.stack(vectors).astype(np.float32)`.
 - `load_suggest_ranker`는 모듈 최상위 함수다(100 spawn 자식이 이름으로 가져온다).
-- 연구 경로 위임: `scripts/local_recognition.py`의 `load_suggest_ranker`는 `setlister.recognition.clews.load_suggest_ranker`를 부르는 한 줄이 된다.
-  `BundleSongRanker`·`load_embed`·`make_recognizer`·`make_recommender`(GPU autofill·review)는 그대로 둔다.
+- 연구 경로는 바꾸지 않는다: `scripts/local_recognition.py`(`load_suggest_ranker`·`BundleSongRanker`·`load_embed`·`make_*`)와 `raw_045_adapter.py`는 그대로 남는다.
+  서비스는 더 이상 이 스크립트를 부르지 않는다. 기존 `tests/test_local_recognition_launcher.py`가 연구 `load_suggest_ranker`를 그대로 검증하므로 위임하지 않는다(2026-12-26 T3 STOPPED).
 
 ## 4. 서비스 연결 — `src/setlister/recognition/service.py`
 

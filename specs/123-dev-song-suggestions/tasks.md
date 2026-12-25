@@ -86,13 +86,15 @@ T1이 Claude인 이유: 커밋 훅 `scripts/agent_scope.py`의 경로 규칙(`PA
     - `test_model_id_and_load_suggest_ranker` — `ClewsSongRanker(...).model == MODEL_ID`. `monkeypatch.setattr(clews, "load_embed", fake)` 뒤 `load_suggest_ranker(bundle)`이 `ClewsSongRanker`이고 fake가 그 경로로 한 번 불림.
     - `test_run_ffmpeg_raises_on_failure` — `run_ffmpeg([sys.executable, "-c", "import sys; sys.exit(3)"])`가 `subprocess.CalledProcessError`.
   - `tests/test_recognition_service.py`: `test_scripts_loaders_delegate_and_extend_path_once`·`test_real_verify_rejects_empty_bundle`를 지우고
-    `test_service_uses_package_loaders` — `service.verify_bundle is bundle.verify_bundle`, `service.load_bundle_ranker is clews.load_suggest_ranker`, `not hasattr(service, "SCRIPTS_DIR")`로 바꾼다. 나머지 122 테스트는 그대로 통과해야 한다.
+    `test_service_uses_package_loaders` — `service.verify_bundle is bundle.verify_bundle`, `monkeypatch.setattr(clews, "load_suggest_ranker", fake)` 뒤 `service.load_bundle_ranker(path)`가 fake 결과를 그대로 돌려주고 같은 경로로 한 번 부름, `not hasattr(service, "SCRIPTS_DIR")`로 바꾼다. 나머지 122 테스트는 그대로 통과해야 한다.
+  - `tests/test_recognition_clews.py`에 `test_song_scores_takes_best_reference_per_song` — 한 곡에 레퍼런스 2개일 때 큰 값, 동점이면 `song_id` 오름차순.
 - 수정 파일: src/setlister/recognition/clews.py, src/setlister/recognition/service.py
 - 커밋: `feat(recognition): run CLEWS suggestions from the package`
 - 메모:
   - 옮길 원본: `scripts/local_recognition.py:47-120`(`_make_ranker`·`BundleSongRanker`), `scripts/raw_045_adapter.py:25-70`(`raw_adapter` CPU 경로만), `scripts/spike_033.py:325-331`(`normalized`).
     `resolve_device`·CUDA·`Adapter`·`SonyConfig`·`model-plan.json`·`read_json`은 옮기지 않는다. 설정은 `OmegaConf.to_container` 결과에서 `data.samplerate`·`model`만 꺼내되, 모양 확인은 작은 pydantic 모델(예: `_SonyData(samplerate: int)`, `_SonyConfig(data, model: dict[str, JsonValue])`)로 한다.
-  - torch·librosa·omegaconf·soundfile import는 `load_embed` 안에서만(모듈 import가 가볍게). `numpy`는 최상위 가능.
+  - torch·librosa·omegaconf·soundfile import는 `load_embed` 안에서만. `numpy`는 clews.py 최상위 가능하지만 service.py는 clews를 함수 안에서만 import한다(contract 4절).
+  - recognition은 `setlister.pipeline`을 import하지 않는다. `song_scores`는 clews.py 안에 둔다(contract 3절 5번).
   - `scripts/`는 고치지 않는다(연구 경로 보존, contract 3절 마지막 항목). 실제 번들 대조는 T10에서 Claude가 한다.
   - mypy: torch 타입이 있다. `module.Model`은 `importlib.import_module` 결과라 `object` 취급 — `getattr` 결과를 `Callable[..., torch.nn.Module]`로 좁히는 `isinstance`/`callable` 검사로 처리하고 `cast`·`Any`를 쓰지 않는다. 막히면 멈추고 보고한다.
   - 테스트용 가짜 Sony 코드는 `tmp_path`에 문자열로 쓴다(저장소에 파일을 추가하지 않는다).

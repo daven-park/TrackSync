@@ -90,7 +90,10 @@ def load_suggest_ranker(bundle: Path) -> SongRanker: ...  # ClewsSongRanker(bund
   2. `wave`로 읽은 길이가 `19.5 <= d <= 20.05`가 아니면 `[]`.
   3. 잠금 안에서 `raw = embed(clip, [(0.0, min(d, RECOGNITION_WINDOW_SECONDS))])`.
   4. `raw.shape != (1, references.shape[1])`이거나 비유한 값이 있거나 전부 0이면 `[]`.
-  5. `song_scores(normalized(raw), references, ids)[:3]`(`setlister.pipeline.recognition_eval`)을 `RankedSong(song=songs[id], score=score)` 목록으로.
+  5. `song_scores(normalized(raw), references, ids)[:3]`을 `RankedSong(song=songs[id], score=score)` 목록으로.
+     `song_scores`는 **clews.py 안의 모듈 함수**로 `setlister.pipeline.recognition_eval.song_scores`와 글자 그대로 같은 규칙이다
+     (`(query @ references.T).max(axis=0)`, 곡별 최댓값, `(-score, song_id)` 정렬). recognition은 `setlister.pipeline`을 import할 수 없다
+     (`tests/test_recognition_facts.py::test_adapter_imports_and_dependency_direction`, 2026-12-26 T3 STOPPED).
 - `load_embed(bundle)` — CPU 전용(장치 인자 없음). torch·librosa·omegaconf는 **이 함수 안에서** import한다.
   1. `OmegaConf.load(bundle / "model/configuration.yaml")`를 `OmegaConf.to_container(..., resolve=True)`로 바꿔 `data.samplerate`(int)와 `model`(dict)을 꺼낸다.
   2. `sys.dont_write_bytecode = True`인 동안 `str(bundle / "code")`를 `sys.path` 맨 앞에 **없을 때만** 넣고 `importlib.import_module("models.clews")`. 끝나면 `dont_write_bytecode`를 원래 값으로.
@@ -110,11 +113,18 @@ def load_suggest_ranker(bundle: Path) -> SongRanker: ...  # ClewsSongRanker(bund
 
 ```python
 from setlister.recognition.bundle import verify_bundle
-from setlister.recognition.clews import load_suggest_ranker as load_bundle_ranker
+
+
+def load_bundle_ranker(bundle: Path) -> SongRanker:
+    from setlister.recognition.clews import load_suggest_ranker
+
+    return load_suggest_ranker(bundle)
 ```
 
-`open_song_recognition`의 동작·환경 변수·오류 문구는 그대로다(`verify=verify_bundle`, `IsolatedSongRanker(load_bundle_ranker, ...)`).
-`verify_bundle`·`load_bundle_ranker` 이름은 `service` 모듈에서 계속 보인다(테스트가 monkeypatch한다).
+- `clews`(numpy 최상위 import)는 **함수 안에서만** import한다. API·ingest를 import해도 numpy가 올라오지 않아야 한다
+  (`tests/test_architecture_runtime.py::test_api_and_ingest_import_without_ml_libraries`, 2026-12-26 T3 STOPPED).
+- `load_bundle_ranker`는 모듈 최상위 함수다(100 spawn 자식이 이름으로 가져온다).
+- `open_song_recognition`의 동작·환경 변수·오류 문구는 그대로다(`verify=verify_bundle`, `IsolatedSongRanker(load_bundle_ranker, ...)`).
 
 ## 5. 추천 점수 — DB·저장·API
 

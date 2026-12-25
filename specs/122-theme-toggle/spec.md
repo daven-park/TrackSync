@@ -1,7 +1,7 @@
 ---
 id: "122"
 title: 라이트·다크 테마 수동 전환 (상단바 토글 + 설정 화면)
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [UI]
 prd: [FR-17, NFR-08]
@@ -82,4 +82,4 @@ depends_on: ["075", "083"]
 - pnpm --dir frontend lint 및 typecheck 통과. pnpm --dir frontend test --maxWorkers=3 --testTimeout=30000 결과 91 files, 500 passed. 구문 1723/1723, 분기 1520/1520, 함수 489/489, 라인 1497/1497 모두 100%. 기본 5초 제한에서 기존 파형 테스트가 시간 초과해 재실행했다. pnpm --dir frontend test:e2e 결과 임시 점검 2건 포함 53 passed, 1 failed. Windows에서 기존 stream-monitor.spec.ts의 녹화 중지가 SIGINT 오류로 실패해 AC-12 미충족. 최종 모바일 수정 뒤 테마·셸 및 임시 AC-14 점검 5 passed.
 - 홈·결과·설정·로그인에서 OS와 반대로 고정한 두 테마를 375px·1280px로 검사했다. 16개 화면에서 배경색과 문서 너비를 확인하고 상단바와 설정 선택지의 키보드 포커스를 확인했다.
 - 초기화 스크립트를 HTML 응답에서 제거한 대조군은 새로고침 직후 data-theme 속성이 없었다. 저장된 테마의 적용에는 첫 화면 스크립트가 필요하다.
-- 남은 검증은 녹화 중지를 지원하는 환경에서 전체 Playwright 통과 확인이다.
+- 2026-12-26 AC-12 재검증 완료. Windows 녹화 중지 수정(`f99d461`) 뒤 추가 임시 검사 없이 `pnpm --dir frontend test:e2e` 전체 52건이 통과했다. 기존 셀렉터는 변경하지 않았다.

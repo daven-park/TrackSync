@@ -40,7 +40,7 @@ depends_on: ["086"]
 |---|---|---|---|
 | AC-1 | Given yt-dlp 흉내 JSON(`live_status` is_live·is_upcoming·was_live·없음, 실패), When `probe_live(url)`, Then is_live만 `LiveProbe(title, channel_name, thumbnail_url)`, 그 밖은 `LiveProbeError`(문구 계약), 인자 `--dump-json --no-playlist`; `SETLISTER_FAKE_LIVE=1`이면 yt-dlp 없이 가짜 메타데이터; `recorder_command`는 실제/가짜 명령을 계약대로 | R1, R2 | unit |
 | AC-2 | Given 녹화 파일과 분류기 흉내(새 구간에 singing 2개·talk 1개), When `check_window(…, start=600, end=1200)`, Then 잘라낸 창으로 분류기를 부르고 `detected_segments += 2`, `last_detected_seconds` = 마지막 singing 시작 + 600, 알림 `stream_song` 1개; singing이 없으면 알림 없음 | R2 | integration |
-| AC-3 | Given 녹화 프로세스 흉내와 가짜 시계, When `run_monitor`, Then 프로세스가 스스로 끝나면 `ended`, `stop_requested`가 켜지면 SIGINT 후 `stopped`, 경과 ≥ 8시간이면 SIGINT 후 `limit`; 검사 간격마다 `check_window` 호출; 끝나면 `finish_monitor` | R2, R3 | integration |
+| AC-3 | Given 녹화 프로세스 흉내와 가짜 시계, When `run_monitor`, Then 프로세스가 스스로 끝나면 `ended`, `stop_requested`가 켜지면 `stopped`, 경과 ≥ 8시간이면 `limit` (두 경우 모두 Windows에서는 녹화 그룹에 CTRL_BREAK_EVENT, 그 외는 SIGINT); 검사 간격마다 `check_window` 호출; 끝나면 `finish_monitor` | R2, R3 | integration |
 | AC-4 | Given 녹화 파일이 있는/없는(또는 0바이트) 모니터, When `finish_monitor(reason)`, Then 있으면 `ended_at`·`stop_reason` 기록, 작업 `queued` 후 `process_upload_job`(같은 작업 id); 없으면 작업 `failed`·`job_failed` 알림 | R3 | integration |
 | AC-5 | Given 서버 시작 시 `recording` 작업이 남아 있음, When `recover_monitors()`, Then 각각 `interrupted`로 `finish_monitor`(백그라운드), 기존 `recover_incomplete_sources`는 `recording`을 건드리지 않음 | R3, R7 | integration |
 | AC-6 | Given 인증된 사용자, When `POST /monitors`, Then 201 모니터(`status: "recording"`, `jobId`)·작업·모니터 행 생성·녹화 예약; `consent` false·없음 422, 라이브 아님 422(계약 문구), 이미 녹화 중 409, 미인증 이메일 403, 비로그인 401 | R1 | integration |

@@ -20,8 +20,10 @@ CATALOG_RIGHTS_ENV = "SETLISTER_RECOGNITION_CATALOG_RIGHTS"
 SCRIPTS_DIR = Path(__file__).resolve().parents[3] / "scripts"  # 저장소의 scripts/
 
 
-def verify_bundle(bundle: Path) -> None: ...          # scripts/recognition_bundle.verify_bundle에 위임
-def load_bundle_ranker(bundle: Path) -> SongRanker: ...  # scripts/local_recognition.load_suggest_ranker에 위임(자식 안에서 불림)
+def verify_bundle(bundle: Path) -> None: ...  # scripts/recognition_bundle.verify_bundle에 위임
+def load_bundle_ranker(
+    bundle: Path,
+) -> SongRanker: ...  # scripts/local_recognition.load_suggest_ranker에 위임(자식 안에서 불림)
 
 
 def open_song_recognition(

@@ -86,6 +86,34 @@ def test_start_monitor_stores_canonical_recording_and_schedules_it(
             db.commit()
 
 
+def test_start_monitor_conflicts_when_another_recording_appears_during_the_probe(
+    authed_client: tuple[TestClient, sessionmaker[Session], Engine],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, factory, _ = authed_client
+    run = Mock()
+    monkeypatch.setattr(monitors, "configured_processor", Mock(return_value=Mock(return_value=[])))
+    monkeypatch.setattr(monitors, "run_monitor", run)
+
+    def probe_live(url: str) -> LiveProbe:
+        with factory() as db:
+            owner = db.query(UserRecord).one()
+            db.add(SourceRecord(user_id=owner.id, status=SourceStatus.RECORDING))
+            db.commit()
+        return LiveProbe(None, None, None)
+
+    monkeypatch.setattr(monitors, "probe_live", probe_live)
+    response = client.post("/monitors", json={"url": URL, "consent": True})
+    assert response.status_code == 409
+    assert response.json() == {"detail": "a monitor is already recording"}
+    with factory() as db:
+        source = db.query(SourceRecord).one()
+        assert source.user_id == db.query(UserRecord).one().id
+        assert source.status is SourceStatus.RECORDING
+        assert db.query(StreamMonitorRecord).count() == 0
+    run.assert_not_called()
+
+
 def test_start_monitor_checks_configuration_consent_url_busy_live_and_auth(
     authed_client: tuple[TestClient, sessionmaker[Session], Engine],
     monkeypatch: pytest.MonkeyPatch,
@@ -267,3 +295,28 @@ def test_stop_monitor_requests_stop_only_for_my_recording(
         assert db.get_one(StreamMonitorRecord, ids[0]).stop_requested is True
         for job_id in ids[1:]:
             assert db.get_one(StreamMonitorRecord, job_id).stop_requested is False
+
+
+def test_recording_started_during_probe_wins(
+    authed_client: tuple[TestClient, sessionmaker[Session], Engine],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, factory, _ = authed_client
+    run = Mock()
+    monkeypatch.setattr(monitors, "configured_processor", Mock(return_value=Mock()))
+    monkeypatch.setattr(monitors, "run_monitor", run)
+
+    def competing_start(url: str) -> LiveProbe:
+        with factory() as db:
+            db.add(SourceRecord(user_id=db.query(UserRecord).one().id, status=SourceStatus.RECORDING))
+            db.commit()
+        return LiveProbe(None, None, None)
+
+    monkeypatch.setattr(monitors, "probe_live", competing_start)
+    response = client.post("/monitors", json={"url": URL, "consent": True})
+    assert response.status_code == 409
+    assert response.json() == {"detail": "a monitor is already recording"}
+    run.assert_not_called()
+    with factory() as db:
+        assert db.query(SourceRecord).count() == 1
+        assert db.query(StreamMonitorRecord).count() == 0

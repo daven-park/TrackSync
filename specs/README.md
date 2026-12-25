@@ -122,13 +122,45 @@ specs/NNN-이름/
 | [086](086-recent-lives/spec.md) | 설정 + 최근 내 라이브 (채널 저장·최근 다시보기 5개·바로 분석) | Post-MVP | 085 | Done |
 | [087](087-stream-monitor/spec.md) | 실시간 스트림 모니터 (YouTube 라이브 녹화·10분마다 감지 알림·끝나면 일반 작업) | Post-MVP | 086 | Done |
 | [088](088-youtube-intake-hardening/spec.md) | YouTube 링크 접수 검증 | Post-MVP | 005, 073, 074 | Done |
-| [089](089-theme-toggle/spec.md) | 라이트·다크 테마 수동 전환 (상단바 토글 + 설정 화면) | Post-MVP | 075, 083 | Planned |
+| [089](089-mlflow-service-tracking/spec.md) | MLflow 서비스 분석 추적 (Dev 전용 서버·분석당 Run·지속 재전송·소급 등록) | Post-MVP | 015, 016, 018, 071, 072, 082 | Done (범위 T1, 나머지는 후속 연동) |
+| [090](090-result-ux-improvement/spec.md) | 분석 결과 UX와 반응형 개선 (작업 목록 컨테이너 배치 · 트랙 재생/일시정지 토글 · 곡명 미확인 안내 · 가창 감지) | Post-MVP | 029, 077, 078, 079, 082 | Done |
+| [091](091-waveform-visualization/spec.md) | 음량 파형 1단계 — 1초 음량 집계 계산 (최댓값·중앙값·RMS·P95·상대 정규화 비교) | Post-MVP | 082 | Done |
+| [092](092-segmentation-evaluation/spec.md) | 가창 점수와 분류 시간 검증 | Post-MVP | 015, 018, 082 | Done |
+| [093](093-song-recognition-integration/spec.md) | 서비스 곡명 추천 준비 (기본 OFF, 사용자 선택 Top-K 추천) | Post-MVP | 020, 070, 071 | Done |
+| [094](094-mlflow-tracking-transport/spec.md) | MLflow 추적 전송 계층 (익명 분석 키·REST 클라이언트·오류 분류) | Post-MVP | 089 | Done |
+| [095](095-song-recognition-runtime/spec.md) | 곡명 추천 격리 런타임 (기본 OFF, 권한 확인 시에만 CPU SUGGEST 초기화) | Post-MVP | 070, 071, 093 | Done |
+| [096](096-segmentation-audit-report/spec.md) | 저장된 분석의 구간 집계 리포트 (읽기 전용) | Post-MVP | 092 | Done |
+| [097](097-waveform-viewport/spec.md) | 음량 파형 2단계 — 개요·상세 보기 창과 탐색 (실제 폭·1초 원본·한 번 이동) | Post-MVP | 082, 091 | Done |
+| [098](098-segment-overlap-display/spec.md) | 겹친 구간 표시 — 배타 색·분류 띠·겹친 라벨 말풍선·미분류·영상 길이 기준 비율 (C/D 화면 연동) | Post-MVP | 082, 090, 097, 103 | Done |
+| [099](099-tracking-outbox-retry/spec.md) | MLflow 추적 로컬 지속 outbox (재시도·재시작 복구·단일 Run 보장) | Post-MVP | 089, 094 | Done |
+| [100](100-recognition-process-isolation/spec.md) | 곡명 추천 CPU 추론의 선택적 자식 프로세스 격리 (기본 OFF, 강제 종료 가능한 상한) | Post-MVP | 093, 095 | Done |
+| [101](101-tracking-lifecycle/spec.md) | MLflow 추적 수명주기 (outbox 경로·기록기·백그라운드 전송·앱 lifespan 연결) | Post-MVP | 089, 094, 099 | Done |
+| [102](102-tracking-run-payload/spec.md) | MLflow 분석 Run 기록 내용 v1 (허용 목록·단위·측정 경계·분모·결측·한도) | Post-MVP | 089, 094, 099, 101 | Done |
+| [103](103-segment-coverage-frontend/spec.md) | 구간 겹침·배타 시간 프런트 계산 (X2-BC 선행 — segmentCoverage·exclusiveLabelAt·labelsAt·percentOf) | Post-MVP | 082, 097 | Done |
+| [104](104-tracking-run-artifacts/spec.md) | MLflow 분석 Run artifact 오프라인 생성 v1 (요약·설정 JSON·표·음량·그래프·리포트, 결정적·개인정보 차단) | Post-MVP | 089, 094, 099, 101, 102 | Done |
+| [105](105-tracking-artifact-spool/spec.md) | MLflow artifact 사실 스풀 v1 (종료 기록과 같은 트랜잭션, 재시작·재시도 재생성, finalized 뒤 삭제) | Post-MVP | 089, 094, 099, 101, 102, 104 | Done |
+| [106](106-tracking-artifact-upload/spec.md) | MLflow artifact 업로드 v1 (스풀 → 신뢰 프록시 PUT, 매니페스트 마지막, 필수 artifact 없으면 복구 가능한 멈춤) | Post-MVP | 089, 094, 099, 101, 102, 104, 105 | Done |
+| [107](107-segment-legacy-helper-removal/spec.md) | 대체된 구간 헬퍼 삭제 (labelAt·SegmentShares·segmentShares) | Post-MVP | 098, 103 | Done |
+| [108](108-tracking-segment-facts/spec.md) | 구간 집계 사실 어댑터 (092·096 → 102 SegmentFacts, 실패 청크·처리된 미분류 시간) | Post-MVP | 089, 092, 096, 102 | Done |
+| [109](109-tracking-recognition-facts/spec.md) | 인식 사실 어댑터 (093·095 → 102 RecognitionFacts·RuntimeFacts) | Post-MVP | 089, 093, 095, 100, 102, 108 | Done |
+| [110](110-tracking-analysis-snapshot/spec.md) | 저장된 분석 결과 스냅샷 (ORM → 102 AnalysisFacts·104 ArtifactFacts) | Post-MVP | 089, 094, 099, 101, 102, 104, 105, 106, 108, 109 | Done |
+| [111](111-tracking-live-timing/spec.md) | 실시간 분석 계측 (단계 커밋 시각·청크 제출→결과·병합 전 구간·자원 차이·분류기 설정 → 102 AnalysisFacts) | Post-MVP | 089, 099, 101, 102, 104, 108, 109, 110 | Done |
+| [112](112-tracking-analysis-hooks/spec.md) | 새 분석 훅 자리 (opt-in 측정기 생성·시작·진행·종료 콜백 인계, 기본 꺼짐 — 등록·기록 없음) | Post-MVP | 089, 099, 101, 102, 105, 106, 110, 111 | Done |
+| [113](113-tracking-backfill-dry-run/spec.md) | 소급 등록 dry-run (읽기 전용 앱 DB → 재사용 가능한 Run·artifact 조립 → 개인정보 없는 JSON, 쓰기·네트워크 없음) | Post-MVP | 089, 094, 099, 101, 102, 104, 105, 106, 108, 109, 110, 111, 112 | Done |
+| [114](114-tracking-outbox-inspect/spec.md) | 멈춘 outbox 행 읽기 전용 조회 CLI (이유·스풀 유무·크기, 쓰기·이동·네트워크 없음) | Post-MVP | 089, 099, 101, 105, 106, 113 | Done |
+| [115](115-tracking-outbox-requeue/spec.md) | 멈춘 outbox 행 하나를 백업 뒤 다시 대기열로 (오프라인 requeue CLI, 삭제·finalize·네트워크 없음) | Post-MVP | 099, 101, 105, 106, 114 | Done |
+| [116](116-tracking-live-activation/spec.md) | 새 분석 실시간 MLflow 기록 (112 F1·F2·F3 한 묶음 — 훅 구현·등록·artifact 스풀·업로더를 한 변경으로 켬, 기본 꺼짐) | Post-MVP | 089, 099, 101, 102, 104, 105, 106, 108, 109, 110, 111, 112, 113 | Done (106 C2 사용자 결정 뒤 T3, 로컬 런처 opt-in) |
+| [117](117-tracking-dev-compose/spec.md) | Dev 전용 MLflow Compose 오버레이 (089 8절 — 고정 이미지·loopback·명시 Host/Origin, 백엔드 연결·활성화 없음) | Post-MVP | 089, 094, 101, 106 | Done (`environment`는 121이 대체) |
+| [118](118-dev-release-compatibility/spec.md) | Dev 릴리스 e7ef372 호환 반영 (Dev 원본 17개 파일 — 16개 바이트 그대로, monitor.py는 큐·측정기 병합) | Post-MVP | 112, 116 | In Progress (백엔드 통과, 프런트 `pnpm test` 485/486 시간 초과로 Done 아님 — Dev에 한해 예외 배포 `6bc4da9`) |
+| [119](119-tracking-backfill-register/spec.md) | 소급 등록 --register (113 조립 그대로 → 전용 소급 outbox → 099 검색 후 생성 + 106 업로드, 분석 하나) | Post-MVP | 089, 094, 099, 102, 104, 105, 106, 110, 113, 114, 115, 116 | Done (범위 한정, Dev 등록 1건은 [배포 문서](../deploy/README.md#dev-mlflow-실시간-기록-개발-서버-전용)) |
+| [120](120-tracking-dev-activation/spec.md) | Dev 실시간 MLflow 기록 켜기 (116 런처 Dev 모드 + 활성화 오버레이 — 이미지 CMD 옵션 보존, 기본 꺼짐) | Post-MVP | 089, 101, 106, 116, 117 | Done (AC-4 서버 gcp·SMTP 병합 통과. 남은 G-Z6 확인은 spec 검증 기록) |
+| [121](121-mlflow-job-execution-off/spec.md) | Dev MLflow 서버 작업 실행 끄기 (117 오버레이에 `MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false` — 1 GiB 유지) | Post-MVP | 117, 120 | Done |
+| [122](122-theme-toggle/spec.md) | 라이트·다크 테마 수동 전환 (상단바 토글 + 설정 화면) | Post-MVP | 075, 083 | Planned |
 
 시안 UI 2차(082~087)는 2026-12-05에 검증을 마쳤으며 서비스 테마 PR이 `develop`에 반영됐다. [UI 결정 기록](UI-ROADMAP-2026-12.md)
 
-**다음 차례는 새 워크트리의 음원·가사 인식 비교와 영상 업로드 E2E다.** [평가 입력 및 인계](../docs/experiments.md#후속-워크트리-인계--음원과-가사로-곡명-비교)
-GCP의 실제 Google 로그인과 YouTube 링크 수집, 021과 운영 곡명 자동 채움 및 Pro 모델 적용은 보류 중이다.
-승인된 시연 환경의 실 Google OAuth 및 자원 실측은 [배포 운영 문서](../deploy/README.md)를 따른다.
+Dev에서 Google 로그인, 이메일 발송, YouTube 분석을 확인했다. [출시 안정화 검증](#출시-안정화-검증)에 당시 측정값과 미검증 항목을 정리했다.
+운영 곡명 자동 채움과 Pro 모델 적용은 보류 중이다. [평가 입력 및 인계](../docs/experiments.md#후속-워크트리-인계--음원과-가사로-곡명-비교), [배포 운영 문서](../deploy/README.md)를 참고한다.
 현재 연구 종료 범위·서비스 미승인 근거: [BRANCH-CLOSEOUT.md](../BRANCH-CLOSEOUT.md). 069 새8개는known2/2·전체가창2/6·수락2/2이며95%게이트미통과다.
 057의 새12개는 사용자가 봉인했고 058에서 고정 평가했다. 재검수는 필요없다.
 058 결과는 목록 내 정답 채움1/5(20%)·수락 정밀도1/1이다. 단1건의 수락으로 95% 목표를 입증할 수 없다.
@@ -181,8 +213,7 @@ CLEWS는 개발 우선 후보이며 공식 거리·독립 라벨·실제 SEG 성
 
 ## ML 보류
 
-머신러닝·딥러닝 모델이나 학습 데이터 결정이 필요해서 스펙을 아직 쓰지 않은 것. sdd 흐름은 이 번호를 받으면
-구현하지 않고, 무엇을 먼저 정해야 하는지 알려준다.
+아래 표에는 모델과 데이터 결정을 마친 항목도 이력으로 남겼다. 017, 018, 019, 033은 완료했고 [020](020-local-recognition/spec.md)은 로컬 실험 범위에서 구현했다. 021의 독립 평가와 Pro 모델은 보류 중이다.
 
 | 번호 | 내용 | 막힌 이유 | 붙는 자리 |
 |---|---|---|---|
@@ -201,17 +232,17 @@ CLEWS는 개발 우선 후보이며 공식 거리·독립 라벨·실제 SEG 성
 
 ## 남은 구현 목표 (백로그)
 
-지금까지 끝낸 것(000~019, 026~029, 032)은 뺀 목록이다. 번호는 스펙 정의(sdd 1단계) 때 배정한다. **확인 필요**는 목표를 스펙으로 만들기 전에 사용자 결정이 필요한 것.
+완료한 항목은 결정 이력을 확인할 수 있도록 남겼다. 새 작업을 정의하기 전에 위 현황 표와 출시 안정화 검증에서 같은 범위의 구현이 있는지 확인한다.
 
 | 묶음 | 목표 | 상태 |
 |---|---|---|
 | 곡 인식 (M4) | **운영 곡 인식** `Recognizer`, 후보 트랙 곡명·아티스트·신뢰도 자동 채움, 결과 화면 신뢰도 표시 | CLEWS 개발 우선 후보(033), 실험기록·검증준비 완료(034). 독립 서비스 평가 필요 |
 | 곡 인식 (M4) | **021** 실데이터 평가셋(스파이크 영상 라벨 재사용), 임베딩 모델 개선, 자동 채움 임계값 확정 | ML 보류 (020 다음) |
 | 카탈로그 후속 | 다른 언어판(Korean/Japanese/Extended ver.)·커버(`[Cover]`) 트랙 거르기(032 재빌드에서 HoneyWorks 커버 8곡이 아티스트 확장에 섞임), 장르 확장(J-pop·발라드), 차트 주기 갱신 | 후보 |
-| 구간 분류 후속 | 토크 위 BGM 거짓 후보(C 영상), 홀드아웃 재현율 0.77 개선, 체크포인트 자동 내려받기, 서버+작업 풀로 실제 YouTube 작업 PANNs 종단 확인 | 후보 |
+| 구간 분류 후속 | 토크 위 BGM 거짓 후보(C 영상), 홀드아웃 재현율 0.77 개선, 체크포인트 자동 내려받기 | 개선 후보. Dev의 YouTube 분석 결과는 [출시 안정화 검증](#출시-안정화-검증) 참고 |
 | UI·UX | 색 체계 재설계: AI 느낌의 보라·시안을 버리고 스튜디오 팔레트(따뜻한 먹색·앰버)로, 라이트·다크 공통 — [030](030-studio-palette/spec.md) | 완료(2026-11-17) |
 | UI·UX | 라이트·다크 수동 전환 버튼과 선택 저장(지금은 OS 설정을 따른다, FR-17). 폰트·레이아웃의 "AI 티" 점검 | 후보 |
-| 인증 | 로컬 Google 로그인 완성: 설정 누락·실패 안내와 로컬 설정 가이드 — [031](031-local-google-login/spec.md). 다른 로그인 제공자(카카오·네이버·GitHub)는 요청이 있으면 | 031 완료(2026-11-17), 실제 Google 흐름은 자격 증명 설정 후 수동 확인 |
+| 인증 | 로컬 Google 로그인 완성: 설정 누락·실패 안내와 로컬 설정 가이드 — [031](031-local-google-login/spec.md). 다른 로그인 제공자(카카오·네이버·GitHub)는 요청이 있으면 | 031 완료, Dev에서 Google 로그인 확인 |
 | 시안 UI (2026-12-03) | 사용자 시안 `tracksync_UI/_4`(홈)·`_1`(결과)의 구조를 075 테마로 구현. 실측값 없는 통계·"보컬 핑거프린팅"·파형·장르/조성·저작권·MR 분리율·대기열·예상 시간·알림·스트림 모니터는 제외(NFR-10) | 아래 076~082로 나눔 |
 | 시안 UI | **076** 홈 화면 개편(_4): 히어로, 제출 카드 + 분석 모델 카드 2단, 붙여넣기 버튼, 작업 목록 표(열 머리·썸네일 길이·결과 보기·총 N건). 081(분석 모델 카드)을 흡수 | 스펙 [076](076-home-redesign/spec.md) 완료(2026-12-04) |
 | 시안 UI | **077** 홈 보강(_4 나머지): 서버 배지·내 기록 카드·작업 번호·걸린 시간·안내 줄·전체 작업 기록 화면·아이콘 | 스펙 [077](077-home-extras/spec.md) 완료(2026-12-04) |
@@ -230,12 +261,48 @@ CLEWS는 개발 우선 후보이며 공식 거리·독립 라벨·실제 SEG 성
 | 시안 UI 이후 | 결제(Stripe)·Pro 모델 실제 동작 — Pro 모델(ML 보류) 뒤 | 보류 |
 | Post-MVP | 메타데이터 보강(Spotify·MusicBrainz) | 후보 |
 | Post-MVP | 멀티유저 서비스: 영상 캐싱, Postgres·Celery | 후보 |
-| Post-MVP | 결제(용량 초과 건별 Stripe) + 요금제 화면 | 후보 |
+| Post-MVP | 용량 초과 건별 결제 | 결제는 후보, 요금제 화면은 구현됨 |
 | Post-MVP | Twitch·치지직 확장(채팅 로그 2차 소스) | 후보 |
-| 운영·법무 | Apple 프리뷰 이용 조건 확인, 서비스화 전 YouTube ToS·저작권 법률 검토, Docker 배포 | 후보 |
+| 운영·법무 | Apple 프리뷰 이용 조건 확인, 서비스화 전 YouTube 이용약관과 저작권 검토 | 검토 필요. [Docker 배포 구성](../deploy/README.md)은 구현됨 |
 | 성능 | 구간 분류·인식이 붙은 뒤 처리 시간 목표 실측(NFR-07), 성공 지표 측정(후보 적중률·곡명 정확도) | 후보 |
 
 ## 옛 번호 매핑
+
+### 출시 안정화 검증
+
+`feature/launch-stabilization`의 옛 작업 번호는 현재 목록의 089~106, 110, 111과 겹친다.
+아래 표는 병합 커밋 `419648b` 이전 이력을 찾을 때 쓴다. 같은 번호의 현재 스펙은 그대로 유지한다.
+Dev 코드 반영 범위는 [118](118-dev-release-compatibility/spec.md), SQLite 기반 MLflow 배포 설정은 [117](117-tracking-dev-compose/spec.md), [120](120-tracking-dev-activation/spec.md), [121](121-mlflow-job-execution-off/spec.md)을 따른다.
+
+| 옛 작업 | 구현 내용 | 출시 안정화 커밋 | 검증 파일 |
+|---|---|---|---|
+| `089-T1` | 운영 인증 메일과 STARTTLS | `aba2271` | [check_smtp_compose.sh](../tests/check_smtp_compose.sh) |
+| `090-T1` | 이메일 인증 요청 횟수 제한 | `a31e900` | [test_auth_limits_integration.py](../tests/test_auth_limits_integration.py) |
+| `091-T1` | 세션 필수 항목과 형식 검증 | `3d33654` | [test_session_validation.py](../tests/test_session_validation.py) |
+| `092-T1` | 라이브 조회 중 중복 녹화 방지 | `cca3970` | [test_monitors_api.py](../tests/test_monitors_api.py) |
+| `093-T1` | 녹화 준비 실패 복구와 DB 연결 반환 | `12eebdf` | [test_monitor.py](../tests/test_monitor.py) |
+| `094-T1` | 초기 서울 단일 VM 예산 계산 | `c5c9ad2` | [check_seoul_budget.sh](../tests/check_seoul_budget.sh) |
+| `095-T1` | 서울 인프라와 수동 배포 경로 | `855ac45` | [check_gcp_release.sh](../tests/check_gcp_release.sh) |
+| `096-T1` | 배포 전제 조건과 공개 상태 검사 | `96c5d3f` | [check_readiness.sh](../tests/check_readiness.sh) |
+| `097-T1` | YouTube 조회 런타임과 실패 진단 | `1ac8dd3` | [check_youtube_runtime.sh](../tests/check_youtube_runtime.sh) |
+| `098-T1` | 오디오 조회 실패 시 영상 정보 확인 | `35b9cec` | [test_jobs_youtube.py](../tests/test_jobs_youtube.py) |
+| `099-T1` | 격리된 YouTube 진단 이미지 | `67d7659` | [check_probe_image.sh](../tests/check_probe_image.sh) |
+| `100-T1` | 업로드 전환 후 재생 링크 선택 | `de09210` | [submit-panel.test.tsx](../frontend/src/components/submit-panel.test.tsx) |
+| `101-T1` | 방송 원본의 오디오 트랙 변환 | `b020e9c` | [check_broadcast_audio.sh](../tests/check_broadcast_audio.sh) |
+| `102-T1` | 격리 서버의 PANNs 처리량 측정 | `4d74197` | [check_upload_benchmark.sh](../tests/check_upload_benchmark.sh) |
+| `103-T1` | 병렬 추론 중 SQLite 쓰기 잠금 방지 | `5c12b7d` | [test_orchestrator.py](../tests/test_orchestrator.py) |
+| `104-T1` | 동시 분석 두 건과 공용 대기열 | `0dfd6ae` | [test_analysis_queue.py](../tests/test_analysis_queue.py) |
+| `105-T1` | 장시간 입력과 세 번째 작업 대기 측정 | `ea1ac4e` | [check_upload_benchmark.sh](../tests/check_upload_benchmark.sh) |
+| `106-T1` | YouTube 조회와 다운로드 오류 분류 | `cb13926` | [test_youtube_download.py](../tests/test_youtube_download.py) |
+| `110-T1` | 1초 미만 마지막 구간의 PANNs 처리 | `c32ce33` | [test_segment_panns.py](../tests/test_segment_panns.py) |
+| `111-T1` | Dev와 운영의 VM, 도메인, 가동 시간 분리 | `3b7337c`, `b0ac65a`, `b2e3fbd`, `e50b5fb`, `e7ef372` | [check_duckdns.sh](../tests/check_duckdns.sh) |
+
+- 107~109는 모의 라이브, HTTPS, 인증, 메일, 영상 수집을 확인한 당시의 검증 기록 번호다. 모의 라이브에서 646.336초 분량의 청크 두 개를 처리했다.
+- 격리 VM에서 짧은 끝 구간을 보정한 뒤 3,600초 입력 한 건은 135.58초, 60초 입력 세 건은 29.93초에 완료됐다. 상태 조회 P95는 각각 11.97ms와 11.07ms였다. 이 수치는 당시 환경의 단일 측정값이다.
+- Dev에서 6시간 4분 5초의 YouTube 영상 분석에 16분 42초가 걸렸다. 37개 청크에서 가창 후보 121개를 감지했다. 이 실행에서는 곡명 자동 식별을 꺼 두었다.
+- 2026-12-23에 Dev와 운영 디스크 스냅샷 생성까지 확인했다. 2026-12-25에 [Dev MLflow 백업 복원과 SQLite 무결성](../deploy/README.md#백업과-복구)을 검증했다. Dev 비밀번호 재설정, 실제 장시간 라이브 녹화와 운영 배포 승인은 별도 검증이 필요하다.
+
+### 초기 작업 번호
 
 | 옛 번호 | 새 위치 |
 |---|---|

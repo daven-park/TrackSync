@@ -13,6 +13,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
+from mlflow_endpoint import DEV_MLFLOW_URI
 from pydantic import BaseModel, ConfigDict, JsonValue
 from spike_033 import Measurement, Results, RunState
 
@@ -27,7 +28,6 @@ from setlister.pipeline.recognition_observability import (
 
 ROOT = Path(__file__).resolve().parent.parent
 EXPERIMENT = "TrackSync/recognition-validation"
-URI = "http://127.0.0.1:5050"
 MODELS = ("chroma@0", "discogs-vinet", "cqtnet", "clews")
 
 
@@ -710,7 +710,7 @@ def main() -> None:
     os.environ["MLFLOW_GENAI_EVAL_MAX_WORKERS"] = "1"
     import mlflow
 
-    mlflow.set_tracking_uri(URI)
+    mlflow.set_tracking_uri(DEV_MLFLOW_URI)
     experiment = mlflow.set_experiment(EXPERIMENT)
     work = options.storage.resolve() / "observability-035"
     work.mkdir(parents=True, exist_ok=True)

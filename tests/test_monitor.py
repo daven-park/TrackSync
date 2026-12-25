@@ -519,3 +519,69 @@ def test_run_monitor_reaps_a_live_recorder_before_finishing_after_an_unexpected_
     process.send_signal.assert_not_called()
     sleep.assert_not_called()
     assert str(failure) in caplog.text
+
+
+def test_run_monitor_fails_the_source_when_recording_storage_cannot_be_prepared(
+    session, recording_monitor, isolated_data_root, monkeypatch, caplog
+):
+    source, record = recording_monitor
+    sid = source.id
+    directory = monitor.live_path(sid).parent
+    directory.parent.mkdir(parents=True)
+    directory.write_bytes(b"occupied")
+    monkeypatch.setattr(monitor, "SessionLocal", sessionmaker(bind=session.get_bind()))
+    popen = Mock()
+
+    monitor.run_monitor(sid, "https://youtu.be/live", processor=Mock(), popen=popen)
+
+    popen.assert_not_called()
+    session.refresh(record)
+    session.refresh(source)
+    assert record.stop_reason is MonitorStopReason.INTERRUPTED
+    assert record.ended_at is not None
+    assert source.status is SourceStatus.FAILED
+    notice = session.query(NotificationRecord).one()
+    assert (notice.source_id, notice.kind) == (sid, NotificationKind.JOB_FAILED)
+    assert f"source {sid}" in caplog.text
+
+
+def test_storage_failure_finishes_recording(
+    session: Session,
+    recording_monitor: tuple[SourceRecord, StreamMonitorRecord],
+    isolated_data_root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source, record = recording_monitor
+    monkeypatch.setattr(monitor, "SessionLocal", sessionmaker(bind=session.get_bind()))
+    isolated_data_root.write_bytes(b"existing")
+    popen = Mock()
+    monitor.run_monitor(source.id, "https://youtu.be/live", processor=Mock(), popen=popen)
+    session.expire_all()
+    assert source.status is SourceStatus.FAILED
+    assert record.stop_reason is MonitorStopReason.INTERRUPTED
+    assert record.ended_at is not None
+    assert session.query(NotificationRecord).one().kind is NotificationKind.JOB_FAILED
+    assert isolated_data_root.read_bytes() == b"existing"
+    popen.assert_not_called()
+
+
+def test_polling_returns_connection_before_sleep(
+    session: Session,
+    recording_monitor: tuple[SourceRecord, StreamMonitorRecord],
+    isolated_data_root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source, _ = recording_monitor
+    worker = Session(bind=session.get_bind())
+    monkeypatch.setattr(monitor, "SessionLocal", lambda: worker)
+    process = Mock()
+    process.poll.side_effect = [None, 0]
+    states: list[bool] = []
+    monitor.run_monitor(
+        source.id,
+        "https://youtu.be/live",
+        processor=Mock(),
+        popen=Mock(return_value=process),
+        sleep=lambda _: states.append(worker.in_transaction()),
+    )
+    assert states == [False]

@@ -2,7 +2,7 @@
 
 **책임**: 오디오에서 "언제 노래했는가"를 찾는다. 결과는 영상 기준 구간(`Segment`) 목록이고, 노래 구간은
 트랙 후보가 된다. 곡이 *무엇인지*는 REC가 맡는다.
-**상태**: 파이프라인(저장·병합·후보 생성)은 015에서 구현 (`src/setlister/segmentation/`). **분류기는 PANNs CNN14(`panns@1`, 017 선택·018 구현)** — `segmentation/panns.py`의 `panns_classifier`가 프로덕션 처리기이고(`SETLISTER_SEGMENT_CLASSIFIER`, 기본 `panns`), `stub_processor`는 테스트·CI·e2e용이다. 임계값·병합 간격은 018이 캐시된 확률로 정했다([DESIGN.md 3장](../../../DESIGN.md)). `panns@1`은 `bgm`을 내지 않는다(singing·talk만; humming은 규칙상 가능하나 라벨이 없어 미측정).
+**상태**: 파이프라인(저장·병합·후보 생성)은 015에서 구현 (`src/setlister/segmentation/`). **분류기는 PANNs CNN14(`panns@1`, 017 선택·018 구현)** — `segmentation/panns.py`의 `panns_classifier`가 프로덕션 처리기이고(`SETLISTER_SEGMENT_CLASSIFIER`, 기본 `panns`), `stub_processor`는 테스트·CI·e2e용이다. 임계값·병합 간격은 018이 캐시된 확률로 정했다([DESIGN.md 3장](../../../DESIGN.md)). `panns@1`은 프레임마다 `labels_from_audioset`의 우선순위 singing → humming → bgm(음악 ≥ 0.5, 대화 < 0.1) → 나머지 talk로 한 라벨을 낸다 — `bgm`도 나오고, `talk`는 묵음까지 받아 "그 밖의 모든 소리"에 가깝다(humming은 규칙상 가능하나 라벨이 없어 미측정). 예전 문구 "`panns@1`은 `bgm`을 내지 않는다"는 현재 임계값과 달라 정정했다(092 조사 결과·X4-Doc: Dev 분석 1 핸드오프에 bgm 구간이 있다).
 
 ## 용어
 
@@ -89,12 +89,71 @@ def list_segments(session, source_id: int) -> list[SegmentRecord]   # start_time
 
 [015](../../../specs/015-segment-pipeline/contract.md). 구간 자체를 화면에 그리는 파형 시각화는 Post-MVP.
 
-## ML 경계 (보류)
+## 분류기 선택과 구현
 
-| 항목 | 보류 스펙 |
+| 항목 | 완료 스펙 |
 |---|---|
 | 분류기 후보 비교·선택 — 선택: PANNs CNN14(조건부 → 018에서 확정) — 017 완료 ([DESIGN.md 3장](../../../DESIGN.md)) | [017](../../../specs/017-segment-classifier-spike/spec.md) |
 | 선택한 분류기를 `SegmentClassifier`로 구현, 스텁 교체, 임계값·후보 규칙 확정 — 018 완료(목표 미달, 한계는 DESIGN.md 3장) | [018](../../../specs/018-panns-classifier/spec.md) |
+
+## 겹침·비율 집계 (092·096·103·107·108)
+
+저장된 구간은 겹친다 — 같은 라벨끼리(청크 겹침 15초·10초 병합의 빈틈 메움), 다른 라벨끼리(병합 빈틈 메움·청크 겹침 창), 영상 끝 너머(마지막 1초 미만 조각)까지.
+그래서 라벨별 길이 합은 영상 길이와 같지 않다. 아래 집계는 **분석 결과에만 적용하는 파생 계산**이며 분류기·병합·후보 규칙(위 "규칙")을 바꾸지 않는다.
+정의의 원문은 [092 계약](../../../specs/092-segmentation-evaluation/contract.md) 1~3절이고, 이 절은 그 요약과 소비처를 모은 것이다.
+
+### 시간 규약
+
+- 영상 기준 초, 구간 `[start, end)`. D = `sources.duration_seconds`. D가 `None`·0 이하·비유한이면 **결측**이다.
+- 범위 `[0, D)`. 자른 길이 = `max(0, min(end, D) − max(start, 0))`. 1초 칸 k는 `[k, min(k+1, D))`이고 음량 `loudness[k]`와 같은 칸이다.
+- 백엔드는 반올림하지 않는다. 반올림은 화면의 `percentOf` 한 곳에서만 하고, 합을 100에 맞추는 보정은 하지 않는다.
+
+### 집계 정의 (092 2절, 백엔드 `segmentation/coverage.py` `segment_coverage`)
+
+| 이름 | 정의 | D 결측 |
+|---|---|---|
+| `raw_seconds` | Σ(end − start), 모든 구간 | 값 있음 |
+| `clipped_seconds` | Σ 범위로 자른 길이 | null |
+| `out_of_range_seconds` | raw − clipped | null |
+| `covered_seconds` | 범위 안에서 어떤 구간이든 덮는 시간(전체 합집합) | null |
+| `unclassified_seconds` | D − covered | null |
+| `multi_label_seconds` | 범위 안에서 서로 다른 라벨 2개 이상이 덮는 시간 | null |
+| `same_label_duplicate_seconds` | clipped − Σ라벨별 union | null |
+| `cross_label_duplicate_seconds` | Σ라벨별 union − covered | null |
+| `duplicate_excess_seconds` | clipped − covered (= same + cross) | null |
+| 라벨별 `raw`·`clipped`·`union` | 그 라벨 구간만의 원본 합·자른 합·범위 안 합집합 | `raw`만 값 있음 |
+| 라벨별 `exclusive` | 덮인 시간마다 우선순위가 가장 높은 라벨 하나에만 준 시간 | null |
+
+- 항등식: `raw = clipped + out_of_range`, `clipped = covered + duplicate_excess`, `Σunion = covered + cross_label_duplicate`, `D = covered + unclassified = Σexclusive + unclassified`.
+  `multi_label ≤ cross_label_duplicate`(세 라벨이 겹친 1초는 multi 1, cross 2).
+- **배타 우선순위** `EXCLUSIVE_PRIORITY = (singing, humming, bgm, talk)` — `labels_from_audioset` 규칙 순서와 같다(2026-12-22 총괄 결정). 범례 순서 `SEGMENT_LABELS`와는 다르다.
+- **비율의 분모는 D 하나다.** `union/D`의 합은 100%를 넘을 수 있고, `exclusive/D`와 `unclassified/D`의 합은 1이다. 옛 분모 Σraw(겹침을 두 번 셈)는 백엔드 비교 지표 `compare_shares.legacy`에만 남는다.
+- 계산은 경계 이벤트 스윕(정렬 뒤 O(n))이다. 맞닿은 구간 `[0,5)`·`[5,10)`은 겹침도 빈틈도 없다. 칸별 배타 라벨은 `second_labels`(칸 중앙 기준)다.
+- 구조 통계 `span_statistics`(라벨별 개수·길이 p5/p50/p95·30초 미만 개수), 가창 점수 히스토그램 `score_histogram`(0.05 간격 20칸 + `missing`), 음량 길이 대조 `loudness_alignment`(`ceil(D)` 대 실제 길이)도 같은 모듈에 있다(092 3절).
+  트랙 가창 점수는 병합 `_union`의 길이 가중 평균 그대로다 — 겹친 원본 길이를 중복으로 세고 빈틈은 세지 않는다(2026-12-22 총괄 결정으로 유지).
+
+### 저장된 분석의 감사 (096, `pipeline/segment_audit.py`)
+
+- 끝난 분석에는 **병합 뒤 행(`chunk_index = NULL`)만** 남는다(`merge_stored_segments`). 병합 전 집계는 저장 행으로 복원할 수 없고, 측정 시점은 `post_merge`다.
+- **실패 전용 시간** `failed_only_seconds` = |(`failed` 청크 범위 합집합) − (`done` 청크 범위 합집합)| ∩ `[0, D)`. 다른 상태 청크는 무시한다. 청크가 없거나 청크 시각이 하나라도 없거나 D가 결측이면 null.
+  공개 함수 `failed_only_intervals`·`failed_only_seconds`로 계산한다(108 D2).
+- **청크 겹침 창**: 청크 쌍의 교집합을 `[0, D)`로 잘라 합친 창. 창별 `segment_coverage`(`window_coverages`)로 다른 라벨·같은 라벨 중복을 창 안·밖으로 나눈다.
+  `post_merge`의 `cross_label_outside`는 병합 빈틈 메움이 만든 다른 라벨 겹침의 하한, `cross_label_inside`는 미판정 몫이다(096 3절).
+
+### 기록 사실 (108, `pipeline/segment_facts.py` → 102 `SegmentFacts`)
+
+- `seg_failed_chunk_s` = F의 길이, F = (실패 합집합 − 완료 합집합) ∩ `[0, D)` — 위 096 정의와 같은 함수(108 D3, 089 계약 9절).
+- `seg_processed_unclassified_s` = 구간을 F 구간마다 잘라 092를 다시 써서 **덮이지 않은 F만** 전체 미분류에서 빼고 0에서 자른 값. 원래 `seg_unclassified_s`는 그대로 따로 남긴다.
+  결측(`None`)과 빈 입력(`()`·`0.0`)은 구분한다.
+- 092가 뺄셈으로 만든 0 이상 필드의 부동소수 잔차 `[-1e-6, 0)`만 어댑터에서 `0.0`으로 바꾼 뒤 102로 엄격 검증한다(108 D1). 더 큰 음수·비유한 값은 가리지 않는다.
+- 108은 평가 결과를 만든다. 실시간 기록은 116의 런처로 활성화하며 [Dev 배포](../../../deploy/README.md#gcp-릴리스와-메일-설정)에서 120의 설정을 적용한다.
+
+### 화면 계산 (103·107, `frontend/src/lib/segments.ts`)
+
+- 103이 092와 같은 정의의 순수 함수를 더했다: `EXCLUSIVE_PRIORITY`, `segmentCoverage(segments, D)`(D 결측이면 `null`; `exclusiveSeconds`·`unionSeconds`·`unclassifiedSeconds`·`multiLabelSeconds`),
+  `labelsAt(segments, t)`(덮는 라벨 전부, 우선순위 순), `exclusiveLabelAt(segments, t)`(`labelsAt(...)[0] ?? null`), `percentOf(seconds, D)`(`Math.round(seconds / D * 100)`, 보정 없음).
+  고정 입력에서 백엔드와 `1e-9` 안에서 같다(103 계약 4절).
+- 098이 화면 호출부를 이 함수로 옮긴 뒤 107이 옛 헬퍼 `labelAt`(배열 첫 구간 라벨)·`SegmentShares`·`segmentShares`(분모 Σraw)를 지웠다. 새 코드는 이 셋을 되살리지 않는다.
 
 ## 화면 표시 (079·082)
 

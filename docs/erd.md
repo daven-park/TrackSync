@@ -85,7 +85,7 @@ erDiagram
     }
     users {
         int id PK
-        text google_sub UK "Google OIDC sub"
+        text google_sub UK "Google sub 또는 이메일 가입 식별자"
         text email
         datetime created_at
     }
@@ -171,8 +171,8 @@ erDiagram
 | 컬럼 | 타입 | 제약 | 설명 |
 |---|---|---|---|
 | id | INTEGER | PK | |
-| google_sub | TEXT | NOT NULL, UNIQUE, INDEX | Google OIDC `sub`. 계정 식별의 유일한 기준 |
-| email | TEXT | NOT NULL | 표시용. 바뀔 수 있으므로 식별에 쓰지 않는다 |
+| google_sub | TEXT | NOT NULL, UNIQUE, INDEX | Google OIDC `sub` 또는 이메일 가입 시 `email:<정규화한 이메일>`. Google 계정 연결 후에는 해당 `sub`로 갱신 |
+| email | TEXT | NOT NULL | 이메일 가입 시 기존 사용자를 찾는 데 사용한다. 로그인 자격 증명의 유일성은 `password_credentials.email`에서 보장한다 |
 | created_at | DATETIME(tz) | NOT NULL, default now | |
 
 ### sources — 구현됨 (+005, +028)

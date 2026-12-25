@@ -21,6 +21,7 @@ from setlister.db.models import (
     StreamMonitorRecord,
 )
 from setlister.ingest import pipeline
+from setlister.ingest.analysis_queue import analyses
 from setlister.ingest.ffmpeg import probe_duration
 from setlister.ingest.live import (
     CHECK_SECONDS,
@@ -74,6 +75,8 @@ def finish_monitor(
     monitor: StreamMonitorRecord,
     reason: MonitorStopReason,
     processor: ChunkProcessor,
+    *,
+    timer_factory: Callable[[], pipeline.AnalysisTimer | None] | None = None,
 ) -> None:
     monitor.stop_reason = reason
     monitor.ended_at = datetime.datetime.now(datetime.UTC)
@@ -85,10 +88,24 @@ def finish_monitor(
         pipeline.remove_source_dir(source.id)
         return
 
+    source_id = source.id
     source.status = SourceStatus.QUEUED
     session.commit()
+    timer = None if timer_factory is None else timer_factory()
     try:
-        pipeline.process_upload_job(session, source.id, recording, processor=processor)
+        if timer is None:
+            analyses.submit(
+                pipeline.process_upload_job, session, source_id, recording, processor=processor
+            ).result()
+        else:
+            analyses.submit(
+                pipeline.process_upload_job,
+                session,
+                source_id,
+                recording,
+                processor=processor,
+                timer=timer,
+            ).result()
     except Exception:
         logger.exception("Could not analyse the recording for source %s", source.id)
 
@@ -108,7 +125,18 @@ def run_monitor(
         source = session.get_one(SourceRecord, source_id)
         monitor = session.get_one(StreamMonitorRecord, source_id)
         recording = live_path(source_id)
-        recording.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            recording.parent.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            logger.exception("Could not prepare recording storage for source %s", source_id)
+            monitor.stop_reason = MonitorStopReason.INTERRUPTED
+            monitor.ended_at = datetime.datetime.now(datetime.UTC)
+            source.status = SourceStatus.FAILED
+            notify_job_finished(session, source)
+            session.commit()
+            return
+        # The loop explicitly refreshes stop_requested on each iteration.
+        session.expire_on_commit = False
         process: subprocess.Popen[bytes] | None = None
         try:
             process = popen(recorder_command(url, recording))
@@ -137,6 +165,8 @@ def run_monitor(
                             check_window(session, source, monitor, recording, checked, recorded, processor)
                             checked = recorded
                     last_check = clock()
+                # Do not reserve a pool connection for the lifetime of the recording.
+                session.commit()
                 sleep(POLL_SECONDS)
             if reason != MonitorStopReason.ENDED:
                 try:
@@ -151,7 +181,13 @@ def run_monitor(
                 process.wait()
             session.rollback()
             reason = MonitorStopReason.INTERRUPTED
-        finish_monitor(session, source, monitor, reason, processor)
+        session.expire_on_commit = True
+        if pipeline.ANALYSIS_HOOKS is None:
+            finish_monitor(session, source, monitor, reason, processor)
+        else:
+            finish_monitor(
+                session, source, monitor, reason, processor, timer_factory=pipeline.fresh_analysis_timer
+            )
 
 
 def recover_monitors(session: Session) -> list[int]:

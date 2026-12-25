@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
 FROM ghcr.io/astral-sh/uv:0.9.18@sha256:5713fa8217f92b80223bc83aac7db36ec80a84437dbc0d04bbc659cae030d8c9 AS uv
+FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS node
 FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
 
 RUN apt-get update \
@@ -7,6 +8,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 10001 tracksync \
     && useradd --uid 10001 --gid 10001 --create-home tracksync
+
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+RUN node --version && echo "--js-runtimes node" > /etc/yt-dlp.conf
 
 WORKDIR /app
 ENV UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy
@@ -19,6 +23,8 @@ COPY src ./src
 RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv \
     --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-default-groups --group ml --no-editable \
+    && echo 'yt-dlp-ejs==0.8.0 --hash=sha256:79300e5fca7f937a1eeede11f0456862c1b41107ce1d726871e0207424f4bdb4' | uv pip install --require-hashes -r - \
+    && .venv/bin/python -c "from importlib.metadata import version; assert version('yt-dlp') == '2026.8.19'; import yt_dlp_ejs" \
     && rm -rf /app/src
 
 RUN --mount=from=panns_artifacts,source=/,target=/artifacts,readonly \

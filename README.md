@@ -5,9 +5,12 @@
 [specs/](specs/README.md), 요구사항·데이터·계약은 [docs/](docs/prd.md)
 ([PRD](docs/prd.md), [ERD](docs/erd.md), [계약](docs/contracts/README.md)), 개발 규칙은 [CONTRIBUTING.md](CONTRIBUTING.md).
 기능 작업은 SDD 흐름(스펙 정의 → 태스크 → 구현 → 검증)으로 하며 `sdd` 스킬이 단계를 이어서 실행한다.
-실험 재현·MLflow 로컬 설정·서비스 정확도 검증 절차는 [실험 기록 문서](docs/experiments.md)를 따른다.
+실험 재현, Dev MLflow 접속, 서비스 정확도 검증 절차는 [실험 기록 문서](docs/experiments.md)를 따른다.
 
 ## 현재 상태
+
+- **배포** — [GCP 릴리스](deploy/README.md#gcp-릴리스와-메일-설정)는 Dev와 운영에 SMTP를 적용한다. Dev에서 Google 로그인과 메일 발송을 확인했다. 새 릴리스 배포 전에는 대상 환경의 GitHub 설정을 확인한다.
+- **분석 기록** — Dev는 MLflow 컨테이너에 분석 결과를 보내고 SQLite와 결과 파일을 상태 디스크에 보관한다. [평가 스크립트 연결 방법](docs/experiments.md#dev-mlflow-접속)을 참고한다. 운영과 기본 로컬 실행에서는 실시간 기록이 꺼져 있다.
 
 - **수집 파이프라인(M1, 완료)**: YouTube URL/파일 제출 → 용량 확인 → 오디오 다운로드(일시적 실패
   재시도) → ffmpeg 청크 분할(겹침 포함) → 청크 상태 추적·재시작 복구, 작업 상태/타임라인 API.
@@ -31,7 +34,23 @@
 - `resume.py` — 시작 시 미완료 작업 복구
 - `retry.py` — 일시적 실패 재시도
 
-**구간 분류** (`src/setlister/segmentation/`) — 분류기 결과 `SegmentSpan`(불변·피클 가능)과 모델과 무관한 규칙(오프셋·병합·후보). 분류기 모델 자체는 ML 보류(017·018)
+**구간 분류** (`src/setlister/segmentation/`) — 분류기 결과 `SegmentSpan`(불변·피클 가능)과 모델과 무관한 규칙(오프셋·병합·후보). 기본 분류기는 PANNs CNN14이며 018에서 구현했다.
+
+**곡명 추천 격리** (`src/setlister/recognition/`) — 기본 OFF. 실제 모델 검증 전에는 곡명을 자동 확정하지 않는다
+
+- `candidates.py` — 사용자가 고르는 Top-K 곡명 추천 후보(093)
+- `runtime.py` — 권한 확인 시에만 CPU 추천을 초기화하는 격리 런타임(095)
+- `isolation.py` — CPU 추론을 강제 종료 가능한 자식 프로세스로 격리(100)
+
+**서비스 분석 기록** (`src/setlister/tracking/`) — 분석마다 Dev MLflow Run 하나를 남긴다. 앱은 MLflow를 import하지 않고 REST로 보낸다. 기본 꺼짐(089)
+
+- `config.py`·`keys.py` — `SETLISTER_TRACKING_*` 설정 검사, 고정 salt로 만든 가명 분석 키(089·094)
+- `outbox.py`·`sender.py`·`rest.py`·`lifecycle.py` — 로컬 지속 outbox, 재시도·재시작 복구, 앱 lifespan의 백그라운드 전송(099·101)
+- `payload.py`·`artifacts.py`·`spool.py`·`uploader.py` — Run 기록 허용 목록, artifact 생성·스풀·업로드(102·104~106)
+- `outbox_inspect.py`·`outbox_requeue.py` — 멈춘 행 읽기 전용 조회와 백업 뒤 수동 재시도 CLI(114·115)
+- `pipeline/live_tracking.py`·`live_facts.py`·`analysis_snapshot.py` — 새 분석 실시간 기록과 저장된 분석 스냅샷(110·111·116)
+- `pipeline/backfill.py`·`backfill_plan.py`·`backfill_register.py` — 과거 분석 dry-run과 전용 소급 outbox 등록 CLI(113·119)
+- `scripts/live_tracking.py` — 기록을 켠 백엔드 런처. 로컬 opt-in, Dev는 `--dev`로 이미지 CMD 옵션 그대로(116·120). Dev 절차는 [배포 문서](deploy/README.md#dev-mlflow-실시간-기록-개발-서버-전용)
 
 **DB** (`src/setlister/db/`) — SQLAlchemy 연결(`database.py`)과 ORM 모델·상태 enum(`models.py`).
 `api`와 `ingest`가 함께 쓰며 서로를 import하지 않는다
@@ -87,6 +106,8 @@
 - `src/components/thumbnail.tsx` — 작업 목록·결과 헤더가 공유하는 HTTPS 썸네일과 중립 placeholder (028)
 - `src/components/video-player.tsx` — YouTube IFrame 플레이어, 트랙 클릭 seek·재생 중 오버레이(029)
 - `src/lib/youtube.ts` — 타임라인 URL의 YouTube 영상 id 파싱, 공식 IFrame API 스크립트 1회 로드(029)
+- `src/lib/waveform.ts`·`src/components/waveform-overview.tsx`·`waveform-detail.tsx` — 1초 음량 파형의 개요·상세 보기 창, 탐색·확대·현재 위치 따라가기(091·097)
+- `src/components/segment-timeline.tsx`·`segment-lanes.tsx` — 감지 구간 타임라인, 겹친 구간·분류 띠·미분류 표시(082·098)
 
 **데이터**
 
@@ -160,10 +181,10 @@ pnpm --dir frontend test
 
 ### 이메일 가입 메일 (085)
 
-이메일 가입은 인증 메일, 비밀번호 찾기는 재설정 메일을 보낸다. `.env`에 SMTP를 넣으면 실제로 보내고, 없으면 보내지 않는다.
+회원가입 시 인증 메일, 비밀번호 찾기 요청 시 재설정 메일을 보낸다. [메일 발송 코드](src/setlister/api/mailer.py)는 SMTP 호스트가 설정되어 있으면 SMTP를 우선 사용한다.
 
-- SMTP: `SETLISTER_SMTP_HOST`(예: Gmail `smtp.gmail.com`), `SETLISTER_SMTP_PORT`(기본 587), `SETLISTER_SMTP_STARTTLS`(기본 1), `SETLISTER_SMTP_USER`·`SETLISTER_SMTP_PASSWORD`(Gmail은 앱 비밀번호), `SETLISTER_MAIL_FROM`.
-- SMTP 없이 개발할 때: `SETLISTER_MAIL_OUTBOX=data/mail-outbox`로 두면 메일이 그 폴더에 파일로 남아 인증·재설정 링크를 열 수 있다(둘 다 없으면 받는 사람·제목만 로그에 남는다).
+- Dev와 운영 배포에서는 [SMTP 구성](deploy/compose.smtp.yaml)이 발신자, 호스트, 계정, 비밀번호를 요구한다. 기본 포트는 587이며 STARTTLS를 사용한다. [배포 설정과 점검 결과](deploy/README.md#smtp와-배포-준비-상태)를 참고한다.
+- 로컬에서는 `SETLISTER_SMTP_HOST`가 없을 때 `SETLISTER_MAIL_OUTBOX=data/mail-outbox`를 설정하면 인증과 재설정 메일을 파일로 확인할 수 있다. 두 설정이 모두 없으면 수신자와 제목만 로그에 남긴다.
 - 요금제 페이지 문의를 메일로 받으려면 `SETLISTER_OPERATOR_EMAIL`에 받을 주소를 넣는다.
 
 

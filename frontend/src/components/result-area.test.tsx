@@ -33,7 +33,7 @@ function track(overrides: Partial<Track> = {}): Track {
 }
 
 function stubYt() {
-  const player = { seekTo: vi.fn(), playVideo: vi.fn(), getCurrentTime: vi.fn(() => 0), destroy: vi.fn() };
+  const player = { seekTo: vi.fn(), playVideo: vi.fn(), pauseVideo: vi.fn(), getCurrentTime: vi.fn(() => 0), destroy: vi.fn() };
   let lastOptions: YtPlayerOptions | undefined;
   const PlayerCtor = vi.fn(function Player(elementId: string, options: YtPlayerOptions) {
     lastOptions = options;
@@ -84,6 +84,18 @@ describe("ResultArea", () => {
     expect(share.nextElementSibling).toBe(trackCard);
     expect(share.parentElement).toBe(copy.parentElement);
     expect(vi.mocked(ShareCard).mock.calls.at(-1)?.[0]).toEqual({ jobId: 7 });
+  });
+
+  it("places the candidate summary between the track heading and the search box", () => {
+    const tracks = [track({ method: "segment", title: null })];
+    render(<ResultArea segments={[]} jobId={1} tracks={tracks} durationSeconds={300} sourceTitle="제목" videoId={null} onChange={vi.fn()} />);
+
+    const heading = screen.getByRole("heading", { name: "트랙 1개" });
+    const summary = screen.getByRole("region", { name: "후보 안내" });
+    const search = screen.getByRole("searchbox", { name: "트랙 검색" });
+    expect(heading.nextElementSibling).toBe(summary);
+    expect(summary.nextElementSibling).toBe(search.parentElement);
+    expect(within(summary).getByText("자동 식별 여부 미기록")).toBeVisible();
   });
 
   it("filters the track cards with the search box", async () => {
@@ -169,7 +181,7 @@ describe("ResultArea", () => {
 
     vi.useFakeTimers();
     player.getCurrentTime.mockReturnValue(300);
-    getLastOptions()?.events.onStateChange?.({ data: 1 });
+    act(() => getLastOptions()?.events.onStateChange?.({ data: 1 }));
     act(() => vi.advanceTimersByTime(500));
     expect(within(timeline).getByTestId("segment-cursor").style.left).toBe("25%");
   });
@@ -218,7 +230,7 @@ describe("ResultArea", () => {
     await waitFor(() => expect(PlayerCtor).toHaveBeenCalledOnce());
     vi.useFakeTimers();
     player.getCurrentTime.mockReturnValue(150);
-    getLastOptions()?.events.onStateChange?.({ data: 1 });
+    act(() => getLastOptions()?.events.onStateChange?.({ data: 1 }));
     act(() => vi.advanceTimersByTime(500));
     expect(within(nowPlaying).getByText("#3 NOW PLAYING")).toBeInTheDocument();
     expect(within(nowPlaying).getByText("사건의 지평선")).toBeInTheDocument();
@@ -309,13 +321,14 @@ describe("ResultArea", () => {
 
     vi.useFakeTimers();
     const onStateChange = getLastOptions()?.events.onStateChange;
-    onStateChange?.({ data: 1 }); // PLAYING: ResultArea's onTimeUpdate receives 150 via the first poll tick
+    act(() => onStateChange?.({ data: 1 })); // PLAYING: ResultArea's onTimeUpdate receives 150 via the first poll tick
     act(() => vi.advanceTimersByTime(500));
 
-    onStateChange?.({ data: 2 }); // stops polling; the highlight is the last known value, kept as-is
+    act(() => onStateChange?.({ data: 2 })); // stops polling; the highlight is the last known value, kept as-is
     act(() => vi.advanceTimersByTime(1500));
-    expect(player.getCurrentTime).toHaveBeenCalledOnce();
-    expect(screen.getByText("재생 중")).toBeInTheDocument();
+    expect(player.getCurrentTime).toHaveBeenCalledTimes(3);
+    expect(screen.getByText("일시정지됨")).toBeInTheDocument();
+    expect(screen.queryByText("재생 중")).not.toBeInTheDocument();
   });
 
   it("shows the untitled fallback and clears the indicator outside any track", async () => {
@@ -326,12 +339,110 @@ describe("ResultArea", () => {
     await waitFor(() => expect(PlayerCtor).toHaveBeenCalledOnce());
     vi.useFakeTimers();
     player.getCurrentTime.mockReturnValue(150);
-    getLastOptions()?.events.onStateChange?.({ data: 1 });
+    act(() => getLastOptions()?.events.onStateChange?.({ data: 1 }));
     act(() => vi.advanceTimersByTime(500));
-    expect(within(screen.getByRole("region", { name: "지금 재생 중" })).getByText("곡명 미정")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "지금 재생 중" })).getByText("곡명 미확인")).toBeInTheDocument();
     player.getCurrentTime.mockReturnValue(250);
     act(() => vi.advanceTimersByTime(500));
     expect(screen.queryByText("재생 중")).not.toBeInTheDocument();
     expect(screen.queryByText(/NOW PLAYING/)).not.toBeInTheDocument();
+  });
+
+  async function setupPlayback() {
+    const { player, PlayerCtor, getLastOptions } = stubYt();
+    const tracks = [track({ title: "A" }), track({ id: 2, title: "B", startTime: 200, endTime: 300 })];
+    render(<ResultArea segments={SEGMENTS} jobId={1} tracks={tracks} durationSeconds={1200} sourceTitle="제목" videoId="abc123" onChange={vi.fn()} />);
+    await waitFor(() => expect(PlayerCtor).toHaveBeenCalledOnce());
+
+    function state(data: number, time: number) {
+      player.getCurrentTime.mockReturnValue(time);
+      act(() => getLastOptions()?.events.onStateChange?.({ data }));
+    }
+    return { player, state };
+  }
+
+  function playButton(title: string) {
+    return screen.getByRole("button", { name: new RegExp(`^${title} (?:재생|일시정지|이어서 재생)$`) });
+  }
+
+  it("toggles the same track between pause and resume and starts another from its start", async () => {
+    const { player, state } = await setupPlayback();
+    fireEvent.click(playButton("A"));
+    expect(player.seekTo).toHaveBeenCalledExactlyOnceWith(100, true);
+    expect(player.playVideo).toHaveBeenCalledOnce();
+    expect(player.seekTo).toHaveBeenCalledBefore(player.playVideo);
+
+    state(1, 150);
+    fireEvent.click(playButton("A"));
+    expect(player.pauseVideo).toHaveBeenCalledOnce();
+    expect(player.seekTo).toHaveBeenCalledOnce();
+    expect(player.playVideo).toHaveBeenCalledOnce();
+
+    state(2, 150);
+    fireEvent.click(playButton("A"));
+    expect(player.playVideo).toHaveBeenCalledTimes(2);
+    expect(player.seekTo).toHaveBeenCalledOnce();
+
+    state(1, 150);
+    fireEvent.click(playButton("B"));
+    expect(player.seekTo).toHaveBeenCalledTimes(2);
+    expect(player.seekTo).toHaveBeenLastCalledWith(200, true);
+    expect(player.playVideo).toHaveBeenCalledTimes(3);
+    expect(player.seekTo.mock.invocationCallOrder[1]).toBeLessThan(player.playVideo.mock.invocationCallOrder[2]);
+  });
+
+  it("follows a seek and pause made inside the youtube player", async () => {
+    const { player, state } = await setupPlayback();
+    fireEvent.click(playButton("A"));
+    state(1, 150);
+    state(3, 250);
+    state(2, 250);
+    expect(within(screen.getByRole("region", { name: "지금 재생 중" })).getByText("B")).toBeVisible();
+    expect(playButton("B").closest("li")).toHaveClass("border-secondary");
+    expect(playButton("A").closest("li")).not.toHaveClass("border-secondary");
+
+    fireEvent.click(playButton("B"));
+    expect(player.playVideo).toHaveBeenCalledTimes(2);
+    expect(player.seekTo).toHaveBeenCalledExactlyOnceWith(100, true);
+    expect(player.pauseVideo).not.toHaveBeenCalled();
+  });
+
+  it("keeps seeking and playing from the timeline", async () => {
+    const { player, state } = await setupPlayback();
+    state(2, 150);
+    const bar = screen.getByTestId("segment-bar");
+    vi.spyOn(bar, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 400, 40));
+    fireEvent.click(bar, { clientX: 100 });
+    expect(player.seekTo).toHaveBeenCalledExactlyOnceWith(300, true);
+    expect(player.playVideo).toHaveBeenCalledOnce();
+    expect(player.pauseVideo).not.toHaveBeenCalled();
+    expect(screen.getByTestId("segment-cursor").style.left).toBe("25%");
+
+    state(1, 150);
+    fireEvent.click(playButton("B"));
+    fireEvent.click(playButton("B"));
+    expect(player.pauseVideo).toHaveBeenCalledOnce();
+    expect(player.seekTo.mock.calls).toEqual([[300, true], [200, true]]);
+  });
+
+  it("passes the playback status to the track list", async () => {
+    const { player, state } = await setupPlayback();
+    fireEvent.click(screen.getByRole("button", { name: "A 재생" }));
+    state(1, 150);
+    const playing = screen.getByRole("button", { name: "A 일시정지" });
+    expect(within(playing).getByText("재생 중")).toBeVisible();
+
+    state(3, 250);
+    state(2, 250);
+    const paused = screen.getByRole("button", { name: "B 이어서 재생" });
+    expect(within(paused).getByText("일시정지됨")).toHaveClass("text-sm", "font-semibold", "text-on-surface-variant");
+    expect(screen.queryByText("재생 중")).not.toBeInTheDocument();
+    const idle = screen.getByRole("button", { name: "A 재생" });
+    expect(within(idle).queryByText("일시정지됨")).toBeNull();
+
+    expect(player.playVideo).toHaveBeenCalledOnce();
+    fireEvent.click(paused);
+    expect(player.seekTo).toHaveBeenCalledExactlyOnceWith(100, true);
+    expect(player.playVideo).toHaveBeenCalledTimes(2);
   });
 });

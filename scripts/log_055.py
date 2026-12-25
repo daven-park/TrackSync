@@ -10,6 +10,7 @@ from pathlib import Path
 
 from audit_049 import Document, read, sha, write_once
 from audit_055 import DEFAULT_ROOT, generate
+from mlflow_endpoint import DEV_MLFLOW_URI
 
 
 def publish(root: Path) -> Document:
@@ -41,7 +42,7 @@ def publish(root: Path) -> Document:
     files += [(path, f"parent-receipts/{path.parent.name}/{path.name}") for path in parent_paths]
     inputs = {name: sha(path) for path, name in files}
     checksum = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
-    mlflow.set_tracking_uri("http://127.0.0.1:5050")
+    mlflow.set_tracking_uri(DEV_MLFLOW_URI)
     client = MlflowClient()
 
     def snapshot() -> Document:
@@ -208,7 +209,7 @@ def publish(root: Path) -> Document:
             "new_datasets": 0,
             "new_inferences": 0,
             "parents_unchanged": True,
-            "url": f"http://127.0.0.1:5050/#/experiments/{experiment.experiment_id}/runs/{active.info.run_id}",
+            "url": f"{DEV_MLFLOW_URI}/#/experiments/{experiment.experiment_id}/runs/{active.info.run_id}",
         }
     write_once(receipt_path, saved)
     return {**saved, "reused": False}

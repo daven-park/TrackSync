@@ -16,6 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, url2pathname, urlopen
 
 from assist_037 import DraftRecord, load_config, write_json
+from mlflow_endpoint import DEV_MLFLOW_URI
 from pydantic import JsonValue, ValidationError
 from review_catalog_039 import ReviewCatalogStore
 from review_youtube_040 import YoutubeCatalogError
@@ -115,7 +116,7 @@ class ReviewStore:
                         }
                     }
                     request = Request(
-                        f"http://127.0.0.1:5050/api/3.0/mlflow/traces/{trace_id}/assessments",
+                        f"{DEV_MLFLOW_URI}/api/3.0/mlflow/traces/{trace_id}/assessments",
                         data=json.dumps(body).encode(),
                         headers={"Content-Type": "application/json"},
                     )
@@ -171,7 +172,7 @@ class ReviewStore:
                 ],
             }
             request = Request(
-                "http://127.0.0.1:5050/api/2.0/mlflow/runs/log-batch",
+                f"{DEV_MLFLOW_URI}/api/2.0/mlflow/runs/log-batch",
                 data=json.dumps(body).encode(),
                 headers={"Content-Type": "application/json"},
             )

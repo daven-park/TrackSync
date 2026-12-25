@@ -448,7 +448,7 @@ VINet은 공식 ISMIR2024의 8000 CQT 프레임, CQTNet은 Sony DVI의 150초, C
   **와이어프레임 PNG의 색은 더 이상 기준이 아니다**(레이아웃·구성만 기준).
 - **컴포넌트 클래스**: 주 버튼·테두리 버튼·작은 버튼·링크·입력칸·카드·포커스 외곽선의 클래스는 `frontend/src/components/ui.ts`의 상수 한 벌에서 가져온다
   (`BUTTON_PRIMARY`, `BUTTON_OUTLINE`, `*_SM`, `LINK`, `INPUT`, `CARD`, `FOCUS`). 모든 버튼·링크·입력칸은 키보드 포커스(`:focus-visible`)에서 `secondary` 색 2px 외곽선을 보인다.
-- **테마**: 다크/라이트 둘 다. 처음에는 **OS 설정(`prefers-color-scheme`)을 따르고**, 상단바 토글(라이트 ↔ 다크)이나 설정 화면 "화면 테마"에서 고르면 그 테마로 고정해 브라우저(localStorage `tracksync-theme`)에 기억한다([089](specs/089-theme-toggle/spec.md)). `<html data-theme>`이 고른 값을 담고, `<head>` 인라인 스크립트가 첫 그림 전에 넣어 깜빡임을 막는다. 같은 토큰 이름을
+- **테마**: 다크/라이트 둘 다. 처음에는 **OS 설정(`prefers-color-scheme`)을 따르고**, 상단바 토글(라이트 ↔ 다크)이나 설정 화면 "화면 테마"에서 고르면 그 테마로 고정해 브라우저(localStorage `tracksync-theme`)에 기억한다([122](specs/122-theme-toggle/spec.md)). `<html data-theme>`이 고른 값을 담고, `<head>` 인라인 스크립트가 첫 그림 전에 넣어 깜빡임을 막는다. 같은 토큰 이름을
   `frontend/src/app/globals.css`에 CSS 변수로 한 벌 정의하고 값만 테마별로 바꾼 뒤 Tailwind 테마에
   연결한다. 컴포넌트는 토큰 클래스만 쓰고 hex 색을 직접 쓰지 않는다.
 - **타이포그래피**: Pretendard 가변(본문·제목; 한글·라틴 함께, SIL OFL 1.1, `frontend/src/app/fonts/`에 파일과 라이선스, `next/font/local`),

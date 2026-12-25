@@ -1,13 +1,14 @@
 import inspect
 import pickle
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
 from unittest.mock import MagicMock
 
 import pytest
 from sqlalchemy.orm import sessionmaker
 
 from setlister.db.database import Base, make_engine
-from setlister.db.models import ChunkRecord, SegmentLabel, SourceRecord, UserRecord
+from setlister.db.models import ChunkRecord, ChunkStatus, SegmentLabel, SourceRecord, UserRecord
+from setlister.ingest import orchestrator
 from setlister.ingest.orchestrator import CLASSIFIER_ENV, configured_processor, process_chunks, stub_processor
 from setlister.segmentation.panns import panns_classifier
 from setlister.segmentation.spans import SegmentSpan
@@ -58,6 +59,36 @@ def test_process_chunks_marks_each_chunk_done_on_success(session_and_chunks):
     for chunk in chunks:
         session.refresh(chunk)
         assert chunk.status == "done"
+
+
+def test_process_chunks_records_in_submission_order_after_every_worker_finishes(
+    session_and_chunks, monkeypatch
+):
+    session, chunks = session_and_chunks
+    futures = [Future[list[SegmentSpan]]() for _ in range(4)]
+    pending = iter(futures)
+    writes = MagicMock()
+    monkeypatch.setattr(orchestrator, "replace_chunk_segments", writes)
+
+    class ReverseExecutor:
+        def __enter__(self):
+            return self
+
+        def submit(self, processor, audio_path):
+            return next(pending)
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            writes.assert_not_called()
+            assert all(chunk.status == ChunkStatus.PENDING for chunk in chunks[:4])
+            futures[3].set_exception(RuntimeError("classification failed"))
+            for future in reversed(futures[:3]):
+                future.set_result([])
+            writes.assert_not_called()
+
+    process_chunks(session, chunks[:4], executor_factory=ReverseExecutor)
+
+    assert [call.args[2] for call in writes.call_args_list] == [0, 1, 2]
+    assert chunks[3].status == ChunkStatus.FAILED
 
 
 def test_process_chunks_isolates_a_failing_chunk(session_and_chunks):
@@ -180,3 +211,22 @@ def test_configured_processor_rejects_an_unknown_classifier(monkeypatch):
         ValueError, match="SETLISTER_SEGMENT_CLASSIFIER must be 'panns' or 'stub', got 'other'"
     ):
         configured_processor()
+
+
+def test_chunk_writes_begin_after_parallel_inference(session_and_chunks):
+    from sqlalchemy import event
+
+    session, chunks = session_and_chunks
+    pool = ThreadPoolExecutor(max_workers=2)
+    executor = MagicMock()
+    executor.__enter__.return_value = pool
+    executor.__exit__.side_effect = lambda *_: pool.shutdown()
+    writes = []
+
+    @event.listens_for(session, "do_orm_execute")
+    def observe(statement):
+        if statement.is_delete:
+            writes.append(executor.__exit__.called)
+
+    process_chunks(session, chunks, processor=stub_processor, executor_factory=lambda: executor)
+    assert writes == [True] * len(chunks)

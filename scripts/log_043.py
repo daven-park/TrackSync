@@ -9,6 +9,7 @@ from pathlib import Path
 
 from assist_037 import write_json
 from diagnose_042 import read_json, sha
+from mlflow_endpoint import DEV_MLFLOW_URI
 from replay_043 import DEFAULT_ROOT, DEFAULT_SOURCE, frozen_inputs
 
 
@@ -27,7 +28,7 @@ def publish(root: Path, source: Path) -> None:
 
     fingerprint = hashlib.sha256(canonical).hexdigest()
     receipt_path = root / "mlflow-receipt.json"
-    mlflow.set_tracking_uri("http://127.0.0.1:5050")
+    mlflow.set_tracking_uri(DEV_MLFLOW_URI)
     client = MlflowClient()
     if receipt_path.exists():
         receipt = read_json(receipt_path)
@@ -116,7 +117,7 @@ def publish(root: Path, source: Path) -> None:
             "parent_run_id": parent["run_id"],
             "parent_dataset_id": parent["dataset_id"],
             "eligible_for_independent_test": False,
-            "url": f"http://127.0.0.1:5050/#/experiments/{experiment.experiment_id}/runs/{run.info.run_id}",
+            "url": f"{DEV_MLFLOW_URI}/#/experiments/{experiment.experiment_id}/runs/{run.info.run_id}",
         }
         write_json(receipt_path, receipt)
         print(json.dumps(receipt), flush=True)

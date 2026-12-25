@@ -42,7 +42,7 @@
 | W-08 | 상단바: 사용자 이름·이메일 | IDN | MVP | [006](../specs/006-app-shell/) | 이메일만 (OAuth scope가 `openid email`) |
 | W-09 | 상단바: 아바타, 플랜 이름 | IDN·BIL | Post-MVP | — | 아바타는 `profile` scope 필요 |
 | W-10 | 로그아웃 (와이어프레임엔 없음, 필요) | IDN | MVP | [006](../specs/006-app-shell/) | 기존 로그인 화면의 로그아웃을 상단바로 이동 |
-| W-11 | 다크/라이트 테마 | UI | MVP | [006](../specs/006-app-shell/), [089](../specs/089-theme-toggle/) | 처음엔 OS 설정, 상단바·설정 화면에서 수동 전환(브라우저에 기억) |
+| W-11 | 다크/라이트 테마 | UI | MVP | [006](../specs/006-app-shell/), [122](../specs/122-theme-toggle/) | 처음엔 OS 설정, 상단바·설정 화면에서 수동 전환(브라우저에 기억) |
 
 ### 로그인 (`login-*.png`)
 
@@ -125,7 +125,7 @@
 | W-76 | 트랙 메모 ("(감동 레전드 구간 😭)") | TRK·EXP | Post-MVP | [026](../specs/026-track-note/) | `Track.note` 추가로 구현 |
 | W-77 | 미리보기 하단 서명 줄 ("✨ TrackSync AI …") | EXP | 제외 | — | 사용자 댓글에 홍보 문구를 강제하지 않는다 |
 | W-78 | "유튜브 자동 링크 태그 호환" 안내 | EXP | MVP | [014](../specs/014-comment-export/) | |
-| W-79 | 노래 구간 자동 탐지 → 곡명 빈 트랙 후보 | SEG | MVP (파이프라인) / MVP·ML (분류기) | [015](../specs/015-segment-pipeline/) | 분류기 모델만 ML 보류 |
+| W-79 | 노래 구간 자동 탐지 → 곡명 빈 트랙 후보 | SEG | MVP (파이프라인) / MVP·ML (분류기) | [015](../specs/015-segment-pipeline/) | [018](../specs/018-panns-classifier/)에서 PANNs CNN14 구현 |
 | W-80 | 곡명·아티스트 자동 채움 | REC | MVP·ML | — | |
 | W-81 | 기계 결과를 사용자가 고친 기록 (와이어프레임엔 없음, 3장 전략) | TRK | MVP | [016](../specs/016-correction-log/) | 정정 데이터 |
 

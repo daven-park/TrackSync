@@ -85,6 +85,20 @@ def test_panns_scorer_pools_100fps_frames_to_seconds_over_30s_windows(
     assert list(scorer.class_names) == FAKE_LABELS
 
 
+def test_panns_scorer_pads_a_sub_second_final_piece(
+    fake_panns_inference: type[FakeSoundEventDetection], tmp_path: Path
+) -> None:
+    checkpoint = tmp_path / "model.pth"
+    checkpoint.touch()
+    scorer = PannsScorer(checkpoint)
+
+    probs = scorer(np.zeros(30 * PANNS_SAMPLE_RATE + 10, dtype=np.float32))
+
+    (detector,) = fake_panns_inference.instances
+    assert detector.window_lengths == [30 * PANNS_SAMPLE_RATE, PANNS_SAMPLE_RATE]
+    assert probs.shape == (31, CLASS_COUNT)
+
+
 def test_panns_scorer_names_the_missing_checkpoint_and_env_var(tmp_path: Path) -> None:
     missing = tmp_path / "missing.pth"
 
@@ -167,3 +181,15 @@ def test_frame_labels_folds_humming_and_bgm_into_singing_only_for_the_music_pres
 
     assert singing_only == [SegmentLabel.HUMMING, SegmentLabel.BGM, SegmentLabel.TALK]
     assert music_present == [SegmentLabel.SINGING, SegmentLabel.SINGING, SegmentLabel.TALK]
+
+
+@pytest.mark.parametrize(("prefix", "tail"), [(30, 180), (0, 223)])
+def test_panns_pads_subsecond_tail(
+    fake_panns_inference: type[FakeSoundEventDetection], tmp_path: Path, prefix: int, tail: int
+) -> None:
+    checkpoint = tmp_path / "model.pth"
+    checkpoint.touch()
+    scorer = PannsScorer(checkpoint)
+    result = scorer(np.ones(prefix * PANNS_SAMPLE_RATE + tail, dtype=np.float32))
+    assert fake_panns_inference.instances[0].window_lengths[-1] == PANNS_SAMPLE_RATE
+    assert result.shape == (prefix + 1, CLASS_COUNT)

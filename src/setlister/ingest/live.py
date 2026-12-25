@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import subprocess
 from dataclasses import dataclass
@@ -7,6 +8,7 @@ from pathlib import Path
 from pydantic import JsonValue, TypeAdapter
 
 from setlister.ingest.ffmpeg import TARGET_SAMPLE_RATE
+from setlister.ingest.youtube import report_failure
 
 MAX_RECORDING_SECONDS = 8 * 60 * 60
 CHECK_SECONDS = 600
@@ -36,8 +38,13 @@ def probe_live(url: str) -> LiveProbe:
             timeout=60,
         )
     except subprocess.TimeoutExpired as exc:
+        logging.getLogger(__name__).warning("YouTube live: timeout")
+        raise LiveProbeError("could not read the stream") from exc
+    except OSError as exc:
+        logging.getLogger(__name__).warning("YouTube live: runtime")
         raise LiveProbeError("could not read the stream") from exc
     if result.returncode != 0:
+        report_failure("live", result.stderr)
         raise LiveProbeError("could not read the stream")
     try:
         data: JsonValue = TypeAdapter(JsonValue).validate_python(json.loads(result.stdout))

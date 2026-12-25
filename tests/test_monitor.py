@@ -1,6 +1,7 @@
 import datetime
 import signal
 import subprocess
+import sys
 import threading
 from pathlib import Path
 from unittest.mock import Mock
@@ -218,6 +219,15 @@ def test_check_window_logs_failures_and_leaves_the_monitor_unchanged(
     assert not window.exists()
 
 
+def test_recorder_gets_its_own_windows_process_group(monkeypatch: pytest.MonkeyPatch) -> None:
+    popen = Mock()
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    command = ["yt-dlp", "--quiet"]
+    assert monitor._start_recorder(command) is popen.return_value
+    flags = subprocess.CREATE_NEW_PROCESS_GROUP if sys.platform == "win32" else 0
+    popen.assert_called_once_with(command, creationflags=flags)
+
+
 @pytest.mark.parametrize("mode", ["ended", "stopped", "limit", "timeout"])
 def test_run_monitor_finishes_on_end_stop_or_limit_and_kills_after_timeout(
     session: Session,
@@ -277,7 +287,8 @@ def test_run_monitor_finishes_on_end_stop_or_limit_and_kills_after_timeout(
         sleep_mock.assert_not_called()
     else:
         sleep_mock.assert_called_once_with(POLL_SECONDS)
-        process.send_signal.assert_called_once_with(signal.SIGINT)
+        expected = signal.CTRL_BREAK_EVENT if sys.platform == "win32" else signal.SIGINT
+        process.send_signal.assert_called_once_with(expected)
         if mode == "timeout":
             assert process.wait.call_args_list == [(((), {"timeout": 30})), (((), {}))]
             process.kill.assert_called_once_with()

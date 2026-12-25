@@ -171,6 +171,7 @@ T1이 Claude인 이유: 커밋 훅 `scripts/agent_scope.py`의 경로 규칙(`PA
   - contract 7절 표 그대로. `AnalysisTiming`은 frozen·extra forbid라 두 필드를 선언에 더한다. `RuntimeReport`·`RecognitionStats`는 이미 recognition에서 import 가능.
   - `_recognition`은 기존 `_record_time`처럼 `try/except Exception`으로 자기 실패를 삼키고 `logger.warning`(클래스 이름만).
   - 기존 `test_analysis_timing*.py`·`test_live_facts.py`·`test_tracking_*`는 그대로 통과해야 한다. `AnalysisTiming()` 기본값 비교가 깨지면 멈추고 보고한다.
+  - 예외 하나: `tests/test_live_facts.py::test_module_imports_and_dependency_direction`의 정확 일치 import 집합에 `setlister.pipeline.recognition_facts`·`setlister.recognition.bundle`·`setlister.recognition.candidates` 세 개를 **더하는 것만** 허용한다(pipeline→recognition·pipeline→pipeline은 허용된 방향, 2026-12-26 T7 STOPPED). 다른 기대값은 바꾸지 않는다.
   - `ingest`는 `setlister.pipeline`·`setlister.tracking`을 import하지 않는다(사실 변환은 `live_facts`에서).
 - [ ] RED
 - [ ] GREEN

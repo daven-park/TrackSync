@@ -1,0 +1,15 @@
+# Dev only (specs/123). release-compose.sh adds it when $TRACKSYNC_STATE_DIR/recognition/clews-069 exists.
+services:
+  backend:
+    environment:
+      SETLISTER_RECOGNITION_MODE: suggest
+      SETLISTER_RECOGNITION_BUNDLE: /opt/tracksync/recognition/clews-069
+      SETLISTER_RECOGNITION_CHECKPOINT_RIGHTS: "true"  # Dev 비공개 테스트 한정 확인(2026-12-26)
+      SETLISTER_RECOGNITION_CATALOG_RIGHTS: "true"
+    volumes:
+      - type: bind
+        source: ${TRACKSYNC_STATE_DIR:?set TRACKSYNC_STATE_DIR}/recognition/clews-069
+        target: /opt/tracksync/recognition/clews-069
+        read_only: true
+        bind:
+          create_host_path: false

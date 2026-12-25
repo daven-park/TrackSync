@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# -ne 1 || ! -d "$1" ]]; then
+    echo "usage: $0 <staging-dir>" >&2
+    exit 2
+fi
+: "${TRACKSYNC_STATE_DIR:?set TRACKSYNC_STATE_DIR}"
+
+FILE_HASHES=$(cat <<'HASHES'
+aad2786a430bad211f26ff9be0f72b5f1d4795f081c81a689c23507668521c67  references.npz
+6d0174a11e89b4f24172f78caefda60e08884618653816404c695d55d8f8fbfc  catalog.json
+2a70b0ff9ebca8a9847f790eb17233f7e91563430d9f0838f9cd790f66b0955a  catalog-search-aliases.json
+227eb14cb04272d14477c436912b9dde3ccab66d4ba7cdffb1f68e31a26d34ea  model/checkpoint_best.ckpt
+f47dfefdb9542ecbdb992d555d531bc1d923d4d7b1a634ee7111e87c058cb13c  model/configuration.yaml
+5dd60f3be51963550d4f4fe9cd0de39b471fcb790642948df8df648f467a2349  code/models/clews.py
+5972e46ccf2177ac39be169c207a07db62dabc731a4949e2ee56d362d308bcb5  code/lib/tensor_ops.py
+b4d1e82481a4c803f0134be97e0752078a4de3ed45a774508bd32db6b7096434  code/lib/layers.py
+HASHES
+)
+readonly FILE_HASHES
+
+verify() (
+    cd "$1" || return 1
+    sha256sum --strict --check <<< "$FILE_HASHES" || return 1
+    [[ $(find code -type f | wc -l) -eq 3 ]] || {
+        echo "unexpected files in model code" >&2
+        return 1
+    }
+)
+
+verify "$1" || exit 1
+staging=$(cd "$1" && pwd)
+base="$TRACKSYNC_STATE_DIR/recognition"
+new="$base/.clews-069.new"
+destination="$base/clews-069"
+previous="$base/clews-069.previous"
+owner=${INSTALL_OWNER-root:10001}
+if [[ -e "$new" || -L "$new" ]]; then
+    echo "installation staging already exists: $new" >&2
+    exit 1
+fi
+mkdir -p "$new"
+while read -r _ relative; do
+    mkdir -p "$(dirname "$new/$relative")"
+    cp -- "$staging/$relative" "$new/$relative"
+done <<< "$FILE_HASHES"
+if [[ -n "$owner" ]]; then
+    chmod 0750 "$base"
+    find "$new" -type d -exec chmod 0750 {} +
+    find "$new" -type f -exec chmod 0640 {} +
+    chown -R "$owner" "$new"
+fi
+verify "$new" || exit 1
+if [[ -e "$destination" || -L "$destination" ]]; then
+    if [[ -e "$previous" || -L "$previous" ]]; then
+        rm -rf -- "$previous"
+    fi
+    mv -T -- "$destination" "$previous"
+fi
+mv -T -- "$new" "$destination"
+echo "installed $destination"

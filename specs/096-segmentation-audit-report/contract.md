@@ -20,7 +20,7 @@ READABLE_COLUMNS: Mapping[str, frozenset[str]] = {
     "sqlite_master": frozenset({"type", "name", "sql"}),
     "sqlite_schema": frozenset({"type", "name", "sql"}),
 }
-READABLE_FUNCTIONS = frozenset({"json_valid", "json_type", "json_array_length"})
+READABLE_FUNCTIONS = frozenset({"json_valid", "json_type", "json_array_length", "CURRENT_TIMESTAMP"})
 
 def open_readonly(path: Path) -> sqlite3.Connection
 ```
@@ -78,12 +78,22 @@ source.close()
 | --- | --- |
 | `SQLITE_SELECT` | `SQLITE_OK` |
 | `SQLITE_READ` | `arg1`이 `READABLE_COLUMNS`에 있고 `arg2`가 그 집합에 있거나 빈 문자열이면 `SQLITE_OK`, 아니면 `SQLITE_DENY` |
-| `SQLITE_FUNCTION` | `arg2`가 `READABLE_FUNCTIONS`에 있으면 `SQLITE_OK`, 아니면 `SQLITE_DENY` |
+| `SQLITE_FUNCTION` | `arg2`가 `READABLE_FUNCTIONS`에 있으면(대소문자까지 정확히 같은 문자열) `SQLITE_OK`, 아니면 `SQLITE_DENY` |
 | 그 밖의 모든 action(INSERT·UPDATE·DELETE·CREATE*·DROP*·ALTER·ATTACH·DETACH·PRAGMA·TRANSACTION·`VACUUM INTO` 등) | `SQLITE_DENY` |
 
 거부는 `sqlite3.DatabaseError`(또는 그 하위 `OperationalError`)로 나온다. 금지 열이 섞인 `SELECT * FROM sources`·`SELECT * FROM chunks`도 거부된다
 (로컬 SQLite 3.49.1 시제품, 롤백 저널 형식 입력에서 확인: 고정 SQL 4개와 `sqlite_master` 조회는 통과, `chunks.audio_path`·`users.email`·`sources.title`은 거부, 입력 SHA-256 불변, 옆 파일 생성 없음). 모듈은 이 연결에 아래 2절의
 고정 SQL만 실행하며 바깥에서 받은 SQL 문자열을 실행하는 공개 함수를 두지 않는다.
+
+**`CURRENT_TIMESTAMP` 예외(T1 fix, PR #5 CI).** CI(Python 3.12.16, SQLite 3.55.0)에서 F096의 고정 SQL
+`SELECT id, status, platform, duration_seconds, created_at, updated_at FROM sources`가 거부됐다. 이 버전은 `created_at`·`updated_at` 열의
+`DEFAULT CURRENT_TIMESTAMP`를 열 읽기 때 권한 검사에 넘겨 `SQLITE_FUNCTION`(`arg2` 정확히 `"CURRENT_TIMESTAMP"`)을 두 번 부르고,
+기존 `READABLE_FUNCTIONS`가 이를 막았다(로컬 3.49.1은 부르지 않음). 그래서 **정확한 문자열 `"CURRENT_TIMESTAMP"` 하나만** 더한다.
+- 비교는 지금처럼 `arg2 in READABLE_FUNCTIONS`이다. 소문자 `"current_timestamp"`, `"CURRENT_DATE"`·`"CURRENT_TIME"`·`"datetime"`·`"now"`·`load_extension` 등
+  다른 이름은 계속 `SQLITE_DENY`다. 대소문자 무시·접두 일치·`arg1`·`db_name`·`trigger`에 따른 분기를 넣지 않는다.
+- `SQLITE_SELECT`·`SQLITE_READ`·그 밖의 action 규칙, `READABLE_COLUMNS`, `open_readonly` 순서, 고정 SQL, 사유 문자열은 그대로다.
+- 이 함수는 쓰기·첨부·사적 열 읽기를 하지 않는다. 열 기본값은 저장된 값이 있으면 결과에 쓰이지 않으므로 읽은 값은 파일에 저장된 텍스트 그대로다.
+  모듈의 고정 SQL은 `CURRENT_TIMESTAMP`를 직접 선택하지 않으며 리포트에 생성 시각을 넣지 않는다는 4절 규칙도 그대로다.
 
 ## 2. 소스 행 읽기 (R3~R5)
 

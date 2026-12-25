@@ -27,6 +27,11 @@ T1~T4는 모두 새 모듈 `src/setlister/pipeline/segment_audit.py` 하나와 �
 - AC: AC-1, AC-2, AC-3
 - 테스트: integration · `tests/test_segment_audit_readonly.py`
   - `test_open_readonly_reads_allowed_columns` — 표준 `sqlite3`로 `tmp_path`에 `sources`·`chunks` 표를 만든 파일에서 허용 열 SELECT가 값을 낸다
+    - (T1 fix) 권한 함수를 직접 단언한다: `segment_audit._authorize(sqlite3.SQLITE_FUNCTION, None, "CURRENT_TIMESTAMP", None, None) == sqlite3.SQLITE_OK`,
+      같은 호출에서 `arg2`가 `"current_timestamp"`·`"CURRENT_DATE"`·`"datetime"`이면 `sqlite3.SQLITE_DENY`
+    - (T1 fix) 실제 읽기: `sources`에 `created_at TEXT DEFAULT CURRENT_TIMESTAMP` 열이 있고 그 열에 고정 값 `'2026-01-02 03:04:05'`를 명시해 넣은 파일에서
+      `open_readonly`로 `SELECT id, status, created_at FROM sources`가 `[(1, "done", "2026-01-02 03:04:05")]`이다(SQLite 버전과 무관하게 통과).
+      이 스키마는 이 테스트의 입력에만 쓰고(도우미에 기본값 `False`인 키워드를 더하거나 테스트 안에서 직접 만든다), 다른 T1 테스트의 입력 스키마는 바꾸지 않는다
   - `test_open_readonly_refuses_every_write` — `INSERT`·`UPDATE`·`DELETE`·`CREATE TABLE`·`CREATE TEMP TABLE`·`DROP TABLE`·`ATTACH`·`VACUUM INTO`·
     `PRAGMA query_only = OFF`·`SELECT load_extension('x')`가 모두 `sqlite3.DatabaseError`이고, 실행 뒤 입력 SHA-256이 같고 `tmp_path`에 새 파일이 없다
     (`pytest.mark.parametrize`)
@@ -54,6 +59,14 @@ T1~T4는 모두 새 모듈 `src/setlister/pipeline/segment_audit.py` 하나와 �
 - [x] GREEN
 - [x] VERIFY
 - [x] COMMIT (`adc1f07`, 독립 검토 통과 — spec.md 검증 기록)
+- T1 fix (PR #5 CI, SQLite 3.55.0 — contract.md 1절 `CURRENT_TIMESTAMP` 예외): `READABLE_FUNCTIONS`에 정확한 문자열 `"CURRENT_TIMESTAMP"` 하나만 더하고
+  `test_open_readonly_reads_allowed_columns`에 위 (T1 fix) 단언 두 개를 더한다. 다른 권한 규칙·열 목록·열기 순서·테스트는 바꾸지 않는다.
+  수정 파일은 T1과 같다(`src/setlister/pipeline/segment_audit.py`, `tests/test_segment_audit_readonly.py`). VERIFY는 공통과 같다(커버리지 100%).
+  커밋: `fix(pipeline): allow the CURRENT_TIMESTAMP column default in audit reads` (트레일러 `Task: 096-T1`)
+  - [ ] RED
+  - [ ] GREEN
+  - [ ] VERIFY
+  - [ ] COMMIT
 
 ### T2 소스별 저장 행과 측정 시점·출처를 읽는다
 

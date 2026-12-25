@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { chooseTheme, currentTheme, readStoredTheme, THEMES, THEME_STORAGE_KEY } from "./theme";
+import { chooseTheme, currentTheme, readStoredTheme, THEMES, THEME_INIT_SCRIPT, THEME_STORAGE_KEY } from "./theme";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -42,4 +42,24 @@ it("follows the OS until a theme is stored", () => {
   expect(currentTheme()).toBe("dark");
   chooseTheme("light");
   expect(currentTheme()).toBe("light");
+});
+
+it("sets data-theme before React only for a stored light or dark", () => {
+  expect(THEME_INIT_SCRIPT).not.toMatch(/=>|\blet\b|\bconst\b/);
+  const run = new Function(THEME_INIT_SCRIPT);
+  const html = document.documentElement;
+  run();
+  expect(html).not.toHaveAttribute("data-theme");
+  for (const value of THEMES) {
+    localStorage.setItem(THEME_STORAGE_KEY, value);
+    run();
+    expect(html.dataset.theme).toBe(value);
+    html.removeAttribute("data-theme");
+  }
+  localStorage.setItem(THEME_STORAGE_KEY, "blue");
+  run();
+  expect(html).not.toHaveAttribute("data-theme");
+  vi.spyOn(Storage.prototype, "getItem").mockImplementation(blocked);
+  expect(() => run()).not.toThrow();
+  expect(html).not.toHaveAttribute("data-theme");
 });

@@ -69,6 +69,7 @@ class Fake:
         if self.mode == "load":
             raise ValueError("C:/secret")
         if self.mode == "slow":
+            self.entered.set()
             self.release.wait(2)
         return self
 
@@ -366,6 +367,7 @@ def test_watch_parent_exits_when_parent_ends() -> None:
         exit_process.assert_called_once_with(70)
 
 
+@pytest.mark.parametrize("worker", ["slow"], indirect=True)
 def test_close_before_or_during_start(worker: Worker) -> None:
     fake, r = worker
     r.close()
@@ -374,12 +376,15 @@ def test_close_before_or_during_start(worker: Worker) -> None:
 
     def cancel(conn: Connection, load: iso.RankerLoader, bundle: Path, size: int) -> Fake:
         child = fake.start(conn, load, bundle, size)
+        # Cancel during load, before the thread can block in recv_bytes on POSIX.
+        assert fake.entered.wait(1)
         pending.close()
         return child
 
     pending = iso.IsolatedSongRanker(fake.load, start_child=cancel)
     with pytest.raises(iso.IsolatedRankerError, match="closed"):
         pending.start(PATH)
+    assert fake.steps == ["terminate"]
     assert pending._conn.closed and fake.closes == 1
 
 

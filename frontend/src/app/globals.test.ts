@@ -42,6 +42,14 @@ function colorTokens(block: string): string[] {
   return [...block.matchAll(/(--color-[a-z-]+)\s*:/g)].map((m) => m[1]).sort();
 }
 
+it("defines the equalizer animation in the theme", () => {
+  const theme = globalsCss.match(/@theme\s*\{([\s\S]*?)^\}/m)?.[1];
+  expect(theme).toContain("--animate-equalizer: equalizer 0.9s ease-in-out infinite;");
+  expect(theme).toContain("@keyframes equalizer");
+  expect(theme).toMatch(/0%,\s*100%\s*\{\s*transform: scaleY\(0\.35\)/);
+  expect(theme).toMatch(/50%\s*\{\s*transform: scaleY\(1\)/);
+});
+
 describe("globals.css color tokens", () => {
   const light = colorTokens(blockAfter(globalsCss, "@theme static"));
   const dark = colorTokens(blockAfter(globalsCss, "@media (prefers-color-scheme: dark)", ":root"));

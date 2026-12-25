@@ -166,3 +166,35 @@ def test_check_upload_size_allows_through_when_header_missing():
     # Content-Length can be absent; the real enforcement for that case is the
     # streaming byte-count check added when the upload endpoint is built (Task 5).
     assert check_upload_size(None) is True
+
+
+def test_probe_reports_the_failed_lookup_category(caplog: pytest.LogCaptureFixture) -> None:
+    result = subprocess.CompletedProcess(
+        ["yt-dlp"], 1, stderr=b"HTTP Error 403 https://signed.example/media?token=SECRET"
+    )
+    with patch("subprocess.run", return_value=result), pytest.raises(YoutubeProbeError) as exc:
+        probe_youtube("https://www.youtube.com/watch?v=abc")
+    assert str(exc.value) == "could not read the YouTube video"
+    assert caplog.messages == ["YouTube lookup: access"]
+    assert "SECRET" not in caplog.text
+    assert "https://" not in caplog.text
+
+
+def test_probe_timeout_logs_and_raises(caplog: pytest.LogCaptureFixture) -> None:
+    error = subprocess.TimeoutExpired("yt-dlp", 30)
+    with patch("subprocess.run", side_effect=error), pytest.raises(YoutubeProbeError) as exc:
+        probe_youtube("https://www.youtube.com/watch?v=abc")
+    assert str(exc.value) == "YouTube video lookup timed out"
+    assert caplog.messages == ["YouTube lookup: timeout"]
+    assert "SECRET" not in caplog.text
+    assert "https://" not in caplog.text
+
+
+def test_probe_oserror_logs_a_runtime_failure(caplog: pytest.LogCaptureFixture) -> None:
+    error = OSError("SECRET")
+    with patch("subprocess.run", side_effect=error), pytest.raises(YoutubeProbeError) as exc:
+        probe_youtube("https://www.youtube.com/watch?v=abc")
+    assert str(exc.value) == "could not read the YouTube video"
+    assert caplog.messages == ["YouTube lookup: runtime"]
+    assert "SECRET" not in caplog.text
+    assert "https://" not in caplog.text

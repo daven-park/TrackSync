@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { playerStatusFromYt, type Playback, type PlayerCommand } from "@/lib/player";
 import { loadYouTubeIframeApi, type YtPlayer } from "@/lib/youtube";
-
-type SeekRequest = { time: number; nonce: number };
 
 type Props = {
   videoId: string;
-  seekRequest: SeekRequest | null;
-  onTimeUpdate: (seconds: number) => void;
+  command: PlayerCommand | null;
+  onPlaybackChange: (playback: Playback) => void;
 };
 
 // The YouTube IFrame Player API lives on window.YT, loaded directly (no npm package, specs/029 decision 2).
@@ -16,14 +15,24 @@ type Props = {
 const CONTAINER_ID = "youtube-player";
 const POLL_MS = 500;
 
-export function VideoPlayer({ videoId, seekRequest, onTimeUpdate }: Props) {
+function runCommand(player: YtPlayer, command: PlayerCommand) {
+  if (command.kind === "pause") {
+    player.pauseVideo();
+    return;
+  }
+  if (command.kind === "seek") player.seekTo(command.seconds, true);
+  player.playVideo();
+}
+
+export function VideoPlayer({ videoId, command, onPlaybackChange }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YtPlayer | null>(null);
-  const pendingSeek = useRef<SeekRequest | null>(null);
+  const pendingCommand = useRef<PlayerCommand | null>(null);
   const lastNonce = useRef<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    let hasTime = false;
     let player: YtPlayer | undefined;
     let interval: ReturnType<typeof setInterval> | undefined;
     void loadYouTubeIframeApi().then(() => {
@@ -40,16 +49,26 @@ export function VideoPlayer({ videoId, seekRequest, onTimeUpdate }: Props) {
           onReady: ({ target }) => {
             if (cancelled) return;
             playerRef.current = target;
-            if (pendingSeek.current) {
-              target.seekTo(pendingSeek.current.time, true);
-              target.playVideo();
-              pendingSeek.current = null;
+            if (pendingCommand.current) {
+              runCommand(target, pendingCommand.current);
+              pendingCommand.current = null;
             }
           },
           onStateChange: (event) => {
+            if (cancelled) return;
+            const status = playerStatusFromYt(event.data);
+            if (status === null) return;
             clearInterval(interval);
-            if (cancelled || event.data !== window.YT?.PlayerState.PLAYING) return;
-            interval = setInterval(() => onTimeUpdate(player!.getCurrentTime()), POLL_MS);
+            if (!hasTime && (status === "unstarted" || status === "cued")) {
+              onPlaybackChange({ status, time: null });
+              return;
+            }
+            const report = () => onPlaybackChange({ status, time: player!.getCurrentTime() });
+            hasTime = true;
+            report();
+            if (status === "playing" || status === "buffering") {
+              interval = setInterval(report, POLL_MS);
+            }
           },
         },
       });
@@ -59,21 +78,20 @@ export function VideoPlayer({ videoId, seekRequest, onTimeUpdate }: Props) {
       clearInterval(interval);
       player?.destroy();
       playerRef.current = null;
-      pendingSeek.current = null;
+      pendingCommand.current = null;
       lastNonce.current = null;
     };
-  }, [videoId, onTimeUpdate]);
+  }, [videoId, onPlaybackChange]);
 
   useEffect(() => {
-    if (!seekRequest || seekRequest.nonce === lastNonce.current) return;
-    lastNonce.current = seekRequest.nonce;
-    pendingSeek.current = seekRequest;
+    if (!command || command.nonce === lastNonce.current) return;
+    lastNonce.current = command.nonce;
     if (playerRef.current) {
-      playerRef.current.seekTo(seekRequest.time, true);
-      playerRef.current.playVideo();
-      pendingSeek.current = null;
+      runCommand(playerRef.current, command);
+    } else {
+      pendingCommand.current = command;
     }
-  }, [seekRequest]);
+  }, [command]);
 
   return (
     <div

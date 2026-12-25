@@ -84,10 +84,16 @@ def issue_session_token(user_id: int, ttl: datetime.timedelta = SESSION_TTL) -> 
 
 def decode_session_token(token: str) -> int:
     try:
-        payload = jwt.decode(token, jwt_secret(), algorithms=[JWT_ALGORITHM])
-    except jwt.PyJWTError as exc:
+        payload = jwt.decode(
+            token, jwt_secret(), algorithms=[JWT_ALGORITHM], options={"require": ["sub", "exp"]}
+        )
+        subject = payload["sub"]
+        user_id = int(subject)
+        if type(payload["exp"]) is not int or not 0 < user_id < 2**63 or str(user_id) != subject:
+            raise ValueError("invalid session claims")
+        return user_id
+    except (jwt.PyJWTError, ValueError, TypeError, OverflowError) as exc:
         raise HTTPException(status_code=401, detail="invalid or expired session") from exc
-    return int(payload["sub"])
 
 
 def get_current_user(request: Request, db: Session = Depends(get_db)) -> UserRecord:

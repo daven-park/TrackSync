@@ -33,6 +33,22 @@
 
 **구간 분류** (`src/setlister/segmentation/`) — 분류기 결과 `SegmentSpan`(불변·피클 가능)과 모델과 무관한 규칙(오프셋·병합·후보). 분류기 모델 자체는 ML 보류(017·018)
 
+**곡명 추천 격리** (`src/setlister/recognition/`) — 기본 OFF. 실제 모델 검증 전에는 곡명을 자동 확정하지 않는다
+
+- `candidates.py` — 사용자가 고르는 Top-K 곡명 추천 후보(093)
+- `runtime.py` — 권한 확인 시에만 CPU 추천을 초기화하는 격리 런타임(095)
+- `isolation.py` — CPU 추론을 강제 종료 가능한 자식 프로세스로 격리(100)
+
+**서비스 분석 기록** (`src/setlister/tracking/`) — 분석마다 Dev MLflow Run 하나를 남긴다. 앱은 MLflow를 import하지 않고 REST로 보낸다. 기본 꺼짐(089)
+
+- `config.py`·`keys.py` — `SETLISTER_TRACKING_*` 설정 검사, 고정 salt로 만든 가명 분석 키(089·094)
+- `outbox.py`·`sender.py`·`rest.py`·`lifecycle.py` — 로컬 지속 outbox, 재시도·재시작 복구, 앱 lifespan의 백그라운드 전송(099·101)
+- `payload.py`·`artifacts.py`·`spool.py`·`uploader.py` — Run 기록 허용 목록, artifact 생성·스풀·업로드(102·104~106)
+- `outbox_inspect.py`·`outbox_requeue.py` — 멈춘 행 읽기 전용 조회와 백업 뒤 수동 재시도 CLI(114·115)
+- `pipeline/live_tracking.py`·`live_facts.py`·`analysis_snapshot.py` — 새 분석 실시간 기록과 저장된 분석 스냅샷(110·111·116)
+- `pipeline/backfill.py`·`backfill_plan.py`·`backfill_register.py` — 과거 분석 dry-run과 전용 소급 outbox 등록 CLI(113·119)
+- `scripts/live_tracking.py` — 기록을 켠 백엔드 런처. 로컬 opt-in, Dev는 `--dev`로 이미지 CMD 옵션 그대로(116·120). Dev 절차는 [배포 문서](deploy/README.md#dev-mlflow-실시간-기록-개발-서버-전용)
+
 **DB** (`src/setlister/db/`) — SQLAlchemy 연결(`database.py`)과 ORM 모델·상태 enum(`models.py`).
 `api`와 `ingest`가 함께 쓰며 서로를 import하지 않는다
 
@@ -87,6 +103,8 @@
 - `src/components/thumbnail.tsx` — 작업 목록·결과 헤더가 공유하는 HTTPS 썸네일과 중립 placeholder (028)
 - `src/components/video-player.tsx` — YouTube IFrame 플레이어, 트랙 클릭 seek·재생 중 오버레이(029)
 - `src/lib/youtube.ts` — 타임라인 URL의 YouTube 영상 id 파싱, 공식 IFrame API 스크립트 1회 로드(029)
+- `src/lib/waveform.ts`·`src/components/waveform-overview.tsx`·`waveform-detail.tsx` — 1초 음량 파형의 개요·상세 보기 창, 탐색·확대·현재 위치 따라가기(091·097)
+- `src/components/segment-timeline.tsx`·`segment-lanes.tsx` — 감지 구간 타임라인, 겹친 구간·분류 띠·미분류 표시(082·098)
 
 **데이터**
 

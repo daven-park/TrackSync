@@ -1,9 +1,11 @@
 "use client";
 
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { AudioLines, Pencil, Play, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
+import type { Playback } from "@/lib/player";
 import { formatLength, formatTimestamp, parseTimestamp, TIMESTAMP_FORMAT_ERROR, hoursFor } from "@/lib/timecode";
 import { confirmTrackSuggestion, deleteTrack, failureMessage, matchesTrackQuery, sortTracks, type Track, type TrackSuggestion, type TrackUpdateBody, updateTrack } from "@/lib/tracks";
+import { TrackPlayIndicator } from "./track-play-indicator";
 import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY_SM, CARD, FOCUS, ICON, INPUT } from "./ui";
 
 type Props = {
@@ -13,6 +15,7 @@ type Props = {
   onChange: (tracks: Track[]) => void; // the new list, in the API's order
   onPlay?: (track: Track) => void; // specs/029: given only when a video player exists
   nowPlayingTrackId?: number | null;
+  playbackStatus?: Playback["status"];
   query?: string;
 };
 
@@ -60,6 +63,7 @@ type RowProps = {
   onDeleted: () => void;
   onPlay?: (track: Track) => void;
   nowPlaying: boolean;
+  playbackStatus: Playback["status"];
 };
 
 type SuggestionProps = {
@@ -121,7 +125,7 @@ function SongSuggestions({ jobId, trackId, suggestions, onSaved }: SuggestionPro
   );
 }
 
-function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlaying }: RowProps) {
+function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlaying, playbackStatus }: RowProps) {
   const [draft, setDraft] = useState<Draft | null>(null); // null = not editing
   const [returnFocus, setReturnFocus] = useState<"edit" | "delete" | null>(null); // the button that opened the form or the question takes focus back
   const [confirming, setConfirming] = useState(false); // asking whether to delete
@@ -220,12 +224,18 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
     );
   }
 
+  const state = nowPlaying && (playbackStatus === "playing" || playbackStatus === "buffering" || playbackStatus === "paused")
+    ? playbackStatus
+    : "idle";
+  const playing = state === "playing" || state === "buffering";
+  const action = playing ? "일시정지" : state === "paused" ? "이어서 재생" : "재생";
+
   // specs/029: the row plays the track when clicked, unless no player exists (no onPlay given).
   const playProps = onPlay
     ? {
         role: "button" as const,
         tabIndex: 0,
-        "aria-label": `${name} 재생`,
+        "aria-label": `${name} ${action}`,
         onClick: () => onPlay(track),
         onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
           if (event.key !== "Enter" && event.key !== " ") return;
@@ -241,13 +251,9 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
           cannot wrap other buttons without breaking their accessibility, so it stays off the outer row. */}
       <div
         {...playProps}
-        className={`flex min-w-0 flex-1 items-start gap-3 ${onPlay ? `cursor-pointer rounded-lg ${FOCUS}` : ""}`}
+        className={`flex min-w-0 flex-1 items-start gap-3 ${onPlay ? `group cursor-pointer rounded-lg ${FOCUS}` : ""}`}
       >
-        {onPlay && (
-          <span aria-hidden="true" className={`grid size-10 shrink-0 place-items-center rounded-lg ${nowPlaying ? "bg-primary-container text-on-primary-container" : "bg-surface-container text-on-surface-variant"}`}>
-            {nowPlaying ? <AudioLines aria-hidden="true" className={ICON} /> : <Play aria-hidden="true" className={ICON} />}
-          </span>
-        )}
+        {onPlay && <TrackPlayIndicator state={state} />}
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-md bg-surface-container px-2 py-0.5 font-mono text-sm tabular-nums text-secondary">{formatTimestamp(track.startTime, useHours)}</span>
@@ -256,17 +262,18 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
                 {formatLength(track.endTime - track.startTime)}
               </span>
             )}
-            {track.confidence !== null && 0 <= track.confidence && track.confidence <= 1 && (
-              <span className="rounded-md border border-outline-variant px-1.5 py-0.5 text-xs font-semibold tabular-nums text-tertiary">
-                가창 {Math.round(track.confidence * 100)}%
+            {track.method === "segment" && track.kind === "song" && (
+              <span className="rounded-md border border-outline-variant px-1.5 py-0.5 text-xs font-semibold text-tertiary">
+                가창 감지
               </span>
             )}
-            {nowPlaying && <span className="text-sm font-semibold text-secondary">재생 중</span>}
+            {playing && <span className="text-sm font-semibold text-secondary">재생 중</span>}
+            {state === "paused" && <span className="text-sm font-semibold text-on-surface-variant">일시정지됨</span>}
           </div>
           {track.title === null ? (
             // A job to do, not a warning: the secondary token, not the error one (specs/015).
             <p className="w-fit rounded-full border border-secondary px-2 py-0.5 text-xs font-semibold break-keep text-secondary">
-              곡명 입력 필요
+              곡명 미확인
             </p>
           ) : (
             <p className="font-semibold break-words text-on-surface">{track.kind === "chapter" && "🎙️ "}{track.title}</p>
@@ -339,7 +346,7 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
   );
 }
 
-export function TrackList({ jobId, tracks, durationSeconds, onChange, onPlay, nowPlayingTrackId = null, query = "" }: Props) {
+export function TrackList({ jobId, tracks, durationSeconds, onChange, onPlay, nowPlayingTrackId = null, playbackStatus = "loading", query = "" }: Props) {
   const useHours = hoursFor(
     durationSeconds,
     tracks.map((track) => track.startTime),
@@ -376,6 +383,7 @@ export function TrackList({ jobId, tracks, durationSeconds, onChange, onPlay, no
                 }}
                 onPlay={onPlay}
                 nowPlaying={nowPlayingTrackId === track.id}
+                playbackStatus={playbackStatus}
               />
             </li>
           ))}

@@ -1,0 +1,18 @@
+# Dev only, after compose.mlflow.yaml:
+#   docker compose -p tracksync-dev -f deploy/compose.yaml [server overlays] -f deploy/compose.mlflow.yaml -f deploy/compose.tracking.yaml ...
+# Turns on live MLflow analysis tracking (specs/120). Drop this file to return to the image CMD.
+services:
+  backend:
+    command: [python, /opt/tracksync/live_tracking.py, --dev]
+    environment:
+      SETLISTER_TRACKING_URI: http://mlflow:5000
+      SETLISTER_TRACKING_EXPERIMENT: TrackSync/service-analysis-dev
+      SETLISTER_TRACKING_SALT: ${SETLISTER_TRACKING_SALT:?set SETLISTER_TRACKING_SALT}
+      SETLISTER_GIT_SHA: ${TRACKSYNC_RELEASE_TAG:?set TRACKSYNC_RELEASE_TAG}
+    volumes:
+      - type: bind
+        source: ../scripts/live_tracking.py
+        target: /opt/tracksync/live_tracking.py
+        read_only: true
+        bind:
+          create_host_path: false

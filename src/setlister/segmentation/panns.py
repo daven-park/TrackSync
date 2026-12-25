@@ -67,6 +67,9 @@ class PannsScorer:
         for offset in range(0, len(samples), window):
             piece = samples[offset : offset + window]
             seconds = -(-len(piece) // PANNS_SAMPLE_RATE)
+            # Codec rounding can leave only milliseconds after the final full window.
+            if len(piece) < PANNS_SAMPLE_RATE:
+                piece = np.pad(piece, (0, PANNS_SAMPLE_RATE - len(piece)))
             frames = self._detector.inference(piece[None, :])[0][: seconds * PANNS_FRAMES_PER_SECOND]
             starts = np.arange(0, len(frames), PANNS_FRAMES_PER_SECOND)
             rows.append(np.maximum.reduceat(frames, starts, axis=0))

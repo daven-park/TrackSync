@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable
-from concurrent.futures import Executor, ProcessPoolExecutor, as_completed
+from concurrent.futures import Executor, ProcessPoolExecutor
 
 from sqlalchemy.orm import Session
 
@@ -67,16 +67,18 @@ def process_chunks(
 ) -> None:
     with executor_factory() as executor:
         future_to_chunk = {executor.submit(processor, chunk.audio_path): chunk for chunk in chunks}
-        for future in as_completed(future_to_chunk):
-            chunk = future_to_chunk[future]
-            try:
-                spans = future.result()
-            except Exception:
-                chunk.status = ChunkStatus.FAILED
-            else:
-                chunk.status = ChunkStatus.DONE
-                # Chunks overlap, so the spans only make sense on the video's timeline once shifted.
-                shifted = to_source_spans(spans, chunk.start_time or 0.0)
-                replace_chunk_segments(session, chunk.source_id, chunk.chunk_index, shifted)
+
+    # Exiting the executor waits for every worker. A write before this point would
+    # hold SQLite's writer lock while slower chunks are still being classified.
+    for future, chunk in future_to_chunk.items():
+        try:
+            spans = future.result()
+        except Exception:
+            chunk.status = ChunkStatus.FAILED
+        else:
+            chunk.status = ChunkStatus.DONE
+            # Chunks overlap, so the spans only make sense on the video's timeline once shifted.
+            shifted = to_source_spans(spans, chunk.start_time or 0.0)
+            replace_chunk_segments(session, chunk.source_id, chunk.chunk_index, shifted)
 
     session.commit()

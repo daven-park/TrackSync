@@ -13,7 +13,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from threading import Lock
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 import numpy.typing as npt
@@ -23,6 +23,7 @@ from recognition_bundle import FILE_HASHES, MODEL_COMMIT, THRESHOLD, verify_bund
 
 from setlister.catalog.models import CatalogEntry, Song
 from setlister.pipeline.recognition_eval import song_scores
+from setlister.recognition.candidates import RankedSong, SongRanker
 
 if TYPE_CHECKING:
     from setlister.ingest.pipeline import Recognizer
@@ -101,6 +102,18 @@ def _make_ranker(bundle: Path, embed: Embed) -> Callable[[Path, float], list[tup
     return rank
 
 
+class BundleSongRanker:
+    def __init__(self, bundle: Path, embed: Embed) -> None:
+        self._rank = _make_ranker(bundle, embed)
+
+    @property
+    def model(self) -> str:
+        return "clews_raw@045"
+
+    def rank(self, audio: Path, start: float) -> list[RankedSong]:
+        return [RankedSong(song=song, score=score) for song, score in self._rank(audio, start)]
+
+
 def make_recognizer(bundle: Path, embed: Embed) -> Recognizer:
     rank = _make_ranker(bundle, embed)
 
@@ -123,7 +136,7 @@ def make_recommender(bundle: Path, embed: Embed) -> Callable[[Path, float], list
     return recommend
 
 
-def load_embed(bundle: Path) -> Embed:
+def load_embed(bundle: Path, device: Literal["cuda", "cpu"] = "cuda") -> Embed:
     from raw_045_adapter import raw_adapter
 
     plan = {
@@ -140,9 +153,13 @@ def load_embed(bundle: Path) -> Embed:
         previous = sys.dont_write_bytecode
         sys.dont_write_bytecode = True
         try:
-            return raw_adapter(root).embed
+            return raw_adapter(root, device=device).embed
         finally:
             sys.dont_write_bytecode = previous
+
+
+def load_suggest_ranker(bundle: Path) -> SongRanker:
+    return BundleSongRanker(bundle, load_embed(bundle, device="cpu"))
 
 
 def main() -> None:

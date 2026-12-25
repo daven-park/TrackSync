@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import re
+import ssl
 from email.message import EmailMessage
 from pathlib import Path
 from unittest.mock import patch
@@ -62,7 +63,9 @@ def test_send_mail_by_smtp(
         if tls == "0":
             smtp.starttls.assert_not_called()
         else:
-            smtp.starttls.assert_called_once_with()
+            smtp.starttls.assert_called_once()
+            assert isinstance(smtp.starttls.call_args.kwargs["context"], ssl.SSLContext)
+            assert smtp.starttls.call_args.args == ()
         if user and password:
             smtp.login.assert_called_once_with(user, password)
         else:

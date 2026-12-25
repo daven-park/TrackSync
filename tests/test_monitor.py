@@ -519,3 +519,27 @@ def test_run_monitor_reaps_a_live_recorder_before_finishing_after_an_unexpected_
     process.send_signal.assert_not_called()
     sleep.assert_not_called()
     assert str(failure) in caplog.text
+
+
+def test_run_monitor_fails_the_source_when_recording_storage_cannot_be_prepared(
+    session, recording_monitor, isolated_data_root, monkeypatch, caplog
+):
+    source, record = recording_monitor
+    sid = source.id
+    directory = monitor.live_path(sid).parent
+    directory.parent.mkdir(parents=True)
+    directory.write_bytes(b"occupied")
+    monkeypatch.setattr(monitor, "SessionLocal", sessionmaker(bind=session.get_bind()))
+    popen = Mock()
+
+    monitor.run_monitor(sid, "https://youtu.be/live", processor=Mock(), popen=popen)
+
+    popen.assert_not_called()
+    session.refresh(record)
+    session.refresh(source)
+    assert record.stop_reason is MonitorStopReason.INTERRUPTED
+    assert record.ended_at is not None
+    assert source.status is SourceStatus.FAILED
+    notice = session.query(NotificationRecord).one()
+    assert (notice.source_id, notice.kind) == (sid, NotificationKind.JOB_FAILED)
+    assert f"source {sid}" in caplog.text

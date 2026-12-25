@@ -480,3 +480,29 @@ describe("SubmitPanel", () => {
     expect(screen.getByText("big.mp4 · 500.0MB")).toBeInTheDocument();
   });
 });
+
+it.each([
+  { code: "audio_unavailable", title: "지난 공연" },
+  "could not read the YouTube video",
+  "YouTube video lookup timed out",
+])("offers optional playback linking for %j", async (detail) => {
+  const fetchMock = vi.fn()
+    .mockResolvedValueOnce({ ok: false, status: 422, json: async () => ({ detail }) })
+    .mockResolvedValueOnce(ACCEPTED);
+  vi.stubGlobal("fetch", fetchMock);
+  render(<SubmitPanel />);
+  const url = "https://youtu.be/aqz-KE-bpKQ";
+  fireEvent.change(screen.getByLabelText("YouTube 다시보기 링크"), { target: { value: url } });
+  fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
+  if (typeof detail === "object") expect(await screen.findByRole("alert")).toHaveTextContent(detail.title);
+  fireEvent.click(await screen.findByRole("button", { name: "파일 업로드로 계속" }));
+  const link = screen.getByRole("checkbox", { name: /다시보기 연결/ });
+  expect(link).not.toBeChecked();
+  fireEvent.click(link);
+  fireEvent.change(screen.getByLabelText("파일 선택"), { target: { files: [new File(["audio"], "show.wav")] } });
+  fireEvent.click(screen.getByRole("button", { name: "분석 시작" }));
+  expect(fetchMock.mock.calls[1][1].body.get("youtubeUrl")).toBe(url);
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/jobs/12"));
+  vi.unstubAllGlobals();
+  push.mockClear();
+});

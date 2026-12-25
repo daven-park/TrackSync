@@ -5,7 +5,7 @@ const TRACK_METHODS = ["manual", "segment", "embedding"] as const;
 
 export type TrackKind = "song" | "chapter";
 
-export type TrackSuggestion = { id: string; title: string; artist: string };
+export type TrackSuggestion = { id: string; title: string; artist: string; score?: number | null; lowConfidence?: boolean };
 
 // One tracklist line: the API's `TrackOut` (specs/012).
 export type Track = {
@@ -35,7 +35,9 @@ function isTrackSuggestion(value: unknown): value is TrackSuggestion {
   return isRecord(value) &&
     typeof value.id === "string" &&
     typeof value.title === "string" &&
-    typeof value.artist === "string";
+    typeof value.artist === "string" &&
+    (value.score === undefined || value.score === null || (typeof value.score === "number" && Number.isFinite(value.score))) &&
+    (value.lowConfidence === undefined || typeof value.lowConfidence === "boolean");
 }
 
 // Narrows a `TrackOut` (CONTRIBUTING.md 3.1: no unchecked `as` on API responses).

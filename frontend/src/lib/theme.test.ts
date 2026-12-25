@@ -1,5 +1,8 @@
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { chooseTheme, currentTheme, readStoredTheme, THEMES, THEME_INIT_SCRIPT, THEME_STORAGE_KEY } from "./theme";
+import { subscribeTheme, useTheme, chooseTheme, currentTheme, readStoredTheme, THEMES, THEME_INIT_SCRIPT, THEME_STORAGE_KEY } from "./theme";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -62,4 +65,37 @@ it("sets data-theme before React only for a stored light or dark", () => {
   vi.spyOn(Storage.prototype, "getItem").mockImplementation(blocked);
   expect(() => run()).not.toThrow();
   expect(html).not.toHaveAttribute("data-theme");
+});
+
+it("notifies on OS changes, same-tab choices and other-tab storage events until unsubscribed", () => {
+  const media = new EventTarget();
+  vi.stubGlobal("matchMedia", () => media);
+  const notify = vi.fn();
+  const stop = subscribeTheme(notify);
+  const os = () => media.dispatchEvent(new Event("change"));
+  const storage = (key: string, newValue: string) =>
+    window.dispatchEvent(new StorageEvent("storage", { key, newValue }));
+  os();
+  chooseTheme("dark");
+  storage("other", "light");
+  storage(THEME_STORAGE_KEY, "blue");
+  expect(document.documentElement.dataset.theme).toBe("dark");
+  expect(notify).toHaveBeenCalledTimes(2);
+  storage(THEME_STORAGE_KEY, "light");
+  expect(document.documentElement.dataset.theme).toBe("light");
+  expect(notify).toHaveBeenCalledTimes(3);
+  stop();
+  os();
+  chooseTheme("dark");
+  storage(THEME_STORAGE_KEY, "light");
+  expect(notify).toHaveBeenCalledTimes(3);
+  expect(document.documentElement.dataset.theme).toBe("dark");
+});
+
+it("useTheme returns null on the server and the current theme on the client", () => {
+  function Probe() {
+    return String(useTheme());
+  }
+  expect(renderToString(createElement(Probe))).toBe("null");
+  expect(render(createElement(Probe)).container.textContent).toBe("light");
 });

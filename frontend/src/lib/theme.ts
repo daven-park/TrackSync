@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from "react";
+
 export type Theme = "light" | "dark";
 export const THEMES: readonly Theme[] = ["light", "dark"];
 export const THEME_STORAGE_KEY = "tracksync-theme";
@@ -37,3 +39,26 @@ export function currentTheme(): Theme {
 }
 
 export const THEME_INIT_SCRIPT = `try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
+
+export function subscribeTheme(onChange: () => void): () => void {
+  const media = window.matchMedia?.(DARK_QUERY);
+  function onStorage(event: StorageEvent) {
+    if (event.key === THEME_STORAGE_KEY && isTheme(event.newValue)) {
+      document.documentElement.dataset.theme = event.newValue;
+      onChange();
+    }
+  }
+
+  listeners.add(onChange);
+  media?.addEventListener("change", onChange);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    listeners.delete(onChange);
+    media?.removeEventListener("change", onChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+export function useTheme(): Theme | null {
+  return useSyncExternalStore(subscribeTheme, currentTheme, () => null);
+}

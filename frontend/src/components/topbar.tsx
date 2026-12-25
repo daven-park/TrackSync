@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { LogOut, Settings, Sparkles } from "lucide-react";
 import { API_URL, fetchMe, type Me } from "@/lib/auth";
 import { fetchServerStatus, type ServerStatus } from "@/lib/server-status";
+import { ThemeToggle } from "./theme-toggle";
 import { NotificationBell } from "./notification-bell";
 import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY_SM, FOCUS, ICON } from "./ui";
 
@@ -48,6 +49,7 @@ export function Topbar() {
     <header className="col-start-2 row-start-1 flex items-center justify-between gap-4 bg-surface px-3 pt-3 md:h-16 md:border-b md:border-outline-variant md:px-6 md:pt-0">
       <ServerStatusBadge />
       <div className="ms-auto flex items-center gap-2 md:gap-3">
+        <ThemeToggle />
         {me && (
           <>
             <Link href="/pricing" prefetch={false} aria-label="PRO 업그레이드" className={`inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary-container px-3 text-sm font-semibold text-on-primary-container ${FOCUS}`}>

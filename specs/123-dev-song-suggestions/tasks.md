@@ -43,10 +43,10 @@ T1이 Claude인 이유: 커밋 훅 `scripts/agent_scope.py`의 경로 규칙(`PA
 - 메모:
   - 처음 설계(별도 `recognition` 그룹)는 `test_ml_libraries_live_in_the_ml_dependency_group`(기본 그룹 고정)과 충돌해 `ml` 그룹으로 바꿨다(contract 1절).
   - `uv lock --upgrade` 금지. 로컬 Docker 데몬이 없으면 이미지 import 확인은 Dev 릴리스 빌드(T12)에서 한다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T2 번들 검증 규칙을 패키지로 옮긴다
 
@@ -64,10 +64,10 @@ T1이 Claude인 이유: 커밋 훅 `scripts/agent_scope.py`의 경로 규칙(`PA
   - 기존 `tests/test_recognition_bundle.py`·`tests/test_local_recognition_*.py`는 고치지 않고 통과해야 한다. 깨지면 멈추고 보고한다.
   - `FILE_HASHES`는 `Mapping[str, str]` 표기 + `MappingProxyType`. `scripts/recognition_bundle.py`의 `publish_bundle`·`main`은 그대로.
   - `scripts/`는 mypy 대상이 아닐 수 있다. ruff는 통과해야 한다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T3 CLEWS 순위기를 패키지로 옮기고 서비스가 scripts 없이 쓰게 한다
 
@@ -98,10 +98,10 @@ T1이 Claude인 이유: 커밋 훅 `scripts/agent_scope.py`의 경로 규칙(`PA
   - `scripts/`는 고치지 않는다(연구 경로 보존, contract 3절 마지막 항목). 실제 번들 대조는 T10에서 Claude가 한다.
   - mypy: torch 타입이 있다. `module.Model`은 `importlib.import_module` 결과라 `object` 취급 — `getattr` 결과를 `Callable[..., torch.nn.Module]`로 좁히는 `isinstance`/`callable` 검사로 처리하고 `cast`·`Any`를 쓰지 않는다. 막히면 멈추고 보고한다.
   - 테스트용 가짜 Sony 코드는 `tmp_path`에 문자열로 쓴다(저장소에 파일을 추가하지 않는다).
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T4 기존 DB를 지우지 않고 추천 점수 칸을 더한다
 
@@ -117,10 +117,10 @@ T1이 Claude인 이유: 커밋 훅 `scripts/agent_scope.py`의 경로 규칙(`PA
 - 메모:
   - contract 5.1 그대로. `inspect(engine).has_table`·`get_columns` 사용. SQL은 `text(f"ALTER TABLE {table} ADD COLUMN {column} {sql_type}")`(상수만).
   - `main.py`의 logger가 없으면 `logging.getLogger(__name__)`을 쓴다. 기존 lifespan 순서(122 설치·복구·추적)는 그대로.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T5 추천 점수를 저장하고 타임라인 API로 내보낸다
 
@@ -135,10 +135,10 @@ T1이 Claude인 이유: 커밋 훅 `scripts/agent_scope.py`의 경로 규칙(`PA
 - 메모:
   - contract 5.2·5.3. `THRESHOLD`는 `setlister.recognition.bundle`에서 import(api → recognition은 허용).
   - 기존 테스트의 응답 비교가 `{"id","title","artist"}` 정확 일치라 깨지면, 그 기대값에 `"score": None, "lowConfidence": False`를 더하는 것만 허용한다(다른 변경 금지). 그런 파일은 보고서에 적는다. 그 파일 경로가 훅 범위 밖이면 멈추고 보고한다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T6 결과 화면 추천에 점수와 확신 낮음을 보인다
 
@@ -151,10 +151,10 @@ T1이 Claude인 이유: 커밋 훅 `scripts/agent_scope.py`의 경로 규칙(`PA
 - 수정 파일: frontend/src/lib/tracks.ts, frontend/src/components/track-list.tsx
 - 커밋: `feat(results): show suggestion scores and low confidence`
 - 메모: contract 6절 그대로. 색 토큰은 기존 `text-on-surface-variant`만 쓴다. 정렬 변경 없음.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T7 분석마다 추천 모드와 런타임 상태를 실시간 MLflow 사실에 싣는다
 
@@ -173,10 +173,10 @@ T1이 Claude인 이유: 커밋 훅 `scripts/agent_scope.py`의 경로 규칙(`PA
   - 기존 `test_analysis_timing*.py`·`test_live_facts.py`·`test_tracking_*`는 그대로 통과해야 한다. `AnalysisTiming()` 기본값 비교가 깨지면 멈추고 보고한다.
   - 예외 하나: `tests/test_live_facts.py::test_module_imports_and_dependency_direction`의 정확 일치 import 집합에 `setlister.pipeline.recognition_facts`·`setlister.recognition.bundle`·`setlister.recognition.candidates` 세 개를 **더하는 것만** 허용한다(pipeline→recognition·pipeline→pipeline은 허용된 방향, 2026-12-26 T7 STOPPED). 다른 기대값은 바꾸지 않는다.
   - `ingest`는 `setlister.pipeline`·`setlister.tracking`을 import하지 않는다(사실 변환은 `live_facts`에서).
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T8 Dev 추천 오버레이와 번들 설치 스크립트를 만든다
 
@@ -192,10 +192,10 @@ T1이 Claude인 이유: 커밋 훅 `scripts/agent_scope.py`의 경로 규칙(`PA
   - `tests/check_sqlite_release.sh`가 계속 통과해야 한다(`test` 렌더에 번들 디렉터리가 없으므로 오버레이가 붙지 않는다).
   - 설치 스크립트 해시 목록은 contract 2절과 같은 8줄(`sha256sum` 형식 `<hash>  <path>`). `set -euo pipefail`. 인자가 없거나 디렉터리가 아니면 종료 2.
   - Windows에서 Docker가 없으면 테스트 실행 결과를 보고서에 "미실행(Docker 없음)"으로 적고 `bash -n`만 돌린다. Claude가 검토 때 실행한다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T9 배포 문서를 고친다
 

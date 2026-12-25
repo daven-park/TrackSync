@@ -1,7 +1,7 @@
 ---
 id: "123"
 title: Dev 곡명 추천 활성화 (CLEWS 추론 패키지화 · 의존성 · 추천 점수 저장·표시 · 분석 시점 기록 · Dev 오버레이)
-status: Planned
+status: In Progress
 milestone: Post-MVP
 domains: [REC, TRK]
 prd: [FR-15, FR-16, NFR-10]
@@ -69,3 +69,51 @@ depends_on: ["070", "093", "095", "100", "102", "109", "111", "116", "122"]
   설치 스크립트는 출처와 무관하게 "이미 받아 둔 스테이징 디렉터리"를 검증·게시만 한다.
 - 로컬 번들 `E:/TrackSync/runtime/recognition/bundles/clews-069`에는 과거 실행이 남긴 `code/**/__pycache__/*.pyc` 3개가 있어 `verify_bundle`이 거절한다(2026-12-26 확인).
   업로드는 `FILE_HASHES`의 8개 파일만 스테이징해서 올린다. 원본 디렉터리는 고치지 않는다. 컨테이너에서는 번들이 읽기 전용이고 로더가 바이트코드를 쓰지 않는다.
+
+## 구현 기록
+
+2026-12-26 밤, 기준 `c25e62a`. Codex `gpt-6.1-sol` medium, 태스크마다 Claude 검토·전체 VERIFY.
+
+| T | 담당 | 커밋 | 검토 |
+|---|---|---|---|
+| T1 의존성(ml 그룹) | Claude | `dddb378` | RED 3 failed → GREEN. 처음 설계한 별도 그룹은 아키텍처 테스트와 충돌해 `ml` 그룹으로 바꿈(`d0b8bd1`) |
+| T2 번들 규칙 | Codex | `773cab9` | STOPPED 1회(스크립트 테스트가 `FILE_HASHES`만 교체 → 래퍼 계약 `f36ba3a`), 간헐 실패 1회 |
+| T3 CLEWS 순위기 | Codex | `151a761` | STOPPED 2회(연구 `load_suggest_ranker` 테스트 → 연구 경로 보존 `a006c2c` / recognition→pipeline 금지·API numpy 지연 → `6658e67`) |
+| T4 점수 칸 | Codex | `073dcaf` | 고친 것 없음 |
+| T5 점수 저장·API | Codex | `1dc8a24` | STOPPED 1회(mypy `prop-decorator` → 검증 필드 `f647b63`) |
+| T6 화면 | Codex | `0eed9c4` | STOPPED 1회(이 워크트리에 프런트 의존성 없음 → Claude가 잠금 그대로 설치) |
+| T7 분석 기록 | Codex | `8fa03e6` | STOPPED 1회(live_facts import 정확 일치 테스트 → 세 모듈 추가만 허용 `916390c`) |
+| T8 오버레이·설치 | Codex | `7ac8fe7` | STOPPED 1회(기존 `check_sqlite_release.sh`가 Windows에서 `mkdir -m` 실패 — 기존 한계, 새 검사는 우회) |
+| T9 배포 문서 | Claude | 이 커밋 | — |
+| T10 실제 번들 대조 | Claude | (기록만) | 통과, 아래 |
+
+## 검증 기록 (로컬, T11·T12 전)
+
+2026-12-26, `7ac8fe7`. Windows 10, Python 3.12, Node 22.24.0, pnpm 10.30.1(corepack).
+
+| 단계 | 결과 |
+|---|---|
+| `ruff check .` / `ruff format --check .` / `mypy` | 통과 / 936 files / 127 source files 이상 없음 |
+| `pytest -q`(100% 게이트) | 2999 passed, 5 skipped, 13 deselected. `TOTAL 8929 0 1994 0 100%` |
+| `pytest -m e2e` | 12 passed, 1 skipped(PANNs 체크포인트 없음) |
+| 프런트 `pnpm lint`·`typecheck`·`test` | 통과, 88 files·488 tests, 커버리지 100% |
+| 프런트 Playwright | 49 passed, 1 failed `e2e/stream-monitor.spec.ts:18`. **develop `c7948fc`에서도 같은 실패**(임시 워크트리 재현) — 123과 무관한 기존 실패 |
+| `tests/check_recognition_release.sh` | recognition release checks passed |
+| `tests/check_sqlite_release.sh` | Windows Git Bash에서 `mkdir -m 0700` 권한 오류(기존 한계, Linux에서 확인 필요) |
+| Docker 이미지 빌드 | 로컬 데몬 꺼짐 — Dev 릴리스 빌드(T12)에서 확인 |
+
+T10 실제 번들 대조(AC-4): `E:/TrackSync/runtime/recognition/bundles/clews-069`, CPU, 패키지 `ClewsSongRanker` vs 연구 `BundleSongRanker(load_embed(cpu))`.
+
+| 입력 | Top 3 | 점수 | 차이 |
+|---|---|---|---|
+| 합성 사인 20초 | s005, it1634772813, s002 | 0.2236, 0.2219, 0.2110 | 0 |
+| 합성 백색소음 | it378048661, s003, it1622167332 | 0.1999, 0.1993, 0.1800 | 0 |
+| 069 클립 `00065088…` | it1446781787, it1828371022, it1546592580 | 0.9245, 0.4923, 0.4891 | 0 |
+| 069 클립 `2c3df58e…` | it1646236925, it1608281417, s003 | 0.4662, 0.4299, 0.4292 | 0 |
+
+로드 2.1~5.6초, 첫 창 9.5초(워밍업), 이후 창 0.7~1.0초(i7-7700). 원본 `.agent-reports/123-equivalence/run.log`.
+
+계약 대조 요약: 1~8절 항목을 diff와 대조해 일치. 설계를 바꾼 곳은 위 구현 기록의 docs 커밋 6개이며 모두 contract에 반영했다.
+추가 발견: 로컬 번들 `code/**/__pycache__` 3개가 `verify_bundle`을 실패시킨다(업로드는 8개 파일만 스테이징).
+
+남은 것: AC-10(T11 GCS·VM 반입, T12 Dev 실측·활성화·스모크·롤백). 사용자 승인 뒤 진행한다. [HANDOFF.md](HANDOFF.md).

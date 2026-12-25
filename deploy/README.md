@@ -4,7 +4,7 @@
 
 ## 비공개 Linux 시연
 
-단일 x86-64 Linux 호스트에서 Compose로 백엔드 1개, Next.js 1개, Caddy 1개를 실행한다. Caddy만 호스트에 HTTPS를 게시한다. 기본 접속 경로는 SSH 터널이다. 브라우저는 같은 출처의 `/api`를 사용한다. 분석에는 CPU PANNs를 사용하고, 곡명은 시연자가 결과 화면에서 직접 확인하고 확정한다.
+단일 x86-64 Linux 호스트에서 Compose로 백엔드 1개, Next.js 1개, Caddy 1개를 실행한다. Caddy만 호스트에 HTTPS를 게시한다. 기본 접속 경로는 SSH 터널이다. 브라우저는 같은 출처의 `/api`를 사용한다. 분석에는 CPU PANNs를 사용하고, 곡명은 시연자가 결과 화면에서 직접 확인하고 확정한다. Dev에서는 CLEWS 곡명 추천을 켤 수 있다([Dev 곡명 추천](#dev-곡명-추천-개발-서버-전용)).
 
 ## 호스트와 마운트
 
@@ -321,3 +321,37 @@ dct exec backend python -m setlister.pipeline.backfill --source-id "$SOURCE_ID" 
 | 자원(G8·106 C4) | 395.9 MiB / 1 GiB. 장시간 부하는 미측정 |
 
 다음 Dev 배포에서는 새 분석을 한 건 제출하고 MLflow Run의 상태와 `tracksync.git_sha`가 배포한 커밋에 맞는지 확인한다. [로컬 배포 구성 검사](../tests/check_sqlite_release.sh)는 Compose 병합 결과와 자격 증명 누락 시 중단을 검사한다. 실제 메일 전송과 VM 기록은 이 검사의 범위에 포함되지 않는다.
+
+## Dev 곡명 추천 (개발 서버 전용)
+
+[123](../specs/123-dev-song-suggestions/spec.md). Dev(`test` 대상)에서만 노래 후보마다 CLEWS Top 3 곡명 추천과 cosine 점수를 저장한다. 곡명은 사용자가 결과 화면에서 골라야 들어간다(자동 채움 없음).
+운영(`production`, e2-micro)은 켜지 않는다. CLEWS 체크포인트와 iTunes 프리뷰 파생 레퍼런스 벡터는 **Dev 비공개 테스트 한정**으로 사용을 확인했다(2026-12-26). 운영 활성화 전에 다시 검토한다.
+
+### 켜지는 조건
+
+[`release-compose.sh`](gcp/release-compose.sh)의 `test` 가지가 `$TRACKSYNC_STATE_DIR/recognition/clews-069` 디렉터리가 있을 때만 [`compose.recognition.yaml`](compose.recognition.yaml)을 붙인다.
+오버레이는 backend에 `SETLISTER_RECOGNITION_MODE=suggest`, 번들 경로, 사용권 값 두 개를 넣고 번들을 `/opt/tracksync/recognition/clews-069`에 읽기 전용으로 마운트한다.
+추론은 backend 컨테이너 안의 격리 자식 프로세스(100)에서 CPU로 돈다. 첫 분석의 finalize 때 모델을 올린다(로드 상한 120초, 창당 상한 20초).
+
+### 번들 올리기
+
+1. 운영자 PC에서 로컬 번들의 `FILE_HASHES` 8개 파일만 스테이징한다. 로컬 번들의 `code/**/__pycache__`는 `verify_bundle`이 거절하므로 올리지 않는다.
+2. 비공개 GCS 버킷(서울 리전, 균일 접근, 공개 차단)에 올린다.
+3. VM에는 서비스 계정이 없다([main.tf](gcp/main.tf) 인스턴스). 운영자가 만든 서명 URL(유효 1시간)로 VM에서 받거나, 계정을 붙이는 방법 중 하나를 그때 정한다.
+4. VM에서 받은 스테이징 디렉터리를 검증·게시한다. SHA가 하나라도 다르거나 `code/` 아래 파일이 3개가 아니면 아무것도 게시하지 않는다.
+
+```bash
+sudo TRACKSYNC_STATE_DIR=/srv/tracksync-state bash deploy/gcp/install-recognition-bundle.sh /path/to/staging/clews-069
+# installed /srv/tracksync-state/recognition/clews-069  (디렉터리 0750·파일 0640·root:10001, 이전 번들은 clews-069.previous)
+```
+
+중간에 실패해 `recognition/.clews-069.new`가 남으면 내용을 확인하고 지운 뒤 다시 실행한다.
+
+### 실측 기준과 롤백
+
+켜기 전 Dev VM에서 모델 로드 ≤ 120초, 창당 추론 중앙값 ≤ 10초·최대 < 20초, PANNs 워커 2개와 겹친 backend 최대 메모리 ≤ 6.5 GiB를 확인한다. 하나라도 넘으면 켜지 않는다.
+이 PC(i7-7700, CPU)에서 같은 번들로 잰 참고값은 로드 2~6초, 첫 창 9.5초(워밍업), 이후 창 약 1초다(123 T10).
+
+롤백은 `sudo mv $TRACKSYNC_STATE_DIR/recognition/clews-069 $TRACKSYNC_STATE_DIR/recognition/clews-069.off` 뒤 같은 릴리스를 다시 적용하는 것이다. 오버레이가 빠지고 OFF가 된다.
+이미 저장된 추천과 점수는 남는다. 점수 칸(`track_song_suggestions.score`)은 앱 시작 때 없으면 더해진다(기존 행은 NULL).
+[로컬 검사](../tests/check_recognition_release.sh)는 오버레이가 붙는 조건과 설치 스크립트의 실패 경로를 VM·컨테이너 없이 확인한다.

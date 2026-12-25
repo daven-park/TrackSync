@@ -10,6 +10,7 @@ from pathlib import Path
 from assist_037 import write_json
 from compare_042 import records_and_actions
 from diagnose_042 import DEFAULT_ROOT, read_json, sha, verify_inputs
+from mlflow_endpoint import DEV_MLFLOW_URI
 
 
 def publish(root: Path) -> None:
@@ -40,7 +41,7 @@ def publish(root: Path) -> None:
     comparison = read_json(root / "results/comparison.json")
     records, actions = records_and_actions(root)
     latest = {a.item_id: a for a in sorted(actions, key=lambda a: a.recorded_at)}
-    mlflow.set_tracking_uri("http://127.0.0.1:5050")
+    mlflow.set_tracking_uri(DEV_MLFLOW_URI)
     client = MlflowClient()
     experiment = client.get_experiment_by_name(
         "TrackSync/tooling-validation" if synthetic else "TrackSync/recognition-validation"
@@ -169,7 +170,7 @@ def publish(root: Path) -> None:
             "traces": traces,
             "input_sha256": fingerprint,
             "eligible_for_independent_test": False,
-            "url": f"http://127.0.0.1:5050/#/experiments/{experiment.experiment_id}/runs/{run.info.run_id}",
+            "url": f"{DEV_MLFLOW_URI}/#/experiments/{experiment.experiment_id}/runs/{run.info.run_id}",
         }
         write_json(receipt_path, receipt)
         print(json.dumps(receipt), flush=True)

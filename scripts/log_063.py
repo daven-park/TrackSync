@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 
 from audit_049 import Document, read, sha, write_once
+from mlflow_endpoint import DEV_MLFLOW_URI
 from prepare_063 import ROOT as DEFAULT_ROOT
 from prepare_063 import THRESHOLD, validate
 
@@ -76,7 +77,7 @@ def publish(root: Path) -> Document:
         files = [(producer if name == "code/log_063.py" else path, name) for path, name in files]
     inputs = {name: sha(path) for path, name in files}
     checksum = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
-    mlflow.set_tracking_uri("http://127.0.0.1:5050")
+    mlflow.set_tracking_uri(DEV_MLFLOW_URI)
     client = MlflowClient()
     parents = [read(path) for path in parent_paths]
 
@@ -270,7 +271,7 @@ def publish(root: Path) -> Document:
             "independent_evaluation": False,
             "new_inferences": 0,
             "reused_query_vectors": 8,
-            "url": f"http://127.0.0.1:5050/#/experiments/{experiment.experiment_id}/runs/{active.info.run_id}",
+            "url": f"{DEV_MLFLOW_URI}/#/experiments/{experiment.experiment_id}/runs/{active.info.run_id}",
         }
     write_once(receipt_path, saved)
     return {**saved, "reused": False}

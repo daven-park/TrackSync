@@ -18,6 +18,7 @@ from typing import Literal
 
 import numpy as np
 import numpy.typing as npt
+from mlflow_endpoint import DEV_MLFLOW_URI
 from pydantic import BaseModel, ConfigDict, JsonValue
 from review_036 import ReviewPacket, payload_sha
 
@@ -538,7 +539,7 @@ def log_mlflow(root: Path) -> None:
         if previous["snapshot_sha256"] == checksum:
             print(json.dumps(previous), flush=True)
             return
-    mlflow.set_tracking_uri("http://127.0.0.1:5050")
+    mlflow.set_tracking_uri(DEV_MLFLOW_URI)
     client = MlflowClient()
     name = "TrackSync/tooling-validation" if config.synthetic else "TrackSync/recognition-validation"
     experiment = client.get_experiment_by_name(name)
@@ -653,7 +654,7 @@ def log_mlflow(root: Path) -> None:
             "artifact_uri": run.info.artifact_uri,
             "counts": counts,
             "eligible_for_independent_test": False,
-            "url": f"http://127.0.0.1:5050/#/experiments/{experiment.experiment_id}/runs/{run.info.run_id}",
+            "url": f"{DEV_MLFLOW_URI}/#/experiments/{experiment.experiment_id}/runs/{run.info.run_id}",
         }
         write_json(receipt_path, receipt)
         mlflow.log_artifact(str(receipt_path))

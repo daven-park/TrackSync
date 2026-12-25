@@ -11,6 +11,7 @@ from assist_037 import write_json
 from diagnose_042 import read_json, sha
 from evaluate_045 import fingerprint
 from evaluate_047 import query_checksums, validate_lock
+from mlflow_endpoint import DEV_MLFLOW_URI
 from prepare_045 import verify_root
 from prepare_047 import CALIBRATION, DEFAULT_ROOT, SOURCE
 
@@ -45,7 +46,7 @@ def publish(root: Path) -> None:
     manifest["post_test_identity_proposal"] = sha(AUDIT)
     manifest["publisher_code"] = sha(Path(__file__))
     checksum = fingerprint(manifest)
-    mlflow.set_tracking_uri("http://127.0.0.1:5050")
+    mlflow.set_tracking_uri(DEV_MLFLOW_URI)
     client = MlflowClient()
     path = root / "mlflow-receipt.json"
     if path.exists():
@@ -214,7 +215,7 @@ def publish(root: Path) -> None:
             "reused_calibration_dataset_id": calibration["datasets"]["calibration"],
             "post_test_identity_proposals_not_used_as_gold": pending,
             "input_sha256": checksum,
-            "url": f"http://127.0.0.1:5050/#/experiments/{experiment.experiment_id}/runs/{run.info.run_id}",
+            "url": f"{DEV_MLFLOW_URI}/#/experiments/{experiment.experiment_id}/runs/{run.info.run_id}",
         }
         write_json(path, saved)
         print(json.dumps(saved), flush=True)

@@ -181,3 +181,15 @@ def test_frame_labels_folds_humming_and_bgm_into_singing_only_for_the_music_pres
 
     assert singing_only == [SegmentLabel.HUMMING, SegmentLabel.BGM, SegmentLabel.TALK]
     assert music_present == [SegmentLabel.SINGING, SegmentLabel.SINGING, SegmentLabel.TALK]
+
+
+@pytest.mark.parametrize(("prefix", "tail"), [(30, 180), (0, 223)])
+def test_panns_pads_subsecond_tail(
+    fake_panns_inference: type[FakeSoundEventDetection], tmp_path: Path, prefix: int, tail: int
+) -> None:
+    checkpoint = tmp_path / "model.pth"
+    checkpoint.touch()
+    scorer = PannsScorer(checkpoint)
+    result = scorer(np.ones(prefix * PANNS_SAMPLE_RATE + tail, dtype=np.float32))
+    assert fake_panns_inference.instances[0].window_lengths[-1] == PANNS_SAMPLE_RATE
+    assert result.shape == (prefix + 1, CLASS_COUNT)

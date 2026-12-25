@@ -66,6 +66,9 @@ def test_send_mail_by_smtp(
             smtp.starttls.assert_called_once()
             assert isinstance(smtp.starttls.call_args.kwargs["context"], ssl.SSLContext)
             assert smtp.starttls.call_args.args == ()
+            context = smtp.starttls.call_args.kwargs["context"]
+            assert context.check_hostname
+            assert context.verify_mode == ssl.CERT_REQUIRED
         if user and password:
             smtp.login.assert_called_once_with(user, password)
         else:
@@ -107,3 +110,18 @@ def test_send_mail_without_smtp(
         assert list(tmp_path.iterdir()) == []
         assert caplog.messages == ["mail to reader@example.com: 인증 안내"]
         assert "본문에만 있는 테스트 토큰" not in caplog.text
+
+
+def test_invalid_certificate_stops_delivery(monkeypatch: pytest.MonkeyPatch) -> None:
+    for key in MAIL_ENV:
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("SETLISTER_SMTP_HOST", "smtp.example.test")
+    monkeypatch.setenv("SETLISTER_SMTP_USER", "fixture")
+    monkeypatch.setenv("SETLISTER_SMTP_PASSWORD", "fixture")
+    with patch("smtplib.SMTP") as smtp_class:
+        smtp = smtp_class.return_value.__enter__.return_value
+        smtp.starttls.side_effect = ssl.SSLCertVerificationError()
+        with pytest.raises(ssl.SSLCertVerificationError):
+            send_mail("reader@example.com", "인증 안내", "본문")
+        smtp.login.assert_not_called()
+        smtp.send_message.assert_not_called()

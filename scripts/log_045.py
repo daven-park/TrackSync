@@ -12,6 +12,7 @@ from assist_037 import write_json
 from diagnose_042 import read_json, sha
 from embed_045 import query_items, stem, verify_part
 from evaluate_045 import validate_lock
+from mlflow_endpoint import DEV_MLFLOW_URI
 from prepare_045 import DEFAULT_ROOT, SOURCE, verify_root
 
 
@@ -49,7 +50,7 @@ def publish(root: Path) -> None:
     manifest = {p.relative_to(root).as_posix(): sha(p) for p in files}
     manifest["publisher_code"] = sha(Path(__file__))
     fingerprint = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
-    mlflow.set_tracking_uri("http://127.0.0.1:5050")
+    mlflow.set_tracking_uri(DEV_MLFLOW_URI)
     client = MlflowClient()
     parent = read_json(SOURCE / "mlflow-receipt.json")
     preparation = get_dataset(dataset_id=parent["dataset_id"]).to_df()
@@ -218,7 +219,7 @@ def publish(root: Path) -> None:
             "parent_preparation_dataset_unchanged": True,
             "service_approved": False,
             "independent_test_consumed": True,
-            "url": f"http://127.0.0.1:5050/#/experiments/{experiment.experiment_id}/runs/{run.info.run_id}",
+            "url": f"{DEV_MLFLOW_URI}/#/experiments/{experiment.experiment_id}/runs/{run.info.run_id}",
         }
         write_json(receipt_path, receipt)
         print(json.dumps(receipt), flush=True)

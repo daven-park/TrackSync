@@ -89,9 +89,9 @@ def list_segments(session, source_id: int) -> list[SegmentRecord]   # start_time
 
 [015](../../../specs/015-segment-pipeline/contract.md). 구간 자체를 화면에 그리는 파형 시각화는 Post-MVP.
 
-## ML 경계 (보류)
+## 분류기 선택과 구현
 
-| 항목 | 보류 스펙 |
+| 항목 | 완료 스펙 |
 |---|---|
 | 분류기 후보 비교·선택 — 선택: PANNs CNN14(조건부 → 018에서 확정) — 017 완료 ([DESIGN.md 3장](../../../DESIGN.md)) | [017](../../../specs/017-segment-classifier-spike/spec.md) |
 | 선택한 분류기를 `SegmentClassifier`로 구현, 스텁 교체, 임계값·후보 규칙 확정 — 018 완료(목표 미달, 한계는 DESIGN.md 3장) | [018](../../../specs/018-panns-classifier/spec.md) |
@@ -146,7 +146,7 @@ def list_segments(session, source_id: int) -> list[SegmentRecord]   # start_time
 - `seg_processed_unclassified_s` = 구간을 F 구간마다 잘라 092를 다시 써서 **덮이지 않은 F만** 전체 미분류에서 빼고 0에서 자른 값. 원래 `seg_unclassified_s`는 그대로 따로 남긴다.
   결측(`None`)과 빈 입력(`()`·`0.0`)은 구분한다.
 - 092가 뺄셈으로 만든 0 이상 필드의 부동소수 잔차 `[-1e-6, 0)`만 어댑터에서 `0.0`으로 바꾼 뒤 102로 엄격 검증한다(108 D1). 더 큰 음수·비유한 값은 가리지 않는다.
-- 108은 기록을 켜지 않는다. 실시간 기록 활성화는 116 T3(106 C2 사용자 결정 뒤) 몫이다.
+- 108은 평가 결과를 만든다. 실시간 기록은 116의 런처로 활성화하며 [Dev 배포](../../../deploy/README.md#gcp-릴리스와-메일-설정)에서 120의 설정을 적용한다.
 
 ### 화면 계산 (103·107, `frontend/src/lib/segments.ts`)
 

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from audit_049 import Document, read, write_once
 from blind_044 import verify_packet
+from mlflow_endpoint import DEV_MLFLOW_URI
 from prepare_058 import sha
 from prepare_062 import ROOT
 from sample_062 import prepare
@@ -84,7 +85,7 @@ def publish(root: Path = ROOT) -> Document:
     files += [(path, f"parent-receipts/{path.parent.name}/{path.name}") for path in paths]
     inputs = {name: sha(path) for path, name in files}
     checksum = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
-    mlflow.set_tracking_uri("http://127.0.0.1:5050")
+    mlflow.set_tracking_uri(DEV_MLFLOW_URI)
     client = MlflowClient()
 
     def snapshot() -> Document:
@@ -287,7 +288,7 @@ def publish(root: Path = ROOT) -> Document:
             "label_status": "unreviewed",
             "service_approved": False,
             "independent_evaluation": False,
-            "url": f"http://127.0.0.1:5050/#/experiments/{experiment.experiment_id}/runs/{active.info.run_id}",
+            "url": f"{DEV_MLFLOW_URI}/#/experiments/{experiment.experiment_id}/runs/{active.info.run_id}",
         }
     if not dataset_id:
         saved.pop("dataset_id")

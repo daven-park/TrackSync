@@ -15,11 +15,11 @@
 | 도메인 | 문서 | 상태 |
 |---|---|---|
 | IDN 인증·사용자 | [identity.md](domains/identity.md) | 구현됨 |
-| ING 수집 | [ingestion.md](domains/ingestion.md) | 일부 구현 (002~005 남음) |
+| ING 수집 | [ingestion.md](domains/ingestion.md) | YouTube, 파일 업로드, 라이브 녹화, 재시작 복구 구현 |
 | TRK 트랙리스트 | [tracklist.md](domains/tracklist.md) | 012·016에서 구현 |
 | EXP 내보내기 | [export.md](domains/export.md) | 014에서 구현 |
-| SEG 구간 분류 | [segmentation.md](domains/segmentation.md) | 파이프라인 015, 분류기 ML 보류 |
-| REC 곡 인식 | [recognition.md](domains/recognition.md) | ML 보류 (계약 초안만) |
+| SEG 구간 분류 | [segmentation.md](domains/segmentation.md) | 파이프라인 015, PANNs CNN14 018 구현 |
+| REC 곡 인식 | [recognition.md](domains/recognition.md) | 로컬 후보 추천 구현, 운영 자동 확정 보류 |
 
 ## 기능 계약
 
@@ -71,7 +71,7 @@
 | GET | `/auth/me` | 구현됨, 085에서 `emailVerified` 추가 | 000, 085 |
 | POST | `/auth/logout` | 구현됨 | 000 |
 | GET | `/songs`, `/songs/{songId}` | 구현됨 | 000 |
-| POST | `/jobs/youtube` | 구현됨, 005에서 응답 확장 | 001, 005 |
+| POST | `/jobs/youtube` | 오디오 조회 실패 시 영상 제목을 확인하면 422 응답에 포함 | 001, 005 |
 | POST | `/jobs/video` | 구현됨, 005에서 메타데이터 저장 | 001, 005 |
 | GET | `/jobs` | 구현됨, 012에서 `trackCount` 추가, 027에서 song만 집계, 028에서 `thumbnailUrl` 추가, 077에서 `limit`·`offset` 추가 | 010, 012, 027, 028, 077 |
 | GET | `/jobs/stats` | 구현됨 | 077 |
@@ -117,9 +117,12 @@
 | 202 | 비동기 작업 생성 (`POST /jobs/*`) |
 | 204 | 삭제 성공 (본문 없음) |
 | 401 | 세션 쿠키 없음/만료/위조, 존재하지 않는 사용자 |
+| 403 | 이메일 인증이 필요한 제출 또는 녹화 시작 |
 | 404 | 리소스가 없거나 **남의 것** (존재 여부를 숨긴다) |
+| 409 | 이메일 중복 가입 또는 진행 중인 녹화와 충돌 |
 | 413 | 용량 정책 초과 |
 | 422 | 요청 형식·값 검증 실패, 처리할 수 없는 입력(잘못된 YouTube 링크 등) |
+| 429 | 이메일 인증 요청 제한, `Retry-After` 헤더로 대기 시간 안내 |
 | 502 | 외부 서비스가 이상한 응답을 줌 (Google 프로필 등) |
 
 ### 에러 본문
@@ -127,11 +130,13 @@ FastAPI 기본 형식을 쓴다.
 ```json
 {"detail": "video exceeds the free tier size limit"}
 ```
+YouTube 오디오 조회에 실패하고 영상 제목을 확인한 경우 422의 `detail`은 `{"code":"audio_unavailable","title":"영상 제목"}`이다. [수집 계약](domains/ingestion.md)을 참고한다.
+
 검증 실패(422, pydantic)는 `detail`이 배열이다. 화면은 `detail`이 문자열일 때만 그대로 보여주고, 배열이면
 일반 문구("입력값을 확인해 주세요")를 쓴다.
 
 ### 인증
-- 세션 쿠키 `setlister_session`: JWT(HS256, `{sub: userId, exp}`), httpOnly, SameSite=Lax, 7일.
+- 세션 쿠키 `setlister_session`: JWT(HS256, `{sub: userId, exp}`), httpOnly, SameSite=Lax. 기본 이메일 로그인은 세션 쿠키와 7일 토큰을 사용한다. Google 로그인과 로그인 유지는 30일이다. [세션 규칙](domains/identity.md#세션-규칙)을 따른다.
 - 프론트는 인증이 필요한 요청을 클라이언트 컴포넌트에서 `fetch(url, { credentials: "include" })`로 보낸다.
 - API 주소: 프론트 `NEXT_PUBLIC_SETLISTER_API_URL` (기본 `http://localhost:8000`). CORS 허용 출처는
   `http://localhost:3000`.

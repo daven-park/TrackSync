@@ -4,6 +4,20 @@
 MLflow가 독립 정답이나 서비스 정확도를 자동으로 보장하지는 않는다.
 033의 개발 비교와 [독립 감사](../specs/034-experiment-provenance/audit/overview.md)를 출발점으로 사용한다.
 
+## Dev MLflow 접속
+
+| 사용처 | 연결 주소와 저장 위치 |
+|---|---|
+| Dev 서비스 분석 | 백엔드 컨테이너가 `http://mlflow:5000`의 `TrackSync/service-analysis-dev` 실험에 기록한다. VM의 `$TRACKSYNC_STATE_DIR/mlflow/`에 `mlflow.db`와 `artifacts/`가 남는다. |
+| 검수와 평가 | [공통 접속 주소](../scripts/mlflow_endpoint.py)는 `http://localhost:15000`이다. `observe_035.py`, `review_036.py`, 037 검수 도구와 `log_*.py`가 사용한다. 실험 이름은 각 도구가 정한다. |
+| 033 개발 비교 보존 | [track_034.py](../scripts/track_034.py)는 지정한 저장 경로의 `mlflow/metadata.db`와 `mlflow/artifacts/`를 사용한다. [로컬 UI](#로컬-ui)의 5050 포트는 이 보관본을 조회할 때 쓴다. |
+
+1. [IAP 접속 절차](../deploy/README.md#loopback과-iap-접속)에 따라 운영자 PC에서 SSH 터널을 열고 유지한다.
+2. 같은 PC에서 `curl -fsS http://localhost:15000/version`으로 응답을 확인한다. 브라우저와 평가 도구에서도 허용된 호스트 이름인 `localhost`를 사용한다.
+3. 새 분석을 검증할 때는 Dev 실험에서 해당 Run의 종료 상태와 `tracksync.git_sha`를 배포 SHA와 대조한다. 평가 스크립트는 실행 전에 입력과 결과물을 Dev 서버에 전송해도 되는지 확인한다.
+
+아래 실험 기록에 있는 5050 링크와 Run ID는 당시 저장소를 가리킨다. 2026-12-25에 Cloud SQL의 Run 49건을 ID 그대로 Dev에 이전했다. 기존 Dev 3건을 포함해 이전 직후 총 52건이었다. 같은 영상의 예전 분석은 `TrackSync/service-analysis-dev-legacy`로 분리했다. Dev에서 과거 Run을 찾을 때에는 실험 번호가 달라질 수 있으므로 Run ID를 사용한다.
+
 ## 후속 워크트리 인계 · 음원과 가사로 곡명 비교
 
 ### 확보한 입력
@@ -260,7 +274,7 @@ PANNs GPU 환경에 `panns-inference==0.1.1`, `torchlibrosa==0.1.0`만 추가했
 ## 035에서 연결한 화면 (2026-11-18)
 
 [MLflow GenAI](http://127.0.0.1:5050/#/experiments/1/overview?workflowType=genai)에서 아래 기록을 볼 수 있다.
-로컬 Python 서버는 Orca의 MLflow 터미널에서 포그라운드로 실행 중이다. 재부팅 후에는 아래 명령으로 다시 시작한다.
+035 검증 당시에는 로컬 Python 서버를 포그라운드로 실행했다. 현재 평가 도구의 연결 방법은 [Dev MLflow 접속](#dev-mlflow-접속)을 따른다.
 
 | 메뉴 | 실제 연결 내용 |
 |---|---|
@@ -333,7 +347,7 @@ Git 전체 이력은 `F:/TrackSync/experiment-backups/repository-035-61685d8.bun
 아래는036 당시의 전수 독립 검수 절차다. 현재 기본 화면은 위037 간편 검수이며62개 전수 입력을 요구하지 않는다.
 예측을 이미 사용한 이번3개 영상은037에서 독립 test로 승격하지 않는다.
 사용자가 직접 청취 검수를 맡기로 했던 [상세 화면](http://127.0.0.1:8765/legacy/)은 보존한다.
-Chromium이5060/5061을 차단하므로8765를 사용한다. MLflow5050 서버는 그대로다.
+036 검증 당시 검수 화면은 8765 포트, 로컬 MLflow는 5050 포트를 사용했다.
 
 1. 검수자 이름을 입력하고 영상/챕터를 선택한다. `원본 열기`로 해당 시각부터 직접 재생한다.
 2. 가창·토크·배경음악·불확실 구간을 나눈다. 시각은 영상 기준 절대 초다. `이 시각에서 나누기`와 구간 시작/끝을 사용한다.
@@ -463,7 +477,7 @@ GPU 환경을 처음 구성하는 방법은 [033 인계 환경](../specs/033-emb
 
 ## 로컬 UI
 
-5050 포트가 비어 있는지 확인하고 포그라운드에서 실행한다.
+다음 명령은 과거 로컬 SQLite 보관본을 확인할 때만 쓴다. 5050 포트가 비어 있는지 확인하고 포그라운드에서 실행한다.
 
 ```powershell
 $env:MLFLOW_DISABLE_TELEMETRY = 'true'
@@ -478,16 +492,18 @@ $env:MLFLOW_SERVER_ENABLE_CUSTOM_SCORERS = 'true'
 브라우저에서 `http://127.0.0.1:5050`을 연다. `TrackSync/recognition-validation` 실험에서 run을 비교한다.
 localhost로만 열고 외부 공개·클라우드 전송을 하지 않는다. 사용 후 Ctrl+C로 종료한다.
 035의 코드 Judge 등록에는 서버의 custom scorer opt-in이 필요하다. CLI의 judge stage도 재구성 전에 같은 설정을 적용한다.
-현재 Orca MLflow 터미널은 Git Bash라 위 PowerShell 문법 대신 아래 명령으로 실행했다.
+당시 Git Bash에서는 아래 명령으로 실행했다.
 
 ```bash
 MLFLOW_DISABLE_TELEMETRY=true MLFLOW_DISABLE_AGENT_HINT=1 MLFLOW_SERVER_ENABLE_CUSTOM_SCORERS=true MSYS_NO_PATHCONV=1 .venv-gpu/Scripts/python.exe -m mlflow server --backend-store-uri sqlite:///E:/TrackSync/experiments/mlflow/metadata.db --default-artifact-root file:///E:/TrackSync/experiments/mlflow/artifacts --no-serve-artifacts --host 127.0.0.1 --port 5050 --workers 1
 ```
 
 034 확인 시 health·UI HTTP·run 조회 API 모두200이었고 조회된 정답45/오답1도 일치했다.
-HTTP 확인은 렌더링·시각적 UI 검수와 구분한다. 035에서는 실제 렌더링과 각 메뉴의 기록을 확인했으며 사용자 확인용 서버는 실행 중이다.
+HTTP 확인은 렌더링·시각적 UI 검수와 구분한다. 035에서는 실제 렌더링과 각 메뉴의 기록을 확인했다.
 
 ## 백업과 복구
+
+이 절은 034, 035 로컬 실험용이다. Dev VM에서는 [앱과 MLflow 백업 절차](../deploy/README.md#백업과-복구)를 따른다.
 
 새 평가·artifact 쓰기를 완료한 뒤 SQLite backup API로 일관된 DB 사본을 만들고,
 같은 백업 묶음에 artifacts/snapshots/receipts/candidates/observability-035를 복사한다. DB만 복사하면 입력 사본은 복구되지 않는다.

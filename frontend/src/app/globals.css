@@ -3,7 +3,8 @@
 /* Color tokens: names follow docs/design/tokens-light.md and tokens-dark.md, values are the service theme of
    specs/075 (white / black surfaces, one accent #b3b9f4, black-and-white primary button). Light is the default
    (`@theme static` also emits unused tokens as CSS variables); the dark block only swaps the values under the
-   same names, so `bg-surface` etc. follow the OS setting. Roles: primary = main action (inverted black / white),
+   same names, so `bg-surface` etc. follow the OS setting. data-theme overrides the OS (specs/122).
+   Roles: primary = main action (inverted black / white),
    primary-container = accent fill (current menu, selected tab), secondary = accent text and lines (in progress,
    links, focus ring), tertiary = done, warning = partly done, error = failed. */
 @theme static {
@@ -34,8 +35,11 @@
   --color-on-error-container: #7f1d1d;
 }
 
+:root { color-scheme: light; }
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --color-background: #000000;
     --color-on-background: #fafafa;
     --color-surface: #000000;
@@ -62,6 +66,35 @@
     --color-error-container: #7f1d1d;
     --color-on-error-container: #fecaca;
   }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-background: #000000;
+  --color-on-background: #fafafa;
+  --color-surface: #000000;
+  --color-surface-container-lowest: #000000;
+  --color-surface-container-low: #0a0a0a;
+  --color-surface-container: #18181b;
+  --color-surface-container-high: #27272a;
+  --color-surface-container-highest: #3f3f46;
+  --color-on-surface: #fafafa;
+  --color-on-surface-variant: #a1a1aa;
+  --color-outline: #71717a;
+  --color-outline-variant: #27272a;
+  --color-primary: #fafafa;
+  --color-on-primary: #0a0a0a;
+  --color-primary-container: #b3b9f4;
+  --color-on-primary-container: #0a0a0a;
+  --color-secondary: #b3b9f4;
+  --color-on-secondary: #0a0a0a;
+  --color-tertiary: #4ade80;
+  --color-on-tertiary: #052e16;
+  --color-warning: #fbbf24;
+  --color-error: #f87171;
+  --color-on-error: #450a0a;
+  --color-error-container: #7f1d1d;
+  --color-on-error-container: #fecaca;
 }
 
 /* Pretendard (next/font/local) draws Korean and Latin; the system fonts cover the moment before it loads. */

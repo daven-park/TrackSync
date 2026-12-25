@@ -63,10 +63,10 @@ T1~T4는 모두 새 모듈 `src/setlister/pipeline/segment_audit.py` 하나와 �
   `test_open_readonly_reads_allowed_columns`에 위 (T1 fix) 단언 두 개를 더한다. 다른 권한 규칙·열 목록·열기 순서·테스트는 바꾸지 않는다.
   수정 파일은 T1과 같다(`src/setlister/pipeline/segment_audit.py`, `tests/test_segment_audit_readonly.py`). VERIFY는 공통과 같다(커버리지 100%).
   커밋: `fix(pipeline): allow the CURRENT_TIMESTAMP column default in audit reads` (트레일러 `Task: 096-T1`)
-  - [ ] RED
-  - [ ] GREEN
-  - [ ] VERIFY
-  - [ ] COMMIT
+  - [x] RED
+  - [x] GREEN
+  - [x] VERIFY
+  - [x] COMMIT (`7f13bed`, 설계 검토 통과 — `READABLE_FUNCTIONS`에 정확한 `"CURRENT_TIMESTAMP"`만 추가, 권한 직접 단언·고정 값 기본값 열 읽기 테스트, `agent_scope --range 47117c4..7f13bed` 종료 0, 전체 pytest 2892 passed·라인·브랜치 100%)
 
 ### T2 소스별 저장 행과 측정 시점·출처를 읽는다
 

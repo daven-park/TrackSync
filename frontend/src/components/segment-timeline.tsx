@@ -1,10 +1,14 @@
 "use client";
 
-import { useState, type JSX } from "react";
-import { AudioWaveform, ZoomIn, ZoomOut } from "lucide-react";
-import { downsampleMax, labelAt, SEGMENT_FILL, SEGMENT_LEGEND, segmentShares, timelineEnd, UNCLASSIFIED_FILL, type Segment } from "@/lib/segments";
+import { useMemo, useState, type JSX, type ReactNode } from "react";
+import { AudioWaveform, LocateFixed, ZoomIn, ZoomOut } from "lucide-react";
+import { EXCLUSIVE_PRIORITY, labelsAt, percentOf, SEGMENT_LEGEND, segmentCoverage, timelineEnd, type Segment } from "@/lib/segments";
 import { formatTimestamp } from "@/lib/timecode";
 import type { Track } from "@/lib/tracks";
+import { defaultSpan, describeLabels, detailSpans, followViewStart, recenterView, spanLabel, TOOLTIP, TOOLTIP_ALIGN, tooltipAnchor } from "@/lib/waveform";
+import { SegmentLanes } from "./segment-lanes";
+import { WaveformDetail } from "./waveform-detail";
+import { WaveformOverview } from "./waveform-overview";
 import { BUTTON_OUTLINE_SM, CARD, FOCUS, ICON } from "./ui";
 
 type Zoom = 1 | 2 | 4 | 8;
@@ -21,46 +25,84 @@ type Props = {
 };
 
 export function SegmentTimeline({ segments, durationSeconds, currentTime, onSeek, loudness = null, tracks = [] }: Props): JSX.Element | null {
+  const end = timelineEnd(segments, durationSeconds);
+  if (segments.length === 0 || end <= 0) return null;
+  const props = { segments, tracks, end, durationSeconds, currentTime, onSeek };
+  return loudness === null
+    ? <SegmentBlocks {...props} />
+    : <SegmentWaveforms key={end} {...props} loudness={loudness} />;
+}
+
+type TimelineProps = Pick<Props, "segments" | "durationSeconds" | "currentTime" | "onSeek"> & { tracks: Track[]; end: number };
+
+function SegmentWaveforms({ segments, tracks, end, durationSeconds, currentTime, onSeek, loudness }: TimelineProps & { loudness: number[] }) {
+  const [view, setView] = useState(() => ({ start: 0, span: defaultSpan(end) }));
+  const [follow, setFollow] = useState(true);
+  const [lastTime, setLastTime] = useState(currentTime);
+  if (currentTime !== lastTime) {
+    setLastTime(currentTime);
+    if (follow) setView({ ...view, start: followViewStart(view, currentTime, end) });
+  }
+
+  function onViewChange(start: number, nextFollow: boolean) {
+    setView({ ...view, start });
+    setFollow(nextFollow);
+  }
+
+  const spans = detailSpans(end);
+  const index = spans.indexOf(view.span);
+  const controls = (
+    <div className="flex items-center gap-1">
+      <button type="button" className={BUTTON_OUTLINE_SM} aria-label="축소" disabled={index === spans.length - 1} onClick={() => setView(recenterView(view, spans[index + 1], end))}>
+        <ZoomOut aria-hidden="true" className={ICON} />
+      </button>
+      <span className="text-xs tabular-nums text-on-surface-variant">{spanLabel(view.span, end)}</span>
+      <button type="button" className={BUTTON_OUTLINE_SM} aria-label="확대" disabled={index === 0} onClick={() => setView(recenterView(view, spans[index - 1], end))}>
+        <ZoomIn aria-hidden="true" className={ICON} />
+      </button>
+      {onSeek && (
+        <button type="button" className={BUTTON_OUTLINE_SM} aria-pressed={follow} aria-label="현재 위치 따라가기" onClick={() => setFollow(!follow)}>
+          <LocateFixed aria-hidden="true" className={ICON} />
+        </button>
+      )}
+    </div>
+  );
+  const waveform = { loudness, segments, end, currentTime, view, onViewChange, onSeek };
+  return (
+    <SegmentCard segments={segments} durationSeconds={durationSeconds} controls={controls} unclassifiedLegend>
+      <WaveformOverview {...waveform} tracks={tracks} />
+      <SegmentLanes segments={segments} from={view.start} to={view.start + view.span} />
+      <WaveformDetail {...waveform} />
+      {onSeek && <p className="text-sm text-on-surface-variant">파형을 누르거나 끌어서 놓으면 그 시각으로 이동해요</p>}
+    </SegmentCard>
+  );
+}
+
+function SegmentBlocks({ segments, tracks, end, durationSeconds, currentTime, onSeek }: TimelineProps) {
   const [zoom, setZoom] = useState<Zoom>(1);
   const [position, setPosition] = useState(0);
   const [hover, setHover] = useState<{ x: number; time: number } | null>(null);
-  const end = timelineEnd(segments, durationSeconds);
-  if (segments.length === 0 || end <= 0) return null;
-  const shares = segmentShares(segments);
   const useHours = end >= 3600;
   const span = end / zoom;
   const viewStart = Math.min(end - span, Math.max(0, position));
   const pct = (time: number) => `${((time - viewStart) / span) * 100}%`;
-  const values = loudness === null ? null : downsampleMax(loudness.slice(Math.floor(viewStart), Math.ceil(viewStart + span)), 240);
   const cursorTime = currentTime === null ? null : Math.min(end, Math.max(0, currentTime));
-  const hoverLabel = hover === null ? null : labelAt(segments, hover.time);
+  const anchor = hover && tooltipAnchor(hover.x);
 
   function changeZoom(next: Zoom) {
     setPosition(Math.min(end - end / next, viewStart));
     setZoom(next);
   }
 
+  const controls = (
+    <div className="flex items-center gap-1">
+      <button type="button" className={BUTTON_OUTLINE_SM} aria-label="축소" disabled={zoom === 1} onClick={() => changeZoom(ZOOM_OUT[zoom])}><ZoomOut aria-hidden="true" className={ICON} /></button>
+      <span className="text-xs tabular-nums text-on-surface-variant">{zoom}×</span>
+      <button type="button" className={BUTTON_OUTLINE_SM} aria-label="확대" disabled={zoom === 8} onClick={() => changeZoom(ZOOM_IN[zoom])}><ZoomIn aria-hidden="true" className={ICON} /></button>
+    </div>
+  );
   return (
-    <section aria-label="감지 구간" className={`${CARD} flex flex-col gap-4 p-4 md:p-6`}>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 className="flex items-center gap-2 text-lg font-semibold text-on-surface">
-          <AudioWaveform aria-hidden="true" className="size-5 shrink-0 text-secondary" />
-          감지 구간
-        </h2>
-        <ul aria-label="범례" className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-on-surface-variant">
-          {Object.entries(SEGMENT_LEGEND).map(([label, { name, color }]) => (
-            <li key={label} className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${color}`} />
-              {name}
-            </li>
-          ))}
-        </ul>
-        <div className="flex items-center gap-1">
-          <button type="button" className={BUTTON_OUTLINE_SM} aria-label="축소" disabled={zoom === 1} onClick={() => changeZoom(ZOOM_OUT[zoom])}><ZoomOut aria-hidden="true" className={ICON} /></button>
-          <span className="text-xs tabular-nums text-on-surface-variant">{zoom}×</span>
-          <button type="button" className={BUTTON_OUTLINE_SM} aria-label="확대" disabled={zoom === 8} onClick={() => changeZoom(ZOOM_IN[zoom])}><ZoomIn aria-hidden="true" className={ICON} /></button>
-        </div>
-      </div>
+    <SegmentCard segments={segments} durationSeconds={durationSeconds} controls={controls} unclassifiedLegend={false}>
       <div className="flex flex-col gap-1">
         <div
           data-testid="segment-bar"
@@ -70,22 +112,14 @@ export function SegmentTimeline({ segments, durationSeconds, currentTime, onSeek
             setHover({ x, time: viewStart + x * span });
           }}
           onMouseLeave={() => setHover(null)}
-          className={`relative w-full ${values === null ? "h-14" : "h-20"}${onSeek ? " cursor-pointer" : ""}`}
+          className={`relative w-full h-14${onSeek ? " cursor-pointer" : ""}`}
           onClick={onSeek ? (event) => {
             const rect = event.currentTarget.getBoundingClientRect();
             onSeek(Math.min(end, Math.max(0, viewStart + ((event.clientX - rect.left) / rect.width) * span)));
           } : undefined}
         >
           <div className="absolute inset-0 overflow-hidden rounded-lg bg-surface-container">
-            {values !== null ? (
-              <svg role="img" aria-label="음량 파형" viewBox={`0 0 ${values.length} 100`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
-                {values.map((value, index) => {
-                  const label = labelAt(segments, viewStart + ((index + 0.5) / values.length) * span);
-                  const height = Math.max(2, value);
-                  return <rect key={index} x={index + 0.15} width={0.7} height={height} y={(100 - height) / 2} className={label === null ? UNCLASSIFIED_FILL : SEGMENT_FILL[label]} />;
-                })}
-              </svg>
-            ) : segments.filter((segment) => segment.endTime > viewStart && segment.startTime < viewStart + span).map((segment, index) => (
+            {segments.filter((segment) => segment.endTime > viewStart && segment.startTime < viewStart + span).map((segment, index) => (
               <span
                 key={index}
                 aria-hidden="true"
@@ -93,6 +127,7 @@ export function SegmentTimeline({ segments, durationSeconds, currentTime, onSeek
                 style={{
                   left: pct(Math.max(viewStart, segment.startTime)),
                   width: `${(Math.max(0, Math.min(viewStart + span, segment.endTime) - Math.max(viewStart, segment.startTime)) / span) * 100}%`,
+                  zIndex: EXCLUSIVE_PRIORITY.length - EXCLUSIVE_PRIORITY.indexOf(segment.label),
                   opacity: segment.confidence === null ? 1 : 0.45 + 0.55 * segment.confidence,
                 }}
               />
@@ -101,7 +136,7 @@ export function SegmentTimeline({ segments, durationSeconds, currentTime, onSeek
               <span
                 data-testid="segment-cursor"
                 aria-hidden="true"
-                className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-on-surface"
+                className="absolute inset-y-0 z-[5] w-0.5 -translate-x-1/2 bg-on-surface"
                 style={{ left: pct(cursorTime) }}
               />
             )}
@@ -117,13 +152,13 @@ export function SegmentTimeline({ segments, durationSeconds, currentTime, onSeek
               disabled={!onSeek}
             />
           ))}
-          {hover !== null && (
+          {hover && anchor && (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -top-1 z-20 -translate-x-1/2 -translate-y-full rounded-md bg-surface-container-highest px-2 py-1 text-xs font-medium whitespace-nowrap text-on-surface"
-              style={{ left: `${Math.min(95, Math.max(5, hover.x * 100))}%` }}
+              className={`${TOOLTIP} ${TOOLTIP_ALIGN[anchor.align]} bg-surface-container-highest text-on-surface`}
+              style={{ left: `${anchor.left}%` }}
             >
-              {formatTimestamp(hover.time, useHours)} · {hoverLabel === null ? "분류 안 됨" : SEGMENT_LEGEND[hoverLabel].name}
+              {formatTimestamp(hover.time, useHours)} · {describeLabels(labelsAt(segments, hover.time))}
             </div>
           )}
         </div>
@@ -137,19 +172,71 @@ export function SegmentTimeline({ segments, durationSeconds, currentTime, onSeek
       </div>
       {zoom > 1 && <input type="range" aria-label="보기 위치" min={0} max={end - span} step={span / 20} value={viewStart} className="w-full accent-secondary" onChange={(event) => setPosition(Number(event.target.value))} />}
       {onSeek && <p className="text-sm text-on-surface-variant">막대를 누르면 그 시각으로 이동해요</p>}
+    </SegmentCard>
+  );
+}
+
+function SegmentCard({ segments, durationSeconds, controls, children, unclassifiedLegend }: {
+  segments: Segment[];
+  durationSeconds: number | null;
+  controls: ReactNode;
+  children: ReactNode;
+  unclassifiedLegend: boolean;
+}) {
+  const coverage = useMemo(() => segmentCoverage(segments, durationSeconds), [segments, durationSeconds]);
+  const unclassified = coverage !== null && coverage.unclassifiedSeconds > 1e-9;
+  return (
+    <section aria-label="감지 구간" className={`${CARD} flex flex-col gap-4 p-4 md:p-6`}>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-on-surface">
+          <AudioWaveform aria-hidden="true" className="size-5 shrink-0 text-secondary" />
+          감지 구간
+        </h2>
+        <ul aria-label="범례" className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-on-surface-variant">
+          {Object.entries(SEGMENT_LEGEND).map(([label, { name, color }]) => (
+            <li key={label} className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${color}`} />
+              {name}
+            </li>
+          ))}
+          {unclassifiedLegend && (
+            <li className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-outline-variant" />
+              미분류
+            </li>
+          )}
+        </ul>
+        {controls}
+      </div>
+      {children}
       <div className="flex flex-col gap-2">
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <dl className={`grid grid-cols-2 gap-2 ${unclassified ? "sm:grid-cols-5" : "sm:grid-cols-4"}`}>
           {(["singing", "humming", "talk", "bgm"] as const).map((label) => (
             <div key={label} className="rounded-lg border border-outline-variant p-3">
               <dt className="flex items-center gap-1.5 text-xs text-on-surface-variant">
                 <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${SEGMENT_LEGEND[label].color}`} />
                 {SEGMENT_LEGEND[label].name}
               </dt>
-              <dd className="text-lg font-semibold tabular-nums text-on-surface">{shares[label]}%</dd>
+              <dd className="text-lg font-semibold tabular-nums text-on-surface">
+                {coverage === null ? "—" : `${percentOf(coverage.exclusiveSeconds[label], coverage.durationSeconds)}%`}
+              </dd>
             </div>
           ))}
+          {unclassified && (
+            <div className="rounded-lg border border-outline-variant p-3">
+              <dt className="flex items-center gap-1.5 text-xs text-on-surface-variant">
+                <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-outline-variant" />
+                미분류
+              </dt>
+              <dd className="text-lg font-semibold tabular-nums text-on-surface">
+                {percentOf(coverage.unclassifiedSeconds, coverage.durationSeconds)}%
+              </dd>
+            </div>
+          )}
         </dl>
-        <p className="text-xs text-on-surface-variant">분류된 시간 기준</p>
+        <p className="text-xs text-on-surface-variant">
+          {coverage === null ? "영상 길이를 몰라 비율을 계산하지 않았어요" : "영상 길이 기준"}
+        </p>
       </div>
     </section>
   );

@@ -30,6 +30,7 @@ jobs:
           bash tests/check_duckdns.sh
           bash tests/check_readiness.sh
           bash tests/check_smtp_compose.sh
+          bash tests/check_sqlite_release.sh
           bash tests/check_seoul_budget.sh
   deploy:
     needs: verify
@@ -69,7 +70,7 @@ jobs:
           check_target_dns
           remote=(gcloud compute ssh "$instance" --project="$project" --zone="$zone" --tunnel-through-iap --quiet)
           dest="/opt/tracksync/releases/$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          git archive "$GITHUB_SHA" -- .dockerignore pyproject.toml uv.lock README.md src frontend deploy |
+          git archive "$GITHUB_SHA" -- .dockerignore pyproject.toml uv.lock README.md src frontend deploy scripts/live_tracking.py |
             "${remote[@]}" --command="sudo mkdir -m 700 $dest && sudo tar -xf - -C $dest" -- -T
           {
             printf 'export TRACKSYNC_RELEASE_TAG=%q\n' "$GITHUB_SHA"

@@ -1,40 +1,82 @@
+from types import SimpleNamespace
+
 import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import Engine
-from sqlalchemy.orm import Session, sessionmaker
-from test_job_list import authed_client as authed_client
+from fastapi import HTTPException, Request
 
-from setlister.api.main import app
+from setlister.api import auth_limits
 
-pytestmark = pytest.mark.integration
+pytestmark = pytest.mark.unit
 
 
-@pytest.mark.parametrize(
-    ("path", "limit"),
-    [("login", 10), ("signup", 5), ("password/forgot", 5), ("password/reset", 10), ("verify/resend", 5)],
-)
-def test_limit_and_recovery(
-    authed_client: tuple[TestClient, sessionmaker[Session], Engine],
-    monkeypatch: pytest.MonkeyPatch,
-    path: str,
-    limit: int,
-) -> None:
-    from setlister.api import auth_limits
+@pytest.fixture(autouse=True)
+def fixed_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(auth_limits, "monotonic", lambda: 125.5)
 
-    client, _, _ = authed_client
-    now = 120.2
-    monkeypatch.setattr(auth_limits, "monotonic", lambda: now)
-    url = "/auth/" + path
-    expected = 204 if path == "verify/resend" else 422
-    for _ in range(limit):
-        assert client.post(url, json={}).status_code == expected
-    blocked = client.post(url, json={}, headers={"X-Forwarded-For": "192.0.2.1"})
-    assert blocked.status_code == 429
-    assert blocked.headers["retry-after"] == "60"
-    assert blocked.json() == {"detail": "too many requests"}
-    other = TestClient(app, client=("192.0.2.2", 5000))
-    assert other.post(url, json={}).status_code != 429
-    monkeypatch.setattr(auth_limits, "MAX_KEYS", 2)
-    assert TestClient(app, client=("192.0.2.3", 5000)).post(url, json={}).status_code == 429
-    now = 180.0
-    assert client.post(url, json={}).status_code == expected
+
+def _request(route: str, host: str | None = "192.0.2.1") -> Request:
+    client = (host, 1234) if host is not None else None
+    return Request({"type": "http", "route": SimpleNamespace(name=route), "client": client})
+
+
+def _refused(request: Request) -> HTTPException:
+    with pytest.raises(HTTPException) as error:
+        auth_limits.limit_auth(request)
+    assert error.value.status_code == 429
+    assert error.value.detail == "too many requests"
+    return error.value
+
+
+@pytest.mark.parametrize("route", ["login", "reset_password"])
+def test_login_and_reset_allow_ten_requests_a_minute(route: str) -> None:
+    request = _request(route)
+    for _ in range(10):
+        auth_limits.limit_auth(request)
+    _refused(request)
+
+
+@pytest.mark.parametrize("route", ["signup", "resend_verification", "forgot_password"])
+def test_other_routes_allow_five_requests_a_minute(route: str) -> None:
+    request = _request(route)
+    for _ in range(5):
+        auth_limits.limit_auth(request)
+    _refused(request)
+
+
+def test_counts_are_per_client_and_route() -> None:
+    for _ in range(5):
+        auth_limits.limit_auth(_request("signup"))
+    auth_limits.limit_auth(_request("signup", "192.0.2.2"))
+    auth_limits.limit_auth(_request("forgot_password"))
+    _refused(_request("signup"))
+
+
+def test_a_new_window_clears_every_count(monkeypatch: pytest.MonkeyPatch) -> None:
+    requests = [_request("signup"), _request("forgot_password")]
+    for request in requests:
+        for _ in range(5):
+            auth_limits.limit_auth(request)
+        _refused(request)
+    monkeypatch.setattr(auth_limits, "monotonic", lambda: 180.0)
+    for request in requests:
+        auth_limits.limit_auth(request)
+
+
+def test_retry_after_counts_down_to_the_next_window(monkeypatch: pytest.MonkeyPatch) -> None:
+    request = _request("signup")
+    for _ in range(5):
+        auth_limits.limit_auth(request)
+    assert _refused(request).headers == {"Retry-After": "55"}
+    monkeypatch.setattr(auth_limits, "monotonic", lambda: 179.9)
+    assert _refused(request).headers == {"Retry-After": "1"}
+
+
+def test_a_full_key_table_refuses_only_new_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(auth_limits, "MAX_KEYS", 1)
+    auth_limits.limit_auth(_request("login"))
+    _refused(_request("signup"))
+    auth_limits.limit_auth(_request("login"))
+
+
+def test_a_missing_client_uses_the_unknown_key() -> None:
+    auth_limits.limit_auth(_request("signup", None))
+    assert auth_limits._counts == {("unknown", "signup"): 1}

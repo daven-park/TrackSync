@@ -64,6 +64,8 @@ def test_send_mail_by_smtp(
             smtp.starttls.assert_not_called()
         else:
             smtp.starttls.assert_called_once()
+            assert isinstance(smtp.starttls.call_args.kwargs["context"], ssl.SSLContext)
+            assert smtp.starttls.call_args.args == ()
             context = smtp.starttls.call_args.kwargs["context"]
             assert context.check_hostname
             assert context.verify_mode == ssl.CERT_REQUIRED

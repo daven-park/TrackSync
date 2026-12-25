@@ -24,6 +24,13 @@ def test_jwt_secret(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("SETLISTER_JWT_SECRET", TEST_JWT_SECRET)
 
 
+@pytest.fixture(autouse=True)
+def tracking_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tracking is off unless a test turns it on (specs/101); a developer's shell must not enable it."""
+    monkeypatch.delenv("SETLISTER_TRACKING_URI", raising=False)
+    monkeypatch.delenv("SETLISTER_TRACKING_OUTBOX_PATH", raising=False)
+
+
 def _imports_testclient(source: str) -> bool:
     """
     AST-based, not a substring search -- a naive `"TestClient" in source`
@@ -66,7 +73,15 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
 
 
 @pytest.fixture(autouse=True)
-def isolate_auth_limits(monkeypatch: pytest.MonkeyPatch) -> None:
+def auth_limits_reset(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Isolate rate limits between tests."""
     from setlister.api import auth_limits
 
     monkeypatch.setattr(auth_limits, "_counts", {})
+    monkeypatch.setattr(auth_limits, "_window", -1)
+
+
+@pytest.fixture(autouse=True)
+def youtube_api_key_absent(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Prevent a developer's API key from enabling title requests in tests."""
+    monkeypatch.delenv("SETLISTER_YOUTUBE_API_KEY", raising=False)

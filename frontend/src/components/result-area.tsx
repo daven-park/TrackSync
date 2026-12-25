@@ -4,7 +4,9 @@ import { useState } from "react";
 import { ListMusic, Search } from "lucide-react";
 import { formatComment, type CommentFormat } from "@/lib/export";
 import type { Segment } from "@/lib/segments";
+import { INITIAL_PLAYBACK, trackPressAction, type PlayerCommand } from "@/lib/player";
 import { sortTracks, trackAtTime, type Track } from "@/lib/tracks";
+import { CandidateSummary } from "./candidate-summary";
 import { CommentPreview } from "./comment-preview";
 import { CopyCard } from "./copy-card";
 import { NowPlayingCard } from "./now-playing-card";
@@ -18,6 +20,7 @@ import { VideoPlayer } from "./video-player";
 type Props = {
   jobId: number;
   tracks: Track[];
+  recognitionEnabled?: boolean | null;
   segments: Segment[];
   loudness?: number[] | null;
   durationSeconds: number | null;
@@ -26,22 +29,38 @@ type Props = {
   onChange: (tracks: Track[]) => void; // the new list, in the API's order
 };
 
-type SeekRequest = { time: number; nonce: number };
-
 // The tracklist (013) and what to do with it: the comment preview and the downloads (014), plus (029) the
 // YouTube player and its seek/now-playing wiring with the track list.
-export function ResultArea({ jobId, tracks, segments, loudness = null, durationSeconds, sourceTitle, videoId, onChange }: Props) {
+export function ResultArea({
+  jobId,
+  tracks,
+  recognitionEnabled = null,
+  segments,
+  loudness = null,
+  durationSeconds,
+  sourceTitle,
+  videoId,
+  onChange,
+}: Props) {
   const input = { tracks, durationSeconds, sourceTitle };
   const [format, setFormat] = useState<CommentFormat>("standard");
   const [query, setQuery] = useState("");
   const comment = formatComment(input, format);
   // null = playback has not started yet, so no track is "now playing" (specs/029 R6) instead of track 1 at t=0.
-  const [currentTime, setCurrentTime] = useState<number | null>(null);
-  const [seekRequest, setSeekRequest] = useState<SeekRequest | null>(null);
-  const nowPlaying = currentTime === null ? null : trackAtTime(tracks, currentTime, durationSeconds);
+  const [playback, setPlayback] = useState(INITIAL_PLAYBACK);
+  const [command, setCommand] = useState<PlayerCommand | null>(null);
+  const nowPlaying = playback.time === null ? null : trackAtTime(tracks, playback.time, durationSeconds);
 
-  function seek(time: number) {
-    setSeekRequest((prev) => ({ time, nonce: (prev?.nonce ?? 0) + 1 }));
+  function send(c: { kind: "seek"; seconds: number } | { kind: "pause" | "resume" }) {
+    setCommand((prev) => ({ ...c, nonce: (prev?.nonce ?? 0) + 1 }));
+    if (c.kind === "seek") {
+      setPlayback((prev) => ({ ...prev, time: c.seconds }));
+    }
+  }
+
+  function playTrack(track: Track) {
+    const action = trackPressAction(track.id, nowPlaying?.id ?? null, playback.status);
+    send(action === "start" ? { kind: "seek", seconds: track.startTime } : { kind: action });
   }
 
   function focusAddTrack() {
@@ -62,11 +81,11 @@ export function ResultArea({ jobId, tracks, segments, loudness = null, durationS
         <div className="flex flex-col gap-4 lg:sticky lg:top-6">
           <VideoPlayer
             videoId={videoId}
-            seekRequest={seekRequest}
-            onTimeUpdate={setCurrentTime}
+            command={command}
+            onPlaybackChange={setPlayback}
           />
           <NowPlayingCard track={nowPlaying} index={nowPlaying ? tracks.indexOf(nowPlaying) + 1 : null} />
-          <SegmentTimeline segments={segments} loudness={loudness} tracks={tracks} durationSeconds={durationSeconds} currentTime={currentTime} onSeek={seek} />
+          <SegmentTimeline segments={segments} loudness={loudness} tracks={tracks} durationSeconds={durationSeconds} currentTime={playback.time} onSeek={(s) => send({ kind: "seek", seconds: s })} />
         </div>
       )}
       {videoId === null && <SegmentTimeline segments={segments} loudness={loudness} tracks={tracks} durationSeconds={durationSeconds} currentTime={null} />}
@@ -78,6 +97,7 @@ export function ResultArea({ jobId, tracks, segments, loudness = null, durationS
             <ListMusic aria-hidden="true" className="size-5 shrink-0 text-secondary" />
             트랙 <span className="text-sm font-normal text-on-surface-variant">{tracks.length}개</span>
           </h2>
+          <CandidateSummary tracks={tracks} recognitionEnabled={recognitionEnabled} />
           <div className="relative">
             <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-on-surface-variant" />
             <input
@@ -95,12 +115,9 @@ export function ResultArea({ jobId, tracks, segments, loudness = null, durationS
             query={query}
             durationSeconds={durationSeconds}
             onChange={onChange}
-            onPlay={
-              videoId === null
-                ? undefined
-                : (track) => seek(track.startTime)
-            }
+            onPlay={videoId === null ? undefined : playTrack}
             nowPlayingTrackId={nowPlaying?.id ?? null}
+            playbackStatus={playback.status}
           />
           <TrackForm jobId={jobId} onAdded={(track) => onChange(sortTracks([...tracks, track]))} />
         </div>

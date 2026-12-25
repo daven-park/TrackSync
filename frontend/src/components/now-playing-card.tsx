@@ -13,7 +13,7 @@ export function NowPlayingCard({ track, index }: { track: Track | null; index: n
         {track ? (
           <>
             <p className="font-mono text-xs font-semibold tracking-wide text-secondary">#{index} NOW PLAYING</p>
-            <p className="truncate text-lg font-semibold text-on-surface">{track.title ?? "곡명 미정"}</p>
+            <p className="truncate text-lg font-semibold text-on-surface">{track.title ?? "곡명 미확인"}</p>
             {track.artist && <p className="truncate text-sm text-on-surface-variant">{track.artist}</p>}
           </>
         ) : (

@@ -1,3 +1,4 @@
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import Mock
 
@@ -283,3 +284,17 @@ def test_reprocess_in_background_uses_the_configured_processor(monkeypatch):
     reprocess.assert_called_once()
     assert reprocess.call_args.args[1] == [3, 4]
     assert reprocess.call_args.kwargs == {"processor": stub_processor}
+
+
+def test_reprocess_in_background_runs_on_the_analysis_pool(monkeypatch):
+    threads = []
+    reprocess = Mock(side_effect=lambda *args, **kwargs: threads.append(threading.current_thread().name))
+    monkeypatch.setattr(resume_module, "reprocess_sources", reprocess)
+    monkeypatch.setattr(resume_module, "SessionLocal", sessionmaker(bind=make_engine("sqlite:///:memory:")))
+
+    resume_module._reprocess_in_background([3, 4])
+
+    reprocess.assert_called_once()
+    assert reprocess.call_args.args[1] == [3, 4]
+    assert reprocess.call_args.kwargs == {"processor": stub_processor}
+    assert threads[0].startswith("analysis")

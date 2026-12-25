@@ -12,6 +12,7 @@ import tempfile
 from pathlib import Path
 from typing import Literal
 
+from mlflow_endpoint import DEV_MLFLOW_URI
 from pydantic import BaseModel, ConfigDict, JsonValue
 
 from setlister.catalog.models import CatalogEntry
@@ -229,7 +230,7 @@ def seal_review(output: Path, source: Path, synthetic: bool) -> None:
     import mlflow
     from mlflow.tracking import MlflowClient
 
-    mlflow.set_tracking_uri("http://127.0.0.1:5050")
+    mlflow.set_tracking_uri(DEV_MLFLOW_URI)
     experiment_name = "TrackSync/tooling-validation" if synthetic else "TrackSync/recognition-validation"
     experiment = MlflowClient().get_experiment_by_name(experiment_name)
     if experiment is None:

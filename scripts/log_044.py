@@ -11,6 +11,7 @@ from pathlib import Path
 from assist_037 import write_json
 from blind_044 import DEFAULT_ROOT, SOURCE_042, verify_packet
 from diagnose_042 import read_json, sha
+from mlflow_endpoint import DEV_MLFLOW_URI
 
 
 def publish(root: Path) -> None:
@@ -36,7 +37,7 @@ def publish(root: Path) -> None:
     ]
     manifest = {str(p.resolve()): sha(p) for p in sorted(files + code)}
     fingerprint = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
-    mlflow.set_tracking_uri("http://127.0.0.1:5050")
+    mlflow.set_tracking_uri(DEV_MLFLOW_URI)
     client = MlflowClient()
     receipt_path = root / "mlflow-receipt.json"
     if receipt_path.exists():
@@ -149,7 +150,7 @@ def publish(root: Path) -> None:
             "recognition_scored": False,
             "input_sha256": fingerprint,
             "packet_sha256": packet.packet_sha256,
-            "url": f"http://127.0.0.1:5050/#/experiments/{experiment.experiment_id}/runs/{run.info.run_id}",
+            "url": f"{DEV_MLFLOW_URI}/#/experiments/{experiment.experiment_id}/runs/{run.info.run_id}",
         }
         write_json(receipt_path, receipt)
         print(json.dumps(receipt), flush=True)

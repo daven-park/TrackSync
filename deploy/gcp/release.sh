@@ -12,7 +12,7 @@ export COMPOSE_DISABLE_ENV_FILE=1
 mountpoint -q "$TRACKSYNC_STATE_DIR"
 exec 9>/run/tracksync-release.lock
 flock -n 9
-compose=(docker compose -p tracksync -f deploy/compose.yaml -f deploy/compose.smtp.yaml -f deploy/gcp/compose.yaml)
+source "$(dirname "$0")/release-compose.sh" "$1"
 "${compose[@]}" config --quiet
 "${compose[@]}" build
 db="$TRACKSYNC_STATE_DIR/app/setlister.db"

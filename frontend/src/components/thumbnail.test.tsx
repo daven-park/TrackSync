@@ -13,6 +13,30 @@ describe("Thumbnail", () => {
     expect(img).toHaveAttribute("loading", "lazy");
   });
 
+  it("fills its box at 16:9 when fluid, for an image and a placeholder", () => {
+    const { container, rerender } = render(
+      <Thumbnail
+        url="https://i.ytimg.com/vi/abc/hqdefault.jpg"
+        alt="영상 썸네일"
+        width={64}
+        height={48}
+        fluid
+      />,
+    );
+    const img = screen.getByRole("img", { name: "영상 썸네일" });
+    expect(img).not.toHaveAttribute("style");
+    expect(img).toHaveAttribute("width", "64");
+    expect(img).toHaveAttribute("height", "48");
+    expect(img).toHaveAttribute("loading", "lazy");
+    expect(img).toHaveAttribute("class", "aspect-video h-auto w-full rounded-md object-cover");
+
+    rerender(<Thumbnail url={null} alt="영상 썸네일" width={64} height={48} fluid />);
+    const placeholder = container.firstElementChild;
+    expect(placeholder).toHaveAttribute("aria-hidden", "true");
+    expect(placeholder).not.toHaveAttribute("style");
+    expect(placeholder).toHaveAttribute("class", "aspect-video w-full rounded-md bg-surface-container-highest");
+  });
+
   it("renders a placeholder box for a null url", () => {
     render(<Thumbnail url={null} alt="영상 썸네일" width={64} height={36} />);
     expect(screen.queryByRole("img")).not.toBeInTheDocument();

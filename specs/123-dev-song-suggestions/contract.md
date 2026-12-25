@@ -40,13 +40,16 @@ FILE_HASHES: Mapping[str, str] = MappingProxyType({...})  # 연구 파일의 8�
 CATALOG_SHA256 = FILE_HASHES["catalog.json"]
 
 
-def verify_bundle(root: Path) -> None: ...
+def verify_bundle(root: Path, hashes: Mapping[str, str] | None = None) -> None: ...
 ```
 
-- `verify_bundle`: `FILE_HASHES` 순서대로 열어 SHA-256을 비교한다. 없는 파일은 `open`의 `FileNotFoundError`가 그대로 올라간다.
-  다르면 `ValueError(f"SHA-256 mismatch for {relative}")`. 그 뒤 `root / "code"` 아래 모든 파일 중 `FILE_HASHES`에 없는 것이 있으면
+- `verify_bundle`: `hashes`가 None이면 이 모듈의 `FILE_HASHES`를 호출 시점에 읽어 쓴다. `hashes` 순서대로 열어 SHA-256을 비교한다. 없는 파일은 `open`의 `FileNotFoundError`가 그대로 올라간다.
+  다르면 `ValueError(f"SHA-256 mismatch for {relative}")`. 그 뒤 `root / "code"` 아래 모든 파일 중 `hashes`에 없는 것이 있으면
   `ValueError(f"Unexpected files in the model code: {sorted(extras)}")`.
-- `scripts/recognition_bundle.py`는 자기 정의를 지우고 `from setlister.recognition.bundle import FILE_HASHES, MODEL_COMMIT, THRESHOLD, verify_bundle`로 같은 이름을 내보낸다.
+- `scripts/recognition_bundle.py`는 상수 정의를 지우고 `from setlister.recognition.bundle import FILE_HASHES, MODEL_COMMIT, THRESHOLD`로 같은 객체를 내보낸다.
+  `verify_bundle`은 **자기 모듈의 `FILE_HASHES`를 넘기는 한 줄 래퍼**로 남긴다:
+  `def verify_bundle(root: Path) -> None: package_verify_bundle(root, FILE_HASHES)`(`from setlister.recognition.bundle import verify_bundle as package_verify_bundle`).
+  기존 `tests/test_recognition_bundle.py`가 스크립트 모듈의 `FILE_HASHES`만 바꿔 끼우므로, 래퍼가 그 이름을 호출 시점에 읽어야 한다(2026-12-26 T2 STOPPED에서 확인).
   `publish_bundle`·`main`은 그대로 남는다. `FILE_HASHES`가 `MappingProxyType`이라도 `publish_bundle`의 반복·`in`·`.keys()`는 그대로 동작한다.
 - 이 모듈은 numpy·torch를 import하지 않는다.
 

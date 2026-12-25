@@ -56,7 +56,8 @@ T1이 Claude인 이유: 커밋 훅 `scripts/agent_scope.py`의 경로 규칙(`PA
   - `test_constants_match_research_values` — `THRESHOLD`·`MODEL_COMMIT`·`MODEL_ID == "clews_raw@045"`·`FILE_HASHES` 8개 키 순서·`CATALOG_SHA256 == FILE_HASHES["catalog.json"]`. 값은 contract 2절(=연구 파일 기존 값).
   - `test_verify_accepts_matching_bundle` — `tmp_path`에 8개 파일을 쓰고 `monkeypatch.setattr(bundle, "FILE_HASHES", MappingProxyType({...실제 해시}))` 뒤 통과.
   - `test_verify_rejects_mismatch_missing_and_extra_code` — 한 파일 내용 변경 → `ValueError("SHA-256 mismatch for <이름>")`, 한 파일 삭제 → `FileNotFoundError`, `code/lib/__pycache__/x.pyc` 추가 → `ValueError`(메시지에 `Unexpected files in the model code`와 그 경로).
-  - `test_research_script_reexports_package_objects` — `monkeypatch.syspath_prepend("scripts")` 뒤 `import recognition_bundle`의 `FILE_HASHES is bundle.FILE_HASHES`, `verify_bundle is bundle.verify_bundle`, `THRESHOLD`·`MODEL_COMMIT` 같음.
+  - `test_verify_uses_given_hashes` — `verify_bundle(root, {"a.bin": <해시>})`는 그 목록만 검사한다(`FILE_HASHES`의 다른 파일이 없어도 통과). `hashes=None`이면 호출 시점의 `bundle.FILE_HASHES`를 쓴다(monkeypatch로 확인).
+  - `test_research_script_reexports_package_objects` — `from scripts import recognition_bundle as research`(기존 테스트와 같은 import)의 `FILE_HASHES is bundle.FILE_HASHES`, `THRESHOLD`·`MODEL_COMMIT` 같음. `monkeypatch.setattr(research, "FILE_HASHES", {"ref.npz": <해시>})` 뒤 `research.verify_bundle(root)`가 그 목록으로 검사한다(contract 2절 래퍼).
 - 수정 파일: src/setlister/recognition/bundle.py, scripts/recognition_bundle.py
 - 커밋: `refactor(recognition): move bundle verification into the package`
 - 메모:

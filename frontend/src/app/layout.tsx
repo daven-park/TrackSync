@@ -1,3 +1,4 @@
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import type { Metadata } from "next";
 import { AppShell } from "@/components/app-shell";
 import { fontVariables } from "./fonts";
@@ -13,7 +14,10 @@ export const metadata: Metadata = {
    `AppShell` carries the shell (sidebar, top bar, the login exception) and is unit tested directly. */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={`${fontVariables} h-full antialiased`}>
+    <html lang="ko" className={`${fontVariables} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col">
         <AppShell>{children}</AppShell>
       </body>

@@ -26,7 +26,11 @@ from setlister.recognition.candidates import (
     SkipReason,
     recognize_candidates,
 )
-from setlister.tracklist.service import confirm_track_suggestion, list_track_suggestions
+from setlister.tracklist.service import (
+    confirm_track_suggestion,
+    list_track_suggestions,
+    save_track_suggestions,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -241,3 +245,39 @@ def test_window_seconds_records_each_ranker_call(
     assert ranker.calls == [(audio, 0.0), (audio, 20.0), (audio, 40.0)]
     assert stats.window_seconds == [1.5, 0.25, 3.0]
     assert stats.skipped[SkipReason.NO_WINDOW] == 1
+
+
+def test_suggestions_store_ranker_scores(
+    source_session: tuple[Session, UserRecord, SourceRecord], audio: Path
+) -> None:
+    session, _, source = source_session
+    candidates = _tracks(session, source, 10)
+    chunks = _chunks(source, (ChunkStatus.DONE, 0, 30, audio))
+    ranker = FakeRanker(
+        {
+            10: [
+                _ranked_song(song_id, score)
+                for song_id, score in [("A", 0.9), ("A", 0.8), ("B", 0.7), ("C", 0.5), ("D", 0.4)]
+            ]
+        }
+    )
+    recognize_candidates(session, ranker, RecognitionPolicy(mode=RecognitionMode.SUGGEST), chunks, candidates)
+    session.commit()
+    rows = list_track_suggestions(session, source.id)[candidates[0].id]
+    assert [(row.rank, row.song_id, row.score) for row in rows] == [
+        (1, "A", 0.9),
+        (2, "B", 0.7),
+        (3, "C", 0.5),
+    ]
+
+
+def test_save_rejects_mismatched_scores(source_session: tuple[Session, UserRecord, SourceRecord]) -> None:
+    session, _, source = source_session
+    (track,) = _tracks(session, source, 0)
+    songs = [_ranked_song("A", 0.9).song, _ranked_song("B", 0.7).song]
+    with pytest.raises(ValueError, match="^scores must match songs$"):
+        save_track_suggestions(session, track, songs, [0.9])
+    assert list_track_suggestions(session, source.id) == {}
+    save_track_suggestions(session, track, songs, scores=None)
+    session.commit()
+    assert [row.score for row in list_track_suggestions(session, source.id)[track.id]] == [None, None]

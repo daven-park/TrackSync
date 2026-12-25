@@ -76,15 +76,15 @@ def _select_window(chunks: list[ChunkRecord], start_time: float) -> tuple[Path, 
     return None
 
 
-def _top_songs(results: list[RankedSong], top_k: int) -> list[Song]:
-    songs: list[Song] = []
+def _top_songs(results: list[RankedSong], top_k: int) -> list[RankedSong]:
+    songs: list[RankedSong] = []
     seen: set[str] = set()
     for result in results:
         song = result.song
         if song.song_id in seen:
             continue
         seen.add(song.song_id)
-        songs.append(song)
+        songs.append(result)
         if len(songs) == top_k:
             break
     return songs
@@ -133,10 +133,12 @@ def recognize_candidates(
             skipped[SkipReason.EMPTY] += 1
             continue
 
-        songs = _top_songs(results, policy.top_k)
-        save_track_suggestions(session, track, songs)
+        top = _top_songs(results, policy.top_k)
+        save_track_suggestions(
+            session, track, [result.song for result in top], [result.score for result in top]
+        )
         ranked += 1
-        suggestions_saved += len(songs)
+        suggestions_saved += len(top)
 
     return RecognitionStats(
         mode=RecognitionMode.SUGGEST,

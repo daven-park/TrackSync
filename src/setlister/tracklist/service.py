@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from uuid import uuid4
 
 from sqlalchemy import delete, select, update
@@ -49,7 +50,11 @@ def list_tracks(session: Session, source_id: int) -> list[TrackRecord]:
     )
 
 
-def save_track_suggestions(session: Session, track: TrackRecord, songs: list[Song]) -> None:
+def save_track_suggestions(
+    session: Session, track: TrackRecord, songs: list[Song], scores: Sequence[float] | None = None
+) -> None:
+    if scores is not None and len(scores) != len(songs):
+        raise ValueError("scores must match songs")
     session.add_all(
         TrackSuggestionRecord(
             id=str(uuid4()),
@@ -58,6 +63,7 @@ def save_track_suggestions(session: Session, track: TrackRecord, songs: list[Son
             title=song.title,
             artist=song.artist,
             rank=rank,
+            score=float(scores[rank - 1]) if scores is not None else None,
         )
         for rank, song in enumerate(songs, start=1)
     )

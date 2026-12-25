@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from setlister.api.auth import SESSION_COOKIE_NAME, issue_session_token
 from setlister.api.main import app
+from setlister.api.schemas import TrackSuggestionOut
 from setlister.catalog.models import Song
 from setlister.db.database import Base, get_db, make_engine
 from setlister.db.models import (
@@ -18,6 +19,7 @@ from setlister.db.models import (
     TrackRecord,
     UserRecord,
 )
+from setlister.recognition.bundle import THRESHOLD
 from setlister.tracklist.service import list_track_suggestions, save_track_suggestions
 
 pytestmark = pytest.mark.integration
@@ -74,7 +76,8 @@ def test_owner_confirms_once(jobs) -> None:
     [track] = client.get(f"/timeline/{job_id}").json()["tracks"]
     first, second = track["suggestions"]
     assert (first["title"], second["title"]) == ("첫 번째 곡", "두 번째 곡")
-    assert set(first) == {"id", "title", "artist"} and track["title"] is None
+    assert set(first) == {"id", "title", "artist", "score", "lowConfidence"} and track["title"] is None
+    assert first["score"] is None and first["lowConfidence"] is False
 
     response = client.post(path, json={"suggestionId": second["id"]})
     assert response.status_code == 200, response.text
@@ -105,6 +108,38 @@ def test_rejects_invalid_access(jobs) -> None:
     assert client.post(path, json={"suggestionId": "bad"}).status_code == 422
     client.cookies.clear()
     assert client.post(path, json={"suggestionId": str(uuid4())}).status_code == 401
+
+
+def test_timeline_suggestions_carry_score_and_low_confidence(jobs) -> None:
+    client, sessions, _, _, job_id, _ = jobs
+    with sessions() as session:
+        track = TrackRecord(source_id=job_id, start_time=50, end_time=80, method=TrackMethod.SEGMENT)
+        session.add(track)
+        session.flush()
+        songs = [Song(song_id=key, title=f"Song {key}", artist="Artist") for key in "ABC"]
+        save_track_suggestions(session, track, songs, [0.9, 0.7, 0.5])
+        session.commit()
+        track_id = track.id
+    response = client.get(f"/timeline/{job_id}")
+    assert response.status_code == 200
+    tracks = response.json()["tracks"]
+    scored = next(item for item in tracks if item["id"] == track_id)
+    assert [item["score"] for item in scored["suggestions"]] == [0.9, 0.7, 0.5]
+    assert [item["lowConfidence"] for item in scored["suggestions"]] == [False, False, True]
+    assert [item["title"] for item in scored["suggestions"]] == ["Song A", "Song B", "Song C"]
+    legacy = next(item for item in tracks if item["id"] != track_id)
+    for item in legacy["suggestions"]:
+        assert item["score"] is None
+        assert item["lowConfidence"] is False
+
+
+@pytest.mark.parametrize("score, expected", [(None, False), (0.5, True), (THRESHOLD, False), (0.9, False)])
+def test_low_confidence_is_recalculated_from_score(score: float | None, expected: bool) -> None:
+    suggestion = TrackSuggestionOut(
+        id="a", title="Title", artist="Artist", score=score, lowConfidence=not expected
+    )
+    assert suggestion.low_confidence is expected
+    assert suggestion.model_dump(by_alias=True)["lowConfidence"] is expected
 
 
 @pytest.mark.parametrize("timing", [{"startTime": 4.0}, {"endTime": 40.0}])

@@ -45,9 +45,26 @@ def test_open_readonly_reads_allowed_columns(tmp_path: Path, monkeypatch: pytest
     _write_database(active)
     monkeypatch.setenv("SETLISTER_DATABASE_URL", f"sqlite:///{active.as_posix()}")
     path = tmp_path / "audit # copy.db"
-    _write_database(path)
+    with closing(sqlite3.connect(path)) as db:
+        db.executescript("""
+            CREATE TABLE sources (id INTEGER, status TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+            INSERT INTO sources VALUES (1, 'done', '2026-01-02 03:04:05');
+            CREATE TABLE chunks (source_id INTEGER, chunk_index INTEGER);
+            INSERT INTO chunks VALUES (1, 0);
+            """)
 
+    assert (
+        segment_audit._authorize(sqlite3.SQLITE_FUNCTION, None, "CURRENT_TIMESTAMP", None, None)
+        == sqlite3.SQLITE_OK
+    )
+    for name in ("current_timestamp", "CURRENT_DATE", "datetime"):
+        assert (
+            segment_audit._authorize(sqlite3.SQLITE_FUNCTION, None, name, None, None) == sqlite3.SQLITE_DENY
+        )
     with closing(segment_audit.open_readonly(path)) as connection:
+        assert connection.execute("SELECT id, status, created_at FROM sources").fetchall() == [
+            (1, "done", "2026-01-02 03:04:05")
+        ]
         assert connection.execute("SELECT id, status FROM sources").fetchall() == [(1, "done")]
         assert connection.execute("SELECT source_id, chunk_index FROM chunks").fetchall() == [(1, 0)]
         assert connection.execute("SELECT 1 FROM sources").fetchall() == [(1,)]

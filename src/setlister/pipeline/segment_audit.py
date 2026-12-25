@@ -48,7 +48,7 @@ READABLE_COLUMNS: Mapping[str, frozenset[str]] = {
     "sqlite_master": frozenset({"type", "name", "sql"}),
     "sqlite_schema": frozenset({"type", "name", "sql"}),
 }
-READABLE_FUNCTIONS = frozenset({"json_valid", "json_type", "json_array_length"})
+READABLE_FUNCTIONS = frozenset({"json_valid", "json_type", "json_array_length", "CURRENT_TIMESTAMP"})
 
 
 def _authorize(

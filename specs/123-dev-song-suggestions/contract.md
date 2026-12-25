@@ -178,7 +178,9 @@ class TrackSuggestionOut(BaseModel):
 
     @model_validator(mode="after")
     def flag_low_confidence(self) -> Self:
-        self.low_confidence = self.score is not None and self.score < THRESHOLD  # setlister.recognition.bundle
+        self.low_confidence = (
+            self.score is not None and self.score < THRESHOLD
+        )  # setlister.recognition.bundle
         return self
 ```
 

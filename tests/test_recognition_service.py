@@ -20,8 +20,14 @@ from setlister.db.models import (
 )
 from setlister.ingest import pipeline
 from setlister.recognition import bundle, clews, service
-from setlister.recognition.candidates import RankedSong, RecognitionMode
-from setlister.recognition.runtime import RecognitionRuntime, RecognitionTimeout, RuntimeConfig, RuntimeStatus
+from setlister.recognition.candidates import RankedSong, RecognitionMode, RecognitionStats
+from setlister.recognition.runtime import (
+    RecognitionRuntime,
+    RecognitionTimeout,
+    RuntimeConfig,
+    RuntimeReport,
+    RuntimeStatus,
+)
 from setlister.segmentation.spans import SegmentSpan
 from setlister.segmentation.store import replace_chunk_segments
 from setlister.tracklist.service import confirm_track_suggestion, list_track_suggestions, list_tracks
@@ -284,3 +290,88 @@ def test_local_recognizer_takes_precedence(job, tmp_path: Path, monkeypatch: pyt
     pipeline.finalize_source(session, source)
     assert local.call_count == 2
     assert not ranker.calls
+
+
+@pytest.mark.parametrize("mode", ["absent", "rights", "ready", "load", "local", "partial", "prepare"])
+def test_finalize_records_recognition_for_timer(
+    job, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mode: str
+) -> None:
+    session, source = job
+    timer = pipeline.AnalysisTimer()
+    runtime = None
+    if mode == "rights":
+        runtime = service.open_song_recognition({service.MODE_ENV: "suggest"})
+    elif mode not in ("absent", "local"):
+        runtime = install_runtime(tmp_path, monkeypatch, FakeRanker(), fail_load=mode == "load")
+    monkeypatch.setattr(pipeline, "SONG_RECOGNITION", runtime)
+    if mode == "local":
+        monkeypatch.setattr(pipeline, "LOCAL_RECOGNIZER", Mock(return_value=None))
+    if mode == "prepare":
+        monkeypatch.setattr(runtime, "prepare", Mock(side_effect=RuntimeError("prepare failed")))
+    if mode == "partial":
+        recognize = pipeline.recognize_candidates
+        calls = 0
+
+        def stop_after_first(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                raise RuntimeError("save failed")
+            return recognize(*args, **kwargs)
+
+        monkeypatch.setattr(pipeline, "recognize_candidates", stop_after_first)
+    observed: list[RecognitionStats | None] = []
+
+    def before_commit(db: Session) -> None:
+        if source.status is SourceStatus.DONE:
+            observed.append(timer.timing().recognition_stats)
+
+    event.listen(session, "before_commit", before_commit)
+    try:
+        pipeline.finalize_source(session, source, timer=timer)
+    finally:
+        event.remove(session, "before_commit", before_commit)
+    assert_done(source)
+    timing = timer.timing()
+    stats, report = timing.recognition_stats, timing.recognition_runtime
+    assert observed == [stats]
+    if mode == "local":
+        assert stats is None and report is None
+        return
+    assert stats is not None and stats.candidates == 2
+    if mode in ("ready", "partial"):
+        expected = 2 if mode == "ready" else 1
+        assert stats.mode is RecognitionMode.SUGGEST
+        assert stats.ranked == expected and stats.suggestions_saved == 3 * expected
+        assert report is not None and report.status is RuntimeStatus.READY
+    else:
+        assert stats.mode is RecognitionMode.OFF and stats.ranked == 0
+        if mode == "absent":
+            assert report is None
+        else:
+            expected_status = {
+                "rights": RuntimeStatus.RIGHTS_UNCONFIRMED,
+                "load": RuntimeStatus.LOAD_FAILED,
+                "prepare": RuntimeStatus.PENDING,
+            }[mode]
+            assert report is not None and report.status is expected_status
+
+
+def test_recording_failure_does_not_block_finalize(
+    job, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    session, source = job
+    monkeypatch.setattr(pipeline, "SONG_RECOGNITION", None)
+    timer = pipeline.AnalysisTimer()
+    record = timer._recognition
+
+    def broken_record(stats: RecognitionStats, report: RuntimeReport | None) -> None:
+        with monkeypatch.context() as patcher:
+            patcher.setattr(timer, "_lock", Mock())
+            record(stats, report)
+
+    monkeypatch.setattr(timer, "_recognition", broken_record)
+    pipeline.finalize_source(session, source, timer=timer)
+    assert_done(source)
+    assert timer.timing().recognition_stats is None
+    assert caplog.messages == ["Analysis recognition timing skipped: TypeError"]

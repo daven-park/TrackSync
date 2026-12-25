@@ -41,8 +41,8 @@ from setlister.ingest.notifications import notify_job_finished
 from setlister.ingest.orchestrator import ChunkProcessor, process_chunks, stub_processor
 from setlister.ingest.retry import TransientError, retry_with_backoff
 from setlister.ingest.youtube import download_youtube_audio
-from setlister.recognition.candidates import recognize_candidates
-from setlister.recognition.runtime import RecognitionRuntime, RuntimeStatus
+from setlister.recognition.candidates import RecognitionStats, combine_stats, recognize_candidates
+from setlister.recognition.runtime import RecognitionRuntime, RuntimeReport, RuntimeStatus
 from setlister.segmentation.spans import SegmentSpan, candidate_spans
 from setlister.segmentation.store import merge_stored_segments
 from setlister.tracklist.service import replace_candidate_tracks, save_track_suggestions
@@ -80,6 +80,8 @@ class AnalysisTiming(BaseModel):
     resource_supported: bool = False  # 측정기 생성 인자 그대로
     children_cpu_seconds: Seconds | None = None  # 둘은 함께 값이거나 함께 None
     children_max_rss_mib: Seconds | None = None
+    recognition_stats: RecognitionStats | None = None
+    recognition_runtime: RuntimeReport | None = None
 
 
 type AnalysisStarted = Callable[[int, int], None]  # (source_id, started_ms) 첫 단계 커밋 직후
@@ -157,6 +159,8 @@ class AnalysisTimer:
         self._shared = False
         self._start_usage: ChildUsage | None = None
         self._end_usage: ChildUsage | None = None
+        self._recognition_stats: RecognitionStats | None = None
+        self._recognition_runtime: RuntimeReport | None = None
 
     def timing(self) -> AnalysisTiming:
         with self._lock:
@@ -190,7 +194,17 @@ class AnalysisTimer:
                 classifier=self._classifier,
                 classifier_is_stub=self._classifier_is_stub,
                 resource_supported=self._resource_supported,
+                recognition_stats=self._recognition_stats,
+                recognition_runtime=self._recognition_runtime,
             )
+
+    def _recognition(self, stats: RecognitionStats, report: RuntimeReport | None) -> None:
+        try:
+            with self._lock:
+                self._recognition_stats = stats
+                self._recognition_runtime = report
+        except Exception as error:
+            logger.warning("Analysis recognition timing skipped: %s", type(error).__name__)
 
     def _begin(self, source_id: int, processor: ChunkProcessor) -> None:
         with self._lock:
@@ -543,16 +557,20 @@ def _suggest_songs(
     runtime: RecognitionRuntime,
     chunks: list[ChunkRecord],
     candidates: list[TrackRecord],
-) -> None:
+) -> RecognitionStats:
+    stats: list[RecognitionStats] = []
+    top_k = 3
     try:
         prepared = runtime.prepare()
+        top_k = prepared.policy.top_k
         if prepared.ranker is not None:
             for track in candidates:
-                recognize_candidates(session, prepared.ranker, prepared.policy, chunks, [track])
+                stats.append(recognize_candidates(session, prepared.ranker, prepared.policy, chunks, [track]))
                 session.commit()
     except Exception as error:
         session.rollback()
         logger.warning("Song suggestions stopped for source %d: %s", source_id, type(error).__name__)
+    return combine_stats(stats, candidates=len(candidates), top_k=top_k)
 
 
 def finalize_source(session: Session, source: SourceRecord, *, timer: AnalysisTimer | None = None) -> None:
@@ -573,13 +591,15 @@ def finalize_source(session: Session, source: SourceRecord, *, timer: AnalysisTi
         )
         if LOCAL_RECOGNIZER is not None:
             _recognize_local_candidates(session, LOCAL_RECOGNIZER, chunks, candidates)
-        elif SONG_RECOGNITION is not None and SONG_RECOGNITION.status in (
-            RuntimeStatus.PENDING,
-            RuntimeStatus.READY,
-        ):
-            # Release the SQLite write lock before loading the model or scoring audio.
-            session.commit()
-            _suggest_songs(session, source.id, SONG_RECOGNITION, chunks, candidates)
+        else:
+            runtime = SONG_RECOGNITION
+            stats = combine_stats([], candidates=len(candidates), top_k=3)
+            if runtime is not None and runtime.status in (RuntimeStatus.PENDING, RuntimeStatus.READY):
+                # Release the SQLite write lock before loading the model or scoring audio.
+                session.commit()
+                stats = _suggest_songs(session, source.id, runtime, chunks, candidates)
+            if timer is not None:
+                timer._recognition(stats, None if runtime is None else runtime.report())
         statuses = [chunk.status for chunk in chunks]
         if ChunkStatus.FAILED not in statuses:
             source.status = SourceStatus.DONE

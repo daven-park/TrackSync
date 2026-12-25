@@ -24,6 +24,7 @@ from setlister.recognition.candidates import (
     RecognitionPolicy,
     RecognitionStats,
     SkipReason,
+    combine_stats,
     recognize_candidates,
 )
 from setlister.tracklist.service import (
@@ -281,3 +282,54 @@ def test_save_rejects_mismatched_scores(source_session: tuple[Session, UserRecor
     save_track_suggestions(session, track, songs, scores=None)
     session.commit()
     assert [row.score for row in list_track_suggestions(session, source.id)[track.id]] == [None, None]
+
+
+def test_combine_stats_sums_suggest_and_falls_back_to_off() -> None:
+    off = RecognitionStats(
+        mode=RecognitionMode.OFF,
+        model=None,
+        top_k=5,
+        candidates=4,
+        ranked=0,
+        skipped={},
+        suggestions_saved=0,
+        window_seconds=None,
+    )
+    for stats in ([], [off]):
+        assert combine_stats(stats, candidates=4, top_k=5) == off
+    first = RecognitionStats(
+        mode=RecognitionMode.SUGGEST,
+        model="first@1",
+        top_k=3,
+        candidates=2,
+        ranked=1,
+        skipped={SkipReason.EMPTY: 1},
+        suggestions_saved=3,
+        window_seconds=[0.1, 0.2],
+    )
+    second = RecognitionStats(
+        mode=RecognitionMode.SUGGEST,
+        model="second@1",
+        top_k=4,
+        candidates=3,
+        ranked=1,
+        skipped={SkipReason.NO_WINDOW: 1, SkipReason.FAILED: 1},
+        suggestions_saved=2,
+        window_seconds=[0.3],
+    )
+    assert combine_stats([off, first, second], candidates=9, top_k=5) == RecognitionStats(
+        mode=RecognitionMode.SUGGEST,
+        model="first@1",
+        top_k=3,
+        candidates=9,
+        ranked=2,
+        skipped=dict.fromkeys(SkipReason, 1),
+        suggestions_saved=5,
+        window_seconds=[0.1, 0.2, 0.3],
+    )
+    assert (
+        combine_stats(
+            [first.model_copy(update={"window_seconds": None})], candidates=2, top_k=5
+        ).window_seconds
+        == []
+    )

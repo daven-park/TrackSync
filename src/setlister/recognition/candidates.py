@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from enum import StrEnum
 from pathlib import Path
 from typing import Protocol
@@ -63,6 +63,31 @@ class RecognitionStats(BaseModel):
     skipped: dict[SkipReason, int]
     suggestions_saved: int
     window_seconds: list[float] | None
+
+
+def combine_stats(stats: Sequence[RecognitionStats], *, candidates: int, top_k: int) -> RecognitionStats:
+    active = [item for item in stats if item.mode is RecognitionMode.SUGGEST]
+    if not active:
+        return RecognitionStats(
+            mode=RecognitionMode.OFF,
+            model=None,
+            top_k=top_k,
+            candidates=candidates,
+            ranked=0,
+            skipped={},
+            suggestions_saved=0,
+            window_seconds=None,
+        )
+    return RecognitionStats(
+        mode=RecognitionMode.SUGGEST,
+        model=active[0].model,
+        top_k=active[0].top_k,
+        candidates=candidates,
+        ranked=sum(item.ranked for item in active),
+        skipped={reason: sum(item.skipped.get(reason, 0) for item in active) for reason in SkipReason},
+        suggestions_saved=sum(item.suggestions_saved for item in active),
+        window_seconds=[seconds for item in active for seconds in (item.window_seconds or [])],
+    )
 
 
 def _select_window(chunks: list[ChunkRecord], start_time: float) -> tuple[Path, float] | None:

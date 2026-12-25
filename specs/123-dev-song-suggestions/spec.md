@@ -39,7 +39,7 @@ depends_on: ["070", "093", "095", "100", "102", "109", "111", "116", "122"]
 
 | ID | Given / When / Then | 요구사항 | 티어 |
 |---|---|---|---|
-| AC-1 | `pyproject.toml` `recognition` 그룹이 세 패키지를 정확한 버전으로 고정하고 기본 그룹에 들어 있으며, `backend.Dockerfile`의 `uv sync` 두 줄이 이 그룹을 설치하고 이미지 빌드 중 import를 확인한다. 설치된 버전이 고정값과 같다. | R2 | unit |
+| AC-1 | `pyproject.toml` `ml` 그룹이 세 패키지를 정확한 버전으로 고정하고(기본 그룹은 그대로), `backend.Dockerfile`이 이미지 빌드 중 세 패키지 import를 확인한다. 설치된 버전이 고정값과 같다. | R2 | unit |
 | AC-2 | `setlister.recognition.bundle.verify_bundle`이 연구 함수와 같은 규칙(해시 불일치·누락·`code/` 아래 추가 파일 거절)으로 동작하고, `scripts/recognition_bundle.py`는 같은 객체를 다시 내보낸다. 기존 `tests/test_recognition_bundle.py`는 그대로 통과한다. | R1 | unit |
 | AC-3 | 작은 가짜 Sony 모델 코드·체크포인트로 만든 `tmp_path` 번들에서 `load_suggest_ranker`가 `SongRanker`를 돌려주고, `rank`가 점수 내림차순 3개(`RankedSong`)를 돌려준다. 길이가 맞지 않는 창·0/비유한 벡터는 `[]`다. `service.py`에 `SCRIPTS_DIR`·`sys.path` 조작이 없다. | R1 | unit |
 | AC-4 | (실측, Claude) 실제 `clews-069` 번들과 같은 20초 입력에서 패키지 경로와 연구 경로(`scripts/local_recognition.py` CPU)의 Top 3 곡 ID가 같고 점수 차이가 `1e-5` 이하다. | R1 | 실제 파일 검증 |

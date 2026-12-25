@@ -17,7 +17,7 @@ T1이 Claude인 이유: 커밋 훅 `scripts/agent_scope.py`의 경로 규칙(`PA
 
 | 수용 기준 | 태스크 |
 | --- | --- |
-| AC-1 | T1 |
+| AC-1 | T1(Claude) |
 | AC-2 | T2 |
 | AC-3 | T3 |
 | AC-4 | T10(실측, Claude) |
@@ -30,20 +30,19 @@ T1이 Claude인 이유: 커밋 훅 `scripts/agent_scope.py`의 경로 규칙(`PA
 
 ## 태스크
 
-### T1 CLEWS 실행 의존성 그룹을 고정하고 Dev 이미지에 설치한다
+### T1 CLEWS 실행 의존성을 ml 그룹에 고정하고 Dev 이미지에서 import를 확인한다
 
 - 담당: Claude
 - AC: AC-1
 - 테스트: unit — tests/test_recognition_dependencies.py
-  - `test_recognition_group_pins_research_versions` — `tomllib`로 `pyproject.toml`을 읽어 `dependency-groups.recognition == ["nnAudio==0.3.3", "einops==0.8.0", "omegaconf==2.3.0"]`, `tool.uv.default-groups`에 `"recognition"`.
-  - `test_installed_versions_match_pins` — `importlib.metadata.version`이 세 값과 같다(`nnAudio`·`einops`·`omegaconf`).
-  - `test_backend_image_installs_recognition_group` — `deploy/backend.Dockerfile` 본문에 `--no-default-groups --group ml --group recognition`이 정확히 2번, `import yt_dlp_ejs, nnAudio, einops, omegaconf`가 1번.
+  - `test_ml_group_pins_research_versions` — `ml` 그룹 마지막 세 항목이 `["nnAudio==0.3.3", "einops==0.8.0", "omegaconf==2.3.0"]`.
+  - `test_installed_versions_match_pins` — `importlib.metadata.version`이 세 값과 같다.
+  - `test_backend_image_imports_clews_dependencies` — Dockerfile의 `uv sync` 줄은 그대로(`--no-default-groups --group ml --no-install-project` 1번), `import yt_dlp_ejs, nnAudio, einops, omegaconf` 1번.
 - 수정 파일: pyproject.toml, uv.lock, deploy/backend.Dockerfile
-- 커밋: `build(recognition): pin the CLEWS runtime dependency group`
+- 커밋: `build(recognition): pin the CLEWS runtime dependencies`
 - 메모:
-  - 순서: 테스트 작성(RED: 그룹 없음 KeyError) → `pyproject.toml` 수정 → `uv lock` → `uv sync`(기본 그룹) → Dockerfile 두 줄 + 확인 줄(contract 1절).
-  - `uv lock`이 이 세 패키지와 무관한 기존 패키지 버전을 올리면 멈추고 보고한다(`uv lock --upgrade` 금지).
-  - 로컬 `docker build`로 이미지 안 import를 확인한다(Docker가 없으면 기록하고 Dev 릴리스에서 확인).
+  - 처음 설계(별도 `recognition` 그룹)는 `test_ml_libraries_live_in_the_ml_dependency_group`(기본 그룹 고정)과 충돌해 `ml` 그룹으로 바꿨다(contract 1절).
+  - `uv lock --upgrade` 금지. 로컬 Docker 데몬이 없으면 이미지 import 확인은 Dev 릴리스 빌드(T12)에서 한다.
 - [ ] RED
 - [ ] GREEN
 - [ ] VERIFY

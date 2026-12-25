@@ -6,22 +6,25 @@
 
 ## 1. 의존성 — `pyproject.toml`, `uv.lock`, `deploy/backend.Dockerfile`
 
+세 패키지를 **기존 `ml` 그룹 끝에** 정확한 버전으로 더한다. 별도 그룹을 만들지 않는다:
+`tests/test_architecture.py::test_ml_libraries_live_in_the_ml_dependency_group`이 기본 그룹을 `["dev", "ml"]`로 고정하고,
+ML 라이브러리는 `ml` 그룹에 둔다(CONTRIBUTING.md 3.1). Dev 이미지는 이미 `--group ml`을 설치한다.
+
 ```toml
-[dependency-groups]
-# CLEWS song suggestions (specs/123). Pinned to the 033/070 research environment.
-recognition = [
+ml = [
+    "librosa>=1.0.0",
+    "numpy>=1.26",
+    "torch>=2.15.0",
+    "panns-inference>=0.1.1",
+    # CLEWS song suggestions (specs/123), pinned to the 033/070 research environment.
     "nnAudio==0.3.3",
     "einops==0.8.0",
     "omegaconf==2.3.0",
 ]
-
-[tool.uv]
-default-groups = ["dev", "ml", "recognition"]
 ```
 
-- `uv.lock`은 `uv lock`으로만 갱신한다(다른 패키지 버전 변경은 이 세 패키지의 의존성 때문에 생긴 것만).
-- `backend.Dockerfile`의 `uv sync` 두 줄 모두 `--no-default-groups --group ml --group recognition`.
-  두 번째 `RUN`의 기존 확인 줄에 `import nnAudio, einops, omegaconf`를 더한다:
+- `uv.lock`은 `uv lock`으로만 갱신한다. 추가되는 패키지는 이 셋과 `antlr4-python3-runtime`(omegaconf 의존)뿐이고 기존 버전은 바뀌지 않는다.
+- `backend.Dockerfile`의 `uv sync` 줄은 그대로이고, 두 번째 `RUN`의 확인 줄에 `import nnAudio, einops, omegaconf`를 더한다:
   `.venv/bin/python -c "from importlib.metadata import version; assert version('yt-dlp') == '2026.8.19'; import yt_dlp_ejs, nnAudio, einops, omegaconf"`.
 - `.dockerignore`·릴리스 아카이브(`release.yml`)는 바꾸지 않는다. 서비스 경로는 `scripts/`가 필요 없다.
 

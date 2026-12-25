@@ -55,6 +55,8 @@ export const THEME_INIT_SCRIPT: string;                // <head> 인라인 스�
 try{var t=localStorage.getItem("tracksync-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}
 ```
 
+저장 키와 초기 스크립트의 정의는 서버와 클라이언트가 공유하는 `frontend/src/lib/theme-init.ts`에 둔다. `theme.ts`는 둘을 다시 내보내고 서버 레이아웃은 훅 의존성이 없는 `theme-init.ts`에서 직접 가져온다.
+
 ## 루트 레이아웃 — `frontend/src/app/layout.tsx`
 
 ```tsx

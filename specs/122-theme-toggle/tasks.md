@@ -159,7 +159,8 @@
 - 담당: Codex
 - AC: AC-3
 - 테스트: unit — frontend/src/app/layout.test.tsx 새 `it("runs the theme script in head and tolerates the attribute it adds")`
-- 수정 파일: frontend/src/app/layout.tsx
+- 수정 파일: frontend/src/app/layout.tsx, frontend/src/lib/theme-init.ts, frontend/src/lib/theme.ts
+- Next.js 서버 레이아웃은 React 훅을 가져올 수 없으므로 저장 키와 초기 스크립트를 theme-init.ts에서 직접 가져온다. theme.ts도 두 상수를 다시 내보낸다.
 - 메모: contract.md "루트 레이아웃". `<html … suppressHydrationWarning>` + `<head><script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} /></head>`.
   테스트는 `renderToStaticMarkup(<RootLayout params={Promise.resolve({})}>{null}</RootLayout>)`(타입이 맞지 않으면 `RootLayout`이 받는 props 형태에 맞춘다; `as`·`any` 금지)로
   HTML 문자열에서 `<head><script>` 안에 `THEME_INIT_SCRIPT`가 그대로 있고 `<head>`가 `<body` 앞에 있는지 본다. `@/components/app-shell`은

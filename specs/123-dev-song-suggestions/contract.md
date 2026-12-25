@@ -168,18 +168,21 @@ def save_track_suggestions(
 
 ```python
 class TrackSuggestionOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
     id: str
     title: str
     artist: str
     score: float | None = None
+    low_confidence: bool = Field(default=False, alias="lowConfidence")
 
-    @computed_field(alias="lowConfidence")
-    @property
-    def low_confidence(self) -> bool:
-        return self.score is not None and self.score < THRESHOLD  # setlister.recognition.bundle
+    @model_validator(mode="after")
+    def flag_low_confidence(self) -> Self:
+        self.low_confidence = self.score is not None and self.score < THRESHOLD  # setlister.recognition.bundle
+        return self
 ```
+
+- `@computed_field` + `@property`는 mypy `prop-decorator`로 막혀 쓰지 않는다(2026-12-26 T5 STOPPED). 입력에 `lowConfidence`가 와도 검증 뒤 점수로 다시 계산한다.
 
 - 응답 JSON 키는 `score`·`lowConfidence`다. `score: null`도 키가 나간다(생략하지 않는다).
   `TrackOut`의 다른 필드와 `suggestions`의 생략 규칙(`exclude_if`)은 그대로다.

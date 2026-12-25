@@ -25,3 +25,13 @@ export function chooseTheme(theme: Theme): void {
   }
   listeners.forEach((notify) => notify());
 }
+
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+
+export function systemTheme(): Theme {
+  return typeof window.matchMedia === "function" && window.matchMedia(DARK_QUERY).matches ? "dark" : "light";
+}
+
+export function currentTheme(): Theme {
+  return readStoredTheme() ?? systemTheme();
+}

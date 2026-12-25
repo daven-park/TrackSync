@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { chooseTheme, readStoredTheme, THEMES, THEME_STORAGE_KEY } from "./theme";
+import { chooseTheme, currentTheme, readStoredTheme, THEMES, THEME_STORAGE_KEY } from "./theme";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -30,4 +30,16 @@ it("applies the chosen theme even when storage refuses the write", () => {
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
   expect(() => chooseTheme("dark")).not.toThrow();
   expect(document.documentElement.dataset.theme).toBe("dark");
+});
+
+it("follows the OS until a theme is stored", () => {
+  expect(currentTheme()).toBe("light");
+  const media = { matches: false };
+  vi.stubGlobal("matchMedia", vi.fn().mockReturnValue(media));
+  expect(currentTheme()).toBe("light");
+  expect(window.matchMedia).toHaveBeenCalledWith("(prefers-color-scheme: dark)");
+  media.matches = true;
+  expect(currentTheme()).toBe("dark");
+  chooseTheme("light");
+  expect(currentTheme()).toBe("light");
 });

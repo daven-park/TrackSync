@@ -1,7 +1,7 @@
 ---
 id: "122"
 title: 곡명 추천 로컬 서비스 연결 (앱 설정 opt-in → 095·100 런타임 → finalize_source Top 3 저장, 기본 OFF)
-status: Planned
+status: Done
 milestone: Post-MVP
 domains: [REC, TRK]
 prd: [FR-15, FR-16, NFR-10]
@@ -49,3 +49,31 @@ depends_on: ["071", "093", "095", "100"]
 - 서비스 경로는 항상 100 격리 자식 프로세스를 쓴다(095 활성화 관문 4번). 같은 프로세스 순위기 옵션은 두지 않는다.
 - 추론 동안 쓰기 잠금을 잡지 않도록 켜진 경우에만 finalize를 두 단계로 커밋한다(contract 3절). 첫 커밋은 끝 상태를 바꾸지 않으므로 중간에 죽으면 기존 재시작 재처리가 처음부터 다시 한다.
 - 준비(`prepare`)는 첫 finalize에서 한다. 앱 시작을 기다리게 하지 않는다.
+
+## 검증 기록
+
+2026-12-26, Claude가 로컬에서 직접 실행했다(codex-relay 4절 + spec-verify). 범위 `c7948fc..c93fcbf`, 구현 `c93fcbf`(T1, Codex, 고친 횟수 0).
+기존 uv 잠금 환경, `uv run --no-sync`, `PYTHONUTF8=1`. Windows 10, Python 3.12. 실제 CLEWS 모델·번들·Dev는 쓰지 않았다(테스트는 합성).
+`scripts/agent_scope.py --range c7948fc..HEAD` 통과. 원본 출력은 `.agent-reports/122-verify/`(git 제외).
+
+| 단계 | 결과 |
+|---|---|
+| `ruff check .` | All checks passed! |
+| `ruff format --check .` | 926 files already formatted |
+| `mypy` | Success: no issues found in 124 source files |
+| `pytest -q`(100% 게이트) | 2950 passed, 5 skipped, 13 deselected in 146.35s. `TOTAL 8738 0 1952 0 100%` |
+| `pytest -m e2e --no-cov` | 12 passed, 1 skipped(PANNs 체크포인트 없음) |
+| 프런트엔드 | 화면 무변경이라 실행하지 않음 |
+
+| AC | 검증 테스트 | 결과 |
+|---|---|---|
+| AC-1 | `test_open_returns_none_by_default_and_rejects_unknown_mode`, `test_open_suggest_gates_without_touching_child`, `test_finalize_unchanged_when_runtime_absent_or_gated` | 통과 |
+| AC-2 | `test_finalize_saves_top3_per_candidate_without_naming`, `test_suggestions_from_finalize_are_listed_and_confirmable` | 통과 |
+| AC-3 | `test_failures_do_not_block_finalization`, `test_ranker_runs_without_pending_writes` | 통과 |
+| AC-4 | `test_refinalize_keeps_three_and_preserves_confirmed` | 통과 |
+| AC-5 | `test_lifespan_installs_and_closes_runtime` | 통과 |
+
+계약 대조: 1절 환경 변수 4개·오류 문구·`SCRIPTS_DIR`(service.py:12-16, 41-44) 일치, 2절 설치 위치(main.py:54, `recover_on_startup` 앞) 일치.
+`finally`는 `SONG_RECOGNITION = None` 뒤 `close()` 순서로 계약 문장과 순서만 다르며 동작 차이는 없다. 3절 분기·두 단계 커밋·경고 문구(pipeline.py:540-582) 일치.
+
+남은 것: Docker 이미지에서는 `SCRIPTS_DIR`가 `.venv/lib/python3.12/scripts`를 가리키고 의존성도 없어 `load_failed`가 된다. Dev 활성화는 [123](../123-dev-song-suggestions/spec.md)에서 다룬다.

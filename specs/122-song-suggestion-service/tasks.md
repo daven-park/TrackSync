@@ -47,7 +47,7 @@
   - 기존 테스트(`test_local_recognition_pipeline.py`·`test_upload_pipeline.py`·`test_notifications.py`·`test_analysis_timing_resource.py`·`test_tracking_lifespan.py` 등)는 고치지 않고 그대로 통과해야 한다. 깨지면 멈추고 보고한다.
   - 테스트마다 `monkeypatch.setattr(pipeline, "SONG_RECOGNITION", ...)`로 설치해 전역이 새지 않게 한다. `ready` 런타임의 `TimedRanker` 대기 상한은 기본(30초)으로 두되 가짜 순위기는 즉시 돌아온다. 시간 초과 경우는 가짜 순위기가 `RecognitionTimeout`을 직접 던져 만든다(실제 대기 없음).
   - 추천 조회는 `list_track_suggestions`, 확정은 `confirm_track_suggestion`(unit)·기존 API(integration)를 쓴다. 이 함수들과 071 라우터는 바꾸지 않는다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT

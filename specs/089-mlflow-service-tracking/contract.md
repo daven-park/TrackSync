@@ -321,9 +321,9 @@ gcloud compute ssh tracksync-test --project tracksync-516502 --zone asia-northea
 
 ## 9. 구간 집계 기록 — **정의 확정(D 092 재사용), 기록 연결은 후속 관문**
 
-정의·계산은 D의 [092 contract.md](../../../segmentation-evaluation/specs/092-segmentation-evaluation/contract.md) 1~4절
+정의·계산은 D의 [092 contract.md](../092-segmentation-evaluation/contract.md) 1~4절
 (`src/setlister/segmentation/coverage.py`의 순수 함수 `segment_coverage`·`span_statistics`·`score_histogram`·`loudness_alignment`)을
-그대로 호출한다. 089는 값을 다시 정의하거나 다시 계산하지 않는다. 경로는 D 워크트리 기준이며 통합 뒤 `specs/092-*/contract.md`다.
+그대로 호출한다. 089는 값을 다시 정의하거나 다시 계산하지 않는다.
 
 - 단위 초(float), 구간 `[start, end)`, 분모는 영상 길이 D 하나. D가 `None`·0 이하·비유한이면 결측.
 - `unclassified_seconds = D − covered_seconds`(092 정의 그대로). 실패 청크 시간을 뺀 값은 089가 별도로만 기록한다:

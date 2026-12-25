@@ -21,9 +21,12 @@
 상태 전이:
 ```mermaid
 stateDiagram-v2
+    [*] --> recording: 라이브 녹화 시작
+    recording --> queued: 녹화 파일 있음
+    recording --> failed: 녹화 파일이 없거나 비어 있음
     [*] --> queued: 제출 (POST /jobs/*)
-    queued --> downloading: YouTube 작업만
-    queued --> extracting_audio: 업로드 작업
+    queued --> downloading: YouTube 영상 URL 제출
+    queued --> extracting_audio: 업로드 또는 녹화 파일
     downloading --> extracting_audio: 다운로드 완료
     extracting_audio --> segmenting: 청크 기록 완료
     segmenting --> done: 모든 청크 done (002)
@@ -66,6 +69,16 @@ stateDiagram-v2
 | YouTube 정보 조회 | `yt-dlp --dump-json` 한 번으로 용량·제목·길이 (005), 썸네일·채널명 (028). 실패하면 422, 작업을 만들지 않는다 | `ingest/size_check.py` |
 | YouTube 접수 | 지원하는 단일 영상 주소를 정규화한 뒤 최대 30초 동안 정보를 조회한다. 잘못된 주소 및 조회 실패는 422로 거절한다 (088) | `api/routers/jobs.py`, `ingest/size_check.py` |
 
+### YouTube 조회 실패와 업로드 전환
+
+[작업 접수](../../../src/setlister/api/routers/jobs.py) 중 `YoutubeProbeError`가 발생하면 [제목 조회](../../../src/setlister/ingest/youtube_metadata.py)를 시도한다. `SETLISTER_YOUTUBE_API_KEY`가 있고 영상 ID와 제목을 확인하면 422의 `detail`에 `{"code":"audio_unavailable","title":"영상 제목"}`을 담는다. 키가 없거나 조회가 실패하면 기존 오류 문자열을 유지한다. 두 경우 모두 작업을 만들지 않는다. 영상 제목은 노래 제목과 별개다. [제출 화면](../../../frontend/src/components/submit-panel.tsx)은 오디오를 가져올 수 없을 때 파일 업로드를 제안하며, 제목이 확인된 경우 원래 링크를 재생 주소로 사용할 수 있다.
+
+### 녹화와 분석 대기열
+
+- [모니터 API](../../../src/setlister/api/routers/monitors.py)는 인증한 사용자의 동의를 받아 `POST /monitors`로 YouTube 라이브 녹화를 시작한다. 사용자별 동시 녹화는 한 건이며 중복 요청에는 409를 반환한다.
+- `GET /monitors`로 목록을 확인하고 `POST /monitors/{jobId}/stop`으로 중지를 요청한다. 녹화 종료 후 수집한 오디오를 분석한다. 재시작 시 녹화 자체는 이어지지 않는다.
+- [분석 대기열](../../../src/setlister/ingest/analysis_queue.py)은 API 프로세스 하나에서 업로드, YouTube, 녹화 종료, 복구 분석을 동시에 최대 두 건 실행한다. 남은 작업은 실행 자리가 날 때까지 기다린다.
+
 ## 포트
 
 ```python
@@ -105,12 +118,12 @@ def recover_on_startup() -> threading.Thread
 | 내 작업 목록 `GET /jobs` | [010](../../../specs/010-job-history/contract.md), [028](../../../specs/028-video-thumbnail-channel/contract.md) |
 
 ### 진행 표현 규칙 (화면이 의존)
-- `progressText` = 상태 문구 + 청크가 있으면 `(완료 청크 수/전체)`. 상태 문구는 **백엔드·홈 목록·결과 화면이 함께 쓰는 한 벌**이다 (011):
+- `progressText` = 상태 문구 + 청크가 있으면 `(완료 청크 수/전체)`. 녹화 중에는 백엔드가 `실시간 녹화 중`, 화면 배지가 `녹화 중`을 표시한다. 나머지 상태 문구는 다음과 같다.
   `queued` 대기 중, `downloading` 다운로드 중, `extracting_audio` 오디오 추출 중, `segmenting` 분석 중
   (011 이전에는 "처리 중"), `done` 완료, `partial` 부분 완료, `failed` 실패. 프론트엔드 쪽 정의는 `frontend/src/lib/job-status.ts` 하나이고,
-  백엔드 `_STATUS_TEXT`와 단어가 같아야 한다 — 바꾸면 양쪽과 이 문서를 같은 커밋에서 고친다.
+  상태 문구를 변경할 때는 백엔드 `_STATUS_TEXT`와 화면 배지를 함께 확인한다.
 - `steps` = `대기열 등록 / 다운로드 / 오디오 추출 / 세그먼트 생성` 4단계, **끝난 단계만 `done: true`** (024 — 그 전에는 "현재 단계까지"라
-  진행 중인 단계도 ✓였다). `queued` 전부 false, `downloading` 대기열 등록만, `extracting_audio` 앞 둘, `segmenting` 앞 셋,
+  진행 중인 단계도 ✓였다). `recording`과 `queued`는 전부 false, `downloading` 대기열 등록만, `extracting_audio` 앞 둘, `segmenting` 앞 셋,
   `done`·`partial` 전부 true, `failed` 전부 false.
   > 2026-10-11 025에서 갱신: **업로드 작업(`platform == upload`)은 "다운로드"가 없는 3단계**(대기열 등록 / 오디오 추출 / 세그먼트 생성)다 — 업로드는 다운로드를 거치지 않는다.
   > 같은 규칙(끝난 단계만 true)이라 업로드는 `queued` FFF, `extracting_audio` TFF, `segmenting` TTF, `done`·`partial` TTT, `failed` FFF.
@@ -128,4 +141,4 @@ def recover_on_startup() -> threading.Thread
 
 ## 범위 밖
 
-작업 삭제, 우선 처리, 대기열 순번, 처리 시간 예측, Twitch/치지직, 실시간 방송.
+작업 삭제, 우선 처리, 대기열 순번, 처리 시간 예측, Twitch/치지직, 방송자 기기에서 서버로 직접 보내는 실시간 분할 업로드.

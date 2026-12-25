@@ -1,4 +1,8 @@
-# TrackSync 비공개 Linux 시연
+# TrackSync 배포 안내
+
+[GCP 릴리스와 메일 설정](#gcp-릴리스와-메일-설정), [Dev MLflow 실시간 기록](#dev-mlflow-실시간-기록-개발-서버-전용)은 아래에 정리했다. 첫 절은 별도 시연 환경에만 적용한다.
+
+## 비공개 Linux 시연
 
 단일 x86-64 Linux 호스트에서 Compose로 백엔드 1개, Next.js 1개, Caddy 1개를 실행한다. Caddy만 호스트에 HTTPS를 게시한다. 기본 접속 경로는 SSH 터널이다. 브라우저는 같은 출처의 `/api`를 사용한다. 분석에는 CPU PANNs를 사용하고, 곡명은 시연자가 결과 화면에서 직접 확인하고 확정한다.
 
@@ -119,28 +123,47 @@ dc up -d --no-build --wait
 
 직전 검증 태그와 그에 맞는 체크아웃으로 되돌린다. 업로드 저장 형식이 달라지는 버전으로 복귀하거나 DB 무결성이 깨졌으면 직전 정상 백업을 별도 경로에 복원해 그 경로로 시작한다. 복원 시점 이후의 작업은 원래 경로의 백업에만 남으므로 운영자가 시연자에게 알려야 한다. 이전 이미지가 호스트에 있는 상태에서 `dc up -d --no-build --wait`를 실행하고 TLS·헬스·기존 작업을 다시 확인한 뒤 시연 접근을 연다.
 
+## GCP 릴리스와 메일 설정
+
+[수동 릴리스 워크플로](../.github/workflows/release.yml)는 `main`의 같은 커밋에서 push CI가 성공한 경우에만 배포한다. [대상 선택](gcp/target.sh)과 DNS를 확인한 뒤 IAP를 통해 릴리스 파일과 환경변수를 전달한다. 아카이브에는 `deploy/`와 `scripts/live_tracking.py`가 들어간다. 로컬 통합 브랜치를 병합하는 것만으로는 VM이 갱신되지 않는다.
+
+[release.sh](gcp/release.sh)가 [release-compose.sh](gcp/release-compose.sh)를 불러와 아래 순서로 설정을 적용한다. 두 대상 모두 Compose 프로젝트 이름은 `tracksync`다.
+
+| 대상 | VM | 적용 순서 |
+|---|---|---|
+| 공통 | 각 대상 VM | [기본 구성](compose.yaml) → [SMTP](compose.smtp.yaml) → [GCP](gcp/compose.yaml) |
+| `test` (Dev) | `tracksync-test` | 공통 구성 → [SQLite 기반 MLflow](compose.mlflow.yaml) → [분석 기록](compose.tracking.yaml) |
+| `production` | `tracksync-prod` | 공통 구성만 적용 |
+
+릴리스 스크립트는 상태 디스크 마운트와 배포 잠금을 확인한 뒤 구성을 검사하고 이미지를 빌드한다. 완료되지 않은 작업이 있으면 컨테이너 교체를 연기한다. 교체 후에는 `/api/health`와 `/login`을 검사한다. 이 스크립트는 자동 백업을 수행하지 않는다. Dev 배포 전에는 [백업과 복구](#백업과-복구) 절차를 따르도록 한다.
+
+### SMTP와 배포 준비 상태
+
+- GitHub Actions 변수로 `SETLISTER_SMTP_HOST`, `SETLISTER_MAIL_FROM`을 전달한다. `SETLISTER_SMTP_PORT` 기본값은 587이다.
+- 시크릿으로 `SETLISTER_SMTP_USER`, `SETLISTER_SMTP_PASSWORD`를 전달한다. 호스트, 발신자, 계정, 비밀번호 중 하나라도 비면 Compose 검증이 실패한다. 백엔드에만 설정을 전달하고 STARTTLS를 강제한다.
+- Dev에서 사용자가 Google 로그인과 메일 발송을 확인했다. 비밀번호 재설정 완료 여부와 운영 메일 발송은 별도로 확인해야 한다.
+- 2026-12-25 점검 시 GitHub API에서 저장소와 `test` 환경의 Actions 변수와 시크릿은 각각 0개로 조회됐다. `production` 환경 조회는 404였다. 기존 VM의 설정과 GitHub 배포 설정은 관리 위치가 다르다. 배포 전 [준비 상태 검사](gcp/readiness.sh)로 대상 환경의 승인자, 배포 계정, 필수 설정과 DNS를 다시 확인한다.
+
 ## Dev MLflow 실시간 기록 (개발 서버 전용)
 
 Dev 서버에서만 쓰는 MLflow 추적 서버와 백엔드 실시간 기록 절차다. 시연 스택(`tracksync-demo`)에는 붙이지 않는다.
 YAML의 기준은 [117 계약 2절](../specs/117-tracking-dev-compose/contract.md)(`environment`는 [121 계약](../specs/121-mlflow-job-execution-off/contract.md)이 대체), [`compose.mlflow.yaml`](compose.mlflow.yaml),
 활성화 오버레이 [120 계약 3절](../specs/120-tracking-dev-activation/contract.md)과 [`compose.tracking.yaml`](compose.tracking.yaml)이다. 출처는 [089 계약 8절](../specs/089-mlflow-service-tracking/contract.md)이다.
 
-> **현재 상태 (2026-12-24)**: 기존 Dev VM의 Compose 프로젝트 `tracksync`에 후보 `6bc4da9`(전체 40자 SHA 태그)를 배포했다. 운영 서버 변경, 새 VM, push는 없었다.
-> 로그인 페이지와 `/api/health`가 HTTP 200을 반환했다. 실제 계정 로그인과 실제 사용자 신규 업로드는 검증하지 않았다.
+> **과거 배포 기록 (2026-12-24)** 기존 Dev VM의 Compose 프로젝트 `tracksync`에 후보 `6bc4da9`(전체 40자 SHA 태그)를 배포했다. 운영 서버 변경, 새 VM, push는 없었다.
+> 로그인 페이지와 `/api/health`가 HTTP 200을 반환했다. 해당 배포 검증에서는 실제 계정 로그인과 신규 업로드를 실행하지 않았다.
 > 이 배포는 저장소에 없는 서버 전용 `compose.dev-runtime.yaml`을 하나 더 붙여 `MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false`를 넣었다. 121부터 같은 값이 `compose.mlflow.yaml`에 들어 있다(아래 "자원").
 > 118은 프런트 `pnpm test` 485/486(시간 초과 1건)으로 Done이 아니며, 이 배포는 Dev에 한한 예외다([118 검증 기록](../specs/118-dev-release-compatibility/spec.md)).
 
-### 저장소 밖 전제
+### Dev 호스트 전제
 
-- 서버 릴리스 디렉터리에는 Git에 없는 서버 전용 파일 `deploy/gcp/compose.yaml`(GCP용 설정)과 `deploy/compose.smtp.yaml`(메일 발송)이 있다. 비밀값이 들어갈 수 있어 저장소에 넣지 않는다.
-  릴리스 아카이브를 바꿀 때 덮어쓰지 않고 따로 보존한다. 120 Q3에서 두 파일에 `backend.command`·`SETLISTER_TRACKING_*`·`SETLISTER_GIT_SHA`가 없음을 확인했다.
-- 호스트 준비는 위 "호스트와 마운트"·"모델, 비밀, HTTPS 설정"과 같다. Docker Engine·Compose v2.17 이상·`sqlite3`·`openssl`·`systemd-creds`(systemd 250 이상), 마운트된 `$TRACKSYNC_STATE_DIR`의 `app`·`tls`·`mlflow`, 고정 SHA-256 두 파일을 넣은 `TRACKSYNC_MODEL_DIR`이 필요하다.
-- 서명 키(`SETLISTER_JWT_SECRET`·`SETLISTER_SESSION_SECRET`)·Google·SMTP 자격 증명과 `TRACKSYNC_HOST` 등 기준 변수는 서버에 이미 있는 비밀 환경에서만 공급한다. 이 문서와 저장소에는 실제 값이 없다.
-- 서버 아카이브에는 `.git`이 없다. 이미지 태그는 깨끗한 로컬 후보 체크아웃(`git status --porcelain` 빈 출력)의 `git rev-parse HEAD` 전체 SHA로 정한다(120 D4·G1).
+- 호스트 준비는 위 "호스트와 마운트"·"모델, 비밀, HTTPS 설정"과 같다. Docker Engine·Compose v2.17 이상·`sqlite3`·`openssl`·`systemd-creds`(systemd 250 이상), 마운트된 `$TRACKSYNC_STATE_DIR`의 `app`, `tls`, 고정 SHA-256 두 파일을 넣은 `TRACKSYNC_MODEL_DIR`이 필요하다.
+- 서명 키, Google OAuth, SMTP 자격 증명은 배포 환경에서 공급한다. 선택 시크릿 `SETLISTER_YOUTUBE_API_KEY`는 오디오 조회 실패 시 YouTube 영상 제목을 확인하는 데 쓴다.
+- 마운트된 상태 디스크에 `mlflow/`가 없으면 Dev 릴리스가 생성한다. 기존 호스트의 `/opt/tracksync/tracking-salt.cred`를 복호화할 수 없거나 값이 32자 미만이면 배포가 중단된다. 최초 설치 시 아래 고정 salt 절차를 먼저 완료한다.
 
-### 적용 순서
+### 수동 구성 확인
 
-Compose 파일은 아래 순서로만 붙인다. `compose.tracking.yaml`은 `compose.mlflow.yaml` 뒤에 둔다. 서버의 기존 릴리스 스크립트는 앞 세 파일만 붙이므로 그대로 쓰면 MLflow와 추적 설정이 빠진다.
+릴리스와 동일한 순서로 파일을 결합한다. 수동으로 Compose를 실행할 때는 상태 디스크의 `mlflow/` 디렉터리를 먼저 준비한다. 서버 아카이브에는 Git 이력이 없으므로 `TRACKSYNC_RELEASE_TAG`에 배포할 전체 커밋 SHA를 지정한다. 워크플로에서는 `GITHUB_SHA`를 전달한다.
 
 ```bash
 export COMPOSE_DISABLE_ENV_FILE=1
@@ -152,7 +175,7 @@ mountpoint -q "$TRACKSYNC_STATE_DIR" || exit 1
 SETLISTER_TRACKING_SALT="$(sudo systemd-creds decrypt --with-key=host --name=tracking-salt /opt/tracksync/tracking-salt.cred -)" || exit 1
 export SETLISTER_TRACKING_SALT
 dct() {
-  docker compose -p tracksync     -f deploy/compose.yaml -f deploy/gcp/compose.yaml -f deploy/compose.smtp.yaml     -f deploy/compose.mlflow.yaml -f deploy/compose.tracking.yaml "$@"
+  docker compose -p tracksync -f deploy/compose.yaml -f deploy/compose.smtp.yaml -f deploy/gcp/compose.yaml -f deploy/compose.mlflow.yaml -f deploy/compose.tracking.yaml "$@"
 }
 dct config --quiet
 ```
@@ -192,9 +215,11 @@ fi
 - 관리 UI는 운영자 PC에서 IAP 경유 SSH 포트 포워딩으로 연다. 아래 명령이 실행 중일 때만 접속된다. VM loopback에만 열려 있으므로 `start-iap-tunnel`이 아니라 SSH `-L`을 쓴다.
 
 ```bash
-# 운영자 PC. 세 값은 운영자의 gcloud 설정에서 넣는다(저장소에 적지 않음)
-: "${DEV_VM:?set DEV_VM}" "${GCP_PROJECT:?set GCP_PROJECT}" "${GCP_ZONE:?set GCP_ZONE}"
-gcloud compute ssh "$DEV_VM" --configuration=tracksync --project="$GCP_PROJECT" --zone="$GCP_ZONE"   --tunnel-through-iap -- -N -L 127.0.0.1:15000:127.0.0.1:15000
+# 운영자 PC의 저장소 루트에서 Dev 접근 권한이 있는 gcloud 계정으로 실행
+source deploy/gcp/target.sh
+select_target test
+gcloud compute ssh "$instance" --project="$project" --zone="$zone" \
+  --tunnel-through-iap -- -N -o ExitOnForwardFailure=yes -L 127.0.0.1:15000:127.0.0.1:15000
 # 브라우저: http://localhost:15000
 ```
 
@@ -225,6 +250,13 @@ sudo install -d -m 0750 -o 0 -g 0 "$TRACKSYNC_STATE_DIR/mlflow" "$TRACKSYNC_STAT
 - 장시간 부하는 측정하지 않았다(106 C4 잔여). 한도를 올리려면 Dev 관측 근거와 사용자 결정이 필요하다(117 D4).
 
 ### 백업과 복구
+
+2026-12-25에 Dev VM에서 아래 설정을 적용했다. VM을 새로 만들 때는 상태 디스크의 `mlflow-backups/config/`에 보관한 스크립트와 systemd 유닛을 복원해야 한다. 릴리스 스크립트에서 설치하지 않는다.
+
+- `tracksync-mlflow-backup.timer`가 매일 한국 시간 02시 30분에 실행된다. VM이 꺼져 일정을 놓치면 다음 시작 때 실행한다. `/usr/local/sbin/tracksync-mlflow-backup`이 SQLite 온라인 사본과 결과 파일을 검증한 뒤 `$TRACKSYNC_STATE_DIR/mlflow-backups/`에 최신 두 세대를 보관한다. 변경되지 않은 결과 파일은 백업끼리 공유한다.
+- Dev 상태 디스크의 자동 스냅샷은 한국 시간 03시부터 생성되며 보관 기간은 7일이다. 수동 스냅샷은 이 만료 정책의 적용을 받지 않는다.
+- 별도 복원 디스크를 읽기 전용으로 연결하고 백업을 임시 경로에 복사해 SQLite 무결성, 결과 파일 5,237개와 격리된 MLflow 서버에서 Run 52건을 확인했다. 기존 Cloud SQL과 Cloud Run은 정리했고 GCS 원본은 보존했다. 이 검사는 Dev의 MLflow 데이터에 한정된다.
+
 
 배포 전에 앱 상태(위 "일관된 백업과 복원")와 MLflow 상태를 따로 백업한다. 두 outbox는 앱 `tar` 백업에도 들어가지만, 배포 직전 사본은 아래처럼 SQLite 온라인 백업으로 하나씩 받는다.
 사본은 root만 접근하는 기존 보안 디렉터리 `BACKUP_DIR`에 둔다. 검사가 하나라도 실패하면 배포하지 않는다.
@@ -288,4 +320,4 @@ dct exec backend python -m setlister.pipeline.backfill --source-id "$SOURCE_ID" 
 | 롤백(G7) | **격리 확인만.** 별도 임시 DB에서 추적 설정을 뺀 기동을 확인했다. 실서비스 롤백은 실행하지 않았다 |
 | 자원(G8·106 C4) | 395.9 MiB / 1 GiB. 장시간 부하는 미측정 |
 
-후속 과제는 파형 검사 지연(118 프런트 시간 초과), 간헐 `OutboxError`(120 검증 기록), 자동 곡명 인식의 권리와 실측, 남은 서버 전용 설정(GCP·SMTP)의 저장소 반영 검토다.
+다음 Dev 배포에서는 새 분석을 한 건 제출하고 MLflow Run의 상태와 `tracksync.git_sha`가 배포한 커밋에 맞는지 확인한다. [로컬 배포 구성 검사](../tests/check_sqlite_release.sh)는 Compose 병합 결과와 자격 증명 누락 시 중단을 검사한다. 실제 메일 전송과 VM 기록은 이 검사의 범위에 포함되지 않는다.

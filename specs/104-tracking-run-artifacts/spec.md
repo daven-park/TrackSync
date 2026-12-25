@@ -17,8 +17,8 @@ depends_on: ["089", "094", "099", "101", "102"]
 > D절(가창 점수·노래 시간 비율·곡명 정확도 구분), E절(정답 없는 정확도는 평가 불가),
 > 089 contract 6절(artifact 경로·열 이름·금지 필드)·9절(092 `score_histogram`)·10절(`prediction_key`), 094 contract 7절(Y1 미확인), 099 contract 5·8절(`ArtifactUpload` 자리·재전송),
 > 101 contract 7절 **G-Z5**, 102 contract 1~10절(사실 모델·`RunPayload`·결측 이유),
-> D [092 contract](../../../segmentation-evaluation/specs/092-segmentation-evaluation/contract.md) 3절(`SCORE_BIN_EDGES`·`ScoreHistogram`)·4절(F1),
-> [082 contract](../../../waveform-visualization/specs/082-segment-waveform/contract.md)(1초 음량 `source_loudness`, 오디오 삭제 **전** 저장).
+> D [092 contract](../092-segmentation-evaluation/contract.md) 3절(`SCORE_BIN_EDGES`·`ScoreHistogram`)·4절(F1),
+> [082 contract](../082-segment-waveform/contract.md)(1초 음량 `source_loudness`, 오디오 삭제 **전** 저장).
 > 문서 작성 단계에서 제품 소스·테스트·DB·`specs/README.md`·공용 문서는 바꾸지 않았다.
 
 ## 배경

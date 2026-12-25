@@ -13,12 +13,12 @@ depends_on: ["089", "094", "099", "101"]
 > 작성 기준: A 워크트리 `feature/mlflow-service-tracking`, HEAD `71dfd1c`(101 T1~T5 구현·최종 spec-verify `Done`).
 > 099 spec.md "후속 연동" **Z4-Payload**(`RunOpening.tags`·`RunRecord`·`RecordMetric` 내용과 허용 목록)를 이 스펙으로 확정한다.
 > 정의 출처: 089 contract 3절(Run 스키마 v1 후보)·6절(금지 필드)·9절(구간 집계)·10절(정답 부재),
-> D [092 contract](../../../segmentation-evaluation/specs/092-segmentation-evaluation/contract.md) 1~5절(시간 규약·집계 정의·X1-A 지표 이름),
-> D [096 contract](../../../segmentation-evaluation/specs/096-segmentation-audit-report/contract.md) 3절(`failed_only_seconds`),
-> E [093 contract](../../../song-recognition-integration/specs/093-song-recognition-integration/contract.md) 1~3절(`RecognitionStats`·기록 제안),
-> E [095 contract](../../../song-recognition-integration/specs/095-song-recognition-runtime/contract.md) 1·4절(`RuntimeStatus`·`RuntimeReport`·분석 시점 기록 요청),
-> E [100 contract](../../../song-recognition-integration/specs/100-recognition-process-isolation/contract.md) 2절(격리 실패가 `skipped.failed`로 드러남).
-> D·E 경로는 각 워크트리 기준이며 통합 뒤 `specs/<번호>-*/contract.md`다. 문서 작성 단계에서 제품 소스·테스트·DB·`specs/README.md`·공용 문서는 바꾸지 않았다.
+> D [092 contract](../092-segmentation-evaluation/contract.md) 1~5절(시간 규약·집계 정의·X1-A 지표 이름),
+> D [096 contract](../096-segmentation-audit-report/contract.md) 3절(`failed_only_seconds`),
+> E [093 contract](../093-song-recognition-integration/contract.md) 1~3절(`RecognitionStats`·기록 제안),
+> E [095 contract](../095-song-recognition-runtime/contract.md) 1·4절(`RuntimeStatus`·`RuntimeReport`·분석 시점 기록 요청),
+> E [100 contract](../100-recognition-process-isolation/contract.md) 2절(격리 실패가 `skipped.failed`로 드러남).
+> 문서 작성 단계에서 제품 소스·테스트·DB·`specs/README.md`·공용 문서는 바꾸지 않았다.
 
 ## 배경
 

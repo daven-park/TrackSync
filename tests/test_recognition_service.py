@@ -1,4 +1,3 @@
-import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from unittest.mock import Mock
@@ -20,7 +19,7 @@ from setlister.db.models import (
     UserRecord,
 )
 from setlister.ingest import pipeline
-from setlister.recognition import service
+from setlister.recognition import bundle, clews, service
 from setlister.recognition.candidates import RankedSong, RecognitionMode
 from setlister.recognition.runtime import RecognitionRuntime, RecognitionTimeout, RuntimeConfig, RuntimeStatus
 from setlister.segmentation.spans import SegmentSpan
@@ -151,27 +150,13 @@ def test_open_suggest_gates_without_touching_child(tmp_path: Path) -> None:
     child.assert_not_called()
 
 
-def test_scripts_loaders_delegate_and_extend_path_once(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    scripts = str(service.SCRIPTS_DIR)
-    assert (service.SCRIPTS_DIR / "recognition_bundle.py").is_file()
-    monkeypatch.setattr(sys, "path", [p for p in sys.path if p != scripts])
-    verifier, loader = Mock(), Mock()
-    monkeypatch.setitem(sys.modules, "recognition_bundle", verifier)
-    monkeypatch.setitem(sys.modules, "local_recognition", loader)
-    for _ in range(2):
-        service.verify_bundle(tmp_path)
-        assert service.load_bundle_ranker(tmp_path) is loader.load_suggest_ranker.return_value
-    verifier.verify_bundle.assert_called_with(tmp_path)
-    loader.load_suggest_ranker.assert_called_with(tmp_path)
-    assert sys.path.count(scripts) == 1
-
-
-def test_real_verify_rejects_empty_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(sys, "path", sys.path.copy())
-    with pytest.raises(FileNotFoundError):
-        service.verify_bundle(tmp_path)
+def test_service_uses_package_loaders(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert service.verify_bundle is bundle.verify_bundle
+    fake = Mock(return_value=FakeRanker())
+    monkeypatch.setattr(clews, "load_suggest_ranker", fake)
+    assert service.load_bundle_ranker(tmp_path) is fake.return_value
+    fake.assert_called_once_with(tmp_path)
+    assert not hasattr(service, "SCRIPTS_DIR")
 
 
 @pytest.mark.parametrize("gated", [False, True])

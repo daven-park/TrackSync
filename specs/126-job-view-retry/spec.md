@@ -3,8 +3,8 @@ id: "126"
 title: 결과 화면 상태 요청 일시 실패 재시도
 status: Planned
 milestone: Post-MVP
-domains: [UI]
-prd: [FR-6]
+domains: [ING, UI]
+prd: [FR-06, FR-09]
 depends_on: ["011", "024"]
 ---
 

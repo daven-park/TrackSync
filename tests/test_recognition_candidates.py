@@ -24,9 +24,14 @@ from setlister.recognition.candidates import (
     RecognitionPolicy,
     RecognitionStats,
     SkipReason,
+    combine_stats,
     recognize_candidates,
 )
-from setlister.tracklist.service import confirm_track_suggestion, list_track_suggestions
+from setlister.tracklist.service import (
+    confirm_track_suggestion,
+    list_track_suggestions,
+    save_track_suggestions,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -241,3 +246,90 @@ def test_window_seconds_records_each_ranker_call(
     assert ranker.calls == [(audio, 0.0), (audio, 20.0), (audio, 40.0)]
     assert stats.window_seconds == [1.5, 0.25, 3.0]
     assert stats.skipped[SkipReason.NO_WINDOW] == 1
+
+
+def test_suggestions_store_ranker_scores(
+    source_session: tuple[Session, UserRecord, SourceRecord], audio: Path
+) -> None:
+    session, _, source = source_session
+    candidates = _tracks(session, source, 10)
+    chunks = _chunks(source, (ChunkStatus.DONE, 0, 30, audio))
+    ranker = FakeRanker(
+        {
+            10: [
+                _ranked_song(song_id, score)
+                for song_id, score in [("A", 0.9), ("A", 0.8), ("B", 0.7), ("C", 0.5), ("D", 0.4)]
+            ]
+        }
+    )
+    recognize_candidates(session, ranker, RecognitionPolicy(mode=RecognitionMode.SUGGEST), chunks, candidates)
+    session.commit()
+    rows = list_track_suggestions(session, source.id)[candidates[0].id]
+    assert [(row.rank, row.song_id, row.score) for row in rows] == [
+        (1, "A", 0.9),
+        (2, "B", 0.7),
+        (3, "C", 0.5),
+    ]
+
+
+def test_save_rejects_mismatched_scores(source_session: tuple[Session, UserRecord, SourceRecord]) -> None:
+    session, _, source = source_session
+    (track,) = _tracks(session, source, 0)
+    songs = [_ranked_song("A", 0.9).song, _ranked_song("B", 0.7).song]
+    with pytest.raises(ValueError, match="^scores must match songs$"):
+        save_track_suggestions(session, track, songs, [0.9])
+    assert list_track_suggestions(session, source.id) == {}
+    save_track_suggestions(session, track, songs, scores=None)
+    session.commit()
+    assert [row.score for row in list_track_suggestions(session, source.id)[track.id]] == [None, None]
+
+
+def test_combine_stats_sums_suggest_and_falls_back_to_off() -> None:
+    off = RecognitionStats(
+        mode=RecognitionMode.OFF,
+        model=None,
+        top_k=5,
+        candidates=4,
+        ranked=0,
+        skipped={},
+        suggestions_saved=0,
+        window_seconds=None,
+    )
+    for stats in ([], [off]):
+        assert combine_stats(stats, candidates=4, top_k=5) == off
+    first = RecognitionStats(
+        mode=RecognitionMode.SUGGEST,
+        model="first@1",
+        top_k=3,
+        candidates=2,
+        ranked=1,
+        skipped={SkipReason.EMPTY: 1},
+        suggestions_saved=3,
+        window_seconds=[0.1, 0.2],
+    )
+    second = RecognitionStats(
+        mode=RecognitionMode.SUGGEST,
+        model="second@1",
+        top_k=4,
+        candidates=3,
+        ranked=1,
+        skipped={SkipReason.NO_WINDOW: 1, SkipReason.FAILED: 1},
+        suggestions_saved=2,
+        window_seconds=[0.3],
+    )
+    assert combine_stats([off, first, second], candidates=9, top_k=5) == RecognitionStats(
+        mode=RecognitionMode.SUGGEST,
+        model="first@1",
+        top_k=3,
+        candidates=9,
+        ranked=2,
+        skipped=dict.fromkeys(SkipReason, 1),
+        suggestions_saved=5,
+        window_seconds=[0.1, 0.2, 0.3],
+    )
+    assert (
+        combine_stats(
+            [first.model_copy(update={"window_seconds": None})], candidates=2, top_k=5
+        ).window_seconds
+        == []
+    )

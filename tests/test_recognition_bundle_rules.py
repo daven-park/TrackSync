@@ -1,0 +1,87 @@
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+from types import MappingProxyType
+
+import pytest
+
+from setlister.recognition import bundle
+
+pytestmark = pytest.mark.unit
+
+EXPECTED_HASHES = {
+    "references.npz": "aad2786a430bad211f26ff9be0f72b5f1d4795f081c81a689c23507668521c67",
+    "catalog.json": "6d0174a11e89b4f24172f78caefda60e08884618653816404c695d55d8f8fbfc",
+    "catalog-search-aliases.json": "2a70b0ff9ebca8a9847f790eb17233f7e91563430d9f0838f9cd790f66b0955a",
+    "model/checkpoint_best.ckpt": "227eb14cb04272d14477c436912b9dde3ccab66d4ba7cdffb1f68e31a26d34ea",
+    "model/configuration.yaml": "f47dfefdb9542ecbdb992d555d531bc1d923d4d7b1a634ee7111e87c058cb13c",
+    "code/models/clews.py": "5dd60f3be51963550d4f4fe9cd0de39b471fcb790642948df8df648f467a2349",
+    "code/lib/tensor_ops.py": "5972e46ccf2177ac39be169c207a07db62dabc731a4949e2ee56d362d308bcb5",
+    "code/lib/layers.py": "b4d1e82481a4c803f0134be97e0752078a4de3ed45a774508bd32db6b7096434",
+}
+
+
+@pytest.fixture
+def matching_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    hashes: dict[str, str] = {}
+    for relative in EXPECTED_HASHES:
+        path = tmp_path / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        content = relative.encode()
+        path.write_bytes(content)
+        hashes[relative] = hashlib.sha256(content).hexdigest()
+    monkeypatch.setattr(bundle, "FILE_HASHES", MappingProxyType(hashes))
+    return tmp_path
+
+
+def test_constants_match_research_values() -> None:
+    assert bundle.THRESHOLD == 0.5815728306770325
+    assert bundle.MODEL_COMMIT == "517de18676e08799b51c6597a0f2af61f7a70799"
+    assert bundle.MODEL_ID == "clews_raw@045"
+    assert list(bundle.FILE_HASHES.items()) == list(EXPECTED_HASHES.items())
+    assert isinstance(bundle.FILE_HASHES, MappingProxyType)
+    assert bundle.CATALOG_SHA256 == EXPECTED_HASHES["catalog.json"] == bundle.FILE_HASHES["catalog.json"]
+
+
+def test_verify_accepts_matching_bundle(matching_bundle: Path) -> None:
+    bundle.verify_bundle(matching_bundle)
+
+
+def test_verify_rejects_mismatch_missing_and_extra_code(matching_bundle: Path) -> None:
+    reference = matching_bundle / "references.npz"
+    original = reference.read_bytes()
+    reference.write_bytes(b"changed")
+    with pytest.raises(ValueError, match=r"^SHA-256 mismatch for references\.npz$"):
+        bundle.verify_bundle(matching_bundle)
+    reference.unlink()
+    with pytest.raises(FileNotFoundError) as missing:
+        bundle.verify_bundle(matching_bundle)
+    assert missing.value.filename == str(reference)
+    reference.write_bytes(original)
+    extra = matching_bundle / "code/lib/__pycache__/x.pyc"
+    extra.parent.mkdir()
+    extra.write_bytes(b"extra")
+    with pytest.raises(ValueError) as unexpected:
+        bundle.verify_bundle(matching_bundle)
+    assert str(unexpected.value) == "Unexpected files in the model code: ['code/lib/__pycache__/x.pyc']"
+
+
+def test_verify_uses_given_hashes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (tmp_path / "a.bin").write_bytes(b"a")
+    hashes = {"a.bin": hashlib.sha256(b"a").hexdigest()}
+    bundle.verify_bundle(tmp_path, hashes)
+    monkeypatch.setattr(bundle, "FILE_HASHES", MappingProxyType(hashes))
+    bundle.verify_bundle(tmp_path, hashes=None)
+    bundle.verify_bundle(tmp_path, {})
+
+
+def test_research_script_reexports_package_objects(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from scripts import recognition_bundle as research
+
+    assert research.FILE_HASHES is bundle.FILE_HASHES
+    assert research.THRESHOLD == bundle.THRESHOLD
+    assert research.MODEL_COMMIT == bundle.MODEL_COMMIT
+    (tmp_path / "ref.npz").write_bytes(b"refs")
+    monkeypatch.setattr(research, "FILE_HASHES", {"ref.npz": hashlib.sha256(b"refs").hexdigest()})
+    research.verify_bundle(tmp_path)

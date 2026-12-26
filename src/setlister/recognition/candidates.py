@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from enum import StrEnum
 from pathlib import Path
 from typing import Protocol
@@ -65,6 +65,31 @@ class RecognitionStats(BaseModel):
     window_seconds: list[float] | None
 
 
+def combine_stats(stats: Sequence[RecognitionStats], *, candidates: int, top_k: int) -> RecognitionStats:
+    active = [item for item in stats if item.mode is RecognitionMode.SUGGEST]
+    if not active:
+        return RecognitionStats(
+            mode=RecognitionMode.OFF,
+            model=None,
+            top_k=top_k,
+            candidates=candidates,
+            ranked=0,
+            skipped={},
+            suggestions_saved=0,
+            window_seconds=None,
+        )
+    return RecognitionStats(
+        mode=RecognitionMode.SUGGEST,
+        model=active[0].model,
+        top_k=active[0].top_k,
+        candidates=candidates,
+        ranked=sum(item.ranked for item in active),
+        skipped={reason: sum(item.skipped.get(reason, 0) for item in active) for reason in SkipReason},
+        suggestions_saved=sum(item.suggestions_saved for item in active),
+        window_seconds=[seconds for item in active for seconds in (item.window_seconds or [])],
+    )
+
+
 def _select_window(chunks: list[ChunkRecord], start_time: float) -> tuple[Path, float] | None:
     for chunk in chunks:
         start, end = chunk.start_time, chunk.end_time
@@ -76,15 +101,15 @@ def _select_window(chunks: list[ChunkRecord], start_time: float) -> tuple[Path, 
     return None
 
 
-def _top_songs(results: list[RankedSong], top_k: int) -> list[Song]:
-    songs: list[Song] = []
+def _top_songs(results: list[RankedSong], top_k: int) -> list[RankedSong]:
+    songs: list[RankedSong] = []
     seen: set[str] = set()
     for result in results:
         song = result.song
         if song.song_id in seen:
             continue
         seen.add(song.song_id)
-        songs.append(song)
+        songs.append(result)
         if len(songs) == top_k:
             break
     return songs
@@ -133,10 +158,12 @@ def recognize_candidates(
             skipped[SkipReason.EMPTY] += 1
             continue
 
-        songs = _top_songs(results, policy.top_k)
-        save_track_suggestions(session, track, songs)
+        top = _top_songs(results, policy.top_k)
+        save_track_suggestions(
+            session, track, [result.song for result in top], [result.score for result in top]
+        )
         ranked += 1
-        suggestions_saved += len(songs)
+        suggestions_saved += len(top)
 
     return RecognitionStats(
         mode=RecognitionMode.SUGGEST,

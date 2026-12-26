@@ -219,6 +219,7 @@ class TrackSuggestionRecord(Base):
     title: Mapped[str]
     artist: Mapped[str]
     rank: Mapped[int]
+    score: Mapped[float | None]
 
 
 class SegmentRecord(Base):

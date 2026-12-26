@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import datetime
 import re
-from typing import Annotated
+from typing import Annotated, Self
 
-from pydantic import UUID4, AfterValidator, BaseModel, ConfigDict, Field, field_validator
+from pydantic import UUID4, AfterValidator, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from setlister.api import email_auth
 from setlister.db.models import (
@@ -18,6 +18,7 @@ from setlister.db.models import (
     TrackMethod,
 )
 from setlister.ingest.channel import normalize_channel_url
+from setlister.recognition.bundle import THRESHOLD
 
 
 def _as_utc(value: datetime.datetime) -> datetime.datetime:
@@ -158,11 +159,18 @@ class SegmentOut(BaseModel):
 
 
 class TrackSuggestionOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
     id: str
     title: str
     artist: str
+    score: float | None = None
+    low_confidence: bool = Field(default=False, alias="lowConfidence")
+
+    @model_validator(mode="after")
+    def flag_low_confidence(self) -> Self:
+        self.low_confidence = self.score is not None and self.score < THRESHOLD
+        return self
 
 
 class ConfirmSongSuggestionIn(BaseModel):

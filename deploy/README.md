@@ -4,7 +4,7 @@
 
 ## 비공개 Linux 시연
 
-단일 x86-64 Linux 호스트에서 Compose로 백엔드 1개, Next.js 1개, Caddy 1개를 실행한다. Caddy만 호스트에 HTTPS를 게시한다. 기본 접속 경로는 SSH 터널이다. 브라우저는 같은 출처의 `/api`를 사용한다. 분석에는 CPU PANNs를 사용하고, 곡명은 시연자가 결과 화면에서 직접 확인하고 확정한다.
+단일 x86-64 Linux 호스트에서 Compose로 백엔드 1개, Next.js 1개, Caddy 1개를 실행한다. Caddy만 호스트에 HTTPS를 게시한다. 기본 접속 경로는 SSH 터널이다. 브라우저는 같은 출처의 `/api`를 사용한다. 분석에는 CPU PANNs를 사용하고, 곡명은 시연자가 결과 화면에서 직접 확인하고 확정한다. Dev에서는 CLEWS 곡명 추천을 켤 수 있다([Dev 곡명 추천](#dev-곡명-추천-개발-서버-전용)).
 
 ## 호스트와 마운트
 
@@ -132,7 +132,7 @@ dc up -d --no-build --wait
 | 대상 | VM | 적용 순서 |
 |---|---|---|
 | 공통 | 각 대상 VM | [기본 구성](compose.yaml) → [SMTP](compose.smtp.yaml) → [GCP](gcp/compose.yaml) |
-| `test` (Dev) | `tracksync-test` | 공통 구성 → [SQLite 기반 MLflow](compose.mlflow.yaml) → [분석 기록](compose.tracking.yaml) |
+| `test` (Dev) | `tracksync-test` | 공통 구성 → [SQLite 기반 MLflow](compose.mlflow.yaml) → [분석 기록](compose.tracking.yaml) → [PO 토큰 제공기](compose.youtube-pot.yaml) → (번들이 있으면) [곡명 추천](compose.recognition.yaml) |
 | `production` | `tracksync-prod` | 공통 구성만 적용 |
 
 릴리스 스크립트는 상태 디스크 마운트와 배포 잠금을 확인한 뒤 구성을 검사하고 이미지를 빌드한다. 완료되지 않은 작업이 있으면 컨테이너 교체를 연기한다. 교체 후에는 `/api/health`와 `/login`을 검사한다. 이 스크립트는 자동 백업을 수행하지 않는다. Dev 배포 전에는 [백업과 복구](#백업과-복구) 절차를 따르도록 한다.
@@ -321,3 +321,55 @@ dct exec backend python -m setlister.pipeline.backfill --source-id "$SOURCE_ID" 
 | 자원(G8·106 C4) | 395.9 MiB / 1 GiB. 장시간 부하는 미측정 |
 
 다음 Dev 배포에서는 새 분석을 한 건 제출하고 MLflow Run의 상태와 `tracksync.git_sha`가 배포한 커밋에 맞는지 확인한다. [로컬 배포 구성 검사](../tests/check_sqlite_release.sh)는 Compose 병합 결과와 자격 증명 누락 시 중단을 검사한다. 실제 메일 전송과 VM 기록은 이 검사의 범위에 포함되지 않는다.
+
+## Dev 곡명 추천 (개발 서버 전용)
+
+[123](../specs/123-dev-song-suggestions/spec.md). Dev(`test` 대상)에서만 노래 후보마다 CLEWS Top 3 곡명 추천과 cosine 점수를 저장한다. 곡명은 사용자가 결과 화면에서 골라야 들어간다(자동 채움 없음).
+운영(`production`, e2-micro)은 켜지 않는다. CLEWS 체크포인트와 iTunes 프리뷰 파생 레퍼런스 벡터는 **Dev 비공개 테스트 한정**으로 사용을 확인했다(2026-12-26). 운영 활성화 전에 다시 검토한다.
+
+### 켜지는 조건
+
+[`release-compose.sh`](gcp/release-compose.sh)의 `test` 가지가 `$TRACKSYNC_STATE_DIR/recognition/clews-069` 디렉터리가 있을 때만 [`compose.recognition.yaml`](compose.recognition.yaml)을 붙인다.
+오버레이는 backend에 `SETLISTER_RECOGNITION_MODE=suggest`, 번들 경로, 사용권 값 두 개를 넣고 번들을 `/opt/tracksync/recognition/clews-069`에 읽기 전용으로 마운트한다.
+추론은 backend 컨테이너 안의 격리 자식 프로세스(100)에서 CPU로 돈다. 첫 분석의 finalize 때 모델을 올린다(로드 상한 120초, 창당 상한 20초).
+
+### 번들 올리기
+
+1. 운영자 PC에서 로컬 번들의 `FILE_HASHES` 8개 파일만 스테이징한다. 로컬 번들의 `code/**/__pycache__`는 `verify_bundle`이 거절하므로 올리지 않는다.
+2. 비공개 GCS 버킷(서울 리전, 균일 접근, 공개 차단)에 올린다.
+3. Dev VM에는 버킷 하나만 읽는 서비스 계정 `tracksync-test-recognition`(`roles/storage.objectViewer`, 버킷 `gs://tracksync-516502-recognition` 한정)이 붙어 있다(2026-12-26, gcloud로 VM 정지 → `set-service-account --scopes=cloud-platform` → 시작, 약 70초). VM에서 `gcloud storage cp -r gs://tracksync-516502-recognition/clews-069 <staging>`로 받는다.
+   **Terraform 차이**: 이 계정 연결은 [main.tf](gcp/main.tf)에 없다. 이 PC에는 Terraform 상태 파일이 없고, `main.tf`의 `tracksync-test-release` 계정도 실제 프로젝트에 없다. 상태를 찾기 전에는 `terraform apply`를 하지 않는다.
+   되돌리기: 버킷 IAM에서 계정 바인딩 제거 → VM 정지 → `gcloud compute instances set-service-account tracksync-test --no-service-account --no-scopes` → 시작.
+4. VM에서 받은 스테이징 디렉터리를 검증·게시한다. SHA가 하나라도 다르거나 `code/` 아래 파일이 3개가 아니면 아무것도 게시하지 않는다.
+
+```bash
+sudo TRACKSYNC_STATE_DIR=/srv/tracksync-state bash deploy/gcp/install-recognition-bundle.sh /path/to/staging/clews-069
+# installed /srv/tracksync-state/recognition/clews-069  (디렉터리 0750·파일 0640·root:10001, 이전 번들은 clews-069.previous)
+```
+
+중간에 실패해 `recognition/.clews-069.new`가 남으면 내용을 확인하고 지운 뒤 다시 실행한다.
+
+### 실측 기준과 롤백
+
+켜기 전 Dev VM에서 모델 로드 ≤ 120초, 창당 추론 중앙값 ≤ 10초·최대 < 20초, PANNs 워커 2개와 겹친 backend 최대 메모리 ≤ 6.5 GiB를 확인한다. 하나라도 넘으면 켜지 않는다.
+이 PC(i7-7700, CPU)에서 같은 번들로 잰 참고값은 로드 2~6초, 첫 창 9.5초(워밍업), 이후 창 약 1초다(123 T10).
+
+롤백은 `sudo mv $TRACKSYNC_STATE_DIR/recognition/clews-069 $TRACKSYNC_STATE_DIR/recognition/clews-069.off` 뒤 같은 릴리스를 다시 적용하는 것이다. 오버레이가 빠지고 OFF가 된다.
+이미 저장된 추천과 점수는 남는다. 점수 칸(`track_song_suggestions.score`)은 앱 시작 때 없으면 더해진다(기존 행은 NULL).
+[로컬 검사](../tests/check_recognition_release.sh)는 오버레이가 붙는 조건과 설치 스크립트의 실패 경로를 VM·컨테이너 없이 확인한다.
+
+### Dev 수동 릴리스 (123·124·125)
+
+`release.yml`은 `main`만 배포하므로 PR 후보는 운영자가 수동으로 올린다(2026-12-26 사용자 결정). 운영 PC가 Windows면 아카이브를 `git -c core.autocrlf=false -c core.eol=lf archive`로 만든다(CRLF면 VM 셸 스크립트가 깨진다).
+워크플로와 같은 파일 목록을 `/opt/tracksync/releases/<전체 SHA>-dev`에 풀고, VM 안에서 지금 backend 컨테이너 환경의 비밀 키(워크플로가 넘기는 10개)를 셸 환경으로만 읽어 `TRACKSYNC_RELEASE_TAG=<전체 SHA> bash deploy/gcp/release.sh test`를 실행한다. 비밀은 운영 PC로 가져오거나 출력하지 않는다.
+
+## Dev YouTube PO 토큰 제공기 (개발 서버 전용)
+
+[125](../specs/125-youtube-pot-provider/spec.md). Dev VM IP는 데이터센터 대역이라 YouTube가 자주 봇 확인(`Sign in to confirm you're not a bot`)을 요구한다. 앱 로그에는 `YouTube lookup: access`, `yt-dlp failed to download: access`로 남는다.
+[124](../specs/124-yt-dlp-refresh/spec.md)에서 yt-dlp를 `2026.12.12`로 올렸고, 125는 브라우저 검증 토큰(PO 토큰)을 만드는 [`bgutil-ytdlp-pot-provider`](compose.youtube-pot.yaml) 컨테이너 `pot`을 Dev에만 붙인다.
+
+- 이미지에는 플러그인 `bgutil-ytdlp-pot-provider==2.0.2`(해시 고정)가 운영·Dev 모두 들어간다. 제공기가 없는 운영에서는 토큰 없이 평소대로 동작한다(125 사전 실측).
+- `pot`: 공개 포트 없음, 읽기 전용 파일시스템, 권한 전부 제거, 256 MiB·CPU 0.5. backend는 `pot`이 healthy일 때 뜬다.
+- backend는 [`yt-dlp-pot.conf`](yt-dlp-pot.conf)를 `~/yt-dlp.conf`로 읽기 전용 마운트해(`~/.config` 아래에 붙이면 Docker가 그 폴더를 root 소유로 만들어 matplotlib가 설정 폴더를 못 만든다) `http://pot:4416`에서 토큰을 받는다. 시스템 설정 `/etc/yt-dlp.conf`(`--js-runtimes node`)도 함께 읽힌다.
+- 확인: `docker logs tracksync-pot-1`에 `Generating POT for …` 줄이 생긴다. 토큰은 몇 시간짜리이고 계정·쿠키와 무관하다.
+- 끄기: `release-compose.sh`의 `test` 가지에서 오버레이 줄을 빼고 다시 릴리스한다. 그래도 자주 막히면 다음 단계는 다운로드만 가정용 IP로 내보내는 방법(D1, 집 PC Tailscale 출구)이다.

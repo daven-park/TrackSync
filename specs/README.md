@@ -155,6 +155,11 @@ specs/NNN-이름/
 | [119](119-tracking-backfill-register/spec.md) | 소급 등록 --register (113 조립 그대로 → 전용 소급 outbox → 099 검색 후 생성 + 106 업로드, 분석 하나) | Post-MVP | 089, 094, 099, 102, 104, 105, 106, 110, 113, 114, 115, 116 | Done (범위 한정, Dev 등록 1건은 [배포 문서](../deploy/README.md#dev-mlflow-실시간-기록-개발-서버-전용)) |
 | [120](120-tracking-dev-activation/spec.md) | Dev 실시간 MLflow 기록 켜기 (116 런처 Dev 모드 + 활성화 오버레이 — 이미지 CMD 옵션 보존, 기본 꺼짐) | Post-MVP | 089, 101, 106, 116, 117 | Done (AC-4 서버 gcp·SMTP 병합 통과. 남은 G-Z6 확인은 spec 검증 기록) |
 | [121](121-mlflow-job-execution-off/spec.md) | Dev MLflow 서버 작업 실행 끄기 (117 오버레이에 `MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false` — 1 GiB 유지) | Post-MVP | 117, 120 | Done |
+| [122](122-song-suggestion-service/spec.md) | 곡명 추천 로컬 서비스 연결 (앱 설정 opt-in → 095·100 런타임 → finalize Top 3 저장, 자동 채움 없음, 기본 OFF) | Post-MVP | 071, 093, 095, 100 | Done |
+| [123](123-dev-song-suggestions/spec.md) | Dev 곡명 추천 활성화 (CLEWS 추론 패키지화·의존성·추천 점수 저장·표시·분석 시점 기록·Dev 오버레이, 운영 OFF) | Post-MVP | 070, 093, 095, 100, 102, 109, 111, 116, 122 | In Progress (로컬 T1~T10 완료, Dev T11·T12는 승인 대기) |
+| [124](124-yt-dlp-refresh/spec.md) | Dev YouTube 차단 대응 1단계 — yt-dlp 2026.12.12·yt-dlp-ejs 0.9.0 갱신 | Post-MVP | 123 | In Progress (T1 완료, Dev 확인은 125와 함께) |
+| [125](125-youtube-pot-provider/spec.md) | Dev YouTube 차단 대응 2단계 — PO 토큰 제공기(bgutil) Dev 오버레이 | Post-MVP | 124 | In Progress (T1·T2 완료, T5 완료, Dev T4 남음) |
+| [126](126-job-view-retry/spec.md) | 결과 화면 상태 요청 일시 실패 재시도 (연달아 3번일 때만 오류, 401·404 그대로) | Post-MVP | 011, 024 | In Progress (T1 완료, Dev T2 남음) |
 
 시안 UI 2차(082~087)는 2026-12-05에 검증을 마쳤으며 서비스 테마 PR이 `develop`에 반영됐다. [UI 결정 기록](UI-ROADMAP-2026-12.md)
 

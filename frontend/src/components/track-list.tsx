@@ -108,9 +108,14 @@ function SongSuggestions({ jobId, trackId, suggestions, onSaved }: SuggestionPro
                 checked={selected === song.id}
                 onChange={() => setSelected(song.id)}
               />
-              <span className="min-w-0 break-words">
+              <span className={`min-w-0 break-words${song.lowConfidence ? " opacity-60" : ""}`}>
                 <span className="block font-medium text-on-surface">{song.title}</span>
                 <span className="block text-sm text-on-surface-variant">{song.artist}</span>
+                {typeof song.score === "number" && (
+                  <span className="block text-xs text-on-surface-variant">
+                    점수 {song.score.toFixed(2)}{song.lowConfidence && " · 확신 낮음"}
+                  </span>
+                )}
               </span>
             </label>
           ))}

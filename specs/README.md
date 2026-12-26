@@ -156,6 +156,7 @@ specs/NNN-이름/
 | [120](120-tracking-dev-activation/spec.md) | Dev 실시간 MLflow 기록 켜기 (116 런처 Dev 모드 + 활성화 오버레이 — 이미지 CMD 옵션 보존, 기본 꺼짐) | Post-MVP | 089, 101, 106, 116, 117 | Done (AC-4 서버 gcp·SMTP 병합 통과. 남은 G-Z6 확인은 spec 검증 기록) |
 | [121](121-mlflow-job-execution-off/spec.md) | Dev MLflow 서버 작업 실행 끄기 (117 오버레이에 `MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false` — 1 GiB 유지) | Post-MVP | 117, 120 | Done |
 | [122](122-theme-toggle/spec.md) | 라이트·다크 테마 수동 전환 (상단바 토글 + 설정 화면) | Post-MVP | 075, 083 | Done |
+| [123](123-analysis-feedback/spec.md) | 분석 진행 표시와 파형 곡 정보 | Post-MVP | 024, 029, 091 | In Progress |
 
 시안 UI 2차(082~087)는 2026-12-05에 검증을 마쳤으며 서비스 테마 PR이 `develop`에 반영됐다. [UI 결정 기록](UI-ROADMAP-2026-12.md)
 

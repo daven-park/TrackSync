@@ -16,7 +16,7 @@
 
 ### T3 브라우저에서 진행 애니메이션과 파형 곡 정보 확인
 - 담당: Codex
-- 테스트: frontend/e2e/analysis-feedback.spec.ts
+- 테스트: frontend/e2e/analysis-feedback.spec.ts, frontend/e2e/job-progress.spec.ts
 - 수정 파일: 없음
 - 유형: 확인 테스트
 - 커밋: test(e2e): verify progress motion and waveform song details

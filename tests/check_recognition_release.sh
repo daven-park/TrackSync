@@ -27,14 +27,24 @@ render() (
 
 render test | python3 -c '
 import json, sys
-backend = json.load(sys.stdin)["services"]["backend"]
+services = json.load(sys.stdin)["services"]
+backend = services["backend"]
+assert "pot" in services
+config_mounts = [v for v in backend["volumes"] if v["target"] == "/home/tracksync/.config/yt-dlp/config"]
+assert len(config_mounts) == 1
+assert config_mounts[0]["read_only"] is True
 assert "SETLISTER_RECOGNITION_MODE" not in backend["environment"]
 assert not any(v["target"] == "/opt/tracksync/recognition/clews-069" for v in backend["volumes"])
 '
 mkdir -p "$TRACKSYNC_STATE_DIR/recognition/clews-069"
 render test | python3 -c '
 import json, os, sys
-backend = json.load(sys.stdin)["services"]["backend"]
+services = json.load(sys.stdin)["services"]
+backend = services["backend"]
+assert "pot" in services
+config_mounts = [v for v in backend["volumes"] if v["target"] == "/home/tracksync/.config/yt-dlp/config"]
+assert len(config_mounts) == 1
+assert config_mounts[0]["read_only"] is True
 env = backend["environment"]
 assert env["SETLISTER_RECOGNITION_MODE"] == "suggest"
 assert env["SETLISTER_RECOGNITION_BUNDLE"] == "/opt/tracksync/recognition/clews-069"
@@ -50,7 +60,10 @@ assert os.path.normcase(mount["source"]) == os.path.normcase(expected)
 '
 render production | python3 -c '
 import json, sys
-backend = json.load(sys.stdin)["services"]["backend"]
+services = json.load(sys.stdin)["services"]
+backend = services["backend"]
+assert "pot" not in services
+assert not any(v["target"] == "/home/tracksync/.config/yt-dlp/config" for v in backend["volumes"])
 assert not any(key.startswith("SETLISTER_RECOGNITION_") for key in backend["environment"])
 assert not any(v["target"] == "/opt/tracksync/recognition/clews-069" for v in backend["volumes"])
 '

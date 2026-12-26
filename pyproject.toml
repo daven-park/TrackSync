@@ -14,7 +14,7 @@ dependencies = [
     "python-multipart>=0.0.32",
     "sqlalchemy>=2.0.52",
     "uvicorn[standard]>=0.52.3",
-    "yt-dlp>=2026.8.19",
+    "yt-dlp>=2026.12.12",
 ]
 
 [dependency-groups]

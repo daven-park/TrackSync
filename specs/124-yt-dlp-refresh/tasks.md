@@ -14,10 +14,10 @@
 - 테스트: `tests/check_youtube_runtime.sh`의 ejs 고정 문자열을 `0.9.0`으로(RED: Dockerfile 변경 전 실패)
 - 수정 파일: pyproject.toml, uv.lock, deploy/backend.Dockerfile, tests/check_youtube_runtime.sh
 - 커밋: `build(ingest): refresh yt-dlp for the YouTube bot check`
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T2 Dev에서 YouTube 분석이 오디오를 받는지 확인한다 (Dev, Claude)
 

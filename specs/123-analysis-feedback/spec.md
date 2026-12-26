@@ -1,7 +1,7 @@
 ---
 id: "123"
 title: 분석 진행 표시와 파형 곡 정보
-status: In Progress
+status: Done
 ---
 
 # 분석 진행 표시와 파형 곡 정보
@@ -11,3 +11,7 @@ status: In Progress
 
 ## 미결 사항
 없음
+
+## 검증 기록
+
+2026-12-26 Windows에서 lint와 typecheck가 통과했다. Vitest 504개 통과, 커버리지 전 항목 100%. Chromium Playwright 53개 통과. 진행률과 곡 정보는 모의 API 응답으로, 파형 이동과 확대는 기존 브라우저 시나리오로 확인했다.

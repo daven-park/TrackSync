@@ -7,8 +7,8 @@
 A commit is Codex's when its message carries `Co-Authored-By: Codex`; any other commit passes untouched.
 A Codex commit must carry a `Task: <NNN>-T<n>` trailer naming a task whose `담당:` line says Codex in
 specs/<NNN>-*/tasks.md, and may only touch paths written on that task's `테스트:` / `수정 파일:` lines
-(plus the lockfile next to a listed package.json / pyproject.toml). Docs, specs and the harness itself are
-never Codex's to change, whatever a task lists.
+(plus the lockfile next to a listed package.json / pyproject.toml). Listed documentation is allowed.
+The harness remains protected.
 """
 
 from __future__ import annotations
@@ -21,16 +21,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CODEX_TRAILER = re.compile(r"^Co-Authored-By:\s*Codex\b", re.MULTILINE | re.IGNORECASE)
 TASK_TRAILER = re.compile(r"^Task:\s*(\d{3})-T(\d+)\s*$", re.MULTILINE)
-PATH_TOKEN = re.compile(r"[\w.\-\[\]]+(?:/[\w.\-\[\]]+)+")
+PATH_TOKEN = re.compile(r"[\w.\-\[\]]+(?:(?:/[\w.\-\[\]]+)+|\.md\b)")
 LOCKFILES = {"package.json": "pnpm-lock.yaml", "pyproject.toml": "uv.lock"}
-PROTECTED_PREFIXES = ("specs/", "docs/", ".claude/", ".agent-reports/")
+PROTECTED_PREFIXES = (".agent-reports/",)
 PROTECTED_FILES = frozenset(
     {".pre-commit-config.yaml", "scripts/agent_scope.py", "scripts/codex_task.sh", "scripts/codex_setup.sh"}
 )
 
 
 def is_protected(path: str) -> bool:
-    return path.endswith(".md") or path.startswith(PROTECTED_PREFIXES) or path in PROTECTED_FILES
+    return path.startswith(PROTECTED_PREFIXES) or path in PROTECTED_FILES
 
 
 def task_section(tasks_md: str, number: int) -> str | None:
@@ -76,7 +76,7 @@ def problems(message: str, files: list[str], root: Path = ROOT) -> list[str]:
     found = []
     for path in files:
         if is_protected(path):
-            found.append(f"{path}: 문서·스펙·하네스는 Codex가 고치지 않는다")
+            found.append(f"{path}: 하네스는 Codex가 고치지 않는다")
         elif path not in allowed:
             found.append(f"{path}: {spec}-T{number}의 테스트·수정 파일 목록에 없다")
     return found

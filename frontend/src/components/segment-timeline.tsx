@@ -67,10 +67,10 @@ function SegmentWaveforms({ segments, tracks, end, durationSeconds, currentTime,
       )}
     </div>
   );
-  const waveform = { loudness, segments, end, currentTime, view, onViewChange, onSeek };
+  const waveform = { loudness, tracks, segments, end, currentTime, view, onViewChange, onSeek };
   return (
     <SegmentCard segments={segments} durationSeconds={durationSeconds} controls={controls} unclassifiedLegend>
-      <WaveformOverview {...waveform} tracks={tracks} />
+      <WaveformOverview {...waveform} />
       <SegmentLanes segments={segments} from={view.start} to={view.start + view.span} />
       <WaveformDetail {...waveform} />
       {onSeek && <p className="text-sm text-on-surface-variant">파형을 누르거나 끌어서 놓으면 그 시각으로 이동해요</p>}

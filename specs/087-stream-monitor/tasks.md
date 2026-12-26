@@ -81,9 +81,9 @@
 ### T5 녹화를 지켜보다 끝·중지·8시간에 멈춘다
 - 담당: Codex
 - AC: AC-3
-- 테스트: integration — tests/test_monitor.py (`run_monitor`: 가짜 프로세스(`poll`·`send_signal`·`wait`·`kill` 기록)·가짜 시계·`sleep` 흉내 — 스스로 종료 → `ended`; `stop_requested` → SIGINT·`stopped`; 시계가 8시간 → SIGINT·`limit`; `wait` 시간 초과 → `kill`; 검사 간격마다 `probe_duration`(흉내 — 600, 1205를 차례로 반환) 뒤 `check_window` 호출 구간 `(0, 600)`, `(600, 1205)`, `probe_duration` 예외면 그 검사 건너뜀; 끝에 `finish_monitor`(흉내)가 이유와 함께 불림)
+- 테스트: integration — tests/test_monitor.py (`run_monitor`: 가짜 프로세스(`poll`·`send_signal`·`wait`·`kill` 기록)·가짜 시계·`sleep` 흉내 — 스스로 종료 → `ended`; `stop_requested` → 중지 신호·`stopped`; 시계가 8시간 → 중지 신호·`limit`; `wait` 시간 초과 → `kill`; 검사 간격마다 `probe_duration`(흉내 — 600, 1205를 차례로 반환) 뒤 `check_window` 호출 구간 `(0, 600)`, `(600, 1205)`, `probe_duration` 예외면 그 검사 건너뜀; 끝에 `finish_monitor`(흉내)가 이유와 함께 불림)
 - 수정 파일: src/setlister/ingest/monitor.py
-- 메모: 계약 `run_monitor`. `SessionLocal`은 테스트 DB로 바꾼다(기존 `run_*_job` 테스트 방식). `ponytail:` 주석 포함.
+- 메모: 계약 `run_monitor`. Windows에서는 녹화 프로세스 그룹을 따로 만들고 CTRL_BREAK_EVENT로 중지한다. 다른 OS는 SIGINT를 유지한다. `SessionLocal`은 테스트 DB로 바꾼다(기존 `run_*_job` 테스트 방식). `ponytail:` 주석 포함.
 - 커밋: feat(ingest): watch a live recording until it ends, stops or hits the limit
 - [x] RED (구현 전 실패 확인)  - [x] GREEN  - [x] VERIFY  - [x] COMMIT (3ea28b4)
 

@@ -4,6 +4,7 @@ import {
   blockAfter,
   contrast,
   darkTokens,
+  forcedDarkTokens,
   globalsCss,
   hueAndSaturation,
   lightTokens,
@@ -157,4 +158,14 @@ describe("service theme palette", () => {
       }
     }
   });
+});
+
+it("applies the dark values under the OS query and under data-theme=dark, with color-scheme", () => {
+  const os = blockAfter(globalsCss, "@media (prefers-color-scheme: dark)", ':root:not([data-theme="light"])');
+  expect(os).toContain("color-scheme: dark");
+  expect(blockAfter(globalsCss, ':root[data-theme="dark"]')).toContain("color-scheme: dark");
+  expect(globalsCss).toMatch(/:root\s*\{\s*color-scheme:\s*light;?\s*\}/);
+  expect(forcedDarkTokens().size).toBe(25);
+  expect(Object.fromEntries(forcedDarkTokens())).toEqual(Object.fromEntries(darkTokens()));
+  expect(Object.fromEntries(forcedDarkTokens())).toEqual(SERVICE.dark);
 });

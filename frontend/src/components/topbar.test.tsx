@@ -227,3 +227,28 @@ describe("Topbar", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/login"));
   });
 });
+
+vi.mock("./theme-toggle", () => ({ ThemeToggle: () => <button type="button">테마</button> }));
+
+it("puts the theme toggle first in the actions for every sign-in state", async () => {
+  try {
+    for (const [response, name] of [[ME_RESPONSE, "PRO 업그레이드"], [{ ok: false, status: 401 }, "로그인"]] as const) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+      const { unmount } = render(<Topbar />);
+      const link = await screen.findByRole("link", { name });
+      const toggle = screen.getByRole("button", { name: "테마" });
+      expect(link.previousElementSibling).toBe(toggle);
+      expect(toggle.previousElementSibling).toBeNull();
+      expect(toggle.parentElement).toHaveClass("max-sm:gap-1");
+      expect(toggle.parentElement).toHaveClass("max-sm:[&_.px-2]:px-2");
+      unmount();
+    }
+    vi.stubGlobal("fetch", () => new Promise(() => {}));
+    render(<Topbar />);
+    await screen.findByText("분석 서버 연결됨");
+    expect(screen.getByRole("button", { name: "테마" })).toBeVisible();
+    expect(screen.queryByRole("link")).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

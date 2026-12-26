@@ -1,7 +1,7 @@
 ---
 id: "125"
 title: Dev YouTube 차단 대응 2단계 — PO 토큰 제공기(bgutil) 연결
-status: Ready
+status: In Progress
 milestone: Post-MVP
 domains: [ING]
 prd: [FR-1]
@@ -47,3 +47,14 @@ Dev VM IP는 Google Cloud 데이터센터 대역이라 YouTube가 자주 봇 확
   안 되면 D1 검토로 넘어간다(이 스펙은 AC-5 결과를 기록하고 닫는다).
 
 미결 사항: 없음.
+
+## 구현 기록 (2026-12-26)
+
+| 태스크 | 담당 | 커밋 | 검토 |
+|---|---|---|---|
+| T1 플러그인 해시 고정 설치 | Codex | `5998d83` | 계약 1절 일치, 범위 검사 통과, 고친 횟수 0 |
+| T2 Dev 오버레이 | Codex | `490152c` | 계약 2~5절 일치, 범위 검사 통과, 고친 횟수 0 (첫 인계가 Codex 터미널에 들어가지 않아 한 번 다시 보냄) |
+| T3 문서 | Claude | 이 커밋 | `deploy/README.md` Dev 수동 릴리스·PO 토큰 제공기·123 번들 반입 방식(b)·Terraform 차이 |
+
+로컬 VERIFY(Codex 보고): ruff·format·mypy 통과, pytest 3005 passed·5 skipped, 커버리지 100%, `check_youtube_runtime.sh`·`check_recognition_release.sh` 통과.
+남은 것: T4(Dev 배포·AC-5).

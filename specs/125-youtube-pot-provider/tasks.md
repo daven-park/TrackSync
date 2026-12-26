@@ -20,10 +20,10 @@
 - 수정 파일: deploy/backend.Dockerfile, tests/check_youtube_runtime.sh
 - 커밋: `build(ingest): install the bgutil PO token plugin in the backend image`
 - 메모: contract 1절. `tests/test_recognition_dependencies.py`가 Dockerfile의 `import yt_dlp_ejs, nnAudio, einops, omegaconf`를 정확히 1번 센다 — 문자열을 바꾸지 말 것. 로컬 Docker 데몬이 없어 이미지 빌드는 T4(Dev)에서 확인한다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T2 Dev 오버레이로 제공기를 붙인다
 
@@ -34,10 +34,10 @@
 - 수정 파일: deploy/compose.youtube-pot.yaml, deploy/yt-dlp-pot.conf, deploy/gcp/release-compose.sh, tests/test_deploy_youtube_pot_overlay.py, tests/check_recognition_release.sh
 - 커밋: `feat(deploy): add the Dev PO token provider overlay`
 - 메모: contract 2~4절 값을 그대로. 따라 할 테스트: tests/test_deploy_mlflow_overlay.py(단 `cast` 없이 TypedDict·isinstance로 좁힌다). `check_recognition_release.sh`는 Git Bash에서 돈다(기존 `cygpath` 처리 유지).
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T3 문서에 Dev 제공기 운영을 적는다
 

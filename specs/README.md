@@ -158,7 +158,7 @@ specs/NNN-이름/
 | [122](122-song-suggestion-service/spec.md) | 곡명 추천 로컬 서비스 연결 (앱 설정 opt-in → 095·100 런타임 → finalize Top 3 저장, 자동 채움 없음, 기본 OFF) | Post-MVP | 071, 093, 095, 100 | Done |
 | [123](123-dev-song-suggestions/spec.md) | Dev 곡명 추천 활성화 (CLEWS 추론 패키지화·의존성·추천 점수 저장·표시·분석 시점 기록·Dev 오버레이, 운영 OFF) | Post-MVP | 070, 093, 095, 100, 102, 109, 111, 116, 122 | In Progress (로컬 T1~T10 완료, Dev T11·T12는 승인 대기) |
 | [124](124-yt-dlp-refresh/spec.md) | Dev YouTube 차단 대응 1단계 — yt-dlp 2026.12.12·yt-dlp-ejs 0.9.0 갱신 | Post-MVP | 123 | In Progress (T1 완료, Dev 확인은 125와 함께) |
-| [125](125-youtube-pot-provider/spec.md) | Dev YouTube 차단 대응 2단계 — PO 토큰 제공기(bgutil) Dev 오버레이 | Post-MVP | 124 | Ready |
+| [125](125-youtube-pot-provider/spec.md) | Dev YouTube 차단 대응 2단계 — PO 토큰 제공기(bgutil) Dev 오버레이 | Post-MVP | 124 | In Progress (T1·T2 완료, Dev T4 남음) |
 
 시안 UI 2차(082~087)는 2026-12-05에 검증을 마쳤으며 서비스 테마 PR이 `develop`에 반영됐다. [UI 결정 기록](UI-ROADMAP-2026-12.md)
 

@@ -1,7 +1,7 @@
 ---
 id: "126"
 title: 결과 화면 상태 요청 일시 실패 재시도
-status: Planned
+status: In Progress
 milestone: Post-MVP
 domains: [ING, UI]
 prd: [FR-06, FR-09]

@@ -60,7 +60,7 @@
 - 수정 파일: deploy/compose.youtube-pot.yaml, tests/test_deploy_youtube_pot_overlay.py, tests/check_recognition_release.sh
 - 커밋: `fix(deploy): mount the yt-dlp config at the home root`
 - 메모: target 문자열만 `/home/tracksync/.config/yt-dlp/config` → `/home/tracksync/yt-dlp.conf`로 바꾼다. 다른 키·값·`deploy/yt-dlp-pot.conf` 내용은 그대로.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT

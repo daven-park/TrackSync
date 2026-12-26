@@ -15,10 +15,10 @@
 - 수정 파일: frontend/src/components/job-view.tsx, frontend/src/components/job-view.test.tsx
 - 커밋: `fix(ui): retry transient job status failures before giving up`
 - 메모: contract 1절. `fetchBody`·`PROBLEMS`·JSX는 그대로. 타임라인 재시도 타이머도 `stop()`에서 지운다(`stops polling and ignores a late answer after unmounting` 유지). 기존 `stubApi`·`reply` 헬퍼를 쓴다. 실제 타이머 테스트에서 `findByText`가 기본 1초 안에 못 찾으므로 실패 경로 테스트는 가짜 타이머로 바꾼다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T2 Dev에 배포해 확인한다 (Claude)
 

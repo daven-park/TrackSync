@@ -105,6 +105,12 @@
 }
 
 @theme {
+  --animate-job-sweep: job-sweep 1.5s ease-in-out infinite;
+  @keyframes job-sweep {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(300%); }
+  }
+
   --animate-equalizer: equalizer 0.9s ease-in-out infinite;
   @keyframes equalizer {
     0%, 100% { transform: scaleY(0.35); }

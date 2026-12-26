@@ -1,0 +1,49 @@
+---
+id: "125"
+title: Dev YouTube 차단 대응 2단계 — PO 토큰 제공기(bgutil) 연결
+status: Ready
+milestone: Post-MVP
+domains: [ING]
+prd: [FR-1]
+depends_on: ["124"]
+---
+
+# 125 — PO 토큰 제공기 연결 (Dev 전용)
+
+담당 Claude(설계·문서·Dev 운영), Codex(T1·T2). 브랜치 `feature/song-suggestions`.
+
+## 배경
+
+124(yt-dlp 2026.12.12) 뒤에도 Dev 앱 분석이 두 번 연속 `YouTube lookup: access`/`yt-dlp failed to download: access`(봇 확인)로 실패했다.
+Dev VM IP는 Google Cloud 데이터센터 대역이라 YouTube가 자주 봇 확인을 요구한다. 같은 요청이 몇 분 뒤 통과하는 등 간헐적이다.
+
+사용자 결정(2026-12-26): **A(PO 토큰 제공기)** 를 먼저 적용하고, 안 되면 D1(집 PC를 Tailscale 출구로)을 검토한다.
+
+## 사전 실측 (Dev VM 일회용 컨테이너, 서비스 무변경, 2026-12-26)
+
+| 확인 | 결과 |
+|---|---|
+| 공개 영상 8개 A/B | 기본 7/8, 제공기 8/8 (간헐이라 표본 작음) |
+| 제공기 `brainicism/bgutil-ytdlp-pot-provider:2.0.2` | 사용자 `node`, `node build/main.js --host 0.0.0.0`, 포트 4416, `GET /ping` 200 (`{"server_uptime":…,"version":"2.0.2"}`) |
+| 하드닝(`read_only`+`tmpfs /tmp`, `cap_drop ALL`, `no-new-privileges`, 256 MiB, 0.5 CPU, pids 128) | `/ping` 200, `POST /get_pot` 토큰 124자 생성, 메모리 114 MiB |
+| 플러그인만 있고 제공기 없음(운영 경우) | yt-dlp 정상 동작(토큰 없이 진행) |
+| 사용자 설정 `~/.config/yt-dlp/config` | 시스템 설정 `/etc/yt-dlp.conf`(`--js-runtimes node`)와 함께 읽힘 |
+
+## 요구사항
+
+- R1. 백엔드 이미지에 yt-dlp 플러그인 `bgutil-ytdlp-pot-provider==2.0.2`를 해시 고정으로 설치한다(운영 이미지에도 들어가지만 제공기가 없으면 동작에 영향 없음 — 위 실측).
+- R2. Dev(`test` 대상)에만 제공기 서비스 `pot`을 추가하는 오버레이 `deploy/compose.youtube-pot.yaml`을 둔다. 공개 포트 없음, 하드닝 위 표 그대로.
+- R3. Dev backend는 읽기 전용으로 마운트한 yt-dlp 사용자 설정으로 `base_url=http://pot:4416`을 쓴다. backend는 `pot`이 healthy일 때 뜬다.
+- R4. `release-compose.sh`의 `test` 가지가 오버레이를 항상 붙인다. `production`은 바뀌지 않는다.
+- R5. 앱 코드(`setlister`)는 바꾸지 않는다.
+
+## 수용 기준
+
+- AC-1. Dockerfile이 플러그인을 `--require-hashes`로 설치하고 이미지 빌드 때 버전 `2.0.2`를 확인한다. `tests/check_youtube_runtime.sh` 통과.
+- AC-2. 오버레이 구조 테스트(contract 2절) 통과.
+- AC-3. `tests/check_recognition_release.sh`에서 `test` 렌더는 `pot` 서비스와 backend 설정 마운트를 갖고, `production` 렌더는 둘 다 없다.
+- AC-4. 백엔드 전체 테스트·커버리지 100% 유지.
+- AC-5 (Dev). 배포 뒤 `pot` healthy, backend 안에서 yt-dlp가 제공기 토큰을 받는다(`pot` 로그에 생성 기록). 사용자 YouTube 분석 1건이 오디오를 받는다.
+  안 되면 D1 검토로 넘어간다(이 스펙은 AC-5 결과를 기록하고 닫는다).
+
+미결 사항: 없음.

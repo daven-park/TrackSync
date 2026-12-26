@@ -11,6 +11,7 @@
 | AC-2, AC-3 | T2 |
 | AC-4 | T1, T2 |
 | AC-5 | T4 |
+| AC-3 (마운트 위치 보정) | T5 |
 
 ### T1 백엔드 이미지에 PO 토큰 플러그인을 해시 고정으로 설치한다
 
@@ -49,3 +50,17 @@
 - 담당: Claude
 - AC: AC-5
 - 123 T12와 같은 수동 릴리스. `pot` healthy·로그의 토큰 생성·사용자 YouTube 분석 1건. 실패하면 D1 검토 보고.
+
+### T5 yt-dlp 설정 마운트를 홈 바로 아래로 옮긴다
+
+- 담당: Codex
+- AC: AC-3
+- 배경: Dev 실측(2026-12-26) — target `~/.config/yt-dlp/config` 때문에 Docker가 `/home/tracksync/.config`를 root 소유로 만들어 matplotlib가 `Permission denied`로 임시 폴더를 쓴다. contract 2절 target이 `/home/tracksync/yt-dlp.conf`로 바뀌었다.
+- 테스트: tests/test_deploy_youtube_pot_overlay.py `test_backend_waits_for_the_provider_and_mounts_the_config_read_only`의 기대 target, tests/check_recognition_release.sh의 target 3곳 (contract 2절·5절) — 기대값 먼저 바꿔 RED
+- 수정 파일: deploy/compose.youtube-pot.yaml, tests/test_deploy_youtube_pot_overlay.py, tests/check_recognition_release.sh
+- 커밋: `fix(deploy): mount the yt-dlp config at the home root`
+- 메모: target 문자열만 `/home/tracksync/.config/yt-dlp/config` → `/home/tracksync/yt-dlp.conf`로 바꾼다. 다른 키·값·`deploy/yt-dlp-pot.conf` 내용은 그대로.
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT

@@ -46,13 +46,14 @@ services:
     volumes:
       - type: bind
         source: ./yt-dlp-pot.conf
-        target: /home/tracksync/.config/yt-dlp/config
+        target: /home/tracksync/yt-dlp.conf
         read_only: true
         bind:
           create_host_path: false
 ```
 
 - `pot`에 `ports`·`expose`·`environment`·`volumes`·`command` 없음(이미지 기본 `--host 0.0.0.0`, 4416).
+- target은 홈 바로 아래 파일이다. `~/.config/yt-dlp/config`에 붙이면 Docker가 없는 상위 폴더 `~/.config`를 root 소유로 만들어 matplotlib가 설정 폴더를 못 만든다(Dev 실측 2026-12-26). yt-dlp는 `~/yt-dlp.conf`도 사용자 설정으로 읽는다(같은 날 Dev 실측: `User config "/home/tracksync/yt-dlp.conf"`).
 - `source: ./yt-dlp-pot.conf`는 Compose 프로젝트 디렉터리(`deploy/`, 첫 `-f deploy/compose.yaml` 기준) 상대 경로다.
 
 ## 3. yt-dlp 사용자 설정 (`deploy/yt-dlp-pot.conf`, 새 파일)
@@ -75,4 +76,4 @@ services:
   최상위 키 `{"x-logging", "services"}`, 서비스 키 `{"pot", "backend"}`, `pot` 키 집합 정확히
   `{"image","read_only","tmpfs","cap_drop","security_opt","mem_limit","cpus","pids_limit","healthcheck","restart","logging"}`, backend 키 `{"depends_on","volumes"}`,
   `deploy/yt-dlp-pot.conf` 원문이 3절 한 줄과 같음, 오버레이 원문에 `${`가 없음.
-- `tests/check_recognition_release.sh`: `render test` 결과에 `services.pot`이 있고 backend `volumes`에 target `/home/tracksync/.config/yt-dlp/config`(read_only)가 1개, `render production`에는 `pot`도 그 마운트도 없음을 더한다.
+- `tests/check_recognition_release.sh`: `render test` 결과에 `services.pot`이 있고 backend `volumes`에 target `/home/tracksync/yt-dlp.conf`(read_only)가 1개, `render production`에는 `pot`도 그 마운트도 없음을 더한다.

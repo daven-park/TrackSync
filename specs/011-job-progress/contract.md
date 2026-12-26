@@ -63,7 +63,7 @@ type Props = { jobId: number };
 | 첫 로딩 | "불러오는 중" |
 | 401 | "로그인이 필요해요" + 링크 "로그인하기" (`/login`) |
 | 404 | "작업을 찾을 수 없어요" + 링크 "홈으로" (`/`) |
-| 그 밖의 실패 | "작업 상태를 불러오지 못했어요" (폴링 멈춤) |
+| 그 밖의 실패 | "작업 상태를 불러오지 못했어요" (폴링 멈춤). [126](../126-job-view-retry/spec.md)부터 같은 요청이 연달아 3번 실패할 때만 |
 | 진행 중(`queued`·`downloading`·`extracting_audio`·`segmenting`) | `ResultHeader` + `JobProgress` |
 | `done` | `ResultHeader` + `ResultArea` |
 | `partial` | `ResultHeader` + 안내 "일부 구간을 처리하지 못했어요. 나머지 결과는 그대로 쓸 수 있어요" + `ResultArea` |

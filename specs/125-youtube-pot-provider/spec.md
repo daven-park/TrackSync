@@ -27,7 +27,8 @@ Dev VM IP는 Google Cloud 데이터센터 대역이라 YouTube가 자주 봇 확
 | 제공기 `brainicism/bgutil-ytdlp-pot-provider:2.0.2` | 사용자 `node`, `node build/main.js --host 0.0.0.0`, 포트 4416, `GET /ping` 200 (`{"server_uptime":…,"version":"2.0.2"}`) |
 | 하드닝(`read_only`+`tmpfs /tmp`, `cap_drop ALL`, `no-new-privileges`, 256 MiB, 0.5 CPU, pids 128) | `/ping` 200, `POST /get_pot` 토큰 124자 생성, 메모리 114 MiB |
 | 플러그인만 있고 제공기 없음(운영 경우) | yt-dlp 정상 동작(토큰 없이 진행) |
-| 사용자 설정 `~/.config/yt-dlp/config` | 시스템 설정 `/etc/yt-dlp.conf`(`--js-runtimes node`)와 함께 읽힘 |
+| 사용자 설정 `~/.config/yt-dlp/config` | 시스템 설정 `/etc/yt-dlp.conf`(`--js-runtimes node`)와 함께 읽힘. 단 Docker가 `~/.config`를 root 소유로 만들어 matplotlib 설정 폴더가 막힘 → T5에서 `~/yt-dlp.conf`로 옮김 |
+| 사용자 설정 `~/yt-dlp.conf` (T5) | `User config "/home/tracksync/yt-dlp.conf"`로 읽힘, 제공기 `bgutil:http-2.0.2` 사용 가능 |
 
 ## 요구사항
 

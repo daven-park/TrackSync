@@ -370,6 +370,6 @@ sudo TRACKSYNC_STATE_DIR=/srv/tracksync-state bash deploy/gcp/install-recognitio
 
 - 이미지에는 플러그인 `bgutil-ytdlp-pot-provider==2.0.2`(해시 고정)가 운영·Dev 모두 들어간다. 제공기가 없는 운영에서는 토큰 없이 평소대로 동작한다(125 사전 실측).
 - `pot`: 공개 포트 없음, 읽기 전용 파일시스템, 권한 전부 제거, 256 MiB·CPU 0.5. backend는 `pot`이 healthy일 때 뜬다.
-- backend는 [`yt-dlp-pot.conf`](yt-dlp-pot.conf)를 `~/.config/yt-dlp/config`로 읽기 전용 마운트해 `http://pot:4416`에서 토큰을 받는다. 시스템 설정 `/etc/yt-dlp.conf`(`--js-runtimes node`)도 함께 읽힌다.
+- backend는 [`yt-dlp-pot.conf`](yt-dlp-pot.conf)를 `~/yt-dlp.conf`로 읽기 전용 마운트해(`~/.config` 아래에 붙이면 Docker가 그 폴더를 root 소유로 만들어 matplotlib가 설정 폴더를 못 만든다) `http://pot:4416`에서 토큰을 받는다. 시스템 설정 `/etc/yt-dlp.conf`(`--js-runtimes node`)도 함께 읽힌다.
 - 확인: `docker logs tracksync-pot-1`에 `Generating POT for …` 줄이 생긴다. 토큰은 몇 시간짜리이고 계정·쿠키와 무관하다.
 - 끄기: `release-compose.sh`의 `test` 가지에서 오버레이 줄을 빼고 다시 릴리스한다. 그래도 자주 막히면 다음 단계는 다운로드만 가정용 IP로 내보내는 방법(D1, 집 PC Tailscale 출구)이다.

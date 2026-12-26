@@ -23,8 +23,11 @@ COPY src ./src
 RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv \
     --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-default-groups --group ml --no-editable \
-    && echo 'yt-dlp-ejs==0.9.0 --hash=sha256:26645e3c6ef8cf9fe1ecd99fbbc56c4e2571ee00d0e405bf042b8ceeed55659b' | uv pip install --require-hashes -r - \
-    && .venv/bin/python -c "from importlib.metadata import version; assert version('yt-dlp') == '2026.12.12'; import yt_dlp_ejs, nnAudio, einops, omegaconf" \
+    && printf '%s\n' \
+       'yt-dlp-ejs==0.9.0 --hash=sha256:26645e3c6ef8cf9fe1ecd99fbbc56c4e2571ee00d0e405bf042b8ceeed55659b' \
+       'bgutil-ytdlp-pot-provider==2.0.2 --hash=sha256:4f488008d25a715837df79472aad06ea052d20e14ad3a02609bbb0fbd746b8be' \
+       | uv pip install --require-hashes -r - \
+    && .venv/bin/python -c "from importlib.metadata import version; assert version('yt-dlp') == '2026.12.12'; assert version('bgutil-ytdlp-pot-provider') == '2.0.2'; import yt_dlp_ejs, nnAudio, einops, omegaconf" \
     && rm -rf /app/src
 
 RUN --mount=from=panns_artifacts,source=/,target=/artifacts,readonly \

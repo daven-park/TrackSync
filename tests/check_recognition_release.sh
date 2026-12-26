@@ -30,7 +30,7 @@ import json, sys
 services = json.load(sys.stdin)["services"]
 backend = services["backend"]
 assert "pot" in services
-config_mounts = [v for v in backend["volumes"] if v["target"] == "/home/tracksync/.config/yt-dlp/config"]
+config_mounts = [v for v in backend["volumes"] if v["target"] == "/home/tracksync/yt-dlp.conf"]
 assert len(config_mounts) == 1
 assert config_mounts[0]["read_only"] is True
 assert "SETLISTER_RECOGNITION_MODE" not in backend["environment"]
@@ -42,7 +42,7 @@ import json, os, sys
 services = json.load(sys.stdin)["services"]
 backend = services["backend"]
 assert "pot" in services
-config_mounts = [v for v in backend["volumes"] if v["target"] == "/home/tracksync/.config/yt-dlp/config"]
+config_mounts = [v for v in backend["volumes"] if v["target"] == "/home/tracksync/yt-dlp.conf"]
 assert len(config_mounts) == 1
 assert config_mounts[0]["read_only"] is True
 env = backend["environment"]
@@ -63,7 +63,7 @@ import json, sys
 services = json.load(sys.stdin)["services"]
 backend = services["backend"]
 assert "pot" not in services
-assert not any(v["target"] == "/home/tracksync/.config/yt-dlp/config" for v in backend["volumes"])
+assert not any(v["target"] == "/home/tracksync/yt-dlp.conf" for v in backend["volumes"])
 assert not any(key.startswith("SETLISTER_RECOGNITION_") for key in backend["environment"])
 assert not any(v["target"] == "/opt/tracksync/recognition/clews-069" for v in backend["volumes"])
 '

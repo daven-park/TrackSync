@@ -124,7 +124,7 @@ def test_backend_waits_for_the_provider_and_mounts_the_config_read_only() -> Non
         {
             "type": "bind",
             "source": "./yt-dlp-pot.conf",
-            "target": "/home/tracksync/.config/yt-dlp/config",
+            "target": "/home/tracksync/yt-dlp.conf",
             "read_only": True,
             "bind": {"create_host_path": False},
         }

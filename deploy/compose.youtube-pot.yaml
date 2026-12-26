@@ -33,7 +33,7 @@ services:
     volumes:
       - type: bind
         source: ./yt-dlp-pot.conf
-        target: /home/tracksync/.config/yt-dlp/config
+        target: /home/tracksync/yt-dlp.conf
         read_only: true
         bind:
           create_host_path: false

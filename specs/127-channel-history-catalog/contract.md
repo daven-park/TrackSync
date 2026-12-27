@@ -93,14 +93,14 @@ Fetch = Callable[[str, Path], None]     # 미리듣기 주소 → 파일
 Decode = Callable[[Path, Path], float]  # 원본 → 22,050 Hz 모노 WAV, 길이(초)
 
 def preview_windows(duration: float) -> list[tuple[float, float]]
-def build_bundle(base: Path, output: Path, songs: Sequence[ResolvedSong], *, embed: Embed, fetch: Fetch, decode: Decode, check_songs: int = 3) -> BuildReport
+def build_bundle(base: Path, output: Path, songs: Sequence[ResolvedSong], *, embed: Embed, fetch: Fetch, decode: Decode, reference_previews: Mapping[int, str], check_songs: int = 3) -> BuildReport
 ```
 
 - `preview_windows`: 길이 < 20이면 `[(0, duration)]`, 아니면 시작 0부터 10초 간격, 끝이 길이를 넘지 않는 20초 창들(30초 → `[(0,20),(10,30)]`, 29초 → `[(0,20)]`).
 - 기존 `catalog.json`의 `itunes_track_id`와 같은 곡, 같은 호출 안의 중복은 넣지 않는다(`skipped_existing`).
 - 새 항목: `{"song_id","title","artist","itunes_track_id","duration_seconds","origin": "channel"}`. `catalog.json`은 기존 최상위 키를 유지하고 `entries` = 기존 + 새 항목(입력 순서).
 - `references.npz`: `raw`(기존 + 새 벡터, float32), `norms`(각 행 L2 노름), `ids`(행별 song_id). 새 곡 하나의 창들은 연속 행.
-- 재현 검사: 기존 카탈로그 앞에서부터 `check_songs`곡을 069 방식으로 다시 임베딩(미리듣기 주소가 없으면 `itunes_search`가 아니라 호출자가 넘긴 `reference_previews: Mapping[int, str]`에서 찾는다 — 없으면 그 곡 건너뜀)해 같은 song_id 기존 행과 행별 코사인 ≥ 0.999가 아니면 `ValueError("reference method does not reproduce")`로 멈추고 `output`을 만들지 않는다.
+- 재현 검사: 기존 카탈로그 앞에서부터 `check_songs`곡을 069 방식으로 다시 임베딩(미리듣기 주소는 `reference_previews[itunes_track_id]`에서 찾고, 없으면 그 곡을 건너뛰고 다음 곡으로 채운다. 검사할 곡이 하나도 없으면 `ValueError("no reference previews to check")`)해 같은 song_id 기존 행과 행별 코사인 ≥ 0.999가 아니면 `ValueError("reference method does not reproduce")`로 멈추고 `output`을 만들지 않는다.
 - 한 곡의 다운로드·디코딩·임베딩 실패는 그 곡만 `failed`에 넣고 계속.
 - 그 밖의 번들 파일(`model/**`, `code/**`, `catalog-search-aliases.json`)은 바이트 그대로 복사. 임시 디렉터리에서 만든 뒤 `output`으로 옮긴다(이미 있으면 `FileExistsError`).
 - `output/bundle-hashes.json`: 번들 파일별 SHA-256(`bundle-hashes.json` 자신 제외, `/` 경로, 키 정렬).
@@ -131,7 +131,7 @@ def evaluate(*, references: Mapping[str, Bundle], queries: Mapping[int, npt.NDAr
 |---|---|---|
 | `collect` | `--channel URL --limit N --exclude ID ... --out DIR` | `DIR/setlists.json`(CollectedSetlist 목록) |
 | `resolve` | `--setlists FILE --out DIR` | `DIR/resolved.json`, `DIR/unresolved.json`(곡별 등장 횟수 포함, 등장 많은 순) |
-| `build` | `--base DIR --resolved FILE --output DIR [--check-previews FILE]` | 새 번들, 표준 출력에 BuildReport JSON |
+| `build` | `--base DIR --resolved FILE --output DIR --check-previews FILE` (`{"<itunes_track_id>": "<preview_url>"}` JSON) | 새 번들, 표준 출력에 BuildReport JSON |
 | `evaluate` | `--audio FILE --tracks FILE --truth FILE --bundle NAME=DIR ... --out FILE` | 6절 결과 JSON, 표준 출력에 표 |
 
 - `--tracks`: `[{"track_id": int, "start": float}]` JSON. `--truth`: 셋리스트 원문 텍스트(UTF-8).

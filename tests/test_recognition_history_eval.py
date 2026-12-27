@@ -62,7 +62,7 @@ def test_counts_catalog_title_only_and_hits() -> None:
     base = Bundle(catalog, raw, ["a", "a", "a2", "b_wrong", "d"])
     extended = Bundle(
         catalog + [CatalogSong("b_right", "곡 B", "가수 B")],
-        np.concatenate([raw, _vectors((0, 1))]),
+        np.concatenate([raw, _vectors((-1, 0))]),
         base.ids + ["b_right"],
     )
     truth = [
@@ -81,23 +81,23 @@ def test_counts_catalog_title_only_and_hits() -> None:
     assert (
         original.songs,
         original.in_catalog,
-        original.title_only,
+        original.artist_confirmed,
         original.top1,
         original.top3,
         original.no_track,
-    ) == (4, 2, 1, 1, 1, 1)
-    assert original.wrong_max == pytest.approx(1.0)
+    ) == (4, 3, 2, 2, 2, 1)
+    assert original.wrong_max == pytest.approx(0.96)
     assert (
         expanded.songs,
         expanded.in_catalog,
-        expanded.title_only,
+        expanded.artist_confirmed,
         expanded.top1,
         expanded.top3,
         expanded.no_track,
-    ) == (4, 3, 0, 2, 2, 1)
+    ) == (4, 3, 3, 2, 2, 1)
     assert expanded.wrong_max == pytest.approx(0.96)
     for threshold in (0.58, 0.65, 0.70, 0.75):
-        assert original.thresholds[threshold] == {"accepted_correct": 1, "accepted_wrong": 3}
+        assert original.thresholds[threshold] == {"accepted_correct": 2, "accepted_wrong": 2}
         assert expanded.thresholds[threshold] == {"accepted_correct": 2, "accepted_wrong": 2}
 
 
@@ -149,8 +149,8 @@ def test_songs_without_tracks() -> None:
     for tracks, no_track in [([], 2), ([TrackWindow(1, 100)], 1)]:
         score = evaluate(references={"base": bundle}, queries={}, tracks=tracks, truth=truth)["base"]
         assert score.songs == 2
-        assert score.in_catalog == 1
-        assert score.title_only == 1
+        assert score.in_catalog == 2
+        assert score.artist_confirmed == 1
         assert score.no_track == no_track
         assert score.top1 == score.top3 == 0
         assert score.wrong_max is None
@@ -158,4 +158,4 @@ def test_songs_without_tracks() -> None:
             counts == {"accepted_correct": 0, "accepted_wrong": 0} for counts in score.thresholds.values()
         )
     empty = evaluate(references={"base": bundle}, queries={}, tracks=[], truth=[])["base"]
-    assert empty.songs == empty.in_catalog == empty.title_only == empty.no_track == 0
+    assert empty.songs == empty.in_catalog == empty.artist_confirmed == empty.no_track == 0

@@ -35,7 +35,7 @@ class TrackWindow:
 class BundleScore:
     songs: int
     in_catalog: int
-    title_only: int
+    artist_confirmed: int
     top1: int
     top3: int
     no_track: int
@@ -66,16 +66,13 @@ def evaluate(
     results: dict[str, BundleScore] = {}
     for name, bundle in references.items():
         catalog_ids: list[set[str]] = []
-        title_only = 0
+        artist_confirmed = 0
         for entry in ordered:
             title_matches = [
                 song for song in bundle.catalog if core_title(song.title) == core_title(entry.title)
             ]
-            matching = {
-                song.song_id for song in title_matches if same_artist(song.artist, entry.artist or "")
-            }
-            catalog_ids.append(matching)
-            title_only += bool(title_matches) and not matching
+            catalog_ids.append({song.song_id for song in title_matches})
+            artist_confirmed += any(same_artist(song.artist, entry.artist or "") for song in title_matches)
         reference_vectors = normalized(bundle.raw)
         top1: set[int] = set()
         top3: set[int] = set()
@@ -102,7 +99,7 @@ def evaluate(
         results[name] = BundleScore(
             songs=len(ordered),
             in_catalog=sum(bool(ids) for ids in catalog_ids),
-            title_only=title_only,
+            artist_confirmed=artist_confirmed,
             top1=len(top1),
             top3=len(top3),
             no_track=no_track,

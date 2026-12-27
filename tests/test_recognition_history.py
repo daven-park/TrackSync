@@ -312,6 +312,9 @@ def test_evaluate_cli_writes_scores_and_prints_tables(
     assert isinstance(scores, dict)
     base_score, other_score = scores["base"], scores["other"]
     assert isinstance(base_score, dict) and isinstance(other_score, dict)
+    assert base_score["artist_confirmed"] == 1
+    assert other_score["artist_confirmed"] == 0
+    assert "title_only" not in base_score and "title_only" not in other_score
     assert base_score["top1"] == 1
     assert base_score["wrong_max"] is None
     assert other_score["wrong_max"] == 1.0
@@ -336,8 +339,8 @@ def test_evaluate_cli_writes_scores_and_prints_tables(
         "22050",
     ]
     text = capsys.readouterr().out
-    assert "bundle\tsongs\tin_catalog" in text
-    assert "base\t1\t1\t0\t1\t1\t0\t-" in text
+    assert "bundle\tsongs\tin_catalog\tartist_confirmed\ttop1\ttop3\tno_track\twrong_max" in text
+    assert "base\t1\t1\t1\t1\t1\t0\t-" in text
     assert "other\t1\t0\t0\t0\t0\t0\t1.0000" in text
     assert "bundle\tthreshold\taccepted_correct\taccepted_wrong" in text
 

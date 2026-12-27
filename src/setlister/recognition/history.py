@@ -214,11 +214,11 @@ def _read_bundle(root: Path) -> Bundle:
 
 
 def _print_scores(scores: Mapping[str, BundleScore]) -> None:
-    print("bundle\tsongs\tin_catalog\ttitle_only\ttop1\ttop3\tno_track\twrong_max")
+    print("bundle\tsongs\tin_catalog\tartist_confirmed\ttop1\ttop3\tno_track\twrong_max")
     for name, score in scores.items():
         wrong = "-" if score.wrong_max is None else f"{score.wrong_max:.4f}"
         print(
-            f"{name}\t{score.songs}\t{score.in_catalog}\t{score.title_only}\t{score.top1}\t{score.top3}\t{score.no_track}\t{wrong}"
+            f"{name}\t{score.songs}\t{score.in_catalog}\t{score.artist_confirmed}\t{score.top1}\t{score.top3}\t{score.no_track}\t{wrong}"
         )
     print("bundle\tthreshold\taccepted_correct\taccepted_wrong")
     for name, score in scores.items():

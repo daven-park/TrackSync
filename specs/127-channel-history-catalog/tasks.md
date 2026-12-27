@@ -8,7 +8,7 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 |---|---|
 | AC-1 | T1 |
 | AC-2 | T2 |
-| AC-3 | T3, T3b |
+| AC-3 | T3, T8 (T4 전에 한다) |
 | AC-4 | T4 |
 | AC-5 | T5 |
 | AC-6 | T1~T6 |
@@ -53,7 +53,7 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - [ ] VERIFY
 - [ ] COMMIT
 
-### T3b 셋리스트 형식 보강·곡 확인을 기존 iTunes 클라이언트로 (계약 수정 반영)
+### T8 셋리스트 형식 보강·곡 확인을 기존 iTunes 클라이언트로 (계약 수정 반영)
 
 - 담당: Codex
 - AC: AC-1, AC-2, AC-3

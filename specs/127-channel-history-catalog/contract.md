@@ -139,9 +139,10 @@ def evaluate(*, references: Mapping[str, Bundle], queries: Mapping[int, npt.NDAr
 
 - `Bundle`: `catalog: list[CatalogSong]`(song_id·title·artist), `raw`, `ids`. 점수는 `recognition.clews.song_scores(normalized(q), normalized(raw), ids)[:3]` — 앱 `ClewsSongRanker.rank`와 같은 규칙.
 - 정답 대응: 셋리스트를 시각 순으로 두고 항목 i의 구간 `[t_i - 15, t_{i+1} - 15)`(마지막은 `+ 900`)에 곡 후보 `start`가 들면 그 곡. 어디에도 없으면 정답 없음.
-- 곡이 목록에 있음: 카탈로그에 `core_title`이 같고 `same_artist`인 곡이 있으면 그 song_id 집합. 제목만 같은 곡은 `title_only`로 따로 센다(목록 없음 취급).
+- 곡이 목록에 있음(2026-12-28 수정): 카탈로그에 `core_title`이 같은 곡이 있으면 그 song_id 집합(가수는 보지 않는다). 그중 `same_artist`인 곡이 있는 정답 곡 수를 `artist_confirmed`로 따로 센다.
+  이유: 곡 확인이 쓰는 iTunes US 상점은 가수를 영문으로 준다(`디핵`→`D-Hack & PATEKO`, `이문세`→`Lee Moon Sae`). 첫 실측에서 가수 규칙 때문에 맞힌 곡 4개가 오답으로 세어졌다. 같은 제목 다른 곡이 섞일 수 있어 `artist_confirmed`를 함께 본다.
 - 적중: 정답 곡의 곡 후보 중 하나라도 1위 song_id가 집합 안이면 `top1`, Top 3 안이면 `top3`(곡 단위).
-- `BundleScore`: `songs`(정답 곡 수), `in_catalog`, `title_only`, `top1`, `top3`, `no_track`(곡 후보가 없는 정답 곡), `wrong_max`(정답이 목록에 없는 곡 후보들의 1위 점수 최댓값, 없으면 `None`),
+- `BundleScore`: `songs`(정답 곡 수), `in_catalog`, `artist_confirmed`, `top1`, `top3`, `no_track`(곡 후보가 없는 정답 곡), `wrong_max`(정답이 목록에 없는 곡 후보들의 1위 점수 최댓값, 없으면 `None`),
   `thresholds`: 기준마다 `{"accepted_correct", "accepted_wrong"}` — 곡 후보 단위로 1위 점수 ≥ 기준인 것 중 1위가 정답 집합 안이면 correct, 아니면 wrong(정답 없음 포함).
 - 질의 임베딩 계산은 CLI(7절)가 한다: 곡 후보 시작부터 20초를 ffmpeg로 22,050 Hz 모노로 잘라 길이가 19.5~20.05초일 때만 `embed(wav, [(0, 20)])`(앱과 같은 규칙). 범위 밖이면 그 곡 후보는 질의 없음.
 

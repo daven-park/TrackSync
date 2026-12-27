@@ -85,7 +85,7 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 담당: Codex
 - AC: AC-5
 - 테스트: unit — tests/test_recognition_history_eval.py — `test_maps_tracks_to_setlist_windows`, `test_counts_catalog_title_only_and_hits`, `test_wrong_max_and_threshold_counts`, `test_songs_without_tracks`
-- 수정 파일: src/setlister/recognition/history_eval.py, tests/test_recognition_history_eval.py
+- 수정 파일: src/setlister/recognition/history_eval.py, tests/test_recognition_history_eval.py, src/setlister/recognition/history.py, tests/test_recognition_history.py
 - 커밋: `feat(catalog): score bundles against a ground-truth setlist`
 - 메모: contract 6절. 점수는 `setlister.recognition.clews.song_scores`·`normalized`를 그대로 쓴다(복제 금지). 손으로 계산 가능한 2차원 벡터로 기대값을 만든다.
 - [ ] RED

@@ -1,0 +1,404 @@
+from __future__ import annotations
+
+import json
+import wave
+from dataclasses import asdict
+from pathlib import Path
+from typing import Literal
+
+import httpx
+import numpy as np
+import numpy.typing as npt
+import pytest
+from pydantic import JsonValue, TypeAdapter
+
+from setlister.catalog.collect import CollectedSetlist
+from setlister.catalog.models import ItunesTrack
+from setlister.catalog.resolve import ResolvedSong
+from setlister.catalog.setlist import parse_setlist
+from setlister.ingest.channel import ChannelVideo
+from setlister.recognition import history
+from setlister.recognition.extend import Embed
+
+pytestmark = pytest.mark.unit
+
+
+def _json(path: Path) -> JsonValue:
+    return TypeAdapter(JsonValue).validate_json(path.read_bytes())
+
+
+def _wav(path: Path, duration: float) -> None:
+    with wave.open(str(path), "wb") as stream:
+        stream.setnchannels(1)
+        stream.setsampwidth(2)
+        stream.setframerate(100)
+        stream.writeframes(b"\x00\x00" * round(duration * 100))
+
+
+def _bundle(root: Path, title: str = "노래") -> Path:
+    root.mkdir()
+    (root / "catalog.json").write_text(
+        json.dumps(
+            {
+                "entries": [
+                    {
+                        "song_id": "it1",
+                        "title": title,
+                        "artist": "가수",
+                        "itunes_track_id": 1,
+                        "duration_seconds": 180,
+                        "origin": "seed",
+                    },
+                ]
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    np.savez(root / "references.npz", raw=np.array([[1, 0], [1, 0]], dtype=np.float32), ids=["it1", "it1"])
+    (root / "model").mkdir()
+    (root / "model/fixture").write_bytes(b"fixture model")
+    return root
+
+
+@pytest.mark.parametrize("filtering", [True, False])
+def test_collect_cli_filters_titles_and_passes_tab(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], filtering: bool
+) -> None:
+    listing: list[tuple[str, int, str]] = []
+    fetched: list[str] = []
+
+    def recent(
+        channel: str, limit: int, *, tab: Literal["streams", "videos"] = "streams"
+    ) -> list[ChannelVideo]:
+        listing.append((channel, limit, tab))
+        return [
+            ChannelVideo(video_id, title, "unused", None, None)
+            for video_id, title in [
+                ("sing", "노래 방송"),
+                ("talk", "잡담"),
+                ("missing", None),
+                ("excluded", "노래 합방"),
+            ]
+        ]
+
+    def run(args: list[str]) -> str:
+        video_id = args[-1].split("=")[-1]
+        fetched.append(video_id)
+        return json.dumps(
+            {"title": "영상 제목", "description": "\n".join(f"00:{i:02d} 노래{i}(가수)" for i in range(5))}
+        )
+
+    monkeypatch.setattr(history, "recent_streams", recent)
+    monkeypatch.setattr(history, "run_yt_dlp", run)
+    out = tmp_path / "collected"
+    args = ["collect", "--channel", "https://www.youtube.com/@fixture", "--limit", "7", "--out", str(out)]
+    if filtering:
+        args += ["--tab", "videos", "--title", "노래", "--exclude", "excluded"]
+    history.main(args)
+    assert listing == [("https://www.youtube.com/@fixture", 7, "videos" if filtering else "streams")]
+    assert fetched == (["sing"] if filtering else ["sing", "talk", "missing", "excluded"])
+    rows = TypeAdapter(list[CollectedSetlist]).validate_json((out / "setlists.json").read_bytes())
+    assert len(rows) == len(fetched)
+    assert rows[0].entries[0].raw == "노래0(가수)"
+    assert rows[0].source == "description"
+    assert "영상 제목" in (out / "setlists.json").read_text(encoding="utf-8")
+    assert json.loads(capsys.readouterr().out) == {"setlists": len(fetched)}
+
+
+def test_resolve_cli_counts_raw_once_and_deduplicates_songs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    calls: list[tuple[str, str]] = []
+    clients: list[httpx.Client] = []
+
+    class FakeItunesClient:
+        def __init__(self, client: httpx.Client) -> None:
+            clients.append(client)
+
+        def find_track(self, artist: str, title: str) -> ItunesTrack | None:
+            calls.append((artist, title))
+            if (artist, title) not in [("IU", "Drama"), ("", "Drama")]:
+                return None
+            return ItunesTrack(
+                trackId=12,
+                trackName="Drama",
+                artistName="IU",
+                artistId=7,
+                trackTimeMillis=185500,
+                previewUrl="https://audio.example.test/preview",
+            )
+
+    raw = "\n".join(
+        [
+            "00:01 Drama(IU) - 부른 사람",
+            "00:02 Drama(IU) - 부른 사람",
+            "00:03 Drama - 부른 사람",
+            "00:04 미확인 B",
+            "00:05 미확인 A",
+            "00:06 미확인 A",
+        ]
+    )
+    source = tmp_path / "setlists.json"
+    source.write_text(
+        json.dumps(
+            [asdict(CollectedSetlist("video", None, "comment", parse_setlist(raw)))], ensure_ascii=False
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(history, "ItunesClient", FakeItunesClient)
+    out = tmp_path / "resolved"
+    history.main(["resolve", "--setlists", str(source), "--out", str(out)])
+    assert _json(out / "resolved.json") == [
+        {
+            "song_id": "it12",
+            "title": "Drama",
+            "artist": "IU",
+            "itunes_track_id": 12,
+            "duration_seconds": 185.5,
+            "preview_url": "https://audio.example.test/preview",
+            "match": "artist",
+            "count": 3,
+        }
+    ]
+    assert _json(out / "unresolved.json") == [
+        {"raw": "미확인 A", "count": 2},
+        {"raw": "미확인 B", "count": 1},
+    ]
+    assert calls.count(("IU", "Drama")) == 1
+    assert calls.count(("", "미확인 A")) == 1
+    assert len(clients) == 1 and clients[0].is_closed
+    assert json.loads(capsys.readouterr().out) == {"resolved": 1, "unresolved": 2}
+
+
+def test_build_cli_writes_bundle_and_prints_report(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    base = _bundle(tmp_path / "base")
+    resolved = tmp_path / "resolved.json"
+    resolved.write_text(
+        json.dumps(
+            [
+                {
+                    **asdict(
+                        ResolvedSong(
+                            "it2", "新曲", "가수", 2, 200, "https://preview.example.test/new", "title"
+                        )
+                    ),
+                    "count": 4,
+                }
+            ],
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    previews = tmp_path / "previews.json"
+    previews.write_text('{"1": "https://preview.example.test/old"}', encoding="utf-8")
+    fetched: list[str] = []
+    decoded: dict[Path, str] = {}
+    loaded: list[Path] = []
+    windows_seen: list[list[tuple[float, float]]] = []
+    real_client = httpx.Client
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        fetched.append(str(request.url))
+        return httpx.Response(200, content=request.url.path.lstrip("/").encode())
+
+    def client_factory(*, headers: dict[str, str], timeout: float, follow_redirects: bool) -> httpx.Client:
+        return real_client(
+            transport=httpx.MockTransport(handler),
+            headers=headers,
+            timeout=timeout,
+            follow_redirects=follow_redirects,
+        )
+
+    def ffmpeg(command: list[str]) -> None:
+        assert command[:6] == ["ffmpeg", "-nostdin", "-v", "error", "-y", "-i"]
+        assert command[7:-1] == ["-vn", "-ac", "1", "-ar", "22050"]
+        destination = Path(command[-1])
+        decoded[destination] = Path(command[6]).read_text(encoding="utf-8")
+        _wav(destination, 30)
+
+    def embed(path: Path, windows: list[tuple[float, float]]) -> npt.NDArray[np.float32]:
+        windows_seen.append(windows)
+        return np.tile(
+            np.array([[1, 0] if decoded[path] == "old" else [0, 1]], dtype=np.float32), (len(windows), 1)
+        )
+
+    def load(bundle: Path) -> Embed:
+        loaded.append(bundle)
+        return embed
+
+    monkeypatch.setattr(history.httpx, "Client", client_factory)
+    monkeypatch.setattr(history, "run_ffmpeg", ffmpeg)
+    monkeypatch.setattr(history, "load_embed", load)
+    output = tmp_path / "extended"
+    history.main(
+        [
+            "build",
+            "--base",
+            str(base),
+            "--resolved",
+            str(resolved),
+            "--output",
+            str(output),
+            "--check-previews",
+            str(previews),
+        ]
+    )
+    report = json.loads(capsys.readouterr().out)
+    assert report == {
+        "added": ["it2"],
+        "skipped_existing": [],
+        "failed": [],
+        "checked": 1,
+        "min_check_cosine": 1.0,
+    }
+    assert loaded == [base]
+    assert fetched == ["https://preview.example.test/old", "https://preview.example.test/new"]
+    assert windows_seen == [[(0, 20), (10, 30)]] * 2
+    assert (output / "bundle-hashes.json").is_file()
+    assert "新曲" in (output / "catalog.json").read_text(encoding="utf-8")
+    with np.load(output / "references.npz", allow_pickle=False) as archive:
+        assert archive["ids"].tolist() == ["it1", "it1", "it2", "it2"]
+
+
+def test_evaluate_cli_writes_scores_and_prints_tables(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    base = _bundle(tmp_path / "base")
+    other = _bundle(tmp_path / "other", "목록 밖")
+    tracks = tmp_path / "tracks.json"
+    tracks.write_text('[{"track_id": 1, "start": 0}, {"track_id": 2, "start": 30}]', encoding="utf-8")
+    truth = tmp_path / "truth.txt"
+    truth.write_text("00:00 노래(가수)\n", encoding="utf-8")
+    loaded: list[Path] = []
+    embeddings: list[list[tuple[float, float]]] = []
+    commands: list[list[str]] = []
+
+    def ffmpeg(command: list[str]) -> None:
+        commands.append(command)
+        _wav(Path(command[-1]), 20)
+
+    def embed(path: Path, windows: list[tuple[float, float]]) -> npt.NDArray[np.float32]:
+        assert path.is_file()
+        embeddings.append(windows)
+        return np.array([[1, 0]], dtype=np.float32)
+
+    def load(bundle: Path) -> Embed:
+        loaded.append(bundle)
+        return embed
+
+    monkeypatch.setattr(history, "run_ffmpeg", ffmpeg)
+    monkeypatch.setattr(history, "load_embed", load)
+    output = tmp_path / "results/scores.json"
+    history.main(
+        [
+            "evaluate",
+            "--audio",
+            str(tmp_path / "audio"),
+            "--tracks",
+            str(tracks),
+            "--truth",
+            str(truth),
+            "--bundle",
+            f"base={base}",
+            f"other={other}",
+            "--out",
+            str(output),
+        ]
+    )
+    scores = _json(output)
+    assert isinstance(scores, dict)
+    base_score, other_score = scores["base"], scores["other"]
+    assert isinstance(base_score, dict) and isinstance(other_score, dict)
+    assert base_score["top1"] == 1
+    assert base_score["wrong_max"] is None
+    assert other_score["wrong_max"] == 1.0
+    assert loaded == [base]
+    assert embeddings == [[(0, 20)]] * 2
+    assert len(commands) == 2
+    assert commands[0][:-1] == [
+        "ffmpeg",
+        "-nostdin",
+        "-v",
+        "error",
+        "-ss",
+        "0.0",
+        "-t",
+        "20",
+        "-i",
+        str(tmp_path / "audio"),
+        "-vn",
+        "-ac",
+        "1",
+        "-ar",
+        "22050",
+    ]
+    text = capsys.readouterr().out
+    assert "bundle\tsongs\tin_catalog" in text
+    assert "base\t1\t1\t0\t1\t1\t0\t-" in text
+    assert "other\t1\t0\t0\t0\t0\t0\t1.0000" in text
+    assert "bundle\tthreshold\taccepted_correct\taccepted_wrong" in text
+
+
+@pytest.mark.parametrize("duration", [19.49, 19.5, 20.0, 20.05, 20.06])
+def test_query_window_length_rule(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, duration: float) -> None:
+    calls: list[Path] = []
+
+    def ffmpeg(command: list[str]) -> None:
+        _wav(Path(command[-1]), duration)
+
+    def embed(path: Path, windows: list[tuple[float, float]]) -> npt.NDArray[np.float32]:
+        calls.append(path)
+        assert windows == [(0, 20)]
+        return np.array([[1, 0]], dtype=np.float32)
+
+    monkeypatch.setattr(history, "run_ffmpeg", ffmpeg)
+    from setlister.recognition.history_eval import TrackWindow
+
+    queries = history.query_windows(tmp_path / "audio", [TrackWindow(1, 10)], embed)
+    assert list(queries) == ([1] if 19.5 <= duration <= 20.05 else [])
+    assert len(calls) == len(queries)
+    assert all(not path.exists() for path in calls)
+
+
+def test_adapters_delegate_to_existing_clews(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from setlister.recognition import clews
+
+    loaded: list[Path] = []
+    commands: list[list[str]] = []
+
+    def embed(path: Path, windows: list[tuple[float, float]]) -> npt.NDArray[np.float32]:
+        return np.ones((len(windows), 2), dtype=np.float32)
+
+    def load(path: Path) -> Embed:
+        loaded.append(path)
+        return embed
+
+    monkeypatch.setattr(clews, "load_embed", load)
+    monkeypatch.setattr(clews, "run_ffmpeg", commands.append)
+    assert history.load_embed(tmp_path) is embed
+    history.run_ffmpeg(["ffmpeg", "fixture"])
+    assert loaded == [tmp_path]
+    assert commands == [["ffmpeg", "fixture"]]
+
+
+@pytest.mark.parametrize("bundle", ["missing-equals", "=path", "name="])
+def test_cli_rejects_malformed_bundle_arguments(bundle: str) -> None:
+    with pytest.raises(SystemExit, match="2"):
+        history.main(
+            [
+                "evaluate",
+                "--audio",
+                "audio",
+                "--tracks",
+                "tracks",
+                "--truth",
+                "truth",
+                "--out",
+                "out",
+                "--bundle",
+                bundle,
+            ]
+        )

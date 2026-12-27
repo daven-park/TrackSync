@@ -1,0 +1,103 @@
+from __future__ import annotations
+
+import pytest
+
+from setlister.catalog.setlist import SetlistEntry, parse_setlist
+from setlister.catalog.text import core_title, norm, same_artist
+
+pytestmark = pytest.mark.unit
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        ("17:49 Drama(IU) - 공주님", [SetlistEntry(1069, "Drama", "IU")]),
+        (
+            "01:33:29 아픈 건 딱 질색이니까((여자)아이들) - 공주님",
+            [SetlistEntry(5609, "아픈 건 딱 질색이니까", "(여자)아이들")],
+        ),
+        ("02:18:18 OHAYO MY NIGHT (디핵 외 1명) - 너불", [SetlistEntry(8298, "OHAYO MY NIGHT", "디핵")]),
+        ("02:24:14 그리워하다(비투비) 김뿡 ★", [SetlistEntry(8654, "그리워하다", "비투비")]),
+        ("04:41:10 밤의 여왕 아리아 - 탬기세", [SetlistEntry(16870, "밤의 여왕 아리아", None)]),
+        ("05:37:04 고백(장범준.ver) - 김뿡", [SetlistEntry(20224, "고백", "장범준")]),
+        ("1:02:55 Yesterday(블락비) - 너불", [SetlistEntry(3775, "Yesterday", "블락비")]),
+        ("안녕하세요 오늘도 감사합니다", []),
+    ],
+)
+def test_parses_every_contract_example(line: str, expected: list[SetlistEntry]) -> None:
+    assert parse_setlist(line) == expected
+
+
+def test_sorts_by_time_and_skips_empty_titles() -> None:
+    assert parse_setlist(
+        "\n".join(
+            [
+                "  02:01 늦은 곡 (가수 VER.)  ",
+                "00:01 ()",
+                "00:02 ★☆♥♡",
+                "00:03 (가수)",
+                "00:04 - 가수",
+                "00:05 첫 곡(외 2명)",
+                "00:06 두 번째 곡(.ver)",
+                "00:07 세 번째 곡()",
+                "00:08 괄호 없는 곡 - 방송자",
+                "00:09 짝 없는 곡(가수 - 방송자",
+                "00:10 ★ 네 번째 곡 ♡ ( 가수 ) ☆",
+                "00:11 제목) (가수)",
+                "123:00 세 자리 분은 건너뜀",
+                "1:2 잘못된 초",
+                "00:00제목 앞 공백 없음",
+                "00:01:02:03 네 구간",
+            ]
+        )
+    ) == [
+        SetlistEntry(4, "- 가수", None),
+        SetlistEntry(5, "첫 곡", None),
+        SetlistEntry(6, "두 번째 곡", None),
+        SetlistEntry(7, "세 번째 곡", None),
+        SetlistEntry(8, "괄호 없는 곡", None),
+        SetlistEntry(9, "짝 없는 곡(가수", None),
+        SetlistEntry(10, "네 번째 곡", "가수"),
+        SetlistEntry(11, "제목)", "가수"),
+        SetlistEntry(121, "늦은 곡", "가수"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("title", "expected"),
+    [
+        ("거리에서 (feat. ASH ISLAND)", "거리에서"),
+        ("To. X", "tox"),
+        ("제목 (Feat 가수) [Live] - 버전", "제목"),
+        ("제목 [버전] [Live]", "제목"),
+        ("제목 (feat. 가수(그룹))", "제목"),
+        ("제목 (Live)", "제목live"),
+        ("제목 (feat. 가수", "제목feat가수"),
+        ("제목 [버전", "제목버전"),
+        ("제목 )", "제목"),
+        ("제목 ]", "제목"),
+        ("", ""),
+        ("  ＡＢＣ１２３ 가 나 カタカナ ひらがな 漢字 ♡!", "abc123가나カタカナひらがな漢字"),
+    ],
+)
+def test_core_title_strips_feat_and_tails(title: str, expected: str) -> None:
+    assert core_title(title) == expected
+
+
+@pytest.mark.parametrize(
+    ("left", "right", "expected"),
+    [
+        ("IU", "iu", True),
+        ("아이유 IU", "IU", True),
+        ("IU", "아이유 IU", True),
+        ("(여자)아이들", "여자아이들", True),
+        ("가수 A", "가수 B", False),
+        ("IU", "아이유", False),
+        ("", "IU", False),
+        ("IU", "★", False),
+        ("", "", False),
+    ],
+)
+def test_same_artist_needs_containment(left: str, right: str, expected: bool) -> None:
+    assert same_artist(left, right) is expected
+    assert norm(" Ｔｏ． Ｘ! ") == "tox"

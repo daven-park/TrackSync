@@ -116,7 +116,7 @@ def preview_windows(duration: float) -> list[tuple[float, float]]
 def build_bundle(base: Path, output: Path, songs: Sequence[ResolvedSong], *, embed: Embed, fetch: Fetch, decode: Decode, reference_previews: Mapping[int, str], check_songs: int = 3) -> BuildReport
 ```
 
-- `preview_windows`: 길이 < 20이면 `[(0, duration)]`, 아니면 시작 0부터 10초 간격, 끝이 길이를 넘지 않는 20초 창들(30초 → `[(0,20),(10,30)]`, 29초 → `[(0,20)]`).
+- `preview_windows`: `setlister.pipeline.recognition_eval.chunk_windows(duration, window=20, hop=10)`와 같은 규칙(recognition은 pipeline을 import할 수 없어 같은 규칙을 둔다): 길이 < 20이면 `[(0, duration)]`, 아니면 0부터 10초 간격으로 끝이 길이를 넘지 않는 20초 창들, 마지막 창 끝이 길이보다 짧으면 `(duration - 20, duration)`을 더한다(30초 → `[(0,20),(10,30)]`, 29.98초 → `[(0,20),(9.98,29.98)]`, 20초 → `[(0,20)]`). 2026-12-28 수정: 처음 계약은 끝 맞춤 창을 빠뜨려 실제 069 미리듣기(29.98초)에서 재현 검사가 멈췄다(첫 창 코사인 1.0).
 - 기존 `catalog.json`의 `itunes_track_id`와 같은 곡, 같은 호출 안의 중복은 넣지 않는다(`skipped_existing`).
 - 새 항목: `{"song_id","title","artist","itunes_track_id","duration_seconds","origin": "channel"}` (`match`·`preview_url`은 넣지 않는다). `catalog.json`은 기존 최상위 키를 유지하고 `entries` = 기존 + 새 항목(입력 순서).
 - `references.npz`: `raw`(기존 + 새 벡터, float32), `norms`(각 행 L2 노름), `ids`(행별 song_id). 새 곡 하나의 창들은 연속 행.

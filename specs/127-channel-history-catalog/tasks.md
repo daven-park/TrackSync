@@ -22,10 +22,10 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: src/setlister/catalog/__init__.py, src/setlister/catalog/text.py, src/setlister/catalog/setlist.py, tests/test_catalog_setlist.py
 - 커밋: `feat(catalog): parse timestamped setlists`
 - 메모: contract 1·2절. 중첩 괄호는 깊이를 세어 짝을 찾는다(정규식 하나로 하지 말 것).
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T2 지난 방송 셋리스트 수집기
 
@@ -35,10 +35,10 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: src/setlister/catalog/collect.py, tests/test_catalog_collect.py
 - 커밋: `feat(catalog): collect past stream setlists from comments`
 - 메모: contract 3절. 영상 목록은 `setlister.ingest.channel.recent_streams`·`ChannelVideo`를 그대로 쓴다(새로 만들지 말 것). JSON은 `json.loads` 뒤 isinstance로 좁힌다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T3 iTunes 곡 확인
 
@@ -48,10 +48,10 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: src/setlister/catalog/resolve.py, tests/test_catalog_resolve.py
 - 커밋: `feat(catalog): resolve setlist songs to iTunes previews`
 - 메모: contract 4절. 재시도 규칙은 "가수가 있고 첫 검색에서 일치가 없을 때만 제목만으로 한 번".
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T8 셋리스트 형식 보강·곡 확인을 기존 iTunes 클라이언트로 (계약 수정 반영)
 
@@ -62,10 +62,10 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: src/setlister/catalog/setlist.py, src/setlister/catalog/collect.py, src/setlister/catalog/resolve.py, src/setlister/ingest/channel.py, tests/test_catalog_setlist.py, tests/test_catalog_collect.py, tests/test_catalog_resolve.py, tests/test_channel.py
 - 커밋: `fix(catalog): handle real setlist formats and reuse the iTunes client`
 - 메모: contract 0·2·3·4절. `itunes_search`는 삭제. `recent_streams`의 기존 호출부는 건드리지 않는다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T4 확장 번들 빌더
 
@@ -75,10 +75,10 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: src/setlister/recognition/extend.py, tests/test_recognition_extend.py
 - 커밋: `feat(catalog): build an extended recognition bundle`
 - 메모: contract 0·5절(2026-12-28: `catalog/build.py`는 019의 기존 모듈이라 쓰지 않는다 — 첫 시도는 아키텍처 검사로 STOPPED). 테스트는 tmp_path에 작은 가짜 번들(카탈로그 2곡, 4×8 벡터, model/code 더미 파일)을 만들고 가짜 embed·fetch·decode를 넘긴다. `recognition/bundle.py`의 FILE_HASHES는 건드리지 않는다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T5 069 대비 측정기
 
@@ -88,10 +88,10 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: src/setlister/recognition/history_eval.py, tests/test_recognition_history_eval.py, src/setlister/recognition/history.py, tests/test_recognition_history.py
 - 커밋: `feat(catalog): score bundles against a ground-truth setlist`
 - 메모: contract 6절. 점수는 `setlister.recognition.clews.song_scores`·`normalized`를 그대로 쓴다(복제 금지). 손으로 계산 가능한 2차원 벡터로 기대값을 만든다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T6 CLI
 
@@ -101,10 +101,10 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: src/setlister/recognition/history.py, tests/test_recognition_history.py
 - 커밋: `feat(catalog): add the channel history catalog CLI`
 - 메모: contract 7절. argparse. 실제 ffmpeg 명령은 `recognition/clews.py` `ClewsSongRanker.rank`의 명령과 같은 인자(`-ss start -t 20 -i audio -vn -ac 1 -ar 22050`). 미리듣기 디코딩은 `-i src -vn -ac 1 -ar 22050 out.wav` 후 `wave`로 길이.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T7 실제 채널로 수집·빌드·측정 (Claude, 로컬)
 

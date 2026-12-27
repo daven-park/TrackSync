@@ -37,7 +37,10 @@ class _ReferenceSong:
 def preview_windows(duration: float) -> list[tuple[float, float]]:
     if duration < 20:
         return [(0.0, duration)]
-    return [(float(start), float(start + 20)) for start in range(0, int(duration - 20) + 1, 10)]
+    windows = [(float(start), float(start + 20)) for start in range(0, int(duration - 20) + 1, 10)]
+    if windows[-1][1] < duration:
+        windows.append((duration - 20, duration))
+    return windows
 
 
 def _preview_vectors(

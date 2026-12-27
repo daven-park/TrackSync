@@ -1,0 +1,139 @@
+# 127 계약 — 채널 이력 비교 목록
+
+새 패키지 `src/setlister/catalog/`. `setlister.api`·`setlister.db`를 import하지 않는다. 데이터 타입은 `@dataclass(frozen=True)`.
+외부 호출(yt-dlp 하위 프로세스, iTunes HTTP, ffmpeg, CLEWS 임베딩)은 모두 인자로 주입해 테스트에서 가짜로 바꾼다. torch·librosa는 테스트에서 import하지 않는다.
+
+## 1. 공통 — `catalog/text.py`
+
+- `norm(value: str) -> str`: NFKC → 소문자 → 한글·가나·한자·영숫자 외 제거.
+- `core_title(value: str) -> str`: 끝의 `(feat. …)`·`(Feat …)`·`[…]`·` - …` 꼬리 하나씩 반복 제거 뒤 `norm`. 예: `거리에서 (feat. ASH ISLAND)` → `거리에서`, `To. X` → `tox`.
+- `same_artist(a: str, b: str) -> bool`: `norm(a)`·`norm(b)` 둘 다 비어 있지 않고 한쪽이 다른 쪽에 포함.
+
+## 2. 셋리스트 파서 — `catalog/setlist.py`
+
+```python
+@dataclass(frozen=True)
+class SetlistEntry:
+    seconds: int
+    title: str
+    artist: str | None
+
+def parse_setlist(text: str) -> list[SetlistEntry]
+```
+
+- 줄 규칙: `^\s*(?:(\d{1,2}):)?(\d{1,2}):(\d{2})\s+(.+?)\s*$`. 시각은 `h:mm:ss` 또는 `mm:ss`. 그 밖의 줄은 건너뛴다. 결과는 시각 순.
+- 나머지 글: 기호 `★☆♥♡` 제거, 앞뒤 공백 정리.
+- 깊이 0의 첫 `(`가 있으면 `title` = 그 앞(공백 정리), `artist` = 짝이 맞는 `)`까지의 안쪽(중첩 괄호 유지). 짝이 없으면 괄호 규칙을 쓰지 않는다.
+- 괄호가 없으면 첫 ` - ` 앞이 `title`, `artist=None`.
+- `artist` 정리: 끝의 `\s*외\s*\d+명`, 끝의 `\.?\s*ver\.?`(대소문자 무시) 제거. 비면 `None`.
+- `title`이 비면 그 줄은 건너뛴다.
+
+| 입력 줄 | seconds | title | artist |
+|---|---|---|---|
+| `17:49 Drama(IU) - 공주님` | 1069 | `Drama` | `IU` |
+| `01:33:29 아픈 건 딱 질색이니까((여자)아이들) - 공주님` | 5609 | `아픈 건 딱 질색이니까` | `(여자)아이들` |
+| `02:18:18 OHAYO MY NIGHT (디핵 외 1명) - 너불` | 8298 | `OHAYO MY NIGHT` | `디핵` |
+| `02:24:14 그리워하다(비투비) 김뿡 ★` | 8654 | `그리워하다` | `비투비` |
+| `04:41:10 밤의 여왕 아리아 - 탬기세` | 16870 | `밤의 여왕 아리아` | `None` |
+| `05:37:04 고백(장범준.ver) - 김뿡` | 20224 | `고백` | `장범준` |
+| `1:02:55 Yesterday(블락비) - 너불` | 3775 | `Yesterday` | `블락비` |
+| `안녕하세요 오늘도 감사합니다` | (건너뜀) | | |
+
+## 3. 수집기 — `catalog/collect.py`
+
+```python
+@dataclass(frozen=True)
+class CollectedSetlist:
+    video_id: str
+    title: str | None
+    source: Literal["description", "comment"]
+    entries: list[SetlistEntry]
+
+RunYtDlp = Callable[[list[str]], str]   # 표준 출력. 실패는 CollectError
+
+def video_texts(run: RunYtDlp, video_id: str) -> tuple[str | None, list[str]]   # (title, [설명란, 댓글...])
+def pick_setlist(texts: list[str]) -> tuple[int, list[SetlistEntry]] | None
+def collect(run: RunYtDlp, videos: Sequence[ChannelVideo], exclude: set[str]) -> list[CollectedSetlist]
+```
+
+- `video_texts` 명령(정확히): `["yt-dlp", "--skip-download", "--write-comments", "--no-warnings", "--extractor-args", "youtube:max_comments=200,all,0,0;comment_sort=top", "-J", "--", f"https://www.youtube.com/watch?v={video_id}"]`.
+  JSON의 `title`, `description`(문자열이면 첫 항목, 아니면 빈 문자열), `comments[].text`(문자열만, 순서 유지).
+- `pick_setlist`: 각 글을 `parse_setlist`. 항목 5개 이상인 글 중 항목 수가 가장 많은 것, 같으면 앞의 것. 없으면 `None`. 반환 인덱스 0이면 `description`.
+- `collect`: `exclude`에 든 영상은 부르지 않는다. 한 영상의 `CollectError`는 그 영상만 건너뛴다(나머지 계속). 셋리스트가 없는 영상은 결과에 없다.
+- 실제 실행기 `run_yt_dlp(args) -> str`: `subprocess.run(..., capture_output=True, text=True, encoding="utf-8", timeout=300, check=False)`, 0이 아니거나 시간 초과면 `CollectError`.
+- 영상 목록은 `setlister.ingest.channel.recent_streams(channel_url, limit)`를 그대로 쓴다.
+
+## 4. 곡 확인 — `catalog/resolve.py`
+
+```python
+@dataclass(frozen=True)
+class ResolvedSong:
+    song_id: str            # f"it{itunes_track_id}"
+    title: str
+    artist: str
+    itunes_track_id: int
+    duration_seconds: float # trackTimeMillis / 1000, 없으면 0.0
+    preview_url: str
+
+Search = Callable[[str], list[Mapping[str, object]]]   # iTunes results 배열
+
+def resolve(entry: SetlistEntry, search: Search) -> ResolvedSong | None
+```
+
+- 검색어: `f"{entry.title} {entry.artist}"`(가수 없으면 제목만). 결과 중 `kind == "song"`이고 `trackId`(int)·`trackName`·`artistName`·`previewUrl`(str)이 있는 것만.
+- 일치: `core_title(trackName) == core_title(entry.title)` 이고, 가수가 있으면 `same_artist(artistName, entry.artist)`. 첫 일치를 고른다.
+- 가수가 있는데 제목만 맞고 가수가 안 맞으면 → 검색어를 제목만으로 한 번 더 검색해 같은 규칙. 그래도 없으면 `None`(한글·영문 가수 표기 차이는 `None`으로 남기고 사람이 본다).
+- 실제 검색 `itunes_search(client: httpx.Client) -> Search`: `GET https://itunes.apple.com/search` params `term`, `country=KR`, `entity=song`, `limit=10`; 요청 사이 3초 간격(`time.sleep`, 주입 가능). 오류는 빈 목록.
+
+## 5. 확장 번들 — `catalog/build.py`
+
+```python
+Embed = Callable[[Path, list[tuple[float, float]]], npt.NDArray[np.float32]]   # recognition.clews.load_embed와 같은 모양
+Fetch = Callable[[str, Path], None]     # 미리듣기 주소 → 파일
+Decode = Callable[[Path, Path], float]  # 원본 → 22,050 Hz 모노 WAV, 길이(초)
+
+def preview_windows(duration: float) -> list[tuple[float, float]]
+def build_bundle(base: Path, output: Path, songs: Sequence[ResolvedSong], *, embed: Embed, fetch: Fetch, decode: Decode, check_songs: int = 3) -> BuildReport
+```
+
+- `preview_windows`: 길이 < 20이면 `[(0, duration)]`, 아니면 시작 0부터 10초 간격, 끝이 길이를 넘지 않는 20초 창들(30초 → `[(0,20),(10,30)]`, 29초 → `[(0,20)]`).
+- 기존 `catalog.json`의 `itunes_track_id`와 같은 곡, 같은 호출 안의 중복은 넣지 않는다(`skipped_existing`).
+- 새 항목: `{"song_id","title","artist","itunes_track_id","duration_seconds","origin": "channel"}`. `catalog.json`은 기존 최상위 키를 유지하고 `entries` = 기존 + 새 항목(입력 순서).
+- `references.npz`: `raw`(기존 + 새 벡터, float32), `norms`(각 행 L2 노름), `ids`(행별 song_id). 새 곡 하나의 창들은 연속 행.
+- 재현 검사: 기존 카탈로그 앞에서부터 `check_songs`곡을 069 방식으로 다시 임베딩(미리듣기 주소가 없으면 `itunes_search`가 아니라 호출자가 넘긴 `reference_previews: Mapping[int, str]`에서 찾는다 — 없으면 그 곡 건너뜀)해 같은 song_id 기존 행과 행별 코사인 ≥ 0.999가 아니면 `ValueError("reference method does not reproduce")`로 멈추고 `output`을 만들지 않는다.
+- 한 곡의 다운로드·디코딩·임베딩 실패는 그 곡만 `failed`에 넣고 계속.
+- 그 밖의 번들 파일(`model/**`, `code/**`, `catalog-search-aliases.json`)은 바이트 그대로 복사. 임시 디렉터리에서 만든 뒤 `output`으로 옮긴다(이미 있으면 `FileExistsError`).
+- `output/bundle-hashes.json`: 번들 파일별 SHA-256(`bundle-hashes.json` 자신 제외, `/` 경로, 키 정렬).
+- `BuildReport`: `added`, `skipped_existing`, `failed`(song_id 목록), `checked`(재현 검사 곡 수), `min_check_cosine`.
+
+## 6. 측정 — `catalog/evaluate.py`
+
+```python
+@dataclass(frozen=True)
+class TrackWindow:
+    track_id: int
+    start: float
+
+def evaluate(*, references: Mapping[str, Bundle], queries: Mapping[int, npt.NDArray[np.float32]], tracks: Sequence[TrackWindow], truth: Sequence[SetlistEntry], thresholds: Sequence[float] = (0.58, 0.65, 0.70, 0.75)) -> dict[str, BundleScore]
+```
+
+- `Bundle`: `catalog: list[CatalogSong]`(song_id·title·artist), `raw`, `ids`. 점수는 `recognition.clews.song_scores(normalized(q), normalized(raw), ids)[:3]` — 앱 `ClewsSongRanker.rank`와 같은 규칙.
+- 정답 대응: 셋리스트를 시각 순으로 두고 항목 i의 구간 `[t_i - 15, t_{i+1} - 15)`(마지막은 `+ 900`)에 곡 후보 `start`가 들면 그 곡. 어디에도 없으면 정답 없음.
+- 곡이 목록에 있음: 카탈로그에 `core_title`이 같고 `same_artist`인 곡이 있으면 그 song_id 집합. 제목만 같은 곡은 `title_only`로 따로 센다(목록 없음 취급).
+- 적중: 정답 곡의 곡 후보 중 하나라도 1위 song_id가 집합 안이면 `top1`, Top 3 안이면 `top3`(곡 단위).
+- `BundleScore`: `songs`(정답 곡 수), `in_catalog`, `title_only`, `top1`, `top3`, `no_track`(곡 후보가 없는 정답 곡), `wrong_max`(정답이 목록에 없는 곡 후보들의 1위 점수 최댓값, 없으면 `None`),
+  `thresholds`: 기준마다 `{"accepted_correct", "accepted_wrong"}` — 곡 후보 단위로 1위 점수 ≥ 기준인 것 중 1위가 정답 집합 안이면 correct, 아니면 wrong(정답 없음 포함).
+- 질의 임베딩 계산은 CLI(7절)가 한다: 곡 후보 시작부터 20초를 ffmpeg로 22,050 Hz 모노로 잘라 길이가 19.5~20.05초일 때만 `embed(wav, [(0, 20)])`(앱과 같은 규칙). 범위 밖이면 그 곡 후보는 질의 없음.
+
+## 7. CLI — `catalog/__main__.py` (`python -m setlister.catalog`)
+
+| 하위 명령 | 인자 | 출력 |
+|---|---|---|
+| `collect` | `--channel URL --limit N --exclude ID ... --out DIR` | `DIR/setlists.json`(CollectedSetlist 목록) |
+| `resolve` | `--setlists FILE --out DIR` | `DIR/resolved.json`, `DIR/unresolved.json`(곡별 등장 횟수 포함, 등장 많은 순) |
+| `build` | `--base DIR --resolved FILE --output DIR [--check-previews FILE]` | 새 번들, 표준 출력에 BuildReport JSON |
+| `evaluate` | `--audio FILE --tracks FILE --truth FILE --bundle NAME=DIR ... --out FILE` | 6절 결과 JSON, 표준 출력에 표 |
+
+- `--tracks`: `[{"track_id": int, "start": float}]` JSON. `--truth`: 셋리스트 원문 텍스트(UTF-8).
+- 실제 임베더는 `setlister.recognition.clews.load_embed(bundle)`(지연 import), ffmpeg 호출은 `recognition.clews.run_ffmpeg`.
+- 모든 파일은 UTF-8, JSON은 `ensure_ascii=False, indent=2`.

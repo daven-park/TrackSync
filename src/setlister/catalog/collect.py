@@ -8,7 +8,7 @@ from typing import Literal
 
 from pydantic import JsonValue
 
-from setlister.catalog.setlist import SetlistEntry, parse_setlist
+from setlister.catalog.setlist import SetlistEntry, is_songlike, parse_setlist
 from setlister.ingest.channel import ChannelVideo
 
 RunYtDlp = Callable[[list[str]], str]
@@ -61,10 +61,13 @@ def video_texts(run: RunYtDlp, video_id: str) -> tuple[str | None, list[str]]:
 
 def pick_setlist(texts: list[str]) -> tuple[int, list[SetlistEntry]] | None:
     best: tuple[int, list[SetlistEntry]] | None = None
+    best_count = 0
     for index, text in enumerate(texts):
         entries = parse_setlist(text)
-        if len(entries) >= 5 and (best is None or len(entries) > len(best[1])):
+        count = sum(is_songlike(entry) for entry in entries)
+        if count >= 5 and count > best_count:
             best = index, entries
+            best_count = count
     return best
 
 

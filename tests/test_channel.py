@@ -9,6 +9,22 @@ from setlister.ingest.channel import ChannelReadError, ChannelVideo, normalize_c
 pytestmark = pytest.mark.unit
 
 
+def test_recent_streams_can_read_the_videos_tab(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("SETLISTER_FAKE_CHANNEL_STREAMS", raising=False)
+    channel = "https://www.youtube.com/@fixture"
+    with patch(
+        "subprocess.run", return_value=subprocess.CompletedProcess([], 0, stdout='{"entries": []}')
+    ) as run:
+        assert recent_streams(channel, 7, tab="videos") == []
+        run.assert_called_once_with(
+            ["yt-dlp", "--flat-playlist", "-J", "--playlist-end", "7", f"{channel}/videos"],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=60,
+        )
+
+
 @pytest.mark.parametrize(
     ("value", "expected"),
     [

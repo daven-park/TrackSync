@@ -13,6 +13,11 @@ class SetlistEntry:
     seconds: int
     title: str
     artist: str | None
+    raw: str
+
+
+def is_songlike(entry: SetlistEntry) -> bool:
+    return entry.artist is not None or " - " in entry.raw
 
 
 def _parts(value: str) -> tuple[str, str | None]:
@@ -38,8 +43,9 @@ def parse_setlist(text: str) -> list[SetlistEntry]:
         if match is None:
             continue
         hours, minutes, seconds, value = match.groups()
-        title, artist = _parts(value.translate(_SYMBOLS).strip())
+        raw = value.translate(_SYMBOLS).strip()
+        title, artist = _parts(raw)
         if title:
             time = int(hours or 0) * 3600 + int(minutes) * 60 + int(seconds)
-            entries.append(SetlistEntry(time, title, artist))
+            entries.append(SetlistEntry(time, title, artist, raw))
     return sorted(entries, key=lambda entry: entry.seconds)

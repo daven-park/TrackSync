@@ -1,16 +1,13 @@
 from __future__ import annotations
 
-import time
-from collections.abc import Callable, Mapping
+import re
 from dataclasses import dataclass
+from typing import Literal, Protocol
 
-import httpx
-from pydantic import JsonValue
-
+from setlister.catalog.itunes import ItunesError
+from setlister.catalog.models import ItunesTrack
 from setlister.catalog.setlist import SetlistEntry
 from setlister.catalog.text import core_title, same_artist
-
-Search = Callable[[str], list[Mapping[str, object]]]
 
 
 @dataclass(frozen=True)
@@ -21,65 +18,49 @@ class ResolvedSong:
     itunes_track_id: int
     duration_seconds: float
     preview_url: str
+    match: Literal["artist", "title"]
 
 
-def _match(entry: SetlistEntry, results: list[Mapping[str, object]]) -> ResolvedSong | None:
-    for result in results:
-        track_id = result.get("trackId")
-        title = result.get("trackName")
-        artist = result.get("artistName")
-        preview = result.get("previewUrl")
-        if (
-            result.get("kind") != "song"
-            or not isinstance(track_id, int)
-            or isinstance(track_id, bool)
-            or not isinstance(title, str)
-            or not isinstance(artist, str)
-            or not isinstance(preview, str)
-        ):
-            continue
-        if core_title(title) != core_title(entry.title) or (
-            entry.artist and not same_artist(artist, entry.artist)
-        ):
-            continue
-        millis = result.get("trackTimeMillis")
-        duration = millis / 1000 if isinstance(millis, (int, float)) and not isinstance(millis, bool) else 0.0
-        return ResolvedSong(f"it{track_id}", title, artist, track_id, duration, preview)
-    return None
+class FindTrack(Protocol):
+    def find_track(self, artist: str, title: str) -> ItunesTrack | None: ...  # pragma: no cover
 
 
-def resolve(entry: SetlistEntry, search: Search) -> ResolvedSong | None:
-    term = f"{entry.title} {entry.artist}" if entry.artist else entry.title
-    song = _match(entry, search(term))
-    if song is None and entry.artist:
-        return _match(entry, search(entry.title))
-    return song
+def candidates(entry: SetlistEntry) -> list[tuple[str, str]]:
+    if entry.artist:
+        pairs = [(entry.artist, entry.title), ("", entry.title)]
+    elif " - " in entry.raw:
+        left, right = entry.raw.split(" - ", 1)
+        left = left.strip()
+        right = re.split(r"\s{2,}", right)[0].strip()
+        pairs = [(left, right), (right, left), ("", left), ("", right)]
+    else:
+        pairs = [("", entry.title)]
+    unique: list[tuple[str, str]] = []
+    for pair in pairs:
+        if pair[1] and pair not in unique:
+            unique.append(pair)
+    return unique
 
 
-def itunes_search(client: httpx.Client, sleep: Callable[[float], None] = time.sleep) -> Search:
-    asked = False
-
-    def search(term: str) -> list[Mapping[str, object]]:
-        nonlocal asked
-        if asked:
-            sleep(3.0)
-        asked = True
+def resolve(entry: SetlistEntry, client: FindTrack) -> ResolvedSong | None:
+    for artist, title in candidates(entry):
         try:
-            response = client.get(
-                "https://itunes.apple.com/search",
-                params={"term": term, "country": "KR", "entity": "song", "limit": 10},
-            )
-            response.raise_for_status()
-            data: JsonValue = response.json()
-        except (httpx.HTTPError, ValueError):
-            return []
-        results = data.get("results") if isinstance(data, dict) else None
-        if not isinstance(results, list):
-            return []
-        rows: list[Mapping[str, object]] = []
-        for result in results:
-            if isinstance(result, dict):
-                rows.append(result)
-        return rows
-
-    return search
+            track = client.find_track(artist, title)
+        except ItunesError:
+            continue
+        if track is None or not isinstance(track.previewUrl, str):
+            continue
+        if core_title(track.trackName) != core_title(title):
+            continue
+        if artist and not same_artist(track.artistName, artist):
+            continue
+        return ResolvedSong(
+            f"it{track.trackId}",
+            track.trackName,
+            track.artistName,
+            track.trackId,
+            track.trackTimeMillis / 1000,
+            track.previewUrl,
+            "artist" if artist else "title",
+        )
+    return None

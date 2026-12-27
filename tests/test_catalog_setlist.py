@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from setlister.catalog.setlist import SetlistEntry, parse_setlist
+from setlister.catalog.setlist import SetlistEntry, is_songlike, parse_setlist
 from setlister.catalog.text import core_title, norm, same_artist
 
 pytestmark = pytest.mark.unit
@@ -11,16 +11,38 @@ pytestmark = pytest.mark.unit
 @pytest.mark.parametrize(
     ("line", "expected"),
     [
-        ("17:49 Drama(IU) - 공주님", [SetlistEntry(1069, "Drama", "IU")]),
+        ("17:49 Drama(IU) - 공주님", [SetlistEntry(1069, "Drama", "IU", "Drama(IU) - 공주님")]),
         (
             "01:33:29 아픈 건 딱 질색이니까((여자)아이들) - 공주님",
-            [SetlistEntry(5609, "아픈 건 딱 질색이니까", "(여자)아이들")],
+            [
+                SetlistEntry(
+                    5609,
+                    "아픈 건 딱 질색이니까",
+                    "(여자)아이들",
+                    "아픈 건 딱 질색이니까((여자)아이들) - 공주님",
+                )
+            ],
         ),
-        ("02:18:18 OHAYO MY NIGHT (디핵 외 1명) - 너불", [SetlistEntry(8298, "OHAYO MY NIGHT", "디핵")]),
-        ("02:24:14 그리워하다(비투비) 김뿡 ★", [SetlistEntry(8654, "그리워하다", "비투비")]),
-        ("04:41:10 밤의 여왕 아리아 - 탬기세", [SetlistEntry(16870, "밤의 여왕 아리아", None)]),
-        ("05:37:04 고백(장범준.ver) - 김뿡", [SetlistEntry(20224, "고백", "장범준")]),
-        ("1:02:55 Yesterday(블락비) - 너불", [SetlistEntry(3775, "Yesterday", "블락비")]),
+        (
+            "02:18:18 OHAYO MY NIGHT (디핵 외 1명) - 너불",
+            [SetlistEntry(8298, "OHAYO MY NIGHT", "디핵", "OHAYO MY NIGHT (디핵 외 1명) - 너불")],
+        ),
+        (
+            "02:24:14 그리워하다(비투비) 김뿡 ★",
+            [SetlistEntry(8654, "그리워하다", "비투비", "그리워하다(비투비) 김뿡")],
+        ),
+        (
+            "04:41:10 밤의 여왕 아리아 - 탬기세",
+            [SetlistEntry(16870, "밤의 여왕 아리아", None, "밤의 여왕 아리아 - 탬기세")],
+        ),
+        (
+            "05:37:04 고백(장범준.ver) - 김뿡",
+            [SetlistEntry(20224, "고백", "장범준", "고백(장범준.ver) - 김뿡")],
+        ),
+        (
+            "1:02:55 Yesterday(블락비) - 너불",
+            [SetlistEntry(3775, "Yesterday", "블락비", "Yesterday(블락비) - 너불")],
+        ),
         ("안녕하세요 오늘도 감사합니다", []),
     ],
 )
@@ -51,16 +73,33 @@ def test_sorts_by_time_and_skips_empty_titles() -> None:
             ]
         )
     ) == [
-        SetlistEntry(4, "- 가수", None),
-        SetlistEntry(5, "첫 곡", None),
-        SetlistEntry(6, "두 번째 곡", None),
-        SetlistEntry(7, "세 번째 곡", None),
-        SetlistEntry(8, "괄호 없는 곡", None),
-        SetlistEntry(9, "짝 없는 곡(가수", None),
-        SetlistEntry(10, "네 번째 곡", "가수"),
-        SetlistEntry(11, "제목)", "가수"),
-        SetlistEntry(121, "늦은 곡", "가수"),
+        SetlistEntry(4, "- 가수", None, "- 가수"),
+        SetlistEntry(5, "첫 곡", None, "첫 곡(외 2명)"),
+        SetlistEntry(6, "두 번째 곡", None, "두 번째 곡(.ver)"),
+        SetlistEntry(7, "세 번째 곡", None, "세 번째 곡()"),
+        SetlistEntry(8, "괄호 없는 곡", None, "괄호 없는 곡 - 방송자"),
+        SetlistEntry(9, "짝 없는 곡(가수", None, "짝 없는 곡(가수 - 방송자"),
+        SetlistEntry(10, "네 번째 곡", "가수", "네 번째 곡  ( 가수 )"),
+        SetlistEntry(11, "제목)", "가수", "제목) (가수)"),
+        SetlistEntry(121, "늦은 곡", "가수", "늦은 곡 (가수 VER.)"),
     ]
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("곡(가수) - 부른 사람", True),
+        ("가수 - 곡  부른 사람", True),
+        ("곡 - 부른 사람", True),
+        ("곡(가수)", True),
+        ("재미있는 장면", False),
+        ("곡()", False),
+    ],
+)
+def test_is_songlike_distinguishes_highlights(raw: str, expected: bool) -> None:
+    (entry,) = parse_setlist(f"00:01 {raw}")
+    assert entry.raw == raw
+    assert is_songlike(entry) is expected
 
 
 @pytest.mark.parametrize(

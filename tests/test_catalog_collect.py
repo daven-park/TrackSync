@@ -13,7 +13,7 @@ from setlister.catalog.collect import (
     run_yt_dlp,
     video_texts,
 )
-from setlister.catalog.setlist import SetlistEntry
+from setlister.catalog.setlist import SetlistEntry, parse_setlist
 from setlister.ingest.channel import ChannelVideo
 
 pytestmark = pytest.mark.unit
@@ -24,7 +24,9 @@ def _text(count: int, prefix: str = "곡") -> str:
 
 
 def _entries(count: int, prefix: str = "곡") -> list[SetlistEntry]:
-    return [SetlistEntry(index, f"{prefix}{index}", "가수") for index in range(count)]
+    return [
+        SetlistEntry(index, f"{prefix}{index}", "가수", f"{prefix}{index}(가수)") for index in range(count)
+    ]
 
 
 def test_video_texts_runs_the_exact_command() -> None:
@@ -72,6 +74,15 @@ def test_video_texts_runs_the_exact_command() -> None:
 def test_picks_the_text_with_most_entries() -> None:
     assert pick_setlist([_text(5, "설명"), _text(7, "댓글"), _text(6, "다음")]) == (1, _entries(7, "댓글"))
     assert pick_setlist([_text(6, "먼저"), _text(6, "나중")]) == (0, _entries(6, "먼저"))
+
+
+def test_picks_the_text_with_most_songlike_entries() -> None:
+    highlights = "\n".join(f"01:{index:02d} 재미있는 장면{index}" for index in range(20))
+    mixed = _text(5) + "\n" + highlights
+    assert pick_setlist([highlights, mixed]) == (1, parse_setlist(mixed))
+    assert pick_setlist([mixed, _text(6)]) == (1, _entries(6))
+    assert pick_setlist([_text(5), mixed]) == (0, _entries(5))
+    assert pick_setlist([highlights + "\n" + _text(4)]) is None
 
 
 @pytest.mark.parametrize("count", [0, 1, 4, 5])

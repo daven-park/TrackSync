@@ -1,140 +1,127 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
-
-import httpx
 import pytest
-from pydantic import JsonValue
 
-from setlister.catalog.resolve import ResolvedSong, itunes_search, resolve
-from setlister.catalog.setlist import SetlistEntry
+from setlister.catalog.itunes import ItunesError
+from setlister.catalog.models import ItunesTrack
+from setlister.catalog.resolve import ResolvedSong, candidates, resolve
+from setlister.catalog.setlist import SetlistEntry, parse_setlist
 
 pytestmark = pytest.mark.unit
 
 
-def _row(**fields: JsonValue) -> dict[str, JsonValue]:
-    return {
-        "kind": "song",
-        "trackId": 12,
-        "trackName": "To. X [버전]",
-        "artistName": "가수 이름",
-        "trackTimeMillis": 185500,
-        "previewUrl": "https://audio.example.test/preview.m4a",
-    } | fields
+class FakeFindTrack:
+    def __init__(self, answers: list[ItunesTrack | ItunesError | None]) -> None:
+        self.answers = answers
+        self.calls: list[tuple[str, str]] = []
+
+    def find_track(self, artist: str, title: str) -> ItunesTrack | None:
+        self.calls.append((artist, title))
+        answer = self.answers.pop(0) if self.answers else None
+        if isinstance(answer, ItunesError):
+            raise answer
+        return answer
 
 
-@pytest.mark.parametrize("artist", [None, "가수"])
-@pytest.mark.parametrize("duration", [185500, 185500.0, None, "bad", True])
-def test_matches_title_and_artist(artist: str | None, duration: JsonValue) -> None:
-    calls: list[str] = []
-
-    def search(term: str) -> list[Mapping[str, object]]:
-        calls.append(term)
-        return [_row(trackName="다른 제목"), _row(trackTimeMillis=duration), _row(trackId=13)]
-
-    assert resolve(SetlistEntry(1, "To. X", artist), search) == ResolvedSong(
-        "it12",
-        "To. X [버전]",
-        "가수 이름",
-        12,
-        185.5 if isinstance(duration, (int, float)) and not isinstance(duration, bool) else 0.0,
-        "https://audio.example.test/preview.m4a",
+def _track(
+    title: str = "Drama", artist: str = "IU", preview: str | None = "https://audio.example.test/p.m4a"
+) -> ItunesTrack:
+    return ItunesTrack(
+        trackId=12, trackName=title, artistName=artist, artistId=7, trackTimeMillis=185500, previewUrl=preview
     )
-    assert calls == ["To. X 가수" if artist else "To. X"]
-
-
-@pytest.mark.parametrize("matches", [True, False])
-@pytest.mark.parametrize("first", [[], [_row(artistName="다른 사람")], [_row(trackName="다른 제목")]])
-def test_retries_title_only_when_artist_differs(first: list[Mapping[str, object]], matches: bool) -> None:
-    calls: list[str] = []
-
-    def search(term: str) -> list[Mapping[str, object]]:
-        calls.append(term)
-        if len(calls) == 1:
-            return first
-        return [_row()] if matches else [_row(artistName="다른 사람")]
-
-    result = resolve(SetlistEntry(0, "To. X", "가수"), search)
-    assert (result is not None) is matches
-    assert calls == ["To. X 가수", "To. X"]
-
-
-def test_returns_none_without_a_match() -> None:
-    calls: list[str] = []
-
-    def search(term: str) -> list[Mapping[str, object]]:
-        calls.append(term)
-        return [_row(trackName="다른 곡")]
-
-    assert resolve(SetlistEntry(0, "없는 제목", None), search) is None
-    assert calls == ["없는 제목"]
-    assert resolve(SetlistEntry(0, "To. X", None), lambda term: []) is None
 
 
 @pytest.mark.parametrize(
-    "fields",
+    ("raw", "expected"),
     [
-        {"kind": "album"},
-        {"kind": None},
-        {"trackId": "12"},
-        {"trackId": None},
-        {"trackId": True},
-        {"trackName": None},
-        {"trackName": 1},
-        {"artistName": None},
-        {"artistName": []},
-        {"previewUrl": None},
-        {"previewUrl": 1},
+        ("Drama(IU) - 공주님", [("IU", "Drama"), ("", "Drama")]),
+        (
+            "사자보이즈 - soda pop  채현찌",
+            [("사자보이즈", "soda pop"), ("soda pop", "사자보이즈"), ("", "사자보이즈"), ("", "soda pop")],
+        ),
+        (
+            "밤의 여왕 아리아 - 탬기세",
+            [
+                ("밤의 여왕 아리아", "탬기세"),
+                ("탬기세", "밤의 여왕 아리아"),
+                ("", "밤의 여왕 아리아"),
+                ("", "탬기세"),
+            ],
+        ),
+        ("제목만", [("", "제목만")]),
+        ("같음 - 같음", [("같음", "같음"), ("", "같음")]),
     ],
 )
-def test_skips_malformed_results(fields: dict[str, JsonValue]) -> None:
-    bad = _row(**fields)
-    assert resolve(SetlistEntry(0, "To. X", None), lambda term: [bad]) is None
-    assert resolve(SetlistEntry(0, "To. X", None), lambda term: [bad, _row()]) is not None
-    no_duration = _row()
-    del no_duration["trackTimeMillis"]
-    result = resolve(SetlistEntry(0, "To. X", None), lambda term: [no_duration])
+def test_candidates_follow_contract_order(raw: str, expected: list[tuple[str, str]]) -> None:
+    (entry,) = parse_setlist(f"00:01 {raw}")
+    assert candidates(entry) == expected
+
+
+@pytest.mark.parametrize(
+    ("entry", "expected"),
+    [
+        (SetlistEntry(0, "", None, ""), []),
+        (SetlistEntry(0, "", "가수", "(가수)"), []),
+        (SetlistEntry(0, "왼쪽", None, "왼쪽 - "), [("", "왼쪽")]),
+        (SetlistEntry(0, "오른쪽", None, " - 오른쪽"), [("", "오른쪽")]),
+    ],
+)
+def test_candidates_skip_empty_titles(entry: SetlistEntry, expected: list[tuple[str, str]]) -> None:
+    assert candidates(entry) == expected
+
+
+def test_accepts_a_title_and_artist_match() -> None:
+    (entry,) = parse_setlist("17:49 Drama(IU) - 공주님")
+    client = FakeFindTrack([_track("Drama (feat. 가수)", "IU 아이유")])
+    assert resolve(entry, client) == ResolvedSong(
+        "it12", "Drama (feat. 가수)", "IU 아이유", 12, 185.5, "https://audio.example.test/p.m4a", "artist"
+    )
+    assert client.calls == [("IU", "Drama")]
+
+
+def test_can_reverse_an_artist_title_line() -> None:
+    (entry,) = parse_setlist("00:01 사자보이즈 - soda pop  채현찌")
+    client = FakeFindTrack([None, _track("사자보이즈", "soda pop")])
+    result = resolve(entry, client)
     assert result is not None
-    assert result.duration_seconds == 0.0
+    assert result.match == "artist"
+    assert client.calls == [("사자보이즈", "soda pop"), ("soda pop", "사자보이즈")]
 
 
-def test_itunes_search_params_and_errors() -> None:
-    calls: list[httpx.Request] = []
-    sleeps: list[float] = []
-    events: list[str] = []
-    responses = [
-        httpx.Response(200, json={"results": [_row(), None, "bad", {}]}),
-        httpx.Response(503),
-        httpx.Response(200, content=b"not JSON"),
-        httpx.Response(200, json=[]),
-        httpx.Response(200, json={}),
-        httpx.Response(200, json={"results": None}),
-    ]
+@pytest.mark.parametrize(
+    "first",
+    [
+        None,
+        ItunesError("fixture failure"),
+        _track(artist="다른 가수"),
+        _track(title="다른 제목"),
+        _track(preview=None),
+    ],
+)
+def test_tries_the_next_candidate_after_a_miss_or_error(first: ItunesTrack | ItunesError | None) -> None:
+    (entry,) = parse_setlist("00:01 Drama(IU) - 공주님")
+    client = FakeFindTrack([first, _track(artist="다른 가수")])
+    result = resolve(entry, client)
+    assert result is not None
+    assert result.artist == "다른 가수"
+    assert result.match == "title"
+    assert client.calls == [("IU", "Drama"), ("", "Drama")]
 
-    def sleep(seconds: float) -> None:
-        sleeps.append(seconds)
-        events.append("sleep")
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        calls.append(request)
-        events.append("request")
-        assert str(request.url.copy_with(query=None)) == "https://itunes.apple.com/search"
-        assert dict(request.url.params) == {
-            "term": "제목 가수",
-            "country": "KR",
-            "entity": "song",
-            "limit": "10",
-        }
-        if responses:
-            return responses.pop(0)
-        raise httpx.ConnectError("fixture offline", request=request)
+def test_accepts_only_the_normalized_candidate_title() -> None:
+    (entry,) = parse_setlist("00:01 To. X")
+    client = FakeFindTrack([_track("To X [Live]")])
+    result = resolve(entry, client)
+    assert result is not None
+    assert result.match == "title"
+    assert client.calls == [("", "To. X")]
 
-    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
-        search = itunes_search(client, sleep=sleep)
-        assert search("제목 가수") == [_row(), {}]
-        assert sleeps == []
-        for _ in range(6):
-            assert search("제목 가수") == []
-    assert len(calls) == 7
-    assert sleeps == [3.0] * 6
-    assert events == ["request"] + ["sleep", "request"] * 6
+
+@pytest.mark.parametrize(
+    "answer", [None, ItunesError("fixture failure"), _track(title="다른 제목"), _track(preview=None)]
+)
+def test_returns_none_when_no_candidate_is_accepted(answer: ItunesTrack | ItunesError | None) -> None:
+    (entry,) = parse_setlist("00:01 제목만")
+    client = FakeFindTrack([answer])
+    assert resolve(entry, client) is None
+    assert client.calls == [("", "제목만")]

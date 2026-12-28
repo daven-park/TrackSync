@@ -282,7 +282,7 @@ def test_main_writes_catalog_and_meta_then_reuses_the_cache(tmp_path, inputs):
     ]
     meta = json.loads((tmp_path / "catalog.meta.json").read_text())
     assert meta["chartUpdated"] == "2026-11-16T05:00:00.000Z"
-    assert meta["counts"] == {"stream": 1, "seed": 1, "chart": 1, "artist": 5}
+    assert meta["counts"] == {"stream": 1, "seed": 1, "chart": 1, "artist": 5, "channel": 0}
     assert meta["total"] == 8
     assert meta["notFound"] == [{"origin": "stream", "artist": "Nobody", "title": "Nothing"}]
     assert meta["builtAt"].endswith("+00:00")

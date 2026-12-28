@@ -11,9 +11,13 @@ case "$1" in
         fi
         compose+=(-f deploy/compose.mlflow.yaml -f deploy/compose.tracking.yaml)
         compose+=(-f deploy/compose.youtube-pot.yaml)
-        if [[ -d "$TRACKSYNC_STATE_DIR/recognition/clews-069" ]]; then
-            compose+=(-f deploy/compose.recognition.yaml)
-        fi
+        for name in clews-127 clews-069; do
+            if [[ -d "$TRACKSYNC_STATE_DIR/recognition/$name" ]]; then
+                export TRACKSYNC_RECOGNITION_BUNDLE=$name
+                compose+=(-f deploy/compose.recognition.yaml)
+                break
+            fi
+        done
         ;;
     production) ;;
     *) return 2 ;;

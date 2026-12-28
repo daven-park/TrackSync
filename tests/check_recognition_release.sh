@@ -34,10 +34,10 @@ config_mounts = [v for v in backend["volumes"] if v["target"] == "/home/tracksyn
 assert len(config_mounts) == 1
 assert config_mounts[0]["read_only"] is True
 assert "SETLISTER_RECOGNITION_MODE" not in backend["environment"]
-assert not any(v["target"] == "/opt/tracksync/recognition/clews-069" for v in backend["volumes"])
+assert not any(v["target"].startswith("/opt/tracksync/recognition/") for v in backend["volumes"])
 '
-mkdir -p "$TRACKSYNC_STATE_DIR/recognition/clews-069"
-render test | python3 -c '
+check_bundle() {
+    render test | python3 -c '
 import json, os, sys
 services = json.load(sys.stdin)["services"]
 backend = services["backend"]
@@ -47,7 +47,7 @@ assert len(config_mounts) == 1
 assert config_mounts[0]["read_only"] is True
 env = backend["environment"]
 assert env["SETLISTER_RECOGNITION_MODE"] == "suggest"
-assert env["SETLISTER_RECOGNITION_BUNDLE"] == "/opt/tracksync/recognition/clews-069"
+assert env["SETLISTER_RECOGNITION_BUNDLE"] == "/opt/tracksync/recognition/" + sys.argv[1]
 assert env["SETLISTER_RECOGNITION_CHECKPOINT_RIGHTS"] == "true"
 assert env["SETLISTER_RECOGNITION_CATALOG_RIGHTS"] == "true"
 mounts = [v for v in backend["volumes"] if v["target"] == env["SETLISTER_RECOGNITION_BUNDLE"]]
@@ -55,9 +55,17 @@ assert len(mounts) == 1
 mount = mounts[0]
 assert mount["type"] == "bind" and mount["read_only"] is True
 assert mount.get("bind", {}).get("create_host_path", False) is False
-expected = os.path.join(os.environ["TRACKSYNC_STATE_DIR"], "recognition", "clews-069")
+expected = os.path.join(os.environ["TRACKSYNC_STATE_DIR"], "recognition", sys.argv[1])
 assert os.path.normcase(mount["source"]) == os.path.normcase(expected)
-'
+' "$1"
+}
+mkdir -p "$TRACKSYNC_STATE_DIR/recognition/clews-069"
+check_bundle clews-069
+rmdir "$TRACKSYNC_STATE_DIR/recognition/clews-069"
+mkdir -p "$TRACKSYNC_STATE_DIR/recognition/clews-127"
+check_bundle clews-127
+mkdir -p "$TRACKSYNC_STATE_DIR/recognition/clews-069"
+check_bundle clews-127
 render production | python3 -c '
 import json, sys
 services = json.load(sys.stdin)["services"]
@@ -65,9 +73,9 @@ backend = services["backend"]
 assert "pot" not in services
 assert not any(v["target"] == "/home/tracksync/yt-dlp.conf" for v in backend["volumes"])
 assert not any(key.startswith("SETLISTER_RECOGNITION_") for key in backend["environment"])
-assert not any(v["target"] == "/opt/tracksync/recognition/clews-069" for v in backend["volumes"])
+assert not any(v["target"].startswith("/opt/tracksync/recognition/") for v in backend["volumes"])
 '
-rmdir "$TRACKSYNC_STATE_DIR/recognition/clews-069"
+rmdir "$TRACKSYNC_STATE_DIR/recognition/clews-069" "$TRACKSYNC_STATE_DIR/recognition/clews-127"
 mkdir -p "$tmp/staging"
 printf 'wrong content' > "$tmp/staging/references.npz"
 if INSTALL_OWNER= bash deploy/gcp/install-recognition-bundle.sh "$tmp/staging" >"$tmp/install.log" 2>&1; then
@@ -79,13 +87,28 @@ fi
 [[ $rc -eq 1 ]]
 [[ ! -e "$TRACKSYNC_STATE_DIR/recognition/clews-069" ]]
 [[ ! -e "$TRACKSYNC_STATE_DIR/recognition/.clews-069.new" ]]
-for args in "" "$tmp/missing"; do
-    if INSTALL_OWNER= bash deploy/gcp/install-recognition-bundle.sh ${args:+"$args"} >"$tmp/args.log" 2>&1; then
+if INSTALL_OWNER= bash deploy/gcp/install-recognition-bundle.sh "$tmp/staging" clews-127 >"$tmp/install-127.log" 2>&1; then
+    echo "installer accepted a corrupt clews-127 staging directory" >&2
+    exit 1
+else
+    rc=$?
+fi
+[[ $rc -eq 1 ]]
+[[ ! -e "$TRACKSYNC_STATE_DIR/recognition/clews-127" ]]
+[[ ! -e "$TRACKSYNC_STATE_DIR/recognition/.clews-127.new" ]]
+check_usage() {
+    if INSTALL_OWNER= bash deploy/gcp/install-recognition-bundle.sh "$@" >"$tmp/args.log" 2>&1; then
         echo "installer accepted invalid arguments" >&2
         exit 1
     else
         rc=$?
     fi
     [[ $rc -eq 2 ]]
-done
+    grep -Fq ' <staging-dir> [clews-069|clews-127]' "$tmp/args.log"
+}
+check_usage
+check_usage "$tmp/missing"
+check_usage "$tmp/staging" ""
+check_usage "$tmp/staging" clews-999
+check_usage "$tmp/staging" clews-127 extra
 echo "recognition release checks passed"

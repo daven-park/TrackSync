@@ -9,7 +9,7 @@ description: setlister's default way to build a spec — Claude designs (plan, U
 
 | Claude (이 세션) | Codex (하위 에이전트) |
 |---|---|
-| 기획·UI/UX·설계, spec.md·contract.md·tasks.md, PRD·ERD·계약·DESIGN.md, `담당: Claude` 태스크(문서와 묶인 변경), 검토, spec-verify, 다음 스펙 설계 | `담당: Codex` 태스크 **하나씩**: 테스트·코드·설정 구현 → 검증 명령 → 커밋 → `.agent-reports/<NNN>-T<n>.md` |
+| 기획·UI/UX·설계, spec.md·contract.md·tasks.md, PRD·ERD·계약·DESIGN.md, `담당: Claude` 태스크, 검토, spec-verify, 다음 스펙 설계 | `담당: Codex` 태스크 **하나씩**: 테스트·코드·설정·문서 변경 → 검증 명령 → 커밋 → `.agent-reports/<NNN>-T<n>.md` |
 
 Codex 쪽 규칙은 [AGENTS.md](../../../AGENTS.md) "구현자 규칙"에 있다(Codex가 자동으로 읽는다). 범위 밖 변경은 commit-msg 훅
 `scripts/agent_scope.py`가 막고, Claude는 검토 때 같은 스크립트를 `--range`로 다시 돌린다. 이 스킬이 sdd 스킬의 3단계(구현)를 대신한다.
@@ -32,8 +32,7 @@ Codex 쪽 규칙은 [AGENTS.md](../../../AGENTS.md) "구현자 규칙"에 있다
 ### 인계 가능한 태스크 (spec-tasks가 지킬 것)
 
 각 태스크는 Codex가 다른 문서를 해석하지 않고도 끝낼 수 있어야 한다.
-- `담당: Codex` 또는 `담당: Claude`. 문서(`*.md`, `docs/`, `specs/`)를 바꾸는 태스크는 Claude다. 문서 사본을 검사하는 테스트처럼 코드와 문서가 같은 커밋에 묶이면,
-  Claude 태스크로 두고 순서를 정한다(예: Codex가 코드 + 테스트를 넣고 그 커밋에서 문서 사본 테스트가 깨지면 안 되므로, 사본 검사 테스트 변경은 Claude 태스크에 넣는다).
+- `담당: Codex` 또는 `담당: Claude`. 문서·명세 변경도 담당 태스크의 수정 파일에 명시한다.
 - `테스트:`·`수정 파일:`에 **저장소 루트 기준 전체 경로**(글롭 금지). 훅은 이 두 줄의 경로만 허용한다. 새 파일도 경로를 적는다.
 - `테스트:`에 테스트 함수/`it` 이름, 기대값의 출처(contract.md 절 이름).
 - `메모:`에 Codex가 헷갈릴 만한 것: 따라 할 기존 코드 위치, mock·monkeypatch 경로, 바꾸면 안 되는 role·문구, 새 의존성(이름·버전·이유).
@@ -90,6 +89,6 @@ Codex 쪽 규칙은 [AGENTS.md](../../../AGENTS.md) "구현자 규칙"에 있다
 ## 하지 않는 것
 
 - Claude가 `담당: Codex` 태스크의 코드를 대신 쓰지 않는다(검토 피드백으로 Codex가 고친다). 하네스나 Codex 쪽 문제로 막혀 사용자가 허락했을 때만 예외.
-- Codex에게 문서·tasks.md를 고치게 하지 않는다. 여러 태스크를 한 프롬프트로 묶어 넘기지 않는다.
+- 여러 태스크를 한 프롬프트로 묶어 넘기지 않는다.
 - push·PR 같은 외부 작업은 사용자가 따로 요청할 때만.
 - `~/.codex/config.toml`을 Claude가 직접 바꾸지 않는다(`codex_setup.sh`는 사용자가 실행).

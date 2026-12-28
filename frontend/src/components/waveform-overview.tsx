@@ -1,4 +1,4 @@
-import { useMemo, useRef, type PointerEvent } from "react";
+import { useMemo, useRef, useState, type PointerEvent } from "react";
 import { exclusiveLabelAt, type Segment } from "@/lib/segments";
 import { formatTimestamp } from "@/lib/timecode";
 import type { Track } from "@/lib/tracks";
@@ -7,6 +7,7 @@ import {
   aggregateBars, DISPLAY_METHOD, LONG_PRESS_MS, overviewBarCount, panViewStart, TAP_SLOP_PX, timeAtX, type View,
 } from "@/lib/waveform";
 import { LoudnessBars } from "./loudness-bars";
+import { WaveformTooltip } from "./waveform-tooltip";
 import { FOCUS } from "./ui";
 
 type Gesture = {
@@ -31,6 +32,7 @@ type Props = {
 
 export function WaveformOverview({ loudness, segments, tracks, end, currentTime, view, onViewChange, onSeek }: Props) {
   const [ref, width] = useElementWidth<HTMLDivElement>();
+  const [hover, setHover] = useState<number | null>(null);
   const bars = overviewBarCount(width);
   const { values, labels } = useMemo(() => {
     const values = aggregateBars(loudness, 0, end, bars, DISPLAY_METHOD);
@@ -65,7 +67,9 @@ export function WaveformOverview({ loudness, segments, tracks, end, currentTime,
     <div
       ref={ref}
       data-testid="waveform-overview"
+      onPointerLeave={() => setHover(null)}
       onPointerDown={(event) => {
+        setHover(null);
         if (event.pointerType === "mouse" && event.button !== 0) return;
         if (gesture.current) return;
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -84,8 +88,11 @@ export function WaveformOverview({ loudness, segments, tracks, end, currentTime,
       }}
       onPointerMove={(event) => {
         const active = gesture.current;
-        if (active?.id !== event.pointerId) return;
         const { left, width } = event.currentTarget.getBoundingClientRect();
+        if (!active && event.buttons === 0) {
+          setHover(timeAtX(event.clientX - left, width, { start: 0, span: end }, end));
+        }
+        if (active?.id !== event.pointerId) return;
         const dx = event.clientX - left - active.x;
         if (active.start !== null) {
           onViewChange(panViewStart(active.start, dx, width, end, view.span), false);
@@ -123,6 +130,9 @@ export function WaveformOverview({ loudness, segments, tracks, end, currentTime,
           />
         )}
       </div>
+      {hover !== null && (
+        <WaveformTooltip ratio={hover / end} time={hover} end={end} tracks={tracks} segments={segments} loudness={loudness} />
+      )}
       {tracks.filter((track) => track.title && track.startTime >= 0 && track.startTime <= end).map((track) => (
         <button
           key={track.id}

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type PointerEvent } from "react";
 import { exclusiveLabelAt, labelsAt, type Segment } from "@/lib/segments";
+import type { Track } from "@/lib/tracks";
 import { formatTimestamp } from "@/lib/timecode";
 import { useElementWidth } from "@/lib/use-element-width";
 import {
@@ -7,6 +8,7 @@ import {
   LONG_PRESS_MS, TAP_SLOP_PX, TOOLTIP, TOOLTIP_ALIGN, tooltipAnchor, type View,
 } from "@/lib/waveform";
 import { LoudnessBars } from "./loudness-bars";
+import { WaveformTooltip } from "./waveform-tooltip";
 import { FOCUS } from "./ui";
 
 type ActivePointer = {
@@ -19,6 +21,7 @@ type ActivePointer = {
 
 type Props = {
   loudness: number[];
+  tracks?: Track[];
   segments: Segment[];
   end: number;
   currentTime: number | null;
@@ -27,13 +30,11 @@ type Props = {
   onSeek?: (seconds: number) => void;
 };
 
-export function WaveformDetail({ loudness, segments, end, currentTime, view, onViewChange, onSeek }: Props) {
+export function WaveformDetail({ loudness, tracks = [], segments, end, currentTime, view, onViewChange, onSeek }: Props) {
   const [ref, width] = useElementWidth<HTMLDivElement>();
   const [preview, setPreview] = useState<number | null>(null);
-  const [hover, setHover] = useState<{ x: number; time: number } | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
   const describe = (t: number) => describeLabels(labelsAt(segments, t));
-  const anchor = hover && tooltipAnchor(hover.x);
-  const sample = hover && loudness[Math.floor(hover.time)];
   const pointer = useRef<ActivePointer | null>(null);
   const { start, span } = view;
   const bars = detailBarCount(span, width);
@@ -123,7 +124,7 @@ export function WaveformDetail({ loudness, segments, end, currentTime, view, onV
           } else if (pointer.current === null && event.buttons === 0) {
             const { left, width } = event.currentTarget.getBoundingClientRect();
             const x = event.clientX - left;
-            setHover({ x: x / width, time: timeAtX(x, width, view, end) });
+            setHover(width > 0 ? x / width : 0);
           }
         }}
         onPointerLeave={() => setHover(null)}
@@ -166,15 +167,8 @@ export function WaveformDetail({ loudness, segments, end, currentTime, view, onV
             {valueText}
           </div>
         )}
-        {preview === null && hover && anchor && (
-          <div
-            aria-hidden="true"
-            className={`${TOOLTIP} ${TOOLTIP_ALIGN[anchor.align]} bg-surface-container-highest text-on-surface`}
-            style={{ left: `${anchor.left}%` }}
-          >
-            {formatTimestamp(hover.time, useHours)} · {describe(hover.time)}
-            {sample !== undefined && ` · 음량 ${sample}`}
-          </div>
+        {preview === null && hover !== null && (
+          <WaveformTooltip ratio={hover} time={timeAtX(hover, 1, view, end)} end={end} tracks={tracks} segments={segments} loudness={loudness} />
         )}
       </div>
       <div aria-hidden="true" className="flex justify-between font-mono text-xs tabular-nums text-on-surface-variant">

@@ -110,12 +110,21 @@ def finish_monitor(
         logger.exception("Could not analyse the recording for source %s", source.id)
 
 
+# Windows targets CTRL_BREAK_EVENT at a process group. Keep the server outside that group.
+_RECORDER_GROUP: int = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+_RECORDER_STOP: int = getattr(signal, "CTRL_BREAK_EVENT", signal.SIGINT)
+
+
+def _start_recorder(command: list[str]) -> subprocess.Popen[bytes]:
+    return subprocess.Popen(command, creationflags=_RECORDER_GROUP)
+
+
 def run_monitor(
     source_id: int,
     url: str,
     *,
     processor: ChunkProcessor,
-    popen: Callable[[list[str]], subprocess.Popen[bytes]] = subprocess.Popen,
+    popen: Callable[[list[str]], subprocess.Popen[bytes]] = _start_recorder,
     clock: Callable[[], float] = time.monotonic,
     sleep: Callable[[float], None] = time.sleep,
 ) -> None:
@@ -148,11 +157,9 @@ def run_monitor(
                     break
                 session.refresh(monitor)
                 if monitor.stop_requested:
-                    process.send_signal(signal.SIGINT)
                     reason = MonitorStopReason.STOPPED
                     break
                 if clock() - started >= MAX_RECORDING_SECONDS:
-                    process.send_signal(signal.SIGINT)
                     reason = MonitorStopReason.LIMIT
                     break
                 if clock() - last_check >= CHECK_SECONDS:
@@ -169,6 +176,7 @@ def run_monitor(
                 session.commit()
                 sleep(POLL_SECONDS)
             if reason != MonitorStopReason.ENDED:
+                process.send_signal(_RECORDER_STOP)
                 try:
                     process.wait(timeout=30)
                 except subprocess.TimeoutExpired:

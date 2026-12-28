@@ -62,7 +62,7 @@ MVP는 **개발자 본인 1명이 실제로 쓰는 도구**로 검증한다(DESI
 | FR-14 | 노래 구간을 자동으로 찾아 곡명이 빈 트랙 후보로 만든다 | 필수 | MVP (파이프라인) + ML (분류기) | [015](../specs/015-segment-pipeline/), [017](../specs/017-segment-classifier-spike/)(분류기 선택), [018](../specs/018-panns-classifier/)(분류기 구현) |
 | FR-15 | 노래 구간의 곡명·아티스트·신뢰도를 자동으로 채운다 | 필수 | ML | [019](../specs/019-reference-catalog/)(카탈로그), [020](../specs/020-local-recognition/)(로컬 자동 채움), [071](../specs/071-local-song-review/)(로컬 추천 및 직접 확정), 운영 적용·021 보류 |
 | FR-16 | 사용자가 기계가 만든 트랙을 고치거나 지운 내역을 기록한다 | 권장 | MVP | [016](../specs/016-correction-log/) |
-| FR-17 | 다크/라이트 테마를 OS 설정에 맞춰, 서비스 테마(흰·검정 바탕, 흑백 주 버튼, 포인트 색 `#B3B9F4`, Pretendard)로 보여준다. 030 스튜디오 팔레트를 대체한다 | 권장 | MVP | [006](../specs/006-app-shell/), [008](../specs/008-login-page/), [030](../specs/030-studio-palette/), [075](../specs/075-service-theme/) |
+| FR-17 | 다크/라이트 테마를 처음에는 OS 설정에 맞춰 보여주고, 상단바 오른쪽 맨 앞 토글이나 설정의 “화면 테마” 카드에서 바꾸면 이 브라우저에 선택을 기억한다(`localStorage`의 `tracksync-theme`). 서비스 테마(흰·검정 바탕, 흑백 주 버튼, 포인트 색 `#B3B9F4`, Pretendard)로 보여준다. 030 스튜디오 팔레트를 대체한다 | 권장 | MVP | [006](../specs/006-app-shell/), [008](../specs/008-login-page/), [030](../specs/030-studio-palette/), [075](../specs/075-service-theme/), [122](../specs/122-theme-toggle/) |
 | FR-18 | 트랙에 짧은 메모를 남기고, 댓글 내보내기에 반영한다 | 권장 | Post-MVP | [026](../specs/026-track-note/) |
 | FR-19 | 곡 아닌 챕터를 수동으로 추가하고 시간순 댓글에 🎙️ 제목으로 포함한다 | 권장 | Post-MVP | [027](../specs/027-chapter-track/) |
 | FR-20 | 결과 화면에서 유튜브 영상을 재생하며, 트랙을 클릭하면 그 시점으로 이동하고 재생 중인 트랙을 표시한다 | 선택 | Post-MVP | [029](../specs/029-video-player-sync/) |

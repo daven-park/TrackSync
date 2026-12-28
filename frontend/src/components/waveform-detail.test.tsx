@@ -384,3 +384,19 @@ it("keeps a touch long press from seeking", () => {
     vi.useRealTimers();
   }
 });
+
+it("keeps the hovered song aligned with a moving detail window", () => {
+  const { root, props, rerender } = setup();
+  const tracks = [{
+    id: 1, startTime: 1350, endTime: 1400, title: "별빛", artist: null, kind: "song" as const,
+    note: null, confidence: null, method: "manual" as const,
+  }];
+  rerender(<WaveformDetail {...props} currentTime={null} tracks={tracks} />);
+  fireEvent.pointerMove(root, point(150));
+  expect(root).toHaveTextContent("별빛");
+  rerender(<WaveformDetail {...props} currentTime={null} tracks={tracks} view={{ start: 0, span: 600 }} />);
+  expect(root).not.toHaveTextContent("별빛");
+  root.getBoundingClientRect = () => new DOMRect(0, 0, 0, 0);
+  fireEvent.pointerMove(root, point(150));
+  expect(root).toHaveTextContent("00:00");
+});

@@ -25,6 +25,8 @@ export const lightTokens = () => tokenValues(blockAfter(globalsCss, "@theme stat
 export const darkTokens = () =>
   tokenValues(blockAfter(globalsCss, "@media (prefers-color-scheme: dark)", ":root"));
 
+export const forcedDarkTokens = () => tokenValues(blockAfter(globalsCss, ':root[data-theme="dark"]'));
+
 // Hue in degrees (0-360) and HSL saturation (0-1) of `#rrggbb`.
 export function hueAndSaturation(hex: string): { hue: number; saturation: number } {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);

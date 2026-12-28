@@ -549,3 +549,37 @@ it("assembles overview and detail waveforms with spans and following", () => {
   expect(firstTick()).toHaveTextContent("00:41:00");
   expect(props.onSeek).not.toHaveBeenCalled();
 });
+
+it("shows the song under both waveforms and distinguishes candidates and chapters", () => {
+  const song: Track = {
+    id: 1, startTime: 10, endTime: 20, title: "별빛", artist: "하늘",
+    note: null, confidence: null, kind: "song", method: "manual",
+  };
+  const tracks: Track[] = [
+    song, { ...song, id: 2, startTime: 20, endTime: null, title: "바람", artist: null },
+    { ...song, id: 3, startTime: 30, endTime: 40, kind: "chapter", title: "인사" },
+    { ...song, id: 4, startTime: 40, endTime: 50, title: null, suggestions: [{ id: "x", title: "달빛", artist: "밤" }] },
+    { ...song, id: 5, startTime: 50, endTime: 60, title: null },
+  ];
+  render(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} loudness={Array(1200).fill(60)} tracks={tracks} currentTime={null} />);
+  for (const [id, width] of [["waveform-overview", 1200], ["waveform-detail", 600]] as const) {
+    const root = screen.getByTestId(id);
+    root.getBoundingClientRect = () => new DOMRect(10, 0, width, 60);
+    const hover = (time: number) => fireEvent.pointerMove(root, { clientX: time + 10, buttons: 0, pointerType: "mouse" });
+    hover(10);
+    expect(root).toHaveTextContent("별빛 · 하늘");
+    hover(20);
+    expect(root).toHaveTextContent("바람");
+    expect(root).not.toHaveTextContent("별빛");
+    hover(30);
+    expect(root).not.toHaveTextContent("인사");
+    hover(45);
+    expect(root).toHaveTextContent("후보 · 달빛 · 밤");
+    hover(55);
+    expect(root).toHaveTextContent("곡명 미확인");
+    hover(65);
+    expect(root).not.toHaveTextContent("곡명 미확인");
+    fireEvent.pointerLeave(root);
+    expect(root).not.toHaveTextContent("01:05");
+  }
+});

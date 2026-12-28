@@ -44,10 +44,10 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 
 - 담당: Codex
 - AC: AC-3
-- 테스트: unit — tests/test_tracking_config.py — `test_catalog_sha256_follows_the_recognition_bundle`(환경값 없음 → None, `.../clews-127` → 127 해시, `.../clews-069` → 069 해시); tests/test_live_facts.py — 348줄 근처 기존 SUGGEST 테스트가 `catalog_sha256=` 키워드로 넘긴 값을 기록하는지, 키워드 없으면 None; tests/test_live_tracking_finished.py — `test_finished_passes_the_config_catalog_sha256`
-- 수정 파일: src/setlister/tracking/config.py, src/setlister/pipeline/live_facts.py, src/setlister/pipeline/live_tracking.py, tests/test_tracking_config.py, tests/test_live_facts.py, tests/test_live_tracking_finished.py
+- 테스트: unit — tests/test_tracking_config.py — `test_catalog_sha256_defaults_to_none`(`load_tracking_config` 결과); tests/test_live_tracking_open.py — `test_install_fills_the_catalog_sha256_from_the_bundle`(환경값 없음 → None, `.../clews-127` → 127 해시, 모르는 이름 → None; 설치된 hooks의 config로 확인); tests/test_live_facts.py — 348줄 근처 기존 SUGGEST 테스트가 `catalog_sha256=` 키워드로 넘긴 값을 기록하는지, 키워드 없으면 None; tests/test_live_tracking_finished.py — `test_finished_passes_the_config_catalog_sha256`
+- 수정 파일: src/setlister/tracking/config.py, src/setlister/pipeline/live_facts.py, src/setlister/pipeline/live_tracking.py, tests/test_tracking_config.py, tests/test_live_tracking_open.py, tests/live_tracking_fixtures.py, tests/test_live_facts.py, tests/test_live_tracking_finished.py
 - 커밋: `feat(tracking): record the catalog hash of the bundle in use`
-- 메모: contract 3절. `install_live_tracking`의 `LiveTracking(config, runtime=runtime).hooks()` 줄은 그대로 둔다. `live_facts.py`는 더 이상 `CATALOG_SHA256`을 import하지 않는다. 의존 방향: tracking → recognition.bundle(표준 라이브러리만 쓰는 모듈)은 허용.
+- 메모: contract 3절. `install_live_tracking`의 `LiveTracking(config, runtime=runtime).hooks()` 줄은 그대로 둔다. `live_facts.py`는 더 이상 `CATALOG_SHA256`을 import하지 않는다. **tracking 패키지는 recognition을 import하지 않는다**(`tests/test_recognition_facts.py` 규칙) — 채우는 곳은 pipeline/live_tracking.py다.
 - [ ] RED
 - [ ] GREEN
 - [ ] VERIFY

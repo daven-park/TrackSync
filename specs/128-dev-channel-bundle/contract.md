@@ -38,8 +38,12 @@ def bundle_catalog_sha256(bundle: str | None) -> str | None:
 
 ## 3. MLflow catalog 해시
 
-- `TrackingConfig`에 마지막 필드 `catalog_sha256: str | None = None`을 더한다.
-- `load_tracking_config`는 `bundle_catalog_sha256(environ.get("SETLISTER_RECOGNITION_BUNDLE"))`로 채운다.
+- `TrackingConfig`에 마지막 필드 `catalog_sha256: str | None = None`을 더한다. `tracking/config.py`는 recognition을 import하지 않는다
+  (`tests/test_recognition_facts.py`가 tracking ↔ recognition 의존을 금지한다). `load_tracking_config`는 바꾸지 않는다.
+- `pipeline/live_tracking.py`의 `install_live_tracking`이 `config is None` 검사 뒤, hooks 줄 바로 앞에서
+  `config = replace(config, catalog_sha256=bundle_catalog_sha256(environ.get(BUNDLE_ENV)))`로 채운다
+  (`dataclasses.replace`, `setlister.recognition.bundle.bundle_catalog_sha256`, `setlister.recognition.service.BUNDLE_ENV`).
+  새 import 3개는 `tests/live_tracking_fixtures.py`의 `LIVE_TRACKING_IMPORTS`에 더한다.
 - `live_analysis_facts(..., catalog_sha256: str | None = None)` 키워드를 더하고, 모듈 상수 `CATALOG_SHA256` 대신 이 값을 쓴다
   (SUGGEST일 때만 넣는 기존 조건은 그대로).
 - `LiveTracking.finished`는 `catalog_sha256=self._config.catalog_sha256`를 넘긴다.

@@ -4,7 +4,6 @@ from setlister.ingest.pipeline import AnalysisTiming
 from setlister.pipeline.analysis_snapshot import AnalysisSnapshot, snapshot_analysis_facts
 from setlister.pipeline.recognition_facts import recognition_facts
 from setlister.pipeline.segment_facts import segment_facts
-from setlister.recognition.bundle import CATALOG_SHA256
 from setlister.recognition.candidates import RecognitionMode
 from setlister.segmentation.spans import MERGE_GAP_SECONDS, MIN_CANDIDATE_SECONDS
 from setlister.tracking.outbox import RunKind
@@ -51,6 +50,7 @@ def live_analysis_facts(
     git_sha: str | None,
     registered_ms: int,
     as_of_ms: int,
+    catalog_sha256: str | None = None,
 ) -> AnalysisFacts:
     if timing.terminal_ms is None:
         raise IncompleteTimingError("timing has no terminal commit")
@@ -81,7 +81,7 @@ def live_analysis_facts(
         recognition = recognition_facts(
             stats,
             timing.recognition_runtime,
-            catalog_sha256=CATALOG_SHA256 if stats.mode is RecognitionMode.SUGGEST else None,
+            catalog_sha256=catalog_sha256 if stats.mode is RecognitionMode.SUGGEST else None,
         )
     return AnalysisFacts.model_validate(
         base.model_dump()

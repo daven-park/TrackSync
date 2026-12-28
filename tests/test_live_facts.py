@@ -29,7 +29,6 @@ from setlister.pipeline.analysis_snapshot import (
     read_analysis_snapshot,
 )
 from setlister.pipeline.live_facts import PANNS_CLASSIFIER, IncompleteTimingError, live_analysis_facts
-from setlister.recognition.bundle import CATALOG_SHA256
 from setlister.recognition.candidates import RecognitionMode, RecognitionStats, SkipReason
 from setlister.recognition.runtime import RuntimeReport, RuntimeStatus
 from setlister.segmentation.spans import SegmentSpan
@@ -307,7 +306,6 @@ def test_module_imports_and_dependency_direction() -> None:
         "setlister.pipeline.analysis_snapshot",
         "setlister.pipeline.segment_facts",
         "setlister.pipeline.recognition_facts",
-        "setlister.recognition.bundle",
         "setlister.recognition.candidates",
         "setlister.segmentation.spans",
         "setlister.segmentation.panns",
@@ -321,7 +319,8 @@ def test_module_imports_and_dependency_direction() -> None:
         assert not module.startswith(("setlister.pipeline", "setlister.tracking", "resource"))
 
 
-def test_live_facts_carry_recognition(s1, ts1) -> None:
+@pytest.mark.parametrize("catalog_sha256", [None, "f" * 64])
+def test_live_facts_carry_recognition(s1, ts1, catalog_sha256: str | None) -> None:
     stats = RecognitionStats(
         mode=RecognitionMode.SUGGEST,
         model="clews_raw@045",
@@ -342,10 +341,19 @@ def test_live_facts_carry_recognition(s1, ts1) -> None:
     timing = AnalysisTiming.model_validate(
         ts1.model_dump() | {"recognition_stats": stats, "recognition_runtime": ready}
     )
-    facts = youtube(s1, timing)
+    facts = live_analysis_facts(
+        s1,
+        timing,
+        git_sha="0123abc",
+        registered_ms=T0 + 60000,
+        as_of_ms=T0 + 270000,
+        catalog_sha256=catalog_sha256,
+    )
     assert facts.recognition is not None
     assert facts.recognition.mode == "suggest" and facts.recognition.model == "clews_raw@045"
-    assert facts.recognition.catalog_sha256 == CATALOG_SHA256
+    assert facts.recognition.catalog_sha256 == catalog_sha256
+    default = youtube(s1, timing).recognition
+    assert default is not None and default.catalog_sha256 is None
     assert facts.recognition.runtime is not None and facts.recognition.runtime.status == "ready"
     off = RecognitionStats(
         mode=RecognitionMode.OFF,
@@ -363,7 +371,14 @@ def test_live_facts_carry_recognition(s1, ts1) -> None:
     timing = AnalysisTiming.model_validate(
         ts1.model_dump() | {"recognition_stats": off, "recognition_runtime": failed}
     )
-    recognition = youtube(s1, timing).recognition
+    recognition = live_analysis_facts(
+        s1,
+        timing,
+        git_sha="0123abc",
+        registered_ms=T0 + 60000,
+        as_of_ms=T0 + 270000,
+        catalog_sha256=catalog_sha256,
+    ).recognition
     assert recognition is not None and recognition.mode == "off"
     assert recognition.catalog_sha256 is None
     assert recognition.runtime is not None and recognition.runtime.status == "load_failed"

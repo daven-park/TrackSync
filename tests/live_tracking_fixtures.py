@@ -67,6 +67,9 @@ from setlister.tracking.lifecycle import TrackingRuntime, open_tracking_runtime
 from setlister.tracking.outbox import TrackingOutbox, make_outbox_engine
 
 LIVE_TRACKING_IMPORTS = {
+    "dataclasses.replace",
+    "setlister.recognition.bundle.bundle_catalog_sha256",
+    "setlister.recognition.service.BUNDLE_ENV",
     "collections.abc.Mapping",
     "setlister.ingest.pipeline",
     "setlister.tracking.config.TrackingConfigError",

@@ -1,5 +1,6 @@
 import json
 from contextlib import nullcontext
+from dataclasses import replace
 from unittest.mock import Mock, patch
 
 import live_tracking_fixtures as f
@@ -12,9 +13,10 @@ from sqlalchemy.orm import sessionmaker
 from setlister.db.models import ChunkRecord, Platform, SegmentRecord, SourceRecord, SourceStatus, TrackRecord
 from setlister.ingest import pipeline
 from setlister.pipeline.analysis_snapshot import read_analysis_snapshot
-from setlister.pipeline.live_facts import IncompleteTimingError
+from setlister.pipeline.live_facts import IncompleteTimingError, live_analysis_facts
 from setlister.pipeline.live_tracking import AnalysisNotTerminalError, LiveTracking
 from setlister.tracking.artifacts import ArtifactPrivacyError
+from setlister.tracking.lifecycle import TrackingRuntime
 from setlister.tracking.outbox import OutboxError, TrackingOutbox
 from setlister.tracking.payload import iso_ms
 from setlister.tracking.spool import load_artifact_bundle
@@ -58,6 +60,25 @@ def test_finished_queues_the_terminal_with_its_spool(runtime, path, case):
     assert_terminal(path, key, plan)
     assert plan.opening.start_time_ms == f.T0 + 30000
     assert plan.terminal.outcome == case
+
+
+def test_finished_passes_the_config_catalog_sha256(runtime: TrackingRuntime) -> None:
+    expected = "682fbb7476f9e79a09d611fff21f5880d230df56a3c7bed5cd219c59c7ff4ab2"
+    config = replace(f.CONFIG, catalog_sha256=expected)
+    with (
+        f.pipeline_db() as (engine, session, user),
+        patch("setlister.pipeline.live_tracking.live_analysis_facts", wraps=live_analysis_facts) as facts,
+    ):
+        sid = f.add_queued_source(session, user, Platform.UPLOAD)
+        tracking = LiveTracking(
+            config,
+            runtime=lambda: runtime,
+            session_factory=sessionmaker(engine),
+            clock_ms=f.FakeClock().ms,
+        )
+        f.measured_upload(tracking.hooks(), session, sid)
+        facts.assert_called_once()
+        assert facts.call_args.kwargs["catalog_sha256"] == expected
 
 
 @pytest.mark.parametrize("case", ["extract", "download"])

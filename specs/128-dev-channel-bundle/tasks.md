@@ -73,7 +73,7 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 테스트: integration — tests/check_recognition_release.sh — contract 5절 "검사" 항목 전부(`bash tests/check_recognition_release.sh`가 `recognition release checks passed`)
 - 수정 파일: deploy/compose.recognition.yaml, deploy/gcp/release-compose.sh, deploy/gcp/install-recognition-bundle.sh, tests/check_recognition_release.sh
 - 커밋: `feat(deploy): select the newest installed recognition bundle`
-- 메모: contract 5절. VERIFY는 공통 명령 + `bash tests/check_recognition_release.sh`(Git Bash, docker compose 필요) + `bash tests/check_sqlite_release.sh`. `production` 가지·다른 오버레이는 건드리지 않는다.
+- 메모: contract 5절. VERIFY는 공통 명령 + `bash tests/check_recognition_release.sh`(Git Bash, docker compose 필요). `tests/check_sqlite_release.sh`는 Windows Git Bash에서 `mkdir -m 0700` 때문에 원래 실패하므로 돌리지 않는다(Linux에서 Claude가 확인). `production` 가지·다른 오버레이는 건드리지 않는다.
 - [ ] RED
 - [ ] GREEN
 - [ ] VERIFY

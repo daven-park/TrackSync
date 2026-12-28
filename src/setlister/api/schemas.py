@@ -18,7 +18,7 @@ from setlister.db.models import (
     TrackMethod,
 )
 from setlister.ingest.channel import normalize_channel_url
-from setlister.recognition.bundle import THRESHOLD
+from setlister.recognition.bundle import SUGGESTION_CONFIDENCE
 
 
 def _as_utc(value: datetime.datetime) -> datetime.datetime:
@@ -169,7 +169,7 @@ class TrackSuggestionOut(BaseModel):
 
     @model_validator(mode="after")
     def flag_low_confidence(self) -> Self:
-        self.low_confidence = self.score is not None and self.score < THRESHOLD
+        self.low_confidence = self.score is not None and self.score < SUGGESTION_CONFIDENCE
         return self
 
 

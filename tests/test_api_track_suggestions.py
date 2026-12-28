@@ -19,7 +19,7 @@ from setlister.db.models import (
     TrackRecord,
     UserRecord,
 )
-from setlister.recognition.bundle import THRESHOLD
+from setlister.recognition.bundle import SUGGESTION_CONFIDENCE
 from setlister.tracklist.service import list_track_suggestions, save_track_suggestions
 
 pytestmark = pytest.mark.integration
@@ -133,7 +133,10 @@ def test_timeline_suggestions_carry_score_and_low_confidence(jobs) -> None:
         assert item["lowConfidence"] is False
 
 
-@pytest.mark.parametrize("score, expected", [(None, False), (0.5, True), (THRESHOLD, False), (0.9, False)])
+@pytest.mark.parametrize(
+    "score, expected",
+    [(None, False), (0.5, True), (0.69, True), (SUGGESTION_CONFIDENCE, False), (0.9, False)],
+)
 def test_low_confidence_is_recalculated_from_score(score: float | None, expected: bool) -> None:
     suggestion = TrackSuggestionOut(
         id="a", title="Title", artist="Artist", score=score, lowConfidence=not expected

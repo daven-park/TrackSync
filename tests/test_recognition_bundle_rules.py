@@ -44,6 +44,11 @@ def test_constants_match_research_values() -> None:
     assert bundle.CATALOG_SHA256 == EXPECTED_HASHES["catalog.json"] == bundle.FILE_HASHES["catalog.json"]
 
 
+def test_suggestion_confidence_is_070() -> None:
+    assert bundle.SUGGESTION_CONFIDENCE == 0.70
+    assert bundle.THRESHOLD == 0.5815728306770325
+
+
 def test_bundle_tables_pin_069_and_127() -> None:
     expected_127 = {
         **EXPECTED_HASHES,

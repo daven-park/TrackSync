@@ -46,3 +46,11 @@ Dev 반영을 막는 것:
 - AC-5 (R5) `tests/check_recognition_release.sh`가 127 우선·069 대체·OFF·설치 이름 인자를 검사하고 통과한다.
 - AC-6 백엔드 전체 테스트 통과, 커버리지 100%.
 - AC-7 (R6) Dev: 백엔드 `ready`, 새 분석 1건의 추천에 127 곡이 나올 수 있고, MLflow catalog_sha256이 127 값이다.
+
+## Dev 반영 기록 (2026-12-29)
+
+- 바뀐 2개 파일만 VM으로 복사하고 VM의 `clews-069` 6개 파일과 합쳐 `install-recognition-bundle.sh <staging> clews-127`로 설치했다. 8개 SHA 모두 OK.
+- 릴리스 `414dbc9`: 오버레이가 `clews-127`을 골랐다. 컨테이너 5개 healthy, `/api/health` 200.
+- 백엔드 컨테이너 안에서 `verify_named_bundle` 통과, catalog 478곡, catalog 해시 `682fbb74…`.
+- 로컬에서 실제 로더로 같은 번들을 읽어 OHAYO MY NIGHT 0.91·깊은 밤을 날아서 0.88을 재현했다.
+- 남은 확인: 다음 분석 1건에서 런타임 `ready`, 추천에 127 곡, MLflow `recognition.catalog_sha256 = 682fbb74…`.

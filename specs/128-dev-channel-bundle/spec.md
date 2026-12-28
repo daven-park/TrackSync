@@ -1,7 +1,7 @@
 ---
 id: "128"
 title: Dev 확장 번들 반영 — clews-127 선택·고정, "확신 낮음" 기준 0.70
-status: Ready
+status: In Progress
 milestone: Post-MVP
 domains: [ML, UI]
 prd: [FR-15, NFR-10]

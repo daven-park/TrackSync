@@ -22,10 +22,10 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: src/setlister/catalog/models.py, tests/test_catalog_origin.py, tests/test_catalog_build.py
 - 커밋: `feat(catalog): accept the channel origin`
 - 메모: contract 1절. 멤버는 마지막에 더한다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T2 이름별 번들 해시 표
 
@@ -35,10 +35,10 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: src/setlister/recognition/bundle.py, src/setlister/recognition/service.py, tests/test_recognition_bundle_rules.py, tests/test_recognition_service.py
 - 커밋: `feat(recognition): pin bundles by directory name`
 - 메모: contract 2절 값 그대로. `SUGGESTION_CONFIDENCE`는 T4에서 더한다(이 태스크에서 넣지 말 것). 기존 `FILE_HASHES`·`verify_bundle`·`CATALOG_SHA256`은 바꾸지 않는다(연구 스크립트가 쓴다).
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T3 MLflow에 실제 번들의 catalog 해시
 
@@ -48,10 +48,10 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: src/setlister/tracking/config.py, src/setlister/pipeline/live_facts.py, src/setlister/pipeline/live_tracking.py, tests/test_tracking_config.py, tests/test_live_tracking_open.py, tests/live_tracking_fixtures.py, tests/test_live_facts.py, tests/test_live_tracking_finished.py
 - 커밋: `feat(tracking): record the catalog hash of the bundle in use`
 - 메모: contract 3절. `install_live_tracking`의 `LiveTracking(config, runtime=runtime).hooks()` 줄은 그대로 둔다. `live_facts.py`는 더 이상 `CATALOG_SHA256`을 import하지 않는다. **tracking 패키지는 recognition을 import하지 않는다**(`tests/test_recognition_facts.py` 규칙) — 채우는 곳은 pipeline/live_tracking.py다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T4 "확신 낮음" 기준 0.70
 
@@ -61,10 +61,10 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: src/setlister/recognition/bundle.py, src/setlister/api/schemas.py, tests/test_api_track_suggestions.py, tests/test_recognition_bundle_rules.py
 - 커밋: `feat(api): flag suggestions under 0.70 as low confidence`
 - 메모: contract 4절. 프론트엔드는 `lowConfidence`만 읽으므로 바꾸지 않는다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T5 배포: 최신 번들 선택과 이름 받는 설치
 
@@ -74,10 +74,10 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: deploy/compose.recognition.yaml, deploy/gcp/release-compose.sh, deploy/gcp/install-recognition-bundle.sh, tests/check_recognition_release.sh
 - 커밋: `feat(deploy): select the newest installed recognition bundle`
 - 메모: contract 5절. VERIFY는 공통 명령 + `bash tests/check_recognition_release.sh`(Git Bash, docker compose 필요). `tests/check_sqlite_release.sh`는 Windows Git Bash에서 `mkdir -m 0700` 때문에 원래 실패하므로 돌리지 않는다(Linux에서 Claude가 확인). `production` 가지·다른 오버레이는 건드리지 않는다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T6 Dev 설치·릴리스·확인
 
@@ -87,6 +87,6 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: specs/128-dev-channel-bundle/spec.md, deploy/README.md
 - 커밋: `docs(spec): record 128 Dev rollout`
 - 메모: contract 6절. 운영 VM은 건드리지 않는다.
-- [ ] 로컬 로드
+- [x] 로컬 로드 (2026-12-29: `load_suggest_ranker` 14.7초, OHAYO MY NIGHT 0.91·깊은 밤을 날아서 0.88 재현)
 - [ ] 설치·릴리스
 - [ ] 확인·기록

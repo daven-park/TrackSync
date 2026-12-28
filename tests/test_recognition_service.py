@@ -157,7 +157,7 @@ def test_open_suggest_gates_without_touching_child(tmp_path: Path) -> None:
 
 
 def test_service_uses_package_loaders(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    assert service.verify_bundle is bundle.verify_bundle
+    assert service.verify_named_bundle is bundle.verify_named_bundle
     fake = Mock(return_value=FakeRanker())
     monkeypatch.setattr(clews, "load_suggest_ranker", fake)
     assert service.load_bundle_ranker(tmp_path) is fake.return_value

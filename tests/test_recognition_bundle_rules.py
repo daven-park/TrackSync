@@ -44,6 +44,72 @@ def test_constants_match_research_values() -> None:
     assert bundle.CATALOG_SHA256 == EXPECTED_HASHES["catalog.json"] == bundle.FILE_HASHES["catalog.json"]
 
 
+def test_bundle_tables_pin_069_and_127() -> None:
+    expected_127 = {
+        **EXPECTED_HASHES,
+        "references.npz": "ce5221e1aed8001321ef8465fc4788a2c7fd3c074afc52b5fe50decb1207ffe1",
+        "catalog.json": "682fbb7476f9e79a09d611fff21f5880d230df56a3c7bed5cd219c59c7ff4ab2",
+    }
+    assert isinstance(bundle.BUNDLE_HASHES, MappingProxyType)
+    assert list(bundle.BUNDLE_HASHES) == ["clews-069", "clews-127"]
+    assert bundle.BUNDLE_HASHES["clews-069"] is bundle.FILE_HASHES
+    assert bundle.BUNDLE_HASHES["clews-127"] is bundle.CLEWS_127_HASHES
+    assert isinstance(bundle.CLEWS_127_HASHES, MappingProxyType)
+    assert list(bundle.CLEWS_127_HASHES.items()) == list(expected_127.items())
+    assert list(bundle.CLEWS_127_HASHES) == list(bundle.FILE_HASHES)
+    assert {key for key in bundle.FILE_HASHES if bundle.FILE_HASHES[key] != bundle.CLEWS_127_HASHES[key]} == {
+        "references.npz",
+        "catalog.json",
+    }
+
+
+@pytest.mark.parametrize("name", ["clews-069", "clews-127"])
+def test_verify_named_bundle_picks_the_table_by_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    root = tmp_path / name
+    root.mkdir()
+    reference = root / "references.npz"
+    reference.write_bytes(name.encode())
+    hashes = MappingProxyType({"references.npz": hashlib.sha256(name.encode()).hexdigest()})
+    other_name = "clews-069" if name == "clews-127" else "clews-127"
+    monkeypatch.setattr(
+        bundle,
+        "BUNDLE_HASHES",
+        MappingProxyType({name: hashes, other_name: MappingProxyType({"references.npz": "wrong"})}),
+    )
+    assert bundle.bundle_hashes(root) is hashes
+    bundle.verify_named_bundle(root)
+    reference.write_bytes(b"changed")
+    with pytest.raises(ValueError, match=r"^SHA-256 mismatch for references\.npz$"):
+        bundle.verify_named_bundle(root)
+
+
+def test_unknown_bundle_name_is_rejected(tmp_path: Path) -> None:
+    root = tmp_path / "clews-unknown"
+    for verify in (bundle.bundle_hashes, bundle.verify_named_bundle):
+        with pytest.raises(ValueError) as error:
+            verify(root)
+        assert str(error.value) == "Unknown recognition bundle: clews-unknown"
+
+
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        (None, None),
+        ("", None),
+        ("/opt/tracksync/recognition/unknown", None),
+        (
+            "/opt/tracksync/recognition/clews-127",
+            "682fbb7476f9e79a09d611fff21f5880d230df56a3c7bed5cd219c59c7ff4ab2",
+        ),
+        ("/opt/tracksync/recognition/clews-069", EXPECTED_HASHES["catalog.json"]),
+    ],
+)
+def test_bundle_catalog_sha256(path: str | None, expected: str | None) -> None:
+    assert bundle.bundle_catalog_sha256(path) == expected
+
+
 def test_verify_accepts_matching_bundle(matching_bundle: Path) -> None:
     bundle.verify_bundle(matching_bundle)
 

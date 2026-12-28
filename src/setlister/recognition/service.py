@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from pathlib import Path
 
-from setlister.recognition.bundle import verify_bundle
+from setlister.recognition.bundle import verify_named_bundle
 from setlister.recognition.candidates import RecognitionMode, SongRanker
 from setlister.recognition.isolation import ChildStarter, IsolatedSongRanker, spawn_child
 from setlister.recognition.runtime import RecognitionRuntime, RuntimeConfig
@@ -38,4 +38,4 @@ def open_song_recognition(
         catalog_rights_confirmed=environ.get(CATALOG_RIGHTS_ENV) == "true",
     )
     isolated = IsolatedSongRanker(load_bundle_ranker, start_child=start_child)
-    return RecognitionRuntime(config, verify=verify_bundle, load=isolated.start, release=isolated.close)
+    return RecognitionRuntime(config, verify=verify_named_bundle, load=isolated.start, release=isolated.close)

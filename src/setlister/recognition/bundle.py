@@ -21,6 +21,16 @@ FILE_HASHES: Mapping[str, str] = MappingProxyType(
     }
 )
 CATALOG_SHA256 = FILE_HASHES["catalog.json"]
+CLEWS_127_HASHES: Mapping[str, str] = MappingProxyType(
+    {
+        **FILE_HASHES,
+        "references.npz": "ce5221e1aed8001321ef8465fc4788a2c7fd3c074afc52b5fe50decb1207ffe1",
+        "catalog.json": "682fbb7476f9e79a09d611fff21f5880d230df56a3c7bed5cd219c59c7ff4ab2",
+    }
+)
+BUNDLE_HASHES: Mapping[str, Mapping[str, str]] = MappingProxyType(
+    {"clews-069": FILE_HASHES, "clews-127": CLEWS_127_HASHES}
+)
 
 
 def verify_bundle(root: Path, hashes: Mapping[str, str] | None = None) -> None:
@@ -37,3 +47,21 @@ def verify_bundle(root: Path, hashes: Mapping[str, str] | None = None) -> None:
     } - hashes.keys()
     if extras:
         raise ValueError(f"Unexpected files in the model code: {sorted(extras)}")
+
+
+def bundle_hashes(root: Path) -> Mapping[str, str]:
+    try:
+        return BUNDLE_HASHES[root.name]
+    except KeyError as exc:
+        raise ValueError(f"Unknown recognition bundle: {root.name}") from exc
+
+
+def verify_named_bundle(root: Path) -> None:
+    verify_bundle(root, bundle_hashes(root))
+
+
+def bundle_catalog_sha256(bundle: str | None) -> str | None:
+    if not bundle:
+        return None
+    hashes = BUNDLE_HASHES.get(Path(bundle).name)
+    return hashes["catalog.json"] if hashes is not None else None

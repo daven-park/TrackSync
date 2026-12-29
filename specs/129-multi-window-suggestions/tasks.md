@@ -23,7 +23,7 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 
 - 담당: Codex
 - AC: AC-1, AC-2, AC-3, AC-5
-- 테스트: unit — tests/test_recognition_candidates.py — `test_windows_cover_the_first_two_minutes_of_a_track`(parametrize: 트랙 끝 `t+300` → offset 6개, `t+70` → 3개(0·20·40), `t+15` → 1개, None → 6개; 조각 0~600초, 트랙 시작 100 → contract 1절 표의 값), `test_windows_use_the_chunk_that_ends_last_and_stay_inside_it`(겹치는 두 조각 중 끝이 늦은 조각, 조각 끝이 `t+50`이면 offset 0·20만; 시작 20초를 담는 조각이 없으면 `no_window`), `test_a_failing_window_fails_the_track`(두 번째 창 예외 → `failed`, 저장 없음, 세 번째 창 안 부름, `window_seconds` 2개, 경고 문구 원문 그대로; 모든 창 `[]` → `empty`)
+- 테스트: unit — tests/test_recognition_candidates.py — `test_windows_cover_the_first_two_minutes_of_a_track`(parametrize: 트랙 끝 `t+300` → offset 6개, `t+70` → 3개(0·20·40), `t+15` → 1개, None → 6개; 조각 0~600초, 트랙 시작 100 → contract 1절 표의 값), `test_windows_use_the_chunk_that_ends_last_and_stay_inside_it`(겹치는 두 조각 중 끝이 늦은 조각, 조각 끝이 `t+50`이면 offset 0·20만; 시작 20초를 담는 조각이 없으면 `no_window`), `test_a_failing_window_fails_the_track`(두 번째 창 예외 → `failed`, 저장 없음, 세 번째 창 안 부름, `window_seconds` 2개, 경고 문구 원문 그대로; 모든 창 `[]` → `empty`); tests/test_recognition_service.py — 기존 기대값만 새 규칙에 맞춤(아래 메모)
 - 수정 파일: src/setlister/recognition/candidates.py
 - 커밋: `feat(recognition): rank the first two minutes of a track in 20-second windows`
 - 메모:
@@ -35,6 +35,8 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
     - `test_suggest_saves_distinct_top_k_without_naming`: 조각 (2~32, audio)과 (0~40, other_audio) 중 끝이 늦은 other_audio를 쓴다 → `ranker.calls == [(other_audio, 12.0)]`, FakeRanker 키 `12`.
     - `test_skips_are_counted_by_reason_and_sum_to_candidates`, `test_window_seconds_records_each_ranker_call`: 기존 기대값(호출 목록·스킵 수·`window_seconds`)을 그대로 두기 위해 그 트랙들에 `end_time = start + 15`를 준다(창 1개).
     - 나머지 기존 테스트는 조각 끝이 시작+20초 안이라 창 1개로 그대로 통과한다.
+    - `tests/test_recognition_service.py`(fixture 트랙이 40초라 창 2개): `test_finalize_saves_top3_per_candidate_without_naming` 193줄 기대를 `ranker.calls == [10, 30, 100, 120]`로,
+      `test_ranker_runs_without_pending_writes` 225줄을 `writes == [0, 1, 2, 3]`로 바꾼다. 호출 중 pending write가 없다는 `write()` 안의 검사와 저장 결과(A·B·C) 검사는 그대로 둔다.
 - [ ] RED
 - [ ] GREEN
 - [ ] VERIFY

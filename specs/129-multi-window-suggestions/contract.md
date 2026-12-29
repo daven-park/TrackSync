@@ -48,6 +48,20 @@ def _merge(results: Sequence[list[RankedSong]]) -> list[RankedSong]:
 
 `_select_window`(단수)는 지운다. 통계 모델·MLflow 키는 바꾸지 않는다(`window_seconds`는 이제 창 호출마다 한 값).
 
+### 1-2. MLflow 창 시간 검사 (`src/setlister/tracking/payload.py`, R8)
+
+```python
+# before
+if len(windows) != ranked + skipped["empty"] + skipped["failed"]:
+    missing["recognition.window"] = MissingReason.INCONSISTENT
+# after
+attempted = ranked + skipped["empty"] + skipped["failed"]
+if not attempted <= len(windows) <= MAX_WINDOWS_PER_TRACK * attempted:
+    missing["recognition.window"] = MissingReason.INCONSISTENT
+```
+
+`MAX_WINDOWS_PER_TRACK = 6`은 `payload.py` 모듈 상수로 둔다(`tracking`은 `recognition`을 import하지 않는다 — `tests/test_recognition_facts.py` 규칙. 값은 `len(candidates.WINDOW_OFFSETS)`와 같아야 하며 테스트가 이를 확인한다). `attempted == 0`이면 `0 <= 0 <= 0`으로 통과해 기존처럼 `()` → `no_values`. 그 밖의 분기·키·`no_values` 순서는 그대로.
+
 ## 2. 번들 (`src/setlister/recognition/bundle.py`)
 
 기존 상수·함수는 그대로 두고 더한다:

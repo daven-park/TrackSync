@@ -48,10 +48,11 @@ depends_on: ["128"]
 - R1. 추천 대상 트랙마다 트랙 시작부터 0·20·40·60·80·100초 위치의 20초 창을 비교한다. 창은 트랙 끝(없으면 2분)과
   그 오디오 조각의 끝을 넘지 않는다. 첫 창(0초)은 지금과 같은 조건으로 항상 쓴다.
 - R2. 곡 점수는 창별 점수의 최고값이고, 상위 `top_k`곡을 점수 내림차순(같으면 song_id 오름차순)으로 저장한다.
-- R3. 한 창이라도 예외가 나면 그 트랙은 실패(`failed`)로 세고 저장하지 않는다. 모든 창이 빈 결과면 `empty`. MLflow `window_seconds`는 창 호출마다 한 값이다.
+- R3. 한 창이라도 예외가 나면 그 트랙은 실패(`failed`)로 세고 저장하지 않는다. 모든 창이 빈 결과면 `empty`. MLflow `window_seconds`는 창 호출마다 한 값이고, MLflow 기록은 "시도한 트랙마다 창 1~6개"를 정상으로 본다(R8).
 - R4. API `lowConfidence`는 점수 < 0.75일 때 true다.
 - R5. 서비스는 `clews-129` 번들(069와 references.npz·catalog.json만 다름)의 해시를 고정하고, MLflow catalog 해시를 그 값으로 기록한다.
 - R6. Dev 릴리스는 `clews-129` → `clews-127` → `clews-069` 순으로 처음 있는 번들을 붙인다. 설치 스크립트는 `clews-129` 이름을 받는다.
+- R8. MLflow 창 시간 기록(`recognition.window_seconds.*`)은 창 수가 `시도 트랙 수 ≤ 창 수 ≤ 6 × 시도 트랙 수`(시도 = ranked + empty + failed)이면 기록하고, 벗어나면 `inconsistent`로 뺀다. (2026-12-30 Dev 첫 분석에서 옛 규칙 "창 수 = 시도 트랙 수" 때문에 기록이 빠져 더함.)
 - R7. Dev에 설치·릴리스하고 새 분석 1건으로 확인한다. 롤백은 `clews-129`를 `clews-129.off`로 바꾸고 다시 릴리스(127로 돌아감).
   여러 창 비교 코드 자체의 롤백은 이전 릴리스로 되돌리는 것이다.
 
@@ -67,8 +68,9 @@ depends_on: ["128"]
 | AC-6 | Given 점수 0.74 / 0.75, When API 응답, Then `lowConfidence` true / false. `SUGGESTION_CONFIDENCE == 0.75`, `THRESHOLD`는 그대로 | R4 | unit |
 | AC-7 | Given `.../clews-129`, When `verify_named_bundle`·`bundle_catalog_sha256`, Then 129 표로 검사하고 catalog 해시 `29ab684a…`를 돌려준다 | R5 | unit |
 | AC-8 | Given 상태 디렉터리에 번들 조합, When 릴리스 오버레이 계산·설치, Then 129 우선·127 대체·069 대체·OFF, `clews-129` 설치 이름을 받는다 | R6 | integration |
-| AC-9 | 백엔드 전체 테스트 통과, 커버리지 100% | R1~R6 | unit |
+| AC-9 | 백엔드 전체 테스트 통과, 커버리지 100% | R1~R6, R8 | unit |
 | AC-10 | Given 로컬 `clews-129`, When 실제 로더(`load_suggest_ranker`)와 129 추천 코드로 2024-09-18 트랙 120개를 돌림, Then 1위 19/21, 0.75 기준 정답 21 / 오답 0(13절 측정과 같음) | R1~R5 | 수동 |
+| AC-12 | Given 시도 트랙 2개(ranked 1, empty 1), When 창 시간 2개·4개·12개, Then p50·p95·max·sum 기록. 창 1개(<2)·13개(>12)면 `recognition.window = inconsistent`이고 counts 값은 그대로. `()`는 그대로 `inconsistent` | R8 | unit |
 | AC-11 | Given Dev에 129 설치·릴리스, When 새 분석 1건, Then 런타임 `ready`, 추천 저장, MLflow `recognition.catalog_sha256 = 29ab684a…`, `window_seconds` 개수 ≥ 추천 트랙 수, 분석 시간 기록 | R7 | 수동 |
 
 ## 계약

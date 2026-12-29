@@ -18,6 +18,7 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 | AC-9 | T1~T5 |
 | AC-10 | T6 |
 | AC-11 | T7 |
+| AC-12 | T8 |
 
 ### T1 트랙 앞 2분의 20초 창마다 ranker를 부른다
 
@@ -104,6 +105,19 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 메모: 측정 스크립트는 저장소 밖(`E:/TrackSync/runtime/verify59/scripts`). 오디오 조각은 실제 분석처럼 600초·15초 겹침으로 나눠 `_select_windows`에 넘긴다.
 - [x] 로컬 재현 (2026-12-30: 1위 19/21, 0.75 정답 21 / 오답 0, 창 469개 0.68초/창 — 조각은 방송 전체 1개로 넘김)
 - [x] 기록
+
+### T8 MLflow 창 시간 기록이 트랙당 창 1~6개를 받는다
+
+- 담당: Codex
+- AC: AC-12
+- 테스트: unit — tests/test_tracking_payload.py — `test_recognition_window_accepts_one_to_six_windows_per_attempt`(parametrize: fixture `live_full_facts()`는 ranked 1·empty 1 → 시도 2. `window_seconds` 길이 2·4·12 → `recognition.window_seconds.{p50,p95,max,sum}` 기록(값은 `_percentile`·`math.fsum`으로 계산한 기대값), 길이 1·13 → `{"recognition.window": "inconsistent"}`이고 `_COUNTS` 값은 그대로); `test_max_windows_per_track_matches_window_offsets`(`payload.MAX_WINDOWS_PER_TRACK == len(candidates.WINDOW_OFFSETS) == 6` — 테스트 파일에서만 두 모듈을 import); 기존 `test_recognition_inconsistent_counts`의 `("window_seconds", (), "window")` 경우는 그대로 통과해야 한다
+- 수정 파일: src/setlister/tracking/payload.py
+- 커밋: `fix(tracking): accept one to six recognition windows per attempted track`
+- 메모: contract 1-2절 그대로. `payload.py`는 `setlister.recognition`을 import하지 않는다(`tests/test_recognition_facts.py`가 tracking → recognition 의존을 막는다). 바꿀 곳은 `len(windows) != ranked + skipped["empty"] + skipped["failed"]` 한 줄과 상수 하나. 다른 MissingReason 분기·키 이름·기록 순서는 그대로. 기대값 계산은 기존 `_WINDOW`(테스트 772줄) 방식처럼 숫자로 적는다.
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
 
 ### T7 Dev 설치·릴리스·확인
 

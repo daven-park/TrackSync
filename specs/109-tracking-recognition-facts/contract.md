@@ -60,7 +60,7 @@ def recognition_facts(
 1. `runtime`이 None이면 결과 `runtime`도 None(102: `recognition.runtime`·`load_seconds`·`memory_mib_after_load` `not_measured`). 아니면 2절 `runtime_facts`.
 2. `stats.mode is RecognitionMode.OFF`면 `mode="off"`, `candidates`, `runtime`만 넣는다. OFF 통계의 `model`·`top_k`·`ranked`·`skipped`·`suggestions_saved`·`window_seconds`와 인자 `catalog_sha256`은 **버린다**(102 OFF 규칙, 093 3절 "0으로 쓰지 않음").
 3. SUGGEST면 `stats.model_dump(mode="json")`에 `catalog_sha256`·`runtime`을 더해 `RecognitionFacts.model_validate`. `SkipReason` 키는 값 문자열, `window_seconds` 목록은 튜플로 바뀐다(pydantic 기본 변환).
-   빠진 `SkipReason` 키를 채우지 않고, 093 불변식(`ranked + Σ skipped == candidates`, 창 수 = `ranked + empty + failed`)을 검사·보정하지 않는다. 불일치는 102 빌더의 `inconsistent`가 드러낸다.
+   빠진 `SkipReason` 키를 채우지 않고, 093 불변식(`ranked + Σ skipped == candidates`, 창 수 = `ranked + empty + failed`, 129부터 그 수의 1~6배)을 검사·보정하지 않는다. 불일치는 102 빌더의 `inconsistent`가 드러낸다.
 4. 예외를 잡지 않는다. 102 구조 위반은 `ValidationError`(Z2가 잡는다).
 5. SUGGEST 통계와 런타임 상태의 조합을 검사하지 않는다(102에 규칙 없음).
 

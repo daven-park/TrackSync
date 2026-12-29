@@ -37,10 +37,10 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
     - 나머지 기존 테스트는 조각 끝이 시작+20초 안이라 창 1개로 그대로 통과한다.
     - `tests/test_recognition_service.py`(fixture 트랙이 40초라 창 2개): `test_finalize_saves_top3_per_candidate_without_naming` 193줄 기대를 `ranker.calls == [10, 30, 100, 120]`로,
       `test_ranker_runs_without_pending_writes` 225줄을 `writes == [0, 1, 2, 3]`로 바꾼다. 호출 중 pending write가 없다는 `write()` 안의 검사와 저장 결과(A·B·C) 검사는 그대로 둔다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T2 창별 결과를 곡별 최고 점수로 합친다
 
@@ -50,10 +50,10 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: src/setlister/recognition/candidates.py
 - 커밋: `feat(recognition): merge window rankings by each song's best score`
 - 메모: contract 1절 `_merge(results: Sequence[list[RankedSong]]) -> list[RankedSong]`, 정렬 키 `(-score, song_id)`, 곡별 최고 점수의 `RankedSong`을 남긴다. `recognize_candidates`는 `_top_songs(_merge(results), policy.top_k)`. 저장 점수는 `list_track_suggestions`의 `score`로 확인한다(기존 `test_suggestions_store_ranker_scores` 방식).
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T3 clews-129 번들 해시를 고정한다
 
@@ -63,10 +63,10 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: src/setlister/recognition/bundle.py
 - 커밋: `feat(recognition): pin the clews-129 bundle`
 - 메모: contract 2절 값 그대로. `CLEWS_127_HASHES` 아래에 `CLEWS_129_HASHES`를 두고 `BUNDLE_HASHES`에 세 번째로 넣는다. `SUGGESTION_CONFIDENCE`는 T4에서 바꾼다(이 태스크에서 건드리지 말 것). `FILE_HASHES`·`CATALOG_SHA256`·`verify_bundle`·`THRESHOLD`는 그대로.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T4 "확신 낮음" 기준을 0.75로 올린다
 
@@ -76,10 +76,10 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: src/setlister/recognition/bundle.py
 - 커밋: `feat(api): flag suggestions under 0.75 as low confidence`
 - 메모: 값 하나만 바꾼다. 같은 파일 `test_timeline_suggestions_carry_score_and_low_confidence`(점수 0.9·0.7·0.5)의 128줄 `lowConfidence` 기대를 `[False, True, True]`로 바꾼다(0.7 < 0.75). `api/schemas.py`는 이미 `SUGGESTION_CONFIDENCE`를 쓴다. 프런트엔드는 `lowConfidence`만 읽으므로 바꾸지 않는다. `tests/test_recognition_history_eval.py`·`tests/test_tracking_artifacts.py`의 0.70은 다른 값이라 건드리지 않는다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T5 배포: clews-129 우선 선택과 설치 이름
 
@@ -89,10 +89,10 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: deploy/compose.recognition.yaml, deploy/gcp/release-compose.sh, deploy/gcp/install-recognition-bundle.sh, tests/check_recognition_release.sh
 - 커밋: `feat(deploy): prefer the clews-129 recognition bundle`
 - 메모: contract 4절. 기존 127 검사(65~78줄, 90~98줄)를 본떠 129를 더한다. 사용법 문구 검사(107줄)는 새 문구 `' <staging-dir> [clews-069|clews-127|clews-129]'`로 바꾼다. 셋 다 있을 때 129, 127·069만 있을 때 127(기존 검사 유지). `clews-129` 해시 표는 069 표 순서 그대로 두 줄만 바꾼다. VERIFY는 공통 명령 + `bash tests/check_recognition_release.sh`(Git Bash, docker compose 필요). `tests/check_sqlite_release.sh`는 Windows에서 원래 실패하므로 돌리지 않는다. `production` 가지·다른 오버레이는 건드리지 않는다. 수정 파일이 4개인 이유: 오버레이·선택·설치가 한 동작(129 번들 붙이기)이고 검사 스크립트가 셋을 함께 본다(128-T5와 같다).
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T6 로컬에서 129 규칙으로 2024-09-18 재현
 
@@ -102,8 +102,8 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: specs/129-multi-window-suggestions/spec.md
 - 커밋: `docs(spec): record the 129 local reproduction`
 - 메모: 측정 스크립트는 저장소 밖(`E:/TrackSync/runtime/verify59/scripts`). 오디오 조각은 실제 분석처럼 600초·15초 겹침으로 나눠 `_select_windows`에 넘긴다.
-- [ ] 로컬 재현
-- [ ] 기록
+- [x] 로컬 재현 (2026-12-30: 1위 19/21, 0.75 정답 21 / 오답 0, 창 469개 0.68초/창 — 조각은 방송 전체 1개로 넘김)
+- [x] 기록
 
 ### T7 Dev 설치·릴리스·확인
 

@@ -7,14 +7,15 @@ type Props = {
   to: number;
   playedUntil: number | null;
   name: string;
+  overview?: boolean;
   hoverRatio?: number | null;
 };
 
-export function LoudnessBars({ values, labels, from, to, playedUntil, name, hoverRatio = null }: Props) {
+export function LoudnessBars({ values, labels, from, to, playedUntil, name, overview = false, hoverRatio = null }: Props) {
   const hovered = hoverRatio === null ? -1 : Math.min(values.length - 1, Math.floor(hoverRatio * values.length));
   return (
     <svg
-      data-waveform=""
+      data-waveform={overview ? "overview" : "detail"}
       role="img"
       aria-label={name}
       // Leave headroom for the 1.32x focus scale and the rounded clipping edges.
@@ -24,7 +25,7 @@ export function LoudnessBars({ values, labels, from, to, playedUntil, name, hove
     >
       {values.map((value, i) => {
         if (value === null) return null;
-        const height = Math.max(2, value);
+        const height = Math.max(overview && i === hovered ? 32 : 2, value);
         const label = labels[i];
         const fill = label === null ? UNCLASSIFIED_FILL : SEGMENT_FILL[label];
         const dim = playedUntil !== null && from + ((i + 1) / values.length) * (to - from) > playedUntil;

@@ -609,7 +609,7 @@ it("pages by half a view without seeking and clamps both ends", () => {
   }
 });
 
-it("moves on each wheel event and releases the page at the ends", () => {
+it("keeps wheel input inside a zoomed chart even at its ends", () => {
   const onSeek = vi.fn();
   render(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} loudness={Array(1200).fill(100)} currentTime={0} onSeek={onSeek} />);
   const detail = screen.getByTestId("waveform-detail");
@@ -623,13 +623,13 @@ it("moves on each wheel event and releases the page at the ends", () => {
   expect(wheel(100, { metaKey: true })).toBe(true);
   expect(wheel(0, { deltaX: 120 })).toBe(true);
   expect(wheel(100, { buttons: 1 })).toBe(true);
-  expect(wheel(-1)).toBe(true);
+  expect(wheel(-1)).toBe(false);
   expect(fireEvent.wheel(screen.getByText("감지 구간"), { deltaY: 120 })).toBe(true);
-  expect(wheel(1)).toBe(false);
+  expect(wheel(1, { deltaX: 5 })).toBe(false);
   expect(detail).toHaveTextContent("10:00 ·");
   expect(wheel(1, { deltaMode: 1 })).toBe(false);
   expect(detail).toHaveTextContent("15:00 ·");
-  expect(wheel(120)).toBe(true);
+  expect(wheel(120)).toBe(false);
   expect(wheel(-120)).toBe(false);
   expect(detail).toHaveTextContent("10:00 ·");
   expect(onSeek).not.toHaveBeenCalled();
@@ -643,7 +643,7 @@ it("updates the hovered timestamp on zoomed segment blocks", () => {
   bar.getBoundingClientRect = () => new DOMRect(0, 0, 300, 100);
   expect(fireEvent.wheel(bar, { deltaY: 100 })).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "확대" }));
-  expect(fireEvent.wheel(bar, { deltaY: -100, cancelable: true })).toBe(true);
+  expect(fireEvent.wheel(bar, { deltaY: -100, cancelable: true })).toBe(false);
   fireEvent.mouseMove(bar, { clientX: 150 });
   fireEvent.wheel(bar, { deltaY: 100 });
   expect(bar).toHaveTextContent("10:00 ·");

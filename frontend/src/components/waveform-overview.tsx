@@ -32,7 +32,7 @@ type Props = {
 
 export function WaveformOverview({ loudness, segments, tracks, end, currentTime, view, onViewChange, onSeek }: Props) {
   const [ref, width] = useElementWidth<HTMLDivElement>();
-  const [hover, setHover] = useState<number | null>(null);
+  const [hover, setHover] = useState<{ time: number; track?: Track } | null>(null);
   const bars = overviewBarCount(width);
   const { values, labels } = useMemo(() => {
     const values = aggregateBars(loudness, 0, end, bars, DISPLAY_METHOD);
@@ -41,6 +41,8 @@ export function WaveformOverview({ loudness, segments, tracks, end, currentTime,
       labels: values.map((_, i) => exclusiveLabelAt(segments, ((i + 0.5) / values.length) * end)),
     };
   }, [loudness, segments, end, bars]);
+  const index = hover === null ? -1 : Math.min(values.length - 1, Math.floor(hover.time / end * values.length));
+  const focus = index < 0 || values[index] === null ? null : (index + 0.5) / values.length;
   const pct = (time: number) => `${(time / end) * 100}%`;
   const useHours = end >= 3600;
 
@@ -90,7 +92,9 @@ export function WaveformOverview({ loudness, segments, tracks, end, currentTime,
         const active = gesture.current;
         const { left, width } = event.currentTarget.getBoundingClientRect();
         if (!active && event.buttons === 0) {
-          setHover(timeAtX(event.clientX - left, width, { start: 0, span: end }, end));
+          const marker = (event.target as Element).closest<HTMLButtonElement>("button[data-track-id]");
+          const track = marker ? tracks.find((t) => t.id === Number(marker.dataset.trackId)) : undefined;
+          setHover({ time: track?.startTime ?? timeAtX(event.clientX - left, width, { start: 0, span: end }, end), track });
         }
         if (active?.id !== event.pointerId) return;
         const dx = event.clientX - left - active.x;
@@ -103,12 +107,13 @@ export function WaveformOverview({ loudness, segments, tracks, end, currentTime,
       onPointerUp={finish}
       onPointerCancel={finish}
       onLostPointerCapture={finish}
-      className={`relative h-16 w-full touch-pan-y select-none${onSeek ? " cursor-pointer" : ""}`}
+      className={`relative h-20 w-full touch-pan-y select-none${onSeek ? " cursor-pointer" : ""}`}
     >
-      <div className="absolute inset-0 overflow-hidden rounded-lg bg-surface-container">
+      <div className="absolute inset-x-0 bottom-0 top-4 overflow-hidden rounded-lg bg-surface-container">
         <LoudnessBars
           name="전체 음량 파형"
-          hoverRatio={hover === null ? null : hover / end}
+          overview
+          hoverRatio={focus}
           from={0}
           to={end}
           values={values}
@@ -119,27 +124,36 @@ export function WaveformOverview({ loudness, segments, tracks, end, currentTime,
           ref={windowRef}
           data-testid="overview-window"
           aria-hidden="true"
-          className="absolute inset-y-0 rounded-md border-2 border-secondary bg-secondary/10 cursor-grab"
+          className="absolute inset-y-0 rounded-sm inset-ring-2 inset-ring-secondary bg-secondary/10 cursor-grab"
           style={{ left: pct(view.start), width: pct(view.span) }}
         />
         {currentTime !== null && (
           <span
             data-testid="overview-cursor"
             aria-hidden="true"
-            className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-on-surface"
+            className="pointer-events-none absolute inset-y-0 z-[2] w-0.5 -translate-x-1/2 bg-on-surface"
             style={{ left: pct(Math.min(end, Math.max(0, currentTime))) }}
           />
         )}
       </div>
+      {focus !== null && (
+        <span
+          data-testid="overview-focus"
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1 z-10 size-0 -translate-x-1/2 border-x-[5px] border-t-[8px] border-x-transparent border-t-on-surface"
+          style={{ left: `${focus * 100}%` }}
+        />
+      )}
       {hover !== null && (
-        <WaveformTooltip ratio={hover / end} time={hover} end={end} tracks={tracks} segments={segments} loudness={loudness} />
+        <WaveformTooltip ratio={focus ?? hover.time / end} time={hover.time} end={end} tracks={hover.track ? [hover.track] : tracks} segments={segments} loudness={loudness} />
       )}
       {tracks.filter((track) => track.title && track.startTime >= 0 && track.startTime <= end).map((track) => (
         <button
           key={track.id}
+          data-track-id={track.id}
           type="button"
           aria-label={`${track.title} ${formatTimestamp(track.startTime, useHours)}`}
-          className={`absolute top-1 z-10 grid size-2.5 -translate-x-1/2 place-items-center rounded-full after:size-1.5 after:rounded-full after:bg-on-surface after:ring-1 after:ring-surface-container-lowest ${FOCUS}`}
+          className={`absolute top-1 grid size-2.5 -translate-x-1/2 place-items-center rounded-full after:size-1.5 after:rounded-full after:bg-on-surface after:ring-1 after:ring-surface-container-lowest ${FOCUS}`}
           style={{ left: pct(track.startTime) }}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={onSeek ? (event) => { event.stopPropagation(); onSeek(track.startTime); } : undefined}

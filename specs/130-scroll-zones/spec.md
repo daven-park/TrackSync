@@ -1,7 +1,7 @@
 ---
 id: "130"
 title: 결과 화면 스크롤 분리와 파형 휠 탐색
-status: In Progress
+status: Done
 ---
 
 # 결과 화면 스크롤 분리와 파형 휠 탐색
@@ -12,3 +12,8 @@ status: In Progress
 
 ## 미결 사항
 없음
+
+## 검증 기록
+
+2026-12-29 Windows에서 lint와 typecheck 통과. Vitest 509개 통과, 전 항목 커버리지 100%.
+Chromium 관련 시나리오 9개 통과. 1280px 두 열에서 목록과 패널 및 페이지를 구분하고, 375px와 1280px에서 최대 음량의 호버 윤곽과 휠 탐색을 확인했다.

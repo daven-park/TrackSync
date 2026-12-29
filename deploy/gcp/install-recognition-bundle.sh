@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# -lt 1 || $# -gt 2 || ! -d "$1" || ( ${2-clews-069} != clews-069 && ${2-clews-069} != clews-127 ) ]]; then
-    echo "usage: $0 <staging-dir> [clews-069|clews-127]" >&2
+if [[ $# -lt 1 || $# -gt 2 || ! -d "$1" || ( ${2-clews-069} != clews-069 && ${2-clews-069} != clews-127 && ${2-clews-069} != clews-129 ) ]]; then
+    echo "usage: $0 <staging-dir> [clews-069|clews-127|clews-129]" >&2
     exit 2
 fi
 name=${2-clews-069}
@@ -26,6 +26,19 @@ HASHES
         FILE_HASHES=$(cat <<'HASHES'
 ce5221e1aed8001321ef8465fc4788a2c7fd3c074afc52b5fe50decb1207ffe1  references.npz
 682fbb7476f9e79a09d611fff21f5880d230df56a3c7bed5cd219c59c7ff4ab2  catalog.json
+2a70b0ff9ebca8a9847f790eb17233f7e91563430d9f0838f9cd790f66b0955a  catalog-search-aliases.json
+227eb14cb04272d14477c436912b9dde3ccab66d4ba7cdffb1f68e31a26d34ea  model/checkpoint_best.ckpt
+f47dfefdb9542ecbdb992d555d531bc1d923d4d7b1a634ee7111e87c058cb13c  model/configuration.yaml
+5dd60f3be51963550d4f4fe9cd0de39b471fcb790642948df8df648f467a2349  code/models/clews.py
+5972e46ccf2177ac39be169c207a07db62dabc731a4949e2ee56d362d308bcb5  code/lib/tensor_ops.py
+b4d1e82481a4c803f0134be97e0752078a4de3ed45a774508bd32db6b7096434  code/lib/layers.py
+HASHES
+        )
+        ;;
+    clews-129)
+        FILE_HASHES=$(cat <<'HASHES'
+f4ef9d80bc9a130302cf19812bc7b39056f97fca92b218d48de60aa12abf6372  references.npz
+29ab684afb83495603c7b9c5bbe5b7bfabe2a2b6e92d0ffdcd1087ac07689c5d  catalog.json
 2a70b0ff9ebca8a9847f790eb17233f7e91563430d9f0838f9cd790f66b0955a  catalog-search-aliases.json
 227eb14cb04272d14477c436912b9dde3ccab66d4ba7cdffb1f68e31a26d34ea  model/checkpoint_best.ckpt
 f47dfefdb9542ecbdb992d555d531bc1d923d4d7b1a634ee7111e87c058cb13c  model/configuration.yaml

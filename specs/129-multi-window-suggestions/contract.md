@@ -7,8 +7,8 @@
 (전체 Top 3 안의 곡은 자기 최고 창에서 반드시 그 창의 Top 3 안에 있다).
 
 ```python
-RECOGNITION_WINDOW_SECONDS = 20.0          # 그대로
-RECOGNITION_SPAN_SECONDS = 120.0           # 새 상수
+RECOGNITION_WINDOW_SECONDS = 20.0  # 그대로
+RECOGNITION_SPAN_SECONDS = 120.0  # 새 상수
 WINDOW_OFFSETS = (0.0, 20.0, 40.0, 60.0, 80.0, 100.0)
 
 
@@ -60,7 +60,9 @@ CLEWS_129_HASHES: Mapping[str, str] = MappingProxyType(
         "catalog.json": "29ab684afb83495603c7b9c5bbe5b7bfabe2a2b6e92d0ffdcd1087ac07689c5d",
     }
 )
-BUNDLE_HASHES = MappingProxyType({"clews-069": FILE_HASHES, "clews-127": CLEWS_127_HASHES, "clews-129": CLEWS_129_HASHES})
+BUNDLE_HASHES = MappingProxyType(
+    {"clews-069": FILE_HASHES, "clews-127": CLEWS_127_HASHES, "clews-129": CLEWS_129_HASHES}
+)
 SUGGESTION_CONFIDENCE = 0.75
 ```
 

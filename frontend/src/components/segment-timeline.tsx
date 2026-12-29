@@ -51,7 +51,10 @@ function SegmentWaveforms({ segments, tracks, end, durationSeconds, currentTime,
 
   function moveWindow(direction: -1 | 1) {
     const target = view.start + direction * view.span / 2;
-    onViewChange(Math.min(end - view.span, Math.max(0, target)), false);
+    const next = Math.min(end - view.span, Math.max(0, target));
+    if (next === view.start) return false;
+    onViewChange(next, false);
+    return true;
   }
 
   const spans = detailSpans(end);
@@ -119,7 +122,12 @@ function SegmentBlocks({ segments, tracks, end, durationSeconds, currentTime, on
   );
   return (
     <SegmentCard segments={segments} durationSeconds={durationSeconds} controls={controls} unclassifiedLegend={false}
-      onStep={zoom === 1 ? undefined : (direction) => setPosition(Math.min(end - span, Math.max(0, viewStart + direction * span / 2)))}>
+      onStep={zoom === 1 ? undefined : (direction) => {
+        const next = Math.min(end - span, Math.max(0, viewStart + direction * span / 2));
+        if (next === viewStart) return false;
+        setPosition(next);
+        return true;
+      }}>
       <div className="flex flex-col gap-1">
         <div
           data-testid="segment-bar"
@@ -194,36 +202,23 @@ function SegmentBlocks({ segments, tracks, end, durationSeconds, currentTime, on
 }
 
 function SegmentCard({ segments, durationSeconds, controls, children, unclassifiedLegend, onStep }: {
-  onStep?: (direction: -1 | 1) => void;
+  onStep?: (direction: -1 | 1) => boolean;
   segments: Segment[];
   durationSeconds: number | null;
   controls: ReactNode;
   children: ReactNode;
   unclassifiedLegend: boolean;
 }) {
-  const card = useRef<HTMLElement>(null);
+  const chart = useRef<HTMLDivElement>(null);
   const step = useEffectEvent((direction: -1 | 1) => onStep!(direction));
   const canStep = !!onStep;
   useEffect(() => {
     if (!canStep) return;
-    const element = card.current!;
-    let distance = 0;
-    let lastStep = -Infinity;
-    let previous = 0;
+    const element = chart.current!;
     function wheel(event: WheelEvent) {
-      if (event.ctrlKey || event.metaKey || event.buttons || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-      event.preventDefault();
-      const now = performance.now();
-      const direction = event.deltaY > 0 ? 1 : -1;
-      if (direction === previous && now - lastStep < 160) return;
-      if (direction !== previous) distance = 0;
-      previous = direction;
-      // Limit trackpad bursts while still allowing sustained scrolling or an immediate reversal.
-      distance += event.deltaMode === 0 ? Math.abs(event.deltaY) : 32;
-      if (distance < 32) return;
-      lastStep = now;
-      distance = 0;
-      step(direction);
+      // A page scroll can put the chart under the pointer before the browser delivers the wheel event.
+      if (!event.cancelable || event.ctrlKey || event.metaKey || event.buttons || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      if (step(event.deltaY > 0 ? 1 : -1)) event.preventDefault();
     }
     element.addEventListener("wheel", wheel, { passive: false });
     return () => element.removeEventListener("wheel", wheel);
@@ -232,7 +227,7 @@ function SegmentCard({ segments, durationSeconds, controls, children, unclassifi
   const coverage = useMemo(() => segmentCoverage(segments, durationSeconds), [segments, durationSeconds]);
   const unclassified = coverage !== null && coverage.unclassifiedSeconds > 1e-9;
   return (
-    <section ref={card} aria-label="감지 구간" className={`${CARD} flex flex-col gap-4 p-4 md:p-6`}>
+    <section aria-label="감지 구간" className={`${CARD} flex flex-col gap-4 p-4 md:p-6`}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-on-surface">
           <AudioWaveform aria-hidden="true" className="size-5 shrink-0 text-secondary" />
@@ -254,7 +249,7 @@ function SegmentCard({ segments, durationSeconds, controls, children, unclassifi
         </ul>
         {controls}
       </div>
-      {children}
+      <div ref={chart} className="flex min-w-0 flex-col gap-4">{children}</div>
       <div className="flex flex-col gap-2">
         <dl className={`grid grid-cols-2 gap-2 ${unclassified ? "sm:grid-cols-5" : "sm:grid-cols-4"}`}>
           {(["singing", "humming", "talk", "bgm"] as const).map((label) => (

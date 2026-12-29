@@ -11,7 +11,6 @@ import { CommentPreview } from "./comment-preview";
 import { CopyCard } from "./copy-card";
 import { NowPlayingCard } from "./now-playing-card";
 import { SegmentTimeline } from "./segment-timeline";
-import { ShareCard } from "./share-card";
 import { ADD_TRACK_START_ID, TrackForm } from "./track-form";
 import { TrackList } from "./track-list";
 import { CARD, INPUT } from "./ui";
@@ -78,7 +77,7 @@ export function ResultArea({
         : "flex flex-col gap-6"}
     >
       {videoId !== null && (
-        <div className="flex flex-col gap-4 lg:sticky lg:top-6">
+        <div className="flex flex-col gap-4">
           <VideoPlayer
             videoId={videoId}
             command={command}
@@ -94,8 +93,7 @@ export function ResultArea({
           ? " lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto lg:overscroll-y-contain lg:[&>*]:shrink-0"
           : ""}`}
       >
-        <CopyCard text={comment} input={input} onAddTrack={focusAddTrack} format={format} onFormatChange={setFormat} />
-        <ShareCard jobId={jobId} />
+        <CopyCard jobId={jobId} text={comment} input={input} onAddTrack={focusAddTrack} format={format} onFormatChange={setFormat} />
         <div className={`${CARD} flex flex-col gap-4 p-4 md:p-6`}>
           <h2 className="flex items-center gap-2 text-lg font-semibold text-on-surface">
             <ListMusic aria-hidden="true" className="size-5 shrink-0 text-secondary" />

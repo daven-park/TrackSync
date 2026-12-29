@@ -4,10 +4,12 @@ import type { JSX } from "react";
 import { Copy, Plus } from "lucide-react";
 import { COMMENT_FORMATS, type CommentFormat, type ExportInput } from "@/lib/export";
 import { CopyButton } from "./copy-button";
+import { ShareCard } from "./share-card";
 import { ExportButtons } from "./export-buttons";
 import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY_LG, CARD, FOCUS, ICON } from "./ui";
 
-export function CopyCard({ text, input, onAddTrack, format, onFormatChange }: {
+export function CopyCard({ jobId, text, input, onAddTrack, format, onFormatChange }: {
+  jobId: number;
   text: string;
   input: ExportInput;
   onAddTrack: () => void;
@@ -36,6 +38,7 @@ export function CopyCard({ text, input, onAddTrack, format, onFormatChange }: {
       <CopyButton text={text} label="전체 복사" className={BUTTON_PRIMARY_LG} icon={Copy} />
       <div className="flex flex-wrap gap-2">
         <ExportButtons input={input} format={format} />
+        <ShareCard key={jobId} jobId={jobId} />
         <button type="button" className={BUTTON_OUTLINE_SM} onClick={onAddTrack}>
           <Plus aria-hidden="true" className={ICON} />
           직접 곡 추가

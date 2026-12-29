@@ -23,6 +23,23 @@ for (const width of [1280, 375]) {
     await page.route("https://www.youtube.com/**", route => route.fulfill({ contentType: "application/javascript", body: "" }));
     await page.goto("/jobs/129");
     const panel = page.getByRole("region", { name: "감지 구간" });
+    const side = page.getByRole("region", { name: "분석 결과" }).locator(":scope > div").last();
+    const sideTop = () => side.evaluate(el => el.scrollTop);
+    if (width === 1280) {
+      const player = page.getByRole("region", { name: "영상 플레이어" });
+      await player.evaluate(el => el.scrollIntoView({ block: "start" }));
+      await player.hover({ position: { x: 8, y: 16 } });
+      const top = () => player.evaluate(el => el.getBoundingClientRect().top);
+      const initial = await top();
+      await page.mouse.wheel(0, 100);
+      await expect.poll(top).toBeLessThanOrEqual(initial - 99);
+      expect(await sideTop()).toBe(0);
+      await panel.getByRole("heading", { name: "감지 구간" }).hover();
+      const afterVideo = await top();
+      await page.mouse.wheel(0, 100);
+      await expect.poll(top).toBeLessThanOrEqual(afterVideo - 99);
+      expect(await sideTop()).toBe(0);
+    }
     const previous = panel.getByRole("button", { name: "이전 구간" });
     await expect(previous).toBeDisabled();
     await panel.getByRole("button", { name: "다음 구간" }).click();
@@ -50,15 +67,17 @@ for (const width of [1280, 375]) {
     const atWave = await scrollY();
     await page.mouse.wheel(0, 120);
     await expect(panel).toContainText("05:00 – 15:00");
+    await page.mouse.wheel(0, 1);
+    await expect(panel).toContainText("10:00 – 20:00");
     expect(await scrollY()).toBe(atWave);
+    await page.mouse.wheel(0, -1);
+    await expect(panel).toContainText("05:00 – 15:00");
     await page.mouse.wheel(0, -120);
     await expect(panel).toContainText("00:00 – 10:00");
     await panel.screenshot({ path: test.info().outputPath(`wave-${width}.png`) });
     const list = page.getByRole("region", { name: "트랙 목록" }).getByRole("list");
     await list.evaluate(el => el.scrollIntoView({ block: "center" }));
     await list.hover();
-    const side = page.getByRole("region", { name: "분석 결과" }).locator(":scope > div").last();
-    const sideTop = () => side.evaluate(el => el.scrollTop);
     const sideBefore = await sideTop();
     const before = await scrollY();
     await page.mouse.wheel(0, 300);

@@ -51,25 +51,22 @@ export function WaveformTooltip({ ratio, time, end, tracks, segments, loudness }
     </>
   );
   return (
-    <>
-      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 w-px bg-on-surface/70" style={{ left }} />
-      <div
-        aria-hidden="true"
-        className={`${TOOLTIP} ${TOOLTIP_ALIGN[anchor.align]} bg-surface-container-highest text-on-surface shadow-md [overflow-wrap:anywhere]`}
-        style={{ left }}
-      >
-        {song ? (
-          <div className="flex items-center gap-2 py-1">
-            <AlbumAvatar key={key} url={artwork.get(key)} title={title} />
-            <div className="min-w-0">
-              <strong className="mb-0.5 block text-sm">
-                {!song.title && info && "후보 · "}{title}{info?.artist && ` · ${info.artist}`}
-              </strong>
-              {details}
-            </div>
+    <div
+      aria-hidden="true"
+      className={`${TOOLTIP} ${TOOLTIP_ALIGN[anchor.align]} bg-surface-container-highest text-on-surface shadow-md [overflow-wrap:anywhere]`}
+      style={{ left }}
+    >
+      {song ? (
+        <div className="flex items-center gap-2 py-1">
+          <AlbumAvatar key={key} url={artwork.get(key)} title={title} />
+          <div className="min-w-0">
+            <strong className="mb-0.5 block text-sm">
+              {!song.title && info && "후보 · "}{title}{info?.artist && ` · ${info.artist}`}
+            </strong>
+            {details}
           </div>
-        ) : details}
-      </div>
-    </>
+        </div>
+      ) : details}
+    </div>
   );
 }

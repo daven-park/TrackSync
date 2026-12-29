@@ -17,7 +17,8 @@ export function LoudnessBars({ values, labels, from, to, playedUntil, name, hove
       data-waveform=""
       role="img"
       aria-label={name}
-      viewBox={`0 0 ${values.length} 100`}
+      // Leave headroom for the 1.32x focus scale and the rounded clipping edges.
+      viewBox={`0 -24 ${values.length} 148`}
       preserveAspectRatio="none"
       className="absolute inset-0 h-full w-full"
     >

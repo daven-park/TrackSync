@@ -89,7 +89,11 @@ export function ResultArea({
         </div>
       )}
       {videoId === null && <SegmentTimeline segments={segments} loudness={loudness} tracks={tracks} durationSeconds={durationSeconds} currentTime={null} />}
-      <div className="flex min-w-0 flex-col gap-6">
+      <div
+        className={`flex min-w-0 flex-col gap-6${videoId !== null
+          ? " lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto lg:overscroll-y-contain lg:[&>*]:shrink-0"
+          : ""}`}
+      >
         <CopyCard text={comment} input={input} onAddTrack={focusAddTrack} format={format} onFormatChange={setFormat} />
         <ShareCard jobId={jobId} />
         <div className={`${CARD} flex flex-col gap-4 p-4 md:p-6`}>

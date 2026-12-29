@@ -8,7 +8,7 @@ it("draws bars, skips missing ones and dims the unplayed part", () => {
   const props = { values: [60, null, 30], labels, from: 0, to: 3, name: "전체 음량 파형" };
   const { rerender } = render(<LoudnessBars {...props} playedUntil={1.5} />);
   const svg = screen.getByRole("img", { name: props.name });
-  expect(svg).toHaveAttribute("viewBox", "0 0 3 100");
+  expect(svg).toHaveAttribute("viewBox", "0 -24 3 148");
   expect(svg).toHaveAttribute("preserveAspectRatio", "none");
   expect(svg).toHaveClass("absolute inset-0 h-full w-full", { exact: true });
   const bars = svg.querySelectorAll("rect");

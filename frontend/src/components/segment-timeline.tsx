@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type JSX, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useMemo, useState, type JSX, type ReactNode } from "react";
 import { AudioWaveform, ChevronLeft, ChevronRight, LocateFixed, ZoomIn, ZoomOut } from "lucide-react";
 import { EXCLUSIVE_PRIORITY, labelsAt, percentOf, SEGMENT_LEGEND, segmentCoverage, timelineEnd, type Segment } from "@/lib/segments";
 import { formatTimestamp } from "@/lib/timecode";
@@ -74,7 +74,7 @@ function SegmentWaveforms({ segments, tracks, end, durationSeconds, currentTime,
   );
   const waveform = { loudness, tracks, segments, end, currentTime, view, onViewChange, onSeek };
   return (
-    <SegmentCard segments={segments} durationSeconds={durationSeconds} controls={controls} unclassifiedLegend>
+    <SegmentCard segments={segments} durationSeconds={durationSeconds} controls={controls} unclassifiedLegend onStep={view.span < end ? moveWindow : undefined}>
       <div className="flex items-center justify-between gap-2">
         <button type="button" className={BUTTON_OUTLINE_SM} aria-label="이전 구간" disabled={view.start <= 0} onClick={() => moveWindow(-1)}>
           <ChevronLeft aria-hidden="true" className={ICON} />
@@ -97,13 +97,13 @@ function SegmentWaveforms({ segments, tracks, end, durationSeconds, currentTime,
 function SegmentBlocks({ segments, tracks, end, durationSeconds, currentTime, onSeek }: TimelineProps) {
   const [zoom, setZoom] = useState<Zoom>(1);
   const [position, setPosition] = useState(0);
-  const [hover, setHover] = useState<{ x: number; time: number } | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
   const useHours = end >= 3600;
   const span = end / zoom;
   const viewStart = Math.min(end - span, Math.max(0, position));
   const pct = (time: number) => `${((time - viewStart) / span) * 100}%`;
   const cursorTime = currentTime === null ? null : Math.min(end, Math.max(0, currentTime));
-  const anchor = hover && tooltipAnchor(hover.x);
+  const anchor = hover !== null && tooltipAnchor(hover);
 
   function changeZoom(next: Zoom) {
     setPosition(Math.min(end - end / next, viewStart));
@@ -118,14 +118,15 @@ function SegmentBlocks({ segments, tracks, end, durationSeconds, currentTime, on
     </div>
   );
   return (
-    <SegmentCard segments={segments} durationSeconds={durationSeconds} controls={controls} unclassifiedLegend={false}>
+    <SegmentCard segments={segments} durationSeconds={durationSeconds} controls={controls} unclassifiedLegend={false}
+      onStep={zoom === 1 ? undefined : (direction) => setPosition(Math.min(end - span, Math.max(0, viewStart + direction * span / 2)))}>
       <div className="flex flex-col gap-1">
         <div
           data-testid="segment-bar"
           onMouseMove={(event) => {
             const rect = event.currentTarget.getBoundingClientRect();
             const x = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
-            setHover({ x, time: viewStart + x * span });
+            setHover(x);
           }}
           onMouseLeave={() => setHover(null)}
           className={`relative w-full h-14${onSeek ? " cursor-pointer" : ""}`}
@@ -168,13 +169,13 @@ function SegmentBlocks({ segments, tracks, end, durationSeconds, currentTime, on
               disabled={!onSeek}
             />
           ))}
-          {hover && anchor && (
+          {hover !== null && anchor && (
             <div
               aria-hidden="true"
               className={`${TOOLTIP} ${TOOLTIP_ALIGN[anchor.align]} bg-surface-container-highest text-on-surface`}
               style={{ left: `${anchor.left}%` }}
             >
-              {formatTimestamp(hover.time, useHours)} · {describeLabels(labelsAt(segments, hover.time))}
+              {formatTimestamp(viewStart + hover * span, useHours)} · {describeLabels(labelsAt(segments, viewStart + hover * span))}
             </div>
           )}
         </div>
@@ -192,17 +193,46 @@ function SegmentBlocks({ segments, tracks, end, durationSeconds, currentTime, on
   );
 }
 
-function SegmentCard({ segments, durationSeconds, controls, children, unclassifiedLegend }: {
+function SegmentCard({ segments, durationSeconds, controls, children, unclassifiedLegend, onStep }: {
+  onStep?: (direction: -1 | 1) => void;
   segments: Segment[];
   durationSeconds: number | null;
   controls: ReactNode;
   children: ReactNode;
   unclassifiedLegend: boolean;
 }) {
+  const card = useRef<HTMLElement>(null);
+  const step = useEffectEvent((direction: -1 | 1) => onStep!(direction));
+  const canStep = !!onStep;
+  useEffect(() => {
+    if (!canStep) return;
+    const element = card.current!;
+    let distance = 0;
+    let lastStep = -Infinity;
+    let previous = 0;
+    function wheel(event: WheelEvent) {
+      if (event.ctrlKey || event.metaKey || event.buttons || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      event.preventDefault();
+      const now = performance.now();
+      const direction = event.deltaY > 0 ? 1 : -1;
+      if (direction === previous && now - lastStep < 160) return;
+      if (direction !== previous) distance = 0;
+      previous = direction;
+      // Limit trackpad bursts while still allowing sustained scrolling or an immediate reversal.
+      distance += event.deltaMode === 0 ? Math.abs(event.deltaY) : 32;
+      if (distance < 32) return;
+      lastStep = now;
+      distance = 0;
+      step(direction);
+    }
+    element.addEventListener("wheel", wheel, { passive: false });
+    return () => element.removeEventListener("wheel", wheel);
+  }, [canStep]);
+
   const coverage = useMemo(() => segmentCoverage(segments, durationSeconds), [segments, durationSeconds]);
   const unclassified = coverage !== null && coverage.unclassifiedSeconds > 1e-9;
   return (
-    <section aria-label="감지 구간" className={`${CARD} flex flex-col gap-4 p-4 md:p-6`}>
+    <section ref={card} aria-label="감지 구간" className={`${CARD} flex flex-col gap-4 p-4 md:p-6`}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-on-surface">
           <AudioWaveform aria-hidden="true" className="size-5 shrink-0 text-secondary" />

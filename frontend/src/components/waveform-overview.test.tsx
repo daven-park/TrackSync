@@ -75,7 +75,7 @@ it("draws the whole broadcast with the detail window, cursor and markers", () =>
   expect(screen.queryByTestId("overview-cursor")).toBeNull();
   expect(overview).not.toHaveClass("cursor-pointer");
   expect(marker).toBeDisabled();
-  expect(svg).toHaveAttribute("viewBox", "0 0 60 100");
+  expect(svg).toHaveAttribute("viewBox", "0 -24 60 148");
   const available = svg.querySelectorAll("rect");
   expect(available).toHaveLength(30);
   expect(available[29]).toHaveAttribute("x", "29.15");

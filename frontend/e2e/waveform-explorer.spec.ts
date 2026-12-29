@@ -11,14 +11,16 @@ for (const width of [1280, 375]) {
       status: "done", progressText: "완료", progress: null, steps: [], updatedAt: "2026-12-26T00:00:00Z",
     } }));
     await page.route("http://localhost:8000/timeline/129", route => route.fulfill({ json: {
-      platform: "upload", sourceTitle: "라이브 세션", sourceUrl: null, thumbnailUrl: null, channelName: null,
-      durationSeconds: 1200, loudness: Array.from({ length: 1200 }, (_, i) => 20 + (i * 17) % 60),
+      platform: width === 1280 ? "youtube" : "upload", sourceTitle: "라이브 세션",
+      sourceUrl: width === 1280 ? "https://www.youtube.com/watch?v=stubbed" : null, thumbnailUrl: null, channelName: null,
+      durationSeconds: 1200, loudness: Array.from({ length: 1200 }, (_, i) => i < 20 || i > 570 ? 100 : 20 + (i * 17) % 60),
       segments: [{ startTime: 0, endTime: 1200, label: "singing", confidence: null }],
       tracks: Array.from({ length: 30 }, (_, i) => ({
         id: i + 1, startTime: 40 * i, endTime: 40 * (i + 1), title: "Event Horizon", artist: "Younha",
         kind: "song", method: "manual", note: null, confidence: null,
       })),
     } }));
+    await page.route("https://www.youtube.com/**", route => route.fulfill({ contentType: "application/javascript", body: "" }));
     await page.goto("/jobs/129");
     const panel = page.getByRole("region", { name: "감지 구간" });
     const previous = panel.getByRole("button", { name: "이전 구간" });
@@ -37,14 +39,27 @@ for (const width of [1280, 375]) {
         const bar = wave.locator("rect[data-hovered]");
         await expect(bar).toHaveCSS("stroke-width", "1.5px");
         await expect(bar).toHaveCSS("transform", /matrix\(1.18,/);
+        const bounds = await bar.boundingBox();
+        const frame = await wave.boundingBox();
+        expect(bounds!.y).toBeGreaterThan(frame!.y + 1);
+        expect(bounds!.y + bounds!.height).toBeLessThan(frame!.y + frame!.height - 1);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       }
     }
+    const scrollY = () => page.evaluate(() => window.scrollY);
+    const atWave = await scrollY();
+    await page.mouse.wheel(0, 120);
+    await expect(panel).toContainText("05:00 – 15:00");
+    expect(await scrollY()).toBe(atWave);
+    await page.mouse.wheel(0, -120);
+    await expect(panel).toContainText("00:00 – 10:00");
     await panel.screenshot({ path: test.info().outputPath(`wave-${width}.png`) });
     const list = page.getByRole("region", { name: "트랙 목록" }).getByRole("list");
     await list.evaluate(el => el.scrollIntoView({ block: "center" }));
     await list.hover();
-    const scrollY = () => page.evaluate(() => window.scrollY);
+    const side = page.getByRole("region", { name: "분석 결과" }).locator(":scope > div").last();
+    const sideTop = () => side.evaluate(el => el.scrollTop);
+    const sideBefore = await sideTop();
     const before = await scrollY();
     await page.mouse.wheel(0, 300);
     await expect.poll(() => list.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
@@ -52,6 +67,23 @@ for (const width of [1280, 375]) {
     await page.mouse.wheel(0, 300);
     await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     expect(await scrollY()).toBe(before);
+    expect(await sideTop()).toBe(sideBefore);
+    if (width === 1280) {
+      expect(sideBefore).toBeGreaterThan(0);
+      const box = await side.boundingBox();
+      await page.mouse.move(box!.x + 6, box!.y + 100);
+      await page.mouse.wheel(0, -200);
+      await expect.poll(sideTop).toBeLessThan(sideBefore);
+      expect(await scrollY()).toBe(before);
+      await side.evaluate(el => { el.scrollTop = 0; });
+      await page.mouse.wheel(0, -300);
+      await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      expect(await scrollY()).toBe(before);
+      await side.evaluate(el => { el.scrollTop = el.scrollHeight; });
+      await page.mouse.wheel(0, 300);
+      await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      expect(await scrollY()).toBe(before);
+    }
     await page.mouse.move(width - 3, 300);
     await page.mouse.wheel(0, -300);
     await expect.poll(scrollY).toBeLessThan(before);

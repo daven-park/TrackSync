@@ -1,7 +1,7 @@
 ---
 id: "132"
 title: 전체 파형 포인터와 휠 범위
-status: In Progress
+status: Done
 ---
 
 # 전체 파형 포인터와 휠 범위
@@ -11,3 +11,8 @@ status: In Progress
 
 ## 미결 사항
 없음
+
+## 검증 기록
+
+Windows에서 lint, typecheck, 관련 단위 테스트 41개 및 Chromium 9개 통과. 변경 컴포넌트의 커버리지 전 항목 100%.
+375px와 1280px에서 지시점 중심과 막대 중심의 차이가 0.5px 미만인지 확인했다. 대각선 입력과 마지막 범위의 추가 휠, 마커 선택과 탐색을 검증했다.

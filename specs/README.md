@@ -160,7 +160,7 @@ specs/NNN-이름/
 | [129](129-waveform-explorer/spec.md) | 파형 탐색과 트랙 목록 스크롤 | Post-MVP | 091, 123 | Done |
 | [130](130-scroll-zones/spec.md) | 결과 화면 스크롤 분리와 파형 휠 탐색 | Post-MVP | 129 | Done |
 | [131](131-result-controls/spec.md) | 결과 화면 휠 이동과 기기별 공유 | Post-MVP | 130 | Done |
-| [132](132-waveform-pointer/spec.md) | 전체 파형 포인터와 휠 범위 | Post-MVP | 131 | In Progress |
+| [132](132-waveform-pointer/spec.md) | 전체 파형 포인터와 휠 범위 | Post-MVP | 131 | Done |
 
 시안 UI 2차(082~087)는 2026-12-05에 검증을 마쳤으며 서비스 테마 PR이 `develop`에 반영됐다. [UI 결정 기록](UI-ROADMAP-2026-12.md)
 

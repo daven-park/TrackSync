@@ -95,7 +95,7 @@ describe("ResultArea", () => {
     const search = screen.getByRole("searchbox", { name: "트랙 검색" });
     expect(heading.nextElementSibling).toBe(summary);
     expect(summary.nextElementSibling).toBe(search.parentElement);
-    expect(within(summary).getByText("자동 식별 여부 미기록")).toBeVisible();
+    expect(summary.textContent).toBe("가창 후보 1개 · 곡명 미확인 1개");
   });
 
   it("filters the track cards with the search box", async () => {
@@ -216,7 +216,7 @@ describe("ResultArea", () => {
     expect(within(nowPlaying).getByText("트랙을 누르면 그 시각부터 재생돼요")).toBeInTheDocument();
     expect(actionsColumn).toHaveClass("lg:overflow-y-auto", "lg:overscroll-y-contain", "lg:max-h-[calc(100dvh-3rem)]");
     expect(actionsColumn).toHaveClass("flex", "min-w-0", "flex-col", "gap-6");
-    const [copyCard, trackCard, preview] = Array.from(actionsColumn.children);
+    const [copyCard, trackCard] = Array.from(actionsColumn.children);
     expect(copyCard).toBe(screen.getByRole("region", { name: "유튜브 댓글용 타임스탬프" }));
     expect(trackCard).toHaveClass(...CARD.split(" "), "flex", "flex-col", "gap-4", "p-4", "md:p-6");
     const heading = screen.getByRole("heading", { level: 2, name: "트랙 3개" });
@@ -226,7 +226,10 @@ describe("ResultArea", () => {
     expect(within(heading).getByText("3개")).toHaveClass("text-sm", "font-normal", "text-on-surface-variant");
     expect(screen.getByRole("region", { name: "트랙 목록" }).parentElement).toBe(trackCard);
     expect(screen.getByRole("form", { name: "트랙 추가" }).parentElement?.parentElement).toBe(trackCard);
-    expect(preview).toBe(screen.getByRole("region", { name: "유튜브 댓글 미리보기" }));
+    expect(actionsColumn.children).toHaveLength(2);
+    const controls = within(screen.getByRole("region", { name: "유튜브 댓글용 타임스탬프" }));
+    const preview = controls.getByLabelText("댓글 미리보기");
+    expect(preview.nextElementSibling).toContainElement(controls.getByRole("button", { name: "전체 복사" }));
     expect(screen.getAllByRole("button", { name: "전체 복사" })).toHaveLength(1);
 
     await waitFor(() => expect(PlayerCtor).toHaveBeenCalledOnce());

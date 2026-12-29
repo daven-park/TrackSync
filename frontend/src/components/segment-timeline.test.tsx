@@ -609,29 +609,27 @@ it("pages by half a view without seeking and clamps both ends", () => {
   }
 });
 
-it("wheels through half windows without seeking, chaining or repeating a trackpad burst", () => {
+it("moves on each wheel event and releases the page at the ends", () => {
   const onSeek = vi.fn();
-  const clock = vi.spyOn(performance, "now").mockReturnValue(1000);
   render(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} loudness={Array(1200).fill(100)} currentTime={0} onSeek={onSeek} />);
   const detail = screen.getByTestId("waveform-detail");
   detail.getBoundingClientRect = () => new DOMRect(0, 0, 300, 100);
   fireEvent.pointerMove(detail, { buttons: 0, clientX: 150 });
   const wheel = (deltaY: number, options: WheelEventInit = {}) =>
     fireEvent.wheel(detail, { deltaY, cancelable: true, ...options });
+  expect(wheel(100, { cancelable: false })).toBe(true);
+  expect(detail).toHaveTextContent("05:00 ·");
   expect(wheel(100, { ctrlKey: true })).toBe(true);
   expect(wheel(100, { metaKey: true })).toBe(true);
   expect(wheel(0, { deltaX: 120 })).toBe(true);
   expect(wheel(100, { buttons: 1 })).toBe(true);
-  expect(wheel(5)).toBe(false);
-  expect(detail).toHaveTextContent("05:00 ·");
-  expect(wheel(100)).toBe(false);
-  expect(wheel(100)).toBe(false);
+  expect(wheel(-1)).toBe(true);
+  expect(fireEvent.wheel(screen.getByText("감지 구간"), { deltaY: 120 })).toBe(true);
+  expect(wheel(1)).toBe(false);
   expect(detail).toHaveTextContent("10:00 ·");
-  clock.mockReturnValue(1350);
-  expect(wheel(3, { deltaMode: 1 })).toBe(false);
+  expect(wheel(1, { deltaMode: 1 })).toBe(false);
   expect(detail).toHaveTextContent("15:00 ·");
-  clock.mockReturnValue(1700);
-  expect(wheel(120)).toBe(false);
+  expect(wheel(120)).toBe(true);
   expect(wheel(-120)).toBe(false);
   expect(detail).toHaveTextContent("10:00 ·");
   expect(onSeek).not.toHaveBeenCalled();
@@ -645,6 +643,7 @@ it("updates the hovered timestamp on zoomed segment blocks", () => {
   bar.getBoundingClientRect = () => new DOMRect(0, 0, 300, 100);
   expect(fireEvent.wheel(bar, { deltaY: 100 })).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "확대" }));
+  expect(fireEvent.wheel(bar, { deltaY: -100, cancelable: true })).toBe(true);
   fireEvent.mouseMove(bar, { clientX: 150 });
   fireEvent.wheel(bar, { deltaY: 100 });
   expect(bar).toHaveTextContent("10:00 ·");

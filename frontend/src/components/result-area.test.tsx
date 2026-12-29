@@ -73,16 +73,16 @@ describe("ResultArea", () => {
     expect(timeline.mock.calls.at(-1)?.[0]).toEqual(expect.objectContaining({ loudness: null, tracks }));
   });
 
-  it("puts the share card after the copy card", () => {
+  it("puts sharing beside downloads inside the copy card", () => {
     vi.mocked(ShareCard).mockReturnValueOnce(<section aria-label="공유 링크" />);
     render(<ResultArea segments={[]} jobId={7} tracks={[]} durationSeconds={300} sourceTitle="제목" videoId={null} onChange={vi.fn()} />);
 
     const copy = screen.getByRole("region", { name: "유튜브 댓글용 타임스탬프" });
     const share = screen.getByRole("region", { name: "공유 링크" });
     const trackCard = screen.getByRole("heading", { name: "트랙 0개" }).parentElement;
-    expect(copy.nextElementSibling).toBe(share);
-    expect(share.nextElementSibling).toBe(trackCard);
-    expect(share.parentElement).toBe(copy.parentElement);
+    expect(copy).toContainElement(share);
+    expect(copy.nextElementSibling).toBe(trackCard);
+    expect(within(copy).getByRole("button", { name: "CSV 받기" }).parentElement?.nextElementSibling).toBe(share);
     expect(vi.mocked(ShareCard).mock.calls.at(-1)?.[0]).toEqual({ jobId: 7 });
   });
 
@@ -208,7 +208,8 @@ describe("ResultArea", () => {
     expect(area).toHaveClass("grid", "gap-6", "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]", "lg:items-start");
     expect(area).not.toHaveClass("border");
     const [playerColumn, actionsColumn] = Array.from(area.children);
-    expect(playerColumn).toHaveClass("flex", "flex-col", "gap-4", "lg:sticky", "lg:top-6");
+    expect(playerColumn).toHaveClass("flex", "flex-col", "gap-4");
+    expect(playerColumn).not.toHaveClass("lg:sticky");
     expect(screen.getByRole("region", { name: "영상 플레이어" }).parentElement).toBe(playerColumn);
     const nowPlaying = screen.getByRole("region", { name: "지금 재생 중" });
     expect(nowPlaying.parentElement).toBe(playerColumn);

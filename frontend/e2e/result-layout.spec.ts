@@ -11,14 +11,15 @@ test("shows the upload result cards and focuses the add form before copying a tr
   await expect(area.getByRole("region", { name: "영상 플레이어" })).toHaveCount(0);
   await expect(area.getByRole("region", { name: "지금 재생 중" })).toHaveCount(0);
   const cards = area.getByRole("region");
-  await expect(cards).toHaveCount(4);
+  await expect(cards).toHaveCount(3);
   expect(await cards.evaluateAll((elements) => elements.map((element) => element.getAttribute("aria-label")))).toEqual([
     "유튜브 댓글용 타임스탬프",
-    "공유 링크",
     "트랙 목록",
     "유튜브 댓글 미리보기",
   ]);
 
+  const csv = area.getByRole("button", { name: "CSV 받기" });
+  await expect(csv.locator("..").locator("xpath=following-sibling::*[1]")).toHaveText("공유하기");
   await area.getByRole("button", { name: "직접 곡 추가", exact: true }).click();
   await expect(area.getByRole("form", { name: "트랙 추가" }).getByLabel("시작 시각")).toBeFocused();
 

@@ -1,7 +1,7 @@
 ---
 id: "129"
 title: Dev 곡명 추천 정확도 — 트랙 앞 2분 여러 창 비교, "확신 낮음" 0.75, 검증된 비교 목록(clews-129)
-status: Ready
+status: Planned
 milestone: Post-MVP
 domains: [ML, UI]
 prd: [FR-15, NFR-10]

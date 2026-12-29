@@ -583,3 +583,28 @@ it("shows the song under both waveforms and distinguishes candidates and chapter
     expect(root).not.toHaveTextContent("01:05");
   }
 });
+
+it("pages by half a view without seeking and clamps both ends", () => {
+  const onSeek = vi.fn();
+  render(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} loudness={Array(1200).fill(55)} currentTime={0} onSeek={onSeek} />);
+  const prev = screen.getByRole("button", { name: "이전 구간" });
+  const next = screen.getByRole("button", { name: "다음 구간" });
+  expect(prev).toBeDisabled();
+  fireEvent.click(next);
+  expect(screen.getByTestId("overview-window")).toHaveStyle({ left: "25%" });
+  expect(screen.getByRole("button", { name: "현재 위치 따라가기" })).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(next);
+  expect(next).toBeDisabled();
+  fireEvent.click(prev);
+  expect(screen.getByTestId("overview-window")).toHaveStyle({ left: "25%" });
+  expect(onSeek).not.toHaveBeenCalled();
+  for (const id of ["waveform-detail", "waveform-overview"]) {
+    const root = screen.getByTestId(id);
+    root.getBoundingClientRect = () => new DOMRect(0, 0, 300, 50);
+    fireEvent.pointerMove(root, { buttons: 0, clientX: 300 });
+    expect(root.querySelectorAll("rect[data-hovered]")).toHaveLength(1);
+    expect(root.querySelector("rect:last-child")).toHaveAttribute("data-hovered");
+    fireEvent.pointerLeave(root);
+    expect(root.querySelector("[data-hovered]")).toBeNull();
+  }
+});

@@ -76,7 +76,7 @@ export function WaveformDetail({ loudness, tracks = [], segments, end, currentTi
       <div
         ref={ref}
         data-testid="waveform-detail"
-        className={`relative h-24 w-full touch-pan-y select-none [-webkit-touch-callout:none]${onSeek ? ` ${FOCUS} cursor-ew-resize` : ""}`}
+        className={`relative h-32 w-full touch-pan-y select-none [-webkit-touch-callout:none]${onSeek ? ` ${FOCUS} cursor-ew-resize` : ""}`}
         {...(onSeek && {
           role: "slider",
           tabIndex: 0,
@@ -135,6 +135,7 @@ export function WaveformDetail({ loudness, tracks = [], segments, end, currentTi
         <div className="absolute inset-0 overflow-hidden rounded-lg bg-surface-container">
           <LoudnessBars
             name="상세 음량 파형"
+            hoverRatio={preview === null ? hover : null}
             from={start}
             to={start + span}
             values={values}

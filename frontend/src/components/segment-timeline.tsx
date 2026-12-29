@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type JSX, type ReactNode } from "react";
-import { AudioWaveform, LocateFixed, ZoomIn, ZoomOut } from "lucide-react";
+import { AudioWaveform, ChevronLeft, ChevronRight, LocateFixed, ZoomIn, ZoomOut } from "lucide-react";
 import { EXCLUSIVE_PRIORITY, labelsAt, percentOf, SEGMENT_LEGEND, segmentCoverage, timelineEnd, type Segment } from "@/lib/segments";
 import { formatTimestamp } from "@/lib/timecode";
 import type { Track } from "@/lib/tracks";
@@ -49,6 +49,11 @@ function SegmentWaveforms({ segments, tracks, end, durationSeconds, currentTime,
     setFollow(nextFollow);
   }
 
+  function moveWindow(direction: -1 | 1) {
+    const target = view.start + direction * view.span / 2;
+    onViewChange(Math.min(end - view.span, Math.max(0, target)), false);
+  }
+
   const spans = detailSpans(end);
   const index = spans.indexOf(view.span);
   const controls = (
@@ -70,6 +75,17 @@ function SegmentWaveforms({ segments, tracks, end, durationSeconds, currentTime,
   const waveform = { loudness, tracks, segments, end, currentTime, view, onViewChange, onSeek };
   return (
     <SegmentCard segments={segments} durationSeconds={durationSeconds} controls={controls} unclassifiedLegend>
+      <div className="flex items-center justify-between gap-2">
+        <button type="button" className={BUTTON_OUTLINE_SM} aria-label="이전 구간" disabled={view.start <= 0} onClick={() => moveWindow(-1)}>
+          <ChevronLeft aria-hidden="true" className={ICON} />
+        </button>
+        <span className="font-mono text-xs font-medium tabular-nums text-on-surface">
+          {formatTimestamp(view.start, end >= 3600)} – {formatTimestamp(view.start + view.span, end >= 3600)}
+        </span>
+        <button type="button" className={BUTTON_OUTLINE_SM} aria-label="다음 구간" disabled={view.start + view.span >= end} onClick={() => moveWindow(1)}>
+          <ChevronRight aria-hidden="true" className={ICON} />
+        </button>
+      </div>
       <WaveformOverview {...waveform} />
       <SegmentLanes segments={segments} from={view.start} to={view.start + view.span} />
       <WaveformDetail {...waveform} />

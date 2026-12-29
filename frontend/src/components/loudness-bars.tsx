@@ -7,11 +7,14 @@ type Props = {
   to: number;
   playedUntil: number | null;
   name: string;
+  hoverRatio?: number | null;
 };
 
-export function LoudnessBars({ values, labels, from, to, playedUntil, name }: Props) {
+export function LoudnessBars({ values, labels, from, to, playedUntil, name, hoverRatio = null }: Props) {
+  const hovered = hoverRatio === null ? -1 : Math.min(values.length - 1, Math.floor(hoverRatio * values.length));
   return (
     <svg
+      data-waveform=""
       role="img"
       aria-label={name}
       viewBox={`0 0 ${values.length} 100`}
@@ -27,6 +30,10 @@ export function LoudnessBars({ values, labels, from, to, playedUntil, name }: Pr
         return (
           <rect
             key={i}
+            data-hovered={i === hovered ? "true" : undefined}
+            rx={0.24}
+            ry={2}
+            vectorEffect="non-scaling-stroke"
             x={i + 0.15}
             width={0.7}
             height={height}

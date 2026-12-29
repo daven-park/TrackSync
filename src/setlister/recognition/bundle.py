@@ -29,8 +29,15 @@ CLEWS_127_HASHES: Mapping[str, str] = MappingProxyType(
         "catalog.json": "682fbb7476f9e79a09d611fff21f5880d230df56a3c7bed5cd219c59c7ff4ab2",
     }
 )
+CLEWS_129_HASHES: Mapping[str, str] = MappingProxyType(
+    {
+        **FILE_HASHES,
+        "references.npz": "f4ef9d80bc9a130302cf19812bc7b39056f97fca92b218d48de60aa12abf6372",
+        "catalog.json": "29ab684afb83495603c7b9c5bbe5b7bfabe2a2b6e92d0ffdcd1087ac07689c5d",
+    }
+)
 BUNDLE_HASHES: Mapping[str, Mapping[str, str]] = MappingProxyType(
-    {"clews-069": FILE_HASHES, "clews-127": CLEWS_127_HASHES}
+    {"clews-069": FILE_HASHES, "clews-127": CLEWS_127_HASHES, "clews-129": CLEWS_129_HASHES}
 )
 
 

@@ -113,6 +113,30 @@ for (const width of [1280, 375]) {
     await page.mouse.click(x(0.01), y);
     await checkCentre(0.25);
 
+    const checkRange = async (start: number, end: number) => {
+      const svg = (await overview.locator("svg[data-waveform]").boundingBox())!;
+      const line = (await overview.getByTestId("overview-range-line").boundingBox())!;
+      expect(Math.abs(line.x - (svg.x + start * svg.width))).toBeLessThan(0.5);
+      expect(Math.abs(line.x + line.width - (svg.x + end * svg.width))).toBeLessThan(0.5);
+      const connector = (await overview.getByTestId("overview-connector").boundingBox())!;
+      const lanes = (await panel.getByTestId("segment-lanes").boundingBox())!;
+      expect(connector.x).toBe(lanes.x);
+      expect(connector.width).toBe(lanes.width);
+      expect(connector.y).toBe(line.y + line.height);
+      expect(connector.y + connector.height).toBe(lanes.y);
+    };
+    await checkRange(0, 0.5);
+    await panel.getByRole("button", { name: "다음 구간" }).click();
+    await checkRange(0.25, 0.75);
+    await panel.getByRole("button", { name: "확대" }).click();
+    await checkRange(0.375, 0.625);
+    await panel.screenshot({ path: test.info().outputPath(`range-${width}.png`) });
+    await panel.getByRole("button", { name: "축소" }).click();
+    await panel.getByRole("button", { name: "다음 구간" }).click();
+    await checkRange(0.5, 1);
+    await panel.getByRole("button", { name: "축소" }).click();
+    await expect(selection).toHaveCount(0);
+
     const list = page.getByRole("region", { name: "트랙 목록" }).getByRole("list");
     await list.evaluate(el => el.scrollIntoView({ block: "center" }));
     await list.hover();

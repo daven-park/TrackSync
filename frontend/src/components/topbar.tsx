@@ -10,20 +10,14 @@ import { ThemeToggle } from "./theme-toggle";
 import { NotificationBell } from "./notification-bell";
 import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY_SM, FOCUS, ICON } from "./ui";
 
-const SERVER_STATUS: Record<ServerStatus, { label: string; dot: string }> = {
-  checking: { label: "분석 서버 확인 중", dot: "bg-outline" },
-  connected: { label: "분석 서버 연결됨", dot: "bg-tertiary" },
-  down: { label: "분석 서버에 연결할 수 없어요", dot: "bg-error" },
-};
-
 function ServerStatusBadge() {
   const [status, setStatus] = useState<ServerStatus>("checking");
   useEffect(() => { fetchServerStatus().then(setStatus); }, []);
-  const appearance = SERVER_STATUS[status];
+  if (status !== "down") return null;
   return (
-    <p data-testid="server-status" className={`hidden lg:inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-3 py-1 text-xs ${status === "down" ? "text-error" : "text-on-surface"}`}>
-      <span aria-hidden="true" className={`size-2 rounded-full ${appearance.dot}`} />
-      {appearance.label}
+    <p data-testid="server-status" className="hidden lg:inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-3 py-1 text-xs text-error">
+      <span aria-hidden="true" className="size-2 rounded-full bg-error" />
+      분석 서버에 연결할 수 없어요
     </p>
   );
 }

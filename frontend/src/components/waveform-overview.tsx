@@ -103,11 +103,12 @@ export function WaveformOverview({ loudness, segments, tracks, end, currentTime,
       onPointerUp={finish}
       onPointerCancel={finish}
       onLostPointerCapture={finish}
-      className={`relative h-12 w-full touch-pan-y select-none${onSeek ? " cursor-pointer" : ""}`}
+      className={`relative h-16 w-full touch-pan-y select-none${onSeek ? " cursor-pointer" : ""}`}
     >
       <div className="absolute inset-0 overflow-hidden rounded-lg bg-surface-container">
         <LoudnessBars
           name="전체 음량 파형"
+          hoverRatio={hover === null ? null : hover / end}
           from={0}
           to={end}
           values={values}
@@ -138,7 +139,7 @@ export function WaveformOverview({ loudness, segments, tracks, end, currentTime,
           key={track.id}
           type="button"
           aria-label={`${track.title} ${formatTimestamp(track.startTime, useHours)}`}
-          className={`absolute top-1 z-10 size-2.5 -translate-x-1/2 rounded-full bg-on-surface ring-2 ring-surface-container-lowest ${FOCUS}`}
+          className={`absolute top-1 z-10 grid size-2.5 -translate-x-1/2 place-items-center rounded-full after:size-1.5 after:rounded-full after:bg-on-surface after:ring-1 after:ring-surface-container-lowest ${FOCUS}`}
           style={{ left: pct(track.startTime) }}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={onSeek ? (event) => { event.stopPropagation(); onSeek(track.startTime); } : undefined}

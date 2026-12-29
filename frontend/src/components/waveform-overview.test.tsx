@@ -33,7 +33,7 @@ it("draws the whole broadcast with the detail window, cursor and markers", () =>
   };
   const props = {
     loudness: Array.from({ length: 3600 }, () => 60),
-    segments: [{ startTime: 10, endTime: 30, label: "singing" as const, confidence: null }],
+    segments: [{ startTime: 10, endTime: 40, label: "singing" as const, confidence: null }],
     tracks: [track, { ...track, id: 2, title: null }, { ...track, id: 3, startTime: 3601 }],
     end: 3600,
     view: { start: 1200, span: 600 },
@@ -45,10 +45,10 @@ it("draws the whole broadcast with the detail window, cursor and markers", () =>
   expect(overview).toHaveClass("touch-pan-y", "cursor-pointer");
   const svg = screen.getByRole("img", { name: "전체 음량 파형" });
   const bars = svg.querySelectorAll("rect");
-  expect(bars).toHaveLength(90);
+  expect(bars).toHaveLength(60);
   expect(bars[0]).toHaveClass("fill-secondary");
-  expect(bars[44]).not.toHaveClass("opacity-50");
-  expect(bars[45]).toHaveClass("opacity-50");
+  expect(bars[29]).not.toHaveClass("opacity-50");
+  expect(bars[30]).toHaveClass("opacity-50");
 
   const detail = screen.getByTestId("overview-window");
   const cursor = screen.getByTestId("overview-cursor");
@@ -61,6 +61,7 @@ it("draws the whole broadcast with the detail window, cursor and markers", () =>
   }
 
   const marker = screen.getByRole("button");
+  expect(marker).toHaveClass("size-2.5", "after:size-1.5");
   expect(marker).toHaveAccessibleName("첫 곡 00:15:00");
   expect(parseFloat(marker.style.left)).toBeCloseTo(25, 3);
   fireEvent.pointerDown(marker, point(90));
@@ -74,10 +75,10 @@ it("draws the whole broadcast with the detail window, cursor and markers", () =>
   expect(screen.queryByTestId("overview-cursor")).toBeNull();
   expect(overview).not.toHaveClass("cursor-pointer");
   expect(marker).toBeDisabled();
-  expect(svg).toHaveAttribute("viewBox", "0 0 90 100");
+  expect(svg).toHaveAttribute("viewBox", "0 0 60 100");
   const available = svg.querySelectorAll("rect");
-  expect(available).toHaveLength(45);
-  expect(available[44]).toHaveAttribute("x", "44.15");
+  expect(available).toHaveLength(30);
+  expect(available[29]).toHaveAttribute("x", "29.15");
 });
 
 function renderOverview(end: number) {

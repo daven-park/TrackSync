@@ -123,3 +123,23 @@ body {
   color: var(--color-on-background);
   font-variant-numeric: tabular-nums;
 }
+
+/* Keep the pointer target fixed while the selected SVG bar grows from its centre. */
+svg[data-waveform] rect[data-hovered] {
+  opacity: 1;
+  fill: var(--color-primary-container);
+  stroke: var(--color-on-surface);
+  stroke-width: 1.5px;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(1.18, 1.32);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  svg[data-waveform] rect[data-hovered] {
+    animation: bar-focus 140ms ease-out;
+  }
+  @keyframes bar-focus {
+    from { transform: scale(1); }
+  }
+}

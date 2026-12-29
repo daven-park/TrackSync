@@ -190,7 +190,7 @@ def test_finalize_saves_top3_per_candidate_without_naming(
     install_runtime(tmp_path, monkeypatch, ranker)
     pipeline.finalize_source(session, source)
     assert_done(source)
-    assert ranker.calls == [10, 100]
+    assert ranker.calls == [10, 30, 100, 120]
     suggestions = list_track_suggestions(session, source.id)
     assert len(suggestions) == 2
     for track in list_tracks(session, source.id):
@@ -222,7 +222,7 @@ def test_ranker_runs_without_pending_writes(tmp_path: Path, monkeypatch: pytest.
 
         install_runtime(tmp_path, monkeypatch, FakeRanker(write))
         pipeline.finalize_source(session, source)
-        assert writes == [0, 1]
+        assert writes == [0, 1, 2, 3]
     engine.dispose()
     writer.dispose()
 

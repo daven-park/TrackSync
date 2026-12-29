@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 import pytest
@@ -75,10 +75,21 @@ def audio(tmp_path: Path) -> Path:
     return path
 
 
-def _tracks(session: Session, source: SourceRecord, *starts: float) -> list[TrackRecord]:
+def _tracks(
+    session: Session,
+    source: SourceRecord,
+    *starts: float,
+    ends: Sequence[float | None] | None = None,
+) -> list[TrackRecord]:
     tracks = [
-        TrackRecord(source_id=source.id, start_time=start, method=TrackMethod.SEGMENT, confidence=0.42)
-        for start in starts
+        TrackRecord(
+            source_id=source.id,
+            start_time=start,
+            end_time=ends[index] if ends is not None else None,
+            method=TrackMethod.SEGMENT,
+            confidence=0.42,
+        )
+        for index, start in enumerate(starts)
     ]
     session.add_all(tracks)
     session.flush()
@@ -157,12 +168,12 @@ def test_suggest_saves_distinct_top_k_without_naming(
     other_audio.touch()
     chunks = _chunks(source, (ChunkStatus.DONE, 2, 32, audio), (ChunkStatus.DONE, 0, 40, other_audio))
     scores = [("A", 0.9), ("A", 0.8), ("B", 0.7), ("C", 0.4), ("D", 0.3)]
-    ranker = FakeRanker({10: [_ranked_song(song_id, score) for song_id, score in scores]})
+    ranker = FakeRanker({12: [_ranked_song(song_id, score) for song_id, score in scores]})
     policy = RecognitionPolicy(mode=RecognitionMode.SUGGEST, top_k=3)
 
     stats = recognize_candidates(session, ranker, policy, chunks, candidates)
 
-    assert ranker.calls == [(audio, 10.0)]
+    assert ranker.calls == [(other_audio, 12.0)]
     assert [(row.rank, row.song_id) for row in list_track_suggestions(session, source.id)[track.id]] == [
         (1, "A"),
         (2, "B"),
@@ -205,7 +216,9 @@ def test_skips_are_counted_by_reason_and_sum_to_candidates(
     source_session: tuple[Session, UserRecord, SourceRecord], audio: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     session, _, source = source_session
-    candidates = _tracks(session, source, 0, 90, 160, 210, 260, 310, 330, 350)
+    candidates = _tracks(
+        session, source, 0, 90, 160, 210, 260, 310, 330, 350, ends=[15, 105, 175, 225, 275, 325, 345, 365]
+    )
     chunks = _chunks(
         source,
         (ChunkStatus.FAILED, 0, 40, audio),
@@ -235,7 +248,7 @@ def test_window_seconds_records_each_ranker_call(
     source_session: tuple[Session, UserRecord, SourceRecord], audio: Path
 ) -> None:
     session, _, source = source_session
-    candidates = _tracks(session, source, 0, 20, 40, 60)
+    candidates = _tracks(session, source, 0, 20, 40, 60, ends=[15, 35, 55, 75])
     chunks = _chunks(source, (ChunkStatus.DONE, 20, 80, audio))
     ranker = FakeRanker({0: [_ranked_song("A", 0.4)], 20: [], 40: RuntimeError("fixture failure")})
     policy = RecognitionPolicy(mode=RecognitionMode.SUGGEST)
@@ -333,3 +346,110 @@ def test_combine_stats_sums_suggest_and_falls_back_to_off() -> None:
         ).window_seconds
         == []
     )
+
+
+@pytest.mark.parametrize(
+    ("end", "offsets"),
+    [
+        (400, [100, 120, 140, 160, 180, 200]),
+        (170, [100, 120, 140]),
+        (115, [100]),
+        (None, [100, 120, 140, 160, 180, 200]),
+    ],
+)
+def test_windows_cover_the_first_two_minutes_of_a_track(
+    source_session: tuple[Session, UserRecord, SourceRecord],
+    audio: Path,
+    end: float | None,
+    offsets: list[float],
+) -> None:
+    session, _, source = source_session
+    tracks = _tracks(session, source, 100, ends=[end])
+    chunks = _chunks(source, (ChunkStatus.DONE, 0, 600, audio))
+    ranker = FakeRanker({offset: [_ranked_song("A", 0.8)] for offset in offsets})
+    readings = iter(float(value) for value in range(12))
+    stats = recognize_candidates(
+        session,
+        ranker,
+        RecognitionPolicy(mode=RecognitionMode.SUGGEST),
+        chunks,
+        tracks,
+        clock=readings.__next__,
+    )
+    assert ranker.calls == [(audio, offset) for offset in offsets]
+    assert stats.window_seconds == [1.0] * len(offsets)
+    assert stats.ranked == stats.suggestions_saved == 1
+    assert list_track_suggestions(session, source.id)[tracks[0].id][0].song_id == "A"
+
+
+@pytest.mark.parametrize("available", [True, False])
+def test_windows_use_the_chunk_that_ends_last_and_stay_inside_it(
+    source_session: tuple[Session, UserRecord, SourceRecord], audio: Path, available: bool
+) -> None:
+    session, _, source = source_session
+    later = audio.with_name("later.wav")
+    tied = audio.with_name("tied.wav")
+    later.touch()
+    tied.touch()
+    chunks = _chunks(
+        source,
+        (ChunkStatus.DONE, 0, 130 if available else 119, audio),
+        (ChunkStatus.DONE, 80, 150 if available else 119, later),
+        (ChunkStatus.DONE, 90, 150 if available else 119, tied),
+    )
+    tracks = _tracks(session, source, 100, ends=[400])
+    ranker = FakeRanker({20: [_ranked_song("A", 0.8)], 40: []})
+    stats = recognize_candidates(
+        session, ranker, RecognitionPolicy(mode=RecognitionMode.SUGGEST), chunks, tracks
+    )
+    assert ranker.calls == ([(later, 20.0), (later, 40.0)] if available else [])
+    assert stats.skipped[SkipReason.NO_WINDOW] == int(not available)
+    assert stats.ranked == int(available)
+    assert len(stats.window_seconds or []) == (2 if available else 0)
+    assert bool(list_track_suggestions(session, source.id)) is available
+
+
+@pytest.mark.parametrize("case", ["exception", "empty", "partial"])
+def test_a_failing_window_fails_the_track(
+    source_session: tuple[Session, UserRecord, SourceRecord],
+    audio: Path,
+    caplog: pytest.LogCaptureFixture,
+    case: str,
+) -> None:
+    session, _, source = source_session
+    tracks = _tracks(session, source, 100, ends=[170])
+    chunks = _chunks(source, (ChunkStatus.DONE, 0, 600, audio))
+    results: dict[float, list[RankedSong] | RuntimeError] = {100: [], 120: [], 140: []}
+    if case == "exception":
+        results[100] = [_ranked_song("A", 0.8)]
+        results[120] = RuntimeError("fixture window failed")
+    elif case == "partial":
+        results[120] = [_ranked_song("A", 0.8)]
+    ranker = FakeRanker(results)
+    readings = iter([0.0, 1.0, 10.0, 12.0, 20.0, 23.0])
+    stats = recognize_candidates(
+        session,
+        ranker,
+        RecognitionPolicy(mode=RecognitionMode.SUGGEST),
+        chunks,
+        tracks,
+        clock=readings.__next__,
+    )
+    assert ranker.calls == [(audio, 100.0), (audio, 120.0)] + (
+        [] if case == "exception" else [(audio, 140.0)]
+    )
+    assert stats.window_seconds == ([1.0, 2.0] if case == "exception" else [1.0, 2.0, 3.0])
+    assert stats.skipped == {
+        SkipReason.NO_WINDOW: 0,
+        SkipReason.EMPTY: int(case == "empty"),
+        SkipReason.FAILED: int(case == "exception"),
+    }
+    assert stats.ranked == stats.suggestions_saved == int(case == "partial")
+    assert bool(list_track_suggestions(session, source.id)) is (case == "partial")
+    if case == "exception":
+        assert caplog.messages == [f"Song recognition failed for track {tracks[0].id}"]
+        warning = caplog.records[0]
+        assert warning.levelname == "WARNING"
+        assert warning.exc_info is not None and isinstance(warning.exc_info[1], RuntimeError)
+    else:
+        assert not caplog.records

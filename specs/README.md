@@ -162,6 +162,7 @@ specs/NNN-이름/
 | [131](131-result-controls/spec.md) | 결과 화면 휠 이동과 기기별 공유 | Post-MVP | 130 | Done |
 | [132](132-waveform-pointer/spec.md) | 전체 파형 포인터와 휠 범위 | Post-MVP | 131 | Done |
 | [133](133-inline-comment/spec.md) | 타임스탬프에 댓글 본문 통합 | Post-MVP | 132 | Done |
+| [134](134-overview-range/spec.md) | 전체 파형 선택 범위 시각화 | Post-MVP | 133 | In Progress |
 
 시안 UI 2차(082~087)는 2026-12-05에 검증을 마쳤으며 서비스 테마 PR이 `develop`에 반영됐다. [UI 결정 기록](UI-ROADMAP-2026-12.md)
 

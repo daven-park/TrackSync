@@ -62,6 +62,12 @@ for (const width of [1280, 375]) {
         await expect(bar).toHaveCSS("transform", /matrix\(1.18,/);
         const bounds = await bar.boundingBox();
         const frame = await wave.boundingBox();
+        if (name === "overview") {
+          const tip = await wave.getByTestId("overview-focus").boundingBox();
+          const centre = bounds!.x + bounds!.width / 2;
+          expect(Math.abs(tip!.x + tip!.width / 2 - centre)).toBeLessThan(0.5);
+          expect(Math.abs(frame!.x + x - centre)).toBeLessThanOrEqual(4);
+        }
         expect(bounds!.y).toBeGreaterThan(frame!.y + 1);
         expect(bounds!.y + bounds!.height).toBeLessThan(frame!.y + frame!.height - 1);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -69,10 +75,12 @@ for (const width of [1280, 375]) {
     }
     const scrollY = () => page.evaluate(() => window.scrollY);
     const atWave = await scrollY();
-    await page.mouse.wheel(0, 120);
+    await page.mouse.wheel(24, 12);
     await expect(panel).toContainText("05:00 – 15:00");
     await page.mouse.wheel(0, 1);
     await expect(panel).toContainText("10:00 – 20:00");
+    await page.mouse.wheel(0, 100);
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     expect(await scrollY()).toBe(atWave);
     await page.mouse.wheel(0, -1);
     await expect(panel).toContainText("05:00 – 15:00");

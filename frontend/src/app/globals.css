@@ -124,6 +124,16 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Keep the overview bars above the draggable window without intercepting its pointer events. */
+svg[data-waveform="overview"] {
+  z-index: 1;
+  pointer-events: none;
+}
+
+svg[data-waveform="overview"]:has(rect[data-hovered]) rect:not([data-hovered]) {
+  opacity: 0.42;
+}
+
 /* Keep the pointer target fixed while the selected SVG bar grows from its centre. */
 svg[data-waveform] rect[data-hovered] {
   opacity: 1;

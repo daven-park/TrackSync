@@ -62,6 +62,11 @@ it("draws the whole broadcast with the detail window, cursor and markers", () =>
 
   const marker = screen.getByRole("button");
   expect(marker).toHaveClass("size-2.5", "after:size-1.5");
+  overview.getBoundingClientRect = () => new DOMRect(0, 0, 360, 64);
+  fireEvent.pointerMove(marker, { clientX: 86, buttons: 0 });
+  expect(overview).toHaveTextContent("첫 곡");
+  expect(overview).toHaveTextContent("00:15:00");
+  expect(bars[15]).toHaveAttribute("data-hovered");
   expect(marker).toHaveAccessibleName("첫 곡 00:15:00");
   expect(parseFloat(marker.style.left)).toBeCloseTo(25, 3);
   fireEvent.pointerDown(marker, point(90));
@@ -286,4 +291,20 @@ it("keeps a touch long press from seeking", () => {
   } finally {
     vi.useRealTimers();
   }
+});
+
+
+it("centres the focus indicator over the selected quiet bar and keeps the viewport width exact", () => {
+  const { root, detail, props, rerender } = setupPointer();
+  rerender(<WaveformOverview {...props} loudness={Array(3600).fill(1)} />);
+  expect(detail).toHaveClass("inset-ring-2");
+  for (const [x, index] of [[0, 0], [118, 78], [360, 239]]) {
+    fireEvent.pointerMove(root, { clientX: x, buttons: 0 });
+    const bar = root.querySelectorAll("rect")[index];
+    expect(bar).toHaveAttribute("data-hovered");
+    expect(Number(bar.getAttribute("height"))).toBeGreaterThanOrEqual(32);
+    expect(parseFloat(screen.getByTestId("overview-focus").style.left)).toBeCloseTo((index + 0.5) / 240 * 100);
+  }
+  fireEvent.pointerLeave(root);
+  expect(screen.queryByTestId("overview-focus")).toBeNull();
 });

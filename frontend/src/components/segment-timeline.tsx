@@ -52,9 +52,8 @@ function SegmentWaveforms({ segments, tracks, end, durationSeconds, currentTime,
   function moveWindow(direction: -1 | 1) {
     const target = view.start + direction * view.span / 2;
     const next = Math.min(end - view.span, Math.max(0, target));
-    if (next === view.start) return false;
+    if (next === view.start) return;
     onViewChange(next, false);
-    return true;
   }
 
   const spans = detailSpans(end);
@@ -124,9 +123,7 @@ function SegmentBlocks({ segments, tracks, end, durationSeconds, currentTime, on
     <SegmentCard segments={segments} durationSeconds={durationSeconds} controls={controls} unclassifiedLegend={false}
       onStep={zoom === 1 ? undefined : (direction) => {
         const next = Math.min(end - span, Math.max(0, viewStart + direction * span / 2));
-        if (next === viewStart) return false;
         setPosition(next);
-        return true;
       }}>
       <div className="flex flex-col gap-1">
         <div
@@ -202,7 +199,7 @@ function SegmentBlocks({ segments, tracks, end, durationSeconds, currentTime, on
 }
 
 function SegmentCard({ segments, durationSeconds, controls, children, unclassifiedLegend, onStep }: {
-  onStep?: (direction: -1 | 1) => boolean;
+  onStep?: (direction: -1 | 1) => void;
   segments: Segment[];
   durationSeconds: number | null;
   controls: ReactNode;
@@ -217,8 +214,10 @@ function SegmentCard({ segments, durationSeconds, controls, children, unclassifi
     const element = chart.current!;
     function wheel(event: WheelEvent) {
       // A page scroll can put the chart under the pointer before the browser delivers the wheel event.
-      if (!event.cancelable || event.ctrlKey || event.metaKey || event.buttons || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-      if (step(event.deltaY > 0 ? 1 : -1)) event.preventDefault();
+      if (!event.cancelable || event.ctrlKey || event.metaKey || event.buttons || event.deltaY === 0) return;
+      // Consume the entire gesture, including momentum after the first or last window.
+      event.preventDefault();
+      step(event.deltaY > 0 ? 1 : -1);
     }
     element.addEventListener("wheel", wheel, { passive: false });
     return () => element.removeEventListener("wheel", wheel);

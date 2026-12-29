@@ -65,7 +65,10 @@ test("shows chunk progress while a job is segmenting", async ({ page }) => {
   await expect(bar).toHaveAttribute("aria-valuenow", "2");
   await expect(bar).toHaveAttribute("aria-valuemax", "5");
   await expect(panel.getByRole("img", { name: "완료" })).toHaveCount(3);
-  await expect(panel.getByRole("listitem").filter({ hasText: "세그먼트 생성" }).getByRole("img", { name: "대기" })).toBeVisible();
+  const active = panel.getByRole("listitem").filter({ hasText: "세그먼트 생성" });
+  await expect(active).toHaveAttribute("aria-current", "step");
+  await expect(active.getByRole("img", { name: "진행 중" })).toBeVisible();
+  await expect(panel.getByRole("status")).toContainText("40%");
 });
 
 test("shows not found for a non-numeric job id", async ({ page }) => {

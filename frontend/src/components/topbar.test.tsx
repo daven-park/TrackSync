@@ -26,22 +26,16 @@ describe("Topbar", () => {
   });
 
   it("shows the server status, upgrade link, bell and profile when signed in", async () => {
-    for (const [connection, label, dot] of [
-      ["connected", "분석 서버 연결됨", "bg-tertiary"],
-      ["down", "분석 서버에 연결할 수 없어요", "bg-error"],
-    ] as const) {
+    for (const connection of ["connected", "down"] as const) {
       vi.mocked(fetchServerStatus).mockResolvedValueOnce(connection);
       vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ME_RESPONSE));
       const { unmount } = render(<Topbar />);
-      expect(screen.getByTestId("server-status")).toHaveTextContent("분석 서버 확인 중");
-      expect(screen.getByTestId("server-status").firstElementChild).toHaveClass("bg-outline");
-      await screen.findByText(label);
-      const status = screen.getByTestId("server-status");
-      expect(status).not.toHaveAttribute("role");
-      expect(status).toHaveClass("hidden", "lg:inline-flex", "items-center", "gap-2", "rounded-full", "border", "border-outline-variant", "bg-surface-container-low", "px-3", "py-1", "text-xs");
-      expect(status.firstElementChild).toHaveClass("size-2", "rounded-full", dot);
-      expect(status.firstElementChild).toHaveAttribute("aria-hidden", "true");
-      expect(status).toHaveClass(connection === "down" ? "text-error" : "text-on-surface");
+      await screen.findByText("user@example.com");
+      if (connection === "down") {
+        expect(screen.getByText("분석 서버에 연결할 수 없어요")).toHaveClass("text-error");
+      } else {
+        expect(screen.queryByTestId("server-status")).toBeNull();
+      }
       expect(screen.getByRole("banner")).toHaveClass("justify-between");
       const upgrade = screen.getByRole("link", { name: "PRO 업그레이드" });
       expect(upgrade).toHaveAttribute("href", "/pricing");
@@ -73,6 +67,7 @@ describe("Topbar", () => {
   });
 
   it("keeps the server status and the email for lg and up so the top bar fits from 768px", async () => {
+    vi.mocked(fetchServerStatus).mockResolvedValueOnce("down");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ME_RESPONSE));
     render(<Topbar />);
 
@@ -103,7 +98,7 @@ describe("Topbar", () => {
     expect(group).toHaveClass("ms-auto", "flex", "items-center", "gap-2", "md:gap-3");
     expect(group?.className).not.toMatch(forbidden);
     expect(screen.getByRole("banner").className).toBe(headerClasses);
-    expect(screen.getByTestId("server-status")).toHaveClass("hidden", "lg:inline-flex");
+    expect(screen.queryByTestId("server-status")).toBeNull();
     expect(emailAndPlan).toHaveClass("hidden", "lg:flex");
     unmount();
 
@@ -226,4 +221,29 @@ describe("Topbar", () => {
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/login"));
   });
+});
+
+vi.mock("./theme-toggle", () => ({ ThemeToggle: () => <button type="button">테마</button> }));
+
+it("puts the theme toggle first in the actions for every sign-in state", async () => {
+  try {
+    for (const [response, name] of [[ME_RESPONSE, "PRO 업그레이드"], [{ ok: false, status: 401 }, "로그인"]] as const) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+      const { unmount } = render(<Topbar />);
+      const link = await screen.findByRole("link", { name });
+      const toggle = screen.getByRole("button", { name: "테마" });
+      expect(link.previousElementSibling).toBe(toggle);
+      expect(toggle.previousElementSibling).toBeNull();
+      expect(toggle.parentElement).toHaveClass("max-sm:gap-1");
+      expect(toggle.parentElement).toHaveClass("max-sm:[&_.px-2]:px-2");
+      unmount();
+    }
+    vi.stubGlobal("fetch", () => new Promise(() => {}));
+    render(<Topbar />);
+    await act(async () => {});
+    expect(screen.getByRole("button", { name: "테마" })).toBeVisible();
+    expect(screen.queryByRole("link")).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

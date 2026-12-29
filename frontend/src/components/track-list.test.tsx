@@ -888,3 +888,8 @@ describe("track song suggestions", () => {
     expect(candidate.getByText("가수 B")).toBeVisible();
   });
 });
+
+it("contains scrolling at both ends of the track list", () => {
+  render(<Harness initial={[track()]} />);
+  expect(screen.getByRole("list")).toHaveClass("overflow-y-auto", "overscroll-y-contain", "max-h-[65dvh]");
+});

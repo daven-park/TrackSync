@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HomeHeader } from "./home-header";
 
@@ -35,12 +35,12 @@ describe("HomeHeader", () => {
       : response({ detail: "not authenticated" }, 401))));
     render(<HomeHeader>홈 내용</HomeHeader>);
 
-    await screen.findByText("분석 서버 연결됨");
+    await act(async () => {});
     expect(screen.queryByRole("region", { name: "내 기록" })).not.toBeInTheDocument();
-    expect(screen.getByRole("status")).not.toHaveTextContent(/분석 중|진행 중인 작업 없음/);
+    expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("shows the server as connected with the active job count", async () => {
+  it("shows only active jobs when connected", async () => {
     for (const activeCount of [2, 0]) {
       const fetchMock = vi.fn((url: string) => Promise.resolve(url.endsWith("/health")
         ? response({ status: "ok" })
@@ -48,11 +48,11 @@ describe("HomeHeader", () => {
       vi.stubGlobal("fetch", fetchMock);
       const { unmount } = render(<HomeHeader><h1>홈 제목</h1></HomeHeader>);
 
-      expect(await screen.findByText("분석 서버 연결됨")).toHaveClass("text-on-surface");
-      const note = activeCount === 0 ? "· 진행 중인 작업 없음" : "· 분석 중 2개";
-      expect(await within(screen.getByRole("status")).findByText(note)).toBeVisible();
+      await screen.findByRole("region", { name: "내 기록" });
+      expect(screen.queryByText("분석 서버 연결됨")).toBeNull();
+      if (activeCount) expect(await screen.findByRole("status")).toHaveTextContent("분석 중 2개");
+      else expect(screen.queryByRole("status")).toBeNull();
       expect(screen.getByRole("heading", { name: "홈 제목" })).toBeVisible();
-      expect(screen.getByRole("status").firstElementChild).toHaveClass("bg-tertiary");
       expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/health");
       expect(fetchMock).toHaveBeenCalledWith("http://localhost:8000/jobs/stats", { credentials: "include" });
       expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -71,13 +71,13 @@ describe("HomeHeader", () => {
       vi.stubGlobal("fetch", vi.fn((url: string) => url.endsWith("/health")
         ? Promise.resolve(response({ status: "ok" })) : Promise.resolve().then(stats)));
       const { unmount } = render(<HomeHeader>홈 내용</HomeHeader>);
-      await screen.findByText("분석 서버 연결됨");
-      expect(screen.getByRole("status")).not.toHaveTextContent(/분석 중|진행 중인 작업 없음/);
+      await act(async () => {});
+      expect(screen.queryByRole("status")).toBeNull();
       unmount();
     }
   });
 
-  it("shows checking, then a connection error", async () => {
+  it("shows only a connection error", async () => {
     for (const health of [
       () => Promise.reject(new TypeError("Failed to fetch")),
       () => response({ status: "ok" }, 500),
@@ -89,10 +89,7 @@ describe("HomeHeader", () => {
         ? Promise.resolve().then(health)
         : Promise.resolve(response({ videoCount: 3, songCount: 4, activeCount: 2 }))));
       const { unmount } = render(<HomeHeader>홈 내용</HomeHeader>);
-      expect(screen.getByText("분석 서버 확인 중")).toHaveClass("text-on-surface");
-      expect(screen.getByRole("status").firstElementChild).toHaveAttribute("aria-hidden", "true");
-      expect(screen.getByRole("status").firstElementChild).toHaveClass("size-2", "rounded-full", "bg-outline");
-
+      expect(screen.queryByRole("status")).toBeNull();
       expect(await screen.findByText("분석 서버에 연결할 수 없어요")).toHaveClass("text-error");
       expect(screen.getByRole("status").firstElementChild).toHaveClass("bg-error");
       expect(screen.getByRole("status")).not.toHaveTextContent(/분석 중|진행 중인 작업 없음/);

@@ -362,7 +362,7 @@ it("draws a loudness waveform coloured by segment", () => {
 
   function checkOverview() {
     const overview = screen.getByRole("img", { name: "전체 음량 파형" });
-    expect(overview).toHaveAttribute("viewBox", "0 0 240 100");
+    expect(overview).toHaveAttribute("viewBox", "0 -24 240 148");
     const bars = overview.querySelectorAll("rect");
     expect(bars).toHaveLength(240);
     bars.forEach((bar, i) => {
@@ -373,7 +373,7 @@ it("draws a loudness waveform coloured by segment", () => {
 
   function checkDetail(height: number, y: number) {
     const detail = screen.getByRole("img", { name: "상세 음량 파형" });
-    expect(detail).toHaveAttribute("viewBox", "0 0 600 100");
+    expect(detail).toHaveAttribute("viewBox", "0 -24 600 148");
     const bars = detail.querySelectorAll("rect");
     expect(bars).toHaveLength(600);
     bars.forEach((bar) => {
@@ -540,12 +540,111 @@ it("assembles overview and detail waveforms with spans and following", () => {
   fireEvent.pointerMove(overview, { pointerId: 1, clientX: 160 });
   fireEvent.pointerUp(overview, { pointerId: 1, clientX: 160 });
   expect(follow).toHaveAttribute("aria-pressed", "false");
-  expect(firstTick()).toHaveTextContent("00:24:00");
+  expect(firstTick()).toHaveTextContent("00:21:40");
   rerender(<SegmentTimeline {...props} currentTime={2500} />);
-  expect(firstTick()).toHaveTextContent("00:24:00");
+  expect(firstTick()).toHaveTextContent("00:21:40");
   fireEvent.click(follow);
   expect(follow).toHaveAttribute("aria-pressed", "true");
   rerender(<SegmentTimeline {...props} currentTime={2520} />);
   expect(firstTick()).toHaveTextContent("00:41:00");
   expect(props.onSeek).not.toHaveBeenCalled();
+});
+
+it("shows the song under both waveforms and distinguishes candidates and chapters", () => {
+  const song: Track = {
+    id: 1, startTime: 10, endTime: 20, title: "별빛", artist: "하늘",
+    note: null, confidence: null, kind: "song", method: "manual",
+  };
+  const tracks: Track[] = [
+    song, { ...song, id: 2, startTime: 20, endTime: null, title: "바람", artist: null },
+    { ...song, id: 3, startTime: 30, endTime: 40, kind: "chapter", title: "인사" },
+    { ...song, id: 4, startTime: 40, endTime: 50, title: null, suggestions: [{ id: "x", title: "달빛", artist: "밤" }] },
+    { ...song, id: 5, startTime: 50, endTime: 60, title: null },
+  ];
+  render(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} loudness={Array(1200).fill(60)} tracks={tracks} currentTime={null} />);
+  for (const [id, width] of [["waveform-overview", 1200], ["waveform-detail", 600]] as const) {
+    const root = screen.getByTestId(id);
+    root.getBoundingClientRect = () => new DOMRect(10, 0, width, 60);
+    const hover = (time: number) => fireEvent.pointerMove(root, { clientX: time + 10, buttons: 0, pointerType: "mouse" });
+    hover(10);
+    expect(root).toHaveTextContent("별빛 · 하늘");
+    hover(20);
+    expect(root).toHaveTextContent("바람");
+    expect(root).not.toHaveTextContent("별빛");
+    hover(30);
+    expect(root).not.toHaveTextContent("인사");
+    hover(45);
+    expect(root).toHaveTextContent("후보 · 달빛 · 밤");
+    hover(55);
+    expect(root).toHaveTextContent("곡명 미확인");
+    hover(65);
+    expect(root).not.toHaveTextContent("곡명 미확인");
+    fireEvent.pointerLeave(root);
+    expect(root).not.toHaveTextContent("01:05");
+  }
+});
+
+it("pages by half a view without seeking and clamps both ends", () => {
+  const onSeek = vi.fn();
+  render(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} loudness={Array(1200).fill(55)} currentTime={0} onSeek={onSeek} />);
+  const prev = screen.getByRole("button", { name: "이전 구간" });
+  const next = screen.getByRole("button", { name: "다음 구간" });
+  expect(prev).toBeDisabled();
+  fireEvent.click(next);
+  expect(screen.getByTestId("overview-window")).toHaveStyle({ left: "25%" });
+  expect(screen.getByRole("button", { name: "현재 위치 따라가기" })).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(next);
+  expect(next).toBeDisabled();
+  fireEvent.click(prev);
+  expect(screen.getByTestId("overview-window")).toHaveStyle({ left: "25%" });
+  expect(onSeek).not.toHaveBeenCalled();
+  for (const id of ["waveform-detail", "waveform-overview"]) {
+    const root = screen.getByTestId(id);
+    root.getBoundingClientRect = () => new DOMRect(0, 0, 300, 50);
+    fireEvent.pointerMove(root, { buttons: 0, clientX: 300 });
+    expect(root.querySelectorAll("rect[data-hovered]")).toHaveLength(1);
+    expect(root.querySelector("rect:last-child")).toHaveAttribute("data-hovered");
+    fireEvent.pointerLeave(root);
+    expect(root.querySelector("[data-hovered]")).toBeNull();
+  }
+});
+
+it("keeps wheel input inside a zoomed chart even at its ends", () => {
+  const onSeek = vi.fn();
+  render(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} loudness={Array(1200).fill(100)} currentTime={0} onSeek={onSeek} />);
+  const detail = screen.getByTestId("waveform-detail");
+  detail.getBoundingClientRect = () => new DOMRect(0, 0, 300, 100);
+  fireEvent.pointerMove(detail, { buttons: 0, clientX: 150 });
+  const wheel = (deltaY: number, options: WheelEventInit = {}) =>
+    fireEvent.wheel(detail, { deltaY, cancelable: true, ...options });
+  expect(wheel(100, { cancelable: false })).toBe(true);
+  expect(detail).toHaveTextContent("05:00 ·");
+  expect(wheel(100, { ctrlKey: true })).toBe(true);
+  expect(wheel(100, { metaKey: true })).toBe(true);
+  expect(wheel(0, { deltaX: 120 })).toBe(true);
+  expect(wheel(100, { buttons: 1 })).toBe(true);
+  expect(wheel(-1)).toBe(false);
+  expect(fireEvent.wheel(screen.getByText("감지 구간"), { deltaY: 120 })).toBe(true);
+  expect(wheel(1, { deltaX: 5 })).toBe(false);
+  expect(detail).toHaveTextContent("10:00 ·");
+  expect(wheel(1, { deltaMode: 1 })).toBe(false);
+  expect(detail).toHaveTextContent("15:00 ·");
+  expect(wheel(120)).toBe(false);
+  expect(wheel(-120)).toBe(false);
+  expect(detail).toHaveTextContent("10:00 ·");
+  expect(onSeek).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "축소" }));
+  expect(wheel(120)).toBe(true);
+});
+
+it("updates the hovered timestamp on zoomed segment blocks", () => {
+  render(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} currentTime={null} />);
+  const bar = screen.getByTestId("segment-bar");
+  bar.getBoundingClientRect = () => new DOMRect(0, 0, 300, 100);
+  expect(fireEvent.wheel(bar, { deltaY: 100 })).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "확대" }));
+  expect(fireEvent.wheel(bar, { deltaY: -100, cancelable: true })).toBe(false);
+  fireEvent.mouseMove(bar, { clientX: 150 });
+  fireEvent.wheel(bar, { deltaY: 100 });
+  expect(bar).toHaveTextContent("10:00 ·");
 });

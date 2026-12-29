@@ -6,23 +6,18 @@ import { useEffect, useState } from "react";
 import { LogOut, Settings, Sparkles } from "lucide-react";
 import { API_URL, fetchMe, type Me } from "@/lib/auth";
 import { fetchServerStatus, type ServerStatus } from "@/lib/server-status";
+import { ThemeToggle } from "./theme-toggle";
 import { NotificationBell } from "./notification-bell";
 import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY_SM, FOCUS, ICON } from "./ui";
-
-const SERVER_STATUS: Record<ServerStatus, { label: string; dot: string }> = {
-  checking: { label: "분석 서버 확인 중", dot: "bg-outline" },
-  connected: { label: "분석 서버 연결됨", dot: "bg-tertiary" },
-  down: { label: "분석 서버에 연결할 수 없어요", dot: "bg-error" },
-};
 
 function ServerStatusBadge() {
   const [status, setStatus] = useState<ServerStatus>("checking");
   useEffect(() => { fetchServerStatus().then(setStatus); }, []);
-  const appearance = SERVER_STATUS[status];
+  if (status !== "down") return null;
   return (
-    <p data-testid="server-status" className={`hidden lg:inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-3 py-1 text-xs ${status === "down" ? "text-error" : "text-on-surface"}`}>
-      <span aria-hidden="true" className={`size-2 rounded-full ${appearance.dot}`} />
-      {appearance.label}
+    <p data-testid="server-status" className="hidden lg:inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-3 py-1 text-xs text-error">
+      <span aria-hidden="true" className="size-2 rounded-full bg-error" />
+      분석 서버에 연결할 수 없어요
     </p>
   );
 }
@@ -47,7 +42,8 @@ export function Topbar() {
   return (
     <header className="col-start-2 row-start-1 flex items-center justify-between gap-4 bg-surface px-3 pt-3 md:h-16 md:border-b md:border-outline-variant md:px-6 md:pt-0">
       <ServerStatusBadge />
-      <div className="ms-auto flex items-center gap-2 md:gap-3">
+      <div className="ms-auto flex items-center gap-2 max-sm:gap-1 md:gap-3 max-sm:[&_.px-2]:px-2">
+        <ThemeToggle />
         {me && (
           <>
             <Link href="/pricing" prefetch={false} aria-label="PRO 업그레이드" className={`inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary-container px-3 text-sm font-semibold text-on-primary-container ${FOCUS}`}>
@@ -58,7 +54,7 @@ export function Topbar() {
             <Link href="/settings" aria-label="설정" className={`${BUTTON_OUTLINE_SM} px-2`}>
               <Settings className={ICON} />
             </Link>
-            <div className="flex items-center gap-2">
+            <div className="hidden items-center gap-2 sm:flex">
               <span aria-hidden="true" className="hidden sm:grid size-8 shrink-0 place-items-center rounded-full bg-primary-container text-sm font-semibold text-on-primary-container">{me.email[0].toUpperCase()}</span>
               <div className="hidden lg:flex flex-col leading-tight">
                 <span className="text-sm text-on-surface-variant">{me.email}</span>

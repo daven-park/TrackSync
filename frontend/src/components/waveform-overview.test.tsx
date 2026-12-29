@@ -33,7 +33,7 @@ it("draws the whole broadcast with the detail window, cursor and markers", () =>
   };
   const props = {
     loudness: Array.from({ length: 3600 }, () => 60),
-    segments: [{ startTime: 10, endTime: 30, label: "singing" as const, confidence: null }],
+    segments: [{ startTime: 10, endTime: 40, label: "singing" as const, confidence: null }],
     tracks: [track, { ...track, id: 2, title: null }, { ...track, id: 3, startTime: 3601 }],
     end: 3600,
     view: { start: 1200, span: 600 },
@@ -45,10 +45,10 @@ it("draws the whole broadcast with the detail window, cursor and markers", () =>
   expect(overview).toHaveClass("touch-pan-y", "cursor-pointer");
   const svg = screen.getByRole("img", { name: "전체 음량 파형" });
   const bars = svg.querySelectorAll("rect");
-  expect(bars).toHaveLength(90);
+  expect(bars).toHaveLength(60);
   expect(bars[0]).toHaveClass("fill-secondary");
-  expect(bars[44]).not.toHaveClass("opacity-50");
-  expect(bars[45]).toHaveClass("opacity-50");
+  expect(bars[29]).not.toHaveClass("opacity-50");
+  expect(bars[30]).toHaveClass("opacity-50");
 
   const detail = screen.getByTestId("overview-window");
   const cursor = screen.getByTestId("overview-cursor");
@@ -61,6 +61,12 @@ it("draws the whole broadcast with the detail window, cursor and markers", () =>
   }
 
   const marker = screen.getByRole("button");
+  expect(marker).toHaveClass("size-2.5", "after:size-1.5");
+  overview.getBoundingClientRect = () => new DOMRect(0, 0, 360, 64);
+  fireEvent.pointerMove(marker, { clientX: 86, buttons: 0 });
+  expect(overview).toHaveTextContent("첫 곡");
+  expect(overview).toHaveTextContent("00:15:00");
+  expect(bars[15]).toHaveAttribute("data-hovered");
   expect(marker).toHaveAccessibleName("첫 곡 00:15:00");
   expect(parseFloat(marker.style.left)).toBeCloseTo(25, 3);
   fireEvent.pointerDown(marker, point(90));
@@ -72,12 +78,14 @@ it("draws the whole broadcast with the detail window, cursor and markers", () =>
   expect(parseFloat(cursor.style.left)).toBeCloseTo(100, 3);
   rerender(<WaveformOverview {...props} currentTime={null} loudness={props.loudness.slice(0, 1800)} />);
   expect(screen.queryByTestId("overview-cursor")).toBeNull();
-  expect(overview).not.toHaveClass("cursor-pointer");
-  expect(marker).toBeDisabled();
-  expect(svg).toHaveAttribute("viewBox", "0 0 90 100");
+  expect(overview).toHaveClass("cursor-pointer");
+  expect(props.onViewChange).toHaveBeenCalledExactlyOnceWith(600, true);
+  fireEvent.click(marker);
+  expect(props.onViewChange).toHaveBeenLastCalledWith(600, false);
+  expect(svg).toHaveAttribute("viewBox", "0 -24 60 148");
   const available = svg.querySelectorAll("rect");
-  expect(available).toHaveLength(45);
-  expect(available[44]).toHaveAttribute("x", "44.15");
+  expect(available).toHaveLength(30);
+  expect(available[29]).toHaveAttribute("x", "29.15");
 });
 
 function renderOverview(end: number) {
@@ -162,10 +170,12 @@ it("seeks once on a press and only pans on a window drag", () => {
   vi.clearAllMocks();
   fireEvent.pointerDown(root, point(180));
   fireEvent.pointerMove(root, point(175));
+  expect(onViewChange).toHaveBeenLastCalledWith(1450, false);
   fireEvent.pointerUp(root, point(180));
   fireEvent.pointerDown(root, point(180));
   fireEvent.pointerUp(root, point(185));
-  expect(onViewChange).not.toHaveBeenCalled();
+  expect(onViewChange).toHaveBeenLastCalledWith(expect.closeTo(1550, 6), false);
+  onViewChange.mockClear();
   expect(onSeek).not.toHaveBeenCalled();
 
   fireEvent.pointerDown(detail, point(30));
@@ -178,11 +188,27 @@ it("seeks once on a press and only pans on a window drag", () => {
   onViewChange.mockClear();
   fireEvent.pointerDown(root, point(180));
   fireEvent.pointerUp(root, point(180));
+  expect(onViewChange).toHaveBeenCalledExactlyOnceWith(1500, false);
+  onViewChange.mockClear();
   fireEvent.pointerDown(detail, point(30));
   fireEvent.pointerMove(root, point(66));
   fireEvent.pointerUp(root, point(66));
   expect(onViewChange).toHaveBeenCalledExactlyOnceWith(360, false);
   expect(onSeek).not.toHaveBeenCalled();
+});
+
+it("centres clicks inside the window and tracks off-centre drags through release", () => {
+  const { root, detail, onSeek, onViewChange } = setupPointer();
+  fireEvent.pointerDown(detail, point(45));
+  fireEvent.pointerUp(root, point(45));
+  expect(onSeek).toHaveBeenCalledExactlyOnceWith(450);
+  expect(onViewChange).toHaveBeenCalledExactlyOnceWith(150, true);
+  fireEvent.pointerDown(detail, point(10));
+  fireEvent.pointerMove(root, point(120));
+  expect(onViewChange).toHaveBeenLastCalledWith(900, false);
+  fireEvent.pointerUp(root, point(130));
+  expect(onViewChange).toHaveBeenLastCalledWith(1000, false);
+  expect(onSeek).toHaveBeenCalledTimes(1);
 });
 
 it("ignores secondary mouse buttons", () => {
@@ -264,7 +290,7 @@ it("keeps a touch long press from seeking", () => {
     onViewChange.mockClear();
 
     fireEvent.pointerDown(detail, { ...touch, clientX: 30 });
-    expect(vi.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(1);
     vi.advanceTimersByTime(LONG_PRESS_MS);
     fireEvent.pointerMove(root, { ...touch, clientX: 66 });
     fireEvent.pointerUp(root, { ...touch, clientX: 66 });
@@ -285,4 +311,34 @@ it("keeps a touch long press from seeking", () => {
   } finally {
     vi.useRealTimers();
   }
+});
+
+
+it("centres the focus indicator over the selected quiet bar and keeps the viewport width exact", () => {
+  const { root, detail, props, rerender } = setupPointer();
+  rerender(<WaveformOverview {...props} loudness={Array(3600).fill(1)} />);
+  expect(detail).not.toHaveClass("inset-ring-2");
+  expect(detail).toHaveClass("pointer-events-none");
+  expect(screen.getByTestId("overview-range-line")).toBeInTheDocument();
+  for (const [x, index] of [[0, 0], [118, 78], [360, 239]]) {
+    fireEvent.pointerMove(root, { clientX: x, buttons: 0 });
+    const bar = root.querySelectorAll("rect")[index];
+    expect(bar).toHaveAttribute("data-hovered");
+    expect(Number(bar.getAttribute("height"))).toBeGreaterThanOrEqual(32);
+    expect(parseFloat(screen.getByTestId("overview-focus").style.left)).toBeCloseTo((index + 0.5) / 240 * 100);
+  }
+  fireEvent.pointerLeave(root);
+  expect(screen.queryByTestId("overview-focus")).toBeNull();
+});
+
+it("connects a narrow selection to the detail width and clears it at full span", () => {
+  const { props, rerender } = setupPointer();
+  rerender(<WaveformOverview {...props} view={{ start: 3510, span: 90 }} />);
+  const range = screen.getByTestId("overview-window");
+  expect(range).toHaveStyle({ left: "97.5%", width: "2.5%" });
+  expect(screen.getByTestId("overview-connector").style.clipPath)
+    .toBe("polygon(97.5% 0, 100% 0, 100% 100%, 0 100%)");
+  rerender(<WaveformOverview {...props} view={{ start: 0, span: props.end }} />);
+  expect(screen.queryByTestId("overview-window")).toBeNull();
+  expect(screen.queryByTestId("overview-connector")).toBeNull();
 });

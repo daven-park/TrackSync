@@ -44,6 +44,7 @@ it("shows the shared tracks with copy and format", async () => {
   const select = screen.getByRole("combobox", { name: "댓글 형식" });
   expect(select).toHaveValue("standard");
   const preview = screen.getByLabelText("댓글 미리보기");
+  expect(preview.nextElementSibling).toContainElement(screen.getByRole("button", { name: "전체 복사" }));
   expect(preview.tagName).toBe("PRE");
   expect(preview.textContent).toBe("00:00:00 🎙️ 오프닝\n00:14:32 윤하 - 사건의 지평선 (레전드)\n00:28:10 Sparks");
   fireEvent.change(select, { target: { value: "bracket" } });

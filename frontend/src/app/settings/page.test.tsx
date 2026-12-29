@@ -10,3 +10,12 @@ it("shows the settings heading and YouTube channel region", () => {
   expect(screen.getByRole("heading", { level: 1, name: "설정" })).toBeVisible();
   expect(screen.getByRole("region", { name: "YouTube 채널" })).toHaveTextContent("채널 설정 폼");
 });
+
+vi.mock("@/components/theme-settings", () => ({ ThemeSettings: () => <section aria-label="화면 테마">테마 카드</section> }));
+
+it("puts the theme card before the YouTube channel card", () => {
+  render(<Page />);
+  const theme = screen.getByRole("region", { name: "화면 테마" });
+  const channel = screen.getByRole("region", { name: "YouTube 채널" });
+  expect(theme.compareDocumentPosition(channel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});

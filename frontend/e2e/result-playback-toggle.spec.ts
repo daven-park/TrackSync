@@ -90,9 +90,7 @@ test("toggles a candidate between play, pause and resume", async ({ page }) => {
   const errors: string[] = [];
   const controls = await showCandidates(page, errors);
   const summary = page.getByRole("region", { name: "후보 안내" });
-  await expect(summary).toContainText("가창 후보 121개 · 곡명 미확인 121개");
-  await expect(summary).toContainText("곡명은 트랙의 수정 버튼(연필)을 눌러 직접 입력해요.");
-  await expect(summary).toContainText("곡명이 없는 트랙은 댓글 복사와 TXT에서 빠져요. CSV에는 모두 들어가요.");
+  await expect(summary).toHaveText("가창 후보 121개 · 곡명 미확인 121개");
   await expect(controls.getByText("곡명 미확인", { exact: true })).toHaveCount(121);
   const first = controls.first();
   const second = controls.nth(1);

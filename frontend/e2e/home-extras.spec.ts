@@ -6,9 +6,9 @@ test("shows the home overview and opens the full job history", async ({ page }) 
   await finishedJob(page, "home-extras");
   await page.goto("/");
 
-  await expect(page.getByRole("status")).toContainText("분석 서버 연결됨");
   const stats = page.getByRole("region", { name: "내 기록", exact: true });
   await expect(stats).toBeVisible();
+  await expect(page.getByText("분석 서버 연결됨")).toHaveCount(0);
   await expect(stats.getByText("지금까지 정리한 곡", { exact: true })).toBeVisible();
   await expect(stats.getByText("분석한 영상", { exact: true })).toBeVisible();
 

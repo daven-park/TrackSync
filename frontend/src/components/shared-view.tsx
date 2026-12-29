@@ -47,6 +47,7 @@ function SharedContent({ timeline }: { timeline: SharedTimeline }) {
             {COMMENT_FORMATS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
           </select>
         </div>
+        <CommentPreview text={comment} />
         <CopyButton text={comment} label="전체 복사" className={BUTTON_PRIMARY_LG} icon={Copy} />
       </section>
       <section aria-label="트랙 목록" className="flex flex-col gap-3">
@@ -68,7 +69,6 @@ function SharedContent({ timeline }: { timeline: SharedTimeline }) {
           </ul>
         )}
       </section>
-      <CommentPreview text={comment} />
     </>
   );
 }

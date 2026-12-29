@@ -219,14 +219,15 @@ it("sizes overview and detail bars from the rendered width", () => {
   expect(overviewBarCount(0)).toBe(240);
   expect(overviewBarCount(-1)).toBe(240);
   expect(overviewBarCount(100)).toBe(48);
-  expect(overviewBarCount(375)).toBe(93);
-  expect(overviewBarCount(1440)).toBe(360);
-  expect(overviewBarCount(1920)).toBe(360);
+  expect(overviewBarCount(375)).toBe(62);
+  expect(overviewBarCount(1440)).toBe(240);
+  expect(overviewBarCount(1920)).toBe(320);
 
-  expect(detailBarCount(600, 1200)).toBe(600);
-  expect(detailBarCount(1800, 1440)).toBe(600);
-  expect(detailBarCount(60, 375)).toBe(60);
-  expect(detailBarCount(600, 343)).toBe(171);
+  expect(detailBarCount(600, 1200)).toBe(150);
+  expect(detailBarCount(1800, 1440)).toBe(180);
+  expect(detailBarCount(60, 375)).toBe(46);
+  expect(detailBarCount(60, 3)).toBe(1);
+  expect(detailBarCount(600, 343)).toBe(42);
   expect(detailBarCount(120, 0)).toBe(120);
   expect(detailBarCount(120, null)).toBe(120);
   expect(detailBarCount(900.5, null)).toBe(600);

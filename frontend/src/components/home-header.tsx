@@ -9,12 +9,6 @@ import { CARD, ICON } from "./ui";
 
 type JobStats = { videoCount: number; songCount: number; activeCount: number };
 
-const CONNECTION: Record<ServerStatus, { label: string; dot: string; text: string }> = {
-  checking: { label: "분석 서버 확인 중", dot: "bg-outline", text: "text-on-surface" },
-  connected: { label: "분석 서버 연결됨", dot: "bg-tertiary", text: "text-on-surface" },
-  down: { label: "분석 서버에 연결할 수 없어요", dot: "bg-error", text: "text-error" },
-};
-
 function isJobStats(value: unknown): value is JobStats {
   return isRecord(value) && typeof value.videoCount === "number"
     && typeof value.songCount === "number" && typeof value.activeCount === "number";
@@ -39,19 +33,18 @@ export function HomeHeader({ children }: { children: ReactNode }): JSX.Element {
     fetchStats().then(setStats);
   }, []);
 
-  const appearance = CONNECTION[connection];
+  const down = connection === "down";
   return (
     <header className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
       <div className="flex flex-col gap-4">
-        <p role="status" className="inline-flex w-fit flex-wrap items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-3 py-1 text-sm">
-          <span aria-hidden="true" className={`size-2 rounded-full ${appearance.dot}`} />
-          <span className={appearance.text}>{appearance.label}</span>
-          {connection === "connected" && stats && (
-            <span className="text-on-surface-variant">
-              {stats.activeCount === 0 ? "· 진행 중인 작업 없음" : `· 분석 중 ${stats.activeCount}개`}
-            </span>
-          )}
-        </p>
+        {down ? (
+          <p role="status" className="inline-flex items-center gap-2 text-sm text-error">
+            <span aria-hidden="true" className="size-2 rounded-full bg-error" />
+            분석 서버에 연결할 수 없어요
+          </p>
+        ) : connection === "connected" && stats && stats.activeCount > 0 && (
+          <p role="status" className="text-sm font-medium text-secondary">분석 중 {stats.activeCount}개</p>
+        )}
         {children}
       </div>
       {stats && (

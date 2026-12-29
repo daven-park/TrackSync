@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState, type JSX, type ReactNode } from "react";
-import { AudioWaveform, LocateFixed, ZoomIn, ZoomOut } from "lucide-react";
+import { useEffect, useEffectEvent, useRef, useMemo, useState, type JSX, type ReactNode } from "react";
+import { AudioWaveform, ChevronLeft, ChevronRight, LocateFixed, ZoomIn, ZoomOut } from "lucide-react";
 import { EXCLUSIVE_PRIORITY, labelsAt, percentOf, SEGMENT_LEGEND, segmentCoverage, timelineEnd, type Segment } from "@/lib/segments";
 import { formatTimestamp } from "@/lib/timecode";
 import type { Track } from "@/lib/tracks";
@@ -49,6 +49,13 @@ function SegmentWaveforms({ segments, tracks, end, durationSeconds, currentTime,
     setFollow(nextFollow);
   }
 
+  function moveWindow(direction: -1 | 1) {
+    const target = view.start + direction * view.span / 2;
+    const next = Math.min(end - view.span, Math.max(0, target));
+    if (next === view.start) return;
+    onViewChange(next, false);
+  }
+
   const spans = detailSpans(end);
   const index = spans.indexOf(view.span);
   const controls = (
@@ -67,10 +74,21 @@ function SegmentWaveforms({ segments, tracks, end, durationSeconds, currentTime,
       )}
     </div>
   );
-  const waveform = { loudness, segments, end, currentTime, view, onViewChange, onSeek };
+  const waveform = { loudness, tracks, segments, end, currentTime, view, onViewChange, onSeek };
   return (
-    <SegmentCard segments={segments} durationSeconds={durationSeconds} controls={controls} unclassifiedLegend>
-      <WaveformOverview {...waveform} tracks={tracks} />
+    <SegmentCard segments={segments} durationSeconds={durationSeconds} controls={controls} unclassifiedLegend onStep={view.span < end ? moveWindow : undefined}>
+      <div className="flex items-center justify-between gap-2">
+        <button type="button" className={BUTTON_OUTLINE_SM} aria-label="이전 구간" disabled={view.start <= 0} onClick={() => moveWindow(-1)}>
+          <ChevronLeft aria-hidden="true" className={ICON} />
+        </button>
+        <span className="font-mono text-xs font-medium tabular-nums text-on-surface">
+          {formatTimestamp(view.start, end >= 3600)} – {formatTimestamp(view.start + view.span, end >= 3600)}
+        </span>
+        <button type="button" className={BUTTON_OUTLINE_SM} aria-label="다음 구간" disabled={view.start + view.span >= end} onClick={() => moveWindow(1)}>
+          <ChevronRight aria-hidden="true" className={ICON} />
+        </button>
+      </div>
+      <WaveformOverview {...waveform} />
       <SegmentLanes segments={segments} from={view.start} to={view.start + view.span} />
       <WaveformDetail {...waveform} />
       {onSeek && <p className="text-sm text-on-surface-variant">파형을 누르거나 끌어서 놓으면 그 시각으로 이동해요</p>}
@@ -81,13 +99,13 @@ function SegmentWaveforms({ segments, tracks, end, durationSeconds, currentTime,
 function SegmentBlocks({ segments, tracks, end, durationSeconds, currentTime, onSeek }: TimelineProps) {
   const [zoom, setZoom] = useState<Zoom>(1);
   const [position, setPosition] = useState(0);
-  const [hover, setHover] = useState<{ x: number; time: number } | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
   const useHours = end >= 3600;
   const span = end / zoom;
   const viewStart = Math.min(end - span, Math.max(0, position));
   const pct = (time: number) => `${((time - viewStart) / span) * 100}%`;
   const cursorTime = currentTime === null ? null : Math.min(end, Math.max(0, currentTime));
-  const anchor = hover && tooltipAnchor(hover.x);
+  const anchor = hover !== null && tooltipAnchor(hover);
 
   function changeZoom(next: Zoom) {
     setPosition(Math.min(end - end / next, viewStart));
@@ -102,14 +120,18 @@ function SegmentBlocks({ segments, tracks, end, durationSeconds, currentTime, on
     </div>
   );
   return (
-    <SegmentCard segments={segments} durationSeconds={durationSeconds} controls={controls} unclassifiedLegend={false}>
+    <SegmentCard segments={segments} durationSeconds={durationSeconds} controls={controls} unclassifiedLegend={false}
+      onStep={zoom === 1 ? undefined : (direction) => {
+        const next = Math.min(end - span, Math.max(0, viewStart + direction * span / 2));
+        setPosition(next);
+      }}>
       <div className="flex flex-col gap-1">
         <div
           data-testid="segment-bar"
           onMouseMove={(event) => {
             const rect = event.currentTarget.getBoundingClientRect();
             const x = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
-            setHover({ x, time: viewStart + x * span });
+            setHover(x);
           }}
           onMouseLeave={() => setHover(null)}
           className={`relative w-full h-14${onSeek ? " cursor-pointer" : ""}`}
@@ -152,13 +174,13 @@ function SegmentBlocks({ segments, tracks, end, durationSeconds, currentTime, on
               disabled={!onSeek}
             />
           ))}
-          {hover && anchor && (
+          {hover !== null && anchor && (
             <div
               aria-hidden="true"
               className={`${TOOLTIP} ${TOOLTIP_ALIGN[anchor.align]} bg-surface-container-highest text-on-surface`}
               style={{ left: `${anchor.left}%` }}
             >
-              {formatTimestamp(hover.time, useHours)} · {describeLabels(labelsAt(segments, hover.time))}
+              {formatTimestamp(viewStart + hover * span, useHours)} · {describeLabels(labelsAt(segments, viewStart + hover * span))}
             </div>
           )}
         </div>
@@ -176,13 +198,31 @@ function SegmentBlocks({ segments, tracks, end, durationSeconds, currentTime, on
   );
 }
 
-function SegmentCard({ segments, durationSeconds, controls, children, unclassifiedLegend }: {
+function SegmentCard({ segments, durationSeconds, controls, children, unclassifiedLegend, onStep }: {
+  onStep?: (direction: -1 | 1) => void;
   segments: Segment[];
   durationSeconds: number | null;
   controls: ReactNode;
   children: ReactNode;
   unclassifiedLegend: boolean;
 }) {
+  const chart = useRef<HTMLDivElement>(null);
+  const step = useEffectEvent((direction: -1 | 1) => onStep!(direction));
+  const canStep = !!onStep;
+  useEffect(() => {
+    if (!canStep) return;
+    const element = chart.current!;
+    function wheel(event: WheelEvent) {
+      // A page scroll can put the chart under the pointer before the browser delivers the wheel event.
+      if (!event.cancelable || event.ctrlKey || event.metaKey || event.buttons || event.deltaY === 0) return;
+      // Consume the entire gesture, including momentum after the first or last window.
+      event.preventDefault();
+      step(event.deltaY > 0 ? 1 : -1);
+    }
+    element.addEventListener("wheel", wheel, { passive: false });
+    return () => element.removeEventListener("wheel", wheel);
+  }, [canStep]);
+
   const coverage = useMemo(() => segmentCoverage(segments, durationSeconds), [segments, durationSeconds]);
   const unclassified = coverage !== null && coverage.unclassifiedSeconds > 1e-9;
   return (
@@ -208,7 +248,7 @@ function SegmentCard({ segments, durationSeconds, controls, children, unclassifi
         </ul>
         {controls}
       </div>
-      {children}
+      <div ref={chart} className="flex min-w-0 flex-col gap-4">{children}</div>
       <div className="flex flex-col gap-2">
         <dl className={`grid grid-cols-2 gap-2 ${unclassified ? "sm:grid-cols-5" : "sm:grid-cols-4"}`}>
           {(["singing", "humming", "talk", "bgm"] as const).map((label) => (

@@ -162,6 +162,7 @@ specs/NNN-이름/
 | [126](126-job-view-retry/spec.md) | 결과 화면 상태 요청 일시 실패 재시도 (연달아 3번일 때만 오류, 401·404 그대로) | Post-MVP | 011, 024 | In Progress (T1 완료, Dev T2 남음) |
 | [127](127-channel-history-catalog/spec.md) | 채널 이력 비교 목록 — 지난 방송 셋리스트 자동 수집·확장 번들·069 대비 로컬 측정 (Dev 반영은 128) | Post-MVP | 069, 095, 123 | In Progress (T1~T8 완료·로컬 측정 1위 3→7곡, Dev 반영 128) |
 | [128](128-dev-channel-bundle/spec.md) | Dev 확장 번들 반영 — clews-127 이름별 해시 고정·최신 번들 선택·"확신 낮음" 0.70·MLflow catalog 해시 | Post-MVP | 123, 127 | In Progress (Dev 배포 완료, 다음 분석에서 MLflow 확인) |
+| [129](129-multi-window-suggestions/spec.md) | Dev 곡명 추천 정확도 — 트랙 앞 2분 20초 창 6개 최고값, "확신 낮음" 0.75, 검증된 비교 목록 clews-129(517곡) | Post-MVP | 128 | Ready |
 
 시안 UI 2차(082~087)는 2026-12-05에 검증을 마쳤으며 서비스 테마 PR이 `develop`에 반영됐다. [UI 결정 기록](UI-ROADMAP-2026-12.md)
 

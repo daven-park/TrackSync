@@ -1,7 +1,7 @@
 ---
 id: "134"
 title: 전체 파형 선택 범위 시각화
-status: In Progress
+status: Done
 ---
 
 ## AC-1
@@ -11,3 +11,6 @@ status: In Progress
 
 ## 미결 사항
 없음
+
+## 검증 기록
+프론트엔드 lint 및 typecheck 통과. Vitest 512개 통과, 커버리지 100%. Playwright Chromium 1280px와 375px에서 양쪽 경계의 오차 0.5px 미만, 전체 보기 강조 해제 및 기존 조작 확인.

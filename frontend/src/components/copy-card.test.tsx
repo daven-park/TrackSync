@@ -26,7 +26,8 @@ it("gathers the copy, download and add actions", () => {
   expect(add).toHaveAttribute("type", "button");
   expect(add).toHaveClass(...BUTTON_OUTLINE_SM.split(" "));
   expect(add.querySelector('svg[aria-hidden="true"]')).toHaveClass("size-4", "shrink-0");
-  expect(add.parentElement).toHaveClass("flex", "flex-wrap", "gap-2");
+  expect(add.parentElement).toHaveClass("grid", "grid-cols-3", "gap-2");
+  expect(add).toHaveClass("col-span-full");
   for (const name of ["TXT 받기", "CSV 받기"]) {
     expect(within(card).getByRole("button", { name })).toBeVisible();
   }

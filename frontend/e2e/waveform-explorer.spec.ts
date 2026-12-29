@@ -24,6 +24,10 @@ for (const width of [1280, 375]) {
     await page.goto("/jobs/129");
     const panel = page.getByRole("region", { name: "감지 구간" });
     const side = page.getByRole("region", { name: "분석 결과" }).locator(":scope > div").last();
+    const csv = await side.getByRole("button", { name: "CSV 받기" }).boundingBox();
+    const share = await side.getByRole("button", { name: "공유하기" }).boundingBox();
+    expect(share!.y).toBe(csv!.y);
+    expect(share!.x).toBeGreaterThan(csv!.x);
     const sideTop = () => side.evaluate(el => el.scrollTop);
     if (width === 1280) {
       const player = page.getByRole("region", { name: "영상 플레이어" });

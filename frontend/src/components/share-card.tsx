@@ -72,7 +72,7 @@ export function ShareCard({ jobId }: { jobId: number }): JSX.Element {
         공유하기
       </button>
       {open && (
-        <section id={panelId} aria-label="공유 링크" className="order-last flex min-w-0 basis-full flex-col gap-3 border-t border-outline-variant pt-4">
+        <section id={panelId} aria-label="공유 링크" className="order-last flex min-w-0 col-span-full flex-col gap-3 border-t border-outline-variant pt-4">
           <h3 className="flex items-center gap-2 text-lg font-semibold text-on-surface">
             <Share2 aria-hidden="true" className="size-5 shrink-0 text-secondary" />
             공유 링크
@@ -88,7 +88,7 @@ export function ShareCard({ jobId }: { jobId: number }): JSX.Element {
           ) : (
             <div className="flex flex-wrap items-center gap-2">
               <input readOnly aria-label="공유 링크 주소" value={shareUrl(share.token)}
-                className={`${INPUT} w-full min-w-0 font-mono text-sm sm:w-auto sm:flex-1`} onFocus={(event) => event.currentTarget.select()} />
+                className={`${INPUT} w-full min-w-0 font-mono text-sm`} onFocus={(event) => event.currentTarget.select()} />
               {mobile && (
                 <button type="button" disabled={busy} className={BUTTON_OUTLINE_SM} onClick={() => shareOnDevice(share.token!)}>
                   <Share2 aria-hidden="true" className={ICON} />

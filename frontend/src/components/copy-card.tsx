@@ -17,7 +17,7 @@ export function CopyCard({ jobId, text, input, onAddTrack, format, onFormatChang
   onFormatChange: (format: CommentFormat) => void;
 }): JSX.Element {
   return (
-    <section aria-label="유튜브 댓글용 타임스탬프" className={`${CARD} flex flex-col gap-4 p-4 md:p-6`}>
+    <section aria-label="유튜브 댓글용 타임스탬프" className={`${CARD} @container flex flex-col gap-4 p-4 md:p-6`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-on-surface">
           <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-secondary" />
@@ -36,10 +36,10 @@ export function CopyCard({ jobId, text, input, onAddTrack, format, onFormatChang
         </select>
       </div>
       <CopyButton text={text} label="전체 복사" className={BUTTON_PRIMARY_LG} icon={Copy} />
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-3 gap-2 [&>div>button]:px-1 [&>button]:px-1 @max-[19rem]:[&>div>button>svg]:hidden @max-[19rem]:[&>button>svg]:hidden">
         <ExportButtons input={input} format={format} />
         <ShareCard key={jobId} jobId={jobId} />
-        <button type="button" className={BUTTON_OUTLINE_SM} onClick={onAddTrack}>
+        <button type="button" className={`${BUTTON_OUTLINE_SM} col-span-full`} onClick={onAddTrack}>
           <Plus aria-hidden="true" className={ICON} />
           직접 곡 추가
         </button>

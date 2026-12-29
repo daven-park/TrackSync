@@ -136,6 +136,14 @@ def _top_songs(results: list[RankedSong], top_k: int) -> list[RankedSong]:
     return songs
 
 
+def _merge(results: Sequence[list[RankedSong]]) -> list[RankedSong]:
+    ranked = sorted(
+        [result for window in results for result in window],
+        key=lambda result: (-result.score, result.song.song_id),
+    )
+    return _top_songs(ranked, len(ranked))
+
+
 def recognize_candidates(
     session: Session,
     ranker: SongRanker | None,
@@ -166,23 +174,23 @@ def recognize_candidates(
             skipped[SkipReason.NO_WINDOW] += 1
             continue
 
-        results: list[RankedSong] = []
+        results: list[list[RankedSong]] = []
         try:
             for window in windows:
                 t0 = clock()
                 try:
-                    results.extend(ranker.rank(*window))
+                    results.append(ranker.rank(*window))
                 finally:
                     window_seconds.append(clock() - t0)
         except Exception:
             logger.warning("Song recognition failed for track %d", track.id, exc_info=True)
             skipped[SkipReason.FAILED] += 1
             continue
-        if not results:
+        if not any(results):
             skipped[SkipReason.EMPTY] += 1
             continue
 
-        top = _top_songs(results, policy.top_k)
+        top = _top_songs(_merge(results), policy.top_k)
         save_track_suggestions(
             session, track, [result.song for result in top], [result.score for result in top]
         )

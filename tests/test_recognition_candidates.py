@@ -285,6 +285,44 @@ def test_suggestions_store_ranker_scores(
     ]
 
 
+@pytest.mark.parametrize(
+    ("windows", "expected"),
+    [
+        (
+            [[("A", 0.6), ("B", 0.5), ("C", 0.4)], [("C", 0.9), ("A", 0.7), ("D", 0.3)], []],
+            [(1, "C", 0.9), (2, "A", 0.7), (3, "B", 0.5)],
+        ),
+        (
+            [[("B", 0.7), ("A", 0.7), ("D", 0.6)], [("A", 0.7), ("C", 0.6)], [("B", 0.5)]],
+            [(1, "A", 0.7), (2, "B", 0.7), (3, "C", 0.6)],
+        ),
+    ],
+)
+def test_window_results_merge_by_each_song_best_score(
+    source_session: tuple[Session, UserRecord, SourceRecord],
+    audio: Path,
+    windows: list[list[tuple[str, float]]],
+    expected: list[tuple[int, str, float]],
+) -> None:
+    session, _, source = source_session
+    tracks = _tracks(session, source, 100, ends=[170])
+    chunks = _chunks(source, (ChunkStatus.DONE, 0, 600, audio))
+    ranker = FakeRanker(
+        {
+            offset: [_ranked_song(song_id, score) for song_id, score in window]
+            for offset, window in zip((100.0, 120.0, 140.0), windows, strict=True)
+        }
+    )
+    stats = recognize_candidates(
+        session, ranker, RecognitionPolicy(mode=RecognitionMode.SUGGEST, top_k=3), chunks, tracks
+    )
+    session.commit()
+    rows = list_track_suggestions(session, source.id)[tracks[0].id]
+    assert [(row.rank, row.song_id, row.score) for row in rows] == expected
+    assert stats.ranked == 1 and stats.suggestions_saved == 3
+    assert ranker.calls == [(audio, 100.0), (audio, 120.0), (audio, 140.0)]
+
+
 def test_save_rejects_mismatched_scores(source_session: tuple[Session, UserRecord, SourceRecord]) -> None:
     session, _, source = source_session
     (track,) = _tracks(session, source, 0)

@@ -125,7 +125,7 @@ def test_timeline_suggestions_carry_score_and_low_confidence(jobs) -> None:
     tracks = response.json()["tracks"]
     scored = next(item for item in tracks if item["id"] == track_id)
     assert [item["score"] for item in scored["suggestions"]] == [0.9, 0.7, 0.5]
-    assert [item["lowConfidence"] for item in scored["suggestions"]] == [False, False, True]
+    assert [item["lowConfidence"] for item in scored["suggestions"]] == [False, True, True]
     assert [item["title"] for item in scored["suggestions"]] == ["Song A", "Song B", "Song C"]
     legacy = next(item for item in tracks if item["id"] != track_id)
     for item in legacy["suggestions"]:
@@ -135,7 +135,7 @@ def test_timeline_suggestions_carry_score_and_low_confidence(jobs) -> None:
 
 @pytest.mark.parametrize(
     "score, expected",
-    [(None, False), (0.5, True), (0.69, True), (SUGGESTION_CONFIDENCE, False), (0.9, False)],
+    [(None, False), (0.5, True), (0.74, True), (SUGGESTION_CONFIDENCE, False), (0.9, False)],
 )
 def test_low_confidence_is_recalculated_from_score(score: float | None, expected: bool) -> None:
     suggestion = TrackSuggestionOut(

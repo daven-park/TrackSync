@@ -6,7 +6,7 @@ from pathlib import Path
 from types import MappingProxyType
 
 THRESHOLD = 0.5815728306770325
-SUGGESTION_CONFIDENCE = 0.70
+SUGGESTION_CONFIDENCE = 0.75
 MODEL_COMMIT = "517de18676e08799b51c6597a0f2af61f7a70799"
 MODEL_ID = "clews_raw@045"
 FILE_HASHES: Mapping[str, str] = MappingProxyType(

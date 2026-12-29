@@ -113,5 +113,5 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: specs/129-multi-window-suggestions/spec.md, deploy/README.md
 - 커밋: `docs(spec): record 129 Dev rollout`
 - 메모: 사용자 승인 뒤에만 VM·Dev를 건드린다. 운영 VM은 건드리지 않는다. 롤백: `clews-129` → `clews-129.off` 후 재릴리스(127로), 코드 롤백은 이전 릴리스.
-- [ ] 설치·릴리스
+- [x] 설치·릴리스 (2026-12-30: `6c4d068` Dev 릴리스, 컨테이너 5개 healthy, health 200, 백엔드 `clews-129`·517곡·0.75·창 6개)
 - [ ] 확인·기록

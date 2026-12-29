@@ -93,6 +93,15 @@ depends_on: ["128"]
   0.70 기준 정답은 측정(23)보다 2개 적다. 측정은 트랙별로 잘라 둔 창 임베딩을, 재현은 방송 전체 wav에서 창을 잘라 써서 경계 점수가 조금 다르다.
 - 창 469개, 320초(창당 0.68초, 이 PC CPU). 오디오 조각은 600초 조각 대신 방송 전체를 조각 하나로 넘겼다(조각 경계 근처 트랙의 창 수만 다를 수 있다).
 
+## Dev 반영 기록 (2026-12-30, T7)
+
+- 바뀐 2개 파일(`catalog.json` `29ab684a…`, `references.npz` `f4ef9d80…`)만 IAP `scp`로 VM 홈에 올리고, VM의 `clews-069` 6개 파일과 합쳐
+  `install-recognition-bundle.sh <staging> clews-129`로 설치했다. 8개 SHA 모두 OK.
+- 릴리스 `6c4d068`(아카이브는 LF로 만듦): 오버레이가 `clews-129`를 골랐다. 컨테이너 5개 healthy, `/api/health` 200.
+- 백엔드 컨테이너 안에서 `verify_named_bundle` 통과, 517곡, catalog 해시 `29ab684a…`, `SUGGESTION_CONFIDENCE` 0.75, `WINDOW_OFFSETS` 6개.
+- 릴리스 전 분석 대기·진행 작업 없음(done 2, failed 1). VM 홈에 올린 임시 파일은 지웠다.
+- 남은 확인: 다음 분석 1건에서 런타임 `ready`, 추천 저장, MLflow `recognition.catalog_sha256 = 29ab684a…`, `window_seconds` 개수, 분석 시간.
+
 ## 범위 밖
 
 - 셋리스트 해석기 수정·원래 방송 오디오 검증을 저장소 코드로(130).

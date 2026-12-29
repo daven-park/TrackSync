@@ -1,7 +1,7 @@
 ---
 id: "133"
 title: 타임스탬프에 댓글 본문 통합
-status: In Progress
+status: Done
 ---
 
 # 타임스탬프에 댓글 본문 통합
@@ -12,3 +12,7 @@ status: In Progress
 
 ## 미결 사항
 없음
+
+## 검증 기록
+- 프론트엔드 lint 및 typecheck 통과. Vitest 511개 통과, 전체 커버리지 100%.
+- Chromium에서 댓글·결과·공유 7개와 파형 8개 시나리오 통과. 1280px 및 375px에서 클릭, 드래그 중, 해제 후 선택 중심 오차 1px 미만 및 양끝 제한 확인.

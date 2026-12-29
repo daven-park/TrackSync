@@ -26,3 +26,9 @@
 - 수정 파일: 없음
 - 유형: 확인 테스트
 - 커밋: test(e2e): verify waveform focus and independent track scrolling
+
+### T5 정상 연결 안내를 상단바와 홈에서 제거
+- 담당: Codex
+- 테스트: frontend/src/components/topbar.test.tsx, frontend/src/components/home-header.test.tsx, frontend/e2e/home-extras.spec.ts
+- 수정 파일: frontend/src/components/topbar.tsx, frontend/src/components/home-header.tsx
+- 커밋: feat(ui): hide routine server connection badges

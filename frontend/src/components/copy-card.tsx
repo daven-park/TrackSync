@@ -3,6 +3,7 @@
 import type { JSX } from "react";
 import { Copy, Plus } from "lucide-react";
 import { COMMENT_FORMATS, type CommentFormat, type ExportInput } from "@/lib/export";
+import { CommentPreview } from "./comment-preview";
 import { CopyButton } from "./copy-button";
 import { ShareCard } from "./share-card";
 import { ExportButtons } from "./export-buttons";
@@ -35,6 +36,7 @@ export function CopyCard({ jobId, text, input, onAddTrack, format, onFormatChang
           {COMMENT_FORMATS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
         </select>
       </div>
+      <CommentPreview text={text} />
       <CopyButton text={text} label="전체 복사" className={BUTTON_PRIMARY_LG} icon={Copy} />
       <div className="grid grid-cols-3 gap-2 [&>div>button]:px-1 [&>button]:px-1 @max-[19rem]:[&>div>button>svg]:hidden @max-[19rem]:[&>button>svg]:hidden">
         <ExportButtons input={input} format={format} />

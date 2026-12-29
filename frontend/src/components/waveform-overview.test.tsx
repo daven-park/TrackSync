@@ -78,8 +78,10 @@ it("draws the whole broadcast with the detail window, cursor and markers", () =>
   expect(parseFloat(cursor.style.left)).toBeCloseTo(100, 3);
   rerender(<WaveformOverview {...props} currentTime={null} loudness={props.loudness.slice(0, 1800)} />);
   expect(screen.queryByTestId("overview-cursor")).toBeNull();
-  expect(overview).not.toHaveClass("cursor-pointer");
-  expect(marker).toBeDisabled();
+  expect(overview).toHaveClass("cursor-pointer");
+  expect(props.onViewChange).toHaveBeenCalledExactlyOnceWith(600, true);
+  fireEvent.click(marker);
+  expect(props.onViewChange).toHaveBeenLastCalledWith(600, false);
   expect(svg).toHaveAttribute("viewBox", "0 -24 60 148");
   const available = svg.querySelectorAll("rect");
   expect(available).toHaveLength(30);
@@ -168,10 +170,12 @@ it("seeks once on a press and only pans on a window drag", () => {
   vi.clearAllMocks();
   fireEvent.pointerDown(root, point(180));
   fireEvent.pointerMove(root, point(175));
+  expect(onViewChange).toHaveBeenLastCalledWith(1450, false);
   fireEvent.pointerUp(root, point(180));
   fireEvent.pointerDown(root, point(180));
   fireEvent.pointerUp(root, point(185));
-  expect(onViewChange).not.toHaveBeenCalled();
+  expect(onViewChange).toHaveBeenLastCalledWith(expect.closeTo(1550, 6), false);
+  onViewChange.mockClear();
   expect(onSeek).not.toHaveBeenCalled();
 
   fireEvent.pointerDown(detail, point(30));
@@ -184,11 +188,27 @@ it("seeks once on a press and only pans on a window drag", () => {
   onViewChange.mockClear();
   fireEvent.pointerDown(root, point(180));
   fireEvent.pointerUp(root, point(180));
+  expect(onViewChange).toHaveBeenCalledExactlyOnceWith(1500, false);
+  onViewChange.mockClear();
   fireEvent.pointerDown(detail, point(30));
   fireEvent.pointerMove(root, point(66));
   fireEvent.pointerUp(root, point(66));
   expect(onViewChange).toHaveBeenCalledExactlyOnceWith(360, false);
   expect(onSeek).not.toHaveBeenCalled();
+});
+
+it("centres clicks inside the window and tracks off-centre drags through release", () => {
+  const { root, detail, onSeek, onViewChange } = setupPointer();
+  fireEvent.pointerDown(detail, point(45));
+  fireEvent.pointerUp(root, point(45));
+  expect(onSeek).toHaveBeenCalledExactlyOnceWith(450);
+  expect(onViewChange).toHaveBeenCalledExactlyOnceWith(150, true);
+  fireEvent.pointerDown(detail, point(10));
+  fireEvent.pointerMove(root, point(120));
+  expect(onViewChange).toHaveBeenLastCalledWith(900, false);
+  fireEvent.pointerUp(root, point(130));
+  expect(onViewChange).toHaveBeenLastCalledWith(1000, false);
+  expect(onSeek).toHaveBeenCalledTimes(1);
 });
 
 it("ignores secondary mouse buttons", () => {
@@ -270,7 +290,7 @@ it("keeps a touch long press from seeking", () => {
     onViewChange.mockClear();
 
     fireEvent.pointerDown(detail, { ...touch, clientX: 30 });
-    expect(vi.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(1);
     vi.advanceTimersByTime(LONG_PRESS_MS);
     fireEvent.pointerMove(root, { ...touch, clientX: 66 });
     fireEvent.pointerUp(root, { ...touch, clientX: 66 });

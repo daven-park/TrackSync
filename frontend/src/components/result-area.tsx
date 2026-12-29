@@ -7,7 +7,6 @@ import type { Segment } from "@/lib/segments";
 import { INITIAL_PLAYBACK, trackPressAction, type PlayerCommand } from "@/lib/player";
 import { sortTracks, trackAtTime, type Track } from "@/lib/tracks";
 import { CandidateSummary } from "./candidate-summary";
-import { CommentPreview } from "./comment-preview";
 import { CopyCard } from "./copy-card";
 import { NowPlayingCard } from "./now-playing-card";
 import { SegmentTimeline } from "./segment-timeline";
@@ -19,7 +18,6 @@ import { VideoPlayer } from "./video-player";
 type Props = {
   jobId: number;
   tracks: Track[];
-  recognitionEnabled?: boolean | null;
   segments: Segment[];
   loudness?: number[] | null;
   durationSeconds: number | null;
@@ -33,7 +31,6 @@ type Props = {
 export function ResultArea({
   jobId,
   tracks,
-  recognitionEnabled = null,
   segments,
   loudness = null,
   durationSeconds,
@@ -99,7 +96,7 @@ export function ResultArea({
             <ListMusic aria-hidden="true" className="size-5 shrink-0 text-secondary" />
             트랙 <span className="text-sm font-normal text-on-surface-variant">{tracks.length}개</span>
           </h2>
-          <CandidateSummary tracks={tracks} recognitionEnabled={recognitionEnabled} />
+          <CandidateSummary tracks={tracks} />
           <div className="relative">
             <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-on-surface-variant" />
             <input
@@ -123,7 +120,6 @@ export function ResultArea({
           />
           <TrackForm jobId={jobId} onAdded={(track) => onChange(sortTracks([...tracks, track]))} />
         </div>
-        <CommentPreview text={comment} />
       </div>
     </section>
   );

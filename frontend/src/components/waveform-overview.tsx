@@ -4,7 +4,7 @@ import { formatTimestamp } from "@/lib/timecode";
 import type { Track } from "@/lib/tracks";
 import { useElementWidth } from "@/lib/use-element-width";
 import {
-  aggregateBars, DISPLAY_METHOD, LONG_PRESS_MS, overviewBarCount, panViewStart, TAP_SLOP_PX, timeAtX, type View,
+  aggregateBars, DISPLAY_METHOD, LONG_PRESS_MS, overviewBarCount, TAP_SLOP_PX, timeAtX, type View,
 } from "@/lib/waveform";
 import { LoudnessBars } from "./loudness-bars";
 import { WaveformTooltip } from "./waveform-tooltip";
@@ -13,8 +13,7 @@ import { FOCUS } from "./ui";
 type Gesture = {
   id: number;
   x: number;
-  start: number | null;
-  moved: boolean;
+  lastDragX: number | null;
   held: boolean;
   timer: ReturnType<typeof setTimeout> | null;
 };
@@ -46,8 +45,13 @@ export function WaveformOverview({ loudness, segments, tracks, end, currentTime,
   const pct = (time: number) => `${(time / end) * 100}%`;
   const useHours = end >= 3600;
 
-  const windowRef = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture | null>(null);
+
+  function selectTime(time: number, seek: boolean) {
+    if (seek) onSeek?.(time);
+    const start = Math.min(end - view.span, Math.max(0, time - view.span / 2));
+    onViewChange(start, seek && !!onSeek);
+  }
 
   function finish(event: PointerEvent<HTMLDivElement>) {
     const active = gesture.current;
@@ -56,13 +60,13 @@ export function WaveformOverview({ loudness, segments, tracks, end, currentTime,
     if (active.timer !== null) clearTimeout(active.timer);
     const root = event.currentTarget;
     if (root.hasPointerCapture(event.pointerId)) root.releasePointerCapture(event.pointerId);
-    if (event.type !== "pointerup" || active.start !== null || active.moved || active.held || !onSeek) return;
+    if (event.type !== "pointerup") return;
     const { left, width } = root.getBoundingClientRect();
     const x = event.clientX - left;
-    if (Math.abs(x - active.x) > TAP_SLOP_PX) return;
-    const time = timeAtX(x, width, { start: 0, span: end }, end);
-    onSeek(time);
-    onViewChange(Math.min(end - view.span, Math.max(0, time - view.span / 2)), true);
+    if (active.lastDragX === x) return;
+    const dragged = active.lastDragX !== null || Math.abs(x - active.x) > TAP_SLOP_PX;
+    if (active.held && !dragged) return;
+    selectTime(timeAtX(x, width, { start: 0, span: end }, end), !dragged);
   }
 
   return (
@@ -78,12 +82,11 @@ export function WaveformOverview({ loudness, segments, tracks, end, currentTime,
         const active: Gesture = {
           id: event.pointerId,
           x: event.clientX - event.currentTarget.getBoundingClientRect().left,
-          start: event.target === windowRef.current ? view.start : null,
-          moved: false,
+          lastDragX: null,
           held: false,
           timer: null,
         };
-        if (active.start === null && (event.pointerType === "touch" || event.pointerType === "pen")) {
+        if (event.pointerType === "touch" || event.pointerType === "pen") {
           active.timer = setTimeout(() => { active.held = true; }, LONG_PRESS_MS);
         }
         gesture.current = active;
@@ -97,17 +100,15 @@ export function WaveformOverview({ loudness, segments, tracks, end, currentTime,
           setHover({ time: track?.startTime ?? timeAtX(event.clientX - left, width, { start: 0, span: end }, end), track });
         }
         if (active?.id !== event.pointerId) return;
-        const dx = event.clientX - left - active.x;
-        if (active.start !== null) {
-          onViewChange(panViewStart(active.start, dx, width, end, view.span), false);
-        } else if (Math.abs(dx) > TAP_SLOP_PX) {
-          active.moved = true;
-        }
+        const x = event.clientX - left;
+        if (active.lastDragX === null && Math.abs(x - active.x) <= TAP_SLOP_PX) return;
+        active.lastDragX = x;
+        selectTime(timeAtX(x, width, { start: 0, span: end }, end), false);
       }}
       onPointerUp={finish}
       onPointerCancel={finish}
       onLostPointerCapture={finish}
-      className={`relative h-20 w-full touch-pan-y select-none${onSeek ? " cursor-pointer" : ""}`}
+      className="relative h-20 w-full cursor-pointer touch-pan-y select-none"
     >
       <div className="absolute inset-x-0 bottom-0 top-4 overflow-hidden rounded-lg bg-surface-container">
         <LoudnessBars
@@ -121,7 +122,6 @@ export function WaveformOverview({ loudness, segments, tracks, end, currentTime,
           playedUntil={currentTime}
         />
         <div
-          ref={windowRef}
           data-testid="overview-window"
           aria-hidden="true"
           className="absolute inset-y-0 rounded-sm inset-ring-2 inset-ring-secondary bg-secondary/10 cursor-grab"
@@ -156,8 +156,7 @@ export function WaveformOverview({ loudness, segments, tracks, end, currentTime,
           className={`absolute top-1 grid size-2.5 -translate-x-1/2 place-items-center rounded-full after:size-1.5 after:rounded-full after:bg-on-surface after:ring-1 after:ring-surface-container-lowest ${FOCUS}`}
           style={{ left: pct(track.startTime) }}
           onPointerDown={(event) => event.stopPropagation()}
-          onClick={onSeek ? (event) => { event.stopPropagation(); onSeek(track.startTime); } : undefined}
-          disabled={!onSeek}
+          onClick={(event) => { event.stopPropagation(); selectTime(track.startTime, true); }}
         />
       ))}
     </div>

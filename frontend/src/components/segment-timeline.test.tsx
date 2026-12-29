@@ -540,9 +540,9 @@ it("assembles overview and detail waveforms with spans and following", () => {
   fireEvent.pointerMove(overview, { pointerId: 1, clientX: 160 });
   fireEvent.pointerUp(overview, { pointerId: 1, clientX: 160 });
   expect(follow).toHaveAttribute("aria-pressed", "false");
-  expect(firstTick()).toHaveTextContent("00:24:00");
+  expect(firstTick()).toHaveTextContent("00:21:40");
   rerender(<SegmentTimeline {...props} currentTime={2500} />);
-  expect(firstTick()).toHaveTextContent("00:24:00");
+  expect(firstTick()).toHaveTextContent("00:21:40");
   fireEvent.click(follow);
   expect(follow).toHaveAttribute("aria-pressed", "true");
   rerender(<SegmentTimeline {...props} currentTime={2520} />);

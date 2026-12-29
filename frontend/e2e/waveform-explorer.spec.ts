@@ -87,6 +87,32 @@ for (const width of [1280, 375]) {
     await page.mouse.wheel(0, -120);
     await expect(panel).toContainText("00:00 – 10:00");
     await panel.screenshot({ path: test.info().outputPath(`wave-${width}.png`) });
+    const overview = panel.getByTestId("waveform-overview");
+    const selection = panel.getByTestId("overview-window");
+    const bounds = (await overview.boundingBox())!;
+    const x = (ratio: number) => Math.round(bounds.x + bounds.width * ratio);
+    const y = Math.round(bounds.y + bounds.height * 0.6);
+    const checkCentre = async (ratio: number) => {
+      await expect.poll(async () => {
+        const box = (await selection.boundingBox())!;
+        return Math.abs(box.x + box.width / 2 - x(ratio));
+      }).toBeLessThan(1);
+    };
+    await page.mouse.click(x(0.39), y);
+    await checkCentre(0.39);
+    for (const [from, to] of [[0.9, 0.55], [0.4, 0.65]]) {
+      await page.mouse.move(x(from), y);
+      await page.mouse.down();
+      await page.mouse.move(x(to), y, { steps: 5 });
+      await checkCentre(to);
+      await page.mouse.up();
+      await checkCentre(to);
+    }
+    await page.mouse.click(x(0.99), y);
+    await checkCentre(0.75);
+    await page.mouse.click(x(0.01), y);
+    await checkCentre(0.25);
+
     const list = page.getByRole("region", { name: "트랙 목록" }).getByRole("list");
     await list.evaluate(el => el.scrollIntoView({ block: "center" }));
     await list.hover();

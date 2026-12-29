@@ -75,7 +75,7 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 테스트: unit — tests/test_recognition_bundle_rules.py — `test_suggestion_confidence_is_070`을 `test_suggestion_confidence_is_075`로(`== 0.75`, `THRESHOLD`는 그대로 0.5815728306770325); tests/test_api_track_suggestions.py 138줄 parametrize를 `(None, False), (0.5, True), (0.74, True), (SUGGESTION_CONFIDENCE, False), (0.9, False)`로
 - 수정 파일: src/setlister/recognition/bundle.py
 - 커밋: `feat(api): flag suggestions under 0.75 as low confidence`
-- 메모: 값 하나만 바꾼다. `api/schemas.py`는 이미 `SUGGESTION_CONFIDENCE`를 쓴다. 프런트엔드는 `lowConfidence`만 읽으므로 바꾸지 않는다. `tests/test_recognition_history_eval.py`·`tests/test_tracking_artifacts.py`의 0.70은 다른 값이라 건드리지 않는다.
+- 메모: 값 하나만 바꾼다. 같은 파일 `test_timeline_suggestions_carry_score_and_low_confidence`(점수 0.9·0.7·0.5)의 128줄 `lowConfidence` 기대를 `[False, True, True]`로 바꾼다(0.7 < 0.75). `api/schemas.py`는 이미 `SUGGESTION_CONFIDENCE`를 쓴다. 프런트엔드는 `lowConfidence`만 읽으므로 바꾸지 않는다. `tests/test_recognition_history_eval.py`·`tests/test_tracking_artifacts.py`의 0.70은 다른 값이라 건드리지 않는다.
 - [ ] RED
 - [ ] GREEN
 - [ ] VERIFY

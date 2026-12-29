@@ -26,7 +26,7 @@ it("creates a link and shows it", async () => {
   openShare();
   expect(screen.getByText("불러오는 중")).toBeVisible();
   expect(fetchShare).toHaveBeenCalledWith(7);
-  expect(screen.getByRole("region", { name: "공유 링크" })).toHaveClass("basis-full", "order-last");
+  expect(screen.getByRole("region", { name: "공유 링크" })).toHaveClass("col-span-full", "order-last");
   expect(screen.getByRole("heading", { name: "공유 링크", level: 3 }).querySelector('svg[aria-hidden="true"]')).toHaveClass("lucide-share-2");
   expect(screen.getByText("링크를 가진 사람은 로그인 없이 트랙 목록을 볼 수 있어요")).toBeVisible();
   await act(async () => finishFetch({ kind: "ok", token: null }));
@@ -40,7 +40,7 @@ it("creates a link and shows it", async () => {
   const address = screen.getByRole("textbox", { name: "공유 링크 주소" });
   expect(address).toHaveValue(shareUrl("abc"));
   expect(address).toHaveAttribute("readonly");
-  expect(address).toHaveClass(...INPUT.split(" "), "min-w-0", "w-full", "sm:w-auto", "sm:flex-1", "font-mono", "text-sm");
+  expect(address).toHaveClass(...INPUT.split(" "), "min-w-0", "w-full", "font-mono", "text-sm");
   expect(address.parentElement).toHaveClass("flex", "flex-wrap", "items-center", "gap-2");
   fireEvent.focus(address);
   expect(address).toHaveProperty("selectionStart", 0);
@@ -65,8 +65,8 @@ it("keeps the create button compact and gives the url a full row on narrow scree
   expect(create).toHaveClass("self-start");
   fireEvent.click(create);
   const address = await screen.findByRole("textbox", { name: "공유 링크 주소" });
-  expect(address).toHaveClass("w-full", "sm:w-auto", "sm:flex-1");
-  expect(address).not.toHaveClass("flex-1");
+  expect(address).toHaveClass("w-full");
+  expect(address).not.toHaveClass("sm:flex-1");
 });
 
 it("revokes the link and reports failures", async () => {

@@ -43,6 +43,9 @@ export function WaveformOverview({ loudness, segments, tracks, end, currentTime,
   const index = hover === null ? -1 : Math.min(values.length - 1, Math.floor(hover.time / end * values.length));
   const focus = index < 0 || values[index] === null ? null : (index + 0.5) / values.length;
   const pct = (time: number) => `${(time / end) * 100}%`;
+  const zoomed = view.span < end;
+  const rangeStart = pct(view.start);
+  const rangeEnd = pct(view.start + view.span);
   const useHours = end >= 3600;
 
   const gesture = useRef<Gesture | null>(null);
@@ -110,7 +113,7 @@ export function WaveformOverview({ loudness, segments, tracks, end, currentTime,
       onLostPointerCapture={finish}
       className="relative h-20 w-full cursor-pointer touch-pan-y select-none"
     >
-      <div className="absolute inset-x-0 bottom-0 top-4 overflow-hidden rounded-lg bg-surface-container">
+      <div className="absolute inset-x-0 bottom-0 top-4 overflow-hidden rounded-t-lg bg-surface-container">
         <LoudnessBars
           name="전체 음량 파형"
           overview
@@ -121,12 +124,16 @@ export function WaveformOverview({ loudness, segments, tracks, end, currentTime,
           labels={labels}
           playedUntil={currentTime}
         />
-        <div
-          data-testid="overview-window"
-          aria-hidden="true"
-          className="absolute inset-y-0 rounded-sm inset-ring-2 inset-ring-secondary bg-secondary/10 cursor-grab"
-          style={{ left: pct(view.start), width: pct(view.span) }}
-        />
+        {zoomed && (
+          <div
+            data-testid="overview-window"
+            aria-hidden="true"
+            className="overview-range pointer-events-none absolute inset-y-0 bg-secondary/10"
+            style={{ left: rangeStart, width: pct(view.span) }}
+          >
+            <span data-testid="overview-range-line" className="absolute inset-x-0 bottom-0 z-[3] h-0.5 bg-secondary" />
+          </div>
+        )}
         {currentTime !== null && (
           <span
             data-testid="overview-cursor"
@@ -136,6 +143,14 @@ export function WaveformOverview({ loudness, segments, tracks, end, currentTime,
           />
         )}
       </div>
+      {zoomed && (
+        <div
+          data-testid="overview-connector"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-full h-4 bg-linear-to-b from-secondary/20 to-secondary/5"
+          style={{ clipPath: `polygon(${rangeStart} 0, ${rangeEnd} 0, 100% 100%, 0 100%)` }}
+        />
+      )}
       {focus !== null && (
         <span
           data-testid="overview-focus"

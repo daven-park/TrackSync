@@ -317,7 +317,9 @@ it("keeps a touch long press from seeking", () => {
 it("centres the focus indicator over the selected quiet bar and keeps the viewport width exact", () => {
   const { root, detail, props, rerender } = setupPointer();
   rerender(<WaveformOverview {...props} loudness={Array(3600).fill(1)} />);
-  expect(detail).toHaveClass("inset-ring-2");
+  expect(detail).not.toHaveClass("inset-ring-2");
+  expect(detail).toHaveClass("pointer-events-none");
+  expect(screen.getByTestId("overview-range-line")).toBeInTheDocument();
   for (const [x, index] of [[0, 0], [118, 78], [360, 239]]) {
     fireEvent.pointerMove(root, { clientX: x, buttons: 0 });
     const bar = root.querySelectorAll("rect")[index];
@@ -327,4 +329,16 @@ it("centres the focus indicator over the selected quiet bar and keeps the viewpo
   }
   fireEvent.pointerLeave(root);
   expect(screen.queryByTestId("overview-focus")).toBeNull();
+});
+
+it("connects a narrow selection to the detail width and clears it at full span", () => {
+  const { props, rerender } = setupPointer();
+  rerender(<WaveformOverview {...props} view={{ start: 3510, span: 90 }} />);
+  const range = screen.getByTestId("overview-window");
+  expect(range).toHaveStyle({ left: "97.5%", width: "2.5%" });
+  expect(screen.getByTestId("overview-connector").style.clipPath)
+    .toBe("polygon(97.5% 0, 100% 0, 100% 100%, 0 100%)");
+  rerender(<WaveformOverview {...props} view={{ start: 0, span: props.end }} />);
+  expect(screen.queryByTestId("overview-window")).toBeNull();
+  expect(screen.queryByTestId("overview-connector")).toBeNull();
 });

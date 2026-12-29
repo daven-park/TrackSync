@@ -124,7 +124,12 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Keep the overview bars above the draggable window without intercepting its pointer events. */
+/* Shade the areas outside the selection, leaving hover contrast to the bars. */
+svg[data-waveform="overview"]:not(:has(rect[data-hovered])) + .overview-range {
+  box-shadow: 0 0 0 100vw color-mix(in srgb, var(--color-surface-container) 50%, transparent);
+  z-index: 1;
+}
+
 svg[data-waveform="overview"] {
   z-index: 1;
   pointer-events: none;

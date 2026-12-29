@@ -364,7 +364,7 @@ export function TrackList({ jobId, tracks, durationSeconds, onChange, onPlay, no
           검색과 맞는 트랙이 없어요
         </p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex max-h-[65dvh] flex-col gap-3 overflow-y-auto overscroll-y-contain p-1">
           {matchingTracks.map((track) => (
             <li
               key={track.id}

@@ -362,7 +362,7 @@ it("draws a loudness waveform coloured by segment", () => {
 
   function checkOverview() {
     const overview = screen.getByRole("img", { name: "전체 음량 파형" });
-    expect(overview).toHaveAttribute("viewBox", "0 0 240 100");
+    expect(overview).toHaveAttribute("viewBox", "0 -24 240 148");
     const bars = overview.querySelectorAll("rect");
     expect(bars).toHaveLength(240);
     bars.forEach((bar, i) => {
@@ -373,7 +373,7 @@ it("draws a loudness waveform coloured by segment", () => {
 
   function checkDetail(height: number, y: number) {
     const detail = screen.getByRole("img", { name: "상세 음량 파형" });
-    expect(detail).toHaveAttribute("viewBox", "0 0 600 100");
+    expect(detail).toHaveAttribute("viewBox", "0 -24 600 148");
     const bars = detail.querySelectorAll("rect");
     expect(bars).toHaveLength(600);
     bars.forEach((bar) => {
@@ -607,4 +607,45 @@ it("pages by half a view without seeking and clamps both ends", () => {
     fireEvent.pointerLeave(root);
     expect(root.querySelector("[data-hovered]")).toBeNull();
   }
+});
+
+it("wheels through half windows without seeking, chaining or repeating a trackpad burst", () => {
+  const onSeek = vi.fn();
+  const clock = vi.spyOn(performance, "now").mockReturnValue(1000);
+  render(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} loudness={Array(1200).fill(100)} currentTime={0} onSeek={onSeek} />);
+  const detail = screen.getByTestId("waveform-detail");
+  detail.getBoundingClientRect = () => new DOMRect(0, 0, 300, 100);
+  fireEvent.pointerMove(detail, { buttons: 0, clientX: 150 });
+  const wheel = (deltaY: number, options: WheelEventInit = {}) =>
+    fireEvent.wheel(detail, { deltaY, cancelable: true, ...options });
+  expect(wheel(100, { ctrlKey: true })).toBe(true);
+  expect(wheel(100, { metaKey: true })).toBe(true);
+  expect(wheel(0, { deltaX: 120 })).toBe(true);
+  expect(wheel(100, { buttons: 1 })).toBe(true);
+  expect(wheel(5)).toBe(false);
+  expect(detail).toHaveTextContent("05:00 ·");
+  expect(wheel(100)).toBe(false);
+  expect(wheel(100)).toBe(false);
+  expect(detail).toHaveTextContent("10:00 ·");
+  clock.mockReturnValue(1350);
+  expect(wheel(3, { deltaMode: 1 })).toBe(false);
+  expect(detail).toHaveTextContent("15:00 ·");
+  clock.mockReturnValue(1700);
+  expect(wheel(120)).toBe(false);
+  expect(wheel(-120)).toBe(false);
+  expect(detail).toHaveTextContent("10:00 ·");
+  expect(onSeek).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "축소" }));
+  expect(wheel(120)).toBe(true);
+});
+
+it("updates the hovered timestamp on zoomed segment blocks", () => {
+  render(<SegmentTimeline segments={SEGMENTS} durationSeconds={1200} currentTime={null} />);
+  const bar = screen.getByTestId("segment-bar");
+  bar.getBoundingClientRect = () => new DOMRect(0, 0, 300, 100);
+  expect(fireEvent.wheel(bar, { deltaY: 100 })).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "확대" }));
+  fireEvent.mouseMove(bar, { clientX: 150 });
+  fireEvent.wheel(bar, { deltaY: 100 });
+  expect(bar).toHaveTextContent("10:00 ·");
 });

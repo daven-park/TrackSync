@@ -213,6 +213,7 @@ describe("ResultArea", () => {
     const nowPlaying = screen.getByRole("region", { name: "지금 재생 중" });
     expect(nowPlaying.parentElement).toBe(playerColumn);
     expect(within(nowPlaying).getByText("트랙을 누르면 그 시각부터 재생돼요")).toBeInTheDocument();
+    expect(actionsColumn).toHaveClass("lg:overflow-y-auto", "lg:overscroll-y-contain", "lg:max-h-[calc(100dvh-3rem)]");
     expect(actionsColumn).toHaveClass("flex", "min-w-0", "flex-col", "gap-6");
     const [copyCard, trackCard, preview] = Array.from(actionsColumn.children);
     expect(copyCard).toBe(screen.getByRole("region", { name: "유튜브 댓글용 타임스탬프" }));
@@ -246,6 +247,7 @@ describe("ResultArea", () => {
     const area = screen.getByRole("region", { name: "분석 결과" });
     expect(area).toHaveClass("flex", "flex-col", "gap-6");
     expect(area.className).not.toContain("grid");
+    expect(area.lastElementChild).not.toHaveClass("lg:overflow-y-auto");
     expect(screen.queryByRole("region", { name: "영상 플레이어" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "지금 재생 중" })).not.toBeInTheDocument();
     expect(area.firstElementChild?.firstElementChild).toBe(screen.getByRole("region", { name: "유튜브 댓글용 타임스탬프" }));

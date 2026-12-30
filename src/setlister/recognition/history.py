@@ -32,7 +32,8 @@ from setlister.catalog.charts import (
     tj_chart_rows,
 )
 from setlister.catalog.collect import CollectedSetlist, RunYtDlp, collect, run_yt_dlp
-from setlister.catalog.itunes import USER_AGENT, ItunesClient, ItunesError
+from setlister.catalog.itunes import USER_AGENT, ItunesClient, ItunesError, usable
+from setlister.catalog.models import ItunesTrack
 from setlister.catalog.resolve import ResolvedSong, TrackSource, resolve, resolve_with_side
 from setlister.catalog.setlist import SetlistEntry, is_not_song, parse_setlist, song_names
 from setlister.ingest.channel import ChannelVideo, recent_streams
@@ -84,6 +85,13 @@ class _BuildArgs:
     resolved: list[Path]
     output: Path
     check_previews: Path
+
+
+@dataclass(frozen=True)
+class _ArtistsArgs:
+    resolved: list[Path]
+    out: Path
+    per_artist: int
 
 
 @dataclass(frozen=True)
@@ -454,6 +462,50 @@ def _charts(
     print(_json_text({**counts, "unique": len(setlist.entries)}))
 
 
+def _artists(args: _ArtistsArgs) -> None:
+    ids = [
+        song.itunes_track_id
+        for path in args.resolved
+        for song in TypeAdapter(list[ResolvedSong]).validate_json(path.read_bytes())
+        if song.match == "artist"
+    ]
+    with httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=30, follow_redirects=True) as http:
+        client = ItunesClient(http)
+        artist_ids = list(dict.fromkeys(track.artistId for track in client.lookup_tracks(ids, country="US")))
+        tracks: list[tuple[ItunesTrack, str]] = []
+        for artist_id in artist_ids:
+            tracks.extend(
+                [
+                    (track, track.previewUrl)
+                    for track in client.artist_tracks(artist_id)
+                    if track.artistId == artist_id and isinstance(track.previewUrl, str) and usable(track, "")
+                ][: args.per_artist]
+            )
+        american = {
+            track.trackId: track
+            for track in client.lookup_tracks([track.trackId for track, _ in tracks], country="US")
+        }
+    songs: list[ResolvedSong] = []
+    for track, preview in tracks:
+        us = american.get(track.trackId, track)
+        songs.append(
+            ResolvedSong(
+                f"it{track.trackId}",
+                track.trackName,
+                track.artistName,
+                track.trackId,
+                track.trackTimeMillis / 1000,
+                preview,
+                "artist",
+                us.trackName or track.trackName,
+                us.artistName or track.artistName,
+                origin="artist",
+            )
+        )
+    _write_json(args.out / "resolved.json", [asdict(song) for song in songs])
+    print(_json_text({"artists": len(artist_ids), "songs": len(songs)}))
+
+
 def _video_audio(video_id: str, args: _VerifyArgs, run: RunYtDlp) -> Path | None:
     existing = next((path for path in sorted(args.audio_dir.glob(f"{video_id}.*")) if path.is_file()), None)
     if existing is not None:
@@ -631,6 +683,10 @@ def main(
     build_parser.add_argument("--resolved", type=Path, action="append", required=True)
     build_parser.add_argument("--output", type=Path, required=True)
     build_parser.add_argument("--check-previews", type=Path, required=True)
+    artists_parser = commands.add_parser("artists")
+    artists_parser.add_argument("--resolved", type=Path, action="append", required=True)
+    artists_parser.add_argument("--out", type=Path, required=True)
+    artists_parser.add_argument("--per-artist", type=int, default=25)
     evaluate_parser = commands.add_parser("evaluate")
     evaluate_parser.add_argument("--audio", type=Path, required=True)
     evaluate_parser.add_argument("--tracks", type=Path, required=True)
@@ -658,6 +714,8 @@ def main(
         _charts(
             TypeAdapter(_ChartsArgs).validate_python(vars(args)), request=request, sleep=sleep, today=today
         )
+    elif args.command == "artists":
+        _artists(TypeAdapter(_ArtistsArgs).validate_python(vars(args)))
     elif args.command == "verify":
         _verify(
             TypeAdapter(_VerifyArgs).validate_python(vars(args)),

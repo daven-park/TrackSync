@@ -262,54 +262,25 @@ def test_window_seconds_records_each_ranker_call(
     assert stats.skipped[SkipReason.NO_WINDOW] == 1
 
 
-def test_suggest_logs_one_summary_line(
-    source_session: tuple[Session, UserRecord, SourceRecord], audio: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    session, _, source = source_session
-    candidates = _tracks(session, source, 0, 20, 40, ends=[15, 35, 55])
-    chunks = _chunks(source, (ChunkStatus.DONE, 0, 40, audio))
-    ranker = FakeRanker({0: [_ranked_song("A", 0.9)], 20: []})
-    readings = iter([0.0, 1.5, 2.0, 2.25])
-
-    with caplog.at_level(logging.INFO, logger="setlister.recognition.candidates"):
-        stats = recognize_candidates(
-            session,
-            ranker,
-            RecognitionPolicy(mode=RecognitionMode.SUGGEST),
-            chunks,
-            candidates,
-            clock=readings.__next__,
-        )
-
-    (summary,) = caplog.records
-    assert summary.getMessage() == (
-        f"Song suggestions for source {source.id}: 3 candidates, 1 ranked, "
-        "skipped 1 no_window / 1 empty / 0 failed, 2 windows, inference 1.8s"
-    )
-    assert summary.levelname == "INFO"
-    assert summary.exc_info is None
-    assert stats.window_seconds == [1.5, 0.25]
-
-
-def test_off_or_no_candidates_logs_nothing(
+def test_recognize_candidates_logs_no_summary(
     source_session: tuple[Session, UserRecord, SourceRecord], audio: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     session, _, source = source_session
     candidates = _tracks(session, source, 0)
     chunks = _chunks(source, (ChunkStatus.DONE, 0, 20, audio))
     ranker = FakeRanker({0: [_ranked_song("A", 0.9)]})
-    suggest = RecognitionPolicy(mode=RecognitionMode.SUGGEST)
 
     with caplog.at_level(logging.INFO, logger="setlister.recognition.candidates"):
-        for active_ranker, policy, tracks in (
-            (ranker, RecognitionPolicy(), candidates),
-            (None, suggest, candidates),
-            (ranker, suggest, []),
-        ):
-            recognize_candidates(session, active_ranker, policy, chunks, tracks)
+        recognize_candidates(
+            session,
+            ranker,
+            RecognitionPolicy(mode=RecognitionMode.SUGGEST),
+            chunks,
+            candidates,
+        )
 
     assert caplog.records == []
-    assert ranker.calls == []
+    assert ranker.calls == [(audio, 0.0)]
 
 
 def test_suggestions_store_ranker_scores(

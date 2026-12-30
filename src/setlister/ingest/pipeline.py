@@ -7,6 +7,7 @@ Background orchestration for a submitted Source: get its audio onto disk
 from __future__ import annotations
 
 import logging
+import math
 import os
 import shutil
 import threading
@@ -41,7 +42,13 @@ from setlister.ingest.notifications import notify_job_finished
 from setlister.ingest.orchestrator import ChunkProcessor, process_chunks, stub_processor
 from setlister.ingest.retry import TransientError, retry_with_backoff
 from setlister.ingest.youtube import BOT_CHECK_COOLDOWN, BotCheckError, download_youtube_audio
-from setlister.recognition.candidates import RecognitionStats, combine_stats, recognize_candidates
+from setlister.recognition.candidates import (
+    RecognitionMode,
+    RecognitionStats,
+    SkipReason,
+    combine_stats,
+    recognize_candidates,
+)
 from setlister.recognition.runtime import RecognitionRuntime, RuntimeReport, RuntimeStatus
 from setlister.segmentation.spans import SegmentSpan, candidate_spans
 from setlister.segmentation.store import merge_stored_segments
@@ -571,7 +578,21 @@ def _suggest_songs(
     except Exception as error:
         session.rollback()
         logger.warning("Song suggestions stopped for source %d: %s", source_id, type(error).__name__)
-    return combine_stats(stats, candidates=len(candidates), top_k=top_k)
+    combined = combine_stats(stats, candidates=len(candidates), top_k=top_k)
+    if combined.mode is RecognitionMode.SUGGEST and combined.candidates > 0:
+        logger.info(
+            "Song suggestions for source %d: %d candidates, %d ranked, "
+            "skipped %d no_window / %d empty / %d failed, %d windows, inference %.1fs",
+            source_id,
+            combined.candidates,
+            combined.ranked,
+            combined.skipped[SkipReason.NO_WINDOW],
+            combined.skipped[SkipReason.EMPTY],
+            combined.skipped[SkipReason.FAILED],
+            len(combined.window_seconds or []),
+            math.fsum(combined.window_seconds or []),
+        )
+    return combined
 
 
 def finalize_source(session: Session, source: SourceRecord, *, timer: AnalysisTimer | None = None) -> None:

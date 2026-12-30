@@ -107,6 +107,75 @@ def test_collect_cli_filters_titles_and_passes_tab(
     assert json.loads(capsys.readouterr().out) == {"setlists": len(fetched)}
 
 
+@pytest.mark.parametrize(
+    "extra",
+    [
+        [],
+        [
+            "--channel",
+            "https://www.youtube.com/@fixture",
+            "--limit",
+            "0",
+            "--title",
+            "일치하지않음",
+            "--tab",
+            "videos",
+        ],
+    ],
+)
+def test_collect_cli_takes_video_ids(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    extra: list[str],
+) -> None:
+    fetched: list[str] = []
+
+    def recent(
+        channel: str, limit: int, *, tab: Literal["streams", "videos"] = "streams"
+    ) -> list[ChannelVideo]:
+        raise AssertionError("영상 지정 수집은 채널 목록을 읽으면 안 됩니다")
+
+    def run(args: list[str]) -> str:
+        fetched.append(args[-1])
+        return json.dumps(
+            {
+                "title": "직접 지정 영상",
+                "description": "\n".join(f"00:{i:02d} 노래{i}(가수)" for i in range(5)),
+            }
+        )
+
+    monkeypatch.setattr(history, "recent_streams", recent)
+    monkeypatch.setattr(history, "run_yt_dlp", run)
+    out = tmp_path / "collected"
+    history.main(["collect", "--video", "a", "--video", "b", "--exclude", "b", "--out", str(out), *extra])
+    rows = TypeAdapter(list[CollectedSetlist]).validate_json((out / "setlists.json").read_bytes())
+    assert [row.video_id for row in rows] == ["a"]
+    assert rows[0].title == "직접 지정 영상"
+    assert len(rows[0].entries) == 5
+    assert fetched == ["https://www.youtube.com/watch?v=a"]
+    assert json.loads(capsys.readouterr().out) == {"setlists": 1}
+
+
+@pytest.mark.parametrize(
+    ("extra", "error"),
+    [
+        ([], "--channel 또는 --video 중 하나가 필요합니다"),
+        (["--channel", "https://www.youtube.com/@fixture"], "--channel일 때 --limit이 필요합니다"),
+    ],
+)
+def test_collect_cli_needs_a_channel_or_videos(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    extra: list[str],
+    error: str,
+) -> None:
+    with pytest.raises(SystemExit, match="2"):
+        history.main(["collect", "--out", str(tmp_path), *extra])
+    assert error in capsys.readouterr().err
+    assert not (tmp_path / "setlists.json").exists()
+
+
 def test_resolve_cli_counts_raw_once_and_deduplicates_songs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

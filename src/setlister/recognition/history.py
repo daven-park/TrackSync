@@ -35,7 +35,7 @@ from setlister.catalog.collect import CollectedSetlist, RunYtDlp, collect, run_y
 from setlister.catalog.itunes import USER_AGENT, ItunesClient, ItunesError
 from setlister.catalog.resolve import ResolvedSong, TrackSource, resolve, resolve_with_side
 from setlister.catalog.setlist import SetlistEntry, is_not_song, parse_setlist, song_names
-from setlister.ingest.channel import recent_streams
+from setlister.ingest.channel import ChannelVideo, recent_streams
 from setlister.recognition.extend import Decode, Embed, Fetch, preview_windows
 from setlister.recognition.history_eval import Bundle, BundleScore, TrackWindow
 from setlister.recognition.verify import (
@@ -60,6 +60,7 @@ class _CollectArgs:
     title: re.Pattern[str] | None
     exclude: list[str]
     out: Path
+    video: list[str]
 
 
 @dataclass(frozen=True)
@@ -138,9 +139,15 @@ def _write_json(path: Path, value: JsonValue) -> None:
 
 
 def _collect(args: _CollectArgs) -> None:
-    videos = recent_streams(args.channel, args.limit, tab=args.tab)
-    if args.title is not None:
-        videos = [video for video in videos if video.title is not None and args.title.search(video.title)]
+    if args.video:
+        videos = [
+            ChannelVideo(video_id, None, f"https://www.youtube.com/watch?v={video_id}", None, None)
+            for video_id in args.video
+        ]
+    else:
+        videos = recent_streams(args.channel, args.limit, tab=args.tab)
+        if args.title is not None:
+            videos = [video for video in videos if video.title is not None and args.title.search(video.title)]
     setlists = collect(run_yt_dlp, videos, set(args.exclude))
     _write_json(args.out / "setlists.json", [asdict(item) for item in setlists])
     print(_json_text({"setlists": len(setlists)}))
@@ -603,8 +610,9 @@ def main(
     parser = argparse.ArgumentParser(description="Channel history catalog tools")
     commands = parser.add_subparsers(dest="command", required=True)
     collect_parser = commands.add_parser("collect")
-    collect_parser.add_argument("--channel", required=True)
-    collect_parser.add_argument("--limit", type=int, required=True)
+    collect_parser.add_argument("--channel", default="")
+    collect_parser.add_argument("--video", action="append", default=[])
+    collect_parser.add_argument("--limit", type=int)
     collect_parser.add_argument("--tab", choices=("streams", "videos"), default="streams")
     collect_parser.add_argument("--title")
     collect_parser.add_argument("--exclude", nargs="*", default=[])
@@ -636,6 +644,11 @@ def main(
     verify_parser.add_argument("--yt-dlp-arg", action="append", default=[])
     args = parser.parse_args(argv)
     if args.command == "collect":
+        if not args.video and not args.channel:
+            parser.error("--channel 또는 --video 중 하나가 필요합니다")
+        if not args.video and args.limit is None:
+            parser.error("--channel일 때 --limit이 필요합니다")
+        args.limit = args.limit if args.limit is not None else 0
         _collect(TypeAdapter(_CollectArgs).validate_python(vars(args)))
     elif args.command == "resolve":
         _resolve(TypeAdapter(_ResolveArgs).validate_python(vars(args)))

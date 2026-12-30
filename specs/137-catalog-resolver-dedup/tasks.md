@@ -61,8 +61,9 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 
 - 담당: Codex
 - AC: AC-6, AC-7
-- 테스트: unit — tests/test_recognition_extend.py — 기존 가짜 embed/fetch/decode 방식으로 `test_build_skips_the_same_song_by_id_key_or_title_and_artist`(AC-6), `test_build_keeps_one_copy_of_a_song_from_two_sources`(AC-7, catalog.json의 `song_key(artist, title)`가 모두 다름), `test_build_keeps_a_remake_by_another_artist`
+- 테스트: unit — tests/test_catalog_origin.py, tests/test_recognition_history.py(기존 테스트만 조정, 아래); unit — tests/test_recognition_extend.py — 기존 가짜 embed/fetch/decode 방식으로 `test_build_skips_the_same_song_by_id_key_or_title_and_artist`(AC-6), `test_build_keeps_one_copy_of_a_song_from_two_sources`(AC-7, catalog.json의 `song_key(artist, title)`가 모두 다름), `test_build_keeps_a_remake_by_another_artist`
 - 수정 파일: src/setlister/recognition/extend.py
+- 기존 테스트 변경(미리 찾음): tests/test_catalog_origin.py·tests/test_recognition_history.py가 `build_bundle`·`BuildReport`를 쓴다. `BuildReport`를 위치 인자로 만들거나 `history build` 출력 JSON(`asdict`)을 통째로 비교하는 곳은 새 필드 `skipped_same_song`(빈 목록 또는 해당 값)을 더해 고친다. 두 파일의 테스트 의도는 바꾸지 않는다. 기존 테스트의 catalog.json 항목에 `title`·`artist`가 없으면 그 픽스처에 더한다.
 - 커밋: `feat(catalog): skip songs already in the bundle by key or title and artist`
 - 메모: contract 4절. `from setlister.catalog.itunes import song_key`, `from setlister.catalog.text import core_title, same_artist`. 기존 항목은 `_ReferenceSong`에 `title`·`artist`를 더해 읽는다(기존 069 catalog.json 항목에 둘 다 있다). `BuildReport` 새 필드는 마지막에. 기존 테스트가 `BuildReport(...)`를 위치 인자로 만들면 그 테스트에 새 인자를 더한다(그 파일만).
 - [ ] RED

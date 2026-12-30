@@ -174,7 +174,97 @@ def test_resolve_cli_counts_raw_once_and_deduplicates_songs(
     assert calls.count(("IU Drama", "US")) == 1
     assert calls.count(("미확인 A", "US")) == 1
     assert len(clients) == 1 and clients[0].is_closed
-    assert json.loads(capsys.readouterr().out) == {"resolved": 1, "unresolved": 2}
+    assert json.loads(capsys.readouterr().out) == {
+        "artist": 1,
+        "title": 1,
+        "not_song": 0,
+        "resolved": 1,
+        "unresolved": 2,
+    }
+
+
+def test_resolve_counts_not_song_lines_and_writes_store_names(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    calls: list[str] = []
+    us = [
+        ItunesTrack(
+            trackId=track_id,
+            trackName=title,
+            artistName=artist,
+            artistId=7,
+            trackTimeMillis=180000,
+            previewUrl=f"https://audio.example.test/{track_id}",
+        )
+        for track_id, title, artist in [
+            (12, "On the Street", "Lee Moon Sae"),
+            (13, "Only Song", "Other Artist"),
+        ]
+    ]
+    korean = [
+        ItunesTrack(trackId=track_id, trackName=title, artistName=artist, artistId=7)
+        for track_id, title, artist in [(12, "거리에서", "이문세"), (13, "노래만", "다른이름")]
+    ]
+
+    class FakeItunesClient:
+        def __init__(self, client: httpx.Client) -> None:
+            pass
+
+        def search_tracks(self, term: str, country: str = "US") -> list[ItunesTrack]:
+            assert country == "US"
+            calls.append(term)
+            return {"이문세 거리에서": [us[0]], "노래만": [us[1]]}.get(term, [])
+
+        def lookup_tracks(self, ids: Sequence[int], country: str = "KR") -> list[ItunesTrack]:
+            assert country == "KR"
+            return [track for track in korean if track.trackId in ids]
+
+    raw = "00:01 드래곤볼z OP - 뇨롱이\n00:02 거리에서(이문세)\n00:03 노래만\n00:04 미확인"
+    source = tmp_path / "setlists.json"
+    source.write_text(
+        json.dumps(
+            [asdict(CollectedSetlist("video", None, "comment", parse_setlist(raw)))], ensure_ascii=False
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(history, "ItunesClient", FakeItunesClient)
+    out = tmp_path / "resolved"
+    history.main(["resolve", "--setlists", str(source), "--out", str(out)])
+    assert json.loads(capsys.readouterr().out) == {
+        "artist": 1,
+        "title": 1,
+        "not_song": 1,
+        "unresolved": 1,
+        "resolved": 2,
+    }
+    assert _json(out / "resolved.json") == [
+        {
+            "song_id": "it12",
+            "title": "거리에서",
+            "artist": "이문세",
+            "itunes_track_id": 12,
+            "duration_seconds": 180.0,
+            "preview_url": "https://audio.example.test/12",
+            "match": "artist",
+            "us_title": "On the Street",
+            "us_artist": "Lee Moon Sae",
+            "count": 1,
+        },
+        {
+            "song_id": "it13",
+            "title": "노래만",
+            "artist": "다른이름",
+            "itunes_track_id": 13,
+            "duration_seconds": 180.0,
+            "preview_url": "https://audio.example.test/13",
+            "match": "title",
+            "us_title": "Only Song",
+            "us_artist": "Other Artist",
+            "count": 1,
+        },
+    ]
+    assert _json(out / "unresolved.json") == [{"raw": "미확인", "count": 1}]
+    assert calls == ["이문세 거리에서", "거리에서", "노래만", "미확인"]
 
 
 def test_build_cli_writes_bundle_and_prints_report(

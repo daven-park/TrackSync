@@ -19,7 +19,7 @@ from pydantic import JsonValue, TypeAdapter
 from setlister.catalog.collect import CollectedSetlist, collect, run_yt_dlp
 from setlister.catalog.itunes import USER_AGENT, ItunesClient
 from setlister.catalog.resolve import ResolvedSong, resolve
-from setlister.catalog.setlist import SetlistEntry, parse_setlist
+from setlister.catalog.setlist import SetlistEntry, is_not_song, parse_setlist
 from setlister.ingest.channel import recent_streams
 from setlister.recognition.extend import Embed
 from setlister.recognition.history_eval import Bundle, BundleScore, TrackWindow
@@ -99,13 +99,19 @@ def _resolve(args: _ResolveArgs) -> None:
     songs: dict[str, ResolvedSong] = {}
     song_counts: Counter[str] = Counter()
     unresolved: list[str] = []
+    matches: Counter[str] = Counter()
+    not_song = 0
     with httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=30, follow_redirects=True) as http:
         client = ItunesClient(http)
         for raw, entry in entries.items():
+            if is_not_song(entry.raw):
+                not_song += 1
+                continue
             song = resolve(entry, client)
             if song is None:
                 unresolved.append(raw)
             else:
+                matches[song.match] += 1
                 songs.setdefault(song.song_id, song)
                 song_counts[song.song_id] += counts[raw]
     _write_json(
@@ -116,7 +122,17 @@ def _resolve(args: _ResolveArgs) -> None:
         args.out / "unresolved.json",
         [{"raw": raw, "count": counts[raw]} for raw in sorted(unresolved, key=lambda raw: -counts[raw])],
     )
-    print(_json_text({"resolved": len(songs), "unresolved": len(unresolved)}))
+    print(
+        _json_text(
+            {
+                "artist": matches["artist"],
+                "title": matches["title"],
+                "not_song": not_song,
+                "unresolved": len(unresolved),
+                "resolved": len(songs),
+            }
+        )
+    )
 
 
 def _download(client: httpx.Client, url: str, destination: Path) -> None:

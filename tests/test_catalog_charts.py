@@ -55,12 +55,18 @@ def test_ky_chart_rows_pair_title_and_artist() -> None:
         <span class="tit mo-art" title="C &amp; D">C &amp; D</span>
         <span title="&#49324;&#46993; &quot;노래&quot;" class="tit">사랑 노래</span>
         <span title="가수" class="tit mo-art">가수</span>
+        <span title="  안동역에서&nbsp; " class="tit">안동역에서</span>
+        <span title=" 진성  " class="tit mo-art">진성</span>
         <span title="뒤에 남은 제목" class="tit">남은 제목</span>
     """
     assert ky_chart_rows(html) == [
         ChartRow("꿈꾸던 어른이 되었나요?", "머무르"),
         ChartRow("A & B", "C & D"),
         ChartRow('사랑 "노래"', "가수"),
+        ChartRow("안동역에서", "진성"),
+    ]
+    assert chart_setlist([ChartRow("안동역에서", "진성"), ky_chart_rows(html)[-1]]).entries == [
+        SetlistEntry(0, "안동역에서", "진성", "안동역에서(진성)")
     ]
     assert ky_chart_rows("<p>차트 없음</p>") == []
 

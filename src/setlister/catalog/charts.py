@@ -46,7 +46,10 @@ def tj_chart_rows(body: bytes) -> list[ChartRow]:
 
 
 def ky_chart_rows(html: str) -> list[ChartRow]:
-    return [ChartRow(unescape(title), unescape(artist)) for title, artist in _KY_PAIR.findall(html)]
+    return [
+        ChartRow(unescape(title).strip(), unescape(artist).strip())
+        for title, artist in _KY_PAIR.findall(html)
+    ]
 
 
 def month_ranges(first: date, today: date) -> list[tuple[str, str]]:

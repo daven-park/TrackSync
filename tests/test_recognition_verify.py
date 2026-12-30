@@ -1,11 +1,16 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 import numpy as np
 import pytest
 
+from setlister.catalog.itunes import ItunesError
+from setlister.catalog.models import ItunesTrack
 from setlister.catalog.resolve import ResolvedSong
 from setlister.recognition.verify import (
     Verdict,
+    alternatives,
     best_score,
     judge,
     pick_replacement,
@@ -80,3 +85,83 @@ def test_pick_replacement_needs_080(scores: list[float], chosen: int | None) -> 
     else:
         assert result == scored[chosen]
         assert result[0] is songs[chosen]
+
+
+class FakeTrackSource:
+    def __init__(
+        self, searches: dict[str, list[ItunesTrack]], korean: list[ItunesTrack] | ItunesError
+    ) -> None:
+        self.searches = searches
+        self.korean = korean
+        self.search_calls: list[tuple[str, str]] = []
+        self.lookup_calls: list[tuple[list[int], str]] = []
+
+    def search_tracks(self, term: str, country: str = "US") -> list[ItunesTrack]:
+        self.search_calls.append((term, country))
+        return self.searches.get(term, [])
+
+    def lookup_tracks(self, ids: Sequence[int], country: str = "KR") -> list[ItunesTrack]:
+        self.lookup_calls.append((list(ids), country))
+        if isinstance(self.korean, ItunesError):
+            raise self.korean
+        return self.korean
+
+
+def _track(track_id: int, title: str = "Song", preview: str | None = "preview") -> ItunesTrack:
+    return ItunesTrack(
+        trackId=track_id,
+        trackName=title,
+        artistName=f"Artist {track_id}",
+        artistId=track_id,
+        trackTimeMillis=185500,
+        previewUrl=preview,
+    )
+
+
+@pytest.mark.parametrize("count", [0, 1, 13])
+def test_alternatives_keep_same_title_with_previews_up_to_12(count: int) -> None:
+    candidates = [_track(i, "Song [Live]" if i % 2 else "Third") for i in range(1, count + 1)]
+    client = FakeTrackSource(
+        {
+            "Song": [_track(100), _track(101, "Other"), _track(102, preview=None), *candidates[:1]],
+            "Second": candidates,
+            "Third": [_track(200, "Third")],
+        },
+        [
+            _track(i, f"한국 곡 {i}").model_copy(update={"artistName": f"한국 가수 {i}"})
+            for i in range(1, count + 1)
+        ],
+    )
+    result = alternatives(["Song", "Second", "Third"], client, exclude_id=100)
+    selected = candidates[:12]
+    assert result == [
+        ResolvedSong(
+            f"it{track.trackId}",
+            f"한국 곡 {track.trackId}",
+            f"한국 가수 {track.trackId}",
+            track.trackId,
+            185.5,
+            "preview",
+            "audio",
+            track.trackName,
+            track.artistName,
+        )
+        for track in selected
+    ]
+    assert client.search_calls == [("Song", "US"), ("Second", "US")]
+    assert client.lookup_calls == ([(list(range(1, min(count, 12) + 1)), "KR")] if count else [])
+
+
+@pytest.mark.parametrize(
+    "korean",
+    [ItunesError("조회 실패"), [], [_track(1, "").model_copy(update={"artistName": ""})]],
+)
+def test_alternatives_use_us_names_when_the_korean_lookup_fails(
+    korean: list[ItunesTrack] | ItunesError,
+) -> None:
+    client = FakeTrackSource({"Song": [_track(1)]}, korean)
+    assert alternatives(["Song"], client, exclude_id=100) == [
+        ResolvedSong("it1", "Song", "Artist 1", 1, 185.5, "preview", "audio", "Song", "Artist 1")
+    ]
+    assert client.search_calls == [("Song", "US")]
+    assert client.lookup_calls == [([1], "KR")]

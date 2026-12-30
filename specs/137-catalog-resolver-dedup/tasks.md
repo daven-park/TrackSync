@@ -15,7 +15,7 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 | AC-7 | T4 |
 | AC-8 | T3 |
 | AC-9 | T1~T4 |
-| AC-10 | T5 |
+| AC-10 | T5, T6 |
 
 ### T1 셋리스트 이름을 별칭으로 나누고 곡명 아닌 줄을 가린다
 
@@ -66,6 +66,19 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 기존 테스트 변경(미리 찾음): tests/test_catalog_origin.py·tests/test_recognition_history.py가 `build_bundle`·`BuildReport`를 쓴다. `BuildReport`를 위치 인자로 만들거나 `history build` 출력 JSON(`asdict`)을 통째로 비교하는 곳은 새 필드 `skipped_same_song`(빈 목록 또는 해당 값)을 더해 고친다. 두 파일의 테스트 의도는 바꾸지 않는다. 기존 테스트의 catalog.json 항목에 `title`·`artist`가 없으면 그 픽스처에 더한다.
 - 커밋: `feat(catalog): skip songs already in the bundle by key or title and artist`
 - 메모: contract 4절. `from setlister.catalog.itunes import song_key`, `from setlister.catalog.text import core_title, same_artist`. 기존 항목은 `_ReferenceSong`에 `title`·`artist`를 더해 읽는다(기존 069 catalog.json 항목에 둘 다 있다). `BuildReport` 새 필드는 마지막에. 기존 테스트가 `BuildReport(...)`를 위치 인자로 만들면 그 테스트에 새 인자를 더한다(그 파일만).
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T6 fix: 하이픈 우선·붙은 이름·셋리스트 형식으로 제목만 찾기
+
+- 담당: Codex
+- AC: AC-3, AC-5, AC-8, AC-10
+- 테스트: unit — tests/test_catalog_resolve.py — `test_attempts_follow_the_contract_order`를 contract 2-1절로 바꾼다(parametrize: `"TWICE (트와이스) - CHEER UP(치얼업) 탬탬"`은 하이픈 규칙, `"악뮤 - Love Lee 채현찌"`는 제목 후보 `["Love Lee 채현찌", "Love Lee"]`, `title_side=None`이면 제목만 시도 없음, `"left"`·`"right"`면 마지막에 그쪽 제목만 시도), `test_resolve_with_side_reports_which_attempt_matched`(가수가 왼쪽·오른쪽·괄호·제목만 4경우), 기존 `test_falls_back_to_a_title_match`는 `title_side`를 주도록 고친다; unit — tests/test_recognition_history.py — `test_resolve_cli_decides_title_side_per_setlist`(셋리스트 A: "가수 - 제목" 2줄 가수 확인 + 1줄 실패 → 실패 줄은 오른쪽을 제목으로 다시 찾음, 셋리스트 B: "제목 - 부른사람" 형식(가수 확인 0) → 실패 줄은 왼쪽을 제목으로). 기존 resolve CLI 테스트 결과가 새 규칙에서 달라지면 기대를 새 규칙에 맞추고 보고서에 적는다
+- 수정 파일: src/setlister/catalog/resolve.py, src/setlister/recognition/history.py
+- 커밋: `fix(catalog): prefer the dash split and resolve title-only lines by setlist format`
+- 메모: contract 2-1절·3-1절. `resolve_with_side`의 쪽 값: 하이픈 줄에서 가수가 왼쪽이면 `"left"`, 오른쪽이면 `"right"`, 괄호 가수면 `"paren"`, 제목만이면 `"title"`. CLI 요약 출력 키는 그대로. 수정 파일 2개 이유: 해석 규칙과 그것을 두 단계로 부르는 CLI가 한 동작이고, 따로 커밋하면 중간에 CLI가 제목만 곡을 잃는다.
 - [ ] RED
 - [ ] GREEN
 - [ ] VERIFY

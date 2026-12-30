@@ -71,6 +71,27 @@ def resolve(entry: SetlistEntry, client: TrackSource) -> ResolvedSong | None:
 - 모든 시도에서 못 받으면 `None`.
 - 기존 `candidates`·`FindTrack`은 지운다(이 모듈 밖에서 쓰지 않는다 — `history.py`는 3절대로 바꾼다).
 
+## 2-1. 해석 규칙 수정 (2026-12-30, T5 비교에서 발견)
+
+129 셋리스트로 비교했더니 가수 확인이 61 → 35줄로 줄고 엉뚱한 곡(TWICE → Little Dragon, 거북이 → DAVICHI)이 다시 들어왔다. 고친다:
+
+1. **하이픈 우선**: `entry.raw`에 `" - "`가 있으면 괄호(`entry.artist`)보다 하이픈 규칙을 먼저 쓴다. 하이픈이 없을 때만 `entry.artist` 규칙.
+2. **붙은 부른 사람 이름**: 하이픈 오른쪽 `right`를 제목으로 쓸 때, 두 칸 띄움이 없으면 `right`와 `right.rsplit(" ", 1)[0]`(마지막 단어를 뺀 것, 단어가 하나면 생략) **둘 다** 제목 후보로 넣는다(`song_names`를 각각 적용해 이어 붙이고 중복 제거).
+3. **제목만 찾기는 셋리스트 형식으로**: `attempts(entry, title_side)`의 둘째 인자 `title_side: Literal["left", "right"] | None`.
+   - `None`이면 가수 확인 시도만 돌려준다(제목만 시도 없음).
+   - `"left"`/`"right"`면 가수 확인 시도 뒤에 그쪽을 제목으로 한 제목만 시도(`(제목 후보들, [])`)를 더한다. 하이픈 없는 줄은 `entry.title`.
+   - `resolve(entry, client, title_side=None)`도 같은 인자를 받는다.
+4. 2절의 `fallback`(두 칸 띄움으로 고르기)은 지운다.
+
+## 3-1. 해석 CLI 두 단계 (`history.py _resolve`, 3절에 더함)
+
+1. 1단계: 모든 줄을 `resolve(entry, client, title_side=None)`(가수 확인만).
+2. 셋리스트마다 형식을 정한다: 1단계에서 받아들인 줄 중 가수가 하이픈 **왼쪽**이었던 줄 수(`artist_left`)와 **오른쪽**이었던 줄 수(`artist_right`)를 센다
+   (`ResolvedSong`에 어느 쪽이었는지 남기지 않으므로, `resolve`가 돌려준 곡이 어느 시도에서 나왔는지 알 수 있게 `resolve_with_side(...) -> tuple[ResolvedSong, Literal["left", "right", "paren", "title"]] | None`을 `resolve.py`에 두고 `resolve`는 그것을 감싼다).
+   `artist_left > artist_right`면 그 셋리스트의 제목 쪽은 `"right"`, 아니면 `"left"`.
+3. 2단계: 1단계에서 못 찾은 줄(곡명 아닌 줄 제외)만 `resolve(entry, client, title_side=그 셋리스트의 제목 쪽)`.
+- 같은 원문이 여러 셋리스트에 있으면 처음 나온 셋리스트의 형식을 쓴다.
+
 ## 3. 해석 CLI (`src/setlister/recognition/history.py` `_resolve`)
 
 - 줄마다 `is_not_song(entry.raw)`면 해석하지 않고 `not_song`으로 센다.

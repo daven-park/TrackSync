@@ -92,5 +92,5 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: specs/137-catalog-resolver-dedup/spec.md
 - 커밋: `docs(spec): record the 137 resolver comparison`
 - 메모: 네트워크(iTunes)를 쓰므로 Claude가 로컬에서 돈다. 개인정보 없는 일반 User-Agent(기존 `USER_AGENT`).
-- [ ] 비교
-- [ ] 기록
+- [x] 비교 (2026-12-30: 가수 확인 61줄·엉뚱한 곡 0, 위 spec 표)
+- [x] 기록

@@ -97,6 +97,7 @@ def _resolve(args: _ResolveArgs) -> None:
             counts[entry.raw] += 1
             entries.setdefault(entry.raw, entry)
     songs: dict[str, ResolvedSong] = {}
+    resolved_by_raw: dict[str, ResolvedSong] = {}
     song_counts: Counter[str] = Counter()
     unresolved: list[str] = []
     matches: Counter[str] = Counter()
@@ -111,9 +112,27 @@ def _resolve(args: _ResolveArgs) -> None:
             if song is None:
                 unresolved.append(raw)
             else:
+                resolved_by_raw[raw] = song
                 matches[song.match] += 1
                 songs.setdefault(song.song_id, song)
                 song_counts[song.song_id] += counts[raw]
+    lines: list[JsonValue] = []
+    for item in setlists:
+        for index, entry in enumerate(item.entries):
+            song = resolved_by_raw.get(entry.raw)
+            lines.append(
+                {
+                    "video_id": item.video_id,
+                    "seconds": entry.seconds,
+                    "next_seconds": item.entries[index + 1].seconds
+                    if index + 1 < len(item.entries)
+                    else None,
+                    "raw": entry.raw,
+                    "song_id": song.song_id if song is not None else None,
+                    "match": song.match if song is not None else None,
+                }
+            )
+    _write_json(args.out / "lines.json", lines)
     _write_json(
         args.out / "resolved.json",
         [{**asdict(song), "count": song_counts[song_id]} for song_id, song in songs.items()],

@@ -267,6 +267,68 @@ def test_resolve_counts_not_song_lines_and_writes_store_names(
     assert calls == ["이문세 거리에서", "거리에서", "노래만", "미확인"]
 
 
+@pytest.mark.parametrize("second_raw", ["못 찾음", "애니 OP"])
+@pytest.mark.parametrize("repeated", [False, True])
+def test_resolve_writes_lines_with_next_seconds(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, second_raw: str, repeated: bool
+) -> None:
+    calls: list[str] = []
+    track = ItunesTrack(
+        trackId=12,
+        trackName="노래",
+        artistName="가수",
+        artistId=7,
+        trackTimeMillis=180000,
+        previewUrl="https://audio.example.test/12",
+    )
+
+    class FakeItunesClient:
+        def __init__(self, client: httpx.Client) -> None:
+            pass
+
+        def search_tracks(self, term: str, country: str = "US") -> list[ItunesTrack]:
+            calls.append(term)
+            return [track] if term == "가수 노래" else []
+
+        def lookup_tracks(self, ids: Sequence[int], country: str = "KR") -> list[ItunesTrack]:
+            return [track]
+
+    video_ids = ["video-b", "video-a"] if repeated else ["video-b"]
+    entries = parse_setlist(f"00:10 노래(가수)\n00:20 {second_raw}")
+    source = tmp_path / "setlists.json"
+    source.write_text(
+        json.dumps([asdict(CollectedSetlist(video, None, "comment", entries)) for video in video_ids]),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(history, "ItunesClient", FakeItunesClient)
+    out = tmp_path / "resolved"
+    history.main(["resolve", "--setlists", str(source), "--out", str(out)])
+    expected: list[dict[str, JsonValue]] = []
+    for video in video_ids:
+        expected.extend(
+            [
+                {
+                    "video_id": video,
+                    "seconds": 10,
+                    "next_seconds": 20,
+                    "raw": "노래(가수)",
+                    "song_id": "it12",
+                    "match": "artist",
+                },
+                {
+                    "video_id": video,
+                    "seconds": 20,
+                    "next_seconds": None,
+                    "raw": second_raw,
+                    "song_id": None,
+                    "match": None,
+                },
+            ]
+        )
+    assert _json(out / "lines.json") == expected
+    assert calls == ["가수 노래", "노래"] + ([] if second_raw == "애니 OP" else [second_raw])
+
+
 def test_build_cli_writes_bundle_and_prints_report(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

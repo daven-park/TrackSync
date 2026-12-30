@@ -22,7 +22,7 @@ class CollectError(Exception):
 class CollectedSetlist:
     video_id: str
     title: str | None
-    source: Literal["description", "comment"]
+    source: Literal["description", "comment", "chart"]
     entries: list[SetlistEntry]
 
 

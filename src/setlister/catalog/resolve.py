@@ -32,25 +32,42 @@ class TrackSource(Protocol):
     ) -> list[ItunesTrack]: ...  # pragma: no cover
 
 
-def attempts(entry: SetlistEntry) -> list[tuple[list[str], list[str]]]:
-    if entry.artist:
-        pairs = [(song_names(entry.title), song_names(entry.artist)), (song_names(entry.title), [])]
-    elif " - " in entry.raw:
+def _attempts_with_side(
+    entry: SetlistEntry, title_side: Literal["left", "right"] | None
+) -> list[tuple[list[str], list[str], Literal["left", "right", "paren", "title"]]]:
+    pairs: list[tuple[list[str], list[str], Literal["left", "right", "paren", "title"]]] = []
+    title_only = song_names(entry.title)
+    if " - " in entry.raw:
         left, rest = entry.raw.split(" - ", 1)
         right = re.split(r"\s{2,}|\s+-\s+|\s+/\s*", rest)[0].strip()
-        fallback = right if re.search(r"\s{2,}", rest) else left
+        right_titles = song_names(right)
+        if not re.search(r"\s{2,}", rest) and " " in right:
+            right_titles = list(dict.fromkeys(right_titles + song_names(right.rsplit(" ", 1)[0])))
         pairs = [
-            (song_names(right), song_names(left)),
-            (song_names(left), song_names(right)),
-            (song_names(fallback), []),
+            (right_titles, song_names(left), "left"),
+            (song_names(left), song_names(right), "right"),
         ]
-    else:
-        pairs = [(song_names(entry.title), [])]
-    return [(titles, artists) for titles, artists in pairs if titles]
+        title_only = song_names(left) if title_side == "left" else right_titles
+    elif entry.artist:
+        pairs = [(song_names(entry.title), song_names(entry.artist), "paren")]
+    pairs = [(titles, artists, side) for titles, artists, side in pairs if titles and artists]
+    if title_side is not None and title_only:
+        pairs.append((title_only, [], "title"))
+    return pairs
 
 
-def resolve(entry: SetlistEntry, client: TrackSource) -> ResolvedSong | None:
-    for titles, artists in attempts(entry):
+def attempts(
+    entry: SetlistEntry, title_side: Literal["left", "right"] | None = None
+) -> list[tuple[list[str], list[str]]]:
+    return [(titles, artists) for titles, artists, _ in _attempts_with_side(entry, title_side)]
+
+
+def resolve_with_side(
+    entry: SetlistEntry,
+    client: TrackSource,
+    title_side: Literal["left", "right"] | None = None,
+) -> tuple[ResolvedSong, Literal["left", "right", "paren", "title"]] | None:
+    for titles, artists, side in _attempts_with_side(entry, title_side):
         terms = [f"{artist} {title}" for artist in artists for title in titles] + titles
         tracks: dict[int, ItunesTrack] = {}
         for term in terms[:4]:
@@ -78,7 +95,7 @@ def resolve(entry: SetlistEntry, client: TrackSource) -> ResolvedSong | None:
                 for name in (track.artistName, localized.artistName)
             ):
                 continue
-            return ResolvedSong(
+            song = ResolvedSong(
                 f"it{track.trackId}",
                 localized.trackName or track.trackName,
                 localized.artistName or track.artistName,
@@ -89,4 +106,14 @@ def resolve(entry: SetlistEntry, client: TrackSource) -> ResolvedSong | None:
                 track.trackName,
                 track.artistName,
             )
+            return song, side
     return None
+
+
+def resolve(
+    entry: SetlistEntry,
+    client: TrackSource,
+    title_side: Literal["left", "right"] | None = None,
+) -> ResolvedSong | None:
+    result = resolve_with_side(entry, client, title_side)
+    return result[0] if result is not None else None

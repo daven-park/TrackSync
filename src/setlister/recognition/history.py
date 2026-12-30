@@ -18,7 +18,7 @@ from pydantic import JsonValue, TypeAdapter
 
 from setlister.catalog.collect import CollectedSetlist, collect, run_yt_dlp
 from setlister.catalog.itunes import USER_AGENT, ItunesClient
-from setlister.catalog.resolve import ResolvedSong, resolve
+from setlister.catalog.resolve import ResolvedSong, resolve, resolve_with_side
 from setlister.catalog.setlist import SetlistEntry, is_not_song, parse_setlist
 from setlister.ingest.channel import recent_streams
 from setlister.recognition.extend import Embed
@@ -92,10 +92,12 @@ def _resolve(args: _ResolveArgs) -> None:
     setlists = TypeAdapter(list[CollectedSetlist]).validate_json(args.setlists.read_bytes())
     counts: Counter[str] = Counter()
     entries: dict[str, SetlistEntry] = {}
-    for item in setlists:
+    first_setlist: dict[str, int] = {}
+    for index, item in enumerate(setlists):
         for entry in item.entries:
             counts[entry.raw] += 1
             entries.setdefault(entry.raw, entry)
+            first_setlist.setdefault(entry.raw, index)
     songs: dict[str, ResolvedSong] = {}
     resolved_by_raw: dict[str, ResolvedSong] = {}
     song_counts: Counter[str] = Counter()
@@ -104,15 +106,31 @@ def _resolve(args: _ResolveArgs) -> None:
     not_song = 0
     with httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=30, follow_redirects=True) as http:
         client = ItunesClient(http)
+        sides: dict[str, Literal["left", "right", "paren", "title"]] = {}
         for raw, entry in entries.items():
             if is_not_song(entry.raw):
                 not_song += 1
                 continue
-            song = resolve(entry, client)
+            result = resolve_with_side(entry, client, title_side=None)
+            if result is not None:
+                resolved_by_raw[raw], sides[raw] = result
+        title_sides: list[Literal["left", "right"]] = []
+        for item in setlists:
+            artist_left = sum(sides.get(entry.raw) == "left" for entry in item.entries)
+            artist_right = sum(sides.get(entry.raw) == "right" for entry in item.entries)
+            title_sides.append("right" if artist_left > artist_right else "left")
+        for raw, entry in entries.items():
+            if raw not in resolved_by_raw and not is_not_song(raw):
+                song = resolve(entry, client, title_side=title_sides[first_setlist[raw]])
+                if song is not None:
+                    resolved_by_raw[raw] = song
+        for raw in entries:
+            if is_not_song(raw):
+                continue
+            song = resolved_by_raw.get(raw)
             if song is None:
                 unresolved.append(raw)
             else:
-                resolved_by_raw[raw] = song
                 matches[song.match] += 1
                 songs.setdefault(song.song_id, song)
                 song_counts[song.song_id] += counts[raw]

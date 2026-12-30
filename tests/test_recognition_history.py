@@ -161,7 +161,7 @@ def test_resolve_cli_counts_raw_once_and_deduplicates_songs(
             "itunes_track_id": 12,
             "duration_seconds": 185.5,
             "preview_url": "https://audio.example.test/preview",
-            "match": "artist",
+            "match": "title",
             "us_title": "Drama",
             "us_artist": "IU",
             "count": 3,
@@ -171,12 +171,12 @@ def test_resolve_cli_counts_raw_once_and_deduplicates_songs(
         {"raw": "미확인 A", "count": 2},
         {"raw": "미확인 B", "count": 1},
     ]
-    assert calls.count(("IU Drama", "US")) == 1
+    assert calls.count(("부른 사람 IU", "US")) == 2
     assert calls.count(("미확인 A", "US")) == 1
     assert len(clients) == 1 and clients[0].is_closed
     assert json.loads(capsys.readouterr().out) == {
-        "artist": 1,
-        "title": 1,
+        "artist": 0,
+        "title": 2,
         "not_song": 0,
         "resolved": 1,
         "unresolved": 2,
@@ -327,6 +327,93 @@ def test_resolve_writes_lines_with_next_seconds(
         )
     assert _json(out / "lines.json") == expected
     assert calls == ["가수 노래", "노래"] + ([] if second_raw == "애니 OP" else [second_raw])
+
+
+@pytest.mark.parametrize("reverse_majority", [False, True])
+def test_resolve_cli_decides_title_side_per_setlist(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    reverse_majority: bool,
+) -> None:
+    calls: list[str] = []
+    tracks = [
+        ItunesTrack(
+            trackId=i,
+            trackName=title,
+            artistName=artist,
+            artistId=i,
+            trackTimeMillis=180000,
+            previewUrl=f"fixture-{i}",
+        )
+        for i, title, artist in [
+            (1, "제목하나", "가수하나"),
+            (2, "제목둘", "가수둘"),
+            (3, "실패제목", "다른가수"),
+            (4, "제목왼쪽", "다른가수"),
+            (5, "실패가수", "엉뚱한가수"),
+        ]
+    ]
+
+    class FakeItunesClient:
+        def __init__(self, client: httpx.Client) -> None:
+            pass
+
+        def search_tracks(self, term: str, country: str = "US") -> list[ItunesTrack]:
+            assert country == "US"
+            calls.append(term)
+            return [track for track in tracks if term == track.trackName]
+
+        def lookup_tracks(self, ids: Sequence[int], country: str = "KR") -> list[ItunesTrack]:
+            assert country == "KR"
+            return []
+
+    confirmed = (
+        "00:01 제목하나 - 가수하나\n00:02 제목둘 - 가수둘"
+        if reverse_majority
+        else "00:01 가수하나 - 제목하나\n00:02 가수둘 - 제목둘"
+    )
+    failed = "실패제목 - 실패가수" if reverse_majority else "실패가수 - 실패제목"
+    source = tmp_path / "setlists.json"
+    source.write_text(
+        json.dumps(
+            [
+                asdict(
+                    CollectedSetlist(
+                        "a", None, "comment", parse_setlist(f"{confirmed}\n00:03 {failed}\n00:04 애니 OP")
+                    )
+                ),
+                asdict(
+                    CollectedSetlist(
+                        "b", None, "comment", parse_setlist(f"00:01 제목왼쪽 - 부른사람\n00:02 {failed}")
+                    )
+                ),
+            ],
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(history, "ItunesClient", FakeItunesClient)
+    out = tmp_path / "resolved"
+    history.main(["resolve", "--setlists", str(source), "--out", str(out)])
+    rows = TypeAdapter(list[dict[str, JsonValue]]).validate_python(_json(out / "resolved.json"))
+    assert [(row["song_id"], row["match"], row["count"]) for row in rows] == [
+        ("it1", "artist", 1),
+        ("it2", "artist", 1),
+        ("it3", "title", 2),
+        ("it4", "title", 1),
+    ]
+    assert _json(out / "unresolved.json") == []
+    assert json.loads(capsys.readouterr().out) == {
+        "artist": 2,
+        "title": 2,
+        "not_song": 1,
+        "unresolved": 0,
+        "resolved": 4,
+    }
+    assert all("애니 OP" not in term for term in calls)
+    assert calls.count("실패제목") == 3
+    assert calls.count("실패가수") == 2
 
 
 def test_build_cli_writes_bundle_and_prints_report(

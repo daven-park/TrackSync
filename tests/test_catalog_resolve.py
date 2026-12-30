@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import Literal
 
 import pytest
 
 from setlister.catalog.itunes import ItunesError
 from setlister.catalog.models import ItunesTrack
-from setlister.catalog.resolve import ResolvedSong, attempts, resolve
+from setlister.catalog.resolve import ResolvedSong, attempts, resolve, resolve_with_side
 from setlister.catalog.setlist import SetlistEntry, parse_setlist
 
 pytestmark = pytest.mark.unit
@@ -58,24 +59,45 @@ def _track(
 
 
 @pytest.mark.parametrize(
-    ("entry", "expected"),
+    ("entry", "title_side", "expected"),
     [
-        (SetlistEntry(0, "Drama", "IU", "Drama(IU)"), [(["Drama"], ["IU"]), (["Drama"], [])]),
-        (SetlistEntry(0, "A", None, "A - B  C"), [(["B"], ["A"]), (["A"], ["B"]), (["B"], [])]),
-        (SetlistEntry(0, "A", None, "A - B"), [(["B"], ["A"]), (["A"], ["B"]), (["A"], [])]),
-        (SetlistEntry(0, "제목만", None, "제목만"), [(["제목만"], [])]),
-        (SetlistEntry(0, "A", None, "A - B / C"), [(["B"], ["A"]), (["A"], ["B"]), (["A"], [])]),
-        (SetlistEntry(0, "A", None, "A - B - C"), [(["B"], ["A"]), (["A"], ["B"]), (["A"], [])]),
-        (SetlistEntry(0, "A(B)", "C(D)", ""), [(["A", "B"], ["C", "D"]), (["A", "B"], [])]),
-        (SetlistEntry(0, "", None, ""), []),
-        (SetlistEntry(0, "", "가수", "(가수)"), []),
-        (SetlistEntry(0, "A", None, "A - "), [(["A"], []), (["A"], [])]),
+        (SetlistEntry(0, "Drama", "IU", "Drama(IU)"), None, [(["Drama"], ["IU"])]),
+        (SetlistEntry(0, "A", None, "A - B  C"), "right", [(["B"], ["A"]), (["A"], ["B"]), (["B"], [])]),
+        (SetlistEntry(0, "A", None, "A - B"), None, [(["B"], ["A"]), (["A"], ["B"])]),
+        (SetlistEntry(0, "A", None, "A - B"), "left", [(["B"], ["A"]), (["A"], ["B"]), (["A"], [])]),
+        (SetlistEntry(0, "제목만", None, "제목만"), None, []),
+        (SetlistEntry(0, "제목만", None, "제목만"), "right", [(["제목만"], [])]),
+        (SetlistEntry(0, "A", None, "A - B / C"), "left", [(["B"], ["A"]), (["A"], ["B"]), (["A"], [])]),
+        (SetlistEntry(0, "A", None, "A - B - C"), "left", [(["B"], ["A"]), (["A"], ["B"]), (["A"], [])]),
+        (SetlistEntry(0, "A(B)", "C(D)", ""), "right", [(["A", "B"], ["C", "D"]), (["A", "B"], [])]),
+        (SetlistEntry(0, "", None, ""), "left", []),
+        (SetlistEntry(0, "", "가수", "(가수)"), None, []),
+        (SetlistEntry(0, "A", None, "A - "), "left", [(["A"], [])]),
+        (
+            SetlistEntry(0, "TWICE", "트와이스", "TWICE (트와이스) - CHEER UP(치얼업) 탬탬"),
+            None,
+            [
+                (["CHEER UP 탬탬", "치얼업", "CHEER UP"], ["TWICE", "트와이스"]),
+                (["TWICE", "트와이스"], ["CHEER UP 탬탬", "치얼업"]),
+            ],
+        ),
+        (
+            SetlistEntry(0, "악뮤", None, "악뮤 - Love Lee 채현찌"),
+            "right",
+            [
+                (["Love Lee 채현찌", "Love Lee"], ["악뮤"]),
+                (["악뮤"], ["Love Lee 채현찌"]),
+                (["Love Lee 채현찌", "Love Lee"], []),
+            ],
+        ),
     ],
 )
 def test_attempts_follow_the_contract_order(
-    entry: SetlistEntry, expected: list[tuple[list[str], list[str]]]
+    entry: SetlistEntry,
+    title_side: Literal["left", "right"] | None,
+    expected: list[tuple[list[str], list[str]]],
 ) -> None:
-    assert attempts(entry) == expected
+    assert attempts(entry, title_side) == expected
 
 
 def test_rejects_a_title_match_by_another_artist() -> None:
@@ -124,7 +146,7 @@ def test_checks_the_artist_with_korean_store_names(us_title: str) -> None:
 def test_falls_back_to_a_title_match(raw: str, title: str) -> None:
     (entry,) = parse_setlist(f"00:01 {raw}")
     client = FakeTrackSource({title: [_track(title, "별개이름")]})
-    result = resolve(entry, client)
+    result = resolve(entry, client, title_side="left" if title == "좋아 좋아" else "right")
     assert result is not None
     assert result.title == title and result.match == "title"
     assert client.search_calls[-1] == (title, "US")
@@ -155,7 +177,7 @@ def test_skips_search_errors_and_missing_korean_names(korean: list[ItunesTrack] 
 def test_returns_none_when_nothing_matches(answer: list[ItunesTrack] | ItunesError) -> None:
     (entry,) = parse_setlist("00:01 Drama")
     client = FakeTrackSource({"Drama": answer})
-    assert resolve(entry, client) is None
+    assert resolve(entry, client, title_side="left") is None
     assert client.search_calls == [("Drama", "US")]
     if not answer or isinstance(answer, ItunesError):
         assert client.lookup_calls == []
@@ -173,3 +195,37 @@ def test_reverses_the_artist_and_title_before_falling_back() -> None:
     (entry,) = parse_setlist("00:01 Drama - IU")
     result = resolve(entry, FakeTrackSource({"IU Drama": [_track()]}))
     assert result is not None and result.match == "artist"
+
+
+@pytest.mark.parametrize(
+    ("raw", "artist", "side", "title_side"),
+    [
+        ("IU - Drama 채현찌", "IU", "left", None),
+        ("Drama - IU", "IU", "right", None),
+        ("Drama(IU)", "IU", "paren", None),
+        ("Drama - 부른사람", "Other", "title", "left"),
+    ],
+)
+def test_resolve_with_side_reports_which_attempt_matched(
+    raw: str,
+    artist: str,
+    side: str,
+    title_side: Literal["left", "right"] | None,
+) -> None:
+    (entry,) = parse_setlist(f"00:01 {raw}")
+    client = FakeTrackSource({"Drama": [_track(artist=artist)]})
+    result = resolve_with_side(entry, client, title_side=title_side)
+    assert result is not None
+    song, matched_side = result
+    assert matched_side == side
+    assert (song.title, song.artist, song.match) == (
+        "Drama",
+        artist,
+        "title" if side == "title" else "artist",
+    )
+    assert resolve(entry, client, title_side=title_side) == song
+
+
+def test_resolve_with_side_reports_which_attempt_matched_returns_none() -> None:
+    (entry,) = parse_setlist("00:01 미확인")
+    assert resolve_with_side(entry, FakeTrackSource({})) is None

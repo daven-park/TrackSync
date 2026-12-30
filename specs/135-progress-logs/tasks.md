@@ -36,7 +36,7 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 테스트: unit — tests/test_orchestrator.py — `test_process_chunks_logs_start_each_chunk_and_summary`(조각 3개, 가운데 processor 예외, `ThreadPoolExecutor(max_workers=1)`로 순서 고정, 가짜 `clock`(예: `iter([0.0, 1.0, 2.5, 4.0, 5.0]).__next__` — 실제 호출 수에 맞춤) → INFO 시작 `"Segmenting source <id>: 3 chunks"`, 완료 2줄, WARNING 실패 1줄(`exc_info`의 예외가 processor가 던진 것), INFO 요약 `"…: 2 done, 1 failed in …s"` — 메시지는 contract 1절 표 원문), `test_process_chunks_logs_nothing_for_no_chunks`; 기존 `test_orchestrator.py` 테스트(상태·저장·제출 순서 기록·쓰기 시점)는 바꾸지 않고 통과해야 한다
 - 수정 파일: src/setlister/ingest/orchestrator.py
 - 커밋: `feat(ingest): log each chunk as segmenting progresses`
-- 메모: contract 1절. `from concurrent.futures import as_completed`, `import logging, time`, `logger = logging.getLogger(__name__)`. 실행기 블록 안에서는 로그만 남기고 DB는 건드리지 않는다(파일 상단 주석·`test_chunk_writes_begin_after_parallel_inference`가 지키는 규칙). `pipeline.py`의 `_TimedExecutor`(383줄)도 `Future`를 돌려주므로 `as_completed`가 그대로 동작한다. `clock` 기본값은 `time.monotonic`, 기존 호출부(`ingest/pipeline.py` 505줄, `ingest/resume.py` 95줄)는 바꾸지 않는다.
+- 메모: contract 1절(2026-12-30 수정: `as_completed` 대신 `Future.add_done_callback`). `import logging, threading, time`, `logger = logging.getLogger(__name__)`. 실행기 블록 안에서 Future를 기다리지 않는다 — 기존 `ReverseExecutor`(테스트 73줄)는 `__exit__`에서야 Future를 끝낸다. 콜백에서는 로그만 남기고 DB는 건드리지 않는다(`test_chunk_writes_begin_after_parallel_inference`가 지키는 규칙). 새 테스트도 `ReverseExecutor` 방식(가짜 실행기가 `__exit__`에서 set_result/set_exception)으로 완료 순서를 정하면 결정적이다. `clock` 기본값은 `time.monotonic`, 기존 호출부(`ingest/pipeline.py` 505줄, `ingest/resume.py` 95줄)는 바꾸지 않는다.
 - [ ] RED
 - [ ] GREEN
 - [ ] VERIFY

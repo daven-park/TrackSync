@@ -26,9 +26,11 @@ def configure_logging(environ: Mapping[str, str]) -> None:
 
 ```python
 started = clock()
+# 시작 로그(조각이 있을 때) → 제출
 with executor_factory() as executor:
     future_to_chunk = {executor.submit(processor, chunk.audio_path): chunk for chunk in chunks}
-    # 시작·조각별 로그는 실행기 안에서 끝난 순서대로(as_completed). DB는 여기서 건드리지 않는다.
+    for future, chunk in future_to_chunk.items():
+        future.add_done_callback(<조각 로그를 남기는 함수>)  # 끝나는 순간(끝난 순서대로) 불린다
 # 실행기를 나온 뒤의 상태·구간 저장·commit은 지금 그대로.
 # 마지막에 요약 한 줄.
 ```
@@ -43,7 +45,8 @@ with executor_factory() as executor:
 | commit 뒤 | INFO | `"Segmenting finished for source %d: %d done, %d failed in %.1fs"` | `source_id`, 성공 수, 실패 수, `clock() - started` |
 
 - `source_id`는 `chunks[0].source_id`. `chunks`가 비면 로그를 남기지 않는다(동작도 지금 그대로).
-- 실패 예외는 `future.exception()`으로 얻는다. 실행기를 나온 뒤의 기존 `future.result()` 처리(상태 `FAILED`)는 그대로.
+- 조각 로그는 `Future.add_done_callback`으로 남긴다. **실행기 블록 안에서 `as_completed`·`result()`·`exception()`으로 기다리지 않는다**: 테스트용 가짜 실행기(`tests/test_orchestrator.py` `ReverseExecutor`)처럼 `__exit__`에서야 Future를 끝내는 실행기가 있어 기다리면 멈춘다. 콜백은 다른 스레드에서 불릴 수 있으므로 끝난 순번은 `threading.Lock`으로 센다. 콜백 안에서는 `future.cancelled()`면 실패로 보고 `exc_info` 없이, 아니면 `future.exception()`(이미 끝났으므로 기다리지 않음)으로 예외를 얻는다. 콜백 안에서 로그 외 다른 일(DB)은 하지 않는다.
+- 실패 예외는 콜백의 `future.exception()`으로 얻는다. 실행기를 나온 뒤의 기존 `future.result()` 처리(상태 `FAILED`)는 그대로.
 - 조각 오디오 경로·영상 정보는 메시지에 넣지 않는다.
 
 ## 2. 곡명 추천 요약 (`src/setlister/recognition/candidates.py` `recognize_candidates`)

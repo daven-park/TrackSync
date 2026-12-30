@@ -1,5 +1,6 @@
+import logging
 from concurrent.futures import ThreadPoolExecutor
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 import pytest
 from sqlalchemy.orm import sessionmaker
@@ -10,8 +11,85 @@ from setlister.ingest import pipeline as pipeline_module
 from setlister.ingest.ffmpeg import Chunk
 from setlister.ingest.pipeline import process_youtube_job, run_youtube_job
 from setlister.ingest.retry import TransientError
+from setlister.ingest.youtube import BotCheckCooldown, BotCheckError
 
 pytestmark = pytest.mark.unit
+
+
+@pytest.fixture(autouse=True)
+def fresh_bot_check_cooldown(monkeypatch):
+    cooldown = BotCheckCooldown(clock=lambda: 0.0)
+    monkeypatch.setattr(pipeline_module, "BOT_CHECK_COOLDOWN", cooldown)
+    return cooldown
+
+
+def test_youtube_download_waits_and_logs_between_bot_check_retries(
+    session, tmp_path, caplog, fresh_bot_check_cooldown
+):
+    db_session, source_id = session
+    blocked = BotCheckError("yt-dlp failed to download: access")
+    chunks = [Chunk(path=tmp_path / "chunk.wav", start_seconds=0.0, end_seconds=615.0)]
+    with (
+        patch.object(
+            pipeline_module, "download_youtube_audio", side_effect=[blocked, blocked, tmp_path / "source.m4a"]
+        ) as download,
+        patch.object(pipeline_module, "extract_and_chunk", return_value=chunks) as extract,
+        patch("time.sleep") as sleep,
+    ):
+        process_youtube_job(db_session, source_id, "https://youtube.com/watch?v=SECRET")
+    assert download.call_count == 3
+    assert sleep.call_args_list == [call(30.0), call(30.0)]
+    assert caplog.messages == [
+        "YouTube download: access, retry 2/3 in 30s",
+        "YouTube download: access, retry 3/3 in 30s",
+    ]
+    assert all(record.levelno == logging.WARNING for record in caplog.records)
+    assert "SECRET" not in caplog.text
+    assert "https://" not in caplog.text
+    extract.assert_called_once()
+    assert db_session.get(SourceRecord, source_id).status == "done"
+    assert fresh_bot_check_cooldown.retries_allowed() is True
+
+
+def test_youtube_download_gives_up_and_starts_the_cooldown(session, fresh_bot_check_cooldown):
+    db_session, source_id = session
+    blocked = BotCheckError("yt-dlp failed to download: access")
+    with (
+        patch.object(pipeline_module, "download_youtube_audio", side_effect=blocked) as download,
+        patch("time.sleep") as sleep,
+        pytest.raises(BotCheckError) as exc,
+    ):
+        process_youtube_job(db_session, source_id, "https://youtube.com/watch?v=abc")
+    assert exc.value is blocked
+    assert download.call_count == 3
+    assert sleep.call_args_list == [call(30.0), call(30.0)]
+    assert db_session.get(SourceRecord, source_id).status == "failed"
+    assert fresh_bot_check_cooldown.retries_allowed() is False
+
+
+def test_youtube_download_skips_retries_during_the_cooldown(session, monkeypatch, caplog):
+    db_session, source_id = session
+    now = 0.0
+    cooldown = BotCheckCooldown(clock=lambda: now)
+    monkeypatch.setattr(pipeline_module, "BOT_CHECK_COOLDOWN", cooldown)
+    cooldown.exhausted()
+    now = 599.0
+    with (
+        patch.object(
+            pipeline_module,
+            "download_youtube_audio",
+            side_effect=BotCheckError("yt-dlp failed to download: access"),
+        ) as download,
+        patch("time.sleep") as sleep,
+        pytest.raises(BotCheckError),
+    ):
+        process_youtube_job(db_session, source_id, "https://youtube.com/watch?v=abc")
+    download.assert_called_once()
+    sleep.assert_not_called()
+    assert caplog.messages == []
+    assert db_session.get(SourceRecord, source_id).status == "failed"
+    now = 600.0
+    assert cooldown.retries_allowed() is True
 
 
 @pytest.fixture(autouse=True)
@@ -65,7 +143,19 @@ def test_process_youtube_job_records_chunks_with_times(session, tmp_path):
     assert all(c.status == "done" for c in chunks)
 
 
-def test_process_youtube_job_retries_transient_download_failures(session, tmp_path):
+@pytest.mark.parametrize(
+    ("message", "category"),
+    [
+        ("connection reset", "unknown"),
+        ("network", "unknown"),
+        ("yt-dlp failed to download: network", "network"),
+        ("yt-dlp failed to download: timeout", "timeout"),
+        ("yt-dlp failed to download: https://signed.example/?token=SECRET", "unknown"),
+    ],
+)
+def test_process_youtube_job_retries_transient_download_failures(
+    session, tmp_path, caplog, message, category
+):
     db_session, source_id = session
     chunk_paths = [Chunk(path=tmp_path / "chunk_0000.wav", start_seconds=0.0, end_seconds=615.0)]
     attempts = []
@@ -73,16 +163,24 @@ def test_process_youtube_job_retries_transient_download_failures(session, tmp_pa
     def flaky_download(url, out_dir):
         attempts.append(1)
         if len(attempts) < 3:
-            raise TransientError("connection reset")
+            raise TransientError(message)
         return tmp_path / "source.m4a"
 
     with (
         patch.object(pipeline_module, "download_youtube_audio", side_effect=flaky_download),
         patch.object(pipeline_module, "extract_and_chunk", return_value=chunk_paths),
+        patch("time.sleep") as sleep,
     ):
         process_youtube_job(db_session, source_id, "https://youtube.com/watch?v=flaky")
 
     assert len(attempts) == 3
+    assert sleep.call_args_list == [call(30.0), call(30.0)]
+    assert caplog.messages == [
+        f"YouTube download: {category}, retry 2/3 in 30s",
+        f"YouTube download: {category}, retry 3/3 in 30s",
+    ]
+    assert "SECRET" not in caplog.text
+    assert "https://" not in caplog.text
     source = db_session.get(SourceRecord, source_id)
     assert source.status == "done"
 

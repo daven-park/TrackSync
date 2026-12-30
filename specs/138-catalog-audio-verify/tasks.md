@@ -77,5 +77,5 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: specs/138-catalog-audio-verify/spec.md
 - 커밋: `docs(spec): record the 138 verification run`
 - 메모: 모델·네트워크를 쓰므로 Claude가 로컬에서 돈다. 메모리가 부족하면 다른 무거운 작업과 겹치지 않게 한다.
-- [ ] 실행
-- [ ] 기록
+- [x] 실행 (2026-12-30: 맞음 51·애매 4·바꿈 6·뺌 13)
+- [x] 기록

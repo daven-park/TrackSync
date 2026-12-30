@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import time
 from collections.abc import Callable, Sequence
 from enum import StrEnum
@@ -196,6 +197,20 @@ def recognize_candidates(
         )
         ranked += 1
         suggestions_saved += len(top)
+
+    if candidates:
+        logger.info(
+            "Song suggestions for source %d: %d candidates, %d ranked, "
+            "skipped %d no_window / %d empty / %d failed, %d windows, inference %.1fs",
+            candidates[0].source_id,
+            len(candidates),
+            ranked,
+            skipped[SkipReason.NO_WINDOW],
+            skipped[SkipReason.EMPTY],
+            skipped[SkipReason.FAILED],
+            len(window_seconds),
+            math.fsum(window_seconds),
+        )
 
     return RecognitionStats(
         mode=RecognitionMode.SUGGEST,

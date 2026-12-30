@@ -68,7 +68,7 @@ print(found[-1] if found else "")' "$ROOT")
   echo "$RESULT" | grep -q '"not-delivered"' && echo "WARNING: prompt not delivered (Codex update menu?). Answer it: orca terminal send --terminal $HANDLE --text 3 --enter, then rerun this command." >&2
 fi
 cat <<MSG
-task     : ${ID} ($MODEL / $EFFORT)
+task     : ${ID} ($MODEL / $EFFORT / $(sed -n 's/^service_tier *= *"\(.*\)"//p' "$ROOT/.codex/config.toml" 2>/dev/null || echo standard))
 handle   : $HANDLE
 wait     : orca terminal wait --terminal $HANDLE --for tui-idle --timeout-ms 3600000 --json
 screen   : orca terminal read --terminal $HANDLE --screen --json

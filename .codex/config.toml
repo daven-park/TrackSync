@@ -1,0 +1,3 @@
+# Project Codex settings for this repository (loaded only when the checkout is trusted, see scripts/codex_setup.sh).
+# Fast mode: faster responses for the Codex relay (2026-12-30 user request).
+service_tier = "fast"

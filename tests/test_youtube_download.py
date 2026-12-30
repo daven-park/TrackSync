@@ -5,9 +5,30 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from setlister.ingest.retry import TransientError
-from setlister.ingest.youtube import download_youtube_audio
+from setlister.ingest.youtube import BotCheckCooldown, BotCheckError, download_youtube_audio
 
 pytestmark = pytest.mark.unit
+
+
+def test_download_bot_check_is_a_transient_bot_check_error(tmp_path: Path) -> None:
+    result = subprocess.CompletedProcess(
+        args=["yt-dlp"], returncode=1, stderr="ERROR: Sign in to confirm you’re not a bot"
+    )
+    with patch("subprocess.run", return_value=result), pytest.raises(BotCheckError) as exc:
+        download_youtube_audio(SIGNED_URL, tmp_path)
+    assert isinstance(exc.value, TransientError)
+    assert str(exc.value) == "yt-dlp failed to download: access"
+
+
+def test_bot_check_cooldown_blocks_retries_for_ten_minutes() -> None:
+    now = 0.0
+    cooldown = BotCheckCooldown(clock=lambda: now)
+    assert cooldown.retries_allowed() is True
+    cooldown.exhausted()
+    now = 599.0
+    assert cooldown.retries_allowed() is False
+    now = 600.0
+    assert cooldown.retries_allowed() is True
 
 
 def test_download_youtube_audio_returns_the_downloaded_file_path(tmp_path):
@@ -129,6 +150,9 @@ def test_safe_youtube_diagnostics(error, code, tmp_path, caplog):
 
     url = "https://www.youtube.com/watch?v=privateTest"
     stderr = error + " privateTest"
+    download_error = TransientError if code == "network" else RuntimeError
+    if error == "Sign in to confirm":
+        download_error = BotCheckError
     with (
         patch("subprocess.run", return_value=MagicMock(returncode=1, stderr=stderr.encode())),
         pytest.raises(YoutubeProbeError),
@@ -141,7 +165,7 @@ def test_safe_youtube_diagnostics(error, code, tmp_path, caplog):
         probe_live(url)
     with (
         patch("subprocess.run", return_value=MagicMock(returncode=1, stderr=stderr)),
-        pytest.raises(TransientError if code == "network" else RuntimeError) as exc,
+        pytest.raises(download_error) as exc,
     ):
         download_youtube_audio(url, tmp_path)
     assert str(exc.value) == f"yt-dlp failed to download: {code}"

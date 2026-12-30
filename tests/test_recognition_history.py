@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import wave
+from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
 from typing import Literal
@@ -111,23 +112,26 @@ def test_resolve_cli_counts_raw_once_and_deduplicates_songs(
 ) -> None:
     calls: list[tuple[str, str]] = []
     clients: list[httpx.Client] = []
+    track = ItunesTrack(
+        trackId=12,
+        trackName="Drama",
+        artistName="IU",
+        artistId=7,
+        trackTimeMillis=185500,
+        previewUrl="https://audio.example.test/preview",
+    )
 
     class FakeItunesClient:
         def __init__(self, client: httpx.Client) -> None:
             clients.append(client)
 
-        def find_track(self, artist: str, title: str) -> ItunesTrack | None:
-            calls.append((artist, title))
-            if (artist, title) not in [("IU", "Drama"), ("", "Drama")]:
-                return None
-            return ItunesTrack(
-                trackId=12,
-                trackName="Drama",
-                artistName="IU",
-                artistId=7,
-                trackTimeMillis=185500,
-                previewUrl="https://audio.example.test/preview",
-            )
+        def search_tracks(self, term: str, country: str = "US") -> list[ItunesTrack]:
+            calls.append((term, country))
+            return [track] if term in ("IU Drama", "Drama") else []
+
+        def lookup_tracks(self, ids: Sequence[int], country: str = "KR") -> list[ItunesTrack]:
+            assert list(ids) == [12] and country == "KR"
+            return [track]
 
     raw = "\n".join(
         [
@@ -158,6 +162,8 @@ def test_resolve_cli_counts_raw_once_and_deduplicates_songs(
             "duration_seconds": 185.5,
             "preview_url": "https://audio.example.test/preview",
             "match": "artist",
+            "us_title": "Drama",
+            "us_artist": "IU",
             "count": 3,
         }
     ]
@@ -165,8 +171,8 @@ def test_resolve_cli_counts_raw_once_and_deduplicates_songs(
         {"raw": "미확인 A", "count": 2},
         {"raw": "미확인 B", "count": 1},
     ]
-    assert calls.count(("IU", "Drama")) == 1
-    assert calls.count(("", "미확인 A")) == 1
+    assert calls.count(("IU Drama", "US")) == 1
+    assert calls.count(("미확인 A", "US")) == 1
     assert len(clients) == 1 and clients[0].is_closed
     assert json.loads(capsys.readouterr().out) == {"resolved": 1, "unresolved": 2}
 

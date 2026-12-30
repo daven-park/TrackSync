@@ -19,7 +19,7 @@ class ResolvedSong:
     itunes_track_id: int
     duration_seconds: float
     preview_url: str
-    match: Literal["artist", "title"]
+    match: Literal["artist", "title", "audio"]
     us_title: str = ""
     us_artist: str = ""
 

@@ -56,7 +56,7 @@ class _ResolveArgs:
 @dataclass(frozen=True)
 class _BuildArgs:
     base: Path
-    resolved: Path
+    resolved: list[Path]
     output: Path
     check_previews: Path
 
@@ -241,7 +241,11 @@ def _decode(source: Path, destination: Path) -> float:
 def _build(args: _BuildArgs) -> None:
     from setlister.recognition.extend import build_bundle
 
-    songs = TypeAdapter(list[ResolvedSong]).validate_json(args.resolved.read_bytes())
+    songs = [
+        song
+        for path in args.resolved
+        for song in TypeAdapter(list[ResolvedSong]).validate_json(path.read_bytes())
+    ]
     previews = TypeAdapter(dict[int, str]).validate_json(args.check_previews.read_bytes())
     embed = load_embed(args.base)
     with httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=30, follow_redirects=True) as http:
@@ -497,7 +501,7 @@ def main(
     resolve_parser.add_argument("--out", type=Path, required=True)
     build_parser = commands.add_parser("build")
     build_parser.add_argument("--base", type=Path, required=True)
-    build_parser.add_argument("--resolved", type=Path, required=True)
+    build_parser.add_argument("--resolved", type=Path, action="append", required=True)
     build_parser.add_argument("--output", type=Path, required=True)
     build_parser.add_argument("--check-previews", type=Path, required=True)
     evaluate_parser = commands.add_parser("evaluate")

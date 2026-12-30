@@ -512,6 +512,112 @@ def test_build_cli_writes_bundle_and_prints_report(
         assert archive["ids"].tolist() == ["it1", "it1", "it2", "it2"]
 
 
+def test_build_cli_merges_resolved_files_in_order(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    base = _bundle(tmp_path / "base")
+    first = ResolvedSong(
+        "it2",
+        "먼저 고른 곡",
+        "가수",
+        2,
+        200.0,
+        "https://preview.example.test/first",
+        "artist",
+        origin="chart",
+    )
+    later = ResolvedSong(
+        "it4",
+        "나중 파일의 새 곡",
+        "다른 가수",
+        4,
+        190.0,
+        "https://preview.example.test/later",
+        "artist",
+        origin="artist",
+    )
+    first_path, second_path = tmp_path / "z-first.json", tmp_path / "a-second.json"
+    first_path.write_text(json.dumps([{**asdict(first), "count": 3}]), encoding="utf-8")
+    second_path.write_text(
+        json.dumps(
+            [
+                {
+                    **asdict(first),
+                    "title": "뒤 파일의 같은 번호",
+                    "origin": "artist",
+                    "preview_url": "https://preview.example.test/duplicate",
+                    "count": 5,
+                },
+                {
+                    **asdict(first),
+                    "song_id": "it3",
+                    "itunes_track_id": 3,
+                    "preview_url": "https://preview.example.test/same-song",
+                    "count": 8,
+                },
+                {**asdict(later), "count": 2},
+            ]
+        ),
+        encoding="utf-8",
+    )
+    previews = tmp_path / "previews.json"
+    previews.write_text('{"1":"https://preview.example.test/base"}', encoding="utf-8")
+    fetched: list[str] = []
+
+    def fetch(client: httpx.Client, url: str, destination: Path) -> None:
+        fetched.append(url)
+        destination.write_bytes(b"fixture")
+
+    def decode(source: Path, destination: Path) -> float:
+        destination.write_bytes(source.read_bytes())
+        return 30.0
+
+    def embed(path: Path, windows: list[tuple[float, float]]) -> npt.NDArray[np.float32]:
+        assert path.is_file()
+        return np.tile(np.array([[1, 0]], dtype=np.float32), (len(windows), 1))
+
+    def load(bundle: Path) -> Embed:
+        assert bundle == base
+        return embed
+
+    monkeypatch.setattr(history, "_download", fetch)
+    monkeypatch.setattr(history, "_decode", decode)
+    monkeypatch.setattr(history, "load_embed", load)
+    output = tmp_path / "merged"
+    history.main(
+        [
+            "build",
+            "--base",
+            str(base),
+            "--resolved",
+            str(first_path),
+            "--resolved",
+            str(second_path),
+            "--output",
+            str(output),
+            "--check-previews",
+            str(previews),
+        ]
+    )
+    assert json.loads(capsys.readouterr().out) == {
+        "added": ["it2", "it4"],
+        "skipped_existing": ["it2"],
+        "failed": [],
+        "checked": 1,
+        "min_check_cosine": 1.0,
+        "skipped_same_song": ["it3"],
+    }
+    catalog = TypeAdapter(dict[str, JsonValue]).validate_python(_json(output / "catalog.json"))
+    entries = TypeAdapter(list[dict[str, JsonValue]]).validate_python(catalog["entries"])
+    assert [(entry["song_id"], entry["title"], entry["origin"]) for entry in entries] == [
+        ("it1", "노래", "seed"),
+        ("it2", first.title, "chart"),
+        ("it4", later.title, "artist"),
+    ]
+    assert all("count" not in entry for entry in entries)
+    assert fetched == ["https://preview.example.test/base", first.preview_url, later.preview_url]
+
+
 def test_evaluate_cli_writes_scores_and_prints_tables(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

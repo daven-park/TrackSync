@@ -49,7 +49,11 @@ with executor_factory() as executor:
 - 실패 예외는 콜백의 `future.exception()`으로 얻는다. 실행기를 나온 뒤의 기존 `future.result()` 처리(상태 `FAILED`)는 그대로.
 - 조각 오디오 경로·영상 정보는 메시지에 넣지 않는다.
 
-## 2. 곡명 추천 요약 (`src/setlister/recognition/candidates.py` `recognize_candidates`)
+## 2. 곡명 추천 요약 (`src/setlister/ingest/pipeline.py` `_suggest_songs`) — 2026-12-30 수정
+
+처음 설계는 `recognize_candidates` 안에 두었으나, 파이프라인이 그 함수를 **트랙마다 한 번씩** 부르므로(`_suggest_songs`, 트랙 하나씩 `[track]`) Dev 작업 7에서 요약이 43줄 찍혔다. 요약은 모든 트랙을 합친 뒤 한 번 남긴다. `candidates.py`의 요약 로그는 지운다.
+
+아래 원래 문구·인자 규칙은 그대로이되 위치가 `_suggest_songs`의 `combine_stats(...)` 결과로 바뀐다:
 
 SUGGEST이고 `candidates`가 비어 있지 않을 때, 반환 직전에 INFO 한 줄(로거 `setlister.recognition.candidates`):
 
@@ -57,7 +61,8 @@ SUGGEST이고 `candidates`가 비어 있지 않을 때, 반환 직전에 INFO �
 "Song suggestions for source %d: %d candidates, %d ranked, skipped %d no_window / %d empty / %d failed, %d windows, inference %.1fs"
 ```
 
-인자: `candidates[0].source_id`, `len(candidates)`, `ranked`, `skipped[NO_WINDOW]`, `skipped[EMPTY]`, `skipped[FAILED]`, `len(window_seconds)`, `math.fsum(window_seconds)`.
+인자(합친 통계 `combined`): `source_id`, `combined.candidates`, `combined.ranked`, `combined.skipped[NO_WINDOW]`, `combined.skipped[EMPTY]`, `combined.skipped[FAILED]`, `len(combined.window_seconds)`, `math.fsum(combined.window_seconds)`.
+로거는 `setlister.ingest.pipeline`. `combined.mode`가 SUGGEST이고 `combined.candidates > 0`일 때만 남긴다(예외로 중간에 멈춘 경우도 합친 만큼 남긴다).
 
 - 시간은 이미 잰 `window_seconds`의 합을 쓴다. `clock`을 더 부르지 않는다(기존 테스트가 `clock` 호출 수를 센다).
-- OFF·`ranker is None`·후보 0개면 로그 없음. 통계·저장은 그대로.
+- OFF·런타임 없음·후보 0개면 로그 없음. 통계·저장은 그대로.

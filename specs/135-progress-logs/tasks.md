@@ -15,6 +15,7 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 | AC-5 | T3 |
 | AC-6 | T1~T3 |
 | AC-7 | T4 |
+| AC-5 (수정) | T5 |
 
 ### T1 SETLISTER_LOG_LEVEL로 앱 로그를 켠다
 
@@ -51,6 +52,19 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: src/setlister/recognition/candidates.py
 - 커밋: `feat(recognition): log a song suggestion summary per analysis`
 - 메모: contract 2절. `clock`을 더 부르지 않는다(`test_window_seconds_records_each_ranker_call`이 `readings` 개수로 호출 수를 센다). 시간은 `math.fsum(window_seconds)`. 기존 경고 `"Song recognition failed for track %d"`와 `test_skips_are_counted_by_reason_and_sum_to_candidates`의 `(warning,) = caplog.records`는 WARNING만 잡으므로(기본 수준) 그대로 통과해야 한다 — 그 테스트를 INFO로 바꾸지 않는다.
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T5 fix: 곡명 추천 요약을 분석마다 한 줄로 옮긴다
+
+- 담당: Codex
+- AC: AC-5
+- 테스트: unit — tests/test_recognition_candidates.py — T3의 `test_suggest_logs_one_summary_line`·`test_off_or_no_candidates_logs_nothing`을 지우고 `test_recognize_candidates_logs_no_summary`(SUGGEST 후보 1개 → `setlister.recognition.candidates` INFO 기록 0개)로 바꾼다; unit — tests/test_recognition_service.py — `test_finalize_logs_one_suggestion_summary_for_all_tracks`(기존 fixture의 트랙 2개·창 2개씩 → `setlister.ingest.pipeline` INFO 중 `"Song suggestions for source "`로 시작하는 줄이 정확히 1개이고 원문이 contract 2절 형식: `2 candidates, 2 ranked, skipped 0 no_window / 0 empty / 0 failed, 4 windows, inference …s`)
+- 수정 파일: src/setlister/recognition/candidates.py, src/setlister/ingest/pipeline.py
+- 커밋: `fix(recognition): log one song suggestion summary per analysis`
+- 메모: contract 2절(수정본). `candidates.py`에서 요약 `logger.info`와 이제 안 쓰는 `math` import를 지운다. `pipeline.py` `_suggest_songs`는 `combined = combine_stats(...)`를 변수로 받아 조건에 맞으면 로그를 남기고 돌려준다. 시간은 `math.fsum(combined.window_seconds or [])`. `test_recognition_service.py`의 `FakeRanker` 결과·시계는 바꾸지 않는다(추론 시간 숫자는 정규식 `inference \d+\.\ds`로 확인해도 된다). 수정 파일이 2개인 이유: 로그를 옮기는 한 동작이다.
 - [ ] RED
 - [ ] GREEN
 - [ ] VERIFY

@@ -4,10 +4,12 @@ import argparse
 import json
 import logging
 import re
+import time
 import wave
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
+from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Literal
@@ -17,8 +19,20 @@ import numpy as np
 import numpy.typing as npt
 from pydantic import JsonValue, TypeAdapter
 
+from setlister.catalog.charts import (
+    KY_CHART_URL,
+    KY_PERIODS,
+    REQUEST_INTERVAL_SECONDS,
+    TJ_CHART_URL,
+    TJ_GENRES,
+    ChartRow,
+    chart_setlist,
+    ky_chart_rows,
+    month_ranges,
+    tj_chart_rows,
+)
 from setlister.catalog.collect import CollectedSetlist, RunYtDlp, collect, run_yt_dlp
-from setlister.catalog.itunes import USER_AGENT, ItunesClient
+from setlister.catalog.itunes import USER_AGENT, ItunesClient, ItunesError
 from setlister.catalog.resolve import ResolvedSong, TrackSource, resolve, resolve_with_side
 from setlister.catalog.setlist import SetlistEntry, is_not_song, parse_setlist, song_names
 from setlister.ingest.channel import recent_streams
@@ -35,6 +49,7 @@ from setlister.recognition.verify import (
 )
 
 logger = logging.getLogger(__name__)
+ChartRequest = Callable[[str, str, Mapping[str, str] | None], bytes]
 
 
 @dataclass(frozen=True)
@@ -51,6 +66,15 @@ class _CollectArgs:
 class _ResolveArgs:
     setlists: Path
     out: Path
+    origin: Literal["channel", "chart", "artist"] = "channel"
+
+
+@dataclass(frozen=True)
+class _ChartsArgs:
+    out: Path
+    tj_from: date
+    no_ky: bool
+    no_itunes: bool
 
 
 @dataclass(frozen=True)
@@ -187,7 +211,10 @@ def _resolve(args: _ResolveArgs) -> None:
     _write_json(args.out / "lines.json", lines)
     _write_json(
         args.out / "resolved.json",
-        [{**asdict(song), "count": song_counts[song_id]} for song_id, song in songs.items()],
+        [
+            {**asdict(song), "origin": args.origin, "count": song_counts[song_id]}
+            for song_id, song in songs.items()
+        ],
     )
     _write_json(
         args.out / "unresolved.json",
@@ -335,6 +362,89 @@ def _named_bundle(value: str) -> tuple[str, Path]:
     if not separator or not name or not directory:
         raise argparse.ArgumentTypeError(f"expected NAME=DIR, got {value!r}")
     return name, Path(directory)
+
+
+def _chart_request(http: httpx.Client, method: str, url: str, data: Mapping[str, str] | None) -> bytes:
+    response = http.request(method, url, data=data)
+    response.raise_for_status()
+    return response.content
+
+
+def _chart_month(value: str) -> date:
+    return date.fromisoformat(f"{value}-01")
+
+
+def _charts(
+    args: _ChartsArgs,
+    *,
+    request: ChartRequest | None,
+    sleep: Callable[[float], None] | None,
+    today: date | None,
+) -> None:
+    sleep = sleep if sleep is not None else time.sleep
+    today = today if today is not None else date.today()
+    asked = False
+    rows: list[ChartRow] = []
+    counts: dict[str, int] = {"tj": 0, "ky": 0, "itunes": 0}
+
+    def pause() -> None:
+        nonlocal asked
+        if asked:
+            sleep(REQUEST_INTERVAL_SECONDS)
+        asked = True
+
+    def add(source: str, load: Callable[[], list[ChartRow]]) -> None:
+        pause()
+        try:
+            found = load()
+        except (httpx.HTTPError, ValueError, KeyError, ItunesError) as exc:
+            logger.warning("차트 요청을 건너뜁니다: %s (%s)", source, exc)
+            return
+        counts[source] += len(found)
+        rows.extend(found)
+
+    with httpx.Client(headers={"User-Agent": USER_AGENT}) as http:
+        request = (
+            request
+            if request is not None
+            else lambda method, url, data: _chart_request(http, method, url, data)
+        )
+        for start, end in month_ranges(args.tj_from, today):
+            for genre in TJ_GENRES:
+                data = {
+                    "chartType": "TOP",
+                    "searchStartDate": start,
+                    "searchEndDate": end,
+                    "strType": genre,
+                }
+
+                def tj_rows(data: Mapping[str, str] = data) -> list[ChartRow]:
+                    return tj_chart_rows(request("POST", TJ_CHART_URL, data))
+
+                add("tj", tj_rows)
+        if not args.no_ky:
+            for period in KY_PERIODS:
+                url = f"{KY_CHART_URL}?period={period}"
+
+                def ky_rows(url: str = url) -> list[ChartRow]:
+                    return ky_chart_rows(request("GET", url, None).decode("utf-8"))
+
+                add("ky", ky_rows)
+        if not args.no_itunes:
+            client = ItunesClient(http, sleep=sleep)
+
+            def itunes_rows() -> list[ChartRow]:
+                _, ids = client.chart_track_ids()
+                pause()
+                return [
+                    ChartRow(track.trackName, track.artistName)
+                    for track in client.lookup_tracks(ids, country="KR")
+                ]
+
+            add("itunes", itunes_rows)
+    setlist = chart_setlist(rows)
+    _write_json(args.out / "setlists.json", [asdict(setlist)])
+    print(_json_text({**counts, "unique": len(setlist.entries)}))
 
 
 def _video_audio(video_id: str, args: _VerifyArgs, run: RunYtDlp) -> Path | None:
@@ -486,6 +596,9 @@ def main(
     client: TrackSource | None = None,
     fetch: Fetch | None = None,
     decode: Decode | None = None,
+    request: ChartRequest | None = None,
+    sleep: Callable[[float], None] | None = None,
+    today: date | None = None,
 ) -> None:
     parser = argparse.ArgumentParser(description="Channel history catalog tools")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -499,6 +612,12 @@ def main(
     resolve_parser = commands.add_parser("resolve")
     resolve_parser.add_argument("--setlists", type=Path, required=True)
     resolve_parser.add_argument("--out", type=Path, required=True)
+    resolve_parser.add_argument("--origin", choices=("channel", "chart", "artist"), default="channel")
+    charts_parser = commands.add_parser("charts")
+    charts_parser.add_argument("--out", type=Path, required=True)
+    charts_parser.add_argument("--tj-from", type=_chart_month, required=True)
+    charts_parser.add_argument("--no-ky", action="store_true")
+    charts_parser.add_argument("--no-itunes", action="store_true")
     build_parser = commands.add_parser("build")
     build_parser.add_argument("--base", type=Path, required=True)
     build_parser.add_argument("--resolved", type=Path, action="append", required=True)
@@ -522,6 +641,10 @@ def main(
         _resolve(TypeAdapter(_ResolveArgs).validate_python(vars(args)))
     elif args.command == "build":
         _build(TypeAdapter(_BuildArgs).validate_python(vars(args)))
+    elif args.command == "charts":
+        _charts(
+            TypeAdapter(_ChartsArgs).validate_python(vars(args)), request=request, sleep=sleep, today=today
+        )
     elif args.command == "verify":
         _verify(
             TypeAdapter(_VerifyArgs).validate_python(vars(args)),

@@ -20,7 +20,7 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 
 - 담당: Codex
 - AC: AC-1
-- 테스트: unit — tests/test_recognition_extend.py — `test_build_writes_each_song_origin`(origin `chart`·기본 `channel` 곡 → catalog.json 항목 origin); 기존 tests/test_catalog_origin.py·tests/test_recognition_history.py는 기본값 `channel`이라 그대로 통과해야 한다
+- 테스트: unit — tests/test_recognition_extend.py — `test_build_writes_each_song_origin`(origin `chart`·기본 `channel` 곡 → catalog.json 항목 origin); unit — tests/test_recognition_history.py (기존 resolve CLI 기대값에 origin만 추가), tests/test_catalog_origin.py (수정 없이 통과해야 함)
 - 수정 파일: src/setlister/catalog/resolve.py, src/setlister/recognition/extend.py
 - 커밋: `feat(catalog): keep each resolved song's origin in the bundle`
 - 메모: contract 1절 앞 두 줄. `ResolvedSong`의 `origin`은 `us_artist` 뒤 마지막 필드, 기본값 `"channel"`. resolved.json을 통째로 비교하는 기존 테스트(`tests/test_recognition_history.py` resolve CLI 테스트들)는 `asdict`에 `origin`이 더해지므로 기대값에 `"origin": "channel"`을 더한다 — 그 파일도 이 태스크 테스트 줄에 포함한다(기존 테스트만 조정). 수정 파일 2개 이유: 필드와 그 필드를 쓰는 곳이 한 동작.

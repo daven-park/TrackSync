@@ -144,10 +144,12 @@ def test_download_ignores_partial_and_empty_files(tmp_path: Path) -> None:
         ("unrecognized", "unknown"),
     ],
 )
-def test_safe_youtube_diagnostics(error, code, tmp_path, caplog):
+def test_safe_youtube_diagnostics(error, code, tmp_path, caplog, monkeypatch):
+    from setlister.ingest import size_check
     from setlister.ingest.live import LiveProbeError, probe_live
     from setlister.ingest.size_check import YoutubeProbeError, probe_youtube
 
+    monkeypatch.setattr(size_check, "BOT_CHECK_COOLDOWN", BotCheckCooldown())
     url = "https://www.youtube.com/watch?v=privateTest"
     stderr = error + " privateTest"
     download_error = TransientError if code == "network" else RuntimeError
@@ -157,7 +159,7 @@ def test_safe_youtube_diagnostics(error, code, tmp_path, caplog):
         patch("subprocess.run", return_value=MagicMock(returncode=1, stderr=stderr.encode())),
         pytest.raises(YoutubeProbeError),
     ):
-        probe_youtube(url)
+        probe_youtube(url, sleep=lambda _: None)
     with (
         patch("subprocess.run", return_value=MagicMock(returncode=1, stderr=stderr)),
         pytest.raises(LiveProbeError),

@@ -36,6 +36,7 @@ class CatalogOrigin(StrEnum):
     SEED = "seed"
     CHART = "chart"
     ARTIST = "artist"
+    CHANNEL = "channel"
 
 
 class CatalogEntry(BaseModel):

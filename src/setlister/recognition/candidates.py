@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from enum import StrEnum
 from pathlib import Path
 from typing import Protocol
@@ -15,6 +15,8 @@ from setlister.db.models import ChunkRecord, ChunkStatus, TrackRecord
 from setlister.tracklist.service import save_track_suggestions
 
 RECOGNITION_WINDOW_SECONDS = 20.0
+RECOGNITION_SPAN_SECONDS = 120.0
+WINDOW_OFFSETS = (0.0, 20.0, 40.0, 60.0, 80.0, 100.0)
 logger = logging.getLogger(__name__)
 
 
@@ -65,29 +67,81 @@ class RecognitionStats(BaseModel):
     window_seconds: list[float] | None
 
 
-def _select_window(chunks: list[ChunkRecord], start_time: float) -> tuple[Path, float] | None:
+def combine_stats(stats: Sequence[RecognitionStats], *, candidates: int, top_k: int) -> RecognitionStats:
+    active = [item for item in stats if item.mode is RecognitionMode.SUGGEST]
+    if not active:
+        return RecognitionStats(
+            mode=RecognitionMode.OFF,
+            model=None,
+            top_k=top_k,
+            candidates=candidates,
+            ranked=0,
+            skipped={},
+            suggestions_saved=0,
+            window_seconds=None,
+        )
+    return RecognitionStats(
+        mode=RecognitionMode.SUGGEST,
+        model=active[0].model,
+        top_k=active[0].top_k,
+        candidates=candidates,
+        ranked=sum(item.ranked for item in active),
+        skipped={reason: sum(item.skipped.get(reason, 0) for item in active) for reason in SkipReason},
+        suggestions_saved=sum(item.suggestions_saved for item in active),
+        window_seconds=[seconds for item in active for seconds in (item.window_seconds or [])],
+    )
+
+
+def _select_windows(chunks: list[ChunkRecord], track: TrackRecord) -> list[tuple[Path, float]]:
+    selected: tuple[Path, float, float] | None = None
+    start_time = track.start_time
     for chunk in chunks:
         start, end = chunk.start_time, chunk.end_time
         if chunk.status is not ChunkStatus.DONE or start is None or end is None:
             continue
         audio = Path(chunk.audio_path)
-        if start <= start_time and start_time + RECOGNITION_WINDOW_SECONDS <= end and audio.is_file():
-            return audio, start_time - start
-    return None
+        if (
+            start <= start_time
+            and start_time + RECOGNITION_WINDOW_SECONDS <= end
+            and audio.is_file()
+            and (selected is None or end > selected[2])
+        ):
+            selected = audio, start, end
+    if selected is None:
+        return []
+    audio, start, end = selected
+    span = min(
+        RECOGNITION_SPAN_SECONDS,
+        end - start_time,
+        track.end_time - start_time if track.end_time is not None else RECOGNITION_SPAN_SECONDS,
+    )
+    return [
+        (audio, start_time - start + offset)
+        for offset in WINDOW_OFFSETS
+        if offset == 0 or offset + RECOGNITION_WINDOW_SECONDS <= span
+    ]
 
 
-def _top_songs(results: list[RankedSong], top_k: int) -> list[Song]:
-    songs: list[Song] = []
+def _top_songs(results: list[RankedSong], top_k: int) -> list[RankedSong]:
+    songs: list[RankedSong] = []
     seen: set[str] = set()
     for result in results:
         song = result.song
         if song.song_id in seen:
             continue
         seen.add(song.song_id)
-        songs.append(song)
+        songs.append(result)
         if len(songs) == top_k:
             break
     return songs
+
+
+def _merge(results: Sequence[list[RankedSong]]) -> list[RankedSong]:
+    ranked = sorted(
+        [result for window in results for result in window],
+        key=lambda result: (-result.score, result.song.song_id),
+    )
+    return _top_songs(ranked, len(ranked))
 
 
 def recognize_candidates(
@@ -115,28 +169,33 @@ def recognize_candidates(
     ranked = suggestions_saved = 0
     window_seconds: list[float] = []
     for track in candidates:
-        window = _select_window(chunks, track.start_time)
-        if window is None:
+        windows = _select_windows(chunks, track)
+        if not windows:
             skipped[SkipReason.NO_WINDOW] += 1
             continue
 
-        t0 = clock()
+        results: list[list[RankedSong]] = []
         try:
-            results = ranker.rank(*window)
+            for window in windows:
+                t0 = clock()
+                try:
+                    results.append(ranker.rank(*window))
+                finally:
+                    window_seconds.append(clock() - t0)
         except Exception:
-            window_seconds.append(clock() - t0)
             logger.warning("Song recognition failed for track %d", track.id, exc_info=True)
             skipped[SkipReason.FAILED] += 1
             continue
-        window_seconds.append(clock() - t0)
-        if not results:
+        if not any(results):
             skipped[SkipReason.EMPTY] += 1
             continue
 
-        songs = _top_songs(results, policy.top_k)
-        save_track_suggestions(session, track, songs)
+        top = _top_songs(_merge(results), policy.top_k)
+        save_track_suggestions(
+            session, track, [result.song for result in top], [result.score for result in top]
+        )
         ranked += 1
-        suggestions_saved += len(songs)
+        suggestions_saved += len(top)
 
     return RecognitionStats(
         mode=RecognitionMode.SUGGEST,

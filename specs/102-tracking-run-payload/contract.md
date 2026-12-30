@@ -437,7 +437,7 @@ def build_opening_tags(context: RunContext) -> dict[str, str]: ...
 |---|---|---|---|
 | `recognition.candidates` | `candidates`, 개 | — | 실시간만, `recognition is None` → 6번 |
 | `recognition.counts` | `ranked`, `skipped.{no_window,empty,failed}`, `suggestions_saved`, 개 | `candidates`(`ranked + Σskipped = candidates`) | 실시간만, None → 6번, `mode=off` → `not_applicable`(2번), 불변식 위반 또는 `suggestions_saved > ranked × top_k` → `inconsistent` |
-| `recognition.window` | `window_seconds`의 p50·p95·최댓값·합, 초 | 순위기 호출 수 = `ranked + skipped.empty + skipped.failed` | 실시간만, None → 6번, off → `not_applicable`, `len(window_seconds) ≠ 호출 수` → `inconsistent`, `()` → `no_values` |
+| `recognition.window` | `window_seconds`의 p50·p95·최댓값·합, 초 | 순위기 호출 수. 129부터 시도 트랙(`ranked + skipped.empty + skipped.failed`)마다 창 1~6개 | 실시간만, None → 6번, off → `not_applicable`, `시도 ≤ len(window_seconds) ≤ 6 × 시도`가 아니면 `inconsistent`(129 이전에는 `len ≠ 시도`), `()` → `no_values` |
 | `recognition.runtime` (태그) | `recognition.runtime_status ← runtime.status`, `recognition.failure ← runtime.failure` 또는 `none` | — | 실시간만, `recognition is None` 또는 `runtime is None` → 6번 |
 | `recognition.load_seconds` | `runtime.load_seconds`, 초 | — | 실시간만, `runtime is None` → 6번, `status ∈ {off, rights_unconfirmed, bundle_missing, pending, bundle_invalid}` → `not_applicable`, 값 None → 6번 |
 | `recognition.memory_mib_after_load` | `memory_bytes_after_load / 1048576`, MiB(부모 프로세스, 격리 자식 미포함 — 100 2절) | — | 위와 같음 |

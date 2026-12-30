@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-grep -Fq 'yt-dlp-ejs==0.8.0' deploy/backend.Dockerfile
+grep -Fq 'yt-dlp-ejs==0.9.0' deploy/backend.Dockerfile
+grep -Fq 'bgutil-ytdlp-pot-provider==2.0.2 --hash=sha256:4f488008d25a715837df79472aad06ea052d20e14ad3a02609bbb0fbd746b8be' deploy/backend.Dockerfile
 grep -Fq -- '--js-runtimes node' deploy/backend.Dockerfile
 grep -Fq '/usr/local/bin/node' deploy/backend.Dockerfile
 python3 - <<'PY'

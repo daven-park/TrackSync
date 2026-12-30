@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
@@ -15,6 +16,8 @@ from setlister.ingest.pipeline import AnalysisHooks, AnalysisTiming
 from setlister.pipeline.analysis_snapshot import epoch_ms, read_analysis_snapshot
 from setlister.pipeline.backfill_plan import assemble_run
 from setlister.pipeline.live_facts import IncompleteTimingError, live_analysis_facts
+from setlister.recognition.bundle import bundle_catalog_sha256
+from setlister.recognition.service import BUNDLE_ENV
 from setlister.tracking.config import TrackingConfig, TrackingConfigError, load_tracking_config
 from setlister.tracking.keys import analysis_key
 from setlister.tracking.lifecycle import TrackingRuntime, wall_clock_ms
@@ -104,7 +107,12 @@ class LiveTracking:
         as_of_ms = self._clock_ms()
         registered_ms = _registered_ms(timing)
         facts = live_analysis_facts(
-            snapshot, timing, git_sha=self._config.git_sha, registered_ms=registered_ms, as_of_ms=as_of_ms
+            snapshot,
+            timing,
+            git_sha=self._config.git_sha,
+            registered_ms=registered_ms,
+            as_of_ms=as_of_ms,
+            catalog_sha256=self._config.catalog_sha256,
         )
         plan = assemble_run(
             snapshot,
@@ -136,5 +144,6 @@ def install_live_tracking(environ: Mapping[str, str], *, runtime: RuntimeGetter)
         return False
     if config is None:
         return False
+    config = replace(config, catalog_sha256=bundle_catalog_sha256(environ.get(BUNDLE_ENV)))
     ingest_pipeline.ANALYSIS_HOOKS = LiveTracking(config, runtime=runtime).hooks()
     return True

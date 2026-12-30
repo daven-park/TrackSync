@@ -11,7 +11,7 @@ from sqlalchemy.orm import sessionmaker
 from setlister.db.models import Platform, SourceRecord, SourceStatus
 from setlister.ingest import pipeline
 from setlister.pipeline.analysis_snapshot import epoch_ms
-from setlister.pipeline.live_tracking import LiveTracking, _at
+from setlister.pipeline.live_tracking import LiveTracking, _at, install_live_tracking
 from setlister.tracking.keys import analysis_key
 from setlister.tracking.outbox import OutboxError, RunKind, TrackingOutbox
 from setlister.tracking.payload import RunContext, build_opening_tags
@@ -53,6 +53,37 @@ def live(engine, runtime):
     return LiveTracking(
         f.CONFIG, runtime=lambda: runtime, session_factory=sessionmaker(engine), clock_ms=f.FakeClock().ms
     )
+
+
+@pytest.mark.parametrize(
+    ("bundle", "expected"),
+    [
+        (None, None),
+        ("", None),
+        ("/opt/tracksync/recognition/unknown", None),
+        (
+            "/opt/tracksync/recognition/clews-127",
+            "682fbb7476f9e79a09d611fff21f5880d230df56a3c7bed5cd219c59c7ff4ab2",
+        ),
+        (
+            "/opt/tracksync/recognition/clews-069",
+            "6d0174a11e89b4f24172f78caefda60e08884618653816404c695d55d8f8fbfc",
+        ),
+    ],
+)
+def test_install_fills_the_catalog_sha256_from_the_bundle(bundle: str | None, expected: str | None) -> None:
+    environ = {
+        "SETLISTER_TRACKING_URI": f.CONFIG.uri,
+        "SETLISTER_TRACKING_SALT": "s" * 32,
+    }
+    if bundle is not None:
+        environ["SETLISTER_RECOGNITION_BUNDLE"] = bundle
+    assert install_live_tracking(environ, runtime=lambda: None)
+    hooks = pipeline.ANALYSIS_HOOKS
+    assert hooks is not None
+    tracking = getattr(hooks.finished, "__self__", None)
+    assert isinstance(tracking, LiveTracking)
+    assert tracking._config.catalog_sha256 == expected
 
 
 def run_job(runtime, path, platform=Platform.UPLOAD, processor=f.two_chunk_processor):

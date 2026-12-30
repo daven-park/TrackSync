@@ -41,6 +41,8 @@ from setlister.ingest.notifications import notify_job_finished
 from setlister.ingest.orchestrator import ChunkProcessor, process_chunks, stub_processor
 from setlister.ingest.retry import TransientError, retry_with_backoff
 from setlister.ingest.youtube import download_youtube_audio
+from setlister.recognition.candidates import RecognitionStats, combine_stats, recognize_candidates
+from setlister.recognition.runtime import RecognitionRuntime, RuntimeReport, RuntimeStatus
 from setlister.segmentation.spans import SegmentSpan, candidate_spans
 from setlister.segmentation.store import merge_stored_segments
 from setlister.tracklist.service import replace_candidate_tracks, save_track_suggestions
@@ -50,6 +52,7 @@ RECOGNITION_WINDOW_SECONDS = 20.0
 type Recognizer = Callable[[Path, float], tuple[str, str] | list[Song] | None]
 # The separate loopback launcher installs the recognizer before the application starts.
 LOCAL_RECOGNIZER: Recognizer | None = None
+SONG_RECOGNITION: RecognitionRuntime | None = None
 logger = logging.getLogger(__name__)
 
 
@@ -77,6 +80,8 @@ class AnalysisTiming(BaseModel):
     resource_supported: bool = False  # 측정기 생성 인자 그대로
     children_cpu_seconds: Seconds | None = None  # 둘은 함께 값이거나 함께 None
     children_max_rss_mib: Seconds | None = None
+    recognition_stats: RecognitionStats | None = None
+    recognition_runtime: RuntimeReport | None = None
 
 
 type AnalysisStarted = Callable[[int, int], None]  # (source_id, started_ms) 첫 단계 커밋 직후
@@ -154,6 +159,8 @@ class AnalysisTimer:
         self._shared = False
         self._start_usage: ChildUsage | None = None
         self._end_usage: ChildUsage | None = None
+        self._recognition_stats: RecognitionStats | None = None
+        self._recognition_runtime: RuntimeReport | None = None
 
     def timing(self) -> AnalysisTiming:
         with self._lock:
@@ -187,7 +194,17 @@ class AnalysisTimer:
                 classifier=self._classifier,
                 classifier_is_stub=self._classifier_is_stub,
                 resource_supported=self._resource_supported,
+                recognition_stats=self._recognition_stats,
+                recognition_runtime=self._recognition_runtime,
             )
+
+    def _recognition(self, stats: RecognitionStats, report: RuntimeReport | None) -> None:
+        try:
+            with self._lock:
+                self._recognition_stats = stats
+                self._recognition_runtime = report
+        except Exception as error:
+            logger.warning("Analysis recognition timing skipped: %s", type(error).__name__)
 
     def _begin(self, source_id: int, processor: ChunkProcessor) -> None:
         with self._lock:
@@ -534,11 +551,33 @@ def _recognize_local_candidates(
             track.method = TrackMethod.EMBEDDING
 
 
+def _suggest_songs(
+    session: Session,
+    source_id: int,
+    runtime: RecognitionRuntime,
+    chunks: list[ChunkRecord],
+    candidates: list[TrackRecord],
+) -> RecognitionStats:
+    stats: list[RecognitionStats] = []
+    top_k = 3
+    try:
+        prepared = runtime.prepare()
+        top_k = prepared.policy.top_k
+        if prepared.ranker is not None:
+            for track in candidates:
+                stats.append(recognize_candidates(session, prepared.ranker, prepared.policy, chunks, [track]))
+                session.commit()
+    except Exception as error:
+        session.rollback()
+        logger.warning("Song suggestions stopped for source %d: %s", source_id, type(error).__name__)
+    return combine_stats(stats, candidates=len(candidates), top_k=top_k)
+
+
 def finalize_source(session: Session, source: SourceRecord, *, timer: AnalysisTimer | None = None) -> None:
     """
     Merge the job's segments and remake its track candidates (specs/015), decide its terminal status from
-    its chunks (specs/002) and commit all of that at once, then drop its audio (specs/004). If anything
-    before the commit fails nothing changes, so the restart reprocessing (specs/003) redoes it whole.
+    its chunks (specs/002), then drop its audio (specs/004). Service suggestions commit intermediate
+    candidates without marking the job finished, so restart recovery can still remake them (specs/122).
     """
     token = _ACTIVITY.enter(None) if timer is None else None
     try:
@@ -552,6 +591,15 @@ def finalize_source(session: Session, source: SourceRecord, *, timer: AnalysisTi
         )
         if LOCAL_RECOGNIZER is not None:
             _recognize_local_candidates(session, LOCAL_RECOGNIZER, chunks, candidates)
+        else:
+            runtime = SONG_RECOGNITION
+            stats = combine_stats([], candidates=len(candidates), top_k=3)
+            if runtime is not None and runtime.status in (RuntimeStatus.PENDING, RuntimeStatus.READY):
+                # Release the SQLite write lock before loading the model or scoring audio.
+                session.commit()
+                stats = _suggest_songs(session, source.id, runtime, chunks, candidates)
+            if timer is not None:
+                timer._recognition(stats, None if runtime is None else runtime.report())
         statuses = [chunk.status for chunk in chunks]
         if ChunkStatus.FAILED not in statuses:
             source.status = SourceStatus.DONE

@@ -148,6 +148,7 @@ erDiagram
         TEXT title
         TEXT artist
         INTEGER rank
+        REAL score "NULL (123)"
     }
 
     track_corrections {
@@ -261,8 +262,10 @@ erDiagram
 | title | TEXT | NOT NULL | 추천 당시 곡명 |
 | artist | TEXT | NOT NULL | 추천 당시 아티스트 |
 | rank | INTEGER | NOT NULL | 곡별 cosine 순위 1~3 |
+| score | REAL | NULL | 그 곡의 cosine 점수(123). 123 이전 행·연구 경로는 NULL |
 
 트랙 삭제·후보 재생성·시각 변경에서 추천도 직접 지운다. 확정은 기존 track_corrections의 update 기록으로 남는다.
+`score`는 기존 DB를 지우지 않도록 앱 시작 때 `db/upgrade.py`의 `add_missing_columns`가 없을 때만 `ALTER TABLE ... ADD COLUMN`으로 더한다(123, 지정한 nullable 칸만).
 
 ### track_corrections — 016
 

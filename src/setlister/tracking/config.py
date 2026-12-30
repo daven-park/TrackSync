@@ -20,6 +20,7 @@ class TrackingConfig:
     salt: bytes = field(repr=False)
     timeout_seconds: float
     git_sha: str | None
+    catalog_sha256: str | None = None
 
 
 def _normalize_uri(uri: str) -> str:

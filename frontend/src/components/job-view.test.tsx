@@ -65,9 +65,11 @@ describe("JobView", () => {
       expect(await screen.findByRole("region", { name: "분석 결과" })).toBeInTheDocument();
       unmount();
     }
+    vi.useFakeTimers();
     stubApi(jobBody("done"), timelineBody({ loudness: [500] }));
     render(<JobView jobId={7} />);
-    expect(await screen.findByText("작업 상태를 불러오지 못했어요")).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(8000));
+    expect(screen.getByText("작업 상태를 불러오지 못했어요")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "분석 결과" })).not.toBeInTheDocument();
   });
 
@@ -114,9 +116,11 @@ describe("JobView", () => {
   });
 
   it("rejects a timeline with a non-string source url", async () => {
+    vi.useFakeTimers();
     stubApi(jobBody("done"), timelineBody({ sourceUrl: 123 }));
     render(<JobView jobId={7} />);
-    expect(await screen.findByText("작업 상태를 불러오지 못했어요")).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(8000));
+    expect(screen.getByText("작업 상태를 불러오지 못했어요")).toBeInTheDocument();
   });
 
   it("shows progress while the job runs", async () => {
@@ -428,27 +432,32 @@ describe("JobView", () => {
   });
 
   it("shows a load failure when the timeline tracks are malformed", async () => {
+    vi.useFakeTimers();
     const failure = "작업 상태를 불러오지 못했어요";
 
     stubApi(jobBody("done"), timelineBody({ tracks: [{ id: 1 }] }));
     const misshapen = render(<JobView jobId={7} />);
-    expect(await screen.findByText(failure)).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(8000));
+    expect(screen.getByText(failure)).toBeInTheDocument();
     misshapen.unmount();
 
     stubApi(jobBody("done"), timelineBody({ tracks: undefined })); // the field is required
     const noTracks = render(<JobView jobId={7} />);
-    expect(await screen.findByText(failure)).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(8000));
+    expect(screen.getByText(failure)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "분석 결과" })).not.toBeInTheDocument();
     noTracks.unmount();
 
     stubApi(jobBody("done"), timelineBody({ thumbnailUrl: 1 }));
     const badThumbnail = render(<JobView jobId={7} />);
-    expect(await screen.findByText(failure)).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(8000));
+    expect(screen.getByText(failure)).toBeInTheDocument();
     badThumbnail.unmount();
 
     stubApi(jobBody("done"), timelineBody({ channelName: 1 }));
     render(<JobView jobId={7} />);
-    expect(await screen.findByText(failure)).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(8000));
+    expect(screen.getByText(failure)).toBeInTheDocument();
   });
 
   it("notes partial results", async () => {
@@ -506,47 +515,56 @@ describe("JobView", () => {
   });
 
   it("shows a load failure when the response is unusable", async () => {
+    vi.useFakeTimers();
     const failure = "작업 상태를 불러오지 못했어요";
 
     stubApi(null, null); // both bodies are the wrong shape
     const misshapen = render(<JobView jobId={7} />);
-    expect(await screen.findByText(failure)).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(8000));
+    expect(screen.getByText(failure)).toBeInTheDocument();
     expect(screen.queryByText("불러오는 중")).not.toBeInTheDocument();
     misshapen.unmount();
 
     stubApi(jobBody("weird-status"));
     const unknownStatus = render(<JobView jobId={7} />);
-    expect(await screen.findByText(failure)).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(8000));
+    expect(screen.getByText(failure)).toBeInTheDocument();
     unknownStatus.unmount();
 
     vi.stubGlobal("fetch", vi.fn(async () => reply({ detail: "boom" }, 500)));
     const serverError = render(<JobView jobId={7} />);
-    expect(await screen.findByText(failure)).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(8000));
+    expect(screen.getByText(failure)).toBeInTheDocument();
     serverError.unmount();
 
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
     const offline = render(<JobView jobId={7} />);
-    expect(await screen.findByText(failure)).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(8000));
+    expect(screen.getByText(failure)).toBeInTheDocument();
     offline.unmount();
 
     stubApi(jobBody("segmenting"), { detail: "boom" }); // the job is fine, the timeline is not
     render(<JobView jobId={7} />);
-    expect(await screen.findByText(failure)).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(8000));
+    expect(screen.getByText(failure)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "진행 상황" })).not.toBeInTheDocument();
   });
 
   it("shows a load failure when the progress field is malformed", async () => {
+    vi.useFakeTimers();
     const failure = "작업 상태를 불러오지 못했어요";
 
     stubApi(jobBody("segmenting", { progress: { done: "2", total: 5 } }));
     const misshapen = render(<JobView jobId={7} />);
-    expect(await screen.findByText(failure)).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(8000));
+    expect(screen.getByText(failure)).toBeInTheDocument();
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
     misshapen.unmount();
 
     stubApi(jobBody("segmenting", { progress: undefined })); // the field is required, even when it is null
     render(<JobView jobId={7} />);
-    expect(await screen.findByText(failure)).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(8000));
+    expect(screen.getByText(failure)).toBeInTheDocument();
   });
 
   it("shows the load error for malformed segments", async () => {
@@ -560,34 +578,98 @@ describe("JobView", () => {
     expect(screen.queryByText(failure)).not.toBeInTheDocument();
     ok.unmount();
 
+    vi.useFakeTimers();
     // The chunk list this field held before 015 no longer passes.
     stubApi(jobBody("done"), timelineBody({ segments: [{ startTime: 0, endTime: 615, status: "done" }] }));
     const chunks = render(<JobView jobId={7} />);
-    expect(await screen.findByText(failure)).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(8000));
+    expect(screen.getByText(failure)).toBeInTheDocument();
     chunks.unmount();
 
     stubApi(jobBody("done"), timelineBody({ segments: [{ ...good, label: "music" }] }));
     render(<JobView jobId={7} />);
-    expect(await screen.findByText(failure)).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(8000));
+    expect(screen.getByText(failure)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "분석 결과" })).not.toBeInTheDocument();
   });
 
-  it("stops polling when a refresh fails", async () => {
+  it("retries a failed refresh and keeps polling", async () => {
     vi.useFakeTimers();
-    const answers = [reply(jobBody("segmenting")), reply({ detail: "boom" }, 500)];
-    const fetchMock = vi.fn(async (url: string) => (url.includes("/timeline/") ? reply(timelineBody()) : answers.shift()));
-    vi.stubGlobal("fetch", fetchMock);
-    const jobCalls = () => fetchMock.mock.calls.filter(([url]) => url.endsWith("/jobs/7")).length;
+    const fetchMock = stubApi(jobBody("segmenting"));
+    const answers = [reply(jobBody("segmenting")), reply(null, 500), reply(jobBody("segmenting"))];
+    fetchMock.mockImplementation(async (url: string) =>
+      url.includes("/timeline/") ? reply(timelineBody()) : (answers.shift() ?? reply(jobBody("segmenting"))),
+    );
     const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
-
     render(<JobView jobId={7} />);
     await advance(0);
-    expect(screen.getByRole("region", { name: "진행 상황" })).toBeInTheDocument();
+    for (let refresh = 0; refresh < 2; refresh++) {
+      await advance(4000);
+      expect(screen.queryByText("작업 상태를 불러오지 못했어요")).not.toBeInTheDocument();
+      expect(screen.getByRole("region", { name: "진행 상황" })).toBeInTheDocument();
+    }
+    expect(fetchMock.mock.calls.filter(([url]) => url.endsWith("/jobs/7"))).toHaveLength(3);
+    await advance(4000);
+    expect(fetchMock.mock.calls.filter(([url]) => url.endsWith("/jobs/7"))).toHaveLength(4);
+  });
 
+  it("gives up after three failed refreshes in a row", async () => {
+    vi.useFakeTimers();
+    const fetchMock = stubApi(jobBody("segmenting"));
+    const answers = [reply(jobBody("segmenting")), reply(null, 500), reply(null)];
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.includes("/timeline/")) return reply(timelineBody());
+      const answer = answers.shift();
+      if (answer) return answer;
+      throw new TypeError("Failed to fetch");
+    });
+    const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+    render(<JobView jobId={7} />);
+    await advance(0);
+    for (let failure = 0; failure < 2; failure++) {
+      await advance(4000);
+      expect(screen.queryByText("작업 상태를 불러오지 못했어요")).not.toBeInTheDocument();
+    }
     await advance(4000);
     expect(screen.getByText("작업 상태를 불러오지 못했어요")).toBeInTheDocument();
     await advance(60_000);
-    expect(jobCalls()).toBe(2);
+    expect(fetchMock.mock.calls.filter(([url]) => url.endsWith("/jobs/7"))).toHaveLength(4);
+  });
+
+  it("retries a failed timeline load", async () => {
+    vi.useFakeTimers();
+    const fetchMock = stubApi(jobBody("done"));
+    let timelineCalls = 0;
+    fetchMock.mockImplementation(async (url: string) => {
+      if (!url.includes("/timeline/")) return reply(jobBody("done"));
+      timelineCalls++;
+      return timelineCalls === 1 ? reply(null, 500) : reply(timelineBody());
+    });
+    render(<JobView jobId={7} />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(screen.queryByText("작업 상태를 불러오지 못했어요")).not.toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(4000));
+    expect(screen.getByRole("region", { name: "분석 결과" })).toBeInTheDocument();
+    expect(screen.queryByText("작업 상태를 불러오지 못했어요")).not.toBeInTheDocument();
+    expect(timelineCalls).toBe(2);
+  });
+
+  it("gives up after the timeline fails three times", async () => {
+    vi.useFakeTimers();
+    const fetchMock = stubApi(jobBody("done"));
+    fetchMock.mockImplementation(async (url: string) =>
+      url.includes("/timeline/") ? reply(null, 500) : reply(jobBody("done")),
+    );
+    const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+    render(<JobView jobId={7} />);
+    await advance(0);
+    expect(screen.queryByText("작업 상태를 불러오지 못했어요")).not.toBeInTheDocument();
+    await advance(4000);
+    expect(screen.queryByText("작업 상태를 불러오지 못했어요")).not.toBeInTheDocument();
+    await advance(4000);
+    expect(screen.getByText("작업 상태를 불러오지 못했어요")).toBeInTheDocument();
+    await advance(60_000);
+    expect(fetchMock.mock.calls.filter(([url]) => url.endsWith("/timeline/7"))).toHaveLength(3);
   });
 
   it("handles missing jobs and signed-out users", async () => {

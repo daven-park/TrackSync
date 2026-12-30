@@ -5,6 +5,7 @@ import os
 import re
 import subprocess
 from dataclasses import dataclass
+from typing import Literal
 from urllib.parse import urlsplit
 
 from pydantic import JsonValue, TypeAdapter
@@ -40,13 +41,15 @@ def normalize_channel_url(value: str) -> str | None:
     return "https://www.youtube.com" + parts.path.rstrip("/")
 
 
-def recent_streams(channel_url: str, limit: int = 5) -> list[ChannelVideo]:
-    """The channel's latest live replays from one flat yt-dlp listing (no per-video calls)."""
+def recent_streams(
+    channel_url: str, limit: int = 5, *, tab: Literal["streams", "videos"] = "streams"
+) -> list[ChannelVideo]:
+    """The channel's latest videos from one flat yt-dlp tab listing (no per-video calls)."""
     raw = os.environ.get("SETLISTER_FAKE_CHANNEL_STREAMS")
     if raw is None:
         try:
             result = subprocess.run(
-                ["yt-dlp", "--flat-playlist", "-J", "--playlist-end", str(limit), f"{channel_url}/streams"],
+                ["yt-dlp", "--flat-playlist", "-J", "--playlist-end", str(limit), f"{channel_url}/{tab}"],
                 capture_output=True,
                 text=True,
                 check=False,

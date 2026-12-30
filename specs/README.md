@@ -155,8 +155,16 @@ specs/NNN-이름/
 | [119](119-tracking-backfill-register/spec.md) | 소급 등록 --register (113 조립 그대로 → 전용 소급 outbox → 099 검색 후 생성 + 106 업로드, 분석 하나) | Post-MVP | 089, 094, 099, 102, 104, 105, 106, 110, 113, 114, 115, 116 | Done (범위 한정, Dev 등록 1건은 [배포 문서](../deploy/README.md#dev-mlflow-실시간-기록-개발-서버-전용)) |
 | [120](120-tracking-dev-activation/spec.md) | Dev 실시간 MLflow 기록 켜기 (116 런처 Dev 모드 + 활성화 오버레이 — 이미지 CMD 옵션 보존, 기본 꺼짐) | Post-MVP | 089, 101, 106, 116, 117 | Done (AC-4 서버 gcp·SMTP 병합 통과. 남은 G-Z6 확인은 spec 검증 기록) |
 | [121](121-mlflow-job-execution-off/spec.md) | Dev MLflow 서버 작업 실행 끄기 (117 오버레이에 `MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false` — 1 GiB 유지) | Post-MVP | 117, 120 | Done |
+| [122](122-song-suggestion-service/spec.md) | 곡명 추천 로컬 서비스 연결 (앱 설정 opt-in → 095·100 런타임 → finalize Top 3 저장, 자동 채움 없음, 기본 OFF) | Post-MVP | 071, 093, 095, 100 | Done |
 | [122](122-theme-toggle/spec.md) | 라이트·다크 테마 수동 전환 (상단바 토글 + 설정 화면) | Post-MVP | 075, 083 | Done |
+| [123](123-dev-song-suggestions/spec.md) | Dev 곡명 추천 활성화 (CLEWS 추론 패키지화·의존성·추천 점수 저장·표시·분석 시점 기록·Dev 오버레이, 운영 OFF) | Post-MVP | 070, 093, 095, 100, 102, 109, 111, 116, 122 | In Progress (로컬 T1~T10 완료, Dev T11·T12는 승인 대기) |
 | [123](123-analysis-feedback/spec.md) | 분석 진행 표시와 파형 곡 정보 | Post-MVP | 024, 029, 091 | Done |
+| [124](124-yt-dlp-refresh/spec.md) | Dev YouTube 차단 대응 1단계 — yt-dlp 2026.12.12·yt-dlp-ejs 0.9.0 갱신 | Post-MVP | 123 | In Progress (T1 완료, Dev 확인은 125와 함께) |
+| [125](125-youtube-pot-provider/spec.md) | Dev YouTube 차단 대응 2단계 — PO 토큰 제공기(bgutil) Dev 오버레이 | Post-MVP | 124 | In Progress (T1·T2 완료, T5 완료, Dev T4 남음) |
+| [126](126-job-view-retry/spec.md) | 결과 화면 상태 요청 일시 실패 재시도 (연달아 3번일 때만 오류, 401·404 그대로) | Post-MVP | 011, 024 | In Progress (T1 완료, Dev T2 남음) |
+| [127](127-channel-history-catalog/spec.md) | 채널 이력 비교 목록 — 지난 방송 셋리스트 자동 수집·확장 번들·069 대비 로컬 측정 (Dev 반영은 128) | Post-MVP | 069, 095, 123 | In Progress (T1~T8 완료·로컬 측정 1위 3→7곡, Dev 반영 128) |
+| [128](128-dev-channel-bundle/spec.md) | Dev 확장 번들 반영 — clews-127 이름별 해시 고정·최신 번들 선택·"확신 낮음" 0.70·MLflow catalog 해시 | Post-MVP | 123, 127 | In Progress (Dev 배포 완료, 다음 분석에서 MLflow 확인) |
+| [129](129-multi-window-suggestions/spec.md) | Dev 곡명 추천 정확도 — 트랙 앞 2분 20초 창 6개 최고값, "확신 낮음" 0.75, 검증된 비교 목록 clews-129(517곡) | Post-MVP | 128 | Done |
 | [129](129-waveform-explorer/spec.md) | 파형 탐색과 트랙 목록 스크롤 | Post-MVP | 091, 123 | Done |
 | [130](130-scroll-zones/spec.md) | 결과 화면 스크롤 분리와 파형 휠 탐색 | Post-MVP | 129 | Done |
 | [131](131-result-controls/spec.md) | 결과 화면 휠 이동과 기기별 공유 | Post-MVP | 130 | Done |

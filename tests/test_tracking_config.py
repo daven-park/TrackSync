@@ -29,6 +29,16 @@ def test_tracking_is_disabled_without_uri(environ: dict[str, str]) -> None:
     assert load_tracking_config(environ) is None
 
 
+@pytest.mark.parametrize("bundle", [None, "/opt/tracksync/recognition/clews-127"])
+def test_catalog_sha256_defaults_to_none(bundle: str | None) -> None:
+    environ = _VALID_ENV.copy()
+    if bundle is not None:
+        environ["SETLISTER_RECOGNITION_BUNDLE"] = bundle
+    config = load_tracking_config(environ)
+    assert config is not None
+    assert config.catalog_sha256 is None
+
+
 @pytest.mark.parametrize(
     ("overrides", "uri", "experiment", "timeout_seconds", "git_sha"),
     [

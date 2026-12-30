@@ -29,6 +29,8 @@ from setlister.pipeline.analysis_snapshot import (
     read_analysis_snapshot,
 )
 from setlister.pipeline.live_facts import PANNS_CLASSIFIER, IncompleteTimingError, live_analysis_facts
+from setlister.recognition.candidates import RecognitionMode, RecognitionStats, SkipReason
+from setlister.recognition.runtime import RuntimeReport, RuntimeStatus
 from setlister.segmentation.spans import SegmentSpan
 from setlister.tracking.outbox import Outcome
 from setlister.tracking.payload import AnalysisFacts, RunPayload, build_run_payload
@@ -303,6 +305,8 @@ def test_module_imports_and_dependency_direction() -> None:
         "setlister.ingest.pipeline",
         "setlister.pipeline.analysis_snapshot",
         "setlister.pipeline.segment_facts",
+        "setlister.pipeline.recognition_facts",
+        "setlister.recognition.candidates",
         "setlister.segmentation.spans",
         "setlister.segmentation.panns",
         "setlister.tracking.outbox",
@@ -313,3 +317,69 @@ def test_module_imports_and_dependency_direction() -> None:
             assert "setlister.pipeline.live_facts" not in _imports(source), source
     for module in _imports(Path(pipeline_module.__file__)):
         assert not module.startswith(("setlister.pipeline", "setlister.tracking", "resource"))
+
+
+@pytest.mark.parametrize("catalog_sha256", [None, "f" * 64])
+def test_live_facts_carry_recognition(s1, ts1, catalog_sha256: str | None) -> None:
+    stats = RecognitionStats(
+        mode=RecognitionMode.SUGGEST,
+        model="clews_raw@045",
+        top_k=3,
+        candidates=2,
+        ranked=2,
+        skipped=dict.fromkeys(SkipReason, 0),
+        suggestions_saved=6,
+        window_seconds=[0.1, 0.2],
+    )
+    ready = RuntimeReport(
+        status=RuntimeStatus.READY,
+        model="clews_raw@045",
+        load_seconds=1.0,
+        memory_bytes_after_load=None,
+        failure=None,
+    )
+    timing = AnalysisTiming.model_validate(
+        ts1.model_dump() | {"recognition_stats": stats, "recognition_runtime": ready}
+    )
+    facts = live_analysis_facts(
+        s1,
+        timing,
+        git_sha="0123abc",
+        registered_ms=T0 + 60000,
+        as_of_ms=T0 + 270000,
+        catalog_sha256=catalog_sha256,
+    )
+    assert facts.recognition is not None
+    assert facts.recognition.mode == "suggest" and facts.recognition.model == "clews_raw@045"
+    assert facts.recognition.catalog_sha256 == catalog_sha256
+    default = youtube(s1, timing).recognition
+    assert default is not None and default.catalog_sha256 is None
+    assert facts.recognition.runtime is not None and facts.recognition.runtime.status == "ready"
+    off = RecognitionStats(
+        mode=RecognitionMode.OFF,
+        model=None,
+        top_k=3,
+        candidates=2,
+        ranked=0,
+        skipped={},
+        suggestions_saved=0,
+        window_seconds=None,
+    )
+    failed = ready.model_copy(
+        update={"status": RuntimeStatus.LOAD_FAILED, "model": None, "failure": "RuntimeError"}
+    )
+    timing = AnalysisTiming.model_validate(
+        ts1.model_dump() | {"recognition_stats": off, "recognition_runtime": failed}
+    )
+    recognition = live_analysis_facts(
+        s1,
+        timing,
+        git_sha="0123abc",
+        registered_ms=T0 + 60000,
+        as_of_ms=T0 + 270000,
+        catalog_sha256=catalog_sha256,
+    ).recognition
+    assert recognition is not None and recognition.mode == "off"
+    assert recognition.catalog_sha256 is None
+    assert recognition.runtime is not None and recognition.runtime.status == "load_failed"
+    assert youtube(s1, ts1).recognition is None

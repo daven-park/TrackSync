@@ -820,6 +820,35 @@ describe("chapter rows", () => {
 describe("track song suggestions", () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it("shows suggestion score and low confidence", () => {
+    const suggestions = [
+      { id: "first", title: "첫 곡", artist: "가수 A", score: 0.7234 },
+      { id: "second", title: "낮은 곡", artist: "가수 B", score: 0.41, lowConfidence: true },
+      { id: "third", title: "이전 곡", artist: "가수 C" },
+      { id: "fourth", title: "NULL 곡", artist: "가수 D", score: null },
+      { id: "fifth", title: "영점 곡", artist: "가수 E", score: 0, lowConfidence: false },
+    ];
+    render(<Harness initial={[track({ title: null, artist: null, method: "segment", suggestions })]} />);
+    fireEvent.click(screen.getByText("추천 곡 5개"));
+    expect(screen.getByText("점수 0.72")).toBeVisible();
+    expect(screen.getByText("점수 0.41 · 확신 낮음")).toBeVisible();
+    expect(screen.getByText("점수 0.00")).toBeVisible();
+    expect(screen.getByText("점수 0.72")).toHaveClass("block", "text-xs", "text-on-surface-variant");
+    expect(screen.getByText("낮은 곡").parentElement).toHaveClass("opacity-60");
+    expect(screen.getByText("첫 곡").parentElement).not.toHaveClass("opacity-60");
+    for (const title of ["이전 곡", "NULL 곡"]) {
+      expect(screen.getByText(title).parentElement).not.toHaveTextContent("점수");
+    }
+    const choices = screen.getAllByRole("radio");
+    expect(choices).toHaveLength(5);
+    for (const [index, choice] of choices.entries()) {
+      expect(choice).toHaveAttribute("name", "suggestion");
+      expect(choice.closest("label")).toHaveTextContent(suggestions[index].title);
+    }
+    expect(screen.getByRole("group", { name: "추천 곡 선택" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "선택한 곡 확정" })).toBeDisabled();
+  });
+
   it("keeps the selected song on failure and replaces the row after confirmation", async () => {
     const first = { id: "first", title: "별빛", artist: "가수 A" };
     const second = { id: "second", title: "푸른 밤", artist: "가수 B" };

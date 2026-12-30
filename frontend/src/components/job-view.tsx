@@ -70,6 +70,7 @@ function isTimeline(body: unknown): body is Timeline {
 }
 
 const POLL_MS = 4000;
+const MAX_FAILURES = 3;
 
 const hasResult = (status: JobStatus) => status === "done" || status === "partial";
 
@@ -105,11 +106,15 @@ export function JobView({ jobId }: { jobId: number }) {
   useEffect(() => {
     let over = false; // unmounted, or a request failed: nothing more is requested or shown
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let timelineTimer: ReturnType<typeof setTimeout> | undefined;
+    let jobFailures = 0;
+    let timelineFailures = 0;
     let sawRunning = false;
 
     function stop() {
       over = true;
       clearTimeout(timer);
+      clearTimeout(timelineTimer);
     }
 
     function fail(kind: Problem) {
@@ -118,13 +123,19 @@ export function JobView({ jobId }: { jobId: number }) {
     }
 
     async function loadTimeline() {
+      clearTimeout(timelineTimer);
       const next = await fetchBody(`/timeline/${jobId}`, isTimeline);
       if (over) return;
       if (next.kind === "ok") {
+        timelineFailures = 0;
         setTimeline({ ...next.body, loudness: next.body.loudness ?? null });
         return;
       }
-      fail(next.kind);
+      if (next.kind === "failed" && ++timelineFailures < MAX_FAILURES) {
+        timelineTimer = setTimeout(loadTimeline, POLL_MS);
+      } else {
+        fail(next.kind);
+      }
     }
 
     // Each answer decides whether to ask again, so the loop ends by itself once the job is finished.
@@ -132,9 +143,14 @@ export function JobView({ jobId }: { jobId: number }) {
       const next = await fetchBody(`/jobs/${jobId}`, isJobStatusBody);
       if (over) return;
       if (next.kind !== "ok") {
-        fail(next.kind);
+        if (next.kind === "failed" && ++jobFailures < MAX_FAILURES) {
+          timer = setTimeout(poll, POLL_MS);
+        } else {
+          fail(next.kind);
+        }
         return;
       }
+      jobFailures = 0;
       setJob(next.body);
       if (!isFinished(next.body.status)) {
         sawRunning = true;

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -24,10 +25,14 @@ from setlister.api.routers import (
 )
 from setlister.api.schemas import StatusOut
 from setlister.db.database import Base, engine
+from setlister.db.upgrade import add_missing_columns
 from setlister.ingest import pipeline
 from setlister.ingest.monitor import recover_monitors_on_startup
 from setlister.ingest.resume import recover_on_startup
+from setlister.recognition.service import open_song_recognition
 from setlister.tracking.lifecycle import open_tracking_runtime
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -44,19 +49,29 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """
     jwt_secret()
     Base.metadata.create_all(engine)
+    added = add_missing_columns(engine)
+    if added:
+        logger.info("Added columns: %s", ", ".join(added))
     tracking = open_tracking_runtime(
         os.environ, data_root=pipeline.DATA_ROOT, artifact_uploads=pipeline.ANALYSIS_HOOKS is not None
     )
     app.state.tracking = tracking
+    runtime = None
     try:
+        runtime = pipeline.SONG_RECOGNITION = open_song_recognition(os.environ)
         recover_on_startup()
         recover_monitors_on_startup()
         if tracking is not None:
             tracking.start()
         yield
     finally:
-        if tracking is not None:
-            tracking.close()
+        try:
+            if tracking is not None:
+                tracking.close()
+        finally:
+            pipeline.SONG_RECOGNITION = None
+            if runtime is not None:
+                runtime.close()
 
 
 def install_oauth_session(app: FastAPI) -> None:

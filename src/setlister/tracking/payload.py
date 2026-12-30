@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, model
 from setlister.tracking.outbox import Outcome, RecordMetric, RunKind, RunRecord
 
 SEGMENT_LABELS: tuple[str, ...] = ("singing", "humming", "bgm", "talk")
+MAX_WINDOWS_PER_TRACK = 6
 _LABEL_ERROR = "segment labels must be exactly singing, humming, bgm, talk"
 
 ModelId = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9_\-]{0,31}@[a-z0-9_\-]{1,16}$")]
@@ -768,7 +769,8 @@ def _recognition_metrics(facts: AnalysisFacts, missing: dict[str, MissingReason]
         metrics["recognition.suggestions_saved"] = float(saved)
 
     windows = sorted(rec.window_seconds)
-    if len(windows) != ranked + skipped["empty"] + skipped["failed"]:
+    attempted = ranked + skipped["empty"] + skipped["failed"]
+    if not attempted <= len(windows) <= MAX_WINDOWS_PER_TRACK * attempted:
         missing["recognition.window"] = MissingReason.INCONSISTENT
     elif not windows:
         missing["recognition.window"] = MissingReason.NO_VALUES

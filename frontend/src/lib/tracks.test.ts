@@ -248,3 +248,16 @@ it("validates optional song suggestions in timeline tracks", () => {
     expect(isTrack({ ...track(), suggestions })).toBe(false);
   }
 });
+
+it("accepts suggestion score and lowConfidence", () => {
+  const suggestion = { id: "choice", title: "추천곡", artist: "가수" };
+  for (const fields of [{}, { score: null }, { score: 0.72, lowConfidence: true }, { score: 0, lowConfidence: false }]) {
+    expect(isTrack({ ...track(), suggestions: [{ ...suggestion, ...fields }] })).toBe(true);
+  }
+  for (const fields of [
+    { score: "0.7" }, { score: Infinity }, { score: -Infinity }, { score: NaN },
+    { lowConfidence: "yes" }, { lowConfidence: null },
+  ]) {
+    expect(isTrack({ ...track(), suggestions: [{ ...suggestion, ...fields }] })).toBe(false);
+  }
+});

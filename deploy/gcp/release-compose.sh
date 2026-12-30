@@ -10,6 +10,14 @@ case "$1" in
             mkdir -m 0700 "$TRACKSYNC_STATE_DIR/mlflow" || return 1
         fi
         compose+=(-f deploy/compose.mlflow.yaml -f deploy/compose.tracking.yaml)
+        compose+=(-f deploy/compose.youtube-pot.yaml)
+        for name in clews-129 clews-127 clews-069; do
+            if [[ -d "$TRACKSYNC_STATE_DIR/recognition/$name" ]]; then
+                export TRACKSYNC_RECOGNITION_BUNDLE=$name
+                compose+=(-f deploy/compose.recognition.yaml)
+                break
+            fi
+        done
         ;;
     production) ;;
     *) return 2 ;;

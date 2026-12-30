@@ -8,6 +8,7 @@ from pydantic import BaseModel, ValidationError
 from tracking_payload_fixtures import backfill_facts, live_full_facts, upload_failed_facts
 
 from setlister.db.models import SegmentLabel
+from setlister.recognition import candidates
 from setlister.tracking import payload
 from setlister.tracking.outbox import FORBIDDEN_KEY_TOKENS
 
@@ -779,6 +780,41 @@ _WINDOW = {
     "recognition.window_seconds.sum": 4.0,
 }
 _LOAD = {"recognition.load_seconds": 4.0, "recognition.memory_mib_after_load": 1024.0}
+
+
+@pytest.mark.parametrize(
+    ("count", "window_metrics"),
+    [
+        (2, {"p50": 1.5, "p95": 1.95, "max": 2.0, "sum": 3.0}),
+        (4, {"p50": 2.5, "p95": 3.85, "max": 4.0, "sum": 10.0}),
+        (12, {"p50": 6.5, "p95": 11.45, "max": 12.0, "sum": 78.0}),
+        (1, {}),
+        (13, {}),
+    ],
+)
+def test_recognition_window_accepts_one_to_six_windows_per_attempt(
+    count: int, window_metrics: dict[str, float]
+) -> None:
+    live = live_full_facts()
+    assert live.recognition is not None
+    recognition = live.recognition.model_copy(
+        update={"window_seconds": tuple(float(value) for value in range(count, 0, -1))}
+    )
+    _assert_metrics(
+        live.model_copy(update={"recognition": recognition}),
+        ("recognition.",),
+        {
+            "recognition.candidates": 2.0,
+            **_COUNTS,
+            **_LOAD,
+            **{f"recognition.window_seconds.{key}": value for key, value in window_metrics.items()},
+        },
+        {} if window_metrics else {"recognition.window": "inconsistent"},
+    )
+
+
+def test_max_windows_per_track_matches_window_offsets() -> None:
+    assert payload.MAX_WINDOWS_PER_TRACK == len(candidates.WINDOW_OFFSETS) == 6
 
 
 def test_recognition_suggest_metrics() -> None:

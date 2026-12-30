@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import re
 import wave
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -16,13 +17,24 @@ import numpy as np
 import numpy.typing as npt
 from pydantic import JsonValue, TypeAdapter
 
-from setlister.catalog.collect import CollectedSetlist, collect, run_yt_dlp
+from setlister.catalog.collect import CollectedSetlist, RunYtDlp, collect, run_yt_dlp
 from setlister.catalog.itunes import USER_AGENT, ItunesClient
-from setlister.catalog.resolve import ResolvedSong, resolve, resolve_with_side
-from setlister.catalog.setlist import SetlistEntry, is_not_song, parse_setlist
+from setlister.catalog.resolve import ResolvedSong, TrackSource, resolve, resolve_with_side
+from setlister.catalog.setlist import SetlistEntry, is_not_song, parse_setlist, song_names
 from setlister.ingest.channel import recent_streams
-from setlister.recognition.extend import Embed
+from setlister.recognition.extend import Decode, Embed, Fetch, preview_windows
 from setlister.recognition.history_eval import Bundle, BundleScore, TrackWindow
+from setlister.recognition.verify import (
+    Verdict,
+    alternatives,
+    best_score,
+    judge,
+    pick_replacement,
+    span_for,
+    window_starts,
+)
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -56,6 +68,28 @@ class _EvaluateArgs:
     truth: Path
     bundle: list[tuple[str, Path]]
     out: Path
+
+
+@dataclass(frozen=True)
+class _VerifyArgs:
+    setlists: Path
+    lines: Path
+    resolved: Path
+    base: Path
+    audio_dir: Path
+    out: Path
+    all: bool
+    yt_dlp_arg: list[str]
+
+
+@dataclass(frozen=True)
+class _VerifyLine:
+    video_id: str
+    seconds: float
+    next_seconds: float | None
+    raw: str
+    song_id: str | None
+    match: str | None
 
 
 def load_embed(bundle: Path) -> Embed:
@@ -299,7 +333,156 @@ def _named_bundle(value: str) -> tuple[str, Path]:
     return name, Path(directory)
 
 
-def main(argv: Sequence[str] | None = None) -> None:
+def _video_audio(video_id: str, args: _VerifyArgs, run: RunYtDlp) -> Path | None:
+    existing = next((path for path in sorted(args.audio_dir.glob(f"{video_id}.*")) if path.is_file()), None)
+    if existing is not None:
+        return existing
+    try:
+        run(
+            [
+                "yt-dlp",
+                "-f",
+                "bestaudio[ext=m4a]/bestaudio",
+                "-o",
+                str(args.audio_dir / f"{video_id}.%(ext)s"),
+                *args.yt_dlp_arg,
+                "--",
+                f"https://www.youtube.com/watch?v={video_id}",
+            ]
+        )
+        return next(path for path in sorted(args.audio_dir.glob(f"{video_id}.*")) if path.is_file())
+    except Exception as exc:
+        logger.warning("영상 오디오를 받지 못했습니다: %s (%s)", video_id, exc)
+        return None
+
+
+def _verification_query(
+    line: _VerifyLine, audio: Path, work: Path, embed: Embed, ffmpeg: Callable[[list[str]], None]
+) -> npt.NDArray[np.float32]:
+    start, length = span_for(line.seconds, line.next_seconds)
+    clip = work / "query.wav"
+    ffmpeg(
+        [
+            "ffmpeg",
+            "-nostdin",
+            "-v",
+            "error",
+            "-y",
+            "-ss",
+            str(start),
+            "-t",
+            str(length),
+            "-i",
+            str(audio),
+            "-vn",
+            "-ac",
+            "1",
+            "-ar",
+            "22050",
+            str(clip),
+        ]
+    )
+    return np.asarray(embed(clip, window_starts(length)), dtype=np.float32)
+
+
+def _verify(
+    args: _VerifyArgs,
+    *,
+    run: RunYtDlp | None,
+    ffmpeg: Callable[[list[str]], None] | None,
+    embed: Embed | None,
+    client: TrackSource | None,
+    fetch: Fetch | None,
+    decode: Decode | None,
+) -> None:
+    TypeAdapter(list[CollectedSetlist]).validate_json(args.setlists.read_bytes())
+    lines = TypeAdapter(list[_VerifyLine]).validate_json(args.lines.read_bytes())
+    rows = TypeAdapter(list[dict[str, JsonValue]]).validate_json(args.resolved.read_bytes())
+    songs = TypeAdapter(list[ResolvedSong]).validate_python(rows)
+    run = run if run is not None else run_yt_dlp
+    ffmpeg = ffmpeg if ffmpeg is not None else run_ffmpeg
+    embed = embed if embed is not None else load_embed(args.base)
+    decode = decode if decode is not None else _decode
+    args.audio_dir.mkdir(parents=True, exist_ok=True)
+    audio_by_video: dict[str, Path | None] = {}
+    verified: list[JsonValue] = []
+    report: list[JsonValue] = []
+    summary = {"verified": 0, "unclear": 0, "replaced": 0, "dropped": 0, "skipped": 0}
+    with (
+        httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=30, follow_redirects=True) as http,
+        TemporaryDirectory(prefix="tracksync-verify-") as temporary,
+    ):
+        client = client if client is not None else ItunesClient(http)
+        fetch = fetch if fetch is not None else lambda url, destination: _download(http, url, destination)
+        work = Path(temporary)
+
+        def reference(song: ResolvedSong) -> npt.NDArray[np.float32]:
+            source, wav = work / "preview", work / "preview.wav"
+            fetch(song.preview_url, source)
+            return np.asarray(embed(wav, preview_windows(decode(source, wav))), dtype=np.float32)
+
+        for row, song in zip(rows, songs, strict=True):
+            if not args.all and song.match != "title":
+                verified.append(row)
+                continue
+            queries: list[npt.NDArray[np.float32]] = []
+            for line in lines:
+                if line.song_id != song.song_id:
+                    continue
+                if line.video_id not in audio_by_video:
+                    audio_by_video[line.video_id] = _video_audio(line.video_id, args, run)
+                audio = audio_by_video[line.video_id]
+                if audio is not None:
+                    queries.append(_verification_query(line, audio, work, embed, ffmpeg))
+            scores: list[float] = []
+            if queries:
+                vectors = reference(song)
+                scores = [best_score(query, vectors) for query in queries]
+            verdict = judge(scores)
+            replacement: tuple[ResolvedSong, float] | None = None
+            if verdict == Verdict.WRONG:
+                candidates = alternatives(
+                    song_names(song.title) + [song.us_title], client, song.itunes_track_id
+                )
+                scored = []
+                for candidate in candidates:
+                    vectors = reference(candidate)
+                    scored.append((candidate, max(best_score(query, vectors) for query in queries)))
+                replacement = pick_replacement(scored)
+                if replacement is None:
+                    summary["dropped"] += 1
+                else:
+                    summary["replaced"] += 1
+                    verified.append({**row, **asdict(replacement[0])})
+            else:
+                summary[verdict.value] += 1
+                verified.append(row)
+            report.append(
+                {
+                    "song_id": song.song_id,
+                    "title": song.title,
+                    "artist": song.artist,
+                    "verdict": verdict.value,
+                    "scores": [score for score in scores],
+                    "replacement": replacement[0].song_id if replacement is not None else None,
+                    "replacement_score": replacement[1] if replacement is not None else None,
+                }
+            )
+    _write_json(args.out / "verified.json", verified)
+    _write_json(args.out / "verify-report.json", report)
+    print(_json_text({key: value for key, value in summary.items()}))
+
+
+def main(
+    argv: Sequence[str] | None = None,
+    *,
+    run: RunYtDlp | None = None,
+    ffmpeg: Callable[[list[str]], None] | None = None,
+    embed: Embed | None = None,
+    client: TrackSource | None = None,
+    fetch: Fetch | None = None,
+    decode: Decode | None = None,
+) -> None:
     parser = argparse.ArgumentParser(description="Channel history catalog tools")
     commands = parser.add_subparsers(dest="command", required=True)
     collect_parser = commands.add_parser("collect")
@@ -323,6 +506,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     evaluate_parser.add_argument("--truth", type=Path, required=True)
     evaluate_parser.add_argument("--bundle", type=_named_bundle, nargs="+", action="extend", required=True)
     evaluate_parser.add_argument("--out", type=Path, required=True)
+    verify_parser = commands.add_parser("verify")
+    for flag in ("setlists", "lines", "resolved", "base", "audio-dir", "out"):
+        verify_parser.add_argument(f"--{flag}", type=Path, required=True)
+    verify_parser.add_argument("--all", action="store_true")
+    verify_parser.add_argument("--yt-dlp-arg", action="append", default=[])
     args = parser.parse_args(argv)
     if args.command == "collect":
         _collect(TypeAdapter(_CollectArgs).validate_python(vars(args)))
@@ -330,6 +518,16 @@ def main(argv: Sequence[str] | None = None) -> None:
         _resolve(TypeAdapter(_ResolveArgs).validate_python(vars(args)))
     elif args.command == "build":
         _build(TypeAdapter(_BuildArgs).validate_python(vars(args)))
+    elif args.command == "verify":
+        _verify(
+            TypeAdapter(_VerifyArgs).validate_python(vars(args)),
+            run=run,
+            ffmpeg=ffmpeg,
+            embed=embed,
+            client=client,
+            fetch=fetch,
+            decode=decode,
+        )
     else:
         _evaluate(TypeAdapter(_EvaluateArgs).validate_python(vars(args)))
 

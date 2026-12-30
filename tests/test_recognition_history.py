@@ -349,6 +349,7 @@ def test_build_cli_writes_bundle_and_prints_report(
         "failed": [],
         "checked": 1,
         "min_check_cosine": 1.0,
+        "skipped_same_song": [],
     }
     assert loaded == [base]
     assert fetched == ["https://preview.example.test/old", "https://preview.example.test/new"]

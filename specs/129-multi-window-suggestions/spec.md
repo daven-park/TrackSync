@@ -1,7 +1,7 @@
 ---
 id: "129"
 title: Dev 곡명 추천 정확도 — 트랙 앞 2분 여러 창 비교, "확신 낮음" 0.75, 검증된 비교 목록(clews-129)
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [ML, UI]
 prd: [FR-15, NFR-10]
@@ -115,6 +115,46 @@ depends_on: ["128"]
 
 없음.
 
+## Dev 분석 확인 (2026-12-30)
+
+| 항목 | 작업 4 (릴리스 `0b34ac9`) | 작업 6 (릴리스 `c6d3e5a`, T8 포함) |
+|---|---|---|
+| 방송 길이 | 16,194초(약 4.5시간) | 2,713초(약 45분) |
+| 결과·전체 시간 | `done`, 1,096.9초 | `done`, 229.5초 |
+| 구간 분류 / 마무리 | 598.2초 / 365.0초 | 120.3초 / 84.2초 |
+| 런타임·모델 로드 | `ready`, 19.1초 | `ready`, 23.1초 |
+| 추천 저장 트랙 | 114개 중 113개(`no_window` 1), 339개 | 15개 중 15개, 45개 |
+| MLflow `catalog` | `29ab684a…` | `29ab684a…` |
+| 창 시간 기록 | **빠짐**(`missing.recognition.window = inconsistent`) → T8 | p50 0.821초, p95 0.889초, max 8.661초(첫 창 워밍업), 합 59.0초 |
+| 1위 점수 | 0.75 이상 21개, 0.70~0.75 2개, 0.70 미만 90개, 최고 0.975(Butter-Fly / 전영호) | — |
+
+작업 5(같은 영상 첫 시도)는 다운로드 4초 만에 YouTube 봇 확인(`yt-dlp failed to download: access`)으로 실패했다. 124·125의 문제이며 129와 무관하다. 바로 다시 낸 작업 6은 성공했다.
+
 ## 검증 기록
 
-spec-verify가 채운다.
+- 날짜: 2026-12-30. 커밋 범위: `5c1fe2b..c6d3e5a`(구현 T1~T5·T8, develop 병합 `0b34ac9` 포함).
+- 전체 테스트(고정 순서, PR #7 CI 실행 52582027586, 커밋 `c6d3e5a`):
+  - 백엔드: ruff check `All checks passed!`, ruff format `994 files already formatted`, mypy `Success: no issues found in 134 source files`,
+    단위 `2231 passed`, 통합 `942 passed`, 커버리지 `Required test coverage of 100% reached. Total coverage: 100.00%`, e2e `12 passed, 1 skipped`.
+  - 프런트엔드: lint·typecheck·build 통과, vitest `Test Files 92 passed (92)`, `Tests 517 passed (517)`, `All files 100 | 100 | 100 | 100`, Playwright e2e `56 passed`.
+  - 로컬(이 PC): 백엔드 `3161 passed`·100%(T8 검토). 프런트 vitest는 전체 실행에서 2~3개가 5초 제한 시간 초과(부하), 해당 파일 단독 실행은 커버리지 포함 통과. CI에서는 모두 통과.
+  - 배포 검사 `bash tests/check_recognition_release.sh` → `recognition release checks passed`(T5 검토, 로컬).
+- 수용 기준 대조(CI 로그의 테스트 이름으로 확인):
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1, AC-2 | `test_windows_cover_the_first_two_minutes_of_a_track` (4개 경우) | 통과 |
+| AC-3 | `test_windows_use_the_chunk_that_ends_last_and_stay_inside_it` (2개) | 통과 |
+| AC-4 | `test_window_results_merge_by_each_song_best_score` (2개) | 통과 |
+| AC-5 | `test_a_failing_window_fails_the_track` (예외·빈 결과·일부 빈 결과) | 통과 |
+| AC-6 | `test_suggestion_confidence_is_075`, `test_low_confidence` (5개 경우) | 통과 |
+| AC-7 | `test_bundle_tables_pin_069_127_and_129`, `test_verify_named_bundle_picks_the_table_by_name` (3개), `test_bundle_catalog_sha256` (6개) | 통과 |
+| AC-8 | `tests/check_recognition_release.sh` | 통과(로컬) |
+| AC-9 | 백엔드 전체·커버리지 100% | 통과 |
+| AC-10 | 로컬 재현(1위 19/21, 0.75 정답 21 / 오답 0) | 통과 |
+| AC-11 | Dev 작업 4·6 (위 표) | 통과(창 시간은 T8 뒤 작업 6에서 확인) |
+| AC-12 | `test_recognition_window_accepts_one_to_six_windows_per_attempt` (5개), `test_max_windows_per_track_matches_window_offsets` | 통과 |
+
+- 계약 대조: contract 1절(`RECOGNITION_SPAN_SECONDS`·`WINDOW_OFFSETS`·`_select_windows` 규칙 1~4·`_merge` 정렬 키·실패 처리 순서), 1-2절(`MAX_WINDOWS_PER_TRACK = 6`, 검사식), 2절(해시 값·`SUGGESTION_CONFIDENCE = 0.75`), 4절(배포 3개 파일·검사)을 각 태스크 검토에서 diff로 대조해 모두 일치. 바꾸지 않기로 한 `SongRanker`·`clews.py`·`isolation.py`·`runtime.py`·`ingest/pipeline.py`는 변경 없음. `Any`·`# type: ignore`·`cast` 없음. tracking → recognition import 없음(상수는 테스트에서만 대조).
+- 화면: 129는 화면 코드를 바꾸지 않았다(`lowConfidence` 기준값만 서버에서 바뀜). 브라우저로 Dev 화면의 "확신 낮음" 표시를 직접 보지는 않았다(확인 못 함). API 기준값은 테스트로 확인.
+- 설계 누락과 보완: MLflow 창 시간 검사(102 계약)를 129 설계 때 확인하지 않아 Dev 첫 분석에서 기록이 빠졌다. R8·AC-12·T8로 보완하고 102·109 계약 문서를 함께 고쳤다.

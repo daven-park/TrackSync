@@ -56,7 +56,7 @@ history charts --out OUT --tj-from YYYY-MM [--no-ky] [--no-itunes]
 
 ## 4. `history collect --video`
 
-- `--channel`과 `--video ID`(여러 번) 중 하나는 꼭 있어야 한다(둘 다 없으면 argparse 오류 2). `--video`면 채널 목록을 읽지 않고 `ChannelVideo(video_id, None)`들로 `collect`.
+- `--channel`과 `--video ID`(여러 번) 중 하나는 꼭 있어야 한다(둘 다 없으면 argparse 오류 2). `--video`면 채널 목록을 읽지 않고 `ChannelVideo(video_id, None, f"https://www.youtube.com/watch?v={video_id}", None, None)`들로 `collect`(`ChannelVideo`의 필드는 `video_id, title, url, thumbnail_url, duration_seconds` — `collect`는 `video_id`만 쓴다).
 - `--exclude`는 두 경우 모두 적용한다. `--title`·`--limit`·`--tab`은 `--channel`일 때만 쓴다(`--limit`은 `--channel`일 때만 필수).
 
 ## 5. `history artists`

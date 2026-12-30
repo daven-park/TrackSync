@@ -164,6 +164,7 @@ def test_resolve_cli_counts_raw_once_and_deduplicates_songs(
             "match": "title",
             "us_title": "Drama",
             "us_artist": "IU",
+            "origin": "channel",
             "count": 3,
         }
     ]
@@ -248,6 +249,7 @@ def test_resolve_counts_not_song_lines_and_writes_store_names(
             "match": "artist",
             "us_title": "On the Street",
             "us_artist": "Lee Moon Sae",
+            "origin": "channel",
             "count": 1,
         },
         {
@@ -260,6 +262,7 @@ def test_resolve_counts_not_song_lines_and_writes_store_names(
             "match": "title",
             "us_title": "Only Song",
             "us_artist": "Other Artist",
+            "origin": "channel",
             "count": 1,
         },
     ]

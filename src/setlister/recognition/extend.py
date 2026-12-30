@@ -156,7 +156,7 @@ def build_bundle(
                     "artist": song.artist,
                     "itunes_track_id": song.itunes_track_id,
                     "duration_seconds": song.duration_seconds,
-                    "origin": "channel",
+                    "origin": song.origin,
                 }
             )
             added.append(song.song_id)

@@ -106,6 +106,35 @@ def _entries(path: Path) -> list[dict[str, JsonValue]]:
     return TypeAdapter(list[dict[str, JsonValue]]).validate_python(_catalog(path)["entries"])
 
 
+def test_build_writes_each_song_origin(bundle_base: Path, tmp_path: Path) -> None:
+    io = FakeBundleIO()
+    output = tmp_path / "output"
+    songs = [
+        replace(_resolved(3), origin="chart"),
+        _resolved(4),
+        replace(_resolved(5), origin="artist"),
+    ]
+    report = build_bundle(
+        bundle_base,
+        output,
+        songs,
+        embed=io.embed,
+        fetch=io.fetch,
+        decode=io.decode,
+        reference_previews={1: "base1"},
+    )
+    assert report.added == ["it3", "it4", "it5"]
+    assert [(entry["song_id"], entry["origin"]) for entry in _entries(output)] == [
+        ("seed1", "seed"),
+        ("it2", "stream"),
+        ("it3", "chart"),
+        ("it4", "channel"),
+        ("it5", "artist"),
+    ]
+    assert _entries(output)[:2] == _entries(bundle_base)
+    assert songs[1].origin == "channel"
+
+
 def test_build_skips_the_same_song_by_id_key_or_title_and_artist(bundle_base: Path, tmp_path: Path) -> None:
     catalog = _catalog(bundle_base)
     entries = _entries(bundle_base)

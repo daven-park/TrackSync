@@ -22,6 +22,7 @@ class ResolvedSong:
     match: Literal["artist", "title", "audio"]
     us_title: str = ""
     us_artist: str = ""
+    origin: Literal["channel", "chart", "artist"] = "channel"
 
 
 class TrackSource(Protocol):

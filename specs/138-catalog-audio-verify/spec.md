@@ -1,0 +1,66 @@
+---
+id: "138"
+title: 비교 목록 도구 — 제목만 고른 곡을 원래 방송 오디오로 검증·대체
+status: Planned
+milestone: Post-MVP
+domains: [REC]
+prd: [FR-15]
+depends_on: ["137"]
+---
+
+# 138 — 원래 방송 오디오로 곡 검증
+
+곡 목록 확장(137~140)의 둘째 단계. 129 때 저장소 밖 임시 스크립트(`verify59/scripts`)로 한 검증을 저장소 도구(`history verify`)로 옮긴다.
+근거는 노션 "Dev 곡명 추천 실전 점검" 13절.
+
+## 배경
+
+- 가수가 적히지 않은 셋리스트 줄은 제목만으로 곡을 고른다(137 `match="title"`). 129 때 이렇게 고른 59곡 중 **11곡이 다른 곡**이었다(Butterfly → Crazy Town, Tears → Sabrina Carpenter 등).
+  가수까지 확인한 대조군 63줄은 62줄이 0.77 이상이었다.
+- 검증 방법: 그 곡을 부른 원래 방송(목록 재료 방송, 평가 방송 아님)의 셋리스트 시각 −15초부터 다음 곡 시각까지(최대 300초)를 10초 간격 20초 창으로 임베딩하고,
+  고른 곡의 미리듣기 창들과의 최고 코사인을 본다. 0.70 이상이면 맞음, 0.50 미만이면 다른 곡. 다른 곡이면 같은 제목의 다른 판(최대 12개)을 같은 구간과 비교해 0.80 이상이면 바꾸고, 없으면 뺀다.
+- 지금 저장소 도구에는 이 단계가 없다. 해석 결과(resolved.json)에 셋리스트 줄과 곡의 연결도 남지 않는다.
+
+## 요구사항
+
+- R1. `history resolve`는 셋리스트 줄마다 (영상, 시각, 다음 곡 시각, 원문, 고른 곡 id, 일치 방식)을 `lines.json`에 남긴다.
+- R2. `history verify`는 `match="title"` 곡(옵션으로 전체)마다 그 곡을 고른 줄들의 원래 방송 구간을 임베딩해 최고 점수를 잰다. 방송 오디오는 영상마다 한 번 받아 폴더에 둔다.
+- R3. 곡 판정: 어느 줄이든 0.70 이상 → 맞음(유지), 아니고 어느 줄이든 0.50 이상 → 애매(유지), 모두 0.50 미만 → 다른 곡.
+- R4. 다른 곡이면 같은 제목 후보(미국 상점 검색, 제목 일치·미리듣기 있음, 원래 곡 제외, 최대 12개)를 같은 줄들과 비교해 최고 점수 0.80 이상인 곡으로 바꾸고(`match="audio"`, 한국 이름), 없으면 목록에서 뺀다.
+- R5. 결과로 `verified.json`(137 `ResolvedSong` 목록, `history build` 입력과 같은 형식)과 `verify-report.json`(곡마다 점수·판정·바꾼 곡)을 쓰고, 요약 `{"verified", "unclear", "replaced", "dropped", "skipped"}`을 출력한다.
+- R6. 평가 방송(작업 3, 2024-09-18)은 목록 재료가 아니므로 도구가 받지 않는다 — 셋리스트 입력에 없으면 검증하지 않는다(입력 관리는 사용자·Claude 몫, 도구는 입력의 영상만 쓴다).
+
+## 수용 기준
+
+| ID | 수용 기준 (Given / When / Then) | 요구사항 | 티어 |
+|---|---|---|---|
+| AC-1 | Given 셋리스트 2줄(두 번째가 마지막 줄)·해석 결과, When `history resolve`, Then `lines.json`에 두 줄의 `video_id`·`seconds`·`next_seconds`(마지막은 null)·`raw`·`song_id`·`match` | R1 | unit |
+| AC-2 | Given 시각 100·다음 500, When `span_for`, Then 시작 85, 길이 300. 다음 200이면 길이 115. 시각 10이면 시작 0 | R2 | unit |
+| AC-3 | Given 질의·참조 벡터, When `best_score`, Then 정규화 코사인의 최댓값(손 계산 값) | R2 | unit |
+| AC-4 | Given 줄 점수 [0.95], [0.6, 0.3], [0.4, 0.1], [], When `judge`, Then 맞음·애매·다른 곡·건너뜀 | R3 | unit |
+| AC-5 | Given 다른 곡과 대체 후보 점수 [0.85, 0.79] / [0.79], When `pick_replacement`, Then 0.85 곡 / 없음 | R4 | unit |
+| AC-6 | Given 미국 검색 결과(제목 같은 곡 13개·제목 다른 곡·미리듣기 없는 곡·원래 곡), When `alternatives`, Then 제목 같고 미리듣기 있는 곡 최대 12개(원래 곡 제외), 이름은 한국 상점 | R4 | unit |
+| AC-7 | Given 가짜 다운로드·임베딩·검색으로 맞음 1·애매 1·다른 곡(대체 있음) 1·다른 곡(대체 없음) 1, When `history verify`, Then verified.json은 3곡(대체 곡 `match="audio"`), report 4개, 요약 `{"verified":1,"unclear":1,"replaced":1,"dropped":1,"skipped":0}` | R2~R5 | unit |
+| AC-8 | 백엔드 전체 테스트 통과, 커버리지 100% | R1~R5 | unit |
+| AC-9 | Given 129 셋리스트·137 해석 결과, When 실제로 `history verify`, Then 129 임시 검증(13절)과 같은 방향: Butter-Fly·Tears 등이 바뀌거나 빠지고, 맞음 곡 수가 비슷하다 | R2~R5 | 수동 |
+
+## 계약
+
+[contract.md](contract.md).
+
+## 데이터 변경
+
+없음(DB). 도구 출력 파일만.
+
+## 범위 밖
+
+- 차트·가수 인기곡 수집(139), 5,000곡 번들·평가·Dev 반영(140).
+- 가수가 확인된 곡의 검증(옵션 `--all`로 할 수 있게만 둔다).
+
+## 미결 사항
+
+없음.
+
+## 검증 기록
+
+spec-verify가 채운다.

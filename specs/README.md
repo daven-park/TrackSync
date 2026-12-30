@@ -174,6 +174,7 @@ specs/NNN-이름/
 | [135](135-progress-logs/spec.md) | 분석 진행 로그 — 앱 로그 설정(`SETLISTER_LOG_LEVEL`), 구간 분류 조각별 완료·실패, 곡명 추천 요약 (이슈 #16) | Post-MVP | 129 | Planned |
 | [136](136-youtube-bot-retry/spec.md) | YouTube 봇 확인 자동 재시도 — 링크 조회 3번(5·10초)·다운로드 30초 대기, 10분 쿨다운, 429 제외 (집 회선은 이슈 #18) | Post-MVP | 124, 125, 135 | Planned |
 | [137](137-catalog-resolver-dedup/spec.md) | 비교 목록 도구 — 셋리스트 해석기(양방향 가수 확인·한국 상점 이름·곡명 아닌 줄)와 중복 곡 검사(번호·키·제목+가수) | Post-MVP | 127, 129 | Planned |
+| [138](138-catalog-audio-verify/spec.md) | 비교 목록 도구 — 제목만 고른 곡을 원래 방송 오디오로 검증(0.70 맞음·0.50 미만 다른 곡)·다른 판 대체(0.80)·빼기 | Post-MVP | 137 | Planned |
 
 시안 UI 2차(082~087)는 2026-12-05에 검증을 마쳤으며 서비스 테마 PR이 `develop`에 반영됐다. [UI 결정 기록](UI-ROADMAP-2026-12.md)
 

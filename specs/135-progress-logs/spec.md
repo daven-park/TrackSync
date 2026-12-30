@@ -35,7 +35,7 @@ depends_on: ["129"]
 | ID | 수용 기준 (Given / When / Then) | 요구사항 | 티어 |
 |---|---|---|---|
 | AC-1 | Given `SETLISTER_LOG_LEVEL=INFO`, When `configure_logging`, Then `setlister` 로거 수준 INFO·처리기 1개(두 번 불러도 1개). 값 없음 → 로거 그대로. 모르는 값(`LOUD`) → `ValueError` | R1 | unit |
-| AC-2 | Given 앱 시작(lifespan), When 환경값 INFO, Then `configure_logging`이 `jwt_secret()` 다음 첫 단계로 불린다 | R1 | unit |
+| AC-2 | Given 앱 시작(lifespan), When 환경값 INFO, Then `configure_logging`이 `jwt_secret()` 다음 첫 단계로 불린다 | R1 | integration |
 | AC-3 | Given 조각 3개(가운데 하나 예외), When `process_chunks`, Then INFO 시작 1줄·완료 2줄·요약 1줄, WARNING 실패 1줄(`exc_info` 있음), 메시지는 contract 1절 원문 | R2, R4 | unit |
 | AC-4 | Given 같은 입력, When `process_chunks`, Then 조각 상태·저장 구간·커밋 시점이 이전과 같다(기존 테스트 통과) | R5 | unit |
 | AC-5 | Given SUGGEST·후보 3개(추천 1·빈 결과 1·창 없음 1), When `recognize_candidates`, Then INFO 요약 1줄(contract 2절 원문). OFF면 로그 없음 | R3, R4 | unit |

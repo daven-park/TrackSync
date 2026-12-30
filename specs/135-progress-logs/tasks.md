@@ -47,6 +47,7 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 담당: Codex
 - AC: AC-5
 - 테스트: unit — tests/test_recognition_candidates.py — `test_suggest_logs_one_summary_line`(SUGGEST, 후보 3개: 추천 1·빈 결과 1·창 없음 1, 가짜 clock으로 `window_seconds` 합이 정해지게 → contract 2절 메시지 원문 1줄, 수준 INFO), `test_off_or_no_candidates_logs_nothing`(OFF, `ranker is None`, 후보 0개)
+- 유형: `test_off_or_no_candidates_logs_nothing`은 확인 테스트 — 지금도 로그가 없으므로 처음부터 통과한다(요약 로그를 더한 뒤에도 OFF·후보 0개에서 남지 않는지 지키는 용도). RED는 `test_suggest_logs_one_summary_line`으로 확인한다.
 - 수정 파일: src/setlister/recognition/candidates.py
 - 커밋: `feat(recognition): log a song suggestion summary per analysis`
 - 메모: contract 2절. `clock`을 더 부르지 않는다(`test_window_seconds_records_each_ranker_call`이 `readings` 개수로 호출 수를 센다). 시간은 `math.fsum(window_seconds)`. 기존 경고 `"Song recognition failed for track %d"`와 `test_skips_are_counted_by_reason_and_sum_to_candidates`의 `(warning,) = caplog.records`는 WARNING만 잡으므로(기본 수준) 그대로 통과해야 한다 — 그 테스트를 INFO로 바꾸지 않는다.

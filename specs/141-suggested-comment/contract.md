@@ -72,12 +72,12 @@ export function confidentSuggestion(track: ExportTrack): ExportSuggestion | null
     <span className="min-w-0 font-semibold break-words text-on-surface">{top.title}</span>
   </p>
   <p className="text-sm break-words text-on-surface-variant">
-    {top.artist}{typeof top.score === "number" && ` · 점수 ${top.score.toFixed(2)}`}{top.lowConfidence && <span className="whitespace-nowrap"> · 확신 낮음</span>}
+    {top.artist}{typeof top.score === "number" && <span className="whitespace-nowrap"> · 점수 {top.score.toFixed(2)}</span>}{top.lowConfidence && <span className="whitespace-nowrap"> · 확신 낮음</span>}
   </p>
 </div>
 ```
 
-- `확신 낮음`은 375px에서 두 줄로 나뉘지 않게 `whitespace-nowrap` 조각으로 감싼다(T7, 2027-01-01 화면 확인에서 발견).
+- `점수 0.72`(T8)와 `확신 낮음`은 375px에서 두 줄로 나뉘지 않게 `whitespace-nowrap` 조각으로 감싼다(T7, 2027-01-01 화면 확인에서 발견).
 - 배지 클래스는 기존 `곡명 미확인` 배지와 같다(글자만 `추천`). `track.artist` 줄은 곡명 없는 트랙에선 지금도 null이라 그대로 둔다.
 - `추천 곡 N개` 펼치기·라디오·확정 버튼은 바꾸지 않는다. 확정되면 `title`이 생겨 이 블록은 사라진다.
 - `candidate-summary.tsx`·`result-header.tsx`의 `곡명 미확인 N개` 집계는 그대로(title null 기준).

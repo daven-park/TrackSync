@@ -12,8 +12,8 @@
 | AC-5 | T4 |
 | AC-6, AC-7 | T5 |
 | AC-8 | T6 |
-| AC-6 (수정) | T7 |
-| AC-9 | T1~T7 |
+| AC-6 (수정) | T7, T8 |
+| AC-9 | T1~T8 |
 
 ### T1 formatComment가 확신 높은 1위 추천 곡을 선택적으로 넣는다
 
@@ -103,6 +103,19 @@
 - 수정 파일: frontend/src/components/track-list.tsx
 - 커밋: `fix(result): keep 확신 낮음 on one line`
 - 메모: contract 5절 마크업 한 곳만. VERIFY는 공통 + `frontend/`에서 `pnpm exec playwright test e2e/suggested-comment.spec.ts`.
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T8 fix: "점수 0.72"도 좁은 화면에서 끊기지 않게 한다
+
+- 담당: Codex
+- AC: AC-6
+- 테스트: unit — frontend/src/components/track-list.test.tsx — `shows the closest suggestion in place of 곡명 미확인`에 점수 조각(`/점수 0\.91/`, selector `span`)이 `whitespace-nowrap`이라는 기대를 더한다. 점수 없는 행에는 그 조각이 없다. 같은 파일의 다른 점수 기대(`점수 0.72` 등 라디오 목록 쪽)는 그대로. e2e — frontend/e2e/suggested-comment.spec.ts — 행 A의 `getByText("가수 A · 점수 0.91", { exact: true })`는 요소가 나뉘므로 T7과 같은 `filter({ hasText })` 방식으로 바꾼다
+- 수정 파일: frontend/src/components/track-list.tsx
+- 커밋: `fix(result): keep the suggestion score on one line`
+- 메모: contract 5절 마크업. 2027-01-01 T7 화면에서 375px에 `점수`와 `0.72`가 다른 줄로 나뉨. VERIFY는 공통 + `frontend/`에서 `pnpm exec playwright test e2e/suggested-comment.spec.ts`.
 - [ ] RED
 - [ ] GREEN
 - [ ] VERIFY

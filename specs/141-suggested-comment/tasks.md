@@ -12,8 +12,8 @@
 | AC-5 | T4 |
 | AC-6, AC-7 | T5 |
 | AC-8 | T6 |
-| AC-6 (수정) | T7, T8 |
-| AC-9 | T1~T8 |
+| AC-6 (수정) | T7, T8, T9 |
+| AC-9 | T1~T9 |
 
 ### T1 formatComment가 확신 높은 1위 추천 곡을 선택적으로 넣는다
 
@@ -116,6 +116,19 @@
 - 수정 파일: frontend/src/components/track-list.tsx
 - 커밋: `fix(result): keep the suggestion score on one line`
 - 메모: contract 5절 마크업. 2027-01-01 T7 화면에서 375px에 `점수`와 `0.72`가 다른 줄로 나뉨. VERIFY는 공통 + `frontend/`에서 `pnpm exec playwright test e2e/suggested-comment.spec.ts`.
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T9 fix: 가수와 점수를 다른 줄로 나눈다
+
+- 담당: Codex
+- AC: AC-6
+- 테스트: unit — frontend/src/components/track-list.test.tsx — `shows the closest suggestion in place of 곡명 미확인`의 기대를 contract 5절(T9) 마크업에 맞춘다: 가수 줄 `가수 A`(text-sm), 점수 줄 `점수 0.91`(text-xs, 두 조각 `whitespace-nowrap`), 낮은 점수 행은 점수 줄이 `점수 0.72 · 확신 낮음`(toHaveTextContent), 점수 없는 행은 점수 줄 없음, 흐림(`opacity-60`)은 블록 전체. e2e — frontend/e2e/suggested-comment.spec.ts — 행 A `가수 A`와 `점수 0.91`, 행 B `점수 0.72 · 확신 낮음`(hasText)로 바꾸고 흐림은 블록에서 본다
+- 수정 파일: frontend/src/components/track-list.tsx
+- 커밋: `fix(result): put the suggestion score on its own line`
+- 메모: contract 5절 그대로. 라디오 목록 쪽(`추천 곡 N개` 안)의 `점수 0.72 · 확신 낮음` 표시는 바꾸지 않는다. VERIFY는 공통 + `frontend/`에서 `pnpm exec playwright test e2e/suggested-comment.spec.ts`. 다크 375px 스크린샷에서 가수·점수 줄이 중간에 끊기지 않는지 본다.
 - [ ] RED
 - [ ] GREEN
 - [ ] VERIFY

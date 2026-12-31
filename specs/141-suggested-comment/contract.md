@@ -71,13 +71,17 @@ export function confidentSuggestion(track: ExportTrack): ExportSuggestion | null
     <span className="w-fit shrink-0 rounded-full border border-secondary px-2 py-0.5 text-xs font-semibold break-keep text-secondary">추천</span>
     <span className="min-w-0 font-semibold break-words text-on-surface">{top.title}</span>
   </p>
-  <p className="text-sm break-words text-on-surface-variant">
-    {top.artist}{typeof top.score === "number" && <span className="whitespace-nowrap"> · 점수 {top.score.toFixed(2)}</span>}{top.lowConfidence && <span className="whitespace-nowrap"> · 확신 낮음</span>}
-  </p>
+  <p className="text-sm break-words text-on-surface-variant">{top.artist}</p>
+  {typeof top.score === "number" && (
+    <p className="text-xs text-on-surface-variant">
+      <span className="whitespace-nowrap">점수 {top.score.toFixed(2)}</span>
+      {top.lowConfidence && <span className="whitespace-nowrap"> · 확신 낮음</span>}
+    </p>
+  )}
 </div>
 ```
 
-- `점수 0.72`(T8)와 `확신 낮음`은 375px에서 두 줄로 나뉘지 않게 `whitespace-nowrap` 조각으로 감싼다(T7, 2027-01-01 화면 확인에서 발견).
+- (T9) 가수와 점수를 다른 줄로 둔다 — 한 줄이면 375px에서 가수 이름·점수가 중간에서 끊겼다(T7·T8 화면). 점수 줄의 `점수 0.72`와 `확신 낮음`은 두 줄로 나뉘지 않게 `whitespace-nowrap` 조각으로 감싼다(T7, 2027-01-01 화면 확인에서 발견).
 - 배지 클래스는 기존 `곡명 미확인` 배지와 같다(글자만 `추천`). `track.artist` 줄은 곡명 없는 트랙에선 지금도 null이라 그대로 둔다.
 - `추천 곡 N개` 펼치기·라디오·확정 버튼은 바꾸지 않는다. 확정되면 `title`이 생겨 이 블록은 사라진다.
 - `candidate-summary.tsx`·`result-header.tsx`의 `곡명 미확인 N개` 집계는 그대로(title null 기준).
@@ -89,5 +93,5 @@ export function confidentSuggestion(track: ExportTrack): ExportSuggestion | null
 - 트랙 A(start 10): `별빛/가수 A` 0.91, `푸른 밤/가수 B` 0.55, `꿈의 끝/가수 C` 0.50
 - 트랙 B(start 20): `새벽/가수 D` 0.72, `노을/가수 E` 0.60, `바다/가수 F` 0.40
 
-기대: 행 A에 `추천`·`별빛`·`가수 A · 점수 0.91`, 행 B에 `가수 D · 점수 0.72 · 확신 낮음`. 미리보기(`댓글 미리보기`)에 `가수 A - 별빛` 줄이 있고 `새벽`은 없다.
+기대(T9 뒤): 행 A에 `추천`·`별빛`·`가수 A`·`점수 0.91`, 행 B에 `가수 D`·`점수 0.72 · 확신 낮음`. 미리보기(`댓글 미리보기`)에 `가수 A - 별빛` 줄이 있고 `새벽`은 없다.
 `추천 곡 포함` 체크 해제 → `별빛` 줄이 사라진다. 콘솔 오류 0. 스크린샷 라이트·다크 375px.

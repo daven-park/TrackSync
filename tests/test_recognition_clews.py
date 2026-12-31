@@ -245,3 +245,28 @@ def test_song_scores_takes_best_reference_per_song() -> None:
     ranked = clews.song_scores(query, references, ["b", "b", "a", "c"])
     assert [song_id for song_id, _ in ranked] == ["a", "b", "c"]
     assert [score for _, score in ranked] == pytest.approx([0.9, 0.9, 0.4])
+
+
+def test_indexed_song_scores_matches_song_scores() -> None:
+    rng = np.random.default_rng(140)
+    query = clews.normalized(rng.standard_normal((3, 8)).astype(np.float32))
+    references = clews.normalized(rng.standard_normal((40, 8)).astype(np.float32))
+    ids = np.array(list("abcdefg") * 5 + list("abcde"))
+    rng.shuffle(ids)
+    references[(ids == "a") | (ids == "b")] = references[0]
+    reference_ids = ids.tolist()
+
+    expected = clews.song_scores(query, references, reference_ids)
+    assert clews.indexed_song_scores(query, clews.song_index(references, reference_ids)) == expected
+    tied_ids = [song_id for song_id, _ in expected if song_id in ("a", "b")]
+    assert tied_ids == ["a", "b"]
+
+
+def test_song_index_sorts_once_by_song_id() -> None:
+    references = np.arange(40, dtype=np.float32).reshape(5, 8)
+    index = clews.song_index(references, ["c", "a", "b", "a", "c"])
+
+    assert index.song_ids == ("a", "b", "c")
+    np.testing.assert_array_equal(index.starts, [0, 2, 3])
+    assert index.starts.dtype == np.intp
+    np.testing.assert_array_equal(index.references, references[[1, 3, 2, 0, 4]])

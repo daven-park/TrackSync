@@ -1,7 +1,7 @@
 ---
 id: "142"
 title: 대체된 진행 이벤트를 보냄 표시할 때 오류로 보지 않기(#19), 분석 실패를 한 줄 경고로 남기기(#23)
-status: Planned
+status: Done
 milestone: Post-MVP
 domains: [ING]
 prd: [FR-07, NFR-10]
@@ -58,4 +58,15 @@ depends_on: ["111", "116", "136"]
 
 ## 검증 기록
 
-spec-verify가 채운다.
+- 날짜: 2027-01-01. 커밋 범위: `00aa4cf..9da083b`(T1 `5136f66`, T2 `1f87e2a`, T3 `9da083b`).
+- 백엔드 전체(T3 VERIFY): `3341 passed, 5 skipped`, `Required test coverage of 100% reached. Total coverage: 100.00%`. ruff·format·mypy 통과.
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1·AC-2 | `test_mark_event_sent_ignores_a_superseded_progress_event`, 기존 `event is not pending`(이미 sent) 기대 | 통과 |
+| AC-3 | `test_progress_recorded_while_sending_is_sent_next_pass`(가짜 MLflow가 진행 지표를 받는 순간 새 진행 기록 → `DELIVERED`, 임대 풀림, 다음 패스에서 진행 2 전송) | 통과 |
+| AC-4 | `test_run_youtube_job_logs_a_failure_in_one_line`, `test_run_upload_job_logs_a_failure_in_one_line` | 통과 |
+| AC-5 | 위 전체 수치, `test_activated_app_uploads_a_fresh_analysis_end_to_end` 단독 20번 통과(`.agent-reports/142-T2-repeat.log`) | 통과 |
+
+- 계약 대조: 1절(`LeaseLostError`는 먼저 다시 던짐)·3절(메시지 원문, `exc_info` 없음) 일치. `Any`·`# type: ignore`·`cast` 없음.
+- 진행 중 발견: T1 첫 인계가 무관한 실패로 멈춤 — 이 PC의 git 전역 `core.autocrlf=true` 때문에 브랜치 전환 때 `deploy/yt-dlp-pot.conf` 작업 사본이 CRLF가 되어 `test_config_points_yt_dlp_at_the_provider`가 실패. 작업 사본만 LF로 되돌렸다(저장소 변경 없음).

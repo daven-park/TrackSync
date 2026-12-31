@@ -178,7 +178,7 @@ specs/NNN-이름/
 | [139](139-catalog-collectors/spec.md) | 비교 목록 도구 — 출처값·해석 파일 여러 개·TJ·KY·iTunes 차트·영상 지정 수집·확인된 가수 인기곡(가수당 25곡) | Post-MVP | 137, 138 | Done |
 | [140](140-dev-catalog-5915/spec.md) | Dev 곡 목록 5,915곡(clews-140) 반영 — 곡별 점수 numpy, "확신 낮음" 0.80, 140 우선 배포 | Post-MVP | 129, 137, 138, 139 | Done |
 | [141](141-suggested-comment/spec.md) | 곡명 미확인 트랙에 가장 비슷한 추천 곡 표시, 확신 높은(0.80 이상) 추천 곡을 댓글에 자동 포함(체크박스 기본 켜짐) | Post-MVP | 014, 080, 123, 140 | Done |
-| [142](142-tracking-race-and-job-logs/spec.md) | 대체된 진행 이벤트 보냄 표시를 오류로 보지 않기(#19 간헐 실패), 분석 실패를 한 줄 경고로(#23) | Post-MVP | 111, 116, 136 | Planned |
+| [142](142-tracking-race-and-job-logs/spec.md) | 대체된 진행 이벤트 보냄 표시를 오류로 보지 않기(#19 간헐 실패), 분석 실패를 한 줄 경고로(#23) | Post-MVP | 111, 116, 136 | Done |
 
 시안 UI 2차(082~087)는 2026-12-05에 검증을 마쳤으며 서비스 테마 PR이 `develop`에 반영됐다. [UI 결정 기록](UI-ROADMAP-2026-12.md)
 

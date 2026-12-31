@@ -731,11 +731,14 @@ def process_youtube_job(
 def run_youtube_job(source_id: int, url: str, *, processor: ChunkProcessor = stub_processor) -> None:
     """Entry point for `BackgroundTasks` -- wires its own DB session."""
     timer = fresh_analysis_timer()
-    with SessionLocal() as session:
-        if timer is None:
-            process_youtube_job(session, source_id, url, processor=processor)
-        else:
-            process_youtube_job(session, source_id, url, processor=processor, timer=timer)
+    try:
+        with SessionLocal() as session:
+            if timer is None:
+                process_youtube_job(session, source_id, url, processor=processor)
+            else:
+                process_youtube_job(session, source_id, url, processor=processor, timer=timer)
+    except Exception as exc:
+        logger.warning("Analysis failed for source %d: %s", source_id, type(exc).__name__)
 
 
 def process_upload_job(
@@ -781,8 +784,11 @@ def run_upload_job(
 ) -> None:
     """Entry point for `BackgroundTasks` -- wires its own DB session."""
     timer = fresh_analysis_timer()
-    with SessionLocal() as session:
-        if timer is None:
-            process_upload_job(session, source_id, uploaded_path, processor=processor)
-        else:
-            process_upload_job(session, source_id, uploaded_path, processor=processor, timer=timer)
+    try:
+        with SessionLocal() as session:
+            if timer is None:
+                process_upload_job(session, source_id, uploaded_path, processor=processor)
+            else:
+                process_upload_job(session, source_id, uploaded_path, processor=processor, timer=timer)
+    except Exception as exc:
+        logger.warning("Analysis failed for source %d: %s", source_id, type(exc).__name__)

@@ -1,3 +1,4 @@
+import logging
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -120,6 +121,29 @@ def test_run_upload_job_wires_its_own_session(tmp_path, monkeypatch):
         source = check_session.get(SourceRecord, source_id)
         assert source.status == "done"
     processor.assert_called_once_with(str(chunk_paths[0].path))
+
+
+def test_run_upload_job_logs_a_failure_in_one_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    engine = make_engine("sqlite:///:memory:")
+    monkeypatch.setattr(pipeline_module, "SessionLocal", sessionmaker(bind=engine))
+    monkeypatch.setattr(
+        pipeline_module, "process_upload_job", Mock(side_effect=RuntimeError("secret detail"))
+    )
+    try:
+        with caplog.at_level(logging.WARNING, logger="setlister.ingest.pipeline"):
+            run_upload_job(7, tmp_path / "upload.mp4")
+    finally:
+        engine.dispose()
+
+    assert len(caplog.records) == 1
+    record = caplog.records[0]
+    assert record.levelno == logging.WARNING
+    assert record.name == "setlister.ingest.pipeline"
+    assert record.getMessage() == "Analysis failed for source 7: RuntimeError"
+    assert record.exc_info is None
+    assert "secret detail" not in record.getMessage()
 
 
 def test_process_upload_job_processes_recorded_chunks(session, tmp_path):

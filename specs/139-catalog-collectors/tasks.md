@@ -10,7 +10,7 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 | AC-2 | T2 |
 | AC-3 | T3 |
 | AC-4 | T3 |
-| AC-5 | T4 |
+| AC-5 | T4, T8 |
 | AC-6 | T5 |
 | AC-7 | T6 |
 | AC-8 | T1~T6 |
@@ -89,6 +89,19 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: src/setlister/recognition/history.py
 - 커밋: `feat(catalog): add popular songs of confirmed artists`
 - 메모: contract 5절. `ItunesClient.artist_tracks`(itunes.py 182줄)·`lookup_tracks`·`usable` 재사용. 가짜 클라이언트를 `history.ItunesClient` monkeypatch로 넣는다(기존 resolve CLI 테스트 방식).
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T8 fix: 차트 해석에는 곡명 아닌 줄 거르기를 쓰지 않는다
+
+- 담당: Codex
+- AC: AC-5
+- 테스트: unit — tests/test_recognition_history_charts.py — `test_resolve_chart_origin_keeps_ost_titles`(`--origin chart`로 `"천상연(웹툰 OST)(이창섭)"` 같은 OST 줄이 해석 대상이 되고 요약 `not_song`이 0, 같은 줄을 `--origin channel`로 하면 `not_song` 1)
+- 수정 파일: src/setlister/recognition/history.py
+- 커밋: `fix(catalog): keep OST chart rows when resolving charts`
+- 메모: contract 3절 추가 줄. `_resolve`의 `is_not_song` 세 곳(184·196·201줄 근처) 모두 `args.origin != "chart"`일 때만.
 - [ ] RED
 - [ ] GREEN
 - [ ] VERIFY

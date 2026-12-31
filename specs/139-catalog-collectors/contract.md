@@ -52,6 +52,7 @@ history charts --out OUT --tj-from YYYY-MM [--no-ky] [--no-itunes]
 - TJ: `month_ranges(tj-from, 오늘)` × `TJ_GENRES` 요청, KY: `KY_PERIODS` 요청, iTunes 차트 1번. 모든 요청 사이 `sleep(REQUEST_INTERVAL_SECONDS)`(주입 가능).
 - 한 요청이 실패(HTTP 오류·JSON 오류)하면 경고 로그 후 그 요청만 건너뛴다.
 - `OUT/setlists.json` = `[asdict(chart_setlist(모든 행))]`(출처 `"chart"`). 요약 출력 `{"tj": 행 수, "ky": 행 수, "itunes": 행 수, "unique": 고유 곡 수}`.
+- `history resolve --origin chart`일 때는 `is_not_song`을 적용하지 않는다(차트 곡명에는 "(드라마 OST)"처럼 OST·OP가 들어가는 정상 곡이 많다 — 2026-12-31 실제 수집에서 121줄이 빠졌다). 다른 출처는 지금처럼 적용한다.
 - 이 파일을 `history resolve`에 넣으면 줄마다 가수가 있으므로 137 가수 확인 경로로 해석된다. 해석 결과 곡의 `origin`은 `chart`로 둔다: `history resolve --origin chart`(기본 `channel`)를 더한다.
 
 ## 4. `history collect --video`

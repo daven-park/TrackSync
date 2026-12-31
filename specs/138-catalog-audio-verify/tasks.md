@@ -13,7 +13,7 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 | AC-4 | T2 |
 | AC-5 | T2 |
 | AC-6 | T3 |
-| AC-7 | T4 |
+| AC-7 | T4, T6 |
 | AC-8 | T1~T4 |
 | AC-9 | T5 |
 
@@ -64,6 +64,19 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: src/setlister/recognition/history.py
 - 커밋: `feat(catalog): verify title-only songs against their source streams`
 - 메모: contract 3절. 기존 `_download`·`_decode`·`run_ffmpeg`·`load_embed`·`query_windows` 방식을 재사용한다. 실제 기본값(yt-dlp·ffmpeg 서브프로세스, `ItunesClient`)과 주입 지점을 나눠 커버리지 100%를 지킨다(기본값 연결은 기존 `main` 테스트처럼 monkeypatch로 확인). 출력 요약 키 순서는 contract 그대로.
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T6 fix: 실제 실행 견고성 — 짧은 구간·받는 중 파일·미리듣기 실패
+
+- 담당: Codex
+- AC: AC-7
+- 테스트: unit — tests/test_recognition_history_verify.py — `test_verify_uses_the_real_clip_length`(가짜 ffmpeg가 요청보다 짧은 wav를 만들면 그 길이로 창을 만든다, 0.5초면 그 줄은 건너뛰고 경고), `test_verify_ignores_partial_downloads`(`<id>.temp.m4a`·`<id>.m4a.part`·0바이트 파일만 있으면 다시 받는다), `test_verify_skips_a_song_whose_preview_fails`(검증 곡 미리듣기 실패 → 그 곡 skipped·다음 곡 계속, 대체 후보 하나 실패 → 그 후보만 빠짐, `alternatives`의 `ItunesError` → 대체 없음으로 뺌)
+- 수정 파일: src/setlister/recognition/history.py
+- 커밋: `fix(catalog): keep audio verification running on short spans and failed downloads`
+- 메모: contract 3-1절. 기존 `_duration`(wav 길이)·`_decode` 재사용. 기존 verify 테스트(178~420줄)의 가짜 ffmpeg가 길이가 맞는 wav를 만드는지 보고, 아니면 그 가짜가 요청 길이만큼 wav를 쓰도록 고친다(그 파일만, 기대값은 그대로).
 - [ ] RED
 - [ ] GREEN
 - [ ] VERIFY

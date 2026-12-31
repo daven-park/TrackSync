@@ -79,4 +79,12 @@ history verify --setlists SETLISTS --lines LINES --resolved RESOLVED --base BUND
    - `verified.json`: 입력 순서대로 — VERIFIED·UNCLEAR·SKIPPED는 그대로, WRONG은 대체 곡(`match="audio"`) 또는 빠짐. 검증 대상이 아닌 곡(`--all` 없을 때 `match="artist"`)도 그대로 둔다.
    - `verify-report.json`: `[{"song_id", "title", "artist", "verdict", "scores": [줄별 점수], "replacement": song_id|null, "replacement_score": float|null}]`.
    - 표준 출력 요약: `{"verified": n, "unclear": n, "replaced": n, "dropped": n, "skipped": n}`.
+### 3-1. 실제 실행에서 드러난 견고성 (2026-12-31 수정)
+
+채널 방송 30편 검증이 `ValueError("empty CLEWS window")`로 멈췄다(셋리스트 시각이 방송 끝 근처·밖이라 자른 오디오가 요청 길이보다 짧음). 고친다:
+
+1. **창은 실제 자른 길이로**: ffmpeg로 자른 뒤 wav 길이(`_duration(clip)`)를 읽어 `window_starts(실제 길이)`로 임베딩한다. 실제 길이가 1초 미만이면 그 줄은 점수 없이 건너뛴다(경고 로그 `"검증 구간이 너무 짧아 건너뜁니다: %s %s"` — 영상 id, 시각).
+2. **받는 중이던 파일은 쓰지 않는다**: `DIR/<video_id>.*` 중 이름이 `.part`·`.ytdl`·`.temp.`를 포함하거나 크기가 0인 파일은 기존 오디오로 보지 않는다.
+3. **곡 미리듣기 실패는 그 곡만 건너뛴다**: 검증할 곡의 미리듣기 받기·임베딩이 실패하면 그 곡은 `skipped`(점수 빈 목록)로 두고 계속한다. 대체 후보 하나가 실패하면 그 후보만 뺀다. `alternatives`가 `ItunesError`를 내면 대체 후보 없음으로 본다.
+
 - 다운로드·ffmpeg·임베딩·iTunes는 CLI 함수 인자로 주입 가능하게 만든다(테스트는 가짜). 기본값은 실제 구현.

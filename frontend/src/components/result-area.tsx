@@ -40,8 +40,9 @@ export function ResultArea({
 }: Props) {
   const input = { tracks, durationSeconds, sourceTitle };
   const [format, setFormat] = useState<CommentFormat>("standard");
+  const [includeSuggestions, setIncludeSuggestions] = useState(true);
   const [query, setQuery] = useState("");
-  const comment = formatComment(input, format);
+  const comment = formatComment(input, format, { includeSuggestions });
   // null = playback has not started yet, so no track is "now playing" (specs/029 R6) instead of track 1 at t=0.
   const [playback, setPlayback] = useState(INITIAL_PLAYBACK);
   const [command, setCommand] = useState<PlayerCommand | null>(null);
@@ -90,7 +91,7 @@ export function ResultArea({
           ? " lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto lg:overscroll-y-contain lg:[&>*]:shrink-0"
           : ""}`}
       >
-        <CopyCard jobId={jobId} text={comment} input={input} onAddTrack={focusAddTrack} format={format} onFormatChange={setFormat} />
+        <CopyCard jobId={jobId} text={comment} input={input} onAddTrack={focusAddTrack} format={format} onFormatChange={setFormat} includeSuggestions={includeSuggestions} onIncludeSuggestionsChange={setIncludeSuggestions} />
         <div className={`${CARD} flex flex-col gap-4 p-4 md:p-6`}>
           <h2 className="flex items-center gap-2 text-lg font-semibold text-on-surface">
             <ListMusic aria-hidden="true" className="size-5 shrink-0 text-secondary" />

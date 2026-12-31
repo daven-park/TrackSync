@@ -9,13 +9,15 @@ import { ShareCard } from "./share-card";
 import { ExportButtons } from "./export-buttons";
 import { BUTTON_OUTLINE_SM, BUTTON_PRIMARY_LG, CARD, FOCUS, ICON } from "./ui";
 
-export function CopyCard({ jobId, text, input, onAddTrack, format, onFormatChange }: {
+export function CopyCard({ jobId, text, input, onAddTrack, format, onFormatChange, includeSuggestions, onIncludeSuggestionsChange }: {
   jobId: number;
   text: string;
   input: ExportInput;
   onAddTrack: () => void;
   format: CommentFormat;
   onFormatChange: (format: CommentFormat) => void;
+  includeSuggestions: boolean;
+  onIncludeSuggestionsChange: (value: boolean) => void;
 }): JSX.Element {
   return (
     <section aria-label="유튜브 댓글용 타임스탬프" className={`${CARD} @container flex flex-col gap-4 p-4 md:p-6`}>
@@ -36,10 +38,15 @@ export function CopyCard({ jobId, text, input, onAddTrack, format, onFormatChang
           {COMMENT_FORMATS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
         </select>
       </div>
+      <label className="flex w-fit cursor-pointer items-center gap-2 text-sm text-on-surface">
+        <input type="checkbox" className={`accent-secondary ${FOCUS}`} checked={includeSuggestions}
+          onChange={(event) => onIncludeSuggestionsChange(event.target.checked)} />
+        추천 곡 포함
+      </label>
       <CommentPreview text={text} />
       <CopyButton text={text} label="전체 복사" className={BUTTON_PRIMARY_LG} icon={Copy} />
       <div className="grid grid-cols-3 gap-2 [&>div>button]:px-1 [&>button]:px-1 @max-[19rem]:[&>div>button>svg]:hidden @max-[19rem]:[&>button>svg]:hidden">
-        <ExportButtons input={input} format={format} />
+        <ExportButtons input={input} format={format} includeSuggestions={includeSuggestions} />
         <ShareCard key={jobId} jobId={jobId} />
         <button type="button" className={`${BUTTON_OUTLINE_SM} col-span-full`} onClick={onAddTrack}>
           <Plus aria-hidden="true" className={ICON} />

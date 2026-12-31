@@ -25,10 +25,10 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: src/setlister/catalog/setlist.py
 - 커밋: `feat(catalog): split setlist names into aliases and flag non-song lines`
 - 메모: contract 1절. 기존 `parse_setlist`·`_parts`·`is_songlike`는 바꾸지 않는다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T2 해석기가 가수를 미국·한국 상점 이름으로 확인하고 한국 이름으로 저장한다
 
@@ -39,10 +39,10 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 기존 테스트 변경: tests/test_recognition_history.py `test_resolve_cli_counts_raw_once_and_deduplicates_songs` — 115~130줄 `FakeItunesClient`에 `search_tracks(term, country="US")`·`lookup_tracks(ids, country="KR")`를 더해(같은 가짜 곡을 돌려주게) 새 해석기로 같은 결과가 나오게 하고, 152~163줄 `resolved.json` 기대 항목에 `"us_title"`·`"us_artist"`를 더한다. 그 테스트의 의도(같은 원문 줄은 한 번 세고 곡은 중복 없이)는 바꾸지 않는다. `find_track`은 더 쓰지 않으면 지운다.
 - 커밋: `feat(catalog): resolve setlist songs with artist checks on both stores`
 - 메모: contract 2절. `ResolvedSong`의 새 필드는 기본값 `""`로 끝에 둔다 — `tests/test_catalog_origin.py`·`tests/test_recognition_extend.py`·`tests/test_recognition_history.py`의 기존 7개 인자 생성자가 그대로 통과해야 한다. `history.py`는 T3에서 바꾸므로, 이 태스크에서 `history.py`가 지운 `candidates`/`FindTrack`을 import하면 그 import만 고치지 말고 STOPPED로 알린다(지금은 `resolve`만 import한다). `ItunesClient`는 이미 `search_tracks`·`lookup_tracks`를 가진다(`catalog/itunes.py` 155·187줄).
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T3 해석 CLI가 곡명 아닌 줄을 세고 새 필드를 남긴다
 
@@ -52,10 +52,10 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: src/setlister/recognition/history.py
 - 커밋: `feat(catalog): count non-song lines and keep store names in history resolve`
 - 메모: contract 3절. 기존 resolve CLI 테스트가 요약 JSON을 통째로 비교하면 새 키를 더해 고친다(그 파일만). 클라이언트는 지금처럼 `ItunesClient(http)`.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T4 번들 빌더가 같은 곡을 다시 넣지 않는다
 
@@ -66,10 +66,10 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 기존 테스트 변경(미리 찾음): tests/test_catalog_origin.py·tests/test_recognition_history.py가 `build_bundle`·`BuildReport`를 쓴다. `BuildReport`를 위치 인자로 만들거나 `history build` 출력 JSON(`asdict`)을 통째로 비교하는 곳은 새 필드 `skipped_same_song`(빈 목록 또는 해당 값)을 더해 고친다. 두 파일의 테스트 의도는 바꾸지 않는다. 기존 테스트의 catalog.json 항목에 `title`·`artist`가 없으면 그 픽스처에 더한다.
 - 커밋: `feat(catalog): skip songs already in the bundle by key or title and artist`
 - 메모: contract 4절. `from setlister.catalog.itunes import song_key`, `from setlister.catalog.text import core_title, same_artist`. 기존 항목은 `_ReferenceSong`에 `title`·`artist`를 더해 읽는다(기존 069 catalog.json 항목에 둘 다 있다). `BuildReport` 새 필드는 마지막에. 기존 테스트가 `BuildReport(...)`를 위치 인자로 만들면 그 테스트에 새 인자를 더한다(그 파일만).
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T6 fix: 하이픈 우선·붙은 이름·셋리스트 형식으로 제목만 찾기
 
@@ -79,10 +79,10 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: src/setlister/catalog/resolve.py, src/setlister/recognition/history.py
 - 커밋: `fix(catalog): prefer the dash split and resolve title-only lines by setlist format`
 - 메모: contract 2-1절·3-1절. `resolve_with_side`의 쪽 값: 하이픈 줄에서 가수가 왼쪽이면 `"left"`, 오른쪽이면 `"right"`, 괄호 가수면 `"paren"`, 제목만이면 `"title"`. CLI 요약 출력 키는 그대로. 수정 파일 2개 이유: 해석 규칙과 그것을 두 단계로 부르는 CLI가 한 동작이고, 따로 커밋하면 중간에 CLI가 제목만 곡을 잃는다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T5 129 셋리스트로 저장소 도구 결과 비교
 

@@ -25,10 +25,10 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: src/setlister/recognition/history.py
 - 커밋: `feat(catalog): record setlist lines with the chosen song in history resolve`
 - 메모: contract 1절. 기존 `test_resolve_cli_counts_raw_once_and_deduplicates_songs`·137-T3의 요약 테스트는 lines.json이 새 파일이라 그대로 통과해야 한다(출력 파일 목록을 통째로 비교하는 곳이 있으면 그 테스트에 lines.json을 더한다 — 같은 파일).
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T2 검증 규칙: 구간·창·점수·판정·대체 고르기
 
@@ -38,10 +38,10 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: src/setlister/recognition/verify.py, src/setlister/catalog/resolve.py
 - 커밋: `feat(catalog): add the audio verification rules`
 - 메모: contract 2절(`alternatives` 제외 — T3). `resolve.py`는 `match`의 Literal에 `"audio"`만 더한다. `normalized`는 `setlister.recognition.clews`에서 가져온다. 수정 파일이 2개인 이유: 판정이 대체 곡(`match="audio"`)을 다루므로 Literal이 함께 필요하다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T3 같은 제목의 다른 판 후보를 찾는다
 
@@ -51,10 +51,10 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: src/setlister/recognition/verify.py
 - 커밋: `feat(catalog): find other versions of a wrongly matched song`
 - 메모: contract 2절 `alternatives`. 가짜 클라이언트는 137 `tests/test_catalog_resolve.py`의 `TrackSource` 가짜를 본뜬다. `core_title`은 `setlister.catalog.text`.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T4 history verify CLI
 
@@ -64,10 +64,10 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: src/setlister/recognition/history.py
 - 커밋: `feat(catalog): verify title-only songs against their source streams`
 - 메모: contract 3절. 기존 `_download`·`_decode`·`run_ffmpeg`·`load_embed`·`query_windows` 방식을 재사용한다. 실제 기본값(yt-dlp·ffmpeg 서브프로세스, `ItunesClient`)과 주입 지점을 나눠 커버리지 100%를 지킨다(기본값 연결은 기존 `main` 테스트처럼 monkeypatch로 확인). 출력 요약 키 순서는 contract 그대로.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T6 fix: 실제 실행 견고성 — 짧은 구간·받는 중 파일·미리듣기 실패
 
@@ -77,10 +77,10 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: src/setlister/recognition/history.py
 - 커밋: `fix(catalog): keep audio verification running on short spans and failed downloads`
 - 메모: contract 3-1절. 기존 `_duration`(wav 길이)·`_decode` 재사용. 기존 verify 테스트(178~420줄)의 가짜 ffmpeg가 길이가 맞는 wav를 만드는지 보고, 아니면 그 가짜가 요청 길이만큼 wav를 쓰도록 고친다(그 파일만, 기대값은 그대로).
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T5 129 데이터로 실제 검증
 

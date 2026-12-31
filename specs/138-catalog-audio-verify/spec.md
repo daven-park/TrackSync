@@ -1,7 +1,7 @@
 ---
 id: "138"
 title: 비교 목록 도구 — 제목만 고른 곡을 원래 방송 오디오로 검증·대체
-status: Planned
+status: Done
 milestone: Post-MVP
 domains: [REC]
 prd: [FR-15]
@@ -78,4 +78,17 @@ depends_on: ["137"]
 
 ## 검증 기록
 
-spec-verify가 채운다.
+- 날짜: 2026-12-30~31. 커밋 범위: `e2b7741..eacb4a5`.
+- 전체 테스트: PR #20 CI 실행 52995412815(커밋 `df8a73e`): 백엔드 단위 `2405 passed`, 통합 `944 passed`, `Required test coverage of 100% reached. Total coverage: 100.00%`, e2e `12 passed, 1 skipped`; 프런트엔드 `Test Files 92 passed (92)`, `All files 100 | 100 | 100 | 100`, Playwright `56 passed`.
+
+| AC | 테스트·확인 | 결과 |
+|---|---|---|
+| AC-1 | `test_resolve_writes_lines_with_next_seconds` | 통과 |
+| AC-2~AC-5 | `tests/test_recognition_verify.py`(구간·창·점수·판정·대체) | 통과 |
+| AC-6 | `test_alternatives_keep_same_title_with_previews_up_to_12`, `test_alternatives_use_us_names_when_the_korean_lookup_fails` | 통과 |
+| AC-7 | `tests/test_recognition_history_verify.py`(유지·대체·빼기, 다운로드 한 번, 실패 영상, `--all`, 짧은 구간·받는 중 파일·미리듣기 실패) | 통과 |
+| AC-8 | 전체·커버리지 100% | 통과 |
+| AC-9 | 129 셋리스트 실제 검증(위 표), 139 채널·Dev 방송 실제 검증 | 통과 |
+
+- 계약 대조: 태스크마다 diff를 계약과 대조해 일치. `Any`·`# type: ignore`·`cast` 없음. 실제 실행에서 방송 끝을 넘는 구간에서 멈춘 문제를 T6로 고쳤다. 대체 판 검색어에 셋리스트 원문 제목을 쓰는 개선은 후속.
+

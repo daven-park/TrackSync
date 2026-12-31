@@ -1,7 +1,7 @@
 ---
 id: "136"
 title: YouTube 봇 확인 자동 재시도 — 링크 조회·다운로드
-status: Planned
+status: Done
 milestone: Post-MVP
 domains: [ING]
 prd: [FR-01]
@@ -67,4 +67,16 @@ depends_on: ["124", "125", "135"]
 
 ## 검증 기록
 
-spec-verify가 채운다.
+- 날짜: 2026-12-30~2027-01-01. 커밋 범위: `0c3ebfb..e551ff8`.
+- 전체 테스트: PR #20 CI 실행 52995412815(커밋 `df8a73e`): 백엔드 단위 `2405 passed`, 통합 `944 passed`, `Required test coverage of 100% reached. Total coverage: 100.00%`, e2e `12 passed, 1 skipped`; 프런트엔드 `Test Files 92 passed (92)`, `All files 100 | 100 | 100 | 100`, Playwright `56 passed`.
+
+| AC | 테스트·확인 | 결과 |
+|---|---|---|
+| AC-1·AC-5 | `test_is_bot_check_matches_only_the_sign_in_prompt`, `test_download_bot_check_is_a_transient_bot_check_error`, `test_bot_check_cooldown_blocks_retries_for_ten_minutes` | 통과 |
+| AC-2~AC-4·AC-9 | `test_probe_retries_the_bot_check_then_succeeds`, `test_probe_gives_up_after_three_bot_checks`, `test_probe_does_not_retry_other_failures`, `test_probe_skips_retries_during_the_cooldown` | 통과 |
+| AC-6·AC-9 | `test_retry_calls_on_retry_before_each_wait`, `test_youtube_download_waits_and_logs_between_bot_check_retries`, 쿨다운 두 테스트 | 통과 |
+| AC-7 | 전체·커버리지 100% | 통과 |
+| AC-8 | Dev 작업 7 `YouTube lookup: access, retry 2/3 in 5s` 뒤 성공, 작업 8 `YouTube download: access, retry 2/3·3/3 in 30s` 뒤 성공 | 통과 |
+
+- 계약 대조: 태스크마다 diff를 계약과 대조해 일치. `Any`·`# type: ignore`·`cast` 없음. 사용자 질문(재시도가 IP 차단을 키우는가)에 따라 10분 쿨다운·429 제외를 넣었다. 근본 대책은 이슈 #18.
+

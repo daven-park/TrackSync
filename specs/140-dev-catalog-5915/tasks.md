@@ -22,10 +22,10 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: src/setlister/recognition/clews.py
 - 커밋: `perf(recognition): gather per-song best scores with numpy`
 - 메모: contract 1절. 기존 `song_scores`는 지우지 않는다. 정렬 키 `(-score, song_id)`가 지금과 똑같아야 한다(같은 점수면 곡 id 오름차순).
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T2 clews-140 번들 해시를 고정한다
 
@@ -35,10 +35,10 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: src/setlister/recognition/bundle.py
 - 커밋: `feat(recognition): pin the clews-140 bundle`
 - 메모: contract 2절. `SUGGESTION_CONFIDENCE`는 T3에서 바꾼다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T3 "확신 낮음" 기준을 0.80으로 올린다
 
@@ -48,10 +48,10 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: src/setlister/recognition/bundle.py
 - 커밋: `feat(api): flag suggestions under 0.80 as low confidence`
 - 메모: 같은 파일 128줄(점수 0.9·0.7·0.5 → `[False, True, True]`)은 0.80에서도 그대로다. `tests/test_e2e_recognition_isolation.py`·`tests/test_recognition_eval.py`의 0.75는 다른 값이라 건드리지 않는다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T4 배포: clews-140 우선 선택과 설치 이름
 
@@ -61,10 +61,10 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: deploy/compose.recognition.yaml, deploy/gcp/release-compose.sh, deploy/gcp/install-recognition-bundle.sh, tests/check_recognition_release.sh
 - 커밋: `feat(deploy): prefer the clews-140 recognition bundle`
 - 메모: 129-T5와 같은 방식. 129 검사(그 스크립트의 clews-129 9곳)를 본떠 140을 더하고, 넷 다 있을 때 140, 140이 없을 때 129(기존 검사 유지). `production` 가지는 그대로. 수정 파일 4개 이유는 129-T5와 같다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T5 로컬 속도 확인
 
@@ -86,4 +86,4 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 커밋: `docs(spec): record 140 Dev rollout`
 - 메모: 운영 VM은 건드리지 않는다. PR #17(135·136)과 develop 반영 순서를 확인하고, 릴리스 브랜치가 develop을 포함하는지 확인한다.
 - [x] 설치·릴리스 (2026-12-31: `67fc329`, clews-140 5,915곡·0.8·창 6개, health 200)
-- [ ] 확인·기록
+- [x] 확인·기록

@@ -1,7 +1,7 @@
 ---
 id: "137"
 title: 비교 목록 도구 — 셋리스트 해석기(가수 확인·한국 상점 이름)와 중복 곡 검사
-status: Planned
+status: Done
 milestone: Post-MVP
 domains: [REC]
 prd: [FR-15]
@@ -87,4 +87,17 @@ depends_on: ["127", "129"]
 
 ## 검증 기록
 
-spec-verify가 채운다.
+- 날짜: 2026-12-30~31. 커밋 범위: `fed82ee..9ee27a7`.
+- 전체 테스트: PR #20 CI 실행 52995412815(커밋 `df8a73e`): 백엔드 단위 `2405 passed`, 통합 `944 passed`, `Required test coverage of 100% reached. Total coverage: 100.00%`, e2e `12 passed, 1 skipped`; 프런트엔드 `Test Files 92 passed (92)`, `All files 100 | 100 | 100 | 100`, Playwright `56 passed`.
+
+| AC | 테스트·확인 | 결과 |
+|---|---|---|
+| AC-1·AC-2 | `test_song_names_split_aliases_and_drop_featuring`, `test_is_not_song_marks_anime_theme_lines` | 통과 |
+| AC-3~AC-5 | `tests/test_catalog_resolve.py`(형식 순서·다른 가수 거절·한국 상점 확인·제목만·`resolve_with_side`) | 통과 |
+| AC-6·AC-7 | `test_build_skips_the_same_song_by_id_key_or_title_and_artist`, `test_build_keeps_one_copy_of_a_song_from_two_sources`, `test_build_keeps_a_remake_by_another_artist` | 통과 |
+| AC-8 | `test_resolve_counts_not_song_lines_and_writes_store_names`, `test_resolve_cli_decides_title_side_per_setlist` | 통과 |
+| AC-9 | 전체·커버리지 100% | 통과 |
+| AC-10 | 129 셋리스트 비교: 가수 확인 61줄·엉뚱한 곡 0(위 표) | 통과 |
+
+- 계약 대조: 태스크마다 diff를 계약과 대조해 일치. `Any`·`# type: ignore`·`cast` 없음. 1차 계약의 해석 규칙 3가지 빈틈을 T5 비교에서 찾아 T6로 고쳤다.
+

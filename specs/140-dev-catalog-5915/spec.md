@@ -1,7 +1,7 @@
 ---
 id: "140"
 title: Dev 곡 목록 5,915곡(clews-140) 반영 — 곡별 점수 계산 속도, "확신 낮음" 0.80
-status: Planned
+status: Done
 milestone: Post-MVP
 domains: [REC, UI]
 prd: [FR-15, NFR-10]
@@ -102,4 +102,18 @@ depends_on: ["129", "137", "138", "139"]
 
 ## 검증 기록
 
-spec-verify가 채운다.
+- 날짜: 2026-12-31~2027-01-01. 커밋 범위: `b872372..67fc329`.
+- 전체 테스트: PR #20 CI 실행 52995412815(커밋 `df8a73e`): 백엔드 단위 `2405 passed`, 통합 `944 passed`, `Required test coverage of 100% reached. Total coverage: 100.00%`, e2e `12 passed, 1 skipped`; 프런트엔드 `Test Files 92 passed (92)`, `All files 100 | 100 | 100 | 100`, Playwright `56 passed`.
+
+| AC | 테스트·확인 | 결과 |
+|---|---|---|
+| AC-1·AC-2 | `test_indexed_song_scores_matches_song_scores`, `test_song_index_sorts_once_by_song_id`, 기존 rank 테스트 | 통과 |
+| AC-3 | `test_bundle_tables_pin_069_127_129_and_140` 등 | 통과 |
+| AC-4 | `test_suggestion_confidence_is_080`, `test_low_confidence`(0.79·0.80) | 통과 |
+| AC-5 | `bash tests/check_recognition_release.sh` → `recognition release checks passed` | 통과 |
+| AC-6 | 전체·커버리지 100% | 통과 |
+| AC-7 | 로컬 창당 0.80~0.85초(위 표) | 통과 |
+| AC-8 | Dev 작업 8: `ready`, 86개 트랙 추천, MLflow catalog `5d0f45ea…`, 창당 중앙값 0.75초, 23분 17초, 요약 1줄, "확신 높음" 17개 | 통과 |
+
+- 계약 대조: 태스크마다 diff를 계약과 대조해 일치. `Any`·`# type: ignore`·`cast` 없음. 간헐 실패 테스트(`test_live_tracking_activation`, 단독 3번 중 1번 실패)는 140과 무관해 이슈 #19로 남겼다.
+

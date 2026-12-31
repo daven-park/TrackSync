@@ -24,10 +24,10 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: src/setlister/catalog/resolve.py, src/setlister/recognition/extend.py
 - 커밋: `feat(catalog): keep each resolved song's origin in the bundle`
 - 메모: contract 1절 앞 두 줄. `ResolvedSong`의 `origin`은 `us_artist` 뒤 마지막 필드, 기본값 `"channel"`. resolved.json을 통째로 비교하는 기존 테스트(`tests/test_recognition_history.py` resolve CLI 테스트들)는 `asdict`에 `origin`이 더해지므로 기대값에 `"origin": "channel"`을 더한다 — 그 파일도 이 태스크 테스트 줄에 포함한다(기존 테스트만 조정). 수정 파일 2개 이유: 필드와 그 필드를 쓰는 곳이 한 동작.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T2 history build가 해석 파일 여러 개를 받는다
 
@@ -37,10 +37,10 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: src/setlister/recognition/history.py
 - 커밋: `feat(catalog): build a bundle from several resolved files`
 - 메모: contract 1절 셋째 줄. `_BuildArgs.resolved`는 `list[Path]`.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T3 TJ·KY 차트 응답을 곡 목록으로 읽는다
 
@@ -50,10 +50,10 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: src/setlister/catalog/charts.py, src/setlister/catalog/collect.py
 - 커밋: `feat(catalog): read TJ and KY karaoke charts`
 - 메모: contract 2절. `collect.py`는 `CollectedSetlist.source` Literal에 `"chart"`만 더한다. 실제 응답 모양: TJ `{"resultCode":"99","resultData":{"itemsTotalCount":100,"items":[{"rank":"1","indexTitle":"​Drowning​","indexSong":"WOODZ(조승연)​", ...}]}}`, KY `<span title="꿈꾸던 어른이 되었나요?" class="tit">꿈꾸던 어른이 되었나요?</span> <span title="머무르" class="tit mo-art">머무르</span>`. 수정 파일 2개 이유: 차트 줄의 출처값이 함께 필요.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T4 history charts CLI와 resolve --origin
 
@@ -63,10 +63,10 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: src/setlister/recognition/history.py
 - 커밋: `feat(catalog): collect karaoke and iTunes charts as a setlist`
 - 메모: contract 3절. HTTP 요청 함수·`sleep`·오늘 날짜는 주입 가능하게. 기본 구현은 `httpx.Client(headers={"User-Agent": USER_AGENT})`. 커버리지 100%를 위해 기본값 연결도 monkeypatch로 확인(기존 `main` 테스트 방식).
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T5 history collect가 영상 id를 직접 받는다
 
@@ -76,10 +76,10 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: src/setlister/recognition/history.py
 - 커밋: `feat(catalog): collect setlists from given video ids`
 - 메모: contract 4절. `ChannelVideo`는 `setlister.ingest.channel`. `--limit`이 지금 필수면 `--channel`일 때만 필수로 바꾼다(argparse 뒤 검사).
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T6 history artists — 확인된 가수의 인기곡
 
@@ -89,10 +89,10 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: src/setlister/recognition/history.py
 - 커밋: `feat(catalog): add popular songs of confirmed artists`
 - 메모: contract 5절. `ItunesClient.artist_tracks`(itunes.py 182줄)·`lookup_tracks`·`usable` 재사용. 가짜 클라이언트를 `history.ItunesClient` monkeypatch로 넣는다(기존 resolve CLI 테스트 방식).
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T8 fix: 차트 해석에는 곡명 아닌 줄 거르기를 쓰지 않는다
 
@@ -102,10 +102,10 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: src/setlister/recognition/history.py
 - 커밋: `fix(catalog): keep OST chart rows when resolving charts`
 - 메모: contract 3절 추가 줄. `_resolve`의 `is_not_song` 세 곳(184·196·201줄 근처) 모두 `args.origin != "chart"`일 때만.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T7 실제 수집과 곡 수 기록
 

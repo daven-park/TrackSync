@@ -1,7 +1,7 @@
 ---
 id: "139"
 title: 비교 목록 도구 — 노래방 차트(TJ·KY)·iTunes 한국 차트·영상 지정 수집·같은 가수 인기곡 수집
-status: Planned
+status: Done
 milestone: Post-MVP
 domains: [REC]
 prd: [FR-15]
@@ -87,4 +87,19 @@ depends_on: ["137", "138"]
 
 ## 검증 기록
 
-spec-verify가 채운다.
+- 날짜: 2026-12-30~31. 커밋 범위: `57a451d..814ee6a`.
+- 전체 테스트: PR #20 CI 실행 52995412815(커밋 `df8a73e`): 백엔드 단위 `2405 passed`, 통합 `944 passed`, `Required test coverage of 100% reached. Total coverage: 100.00%`, e2e `12 passed, 1 skipped`; 프런트엔드 `Test Files 92 passed (92)`, `All files 100 | 100 | 100 | 100`, Playwright `56 passed`.
+
+| AC | 테스트·확인 | 결과 |
+|---|---|---|
+| AC-1 | `test_build_writes_each_song_origin` | 통과 |
+| AC-2 | `test_build_cli_merges_resolved_files_in_order` | 통과 |
+| AC-3·AC-4 | `tests/test_catalog_charts.py` | 통과 |
+| AC-5 | `tests/test_recognition_history_charts.py`(차트 CLI·실패 건너뜀·`--origin chart`·OST 유지) | 통과 |
+| AC-6 | `test_collect_cli_takes_video_ids`, `test_collect_cli_needs_a_channel_or_videos` | 통과 |
+| AC-7 | `tests/test_recognition_history_artists.py` | 통과 |
+| AC-8 | 전체·커버리지 100% | 통과 |
+| AC-9 | 실제 수집(위 표) → 입력 6,947곡 | 통과 |
+
+- 계약 대조: 태스크마다 diff를 계약과 대조해 일치. `Any`·`# type: ignore`·`cast` 없음. 실제 수집에서 차트 OST 121줄이 빠지는 문제를 T8로 고쳤다.
+

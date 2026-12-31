@@ -23,10 +23,10 @@
 - 수정 파일: frontend/src/lib/export.ts
 - 커밋: `feat(export): add confident song suggestions to the comment on request`
 - 메모: contract 1절의 타입·시그니처 그대로. 점수 기준값 숫자(0.8)를 코드에 쓰지 않는다 — `lowConfidence`만 본다. 기존 `formatComment` 테스트(이 파일 13~135줄)는 옵션 없이 부르므로 그대로 통과해야 한다. `toCsv`는 바꾸지 않는다. `ExportTrack.suggestions`는 선택 필드라 `shared-view.tsx`(19줄)는 고칠 필요 없다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T2 TXT 받기가 추천 곡 포함 여부를 따른다
 
@@ -36,10 +36,10 @@
 - 수정 파일: frontend/src/components/export-buttons.tsx
 - 커밋: `feat(export): download the suggested lines when they are included`
 - 메모: contract 2절. `includeSuggestions = false` 기본값. CSV 버튼은 그대로.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T3 댓글 카드에 "추천 곡 포함" 체크박스를 둔다(기본 켜짐)
 
@@ -49,10 +49,10 @@
 - 수정 파일: frontend/src/components/copy-card.tsx, frontend/src/components/result-area.tsx
 - 커밋: `feat(result): include suggested songs in the comment by default`
 - 메모: contract 3절 마크업 그대로(`<select>` 아래, `CommentPreview` 위). `ExportButtons`에 `includeSuggestions`를 넘긴다. `result-area.test.tsx` 135줄 `applies the chosen format…` 등 기존 테스트의 트랙에는 추천이 없어 기대가 바뀌지 않는다 — 깨지면 그 테스트의 트랙에 추천이 있는지 확인. 수정 파일 2개: 상태(ResultArea)와 화면(CopyCard)이 한 동작.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T4 머리글 "타임스탬프 복사"에 확신 높은 추천 곡을 넣는다
 
@@ -62,10 +62,10 @@
 - 수정 파일: frontend/src/components/job-view.tsx
 - 커밋: `feat(result): copy confident suggestions from the header`
 - 메모: contract 4절 한 줄. 기존 358줄 테스트는 그대로 통과.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T5 곡명 미확인 트랙에 가장 비슷한 추천 곡을 보인다
 
@@ -76,10 +76,10 @@
 - 수정 파일: frontend/src/components/track-list.tsx
 - 커밋: `feat(result): show the closest suggestion for an untitled track`
 - 메모: contract 5절 마크업 그대로(배지 클래스는 기존 `곡명 미확인` 배지와 같고 글자만 `추천`). 곡명 미확인 배지(279줄 근처)는 추천이 없을 때만. `추천 곡 N개` 펼치기·확정은 건드리지 않는다. `frontend/e2e/song-suggestions.spec.ts`(확정 흐름)와 `frontend/e2e/result-playback-toggle.spec.ts` 93~94줄(`곡명 미확인` 121개 — 그 트랙들은 추천이 없다)은 바꾸지 않는다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T6 e2e: 실제 백엔드로 추천 표시와 댓글 포함을 확인한다
 
@@ -90,10 +90,10 @@
 - 유형: 확인 테스트 — T1~T5 이후 처음부터 통과한다. 가드 확인: T5의 블록을 잠시 지우면 `추천` 기대에서 실패하는지 한 번 보고 되돌린다(보고서에 적는다).
 - 커밋: `test(e2e): cover suggested songs in the list and the comment`
 - 메모: `frontend/e2e/song-suggestions.spec.ts` 시드 스크립트(`save_track_suggestions(session, track, songs, scores)` — 네 번째 인자가 점수 목록)와 `finishedJob`·콘솔 오류 수집을 따른다. 트랙 시작 10·20초. VERIFY는 공통 + `frontend/`에서 `pnpm exec playwright test e2e/suggested-comment.spec.ts e2e/song-suggestions.spec.ts`. 스크린샷은 `testInfo.outputPath`로 라이트 1280px, 다크 375px.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T7 fix: "확신 낮음"이 좁은 화면에서 두 줄로 나뉘지 않게 한다
 
@@ -103,10 +103,10 @@
 - 수정 파일: frontend/src/components/track-list.tsx
 - 커밋: `fix(result): keep 확신 낮음 on one line`
 - 메모: contract 5절 마크업 한 곳만. VERIFY는 공통 + `frontend/`에서 `pnpm exec playwright test e2e/suggested-comment.spec.ts`.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T8 fix: "점수 0.72"도 좁은 화면에서 끊기지 않게 한다
 
@@ -116,10 +116,10 @@
 - 수정 파일: frontend/src/components/track-list.tsx
 - 커밋: `fix(result): keep the suggestion score on one line`
 - 메모: contract 5절 마크업. 2027-01-01 T7 화면에서 375px에 `점수`와 `0.72`가 다른 줄로 나뉨. VERIFY는 공통 + `frontend/`에서 `pnpm exec playwright test e2e/suggested-comment.spec.ts`.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T9 fix: 가수와 점수를 다른 줄로 나눈다
 
@@ -129,7 +129,7 @@
 - 수정 파일: frontend/src/components/track-list.tsx
 - 커밋: `fix(result): put the suggestion score on its own line`
 - 메모: contract 5절 그대로. 라디오 목록 쪽(`추천 곡 N개` 안)의 `점수 0.72 · 확신 낮음` 표시는 바꾸지 않는다. VERIFY는 공통 + `frontend/`에서 `pnpm exec playwright test e2e/suggested-comment.spec.ts`. 다크 375px 스크린샷에서 가수·점수 줄이 중간에 끊기지 않는지 본다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT

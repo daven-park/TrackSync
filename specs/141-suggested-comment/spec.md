@@ -1,7 +1,7 @@
 ---
 id: "141"
 title: 곡명 미확인 트랙에 가장 비슷한 추천 곡 표시, 확신 높은 추천 곡을 댓글에 자동 포함
-status: Planned
+status: Done
 milestone: Post-MVP
 domains: [UI, EXPORT]
 prd: [FR-12, FR-13, FR-15]
@@ -64,4 +64,19 @@ depends_on: ["014", "080", "123", "140"]
 
 ## 검증 기록
 
-spec-verify가 채운다.
+- 날짜: 2027-01-01. 커밋 범위: `10b04eb..892d13b`(T1 `ef9bf9d`, T2 `c108de4`, T3 `ac1f7a5`, T4 `663a614`, T5 `e6899a3`, T6 `e809789`, T7 `b0d3857`, T8 `aaa249c`, T9 `892d13b`).
+- 프런트: `pnpm lint`·`pnpm typecheck` 통과, `Test Files 92 passed (92)`, `Tests 526 passed (526)`, 커버리지 표에 100% 미만 파일 없음(임계값 100%), Playwright `57 passed (4.0m)`. 백엔드는 바꾸지 않았다.
+
+| AC | 테스트 | 결과 |
+|---|---|---|
+| AC-1·AC-2 | `export.test.ts` — `adds a confident top suggestion for an untitled track when asked`, `leaves untitled tracks out by default`, `confidentSuggestion` | 통과 |
+| AC-3 | `copy-card.test.tsx` `toggles the suggested songs`, `result-area.test.tsx` `includes confident suggestions in the preview until the box is unchecked` | 통과 |
+| AC-4 | `export-buttons.test.tsx` `downloads the suggested lines only when includeSuggestions is on` | 통과 |
+| AC-5 | `job-view.test.tsx` `copies confident suggestions from the header` | 통과 |
+| AC-6·AC-7 | `track-list.test.tsx` `shows the closest suggestion in place of 곡명 미확인`, 기존 추천 확정 테스트 | 통과 |
+| AC-8 | `e2e/suggested-comment.spec.ts`, `e2e/song-suggestions.spec.ts` | 통과 |
+| AC-9 | 위 수치 | 통과 |
+
+- 계약 대조: 1~6절 diff 대조 일치. 점수 기준 숫자를 프런트에 쓰지 않고 `lowConfidence`만 본다. `any`·`@ts-ignore`·`as` 없음.
+- 화면 확인(e2e 스크린샷, 라이트 1280px·다크 375px): 행에 `추천` 배지·곡명, 가수 줄, 점수 줄. 0.72 행은 흐리게 `확신 낮음`. 댓글 미리보기에 `00:10 가수 A - 별빛`만, 체크 해제 시 사라짐. 375px에서 가수·점수가 중간에 끊기던 것을 T7~T9로 고쳤다(두 번 고친 끝에 가수와 점수를 다른 줄로).
+- 확인 못 함: Dev 실제 방송 결과 화면(다음 Dev 반영 뒤 확인).

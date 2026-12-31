@@ -74,8 +74,8 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: specs/140-dev-catalog-5915/spec.md
 - 커밋: `docs(spec): record the 140 local speed check`
 - 메모: 메모리가 부족하지 않게 다른 무거운 작업과 겹치지 않게 돈다.
-- [ ] 측정
-- [ ] 기록
+- [x] 측정 (2026-12-31: 140 창당 0.80~0.85초)
+- [x] 기록
 
 ### T6 Dev 설치·릴리스·확인
 

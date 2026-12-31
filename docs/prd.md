@@ -57,7 +57,7 @@ MVP는 **개발자 본인 1명이 실제로 쓰는 도구**로 검증한다(DESI
 | FR-09 | 작업마다 영상 제목·플랫폼·길이를 저장하고 보여준다 (썸네일·채널명은 028, Post-MVP) | 필수 | MVP (+028 Post-MVP) | [005](../specs/005-video-metadata/), [011](../specs/011-job-progress/), [028](../specs/028-video-thumbnail-channel/) |
 | FR-10 | 내 최근 작업 목록을 상태·진행률과 함께 보고, 결과 화면으로 이동한다 | 필수 | MVP | [010](../specs/010-job-history/) |
 | FR-11 | 결과 화면에서 트랙을 직접 추가·수정·삭제한다 | 필수 | MVP | [012](../specs/012-track-api/), [013](../specs/013-track-editor/) |
-| FR-12 | 트랙리스트를 유튜브 댓글 포맷으로 미리 보고 한 번에 복사한다 | 필수 | MVP | [014](../specs/014-comment-export/) |
+| FR-12 | 트랙리스트를 유튜브 댓글 포맷으로 미리 보고 한 번에 복사한다 | 필수 | MVP | [014](../specs/014-comment-export/), [141](../specs/141-suggested-comment/) |
 | FR-13 | 트랙리스트를 TXT/CSV로 내려받는다 | 필수 | MVP | [014](../specs/014-comment-export/) |
 | FR-14 | 노래 구간을 자동으로 찾아 곡명이 빈 트랙 후보로 만든다 | 필수 | MVP (파이프라인) + ML (분류기) | [015](../specs/015-segment-pipeline/), [017](../specs/017-segment-classifier-spike/)(분류기 선택), [018](../specs/018-panns-classifier/)(분류기 구현) |
 | FR-15 | 노래 구간의 곡명·아티스트·신뢰도를 자동으로 채운다 | 필수 | ML | [019](../specs/019-reference-catalog/)(카탈로그), [020](../specs/020-local-recognition/)(로컬 자동 채움), [071](../specs/071-local-song-review/)(로컬 추천 및 직접 확정), 운영 적용·021 보류 |

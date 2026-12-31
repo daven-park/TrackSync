@@ -56,6 +56,28 @@ describe("ResultArea", () => {
     vi.restoreAllMocks();
   });
 
+  it("includes confident suggestions in the preview until the box is unchecked", () => {
+    const candidate = track({ title: null, artist: null, suggestions: [{ id: "a", title: "별빛", artist: "가수 A", score: 0.91, lowConfidence: false }] });
+    render(<ResultArea segments={[]} jobId={1} tracks={[candidate]} durationSeconds={300} sourceTitle="제목" videoId={null} onChange={vi.fn()} />);
+
+    const checkbox = screen.getByRole("checkbox", { name: "추천 곡 포함" });
+    const preview = screen.getByLabelText("댓글 미리보기");
+    const download = screen.getByRole("button", { name: "TXT 받기" });
+    expect(checkbox).toBeChecked();
+    expect(preview).toHaveTextContent("01:40 가수 A - 별빛");
+    expect(download).toBeEnabled();
+
+    fireEvent.click(checkbox);
+    expect(checkbox).not.toBeChecked();
+    expect(screen.queryByLabelText("댓글 미리보기")).not.toBeInTheDocument();
+    expect(download).toBeDisabled();
+
+    fireEvent.click(checkbox);
+    expect(checkbox).toBeChecked();
+    expect(screen.getByLabelText("댓글 미리보기")).toHaveTextContent("01:40 가수 A - 별빛");
+    expect(download).toBeEnabled();
+  });
+
   it("hands loudness and tracks to the segment timeline", async () => {
     const timeline = vi.spyOn(segmentTimeline, "SegmentTimeline").mockReturnValue(null);
     const tracks = [track()];

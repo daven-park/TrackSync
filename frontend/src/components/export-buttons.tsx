@@ -14,8 +14,8 @@ function download(content: string, fileName: string, type: string) {
   URL.revokeObjectURL(url);
 }
 
-export function ExportButtons({ input, format }: { input: ExportInput; format?: CommentFormat }) {
-  const comment = formatComment(input, format);
+export function ExportButtons({ input, format, includeSuggestions = false }: { input: ExportInput; format?: CommentFormat; includeSuggestions?: boolean }) {
+  const comment = formatComment(input, format, { includeSuggestions });
   return (
     <div className="contents">
       <button

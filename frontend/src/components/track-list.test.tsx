@@ -820,6 +820,51 @@ describe("chapter rows", () => {
 describe("track song suggestions", () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it("shows the closest suggestion in place of 곡명 미확인", () => {
+    const tops = [
+      { id: "a", title: "별빛", artist: "가수 A", score: 0.91, lowConfidence: false },
+      { id: "b", title: "새벽", artist: "가수 B", score: 0.72, lowConfidence: true },
+      { id: "c", title: "바다", artist: "가수 C" },
+    ];
+    render(<Harness initial={[
+      ...tops.map((top, index) => track({ id: index + 1, title: null, artist: null, method: "segment", suggestions: [top] })),
+      track({ id: 4, title: null, artist: null, method: "segment", suggestions: [] }),
+    ]} />);
+
+    const rows = screen.getAllByRole("listitem").map((row) => within(row));
+    for (const [index, top] of tops.entries()) {
+      expect(rows[index].getByText("추천")).toHaveClass("rounded-full", "border-secondary", "text-xs", "text-secondary");
+      expect(rows[index].getAllByText(top.title)[0]).toBeVisible();
+      expect(rows[index].queryByText("곡명 미확인")).not.toBeInTheDocument();
+    }
+    const confident = rows[0].getByText(/^가수 A/, { selector: "p" });
+    expect(confident).toBeVisible();
+    expect(confident).toHaveTextContent(/^가수 A$/);
+    expect(confident).toHaveClass("text-sm");
+    expect(confident.parentElement).not.toHaveClass("opacity-60");
+    const confidentScore = confident.nextElementSibling;
+    expect(confidentScore).toHaveTextContent(/^점수 0\.91$/);
+    expect(confidentScore).toHaveClass("text-xs");
+    expect(confidentScore?.querySelector("span")).toHaveClass("whitespace-nowrap");
+    const lowConfidence = rows[1].getByText(/^가수 B/, { selector: "p" });
+    expect(lowConfidence).toBeVisible();
+    expect(lowConfidence).toHaveTextContent(/^가수 B$/);
+    expect(lowConfidence).toHaveClass("text-sm");
+    expect(lowConfidence.parentElement).toHaveClass("opacity-60");
+    const lowScore = lowConfidence.nextElementSibling;
+    expect(lowScore).toHaveTextContent("점수 0.72 · 확신 낮음");
+    expect(lowScore).toHaveClass("text-xs");
+    expect(lowScore?.querySelectorAll("span")).toHaveLength(2);
+    for (const span of lowScore?.querySelectorAll("span") ?? []) {
+      expect(span).toHaveClass("whitespace-nowrap");
+    }
+    expect(rows[2].getAllByText("가수 C")[0]).toBeVisible();
+    expect(rows[2].queryByText(/점수/)).not.toBeInTheDocument();
+    expect(rows[2].queryByText(/점수/, { selector: "span" })).not.toBeInTheDocument();
+    expect(rows[3].getByText("곡명 미확인")).toBeVisible();
+    expect(rows[3].queryByText("추천")).not.toBeInTheDocument();
+  });
+
   it("shows suggestion score and low confidence", () => {
     const suggestions = [
       { id: "first", title: "첫 곡", artist: "가수 A", score: 0.7234 },
@@ -830,16 +875,17 @@ describe("track song suggestions", () => {
     ];
     render(<Harness initial={[track({ title: null, artist: null, method: "segment", suggestions })]} />);
     fireEvent.click(screen.getByText("추천 곡 5개"));
-    expect(screen.getByText("점수 0.72")).toBeVisible();
-    expect(screen.getByText("점수 0.41 · 확신 낮음")).toBeVisible();
-    expect(screen.getByText("점수 0.00")).toBeVisible();
-    expect(screen.getByText("점수 0.72")).toHaveClass("block", "text-xs", "text-on-surface-variant");
-    expect(screen.getByText("낮은 곡").parentElement).toHaveClass("opacity-60");
-    expect(screen.getByText("첫 곡").parentElement).not.toHaveClass("opacity-60");
+    const picker = within(screen.getByRole("group", { name: "추천 곡 선택" }));
+    expect(picker.getByText("점수 0.72")).toBeVisible();
+    expect(picker.getByText("점수 0.41 · 확신 낮음")).toBeVisible();
+    expect(picker.getByText("점수 0.00")).toBeVisible();
+    expect(picker.getByText("점수 0.72")).toHaveClass("block", "text-xs", "text-on-surface-variant");
+    expect(picker.getByText("낮은 곡").parentElement).toHaveClass("opacity-60");
+    expect(picker.getByText("첫 곡").parentElement).not.toHaveClass("opacity-60");
     for (const title of ["이전 곡", "NULL 곡"]) {
-      expect(screen.getByText(title).parentElement).not.toHaveTextContent("점수");
+      expect(picker.getByText(title).parentElement).not.toHaveTextContent("점수");
     }
-    const choices = screen.getAllByRole("radio");
+    const choices = picker.getAllByRole("radio");
     expect(choices).toHaveLength(5);
     for (const [index, choice] of choices.entries()) {
       expect(choice).toHaveAttribute("name", "suggestion");

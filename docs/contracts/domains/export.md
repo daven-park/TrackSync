@@ -48,7 +48,7 @@ exportFileName(sourceTitle: string | null, ext: "txt" | "csv"): string
 - chapter 한 줄 = `시각 🎙️ 제목` (027). 메모 규칙도 동일하다.
 - song 한 줄 = `시각 아티스트 - 곡명`. 아티스트가 없으면 `시각 곡명`.
 - 메모(`note`)가 있으면(026) 그 뒤에 ` (메모)`를 덧붙인다 — `시각 아티스트 - 곡명 (메모)` / `시각 곡명 (메모)`.
-- `title`이 null인 트랙(후보)은 뺀다.
+- `title`이 null인 트랙(후보)은 뺀다. 단 141: `includeSuggestions`를 켜면 1위 추천의 점수가 숫자이고 `lowConfidence`가 아닌 후보는 그 추천의 가수·제목으로 확정 song과 같은 규칙의 줄이 된다(결과 화면은 기본 켜짐, 공유 화면·CSV는 해당 없음).
 - 시작 시각 오름차순, 같으면 원래 순서.
 - 줄바꿈 `\n`, 마지막 줄 뒤에 줄바꿈 없음. 머리말·꼬리말·홍보 문구를 붙이지 않는다.
 - 내보낼 트랙이 없으면 빈 문자열.
@@ -84,6 +84,7 @@ exportFileName(sourceTitle: string | null, ext: "txt" | "csv"): string
 
 [014](../../../specs/014-comment-export/contract.md) — 미리보기·복사·다운로드 화면.
 [026](../../../specs/026-track-note/contract.md) — 댓글 줄에 트랙 메모 반영.
+[141](../../../specs/141-suggested-comment/contract.md) — 확신 높은 1위 추천 곡을 댓글에 포함(체크박스, 기본 켜짐).
 [027](../../../specs/027-chapter-track/contract.md) — 비노래 챕터 줄. CSV는 기존 열로 모든 행 포함.
 
 ## 범위 밖

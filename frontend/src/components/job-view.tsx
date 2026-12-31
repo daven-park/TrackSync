@@ -192,7 +192,7 @@ export function JobView({ jobId }: { jobId: number }) {
           trackCount={content.timeline.tracks.filter((track) => track.kind === "song").length}
           untitledCount={content.timeline.tracks.filter((track) => track.title === null).length}
           singingSeconds={singingSeconds(content.timeline.tracks)}
-          commentText={formatComment(content.timeline)}
+          commentText={formatComment(content.timeline, "standard", { includeSuggestions: true })}
         />
       )}
       {content && content.job === null && <p className="text-on-surface-variant">불러오는 중</p>}

@@ -85,5 +85,5 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: specs/140-dev-catalog-5915/spec.md, deploy/README.md
 - 커밋: `docs(spec): record 140 Dev rollout`
 - 메모: 운영 VM은 건드리지 않는다. PR #17(135·136)과 develop 반영 순서를 확인하고, 릴리스 브랜치가 develop을 포함하는지 확인한다.
-- [ ] 설치·릴리스
+- [x] 설치·릴리스 (2026-12-31: `67fc329`, clews-140 5,915곡·0.8·창 6개, health 200)
 - [ ] 확인·기록

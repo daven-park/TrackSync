@@ -84,6 +84,13 @@ depends_on: ["129", "137", "138", "139"]
 
 목록이 10배여도 창당 시간이 같다 — 곡별 점수 계산이 더는 병목이 아니다.
 
+## Dev 반영 기록 (2026-12-31, T6)
+
+- 바뀐 2개 파일(`catalog.json` `5d0f45ea…`, `references.npz` `e31752c7…` 47 MB)만 IAP `scp`로 올려 VM의 `clews-069` 6개 파일과 합쳐 `install-recognition-bundle.sh <staging> clews-140`로 설치. 8개 SHA OK.
+- 릴리스 `67fc329`(develop 포함 확인, 진행 중 분석 없음 확인): 오버레이가 `clews-140`을 골랐다. 컨테이너 5개 healthy, `/api/health` 200.
+- 백엔드 안에서 `verify_named_bundle` 통과, 5,915곡, catalog 해시 `5d0f45ea…`, `SUGGESTION_CONFIDENCE` 0.8, 창 6개, `SETLISTER_LOG_LEVEL=INFO`.
+- 남은 확인: 다음 분석 1건에서 런타임 `ready`, 추천 저장, MLflow catalog·창 시간·분석 시간, 곡명 추천 요약 로그 1줄(135).
+
 ## 범위 밖
 
 - 운영 적용(미리듣기 레퍼런스 사용권 재검토 전에는 하지 않는다).

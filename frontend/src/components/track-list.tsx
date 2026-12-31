@@ -284,7 +284,7 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
                   <span className="min-w-0 font-semibold break-words text-on-surface">{top.title}</span>
                 </p>
                 <p className="text-sm break-words text-on-surface-variant">
-                  {top.artist}{typeof top.score === "number" && ` · 점수 ${top.score.toFixed(2)}`}{top.lowConfidence && <span className="whitespace-nowrap"> · 확신 낮음</span>}
+                  {top.artist}{typeof top.score === "number" && <span className="whitespace-nowrap"> · 점수 {top.score.toFixed(2)}</span>}{top.lowConfidence && <span className="whitespace-nowrap"> · 확신 낮음</span>}
                 </p>
               </div>
             ) : (

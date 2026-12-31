@@ -837,15 +837,19 @@ describe("track song suggestions", () => {
       expect(rows[index].getAllByText(top.title)[0]).toBeVisible();
       expect(rows[index].queryByText("곡명 미확인")).not.toBeInTheDocument();
     }
-    expect(rows[0].getByText("가수 A · 점수 0.91")).toBeVisible();
-    expect(rows[0].getByText("가수 A · 점수 0.91").parentElement).not.toHaveClass("opacity-60");
-    const lowConfidence = rows[1].getByText(/가수 B · 점수 0.72/, { selector: "p" });
+    const confident = rows[0].getByText(/^가수 A/, { selector: "p" });
+    expect(confident).toBeVisible();
+    expect(confident).toHaveTextContent("가수 A · 점수 0.91");
+    expect(confident.parentElement).not.toHaveClass("opacity-60");
+    expect(within(confident).getByText(/점수 0\.91/, { selector: "span" })).toHaveClass("whitespace-nowrap");
+    const lowConfidence = rows[1].getByText(/^가수 B/, { selector: "p" });
     expect(lowConfidence).toBeVisible();
     expect(lowConfidence).toHaveTextContent("가수 B · 점수 0.72 · 확신 낮음");
     expect(lowConfidence.parentElement).toHaveClass("opacity-60");
     expect(within(lowConfidence).getByText(/확신 낮음/, { selector: "span" })).toHaveClass("whitespace-nowrap");
     expect(rows[2].getAllByText("가수 C")[0]).toBeVisible();
     expect(rows[2].queryByText(/점수/)).not.toBeInTheDocument();
+    expect(rows[2].queryByText(/점수/, { selector: "span" })).not.toBeInTheDocument();
     expect(rows[3].getByText("곡명 미확인")).toBeVisible();
     expect(rows[3].queryByText("추천")).not.toBeInTheDocument();
   });

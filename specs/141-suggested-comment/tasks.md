@@ -12,7 +12,8 @@
 | AC-5 | T4 |
 | AC-6, AC-7 | T5 |
 | AC-8 | T6 |
-| AC-9 | T1~T6 |
+| AC-6 (수정) | T7 |
+| AC-9 | T1~T7 |
 
 ### T1 formatComment가 확신 높은 1위 추천 곡을 선택적으로 넣는다
 
@@ -89,6 +90,19 @@
 - 유형: 확인 테스트 — T1~T5 이후 처음부터 통과한다. 가드 확인: T5의 블록을 잠시 지우면 `추천` 기대에서 실패하는지 한 번 보고 되돌린다(보고서에 적는다).
 - 커밋: `test(e2e): cover suggested songs in the list and the comment`
 - 메모: `frontend/e2e/song-suggestions.spec.ts` 시드 스크립트(`save_track_suggestions(session, track, songs, scores)` — 네 번째 인자가 점수 목록)와 `finishedJob`·콘솔 오류 수집을 따른다. 트랙 시작 10·20초. VERIFY는 공통 + `frontend/`에서 `pnpm exec playwright test e2e/suggested-comment.spec.ts e2e/song-suggestions.spec.ts`. 스크린샷은 `testInfo.outputPath`로 라이트 1280px, 다크 375px.
+- [ ] RED
+- [ ] GREEN
+- [ ] VERIFY
+- [ ] COMMIT
+
+### T7 fix: "확신 낮음"이 좁은 화면에서 두 줄로 나뉘지 않게 한다
+
+- 담당: Codex
+- AC: AC-6
+- 테스트: unit — frontend/src/components/track-list.test.tsx — `shows the closest suggestion in place of 곡명 미확인`에 `확신 낮음` 조각이 `whitespace-nowrap` 클래스를 가진 요소라는 기대를 더한다(`getByText(" · 확신 낮음"`처럼 공백 포함 텍스트 매칭이 어려우면 `getByText(/확신 낮음/, { selector: "span" })`). 그 테스트의 `가수 B · 점수 0.72 · 확신 낮음` 전체 문자열 기대는 문자열이 두 요소로 나뉘므로 `toHaveTextContent`로 바꾼다. e2e — frontend/e2e/suggested-comment.spec.ts — `getByText("가수 D · 점수 0.72 · 확신 낮음", { exact: true })`는 요소가 나뉘어 안 맞으므로 블록 `p`를 `filter({ hasText: "가수 D · 점수 0.72 · 확신 낮음" })`로 찾고 흐림(`opacity-60`)은 그 부모에서 본다
+- 수정 파일: frontend/src/components/track-list.tsx
+- 커밋: `fix(result): keep 확신 낮음 on one line`
+- 메모: contract 5절 마크업 한 곳만. VERIFY는 공통 + `frontend/`에서 `pnpm exec playwright test e2e/suggested-comment.spec.ts`.
 - [ ] RED
 - [ ] GREEN
 - [ ] VERIFY

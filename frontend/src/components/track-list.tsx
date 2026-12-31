@@ -234,6 +234,7 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
     : "idle";
   const playing = state === "playing" || state === "buffering";
   const action = playing ? "일시정지" : state === "paused" ? "이어서 재생" : "재생";
+  const top = track.suggestions?.[0];
 
   // specs/029: the row plays the track when clicked, unless no player exists (no onPlay given).
   const playProps = onPlay
@@ -276,10 +277,21 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
             {state === "paused" && <span className="text-sm font-semibold text-on-surface-variant">일시정지됨</span>}
           </div>
           {track.title === null ? (
-            // A job to do, not a warning: the secondary token, not the error one (specs/015).
-            <p className="w-fit rounded-full border border-secondary px-2 py-0.5 text-xs font-semibold break-keep text-secondary">
-              곡명 미확인
-            </p>
+            top ? (
+              <div className={`flex min-w-0 flex-col gap-1${top.lowConfidence ? " opacity-60" : ""}`}>
+                <p className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span className="w-fit shrink-0 rounded-full border border-secondary px-2 py-0.5 text-xs font-semibold break-keep text-secondary">추천</span>
+                  <span className="min-w-0 font-semibold break-words text-on-surface">{top.title}</span>
+                </p>
+                <p className="text-sm break-words text-on-surface-variant">
+                  {top.artist}{typeof top.score === "number" && ` · 점수 ${top.score.toFixed(2)}`}{top.lowConfidence && " · 확신 낮음"}
+                </p>
+              </div>
+            ) : (
+              <p className="w-fit rounded-full border border-secondary px-2 py-0.5 text-xs font-semibold break-keep text-secondary">
+                곡명 미확인
+              </p>
+            )
           ) : (
             <p className="font-semibold break-words text-on-surface">{track.kind === "chapter" && "🎙️ "}{track.title}</p>
           )}

@@ -234,6 +234,29 @@ def test_run_youtube_job_wires_its_own_session(tmp_path, monkeypatch):
     processor.assert_called_once_with(str(chunk_paths[0].path))
 
 
+def test_run_youtube_job_logs_a_failure_in_one_line(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    engine = make_engine("sqlite:///:memory:")
+    monkeypatch.setattr(pipeline_module, "SessionLocal", sessionmaker(bind=engine))
+    monkeypatch.setattr(
+        pipeline_module, "process_youtube_job", Mock(side_effect=RuntimeError("secret detail"))
+    )
+    try:
+        with caplog.at_level(logging.WARNING, logger="setlister.ingest.pipeline"):
+            run_youtube_job(7, "https://youtube.com/watch?v=abc")
+    finally:
+        engine.dispose()
+
+    assert len(caplog.records) == 1
+    record = caplog.records[0]
+    assert record.levelno == logging.WARNING
+    assert record.name == "setlister.ingest.pipeline"
+    assert record.getMessage() == "Analysis failed for source 7: RuntimeError"
+    assert record.exc_info is None
+    assert "secret detail" not in record.getMessage()
+
+
 def test_process_youtube_job_processes_chunks_and_finishes(session, tmp_path):
     db_session, source_id = session
     chunk_paths = [

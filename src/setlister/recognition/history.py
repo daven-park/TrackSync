@@ -506,8 +506,21 @@ def _artists(args: _ArtistsArgs) -> None:
     print(_json_text({"artists": len(artist_ids), "songs": len(songs)}))
 
 
+def _completed_audio(directory: Path, video_id: str) -> Path | None:
+    return next(
+        (
+            path
+            for path in sorted(directory.glob(f"{video_id}.*"))
+            if path.is_file()
+            and not any(marker in path.name for marker in (".part", ".ytdl", ".temp."))
+            and path.stat().st_size > 0
+        ),
+        None,
+    )
+
+
 def _video_audio(video_id: str, args: _VerifyArgs, run: RunYtDlp) -> Path | None:
-    existing = next((path for path in sorted(args.audio_dir.glob(f"{video_id}.*")) if path.is_file()), None)
+    existing = _completed_audio(args.audio_dir, video_id)
     if existing is not None:
         return existing
     try:
@@ -523,7 +536,10 @@ def _video_audio(video_id: str, args: _VerifyArgs, run: RunYtDlp) -> Path | None
                 f"https://www.youtube.com/watch?v={video_id}",
             ]
         )
-        return next(path for path in sorted(args.audio_dir.glob(f"{video_id}.*")) if path.is_file())
+        downloaded = _completed_audio(args.audio_dir, video_id)
+        if downloaded is None:
+            raise FileNotFoundError("완성된 오디오 파일이 없습니다")
+        return downloaded
     except Exception as exc:
         logger.warning("영상 오디오를 받지 못했습니다: %s (%s)", video_id, exc)
         return None
@@ -531,7 +547,7 @@ def _video_audio(video_id: str, args: _VerifyArgs, run: RunYtDlp) -> Path | None
 
 def _verification_query(
     line: _VerifyLine, audio: Path, work: Path, embed: Embed, ffmpeg: Callable[[list[str]], None]
-) -> npt.NDArray[np.float32]:
+) -> npt.NDArray[np.float32] | None:
     start, length = span_for(line.seconds, line.next_seconds)
     clip = work / "query.wav"
     ffmpeg(
@@ -555,7 +571,11 @@ def _verification_query(
             str(clip),
         ]
     )
-    return np.asarray(embed(clip, window_starts(length)), dtype=np.float32)
+    actual_length = _duration(clip)
+    if actual_length < 1.0:
+        logger.warning("검증 구간이 너무 짧아 건너뜁니다: %s %s", line.video_id, line.seconds)
+        return None
+    return np.asarray(embed(clip, window_starts(actual_length)), dtype=np.float32)
 
 
 def _verify(
@@ -606,21 +626,35 @@ def _verify(
                     audio_by_video[line.video_id] = _video_audio(line.video_id, args, run)
                 audio = audio_by_video[line.video_id]
                 if audio is not None:
-                    queries.append(_verification_query(line, audio, work, embed, ffmpeg))
+                    query = _verification_query(line, audio, work, embed, ffmpeg)
+                    if query is not None:
+                        queries.append(query)
             scores: list[float] = []
             if queries:
-                vectors = reference(song)
-                scores = [best_score(query, vectors) for query in queries]
+                try:
+                    vectors = reference(song)
+                    scores = [best_score(query, vectors) for query in queries]
+                except Exception as exc:
+                    logger.warning("곡 미리듣기 검증을 건너뜁니다: %s (%s)", song.song_id, exc)
             verdict = judge(scores)
             replacement: tuple[ResolvedSong, float] | None = None
             if verdict == Verdict.WRONG:
-                candidates = alternatives(
-                    song_names(song.title) + [song.us_title], client, song.itunes_track_id
-                )
+                try:
+                    candidates = alternatives(
+                        song_names(song.title) + [song.us_title], client, song.itunes_track_id
+                    )
+                except ItunesError as exc:
+                    logger.warning("대체 후보 조회를 건너뜁니다: %s (%s)", song.song_id, exc)
+                    candidates = []
                 scored = []
                 for candidate in candidates:
-                    vectors = reference(candidate)
-                    scored.append((candidate, max(best_score(query, vectors) for query in queries)))
+                    try:
+                        vectors = reference(candidate)
+                        score = max(best_score(query, vectors) for query in queries)
+                    except Exception as exc:
+                        logger.warning("대체 후보 미리듣기를 건너뜁니다: %s (%s)", candidate.song_id, exc)
+                        continue
+                    scored.append((candidate, score))
                 replacement = pick_replacement(scored)
                 if replacement is None:
                     summary["dropped"] += 1

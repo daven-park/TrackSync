@@ -71,6 +71,14 @@ mkdir -p "$TRACKSYNC_STATE_DIR/recognition/clews-129"
 check_bundle clews-129
 mkdir -p "$TRACKSYNC_STATE_DIR/recognition/clews-069" "$TRACKSYNC_STATE_DIR/recognition/clews-127"
 check_bundle clews-129
+mkdir -p "$TRACKSYNC_STATE_DIR/recognition/clews-140"
+check_bundle clews-140
+rmdir "$TRACKSYNC_STATE_DIR/recognition/clews-069" "$TRACKSYNC_STATE_DIR/recognition/clews-127" "$TRACKSYNC_STATE_DIR/recognition/clews-129"
+check_bundle clews-140
+mkdir -p "$TRACKSYNC_STATE_DIR/recognition/clews-069" "$TRACKSYNC_STATE_DIR/recognition/clews-127" "$TRACKSYNC_STATE_DIR/recognition/clews-129"
+rmdir "$TRACKSYNC_STATE_DIR/recognition/clews-140"
+check_bundle clews-129
+mkdir -p "$TRACKSYNC_STATE_DIR/recognition/clews-140"
 render production | python3 -c '
 import json, sys
 services = json.load(sys.stdin)["services"]
@@ -80,7 +88,7 @@ assert not any(v["target"] == "/home/tracksync/yt-dlp.conf" for v in backend["vo
 assert not any(key.startswith("SETLISTER_RECOGNITION_") for key in backend["environment"])
 assert not any(v["target"].startswith("/opt/tracksync/recognition/") for v in backend["volumes"])
 '
-rmdir "$TRACKSYNC_STATE_DIR/recognition/clews-069" "$TRACKSYNC_STATE_DIR/recognition/clews-127" "$TRACKSYNC_STATE_DIR/recognition/clews-129"
+rmdir "$TRACKSYNC_STATE_DIR/recognition/clews-069" "$TRACKSYNC_STATE_DIR/recognition/clews-127" "$TRACKSYNC_STATE_DIR/recognition/clews-129" "$TRACKSYNC_STATE_DIR/recognition/clews-140"
 mkdir -p "$tmp/staging"
 printf 'wrong content' > "$tmp/staging/references.npz"
 if INSTALL_OWNER= bash deploy/gcp/install-recognition-bundle.sh "$tmp/staging" >"$tmp/install.log" 2>&1; then
@@ -110,6 +118,15 @@ fi
 [[ $rc -eq 1 ]]
 [[ ! -e "$TRACKSYNC_STATE_DIR/recognition/clews-129" ]]
 [[ ! -e "$TRACKSYNC_STATE_DIR/recognition/.clews-129.new" ]]
+if INSTALL_OWNER= bash deploy/gcp/install-recognition-bundle.sh "$tmp/staging" clews-140 >"$tmp/install-140.log" 2>&1; then
+    echo "installer accepted a corrupt clews-140 staging directory" >&2
+    exit 1
+else
+    rc=$?
+fi
+[[ $rc -eq 1 ]]
+[[ ! -e "$TRACKSYNC_STATE_DIR/recognition/clews-140" ]]
+[[ ! -e "$TRACKSYNC_STATE_DIR/recognition/.clews-140.new" ]]
 check_usage() {
     if INSTALL_OWNER= bash deploy/gcp/install-recognition-bundle.sh "$@" >"$tmp/args.log" 2>&1; then
         echo "installer accepted invalid arguments" >&2
@@ -118,7 +135,7 @@ check_usage() {
         rc=$?
     fi
     [[ $rc -eq 2 ]]
-    grep -Fq ' <staging-dir> [clews-069|clews-127|clews-129]' "$tmp/args.log"
+    grep -Fq ' <staging-dir> [clews-069|clews-127|clews-129|clews-140]' "$tmp/args.log"
 }
 check_usage
 check_usage "$tmp/missing"

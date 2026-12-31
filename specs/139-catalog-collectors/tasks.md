@@ -115,5 +115,5 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: specs/139-catalog-collectors/spec.md
 - 커밋: `docs(spec): record the 139 collection counts`
 - 메모: 네트워크를 쓰므로 Claude가 로컬에서 돈다. 평가 방송 id를 `--exclude`로 막고 기록한다. 번들 만들기·평가는 140.
-- [ ] 수집
-- [ ] 기록
+- [x] 수집 (2026-12-31: 입력 6,947곡, spec 표)
+- [x] 기록

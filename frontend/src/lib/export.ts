@@ -1,6 +1,8 @@
 import { formatTimestamp, hoursFor } from "./timecode";
 
 // docs/contracts/domains/export.md. `Track` (lib/tracks.ts) fits `ExportTrack` as it is.
+export type ExportSuggestion = { title: string; artist: string; score?: number | null; lowConfidence?: boolean };
+
 export type ExportTrack = {
   kind: "song" | "chapter";
   startTime: number;
@@ -9,6 +11,7 @@ export type ExportTrack = {
   artist: string | null;
   note: string | null; // specs/026, appended in parentheses to the comment line only
   confidence: number | null;
+  suggestions?: readonly ExportSuggestion[];
 };
 
 export type ExportInput = {
@@ -18,6 +21,7 @@ export type ExportInput = {
 };
 
 export type CommentFormat = "standard" | "bracket" | "title-first" | "markdown";
+export type CommentOptions = { includeSuggestions?: boolean };
 export const COMMENT_FORMATS: { value: CommentFormat; label: string }[] = [
   { value: "standard", label: "00:00 가수 - 제목" },
   { value: "bracket", label: "[00:00] 가수 - 제목" },
@@ -27,11 +31,26 @@ export const COMMENT_FORMATS: { value: CommentFormat; label: string }[] = [
 
 const byStart = (a: { startTime: number }, b: { startTime: number }) => a.startTime - b.startTime;
 
+export function confidentSuggestion(track: ExportTrack): ExportSuggestion | null {
+  if (track.title !== null) return null;
+  const top = track.suggestions?.[0];
+  return top && typeof top.score === "number" && top.lowConfidence !== true ? top : null;
+}
+
 // One line per titled track in the chosen style, by start time
 // (the sort is stable, so equal starts keep their order).
-export function formatComment({ tracks, durationSeconds }: ExportInput, format: CommentFormat = "standard"): string {
+export function formatComment({ tracks, durationSeconds }: ExportInput, format: CommentFormat = "standard", options: CommentOptions = {}): string {
   const songs = tracks
-    .flatMap(({ startTime, title, artist, note, kind }) => {
+    .flatMap((track) => {
+      const { startTime, note, kind } = track;
+      let { title, artist } = track;
+      if (title === null && options.includeSuggestions === true) {
+        const suggestion = confidentSuggestion(track);
+        if (suggestion) {
+          title = suggestion.title;
+          artist = suggestion.artist || null;
+        }
+      }
       if (title === null) return [];
       const text = kind === "chapter" ? `🎙️ ${title}` : artist ? format === "title-first" ? `${title} / ${artist}` : `${artist} - ${title}` : title;
       return [{ startTime, text: note ? `${text} (${note})` : text }];

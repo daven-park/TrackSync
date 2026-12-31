@@ -1,7 +1,7 @@
 ---
 id: "126"
 title: 결과 화면 상태 요청 일시 실패 재시도
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [ING, UI]
 prd: [FR-06, FR-09]
@@ -40,3 +40,14 @@ depends_on: ["011", "024"]
 
 - 수동 "다시 시도" 버튼, 지수 백오프, 오류 화면에서의 자동 복구.
 - 목록 화면(`job-list.tsx`) 폴링 — 같은 문제가 있는지 따로 본다.
+
+## 검증 기록 (2027-01-01, 마무리)
+
+- AC-1~AC-5: T1 테스트(`frontend/src` 결과 화면 재시도 테스트)와 이후 CI(develop `abeedcb`이 들어간 PR #20 CI 실행 52996547050(커밋 `13e4e83`): 백엔드 단위·통합·e2e 통과, `Required test coverage of 100% reached. Total coverage: 100.00%`; 프런트엔드 `Test Files 92 passed (92)`, `All files 100 | 100 | 100 | 100`, build, Playwright `56 passed`.).
+- T2(Dev): 126 코드는 `05bdb86` 이후 모든 Dev 릴리스에 들어 있다. 사용자가 작업 7·8 진행 중 결과 화면으로 진행 상황을 봤고 오류 보고는 없었다.
+  **일시 500을 일부러 만들어 화면이 버티는지는 Dev에서 확인 못 함** — 단위 테스트(AC-1~AC-3)로만 확인.
+
+| AC | 결과 |
+|---|---|
+| AC-1~AC-4 | 통과(단위) |
+| AC-5 | 통과 |

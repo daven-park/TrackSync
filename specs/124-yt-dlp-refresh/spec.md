@@ -1,7 +1,7 @@
 ---
 id: "124"
 title: Dev YouTube 차단 대응 1단계 — yt-dlp·yt-dlp-ejs 갱신
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [ING]
 prd: [FR-1]
@@ -40,3 +40,13 @@ Dev VM(`tracksync-test`)에서 후보 이미지로 띄운 일회용 컨테이너
 - AC-4 (Dev). 갱신 이미지로 Dev에서 YouTube 분석 1건이 오디오를 받는다(123 T12 스모크와 함께 확인).
 
 미결 사항: 없음. 1단계로 안 풀리면 2단계(PO 토큰 제공기)를 새 스펙으로 연다.
+
+## 검증 기록 (2027-01-01, 마무리)
+
+- AC-1~AC-3: T1 커밋과 이후 CI(develop `abeedcb`이 들어간 PR #20 CI 실행 52996547050(커밋 `13e4e83`): 백엔드 단위·통합·e2e 통과, `Required test coverage of 100% reached. Total coverage: 100.00%`; 프런트엔드 `Test Files 92 passed (92)`, `All files 100 | 100 | 100 | 100`, build, Playwright `56 passed`.). `tests/check_youtube_runtime.sh`는 Dev 이미지 빌드 때마다 통과.
+- AC-4(Dev): 갱신 이미지로 12-26 `05bdb86` 분석이 오디오를 받았다. 이후 작업 4~8도 모두 다운로드 성공(봇 확인은 136 재시도로 넘김).
+
+| AC | 결과 |
+|---|---|
+| AC-1~AC-3 | 통과 |
+| AC-4 | 통과 |

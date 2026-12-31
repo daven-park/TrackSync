@@ -1,7 +1,7 @@
 ---
 id: "127"
 title: 채널 이력 비교 목록 — 지난 방송 셋리스트 자동 수집·확장 목록 만들기·로컬 측정
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [ML, ING]
 prd: [FR-15, NFR-10]
@@ -87,3 +87,14 @@ depends_on: ["069", "095", "123"]
 - 정답 87곡 중 74곡은 여전히 목록에 없다. 평가 방송 1개, 이력 방송 2개라 표본이 작다.
 - 측정기는 제목 일치로 채점한다(같은 제목 다른 곡이 섞일 수 있어 가수 확인 수를 함께 적음).
 - Dev 반영은 번들 해시가 코드에 고정돼 있어 128에서 한다.
+
+## 검증 기록 (2027-01-01, 마무리)
+
+- AC-1~AC-6: T1~T6 테스트와 이후 CI(develop `abeedcb`이 들어간 PR #20 CI 실행 52996547050(커밋 `13e4e83`): 백엔드 단위·통합·e2e 통과, `Required test coverage of 100% reached. Total coverage: 100.00%`; 프런트엔드 `Test Files 92 passed (92)`, `All files 100 | 100 | 100 | 100`, build, Playwright `56 passed`.).
+- AC-7: 위 "측정 기록"(실제 채널 수집 → 478곡 번들 → 작업 3 측정).
+- 이 도구는 137~139에서 고쳐 쓰였고 최종 목록은 140(5,915곡)이다.
+
+| AC | 결과 |
+|---|---|
+| AC-1~AC-6 | 통과 |
+| AC-7 | 통과(측정 기록) |

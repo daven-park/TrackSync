@@ -1,7 +1,7 @@
 ---
 id: "123"
 title: Dev 곡명 추천 활성화 (CLEWS 추론 패키지화 · 의존성 · 추천 점수 저장·표시 · 분석 시점 기록 · Dev 오버레이)
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [REC, TRK]
 prd: [FR-15, FR-16, NFR-10]
@@ -117,3 +117,16 @@ T10 실제 번들 대조(AC-4): `E:/TrackSync/runtime/recognition/bundles/clews-
 추가 발견: 로컬 번들 `code/**/__pycache__` 3개가 `verify_bundle`을 실패시킨다(업로드는 8개 파일만 스테이징).
 
 남은 것: AC-10(T11 GCS·VM 반입, T12 Dev 실측·활성화·스모크·롤백). 사용자 승인 뒤 진행한다. [HANDOFF.md](HANDOFF.md).
+
+## 검증 기록 (2027-01-01, 마무리)
+
+- AC-1~AC-9: 2026-12-26 로컬 검증(위 표)과 이후 CI(develop `abeedcb`이 들어간 PR #20 CI 실행 52996547050(커밋 `13e4e83`): 백엔드 단위·통합·e2e 통과, `Required test coverage of 100% reached. Total coverage: 100.00%`; 프런트엔드 `Test Files 92 passed (92)`, `All files 100 | 100 | 100 | 100`, build, Playwright `56 passed`.).
+- AC-10(T11·T12): clews-069 번들을 VM에 반입·설치, Dev 오버레이로 켰다. 첫 실분석 12-26 `05bdb86`: 런타임 `ready`, catalog `6d0174a1`(069), 추천 357건 저장, 결과 화면에 후보별 Top 3·점수 표시·확정 동작.
+- 이후 목록은 127 → 129 → 140으로 바뀌었고 같은 경로가 매 분석에서 동작했다. Dev MLflow 기록(최근순): 12-31 `67fc329` catalog `5d0f45ea` ready 추천 258 · 12-30 `e551ff8` `29ab684a` ready 129 · 12-30 `c6d3e5a` `29ab684a` ready 45 · 12-29 `0b34ac9` `29ab684a` ready 339 · 12-26 `05bdb86` `6d0174a1` ready 357.
+- 롤백: Dev에서 실제로 끄지는 않았다. 끄는 경로(번들 없음 → OFF)는 `tests/check_recognition_release.sh`가 매번 검사한다(통과). 운영은 계속 OFF.
+- 위 Playwright `stream-monitor.spec.ts:18` 기존 실패는 이후 develop에서 고쳐져 CI 56개 모두 통과.
+
+| AC | 결과 |
+|---|---|
+| AC-1~AC-9 | 통과 |
+| AC-10 | 통과(Dev 실분석) — 롤백은 스크립트 검사로만 확인 |

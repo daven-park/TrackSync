@@ -1,7 +1,7 @@
 ---
 id: "128"
 title: Dev 확장 번들 반영 — clews-127 선택·고정, "확신 낮음" 기준 0.70
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [ML, UI]
 prd: [FR-15, NFR-10]
@@ -54,3 +54,15 @@ Dev 반영을 막는 것:
 - 백엔드 컨테이너 안에서 `verify_named_bundle` 통과, catalog 478곡, catalog 해시 `682fbb74…`.
 - 로컬에서 실제 로더로 같은 번들을 읽어 OHAYO MY NIGHT 0.91·깊은 밤을 날아서 0.88을 재현했다.
 - 남은 확인: 다음 분석 1건에서 런타임 `ready`, 추천에 127 곡, MLflow `recognition.catalog_sha256 = 682fbb74…`.
+
+## 검증 기록 (2027-01-01, 마무리)
+
+- AC-1~AC-6: 테스트와 이후 CI(develop `abeedcb`이 들어간 PR #20 CI 실행 52996547050(커밋 `13e4e83`): 백엔드 단위·통합·e2e 통과, `Required test coverage of 100% reached. Total coverage: 100.00%`; 프런트엔드 `Test Files 92 passed (92)`, `All files 100 | 100 | 100 | 100`, build, Playwright `56 passed`.).
+- AC-7(Dev): clews-127 설치·릴리스 `414dbc9`, 백엔드 `verify_named_bundle` 통과·478곡·해시 `682fbb74…`까지 확인(위). **clews-127로 돈 사용자 분석은 없다** — 다음 분석 전에 129(`29ab684a`)로 바뀌었다.
+  이름별 해시·최신 번들 선택·MLflow catalog 해시 경로는 같은 코드로 129·140 분석에서 확인됐다. Dev MLflow 기록(최근순): 12-31 `67fc329` catalog `5d0f45ea` ready 추천 258 · 12-30 `e551ff8` `29ab684a` ready 129 · 12-30 `c6d3e5a` `29ab684a` ready 45 · 12-29 `0b34ac9` `29ab684a` ready 339 · 12-26 `05bdb86` `6d0174a1` ready 357.
+- "확신 낮음" 0.70은 129에서 0.75, 140에서 0.80으로 바뀌었다.
+
+| AC | 결과 |
+|---|---|
+| AC-1~AC-6 | 통과 |
+| AC-7 | 대체 확인 — 127 번들 자체 분석은 없음, 같은 경로를 129·140에서 확인 |

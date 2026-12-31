@@ -90,6 +90,32 @@ describe("ExportButtons", () => {
     expect(screen.getByRole("button", { name: "CSV 받기" })).toBeEnabled();
   });
 
+  it("downloads the suggested lines only when includeSuggestions is on", async () => {
+    const { blobs } = stubDownload();
+    const candidate: ExportTrack = {
+      kind: "song", startTime: 1800, endTime: null, title: null, artist: null, note: null, confidence: null,
+      suggestions: [{ title: "별빛", artist: "가수 A", score: 0.91, lowConfidence: false }],
+    };
+    const input = { ...INPUT, tracks: [...INPUT.tracks, candidate] };
+    const { rerender } = render(<ExportButtons input={input} format="bracket" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "TXT 받기" }));
+    expect(await bytesToText(blobs[0])).toBe("[00:14:32] 윤하 - 사건의 지평선\n[00:28:10] NewJeans - Hype Boy");
+
+    rerender(<ExportButtons input={input} format="bracket" includeSuggestions />);
+    fireEvent.click(screen.getByRole("button", { name: "TXT 받기" }));
+    expect(await bytesToText(blobs[1])).toBe("[00:14:32] 윤하 - 사건의 지평선\n[00:28:10] NewJeans - Hype Boy\n[00:30:00] 가수 A - 별빛");
+
+    rerender(<ExportButtons input={{ ...INPUT, tracks: [candidate] }} includeSuggestions />);
+    expect(screen.getByRole("button", { name: "TXT 받기" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "TXT 받기" }));
+    expect(await bytesToText(blobs[2])).toBe("00:30:00 가수 A - 별빛");
+
+    rerender(<ExportButtons input={{ ...INPUT, tracks: [candidate] }} includeSuggestions={false} />);
+    expect(screen.getByRole("button", { name: "TXT 받기" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "CSV 받기" })).toBeEnabled();
+  });
+
   it("downloads the tracks as CSV", async () => {
     const { blobs, clicked, revokeObjectURL } = stubDownload();
     render(<ExportButtons input={INPUT} />);

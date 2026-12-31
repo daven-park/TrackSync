@@ -171,8 +171,12 @@ specs/NNN-이름/
 | [132](132-waveform-pointer/spec.md) | 전체 파형 포인터와 휠 범위 | Post-MVP | 131 | Done |
 | [133](133-inline-comment/spec.md) | 타임스탬프에 댓글 본문 통합 | Post-MVP | 132 | Done |
 | [134](134-overview-range/spec.md) | 전체 파형 선택 범위 시각화 | Post-MVP | 133 | Done |
-| [135](135-progress-logs/spec.md) | 분석 진행 로그 — 앱 로그 설정(`SETLISTER_LOG_LEVEL`), 구간 분류 조각별 완료·실패, 곡명 추천 요약 (이슈 #16) | Post-MVP | 129 | Planned |
-| [136](136-youtube-bot-retry/spec.md) | YouTube 봇 확인 자동 재시도 — 링크 조회 3번(5·10초)·다운로드 30초 대기, 10분 쿨다운, 429 제외 (집 회선은 이슈 #18) | Post-MVP | 124, 125, 135 | Planned |
+| [135](135-progress-logs/spec.md) | 분석 진행 로그 — 앱 로그 설정(`SETLISTER_LOG_LEVEL`), 구간 분류 조각별 완료·실패, 곡명 추천 요약 (이슈 #16) | Post-MVP | 129 | Done |
+| [136](136-youtube-bot-retry/spec.md) | YouTube 봇 확인 자동 재시도 — 링크 조회 3번(5·10초)·다운로드 30초 대기, 10분 쿨다운, 429 제외 (집 회선은 이슈 #18) | Post-MVP | 124, 125, 135 | Done |
+| [137](137-catalog-resolver-dedup/spec.md) | 비교 목록 도구 — 셋리스트 해석기(양방향 가수 확인·한국 상점 이름·곡명 아닌 줄)와 중복 곡 검사(번호·키·제목+가수) | Post-MVP | 127, 129 | Done |
+| [138](138-catalog-audio-verify/spec.md) | 비교 목록 도구 — 제목만 고른 곡을 원래 방송 오디오로 검증(0.70 맞음·0.50 미만 다른 곡)·다른 판 대체(0.80)·빼기 | Post-MVP | 137 | Done |
+| [139](139-catalog-collectors/spec.md) | 비교 목록 도구 — 출처값·해석 파일 여러 개·TJ·KY·iTunes 차트·영상 지정 수집·확인된 가수 인기곡(가수당 25곡) | Post-MVP | 137, 138 | Done |
+| [140](140-dev-catalog-5915/spec.md) | Dev 곡 목록 5,915곡(clews-140) 반영 — 곡별 점수 numpy, "확신 낮음" 0.80, 140 우선 배포 | Post-MVP | 129, 137, 138, 139 | Done |
 
 시안 UI 2차(082~087)는 2026-12-05에 검증을 마쳤으며 서비스 테마 PR이 `develop`에 반영됐다. [UI 결정 기록](UI-ROADMAP-2026-12.md)
 

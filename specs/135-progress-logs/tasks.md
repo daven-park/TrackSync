@@ -25,10 +25,10 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: src/setlister/api/log_setup.py, src/setlister/api/main.py, deploy/backend.Dockerfile
 - 커밋: `feat(api): configure app logs from SETLISTER_LOG_LEVEL`
 - 메모: contract 0절 원문. Dockerfile은 42줄 `ENV PATH=… \` 묶음의 마지막 줄(`SETLISTER_PANNS_CHECKPOINT=…`) 뒤에 ` \`를 붙이고 `    SETLISTER_LOG_LEVEL=INFO`를 더한다(`tests/test_recognition_dependencies.py`·`tests/test_live_tracking_dev_launcher.py`가 Dockerfile 다른 줄을 검사하니 다른 줄은 건드리지 않는다). 수정 파일 3개인 이유: 설정 함수·호출·이미지 기본값이 한 동작(서버에서 앱 로그가 보임)이다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T2 구간 분류가 조각별 완료·실패와 요약을 로그에 남긴다
 
@@ -38,10 +38,10 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: src/setlister/ingest/orchestrator.py
 - 커밋: `feat(ingest): log each chunk as segmenting progresses`
 - 메모: contract 1절(2026-12-30 수정: `as_completed` 대신 `Future.add_done_callback`). `import logging, threading, time`, `logger = logging.getLogger(__name__)`. 실행기 블록 안에서 Future를 기다리지 않는다 — 기존 `ReverseExecutor`(테스트 73줄)는 `__exit__`에서야 Future를 끝낸다. 콜백에서는 로그만 남기고 DB는 건드리지 않는다(`test_chunk_writes_begin_after_parallel_inference`가 지키는 규칙). 새 테스트도 `ReverseExecutor` 방식(가짜 실행기가 `__exit__`에서 set_result/set_exception)으로 완료 순서를 정하면 결정적이다. `clock` 기본값은 `time.monotonic`, 기존 호출부(`ingest/pipeline.py` 505줄, `ingest/resume.py` 95줄)는 바꾸지 않는다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T3 곡명 추천이 끝나면 요약 한 줄을 남긴다
 
@@ -52,10 +52,10 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: src/setlister/recognition/candidates.py
 - 커밋: `feat(recognition): log a song suggestion summary per analysis`
 - 메모: contract 2절. `clock`을 더 부르지 않는다(`test_window_seconds_records_each_ranker_call`이 `readings` 개수로 호출 수를 센다). 시간은 `math.fsum(window_seconds)`. 기존 경고 `"Song recognition failed for track %d"`와 `test_skips_are_counted_by_reason_and_sum_to_candidates`의 `(warning,) = caplog.records`는 WARNING만 잡으므로(기본 수준) 그대로 통과해야 한다 — 그 테스트를 INFO로 바꾸지 않는다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T5 fix: 곡명 추천 요약을 분석마다 한 줄로 옮긴다
 
@@ -65,10 +65,10 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: src/setlister/recognition/candidates.py, src/setlister/ingest/pipeline.py
 - 커밋: `fix(recognition): log one song suggestion summary per analysis`
 - 메모: contract 2절(수정본). `candidates.py`에서 요약 `logger.info`와 이제 안 쓰는 `math` import를 지운다. `pipeline.py` `_suggest_songs`는 `combined = combine_stats(...)`를 변수로 받아 조건에 맞으면 로그를 남기고 돌려준다. 시간은 `math.fsum(combined.window_seconds or [])`. `test_recognition_service.py`의 `FakeRanker` 결과·시계는 바꾸지 않는다(추론 시간 숫자는 정규식 `inference \d+\.\ds`로 확인해도 된다). 수정 파일이 2개인 이유: 로그를 옮기는 한 동작이다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T4 Dev에서 로그 확인
 
@@ -78,5 +78,5 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 수정 파일: specs/135-progress-logs/spec.md
 - 커밋: `docs(spec): record 135 Dev check`
 - 메모: 릴리스 전 `git merge-base --is-ancestor origin/develop HEAD`로 develop 포함 확인, 진행 중 분석 없음 확인. 운영 VM은 건드리지 않는다.
-- [ ] 릴리스
-- [ ] 확인·기록
+- [x] 릴리스
+- [x] 확인·기록

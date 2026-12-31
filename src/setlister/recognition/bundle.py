@@ -6,7 +6,7 @@ from pathlib import Path
 from types import MappingProxyType
 
 THRESHOLD = 0.5815728306770325
-SUGGESTION_CONFIDENCE = 0.75
+SUGGESTION_CONFIDENCE = 0.80
 MODEL_COMMIT = "517de18676e08799b51c6597a0f2af61f7a70799"
 MODEL_ID = "clews_raw@045"
 FILE_HASHES: Mapping[str, str] = MappingProxyType(
@@ -36,8 +36,20 @@ CLEWS_129_HASHES: Mapping[str, str] = MappingProxyType(
         "catalog.json": "29ab684afb83495603c7b9c5bbe5b7bfabe2a2b6e92d0ffdcd1087ac07689c5d",
     }
 )
+CLEWS_140_HASHES: Mapping[str, str] = MappingProxyType(
+    {
+        **FILE_HASHES,
+        "references.npz": "e31752c781ecee04ebd11d306d3d2db6af1a29e8bdcbb7dfe69ab16f4c370bfa",
+        "catalog.json": "5d0f45ea3cd987d9560ca1b1ac029ccb71303e261275ca435966cbdefef4f095",
+    }
+)
 BUNDLE_HASHES: Mapping[str, Mapping[str, str]] = MappingProxyType(
-    {"clews-069": FILE_HASHES, "clews-127": CLEWS_127_HASHES, "clews-129": CLEWS_129_HASHES}
+    {
+        "clews-069": FILE_HASHES,
+        "clews-127": CLEWS_127_HASHES,
+        "clews-129": CLEWS_129_HASHES,
+        "clews-140": CLEWS_140_HASHES,
+    }
 )
 
 

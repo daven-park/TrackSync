@@ -44,19 +44,19 @@ def test_constants_match_research_values() -> None:
     assert bundle.CATALOG_SHA256 == EXPECTED_HASHES["catalog.json"] == bundle.FILE_HASHES["catalog.json"]
 
 
-def test_suggestion_confidence_is_075() -> None:
-    assert bundle.SUGGESTION_CONFIDENCE == 0.75
+def test_suggestion_confidence_is_080() -> None:
+    assert bundle.SUGGESTION_CONFIDENCE == 0.80
     assert bundle.THRESHOLD == 0.5815728306770325
 
 
-def test_bundle_tables_pin_069_127_and_129() -> None:
+def test_bundle_tables_pin_069_127_129_and_140() -> None:
     expected_127 = {
         **EXPECTED_HASHES,
         "references.npz": "ce5221e1aed8001321ef8465fc4788a2c7fd3c074afc52b5fe50decb1207ffe1",
         "catalog.json": "682fbb7476f9e79a09d611fff21f5880d230df56a3c7bed5cd219c59c7ff4ab2",
     }
     assert isinstance(bundle.BUNDLE_HASHES, MappingProxyType)
-    assert list(bundle.BUNDLE_HASHES) == ["clews-069", "clews-127", "clews-129"]
+    assert list(bundle.BUNDLE_HASHES) == ["clews-069", "clews-127", "clews-129", "clews-140"]
     assert bundle.BUNDLE_HASHES["clews-069"] is bundle.FILE_HASHES
     assert bundle.BUNDLE_HASHES["clews-127"] is bundle.CLEWS_127_HASHES
     assert isinstance(bundle.CLEWS_127_HASHES, MappingProxyType)
@@ -79,9 +79,22 @@ def test_bundle_tables_pin_069_127_and_129() -> None:
         "references.npz",
         "catalog.json",
     }
+    expected_140 = {
+        **EXPECTED_HASHES,
+        "references.npz": "e31752c781ecee04ebd11d306d3d2db6af1a29e8bdcbb7dfe69ab16f4c370bfa",
+        "catalog.json": "5d0f45ea3cd987d9560ca1b1ac029ccb71303e261275ca435966cbdefef4f095",
+    }
+    assert bundle.BUNDLE_HASHES["clews-140"] is bundle.CLEWS_140_HASHES
+    assert isinstance(bundle.CLEWS_140_HASHES, MappingProxyType)
+    assert list(bundle.CLEWS_140_HASHES.items()) == list(expected_140.items())
+    assert list(bundle.CLEWS_140_HASHES) == list(bundle.FILE_HASHES)
+    assert {key for key in bundle.FILE_HASHES if bundle.FILE_HASHES[key] != bundle.CLEWS_140_HASHES[key]} == {
+        "references.npz",
+        "catalog.json",
+    }
 
 
-@pytest.mark.parametrize("name", ["clews-069", "clews-127", "clews-129"])
+@pytest.mark.parametrize("name", ["clews-069", "clews-127", "clews-129", "clews-140"])
 def test_verify_named_bundle_picks_the_table_by_name(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str
 ) -> None:
@@ -125,6 +138,10 @@ def test_unknown_bundle_name_is_rejected(tmp_path: Path) -> None:
         (
             "/opt/tracksync/recognition/clews-129",
             "29ab684afb83495603c7b9c5bbe5b7bfabe2a2b6e92d0ffdcd1087ac07689c5d",
+        ),
+        (
+            "/opt/tracksync/recognition/clews-140",
+            "5d0f45ea3cd987d9560ca1b1ac029ccb71303e261275ca435966cbdefef4f095",
         ),
     ],
 )

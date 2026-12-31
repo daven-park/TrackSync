@@ -2,10 +2,50 @@ from __future__ import annotations
 
 import pytest
 
-from setlister.catalog.setlist import SetlistEntry, is_songlike, parse_setlist
+from setlister.catalog.setlist import SetlistEntry, is_not_song, is_songlike, parse_setlist, song_names
 from setlister.catalog.text import core_title, norm, same_artist
 
 pytestmark = pytest.mark.unit
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("TVXQ(동방신기)", ["TVXQ", "동방신기"]),
+        ("삼촌 (Feat. 이적)", ["삼촌"]),
+        ("Brave Heart(디지몬어드벤처OST)", ["Brave Heart", "디지몬어드벤처OST"]),
+        ("OHAYO MY NIGHT", ["OHAYO MY NIGHT"]),
+        ("[Live] 사랑", ["사랑"]),
+        ("A (feat B) (C)", ["A", "C"]),
+        (" A (C) (A) (C) () (.ver) ", ["A", "C"]),
+        ("장범준.ver (장범준)", ["장범준"]),
+        ("A (FEAT. B) [다른 이름] (C)", ["A", "C"]),
+        ("(C)", ["C"]),
+        ("", []),
+        ("[Live] (feat. B) .ver", []),
+    ],
+)
+def test_song_names_split_aliases_and_drop_featuring(text: str, expected: list[str]) -> None:
+    assert song_names(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("드래곤볼z OP - 뇨롱이", True),
+        ("이누야샤 오프닝", True),
+        ("애니 ED", True),
+        ("애니 ost", True),
+        ("애니 엔딩", True),
+        ("Butter-Fly - 모두", False),
+        ("HOPE", False),
+        ("LOST", False),
+        ("디지몬어드벤처OST", False),
+        ("", False),
+    ],
+)
+def test_is_not_song_marks_anime_theme_lines(text: str, expected: bool) -> None:
+    assert is_not_song(text) is expected
 
 
 @pytest.mark.parametrize(

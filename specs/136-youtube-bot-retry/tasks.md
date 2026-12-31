@@ -24,10 +24,10 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: src/setlister/ingest/youtube.py
 - 커밋: `feat(ingest): treat the YouTube bot check as a transient download failure`
 - 메모: contract 1절. 기존 테스트 `test_safe_youtube_diagnostics`(117~118줄 `("Sign in to confirm", "access")`)가 다운로드 오류 종류를 `RuntimeError`로 기대하면 그 경우만 `BotCheckError`로 바꾼다 — 메시지·로그에 원문이 없다는 검사는 그대로 둔다. `tests/check_youtube_runtime.sh`의 분류 기대(`access`)는 바꾸지 않는다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T2 링크 조회가 봇 확인이면 5초·10초 뒤 다시 시도한다
 
@@ -38,10 +38,10 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 기존 테스트 변경: tests/test_youtube_download.py `test_safe_youtube_diagnostics`(139줄 `("Sign in to confirm", "access")` 경우, 156~160줄 `probe_youtube(url)`)는 이제 재시도하므로 `probe_youtube(url, sleep=lambda _: None)`로 부르고, 테스트 시작에 `monkeypatch.setattr(size_check, "BOT_CHECK_COOLDOWN", BotCheckCooldown())`로 쿨다운을 격리한다. 그 테스트의 기대(예외·로그에 원문·URL 없음)는 바꾸지 않는다.
 - 커밋: `feat(ingest): retry the YouTube lookup after a bot check`
 - 메모: contract 2절. `from setlister.ingest.youtube import BOT_CHECK_COOLDOWN, is_bot_check, report_failure` — 쿨다운은 모듈 전역 하나를 쓰되, 테스트가 바꿔 끼울 수 있게 `size_check` 모듈 이름(`size_check.BOT_CHECK_COOLDOWN`)으로 참조한다. 로거는 지금처럼 `logging.getLogger(__name__)`. 기존 `test_size_check.py` 테스트는 `patch("subprocess.run", …)`로 1번 실패를 주는데, 봇 확인 문구가 아니면 재시도하지 않으므로 그대로 통과해야 한다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T3 다운로드 재시도 사이에 30초 기다리고 재시도마다 경고를 남긴다
 
@@ -51,10 +51,10 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: src/setlister/ingest/retry.py, src/setlister/ingest/pipeline.py
 - 커밋: `feat(ingest): wait between YouTube download retries and log each retry`
 - 메모: contract 3절. 쿨다운은 `pipeline.BOT_CHECK_COOLDOWN`(youtube에서 import한 이름)을 monkeypatch해 테스트마다 새 객체로 쓴다. 기존 `tests/test_youtube_pipeline.py` 76줄 근처(`TransientError("connection reset")`) 테스트는 이제 30초씩 기다리므로 그 테스트에서 `time.sleep`을 patch하거나 `pipeline.DOWNLOAD_BACKOFF_SECONDS`를 0으로 monkeypatch한다(기대값은 바꾸지 않는다). 경고의 분류는 메시지 끝 단어이며, 예외 메시지가 그 형식이 아니면(`TransientError("connection reset")`) `unknown`으로 쓴다.
-- [ ] RED
-- [ ] GREEN
-- [ ] VERIFY
-- [ ] COMMIT
+- [x] RED
+- [x] GREEN
+- [x] VERIFY
+- [x] COMMIT
 
 ### T4 Dev에서 확인
 
@@ -64,5 +64,5 @@ Windows는 `PYTHONUTF8=1` 필수. `Any`·`# type: ignore`·`cast` 금지. 문서
 - 수정 파일: specs/136-youtube-bot-retry/spec.md
 - 커밋: `docs(spec): record 136 Dev check`
 - 메모: 135-T4와 함께 확인한다. 릴리스 전 develop 포함·진행 중 분석 없음 확인.
-- [ ] 릴리스
-- [ ] 확인·기록
+- [x] 릴리스
+- [x] 확인·기록

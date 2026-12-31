@@ -6,6 +6,21 @@ from dataclasses import dataclass
 _LINE = re.compile(r"^\s*(?:(\d{1,2}):)?(\d{1,2}):(\d{2})\s+(.+?)\s*$")
 _SYMBOLS = str.maketrans("", "", "★☆♥♡")
 _ARTIST_TAIL = re.compile(r"(?:\s*외\s*\d+명|\.?\s*ver\.?)$", re.I)
+NOT_SONG = re.compile(r"\b(?:OP|ED|OST)\b|오프닝|엔딩", re.IGNORECASE)
+
+
+def song_names(text: str) -> list[str]:
+    """피처링·대괄호를 제거하고 괄호 밖 이름 다음에 별칭을 순서대로 반환한다."""
+    text = re.sub(r"\[[^\]]*\]", "", text)
+    text = re.sub(r"\(\s*feat\b\.?[^()]*\)", "", text, flags=re.IGNORECASE)
+    aliases = re.findall(r"\(([^()]*)\)", text)
+    outside = re.sub(r"\([^()]*\)", "", text)
+    names = [re.sub(r"\.ver\b", "", name, flags=re.IGNORECASE).strip() for name in [outside, *aliases]]
+    return list(dict.fromkeys(name for name in names if name))
+
+
+def is_not_song(text: str) -> bool:
+    return NOT_SONG.search(text) is not None
 
 
 @dataclass(frozen=True)

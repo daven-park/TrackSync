@@ -7,6 +7,7 @@ import sys
 import tempfile
 import wave
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from threading import Lock
 
@@ -54,6 +55,31 @@ def song_scores(
     for song_id, score in zip(reference_ids, chunk_scores, strict=True):
         best[song_id] = max(best.get(song_id, float("-inf")), float(score))
     return sorted(best.items(), key=lambda item: (-item[1], item[0]))
+
+
+@dataclass(frozen=True)
+class SongIndex:
+    """참조 벡터를 곡 id 순으로 정렬해 둔 것. ClewsSongRanker가 초기화 때 한 번 만든다."""
+
+    references: npt.NDArray[np.float32]
+    song_ids: tuple[str, ...]
+    starts: npt.NDArray[np.intp]
+
+
+def song_index(references: npt.NDArray[np.float32], reference_ids: Sequence[str]) -> SongIndex:
+    order = np.argsort(reference_ids, kind="stable")
+    ids = np.asarray(reference_ids)[order]
+    starts = np.flatnonzero(np.concatenate(([True], ids[1:] != ids[:-1])))
+    return SongIndex(references=references[order], song_ids=tuple(ids[starts].tolist()), starts=starts)
+
+
+def indexed_song_scores(query: npt.NDArray[np.float32], index: SongIndex) -> list[tuple[str, float]]:
+    """song_scores와 같은 결과: 곡마다 (query @ ref.T)의 최댓값, (-점수, 곡 id) 순."""
+    chunk = (query @ index.references.T).max(axis=0)
+    best = np.maximum.reduceat(chunk, index.starts)
+    ids_array = np.asarray(index.song_ids)
+    order = np.lexsort((ids_array, -best))
+    return [(index.song_ids[i], float(best[i])) for i in order]
 
 
 def run_ffmpeg(command: list[str]) -> None:
@@ -121,8 +147,8 @@ def load_embed(bundle: Path) -> Embed:
 class ClewsSongRanker:
     def __init__(self, bundle: Path, embed: Embed, *, run: RunCommand = run_ffmpeg) -> None:
         with np.load(bundle / "references.npz", allow_pickle=False) as archive:
-            self._references = normalized(archive["raw"])
-            self._ids: list[str] = archive["ids"].tolist()
+            ids: list[str] = archive["ids"].tolist()
+            self._index = song_index(normalized(archive["raw"]), ids)
         catalog = json.loads((bundle / "catalog.json").read_text(encoding="utf-8"))
         entries = TypeAdapter(list[CatalogEntry]).validate_python(catalog["entries"])
         self._songs = {
@@ -166,9 +192,9 @@ class ClewsSongRanker:
                 return []
             with self._lock:
                 raw = self._embed(clip, [(0.0, min(duration, RECOGNITION_WINDOW_SECONDS))])
-        if raw.shape != (1, self._references.shape[1]) or not np.isfinite(raw).all() or not np.any(raw):
+        if raw.shape != (1, self._index.references.shape[1]) or not np.isfinite(raw).all() or not np.any(raw):
             return []
-        top = song_scores(normalized(raw), self._references, self._ids)[:3]
+        top = indexed_song_scores(normalized(raw), self._index)[:3]
         return [RankedSong(song=self._songs[song_id], score=score) for song_id, score in top]
 
 

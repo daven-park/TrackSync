@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -9,6 +10,8 @@ import numpy.typing as npt
 import pytest
 from pydantic import JsonValue, TypeAdapter
 
+from setlister.catalog.itunes import song_key
+from setlister.catalog.models import CatalogEntry
 from setlister.catalog.resolve import ResolvedSong
 from setlister.recognition.extend import build_bundle, preview_windows
 
@@ -101,6 +104,109 @@ def _catalog(path: Path) -> dict[str, JsonValue]:
 
 def _entries(path: Path) -> list[dict[str, JsonValue]]:
     return TypeAdapter(list[dict[str, JsonValue]]).validate_python(_catalog(path)["entries"])
+
+
+def test_build_writes_each_song_origin(bundle_base: Path, tmp_path: Path) -> None:
+    io = FakeBundleIO()
+    output = tmp_path / "output"
+    songs = [
+        replace(_resolved(3), origin="chart"),
+        _resolved(4),
+        replace(_resolved(5), origin="artist"),
+    ]
+    report = build_bundle(
+        bundle_base,
+        output,
+        songs,
+        embed=io.embed,
+        fetch=io.fetch,
+        decode=io.decode,
+        reference_previews={1: "base1"},
+    )
+    assert report.added == ["it3", "it4", "it5"]
+    assert [(entry["song_id"], entry["origin"]) for entry in _entries(output)] == [
+        ("seed1", "seed"),
+        ("it2", "stream"),
+        ("it3", "chart"),
+        ("it4", "channel"),
+        ("it5", "artist"),
+    ]
+    assert _entries(output)[:2] == _entries(bundle_base)
+    assert songs[1].origin == "channel"
+
+
+def test_build_skips_the_same_song_by_id_key_or_title_and_artist(bundle_base: Path, tmp_path: Path) -> None:
+    catalog = _catalog(bundle_base)
+    entries = _entries(bundle_base)
+    entries[0].update(title="Drowning", artist="WOODZ")
+    entries[1].update(title="땡벌", artist="진성")
+    catalog["entries"] = [*entries]
+    (bundle_base / "catalog.json").write_text(json.dumps(catalog), encoding="utf-8")
+    songs = [
+        _resolved(1),
+        replace(_resolved(3), title="drowning", artist="WOODZ(조승연)"),
+        replace(_resolved(4), title="Drowning (feat. 누군가)", artist="WOODZ 조승연"),
+        replace(_resolved(5), us_title="Drowning", us_artist="WOODZ"),
+        replace(_resolved(6), us_title="Drowning (feat. 누군가)", us_artist="WOODZ 조승연"),
+        replace(_resolved(7), title="땡벌", artist="강진"),
+    ]
+    io = FakeBundleIO()
+    output = tmp_path / "output"
+    report = build_bundle(
+        bundle_base,
+        output,
+        songs,
+        embed=io.embed,
+        fetch=io.fetch,
+        decode=io.decode,
+        reference_previews={1: "base1"},
+    )
+    assert report.skipped_existing == ["it1"]
+    assert report.skipped_same_song == ["it3", "it4", "it5", "it6"]
+    assert report.added == ["it7"]
+    assert report.failed == []
+    assert io.fetched == ["base1", "new7"]
+    assert _entries(output)[:2] == entries
+
+
+def test_build_keeps_one_copy_of_a_song_from_two_sources(bundle_base: Path, tmp_path: Path) -> None:
+    io = FakeBundleIO()
+    output = tmp_path / "output"
+    report = build_bundle(
+        bundle_base,
+        output,
+        [_resolved(3), replace(_resolved(4), title="새 곡3")],
+        embed=io.embed,
+        fetch=io.fetch,
+        decode=io.decode,
+        reference_previews={1: "base1"},
+    )
+    assert report.added == ["it3"]
+    assert report.skipped_same_song == ["it4"]
+    assert report.skipped_existing == []
+    assert io.fetched == ["base1", "new3"]
+    entries = TypeAdapter(list[CatalogEntry]).validate_python(_entries(output))
+    keys = [song_key(entry.artist, entry.title) for entry in entries]
+    assert len(keys) == len(set(keys))
+    with np.load(output / "references.npz", allow_pickle=False) as archive:
+        assert archive["ids"].tolist() == ["seed1", "seed1", "it2", "it2", "it3", "it3"]
+
+
+def test_build_keeps_a_remake_by_another_artist(bundle_base: Path, tmp_path: Path) -> None:
+    io = FakeBundleIO()
+    output = tmp_path / "output"
+    report = build_bundle(
+        bundle_base,
+        output,
+        [replace(_resolved(3), title="기존1", artist="다른이름")],
+        embed=io.embed,
+        fetch=io.fetch,
+        decode=io.decode,
+        reference_previews={1: "base1"},
+    )
+    assert report.added == ["it3"]
+    assert report.skipped_same_song == []
+    assert _entries(output)[-1]["artist"] == "다른이름"
 
 
 @pytest.mark.parametrize(

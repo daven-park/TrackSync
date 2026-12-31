@@ -135,7 +135,7 @@ def test_timeline_suggestions_carry_score_and_low_confidence(jobs) -> None:
 
 @pytest.mark.parametrize(
     "score, expected",
-    [(None, False), (0.5, True), (0.74, True), (SUGGESTION_CONFIDENCE, False), (0.9, False)],
+    [(None, False), (0.5, True), (0.79, True), (SUGGESTION_CONFIDENCE, False), (0.9, False)],
 )
 def test_low_confidence_is_recalculated_from_score(score: float | None, expected: bool) -> None:
     suggestion = TrackSuggestionOut(

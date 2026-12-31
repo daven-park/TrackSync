@@ -1,4 +1,4 @@
-# Dev only (specs/123, 128, 129). release-compose.sh adds it with the newest installed bundle.
+# Dev only (specs/123, 128, 129, 140). release-compose.sh adds it with the newest installed bundle.
 services:
   backend:
     environment:

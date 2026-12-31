@@ -1,7 +1,7 @@
 ---
 id: "135"
 title: 분석 진행 로그 — 앱 로그 설정, 구간 분류 조각별 완료·실패, 곡명 추천 요약
-status: Planned
+status: Done
 milestone: Post-MVP
 domains: [ING, REC]
 prd: [NFR-10]
@@ -62,4 +62,16 @@ depends_on: ["129"]
 
 ## 검증 기록
 
-spec-verify가 채운다.
+- 날짜: 2026-12-30~2027-01-01. 커밋 범위: `7e4a84b..2aeebbb`.
+- 전체 테스트: PR #20 CI 실행 52995412815(커밋 `df8a73e`): 백엔드 단위 `2405 passed`, 통합 `944 passed`, `Required test coverage of 100% reached. Total coverage: 100.00%`, e2e `12 passed, 1 skipped`; 프런트엔드 `Test Files 92 passed (92)`, `All files 100 | 100 | 100 | 100`, Playwright `56 passed`.
+
+| AC | 테스트·확인 | 결과 |
+|---|---|---|
+| AC-1·AC-2 | `tests/test_log_setup.py`, `tests/test_log_setup_lifespan.py` | 통과 |
+| AC-3·AC-4 | `test_process_chunks_logs_start_each_chunk_and_summary`, `test_process_chunks_logs_nothing_for_no_chunks`, 기존 orchestrator 테스트 | 통과 |
+| AC-5 | `test_finalize_logs_one_suggestion_summary_for_all_tracks`, `test_recognize_candidates_logs_no_summary` | 통과 |
+| AC-6 | 전체·커버리지 100% | 통과 |
+| AC-7 | Dev 작업 7(조각 25개 로그, 요약은 이때 43줄 → T5로 고침)·작업 8(조각 42개 로그·요약 1줄) | 통과 |
+
+- 계약 대조: 태스크마다 diff를 계약과 대조해 일치. `Any`·`# type: ignore`·`cast` 없음. 설계 누락 2건을 고쳤다: 실행기 안에서 Future를 기다리면 테스트용 실행기가 멈춤 → 완료 콜백(T2 재설계), 곡명 추천 요약이 트랙마다 찍힘 → 파이프라인으로 옮김(T5).
+

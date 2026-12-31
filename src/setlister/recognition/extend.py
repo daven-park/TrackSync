@@ -12,7 +12,9 @@ import numpy as np
 import numpy.typing as npt
 from pydantic import JsonValue, TypeAdapter
 
+from setlister.catalog.itunes import song_key
 from setlister.catalog.resolve import ResolvedSong
+from setlister.catalog.text import core_title, same_artist
 
 Embed = Callable[[Path, list[tuple[float, float]]], npt.NDArray[np.float32]]
 Fetch = Callable[[str, Path], None]
@@ -26,12 +28,15 @@ class BuildReport:
     failed: list[str]
     checked: int
     min_check_cosine: float
+    skipped_same_song: list[str]
 
 
 @dataclass(frozen=True)
 class _ReferenceSong:
     song_id: str
     itunes_track_id: int
+    title: str
+    artist: str
 
 
 def preview_windows(duration: float) -> list[tuple[float, float]]:
@@ -87,8 +92,18 @@ def build_bundle(
     dimensions = raw.shape[1]
     added: list[str] = []
     skipped: list[str] = []
+    skipped_same_song: list[str] = []
     failed: list[str] = []
     seen = {song.itunes_track_id for song in originals}
+    keys: set[str] = set()
+    artists_by_title: dict[str, set[str]] = {}
+
+    def remember(title: str, artist: str) -> None:
+        keys.add(song_key(artist, title))
+        artists_by_title.setdefault(core_title(title), set()).add(artist)
+
+    for original in originals:
+        remember(original.title, original.artist)
     checked = 0
     minimum = float("inf")
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -115,7 +130,16 @@ def build_bundle(
             if song.itunes_track_id in seen:
                 skipped.append(song.song_id)
                 continue
-            seen.add(song.itunes_track_id)
+            names = [(song.title, song.artist)]
+            if song.us_title and song.us_artist:
+                names.append((song.us_title, song.us_artist))
+            if any(song_key(artist, title) in keys for title, artist in names) or any(
+                same_artist(artist, known)
+                for title, artist in names
+                for known in artists_by_title.get(core_title(title), ())
+            ):
+                skipped_same_song.append(song.song_id)
+                continue
             try:
                 vectors = _preview_vectors(
                     song.preview_url, work, dimensions, embed=embed, fetch=fetch, decode=decode
@@ -132,10 +156,13 @@ def build_bundle(
                     "artist": song.artist,
                     "itunes_track_id": song.itunes_track_id,
                     "duration_seconds": song.duration_seconds,
-                    "origin": "channel",
+                    "origin": song.origin,
                 }
             )
             added.append(song.song_id)
+            seen.add(song.itunes_track_id)
+            for title, artist in names:
+                remember(title, artist)
 
         stage = work / "bundle"
         shutil.copytree(base, stage, ignore=shutil.ignore_patterns(work.name))
@@ -155,4 +182,4 @@ def build_bundle(
             json.dumps(hashes, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8"
         )
         stage.rename(output)
-    return BuildReport(added, skipped, failed, checked, minimum)
+    return BuildReport(added, skipped, failed, checked, minimum, skipped_same_song)

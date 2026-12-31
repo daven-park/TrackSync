@@ -329,11 +329,11 @@ dct exec backend python -m setlister.pipeline.backfill --source-id "$SOURCE_ID" 
 
 ### 켜지는 조건
 
-[`release-compose.sh`](gcp/release-compose.sh)의 `test` 가지가 `$TRACKSYNC_STATE_DIR/recognition/` 아래에서 `clews-129` → `clews-127` → `clews-069` 순으로 처음 있는 번들 하나를 골라 `TRACKSYNC_RECOGNITION_BUNDLE`로 내보내고 [`compose.recognition.yaml`](compose.recognition.yaml)을 붙인다(128·129). 모두 없으면 OFF.
+[`release-compose.sh`](gcp/release-compose.sh)의 `test` 가지가 `$TRACKSYNC_STATE_DIR/recognition/` 아래에서 `clews-140` → `clews-129` → `clews-127` → `clews-069` 순으로 처음 있는 번들 하나를 골라 `TRACKSYNC_RECOGNITION_BUNDLE`로 내보내고 [`compose.recognition.yaml`](compose.recognition.yaml)을 붙인다(128·129·140). 모두 없으면 OFF.
 오버레이는 backend에 `SETLISTER_RECOGNITION_MODE=suggest`, 번들 경로, 사용권 값 두 개를 넣고 번들을 `/opt/tracksync/recognition/<번들 이름>`에 읽기 전용으로 마운트한다.
 서비스는 번들 폴더 이름으로 고정 해시 표를 고른다(`bundle.BUNDLE_HASHES`). 모르는 이름이면 `bundle_invalid`로 OFF와 같이 동작한다.
 추론은 backend 컨테이너 안의 격리 자식 프로세스(100)에서 CPU로 돈다. 첫 분석의 finalize 때 모델을 올린다(로드 상한 120초, 창당 상한 20초).
-노래 후보마다 트랙 앞 min(트랙 끝, 2분)의 0·20·…·100초 위치 20초 창을 따로 비교하고 곡별 최고 점수로 Top 3를 고른다(129). 점수 0.75 미만은 "확신 낮음"이다.
+노래 후보마다 트랙 앞 min(트랙 끝, 2분)의 0·20·…·100초 위치 20초 창을 따로 비교하고 곡별 최고 점수로 Top 3를 고른다(129). 점수 0.80 미만은 "확신 낮음"이다(140).
 
 ### 번들 올리기
 
@@ -364,13 +364,19 @@ sudo TRACKSYNC_STATE_DIR=/srv/tracksync-state bash deploy/gcp/install-recognitio
 sudo TRACKSYNC_STATE_DIR=/srv/tracksync-state bash deploy/gcp/install-recognition-bundle.sh /path/to/staging/clews-129 clews-129
 ```
 
+**clews-140 (140, 5,915곡 — 채널·Dev 방송·노래방 차트·확인된 가수 인기곡, 137~139 도구로 만듦)**: 같은 방법, 이름만 `clews-140`. references.npz 47 MB.
+
+```bash
+sudo TRACKSYNC_STATE_DIR=/srv/tracksync-state bash deploy/gcp/install-recognition-bundle.sh /path/to/staging/clews-140 clews-140
+```
+
 ### 실측 기준과 롤백
 
 켜기 전 Dev VM에서 모델 로드 ≤ 120초, 창당 추론 중앙값 ≤ 10초·최대 < 20초, PANNs 워커 2개와 겹친 backend 최대 메모리 ≤ 6.5 GiB를 확인한다. 하나라도 넘으면 켜지 않는다.
 이 PC(i7-7700, CPU)에서 같은 번들로 잰 참고값은 로드 2~6초, 첫 창 9.5초(워밍업), 이후 창 약 1초다(123 T10).
 
 롤백은 `sudo mv $TRACKSYNC_STATE_DIR/recognition/clews-069 $TRACKSYNC_STATE_DIR/recognition/clews-069.off` 뒤 같은 릴리스를 다시 적용하는 것이다. 오버레이가 빠지고 OFF가 된다.
-`clews-129`만 `clews-129.off`로 바꾸면 127로, `clews-127`까지 바꾸면 069로 돌아간다. 여러 창 비교(129)와 0.75 기준은 코드라 번들 이름으로 되돌아가지 않는다. 되돌리려면 이전 릴리스(128, `414dbc9`)를 다시 적용한다.
+`clews-140`만 `clews-140.off`로 바꾸면 129로, `clews-129`까지 바꾸면 127로, `clews-127`까지 바꾸면 069로 돌아간다. 여러 창 비교(129)와 0.75 기준은 코드라 번들 이름으로 되돌아가지 않는다. 되돌리려면 이전 릴리스(128, `414dbc9`)를 다시 적용한다.
 이미 저장된 추천과 점수는 남는다. 점수 칸(`track_song_suggestions.score`)은 앱 시작 때 없으면 더해진다(기존 행은 NULL).
 [로컬 검사](../tests/check_recognition_release.sh)는 오버레이가 붙는 조건과 설치 스크립트의 실패 경로를 VM·컨테이너 없이 확인한다.
 

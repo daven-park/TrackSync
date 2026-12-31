@@ -359,6 +359,21 @@ describe("JobView", () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("00:14:32 윤하 - 사건의 지평선"));
   });
 
+  it("copies confident suggestions from the header", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const tracks = [
+      { id: 1, startTime: 872, endTime: null, title: "사건의 지평선", artist: "윤하", note: null, confidence: null, kind: "song", method: "manual" },
+      { id: 2, startTime: 1690, endTime: null, title: null, artist: null, note: null, confidence: null, kind: "song", method: "segment",
+        suggestions: [{ id: "a", title: "별빛", artist: "가수 A", score: 0.91, lowConfidence: false }] },
+    ];
+    stubApi(jobBody("done"), timelineBody({ tracks }));
+    render(<JobView jobId={7} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "타임스탬프 복사" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("00:14:32 윤하 - 사건의 지평선\n00:28:10 가수 A - 별빛"));
+  });
+
   it("inserts an added track in time order", async () => {
     const manual = { note: null, confidence: null, kind: "song", method: "manual" };
     const tracks = [

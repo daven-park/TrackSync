@@ -53,10 +53,12 @@ test("shows the closest suggestions and adds confident ones to the comment", asy
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0).getByText("추천", { exact: true })).toBeVisible();
   await expect(rows.nth(0).getByText("별빛", { exact: true }).first()).toBeVisible();
-  await expect(rows.nth(0).locator("p").filter({ hasText: "가수 A · 점수 0.91" })).toBeVisible();
+  await expect(rows.nth(0).locator("p").filter({ hasText: /^가수 A$/ })).toBeVisible();
+  await expect(rows.nth(0).locator("p").filter({ hasText: /^점수 0\.91$/ })).toBeVisible();
   await expect(rows.nth(1).getByText("추천", { exact: true })).toBeVisible();
   await expect(rows.nth(1).getByText("새벽", { exact: true }).first()).toBeVisible();
-  const lowConfidence = rows.nth(1).locator("p").filter({ hasText: "가수 D · 점수 0.72 · 확신 낮음" });
+  await expect(rows.nth(1).locator("p").filter({ hasText: /^가수 D$/ })).toBeVisible();
+  const lowConfidence = rows.nth(1).locator("p").filter({ hasText: "점수 0.72 · 확신 낮음" });
   await expect(lowConfidence).toBeVisible();
   await expect(lowConfidence.locator("..")).toHaveClass(/opacity-60/);
 

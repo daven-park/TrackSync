@@ -283,9 +283,13 @@ function TrackRow({ jobId, track, useHours, onSaved, onDeleted, onPlay, nowPlayi
                   <span className="w-fit shrink-0 rounded-full border border-secondary px-2 py-0.5 text-xs font-semibold break-keep text-secondary">추천</span>
                   <span className="min-w-0 font-semibold break-words text-on-surface">{top.title}</span>
                 </p>
-                <p className="text-sm break-words text-on-surface-variant">
-                  {top.artist}{typeof top.score === "number" && <span className="whitespace-nowrap"> · 점수 {top.score.toFixed(2)}</span>}{top.lowConfidence && <span className="whitespace-nowrap"> · 확신 낮음</span>}
-                </p>
+                <p className="text-sm break-words text-on-surface-variant">{top.artist}</p>
+                {typeof top.score === "number" && (
+                  <p className="text-xs text-on-surface-variant">
+                    <span className="whitespace-nowrap">점수 {top.score.toFixed(2)}</span>
+                    {top.lowConfidence && <span className="whitespace-nowrap"> · 확신 낮음</span>}
+                  </p>
+                )}
               </div>
             ) : (
               <p className="w-fit rounded-full border border-secondary px-2 py-0.5 text-xs font-semibold break-keep text-secondary">

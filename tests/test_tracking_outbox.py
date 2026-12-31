@@ -343,6 +343,27 @@ def test_only_one_owner_claims_a_due_row(tmp_path: Path) -> None:
             engine.dispose()
 
 
+def test_mark_event_sent_ignores_a_superseded_progress_event(tmp_path: Path) -> None:
+    engine = make_outbox_engine(tmp_path / "outbox.db")
+    try:
+        ensure_outbox_schema(engine)
+        box = ob.TrackingOutbox(engine)
+        box.register(_opening(), now_ms=1)
+        box.add_progress(_KEY, 1, now_ms=2)
+        claim = box.claim_next("a" * 32, now_ms=3)
+        assert claim is not None
+        box.add_progress(_KEY, 2, now_ms=4)
+
+        box.mark_event_sent(claim, 1, now_ms=5)
+
+        assert [(event.seq, event.chunks_done, event.state, event.sent_ms) for event in box.events(_KEY)] == [
+            (1, 1, ob.EventState.SUPERSEDED, None),
+            (2, 2, ob.EventState.PENDING, None),
+        ]
+    finally:
+        engine.dispose()
+
+
 _RUN = MlflowRun(run_id="r1", start_time=1, artifact_uri="mlflow-artifacts:/1/r1/artifacts")
 
 

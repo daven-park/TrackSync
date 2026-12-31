@@ -689,7 +689,18 @@ class TrackingOutbox:
 
     def mark_event_sent(self, claim: Claim, seq: int, *, now_ms: int) -> None:
         with self._engine.begin() as conn:
-            _send_event(conn, claim, seq, now_ms)
+            try:
+                _send_event(conn, claim, seq, now_ms)
+            except LeaseLostError:
+                raise
+            except OutboxError:
+                state = conn.scalar(
+                    select(_EVENTS.c.state).where(
+                        _EVENTS.c.analysis_key == claim.analysis_key, _EVENTS.c.seq == seq
+                    )
+                )
+                if state != EventState.SUPERSEDED:
+                    raise
 
     def finalize(self, claim: Claim, seq: int, *, now_ms: int) -> None:
         with self._engine.begin() as conn:

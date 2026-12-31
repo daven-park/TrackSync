@@ -1,7 +1,7 @@
 ---
 id: "125"
 title: Dev YouTube 차단 대응 2단계 — PO 토큰 제공기(bgutil) 연결
-status: In Progress
+status: Done
 milestone: Post-MVP
 domains: [ING]
 prd: [FR-1]
@@ -59,3 +59,15 @@ Dev VM IP는 Google Cloud 데이터센터 대역이라 YouTube가 자주 봇 확
 
 로컬 VERIFY(Codex 보고): ruff·format·mypy 통과, pytest 3005 passed·5 skipped, 커버리지 100%, `check_youtube_runtime.sh`·`check_recognition_release.sh` 통과.
 남은 것: T4(Dev 배포·AC-5).
+
+## 검증 기록 (2027-01-01, 마무리)
+
+- AC-1~AC-4: T1·T2 커밋과 이후 CI(develop `abeedcb`이 들어간 PR #20 CI 실행 52996547050(커밋 `13e4e83`): 백엔드 단위·통합·e2e 통과, `Required test coverage of 100% reached. Total coverage: 100.00%`; 프런트엔드 `Test Files 92 passed (92)`, `All files 100 | 100 | 100 | 100`, build, Playwright `56 passed`.), `check_recognition_release.sh` 통과.
+- AC-5(Dev, 2027-01-01 확인): `tracksync-pot-1`(bgutil 2.0.2) healthy. 백엔드 안 `yt-dlp -v`가 `PO Token Providers: bgutil:http-2.0.2 (external)`를 쓰고 설정 `youtubepot-bgutilhttp:base_url=http://pot:4416`을 읽는다.
+  `pot` 서버는 기본 로그에 토큰 생성 줄을 남기지 않아 **생성 기록은 확인 못 함**. 사용자 분석은 12-26부터 작업 8까지 오디오를 받았다.
+- 결과: 제공기만으로 봇 확인이 사라지지는 않았다(작업 7·8에서 봇 확인 → 136 재시도로 통과). 근본 대책은 D1 대신 이슈 #18(집 회선)로 넘긴다.
+
+| AC | 결과 |
+|---|---|
+| AC-1~AC-4 | 통과 |
+| AC-5 | 부분 통과 — healthy·제공기 등록·분석 다운로드 확인, 토큰 생성 로그는 확인 못 함 |

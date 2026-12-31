@@ -89,4 +89,4 @@ Windows는 `PYTHONUTF8=1` 필수. `tests/test_live_tracking_activation.py`·`tes
 - 메모: contract 6절. 운영 VM은 건드리지 않는다.
 - [x] 로컬 로드 (2026-12-29: `load_suggest_ranker` 14.7초, OHAYO MY NIGHT 0.91·깊은 밤을 날아서 0.88 재현)
 - [x] 설치·릴리스 (2026-12-29: 414dbc9 Dev 릴리스, 컨테이너 5개 healthy, health 200, 백엔드 `SETLISTER_RECOGNITION_BUNDLE=/opt/tracksync/recognition/clews-127`, 컨테이너 안 `verify_named_bundle` 통과·478곡)
-- [ ] 확인·기록
+- [x] 확인·기록

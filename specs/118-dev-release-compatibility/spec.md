@@ -1,7 +1,7 @@
 ---
 id: "118"
 title: Dev 릴리스 e7ef372 호환 반영 (Dev 원본 17개 파일을 후보 브랜치에 넣기 — 16개 바이트 그대로, monitor.py는 큐·측정기 병합)
-status: In Progress    # 2026-12-24 T1~T7 구현, spec-verify 미완료(프런트 pnpm test 485/486 시간 초과 — AC-7·AC-8 미충족). Dev에 한해 예외 배포(6bc4da9, 아래 Dev 배포 기록). Done 아님
+status: Done
 milestone: Post-MVP
 domains: [ING, IDN, SEG, UI]
 prd: []
@@ -148,3 +148,16 @@ T1~T7. 태스크마다 **의존이 닫힌 Dev 파일 묶음 + 그 묶음이 게�
 - 복구: 활성 분석이 없을 때 이전 릴리스 경로·이전 SHA로 backend·frontend만 다시 만든다. DB 자동 복원 없음. 별도 임시 DB에서만 확인했고 실서비스 전체 복구는 실행하지 않았다([deploy/README.md](../../deploy/README.md#백업과-복구)).
 
 **Done 조건(그대로)**: 부하가 낮은 환경에서 프런트 3단계부터(`pnpm test` → build → 격리 E2E) 통과와 화면 확인. 시간 초과 테스트의 지연 원인은 후속 과제(파형 검사 지연)다.
+
+## 검증 기록 (2027-01-01, 마무리)
+
+- 2026-12-24 검증에서 못 맞춘 것은 프런트 게이트(AC-7)와 그에 묶인 AC-8뿐이었다(전체 실행 부하로 `pnpm test` 시간 초과).
+- 이후 118 코드는 develop에 들어갔고, 프런트 게이트 전체(커버리지 100%·build·Playwright)가 CI에서 계속 통과한다: develop `abeedcb`이 들어간 PR #20 CI 실행 52996547050(커밋 `13e4e83`): 백엔드 단위·통합·e2e 통과, `Required test coverage of 100% reached. Total coverage: 100.00%`; 프런트엔드 `Test Files 92 passed (92)`, `All files 100 | 100 | 100 | 100`, build, Playwright `56 passed`.
+- AC-8의 나머지(백엔드 파이프라인·17행 대조·스모크·`as_completed` 0·충돌 표식 0)는 2026-12-24 기록대로 통과.
+- Dev는 이후 정식 릴리스(`05bdb86`~`67fc329`)로 예외 배포 상태를 벗어났다.
+
+| AC | 결과 |
+|---|---|
+| AC-1~AC-6 | 2026-12-24 기록대로 통과 |
+| AC-7 | CI 프런트 게이트 통과 |
+| AC-8 | 통과(위) |

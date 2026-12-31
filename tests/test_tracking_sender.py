@@ -409,6 +409,29 @@ def _terminal_metrics(terminal: TerminalEvent) -> list[Metric]:
     return [Metric(key=m.key, value=m.value, step=m.step, timestamp=_END) for m in terminal.record.metrics]
 
 
+def test_progress_recorded_while_sending_is_sent_next_pass(setup: _Setup) -> None:
+    box, clock, fake = setup.box, setup.clock, setup.fake
+    box.add_progress(_KEY, 1, now_ms=clock.ms())
+
+    def record_progress(request: httpx.Request) -> httpx.Response:
+        assert _Body.model_validate_json(request.content).metrics == [_progress(1, clock.ms())]
+        box.add_progress(_KEY, 2, now_ms=clock.ms())
+        return fake.apply(request)
+
+    fake.fail_next[_BATCH] = [record_progress]
+    sender = setup.sender()
+
+    assert sender.run_once() == PassResult.DELIVERED
+    assert setup.row().lease_owner is None
+    assert fake.runs["r1"]["metrics"] == [_progress(1, clock.ms())]
+    assert [event.state for event in box.events(_KEY)] == ["superseded", "pending"]
+
+    assert sender.run_once() == PassResult.DELIVERED
+    assert setup.row().lease_owner is None
+    assert fake.runs["r1"]["metrics"] == [_progress(1, clock.ms()), _progress(2, clock.ms())]
+    assert [event.state for event in box.events(_KEY)] == ["superseded", "sent"]
+
+
 @pytest.mark.parametrize("case", ["done", "partial", "failed", "no-hook", "coalesced", "payload-invalid"])
 def test_events_are_delivered_in_order_and_finalized(setup: _Setup, case: str) -> None:
     box, clock, fake = setup.box, setup.clock, setup.fake

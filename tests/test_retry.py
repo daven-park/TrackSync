@@ -1,10 +1,37 @@
-from unittest.mock import patch
+from unittest.mock import Mock, call, patch
 
 import pytest
 
 from setlister.ingest.retry import TransientError, retry_with_backoff
 
 pytestmark = pytest.mark.unit
+
+
+@pytest.mark.parametrize("succeeds", [True, False])
+def test_retry_calls_on_retry_before_each_wait(succeeds: bool) -> None:
+    errors = [TransientError("first"), TransientError("second"), TransientError("last")]
+    attempts = 0
+    events: list[str] = []
+
+    def flaky() -> str:
+        nonlocal attempts
+        attempts += 1
+        if attempts < 3 or not succeeds:
+            raise errors[attempts - 1]
+        return "ok"
+
+    on_retry = Mock(side_effect=lambda attempt, error: events.append(f"retry {attempt}"))
+    with patch("time.sleep", side_effect=lambda seconds: events.append("wait")) as sleep:
+        if succeeds:
+            assert retry_with_backoff(flaky, backoff_seconds=0.5, on_retry=on_retry) == "ok"
+        else:
+            with pytest.raises(TransientError) as exc:
+                retry_with_backoff(flaky, backoff_seconds=0.5, on_retry=on_retry)
+            assert exc.value is errors[2]
+    assert on_retry.call_args_list == [call(2, errors[0]), call(3, errors[1])]
+    assert sleep.call_args_list == [call(0.5), call(0.5)]
+    assert events == ["retry 2", "wait", "retry 3", "wait"]
+    assert attempts == 3
 
 
 def test_retry_with_backoff_succeeds_after_transient_failures():

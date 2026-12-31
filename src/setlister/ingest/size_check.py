@@ -10,11 +10,15 @@ from __future__ import annotations
 import json
 import logging
 import subprocess
+import time
+from collections.abc import Callable
 
 from pydantic import BaseModel, ConfigDict
 
-from setlister.ingest.youtube import report_failure
+from setlister.ingest.youtube import BOT_CHECK_COOLDOWN, is_bot_check, report_failure
 
+LOOKUP_MAX_ATTEMPTS = 3
+LOOKUP_BACKOFF_SECONDS = (5.0, 10.0)
 FREE_TIER_MAX_BYTES = 500 * 1024 * 1024  # 500MB
 _YOUTUBE_PROBE_TIMEOUT_SECONDS = 30
 _YOUTUBE_VIDEO_UNREADABLE = "could not read the YouTube video"
@@ -42,16 +46,31 @@ class YoutubeProbeError(Exception):
     """yt-dlp couldn't describe the video. The message is the client-facing 422 detail."""
 
 
-def probe_youtube(url: str) -> YoutubeProbe:
-    """Title, duration, and the free-tier size verdict for `url` from a single yt-dlp call."""
+def probe_youtube(url: str, *, sleep: Callable[[float], None] = time.sleep) -> YoutubeProbe:
+    """영상 메타데이터와 용량을 조회하고 봇 확인일 때만 재시도한다."""
+    max_attempts = LOOKUP_MAX_ATTEMPTS if BOT_CHECK_COOLDOWN.retries_allowed() else 1
+    attempt = 1
     try:
-        result = subprocess.run(
-            ["yt-dlp", "-f", "bestaudio", "--dump-json", "--", url],
-            capture_output=True,
-            check=False,
-            timeout=_YOUTUBE_PROBE_TIMEOUT_SECONDS,
-        )
-        if result.returncode != 0:
+        while True:
+            result = subprocess.run(
+                ["yt-dlp", "-f", "bestaudio", "--dump-json", "--", url],
+                capture_output=True,
+                check=False,
+                timeout=_YOUTUBE_PROBE_TIMEOUT_SECONDS,
+            )
+            if result.returncode == 0:
+                break
+            if is_bot_check(result.stderr):
+                if attempt < max_attempts:
+                    wait = LOOKUP_BACKOFF_SECONDS[attempt - 1]
+                    logging.getLogger(__name__).warning(
+                        "YouTube lookup: access, retry %d/%d in %.0fs", attempt + 1, LOOKUP_MAX_ATTEMPTS, wait
+                    )
+                    sleep(wait)
+                    attempt += 1
+                    continue
+                if max_attempts > 1:
+                    BOT_CHECK_COOLDOWN.exhausted()
             report_failure("lookup", result.stderr)
             raise YoutubeProbeError(_YOUTUBE_VIDEO_UNREADABLE)
 

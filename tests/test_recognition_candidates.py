@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 
@@ -259,6 +260,27 @@ def test_window_seconds_records_each_ranker_call(
     assert ranker.calls == [(audio, 0.0), (audio, 20.0), (audio, 40.0)]
     assert stats.window_seconds == [1.5, 0.25, 3.0]
     assert stats.skipped[SkipReason.NO_WINDOW] == 1
+
+
+def test_recognize_candidates_logs_no_summary(
+    source_session: tuple[Session, UserRecord, SourceRecord], audio: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    session, _, source = source_session
+    candidates = _tracks(session, source, 0)
+    chunks = _chunks(source, (ChunkStatus.DONE, 0, 20, audio))
+    ranker = FakeRanker({0: [_ranked_song("A", 0.9)]})
+
+    with caplog.at_level(logging.INFO, logger="setlister.recognition.candidates"):
+        recognize_candidates(
+            session,
+            ranker,
+            RecognitionPolicy(mode=RecognitionMode.SUGGEST),
+            chunks,
+            candidates,
+        )
+
+    assert caplog.records == []
+    assert ranker.calls == [(audio, 0.0)]
 
 
 def test_suggestions_store_ranker_scores(

@@ -44,7 +44,8 @@ ENV PATH=/app/.venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     SETLISTER_SECURE_COOKIES=1 \
     SETLISTER_SEGMENT_CLASSIFIER=panns \
-    SETLISTER_PANNS_CHECKPOINT=/home/tracksync/panns_data/Cnn14_DecisionLevelMax.pth
+    SETLISTER_PANNS_CHECKPOINT=/home/tracksync/panns_data/Cnn14_DecisionLevelMax.pth \
+    SETLISTER_LOG_LEVEL=INFO
 USER 10001:10001
 EXPOSE 8000
 CMD ["uvicorn", "setlister.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--root-path", "/api", "--proxy-headers", "--forwarded-allow-ips=*", "--no-access-log"]

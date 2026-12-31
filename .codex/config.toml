@@ -1,0 +1,9 @@
+# Project Codex settings for this repository (loaded only when the checkout is trusted, see scripts/codex_setup.sh).
+# Fast mode: faster responses for the Codex relay (2026-12-30 user request).
+service_tier = "fast"
+
+# 응답 언어 고정 (2026-12-30 사용자 요청). 세션 전체에 적용되는 상위 지침이다.
+developer_instructions = """
+모든 응답·진행 안내·요약·보고서·STOPPED 사유는 반드시 한국어로만 쓴다. 영어 문장을 쓰지 않는다. 코드·명령어·파일 경로·커밋 메시지(저장소 관례: 영어)·고유 이름만 원문 그대로 둔다.
+터미널에 쓰는 중간 설명도 한국어로 쓴다.
+"""

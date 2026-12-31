@@ -1,21 +1,115 @@
 import json
+import logging
 import subprocess
 from unittest.mock import MagicMock, patch
 
 import pytest
 
+from setlister.ingest import size_check
 from setlister.ingest.size_check import (
     YoutubeProbe,
     YoutubeProbeError,
     check_upload_size,
     probe_youtube,
 )
+from setlister.ingest.youtube import BotCheckCooldown
 
 pytestmark = pytest.mark.unit
 
 
 def _fake_ytdlp_result(payload: dict[str, str | int | None]) -> MagicMock:
     return MagicMock(returncode=0, stdout=json.dumps(payload, ensure_ascii=False).encode("utf-8"), stderr=b"")
+
+
+@pytest.fixture(autouse=True)
+def fresh_bot_check_cooldown(monkeypatch: pytest.MonkeyPatch) -> BotCheckCooldown:
+    cooldown = BotCheckCooldown(clock=lambda: 0.0)
+    monkeypatch.setattr(size_check, "BOT_CHECK_COOLDOWN", cooldown)
+    return cooldown
+
+
+def test_probe_retries_the_bot_check_then_succeeds(
+    caplog: pytest.LogCaptureFixture, fresh_bot_check_cooldown: BotCheckCooldown
+) -> None:
+    blocked = MagicMock(returncode=1, stderr=b"Sign in to confirm https://signed.example/?token=SECRET")
+    success = _fake_ytdlp_result({"title": "노래 방송", "duration": 120, "filesize": 1024})
+    waits: list[float] = []
+    with patch("subprocess.run", side_effect=[blocked, blocked, success]) as run:
+        probe = probe_youtube("https://youtube.com/watch?v=abc", sleep=waits.append)
+    assert run.call_count == 3
+    assert waits == [5.0, 10.0]
+    assert caplog.messages == [
+        "YouTube lookup: access, retry 2/3 in 5s",
+        "YouTube lookup: access, retry 3/3 in 10s",
+    ]
+    assert all(record.levelno == logging.WARNING for record in caplog.records)
+    assert "SECRET" not in caplog.text
+    assert "https://" not in caplog.text
+    assert probe == YoutubeProbe(
+        title="노래 방송", duration_seconds=120.0, estimated_bytes=1024, within_limit=True
+    )
+    assert fresh_bot_check_cooldown.retries_allowed() is True
+
+
+def test_probe_gives_up_after_three_bot_checks(
+    caplog: pytest.LogCaptureFixture, fresh_bot_check_cooldown: BotCheckCooldown
+) -> None:
+    blocked = MagicMock(returncode=1, stderr=b"ERROR: Sign in to confirm you're not a bot")
+    waits: list[float] = []
+    with patch("subprocess.run", return_value=blocked) as run, pytest.raises(YoutubeProbeError) as exc:
+        probe_youtube("https://youtube.com/watch?v=abc", sleep=waits.append)
+    assert run.call_count == 3
+    assert waits == [5.0, 10.0]
+    assert str(exc.value) == "could not read the YouTube video"
+    assert caplog.messages == [
+        "YouTube lookup: access, retry 2/3 in 5s",
+        "YouTube lookup: access, retry 3/3 in 10s",
+        "YouTube lookup: access",
+    ]
+    assert fresh_bot_check_cooldown.retries_allowed() is False
+
+
+@pytest.mark.parametrize("stderr", ["HTTP Error 403", "HTTP Error 429", "video unavailable"])
+def test_probe_does_not_retry_other_failures(stderr: str, fresh_bot_check_cooldown: BotCheckCooldown) -> None:
+    waits: list[float] = []
+    with (
+        patch("subprocess.run", return_value=MagicMock(returncode=1, stderr=stderr)) as run,
+        pytest.raises(YoutubeProbeError) as exc,
+    ):
+        probe_youtube("https://youtube.com/watch?v=abc", sleep=waits.append)
+    run.assert_called_once()
+    assert waits == []
+    assert str(exc.value) == "could not read the YouTube video"
+    assert fresh_bot_check_cooldown.retries_allowed() is True
+
+
+def test_probe_skips_retries_during_the_cooldown(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    now = 0.0
+    cooldown = BotCheckCooldown(clock=lambda: now)
+    monkeypatch.setattr(size_check, "BOT_CHECK_COOLDOWN", cooldown)
+    blocked = MagicMock(returncode=1, stderr=b"Sign in to confirm")
+    waits: list[float] = []
+    with patch("subprocess.run", return_value=blocked) as run:
+        with pytest.raises(YoutubeProbeError):
+            probe_youtube("https://youtube.com/watch?v=abc", sleep=waits.append)
+        assert run.call_count == 3
+        assert waits == [5.0, 10.0]
+        waits.clear()
+        caplog.clear()
+        now = 599.0
+        with pytest.raises(YoutubeProbeError):
+            probe_youtube("https://youtube.com/watch?v=abc", sleep=waits.append)
+        assert run.call_count == 4
+        assert waits == []
+        assert caplog.messages == ["YouTube lookup: access"]
+        now = 600.0
+        assert cooldown.retries_allowed() is True
+        with pytest.raises(YoutubeProbeError):
+            probe_youtube("https://youtube.com/watch?v=abc", sleep=waits.append)
+        assert run.call_count == 7
+        assert waits == [5.0, 10.0]
 
 
 def test_probe_youtube_returns_title_duration_and_size_verdict():

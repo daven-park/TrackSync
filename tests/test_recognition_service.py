@@ -1,3 +1,5 @@
+import logging
+import re
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from unittest.mock import Mock
@@ -201,6 +203,34 @@ def test_finalize_saves_top3_per_candidate_without_naming(
             0.9,
         )
         assert [(s.rank, s.title) for s in suggestions[track.id]] == [(1, "A"), (2, "B"), (3, "C")]
+
+
+def test_finalize_logs_one_suggestion_summary_for_all_tracks(
+    job, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    session, source = job
+    ranker = FakeRanker()
+    install_runtime(tmp_path, monkeypatch, ranker)
+
+    with caplog.at_level(logging.INFO, logger="setlister.ingest.pipeline"):
+        pipeline.finalize_source(session, source)
+
+    summaries = [
+        record
+        for record in caplog.records
+        if record.name == "setlister.ingest.pipeline"
+        and record.getMessage().startswith("Song suggestions for source ")
+    ]
+    (summary,) = summaries
+    assert re.fullmatch(
+        rf"Song suggestions for source {source.id}: 2 candidates, 2 ranked, "
+        r"skipped 0 no_window / 0 empty / 0 failed, 4 windows, inference \d+\.\ds",
+        summary.getMessage(),
+    )
+    assert summary.levelname == "INFO"
+    assert summary.exc_info is None
+    assert ranker.calls == [10, 30, 100, 120]
+    assert_done(source)
 
 
 def test_ranker_runs_without_pending_writes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

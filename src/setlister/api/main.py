@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
 from setlister.api.auth import MIN_JWT_SECRET_BYTES, jwt_secret
+from setlister.api.log_setup import configure_logging
 from setlister.api.routers import (
     auth,
     email_auth,
@@ -48,6 +49,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     추적 수명주기는 복구 앞에서 열고, 전송은 복구 뒤 시작한다(specs/101).
     """
     jwt_secret()
+    configure_logging(os.environ)
     Base.metadata.create_all(engine)
     added = add_missing_columns(engine)
     if added:

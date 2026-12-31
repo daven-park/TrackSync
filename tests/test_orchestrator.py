@@ -1,10 +1,13 @@
 import inspect
+import logging
 import pickle
 from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
+from types import TracebackType
+from typing import Self
 from unittest.mock import MagicMock
 
 import pytest
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
 from setlister.db.database import Base, make_engine
 from setlister.db.models import ChunkRecord, ChunkStatus, SegmentLabel, SourceRecord, UserRecord
@@ -59,6 +62,114 @@ def test_process_chunks_marks_each_chunk_done_on_success(session_and_chunks):
     for chunk in chunks:
         session.refresh(chunk)
         assert chunk.status == "done"
+
+
+@pytest.mark.parametrize("cancelled", [False, True])
+def test_process_chunks_logs_start_each_chunk_and_summary(
+    session_and_chunks: tuple[Session, list[ChunkRecord]],
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    cancelled: bool,
+) -> None:
+    session, all_chunks = session_and_chunks
+    chunks = all_chunks[:3]
+    source_id = chunks[0].source_id
+    failure = RuntimeError("fixture classification failed")
+    futures = [Future[list[SegmentSpan]]() for _ in chunks]
+    pending = iter(futures)
+    writes = MagicMock(wraps=orchestrator.replace_chunk_segments)
+    original_commit = session.commit
+
+    def commit_after_workers() -> None:
+        assert len(caplog.records) == 4
+        original_commit()
+
+    commit = MagicMock(side_effect=commit_after_workers)
+    monkeypatch.setattr(orchestrator, "replace_chunk_segments", writes)
+    monkeypatch.setattr(session, "commit", commit)
+
+    def processor(audio_path: str) -> list[SegmentSpan]:
+        if audio_path == chunks[1].audio_path:
+            raise failure
+        return [span(0, 10)]
+
+    class DeferredExecutor:
+        def __enter__(self) -> Self:
+            return self
+
+        def submit(
+            self, submitted: orchestrator.ChunkProcessor, audio_path: str
+        ) -> Future[list[SegmentSpan]]:
+            assert submitted is processor
+            assert audio_path in {chunk.audio_path for chunk in chunks}
+            return next(pending)
+
+        def __exit__(
+            self,
+            exc_type: type[BaseException] | None,
+            exc_value: BaseException | None,
+            traceback: TracebackType | None,
+        ) -> None:
+            assert [record.getMessage() for record in caplog.records] == [
+                f"Segmenting source {source_id}: 3 chunks"
+            ]
+            for index in (2, 1, 0):
+                if cancelled and index == 1:
+                    assert futures[index].cancel()
+                else:
+                    try:
+                        result = processor(chunks[index].audio_path)
+                    except RuntimeError as error:
+                        futures[index].set_exception(error)
+                    else:
+                        futures[index].set_result(result)
+                writes.assert_not_called()
+                commit.assert_not_called()
+                assert all(chunk.status == ChunkStatus.PENDING for chunk in chunks)
+
+    readings = iter([0.0, 1.0, 2.5, 4.0, 5.0])
+    with caplog.at_level(logging.INFO, logger="setlister.ingest.orchestrator"):
+        process_chunks(
+            session,
+            chunks,
+            processor=processor,
+            executor_factory=DeferredExecutor,
+            clock=readings.__next__,
+        )
+    assert [record.getMessage() for record in caplog.records] == [
+        f"Segmenting source {source_id}: 3 chunks",
+        f"Chunk 2 done for source {source_id} (1/3) after 1.0s",
+        f"Chunk 1 failed for source {source_id} (2/3) after 2.5s",
+        f"Chunk 0 done for source {source_id} (3/3) after 4.0s",
+        f"Segmenting finished for source {source_id}: 2 done, 1 failed in 5.0s",
+    ]
+    assert [record.levelname for record in caplog.records] == ["INFO", "INFO", "WARNING", "INFO", "INFO"]
+    warning = caplog.records[2]
+    if cancelled:
+        assert warning.exc_info is None
+    else:
+        assert warning.exc_info is not None and warning.exc_info[1] is failure
+    assert all(record.exc_info is None for record in caplog.records if record.levelname == "INFO")
+    assert all(chunk.audio_path not in caplog.text for chunk in chunks)
+    assert [chunk.status for chunk in chunks] == [ChunkStatus.DONE, ChunkStatus.FAILED, ChunkStatus.DONE]
+    assert [call.args[2] for call in writes.call_args_list] == [0, 2]
+    commit.assert_called_once_with()
+
+
+def test_process_chunks_logs_nothing_for_no_chunks(
+    session_and_chunks: tuple[Session, list[ChunkRecord]],
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    session, _ = session_and_chunks
+    processor = MagicMock()
+    commit = MagicMock(wraps=session.commit)
+    monkeypatch.setattr(session, "commit", commit)
+    with caplog.at_level(logging.INFO, logger="setlister.ingest.orchestrator"):
+        process_chunks(session, [], processor=processor, executor_factory=ThreadPoolExecutor)
+    assert not caplog.records
+    processor.assert_not_called()
+    commit.assert_called_once_with()
 
 
 def test_process_chunks_records_in_submission_order_after_every_worker_finishes(

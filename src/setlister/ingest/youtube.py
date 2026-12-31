@@ -4,9 +4,48 @@ from __future__ import annotations
 
 import logging
 import subprocess
+import threading
+import time
+from collections.abc import Callable
 from pathlib import Path
 
 from setlister.ingest.retry import TransientError
+
+BOT_CHECK_HINTS = ("sign in to confirm",)
+BOT_CHECK_COOLDOWN_SECONDS = 600.0
+
+
+class BotCheckError(TransientError):
+    """YouTube asked to confirm we are not a bot. Often clears within seconds to minutes."""
+
+
+class BotCheckCooldown:
+    """재시도를 다 쓴 봇 확인 뒤 10분은 재시도하지 않는다."""
+
+    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+        self._clock = clock
+        self._last_exhausted: float | None = None
+        self._lock = threading.Lock()
+
+    def exhausted(self) -> None:
+        with self._lock:
+            self._last_exhausted = self._clock()
+
+    def retries_allowed(self) -> bool:
+        with self._lock:
+            return (
+                self._last_exhausted is None
+                or self._clock() - self._last_exhausted >= BOT_CHECK_COOLDOWN_SECONDS
+            )
+
+
+BOT_CHECK_COOLDOWN = BotCheckCooldown()
+
+
+def is_bot_check(stderr: str | bytes | None) -> bool:
+    text = (stderr.decode(errors="replace") if isinstance(stderr, bytes) else stderr or "").lower()
+    return any(hint in text for hint in BOT_CHECK_HINTS)
+
 
 # Substrings in yt-dlp's stderr that suggest a network blip worth retrying,
 # as opposed to something retrying won't fix (unavailable video, unsupported
@@ -43,6 +82,8 @@ def download_youtube_audio(url: str, out_dir: str | Path) -> Path:
     if result.returncode != 0:
         category = failure_category(result.stderr)
         message = f"yt-dlp failed to download: {category}"
+        if is_bot_check(result.stderr):
+            raise BotCheckError(message)
         if category == "network":
             raise TransientError(message)
         raise RuntimeError(message)

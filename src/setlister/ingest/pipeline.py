@@ -7,6 +7,7 @@ Background orchestration for a submitted Source: get its audio onto disk
 from __future__ import annotations
 
 import logging
+import math
 import os
 import shutil
 import threading
@@ -40,14 +41,21 @@ from setlister.ingest.loudness import stitch_loudness
 from setlister.ingest.notifications import notify_job_finished
 from setlister.ingest.orchestrator import ChunkProcessor, process_chunks, stub_processor
 from setlister.ingest.retry import TransientError, retry_with_backoff
-from setlister.ingest.youtube import download_youtube_audio
-from setlister.recognition.candidates import RecognitionStats, combine_stats, recognize_candidates
+from setlister.ingest.youtube import BOT_CHECK_COOLDOWN, BotCheckError, download_youtube_audio
+from setlister.recognition.candidates import (
+    RecognitionMode,
+    RecognitionStats,
+    SkipReason,
+    combine_stats,
+    recognize_candidates,
+)
 from setlister.recognition.runtime import RecognitionRuntime, RuntimeReport, RuntimeStatus
 from setlister.segmentation.spans import SegmentSpan, candidate_spans
 from setlister.segmentation.store import merge_stored_segments
 from setlister.tracklist.service import replace_candidate_tracks, save_track_suggestions
 
 DOWNLOAD_MAX_ATTEMPTS = 3
+DOWNLOAD_BACKOFF_SECONDS = 30.0
 RECOGNITION_WINDOW_SECONDS = 20.0
 type Recognizer = Callable[[Path, float], tuple[str, str] | list[Song] | None]
 # The separate loopback launcher installs the recognizer before the application starts.
@@ -570,7 +578,21 @@ def _suggest_songs(
     except Exception as error:
         session.rollback()
         logger.warning("Song suggestions stopped for source %d: %s", source_id, type(error).__name__)
-    return combine_stats(stats, candidates=len(candidates), top_k=top_k)
+    combined = combine_stats(stats, candidates=len(candidates), top_k=top_k)
+    if combined.mode is RecognitionMode.SUGGEST and combined.candidates > 0:
+        logger.info(
+            "Song suggestions for source %d: %d candidates, %d ranked, "
+            "skipped %d no_window / %d empty / %d failed, %d windows, inference %.1fs",
+            source_id,
+            combined.candidates,
+            combined.ranked,
+            combined.skipped[SkipReason.NO_WINDOW],
+            combined.skipped[SkipReason.EMPTY],
+            combined.skipped[SkipReason.FAILED],
+            len(combined.window_seconds or []),
+            math.fsum(combined.window_seconds or []),
+        )
+    return combined
 
 
 def finalize_source(session: Session, source: SourceRecord, *, timer: AnalysisTimer | None = None) -> None:
@@ -641,6 +663,19 @@ def remove_source_dir(source_id: int) -> None:
         shutil.rmtree(DATA_ROOT / str(source_id))
 
 
+def _log_download_retry(attempt: int, error: Exception) -> None:
+    prefix, _, category = str(error).partition(": ")
+    if prefix != "yt-dlp failed to download" or category not in {"access", "network", "timeout"}:
+        category = "unknown"
+    logger.warning(
+        "YouTube download: %s, retry %d/%d in %.0fs",
+        category,
+        attempt,
+        DOWNLOAD_MAX_ATTEMPTS,
+        DOWNLOAD_BACKOFF_SECONDS,
+    )
+
+
 def process_youtube_job(
     session: Session,
     source_id: int,
@@ -662,11 +697,19 @@ def process_youtube_job(
                 timer._stage("download")
 
             source_dir = DATA_ROOT / str(source_id)
-            audio_path = retry_with_backoff(
-                lambda: download_youtube_audio(url, source_dir / "download"),
-                max_attempts=DOWNLOAD_MAX_ATTEMPTS,
-                retryable_exceptions=(TransientError,),
-            )
+            max_attempts = DOWNLOAD_MAX_ATTEMPTS if BOT_CHECK_COOLDOWN.retries_allowed() else 1
+            try:
+                audio_path = retry_with_backoff(
+                    lambda: download_youtube_audio(url, source_dir / "download"),
+                    max_attempts=max_attempts,
+                    retryable_exceptions=(TransientError,),
+                    backoff_seconds=DOWNLOAD_BACKOFF_SECONDS,
+                    on_retry=_log_download_retry,
+                )
+            except BotCheckError:
+                if max_attempts > 1:
+                    BOT_CHECK_COOLDOWN.exhausted()
+                raise
 
             _extract_chunks_and_finish(session, source, audio_path, processor, timer)
         except Exception:

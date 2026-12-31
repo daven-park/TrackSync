@@ -20,15 +20,21 @@ testable with a real Mock instead of needing a separate code path.
 
 from __future__ import annotations
 
+import logging
 import os
+import threading
+import time
 from collections.abc import Callable
-from concurrent.futures import Executor, ProcessPoolExecutor
+from concurrent.futures import Executor, Future, ProcessPoolExecutor
+from functools import partial
 
 from sqlalchemy.orm import Session
 
 from setlister.db.models import ChunkRecord, ChunkStatus
 from setlister.segmentation.spans import SegmentSpan, to_source_spans
 from setlister.segmentation.store import replace_chunk_segments
+
+logger = logging.getLogger(__name__)
 
 # Runs in a worker process: must be a module-level function, and its return
 # value (chunk-relative spans) must be picklable.
@@ -64,21 +70,70 @@ def process_chunks(
     chunks: list[ChunkRecord],
     processor: ChunkProcessor = stub_processor,
     executor_factory: Callable[[], Executor] = ProcessPoolExecutor,
+    *,
+    clock: Callable[[], float] = time.monotonic,
 ) -> None:
+    started = clock()
+    source_id = chunks[0].source_id if chunks else None
+    completed = 0
+    lock = threading.Lock()
+
+    def log_chunk(chunk_index: int, future: Future[list[SegmentSpan]]) -> None:
+        nonlocal completed
+        with lock:
+            completed += 1
+            elapsed = clock() - started
+            cancelled = future.cancelled()
+            error = None if cancelled else future.exception()
+            if cancelled or error is not None:
+                logger.warning(
+                    "Chunk %d failed for source %d (%d/%d) after %.1fs",
+                    chunk_index,
+                    source_id,
+                    completed,
+                    len(chunks),
+                    elapsed,
+                    exc_info=error,
+                )
+            else:
+                logger.info(
+                    "Chunk %d done for source %d (%d/%d) after %.1fs",
+                    chunk_index,
+                    source_id,
+                    completed,
+                    len(chunks),
+                    elapsed,
+                )
+
+    if chunks:
+        logger.info("Segmenting source %d: %d chunks", source_id, len(chunks))
     with executor_factory() as executor:
         future_to_chunk = {executor.submit(processor, chunk.audio_path): chunk for chunk in chunks}
+        for future, chunk in future_to_chunk.items():
+            future.add_done_callback(partial(log_chunk, chunk.chunk_index))
 
     # Exiting the executor waits for every worker. A write before this point would
     # hold SQLite's writer lock while slower chunks are still being classified.
+    done = failed = 0
     for future, chunk in future_to_chunk.items():
         try:
             spans = future.result()
         except Exception:
             chunk.status = ChunkStatus.FAILED
+            failed += 1
         else:
             chunk.status = ChunkStatus.DONE
+            done += 1
             # Chunks overlap, so the spans only make sense on the video's timeline once shifted.
             shifted = to_source_spans(spans, chunk.start_time or 0.0)
             replace_chunk_segments(session, chunk.source_id, chunk.chunk_index, shifted)
 
     session.commit()
+    if chunks:
+        logger.info(
+            "Segmenting finished for source %d: %d done, %d failed in %.1fs",
+            source_id,
+            done,
+            failed,
+            clock() - started,
+        )

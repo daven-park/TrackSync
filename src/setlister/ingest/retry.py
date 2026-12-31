@@ -22,13 +22,16 @@ def retry_with_backoff[T](
     max_attempts: int = 3,
     retryable_exceptions: tuple[type[Exception], ...] = (TransientError,),
     backoff_seconds: float = 0,
+    on_retry: Callable[[int, Exception], None] | None = None,
 ) -> T:
     for attempt in range(1, max_attempts + 1):
         try:
             return func()
-        except retryable_exceptions:
+        except retryable_exceptions as error:
             if attempt == max_attempts:
                 raise
+            if on_retry is not None:
+                on_retry(attempt + 1, error)
             if backoff_seconds:
                 time.sleep(backoff_seconds)
     raise AssertionError(  # pragma: no cover -- max_attempts >= 1 guarantees a return/raise above

@@ -175,6 +175,69 @@ def test_resolve_origin_marks_chart_songs(
     assert json.loads(capsys.readouterr().out)["artist"] == 1
 
 
+@pytest.mark.parametrize("title_only", [False, True])
+def test_resolve_chart_origin_keeps_ost_titles(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    title_only: bool,
+) -> None:
+    calls: list[str] = []
+    track = ItunesTrack(
+        trackId=1,
+        trackName="천상연",
+        artistName="다른가수" if title_only else "이창섭",
+        artistId=7,
+        trackTimeMillis=180000,
+        previewUrl="fixture",
+    )
+
+    class FakeItunesClient:
+        def __init__(self, http: httpx.Client) -> None:
+            pass
+
+        def search_tracks(self, term: str, country: str = "US") -> list[ItunesTrack]:
+            calls.append(term)
+            return [track]
+
+        def lookup_tracks(self, ids: Sequence[int], country: str = "KR") -> list[ItunesTrack]:
+            return [track]
+
+    monkeypatch.setattr(history, "ItunesClient", FakeItunesClient)
+    source = tmp_path / "setlists.json"
+    source.write_text(
+        json.dumps([asdict(chart_setlist([ChartRow("천상연(웹툰 OST)", "이창섭")]))]),
+        encoding="utf-8",
+    )
+    for origin in ["chart", "channel", "artist"]:
+        calls.clear()
+        out = tmp_path / origin
+        history.main(["resolve", "--setlists", str(source), "--out", str(out), "--origin", origin])
+        summary = json.loads(capsys.readouterr().out)
+        rows = TypeAdapter(list[dict[str, JsonValue]]).validate_json((out / "resolved.json").read_bytes())
+        lines = TypeAdapter(list[dict[str, JsonValue]]).validate_json((out / "lines.json").read_bytes())
+        if origin == "chart":
+            assert summary == {
+                "artist": int(not title_only),
+                "title": int(title_only),
+                "not_song": 0,
+                "unresolved": 0,
+                "resolved": 1,
+            }
+            assert len(rows) == 1
+            assert (rows[0]["song_id"], rows[0]["origin"], rows[0]["match"]) == (
+                "it1",
+                "chart",
+                "title" if title_only else "artist",
+            )
+            assert lines[0]["song_id"] == "it1"
+            assert calls
+        else:
+            assert summary == {"artist": 0, "title": 0, "not_song": 1, "unresolved": 0, "resolved": 0}
+            assert rows == [] and lines[0]["song_id"] is None
+            assert calls == []
+
+
 @pytest.mark.parametrize("with_tj", [False, True])
 def test_charts_cli_default_dependencies_use_existing_http_client(
     tmp_path: Path,
